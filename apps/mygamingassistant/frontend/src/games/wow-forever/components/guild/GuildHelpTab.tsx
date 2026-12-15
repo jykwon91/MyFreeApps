@@ -24,7 +24,8 @@ import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { useHelpCraftingFiles } from "@mygamingassistant/api-client/wow/hooks/useHelpCraftingFiles";
 import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { compareHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/compareHelpMatches";
+import { rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import { simSlotOptions } from "@mygamingassistant/api-client/wow/lib/guild/sim/simSlotOptions";
@@ -89,7 +90,8 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     const simulated = simSlotOptions(members, sim.simulated, craftingState.files, itemsById, crafters);
 
     return {
-      enchant: [...enchant, ...simulated.enchant],
+      // Biggest worth first, so a small enchant's card sits below the big ones.
+      enchant: [...enchant, ...simulated.enchant].sort((a, b) => compareHelpMatches(a.options[0], b.options[0])),
       gear: [...gear, ...simulated.gear],
       notes: [...sim.notes, ...simulated.notes],
     };
@@ -112,7 +114,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
     };
     const costOf = (m: GuildMatch) => matchReagentCost(m, prices);
     const enchants = selectHelpMatches(slots.enchant.filter(keep), costOf, capCopper);
-    const gear = selectHelpMatches(slots.gear.filter(keep), costOf, capCopper, compareGearMatches);
+    const gear = selectHelpMatches(slots.gear.filter(keep), costOf, capCopper, compareHelpMatches);
     return {
       picks: [...enchants.picks, ...gear.picks],
       slotCount: enchants.slotCount + gear.slotCount,

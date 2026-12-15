@@ -1380,10 +1380,11 @@ test("help tab: Made by someone nobody needs anything from says so", async ({ pa
   await expect(page.getByTestId("help-empty")).toHaveText("Nobody in the guild needs anything Enchanter can make right now.", { timeout: 10_000 });
 });
 
-test("help tab: PvP scores a Stamina enchant for a Balance druid that PvE skips, kept in URL", async ({ page }) => {
+test("help tab: a Stamina enchant is a small gain for a Balance druid in PvE and a full one in PvP, kept in URL", async ({ page }) => {
   await stubAll(page);
   const body = helpResponse();
-  // A 31-point Balance druid: PvE weights rate Stamina far below spell power, PvP raises it.
+  // A 31-point Balance druid: PvE weights rate Stamina far below spell power, PvP raises it. The bracers are
+  // worn unenchanted, so PvE still offers it (operator, 2026-12-14), marked small.
   Object.assign(body.members[1], { class_name: "Druid", talents: [{ tree_id: 574, points: 31 }] });
   await page.route(HELP_PATTERN, (route) => json(route, body));
   await page.goto("/wow-forever/topdeadcenter?tab=help");
@@ -1391,13 +1392,16 @@ test("help tab: PvP scores a Stamina enchant for a Balance druid that PvE skips,
   const chips = page.getByTestId("help-mode-chips");
   await expect(chips.getByRole("button", { name: "PvE" })).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
   await expect(page.getByTestId("help-weights-note")).toContainText("Classic stat weights");
-  await expect(page.getByTestId("help-empty")).toBeVisible();
+  const card = page.getByTestId("guild-match-card");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Needy");
+  await expect(card.getByTestId("guild-match-gain").first()).toContainText("Small: worth +");
 
   await chips.getByRole("button", { name: "PvP" }).click();
   await expect(page).toHaveURL(/help_mode=pvp/);
   await expect(page.getByTestId("help-weights-note")).toContainText("PvP scores are estimates");
-  await expect(page.getByTestId("guild-match-card")).toHaveCount(1);
-  await expect(page.getByTestId("guild-match-card")).toContainText("Needy");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("guild-match-gain").first()).not.toContainText("Small");
 
   await page.reload();
   await expect(page.getByTestId("help-mode-chips").getByRole("button", { name: "PvP" })).toHaveAttribute("aria-pressed", "true");
@@ -1405,7 +1409,7 @@ test("help tab: PvP scores a Stamina enchant for a Balance druid that PvE skips,
 
   await page.getByTestId("help-mode-chips").getByRole("button", { name: "PvE" }).click();
   await expect(page).not.toHaveURL(/help_mode=/);
-  await expect(page.getByTestId("help-empty")).toBeVisible();
+  await expect(card.getByTestId("guild-match-gain").first()).toContainText("Small: worth +");
 });
 
 test("help tab: a gear upgrade says what it's worth in the wearer's top stat, not a percent", async ({ page }) => {

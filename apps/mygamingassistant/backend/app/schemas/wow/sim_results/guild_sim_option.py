@@ -1,4 +1,4 @@
-"""One change that is an upgrade or a trade-off for a member."""
+"""One change for a member: an upgrade, a trade-off, or an enchant judged no upgrade."""
 from datetime import datetime
 
 from pydantic import BaseModel

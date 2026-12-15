@@ -4,9 +4,10 @@
  *
  * Each enchant is valued with B's stat weights (their spec's, else their
  * class's leveling weights): +7 Strength is worth nothing to a Warlock, so it
- * is never suggested to one. For each (beneficiary_slug, blizzard_slot) only the
- * enchant worth most to B is returned; between crafters of the same enchant,
- * the highest Enchanting skill wins.
+ * is never suggested to one. Anything worth more than nothing is offered, however
+ * small (an empty slot gains from it), told in points of B's best main stat so a
+ * small one shows as small. Between crafters of the same enchant, the wearer
+ * enchanting it themselves wins, then the highest Enchanting skill.
  */
 import { enchantSlot } from "../../crafting/cheapestRoute";
 import { ENCHANTING_SKILL_LINE_ID, ENCHANT_SLOT_TARGETS } from "../../data/guild/guildHelpConfig";
@@ -15,7 +16,8 @@ import { recipeSpell } from "../character/recipeSpell";
 import { enchantEffect } from "./enchantEffect";
 import { enchantValue } from "./enchantValue";
 import { guildHelpWeights } from "./guildHelpWeights";
-import { mainStatPoint } from "./mainStatPoint";
+import { bestMainStat, mainStatPoint } from "./mainStatPoint";
+import { gainPoints } from "./gainPoints";
 import { beneficiaryFor, crafterFor } from "./helpCrafter";
 import { slotOptionsFrom } from "./slotOptionsFrom";
 import type { ClientItem } from "../../types/clientItem";
@@ -26,6 +28,7 @@ import type { GuildHelpMode } from "../../types/guild/guildHelpMode";
 import type { GuildMatch } from "../../types/guild/guildMatch";
 import type { GuildSlotOptions } from "../../types/guild/guildSlotOptions";
 import type { ScoredEnchant } from "../../types/guild/scoredEnchant";
+import type { UpgradeGain } from "../../types/guild/upgradeGain";
 
 /** Check whether a worn item's slot + inventory_type matches an enchant slot target. */
 function itemMatchesEnchantSlot(item: GuildHelpEquippedItem, enchantSlotName: string): boolean {
@@ -99,7 +102,8 @@ export function rankEnchantOptions(
     for (const beneficiary of members) {
       const weights = weightsFor(beneficiary);
       if (!weights) continue;
-      const floor = mainStatPoint(weights);
+      const point = mainStatPoint(weights);
+      const stat = bestMainStat(weights);
 
       for (const item of beneficiary.equipped) {
         if (item.enchantments.length > 0) continue; // already enchanted
@@ -109,7 +113,8 @@ export function rankEnchantOptions(
           const slot = enchantSlot(recipe.name);
           if (!slot || !itemMatchesEnchantSlot(item, slot)) continue;
           const value = enchantValue(effect, weights, weaponSpeed);
-          if (value <= 0 || value < floor) continue; // under one point of their main stat
+          if (value <= 0) continue; // nothing they'd use
+          const upgrade: UpgradeGain | null = stat && point > 0 ? { points: gainPoints(value / point), stat } : null;
 
           const key = `${beneficiary.slug}|${item.slot}`;
           const matchCrafter = crafterFor(crafter, ENCHANTING_SKILL_LINE_ID);
@@ -132,7 +137,7 @@ export function rankEnchantOptions(
               effect: recipe.effect ?? null,
               needs: null,
             },
-            upgrade: null,
+            upgrade,
             score: value,
             sim: null,
           });

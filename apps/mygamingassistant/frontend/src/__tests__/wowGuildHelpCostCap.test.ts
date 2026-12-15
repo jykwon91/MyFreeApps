@@ -9,7 +9,8 @@
 import { describe, expect, it } from "vitest";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
 import { rankEnchantOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
-import { compareGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
+import { compareHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/compareHelpMatches";
+import { rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
 import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
 import { selectHelpMatches } from "@mygamingassistant/api-client/wow/lib/guild/selectHelpMatches";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
@@ -270,7 +271,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
   });
 
   it("with no limit, picks the top two of every slot, the second's gain measured against the worn item too", () => {
-    const { picks } = selectHelpMatches(slots, costOf(PRICES), null, compareGearMatches);
+    const { picks } = selectHelpMatches(slots, costOf(PRICES), null, compareHelpMatches);
     expect(picks.map((p) => [p.best, p.second])).toEqual(slots.map((s) => [s.options[0], s.options[1]]));
     expect(picks[0].second?.worn).toEqual(picks[0].best.worn);
     expect(picks[0].second?.upgrade?.points).toBeLessThan(picks[0].best.upgrade?.points ?? 0);
@@ -278,7 +279,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
   });
 
   it("a limit under the big sash's cost (24g) picks the small one (4g)", () => {
-    const { picks } = selectHelpMatches(slots, costOf(PRICES), 10 * GOLD, compareGearMatches);
+    const { picks } = selectHelpMatches(slots, costOf(PRICES), 10 * GOLD, compareHelpMatches);
     expect(picks).toHaveLength(1);
     expect(picks[0].best.proposed.item_id).toBe(253887);
     expect(picks[0].second).toBeNull();
@@ -292,7 +293,7 @@ describe("rankGearOptions + selectHelpMatches", () => {
     });
     const two = rankGearOptions([tailor, mage, other], GEAR_FILES, itemList, NO_GEAR);
     // Both wear the same belt, so both rank big first; a limit makes both small, still in member order.
-    const { picks } = selectHelpMatches(two, costOf(PRICES), 10 * GOLD, compareGearMatches);
+    const { picks } = selectHelpMatches(two, costOf(PRICES), 10 * GOLD, compareHelpMatches);
     expect(picks.map((p) => p.best.beneficiary.slug)).toEqual(["mage", "other"]);
   });
 });

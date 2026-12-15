@@ -70,8 +70,8 @@ export interface GuildMatch {
   worn: GuildMatchWorn | null;
   proposed: GuildMatchProposed;
   /**
-   * How much better the proposed item is vs what the beneficiary wears, in points of their best main stat.
-   * Null for enchants (always a net gain on an unenchanted slot) and for simulated matches.
+   * How much better the proposed item or enchant is vs what the beneficiary wears, in points of their best
+   * main stat (an enchant's may be under one: small). Null for simulated matches and when no main stat counts.
    */
   upgrade: UpgradeGain | null;
   /**

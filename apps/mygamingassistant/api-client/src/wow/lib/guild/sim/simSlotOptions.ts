@@ -6,6 +6,7 @@ import { slotOptionsFrom } from "../slotOptionsFrom";
 import { compareSimMatches } from "./compareSimMatches";
 import { indexRecipes, type IndexedRecipe } from "./indexRecipes";
 import { notComparedCrafts } from "./notComparedCrafts";
+import { showsSimOption } from "./showsSimOption";
 import type { ClientItem } from "../../../types/clientItem";
 import type { CraftRecipe, CraftingFile } from "../../../types/crafting";
 import type { GuildHelpMember } from "../../../types/guild/guildHelpMember";
@@ -99,7 +100,9 @@ function uncomparedByCard(crafts: readonly SimUncomparedCraft[]) {
 /**
  * Each simulated member's options as the tab's slots, best first, one group per member, Blizzard slot and
  * type. `crafters` limits whose recipes count, as for quick picks. A main hand holds the sim's one- and
- * two-handed results together. `notes` names the crafts the sim can't run for slots that have no card.
+ * two-handed results together. An enchant judged no upgrade shows only on an unenchanted slot
+ * (`showsSimOption`), ranked below the upgrades. `notes` names the crafts the sim can't run for slots that
+ * have no card.
  */
 export function simSlotOptions(
   members: readonly GuildHelpMember[],
@@ -122,7 +125,9 @@ export function simSlotOptions(
     }
     for (const { slot, options } of stored.slots) {
       const blizzardSlot = BLIZZARD_SLOT_BY_SIM_SLOT[slot];
+      const worn = member.equipped.find((item) => item.slot === blizzardSlot);
       for (const option of options) {
+        if (!showsSimOption(option, worn)) continue;
         const recipes =
           option.kind === "item" ? index.items.get(option.candidate_id) : index.enchants.get(option.name);
         const card = `${option.kind === "item" ? "gear" : "enchant"}|${blizzardSlot}`;

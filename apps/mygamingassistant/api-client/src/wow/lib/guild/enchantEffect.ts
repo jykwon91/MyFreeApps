@@ -1,4 +1,5 @@
 import {
+  ENCHANT_HASTE as HASTE,
   ENCHANT_PRIMARY_STATS as PRIMARY_STATS,
   ENCHANT_SCHOOL_DAMAGE as SCHOOL_DAMAGE,
   ENCHANT_SCHOOL_PATTERN as SCHOOL,
@@ -16,6 +17,10 @@ const RULES: readonly ((text: string) => EnchantEffect | null)[] = [
     const m = /(\d+)% chance to (dodge|block)/i.exec(t);
     if (!m) return null;
     return stats(m[2].toLowerCase() === "dodge" ? { dodge_pct: Number(m[1]) } : { block_pct: Number(m[1]) });
+  },
+  (t) => {
+    const m = HASTE.exec(t);
+    return m ? stats({ haste_pct: Number(m[1]), spell_haste_pct: Number(m[1]) }) : null;
   },
   (t) => (UNSCORED.test(t) ? stats({}) : null),
   // "healing by up to 16 and damage by up to 6", "up to 55 points of healing … and up to 19 points of damage"
@@ -79,7 +84,7 @@ const RULES: readonly ((text: string) => EnchantEffect | null)[] = [
 /**
  * Reads an enchant's tooltip ("Permanently enchant gloves to grant +7 Strength.") into what it adds, so
  * Help each other can tell whether it suits the wearer's class. Null when it adds nothing a stat weight
- * scores (Fishing, Minor Speed, Crusader-style procs).
+ * scores (Fishing, Minor Speed, Crusader-style procs; `ENCHANT_UNSCORED`).
  */
 export function enchantEffect(text: string | null): EnchantEffect | null {
   if (!text) return null;

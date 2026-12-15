@@ -23,6 +23,12 @@ export const ENCHANT_SCHOOL_RESISTANCE: Readonly<Record<string, StatKey>> = {
   arcane: "arcane_resistance",
 };
 
-/** Procs, gathering skills, speed and damage against one creature type can't be weighed — left out. */
+/** "+1% attack and casting speed": haste for melee, ranged and spells alike. */
+export const ENCHANT_HASTE = /(\d+)% attack and casting speed/i;
+
+/**
+ * Procs, gathering skills, movement speed, threat, stealth and damage against one creature type: no stat
+ * weight scores them, so they're left out. Haste is read before this (`ENCHANT_HASTE`).
+ */
 export const ENCHANT_UNSCORED =
-  /often|chance|when you|speed|beasts|demons|elementals|giants|undead|fishing|herbalism|mining|skinning|riding|threat|stealth|subtlety/i;
+  /often|chance|when you|movement|beasts|demons|elementals|giants|undead|fishing|herbalism|mining|skinning|riding|threat|stealth|subtlety/i;

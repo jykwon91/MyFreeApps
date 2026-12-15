@@ -28,6 +28,7 @@ import { FOREVER_ITEM_SHARDS } from "@mygamingassistant/api-client/wow/data/item
 import { ITEM_BIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemBind";
 import { enchantEffect } from "@mygamingassistant/api-client/wow/lib/guild/enchantEffect";
 import { bestMainStat, mainStatPoint } from "@mygamingassistant/api-client/wow/lib/guild/mainStatPoint";
+import { isSmallGain } from "@mygamingassistant/api-client/wow/lib/guild/isSmallGain";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
 import { computeEnchantMatches } from "@mygamingassistant/api-client/wow/lib/guild/guildEnchantMatches";
 import { computeGearMatches, rankGearOptions } from "@mygamingassistant/api-client/wow/lib/guild/guildGearMatches";
@@ -561,6 +562,13 @@ describe("enchantEffect", () => {
     expect(enchantEffect("Permanently enchant a cloak to give a 1% chance to dodge.")?.stats).toEqual({ dodge_pct: 1 });
   });
 
+  it("reads haste as attack and casting speed both, but never movement speed", () => {
+    expect(enchantEffect("Permanently enchant gloves to grant a +1% attack and casting speed bonus.")?.stats)
+      .toEqual({ haste_pct: 1, spell_haste_pct: 1 });
+    expect(enchantEffect("Permanently enchant boots to increase movement speed by 4%.")).toBeNull();
+    expect(enchantEffect("Permanently enchant gloves to grant a minor movement bonus while mounted.")).toBeNull();
+  });
+
   it.each([
     "Permanently enchant gloves to grant +2 fishing skill.",
     "Permanently enchant boots to increase movement speed by 8%.",
@@ -573,12 +581,13 @@ describe("enchantEffect", () => {
 });
 
 describe("enchantEffect over every enchant", () => {
-  // Locks the parser against the real data: each of these is a proc, gathering, speed, stealth,
-  // threat or slayer enchant; every other enchant must read into something a stat weight scores.
+  // Locks the parser against the real data: each of these is a proc, gathering, movement speed, stealth,
+  // threat or slayer enchant; every other enchant (Minor Haste included) must read into something a stat
+  // weight scores.
   const UNSCORED_NAMES = new Set([
     "Boots - Minor Speed", "Boots - Speed", "Chest - Absorption", "Chest - Lesser Absorption", "Chest - Minor Absorption",
     "Cloak - Stealth", "Cloak - Subtlety", "Gloves - Advanced Herbalism", "Gloves - Advanced Mining", "Gloves - Advanced Skinning",
-    "Gloves - Fishing", "Gloves - Herbalism", "Gloves - Lotus Claw", "Gloves - Mining", "Gloves - Minor Haste",
+    "Gloves - Fishing", "Gloves - Herbalism", "Gloves - Lotus Claw", "Gloves - Mining",
     "Gloves - Riding Skill", "Gloves - Skinning", "Gloves - Threat", "Weapon - Crusader", "Weapon - Demonslaying",
     "Weapon - Fiery Weapon", "Weapon - Icy Chill", "Weapon - Insight", "Weapon - Lesser Beastslayer",
     "Weapon - Lesser Elemental Slayer", "Weapon - Lifestealing", "Weapon - Minor Beastslayer", "Weapon - Recovery",
@@ -617,15 +626,23 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
     expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([["tank", "Enchant Gloves - Strength"]]);
   });
 
-  it("drops an enchant worth only a token to the wearer: no +7 Agility gloves for an Affliction Warlock", () => {
-    // Spec weights give every Warlock spec 0.05 Agility, so +7 Agility is 0.35 — under one main-stat point.
+  it("still offers an enchant worth only a little, marked small: +7 Agility gloves for an Affliction Warlock", () => {
+    // Spec weights give every Warlock spec 0.05 Agility, so +7 Agility is 0.35: under one main-stat point.
     const warlock = makeMember("jason", { class_name: "Warlock", level: 45, equipped: [gloves], talents: [{ tree_id: 355, points: 21 }] });
     const rogue = makeMember("stab", { class_name: "Rogue", level: 45, equipped: [gloves] });
     const matches = computeEnchantMatches([enchanter, warlock, rogue], FILE, NO_ITEMS);
-    expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([["stab", "Enchant Gloves - Agility"]]);
+    expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([
+      ["jason", "Enchant Gloves - Agility"],
+      ["stab", "Enchant Gloves - Agility"],
+    ]);
+    const small = matches[0].upgrade!;
+    expect(small).toEqual({ points: 0.4, stat: "spell_power" });
+    expect(isSmallGain(small)).toBe(true);
+    expect(upgradeGainLabel(small)).toBe("Small: worth +0.4 Spell damage & healing");
+    expect(isSmallGain(matches[1].upgrade!)).toBe(false);
   });
 
-  it("the floor is one point of the wearer's best main stat, however their weights are scaled", () => {
+  it("a gain is told in points of the wearer's best main stat, however their weights are scaled", () => {
     const w = (stats: Record<string, number>) => ({ stats, meleeWeaponDps: 0, rangedWeaponDps: 0, armor: 0.02 });
     expect(mainStatPoint(w({ agility: 0.05, spell_power: 1, spell_hit_pct: 9.6 }))).toBe(1);
     expect(mainStatPoint(w({ intellect: 0.38, healing: 0.3 }))).toBe(0.38);
@@ -1021,17 +1038,19 @@ describe("PvP weights", () => {
     expect(pvpWeights(tank).stats.stamina).toBeGreaterThanOrEqual(tank.stats.stamina ?? 0);
   });
 
-  it("make a Stamina enchant worth offering in PvP but not in PvE", () => {
+  it("make a Stamina enchant worth a full point in PvP, and small in PvE", () => {
     const stamina = enchantRecipe(7457, "Enchant Bracer - Minor Stamina", "Permanently enchant bracers to give +3 Stamina.");
     const file = { recipes: [stamina] };
     const enchanter = makeMember("enchanter", {
       recipe_ability_ids: [4301],
       professions: [{ profession_id: PROFESSION_SKILL_LINES.enchanting, name: "Enchanting", skill: 100, max_skill: 300 }],
     });
-    // A Balance druid's PvE weights value Stamina at 0.1 of a spell power point: below the enchant floor.
+    // A Balance druid's PvE weights value Stamina at 0.1 of a spell power point.
     const boomkin = makeMember("boomkin", { class_name: "Druid", equipped: [wristItem()], talents: [{ tree_id: 574, points: 31 }] });
-    expect(computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS)).toHaveLength(0);
-    expect(computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS, undefined, "pvp").map((m) => m.beneficiary.slug)).toEqual(["boomkin"]);
+    const [pve] = computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS);
+    const [pvp] = computeEnchantMatches([enchanter, boomkin], file, NO_ITEMS, undefined, "pvp");
+    expect(isSmallGain(pve.upgrade!)).toBe(true);
+    expect(pvp.upgrade?.points).toBe(3);
   });
 });
 

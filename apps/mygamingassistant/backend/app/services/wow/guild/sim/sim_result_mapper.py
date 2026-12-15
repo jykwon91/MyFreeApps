@@ -49,6 +49,12 @@ def _rank(row: WowSimResult) -> tuple[int, float, str]:
     return SIM_VERDICTS.index(row.verdict), -total, f"{row.kind}:{row.candidate_id}"
 
 
+def _served(row: WowSimResult) -> bool:
+    """Upgrades and trade-offs; and every enchant, since on an empty enchant slot one under the sim's
+    threshold is still a gain (the reader shows those only where the slot is unenchanted)."""
+    return row.verdict != "not_upgrade" or row.kind == "enchant"
+
+
 def _option(row: WowSimResult, crafters: list[str]) -> GuildSimOption:
     return GuildSimOption.model_validate({
         "kind": row.kind, "candidate_id": row.candidate_id, "name": row.name, "crafters": crafters,
@@ -60,7 +66,8 @@ def _option(row: WowSimResult, crafters: list[str]) -> GuildSimOption:
 def member_response(
     slug: str, baseline: WowSimBaseline, results: Sequence[WowSimResult], visible: frozenset[str],
 ) -> GuildSimMember:
-    """Every upgrade and trade-off, best first: the reader filters by cost and crafter, so it needs them all.
+    """Every upgrade and trade-off, then every other enchant, best first: the reader filters by crafter
+    and by the slot being empty, so it needs them all.
 
     A result nobody in the guild can still make is left out.
     """
@@ -81,7 +88,7 @@ def member_response(
         "slots": [
             GuildSimSlot(
                 slot=slot, tried=len(rows),
-                options=[_option(row, crafters) for row, crafters in rows if row.verdict != "not_upgrade"],
+                options=[_option(row, crafters) for row, crafters in rows if _served(row)],
                 # Judged no upgrade with something on the new item left out, so possibly ranked too low.
                 uncounted=[row.name for row, _ in rows if row.verdict == "not_upgrade" and row.not_counted["gained"]],
             )

@@ -30,7 +30,7 @@ export default function GuildMatchSimDetails({ sim, needs }: { sim: GuildMatchSi
             {GUILD_SIM_TEXT.tradeOff}
           </li>
         )}
-        {simGains(sim.metrics).map((gain) => (
+        {simGains(sim.metrics, sim.verdict).map((gain) => (
           <li key={gain.text} className={clsx("rounded-full px-2 py-0.5 text-xs font-semibold", GAIN_STYLE[gain.outcome])}>
             {gain.text}
           </li>

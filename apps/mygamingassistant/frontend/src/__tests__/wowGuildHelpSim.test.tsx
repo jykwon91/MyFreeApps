@@ -3,7 +3,7 @@
  * how stored results become cards, and how a gain reads. All data is made up.
  *
  * Recipes: 55423 → spell 1257368 "Novice Arcanist's Sash" (item 253885), 55424 → 1257369 "Novice Ardent's
- * Sash" (253887); enchanting.json has "Enchant Bracer - Strength" (spell 13661).
+ * Sash" (253887); enchanting.json has "Enchant Bracer - Strength" (spell 13661) and "Enchant Bracer - Stamina" (13648).
  */
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -84,10 +84,16 @@ function recipe(spell: number, itemId: number, reagentCount = 1): CraftRecipe {
 const FILES = new Map<number, Pick<CraftingFile, "recipes">>([
   [TAILORING, { recipes: [recipe(1, 11, 9), recipe(2, 12, 1)] }],
   [ENCHANTING, {
-    recipes: [{
-      spell: 13661, name: "Enchant Bracer - Strength", yellow: 0, grey: 0, reagents: [], enchant: true,
-      learn: { source: "trainer" }, effect: "+5 Strength.",
-    }],
+    recipes: [
+      {
+        spell: 13661, name: "Enchant Bracer - Strength", yellow: 0, grey: 0, reagents: [], enchant: true,
+        learn: { source: "trainer" }, effect: "+5 Strength.",
+      },
+      {
+        spell: 13648, name: "Enchant Bracer - Stamina", yellow: 0, grey: 0, reagents: [], enchant: true,
+        learn: { source: "trainer" }, effect: "+5 Stamina.",
+      },
+    ],
   }],
 ]);
 
@@ -176,6 +182,44 @@ describe("simSlotOptions", () => {
     expect(slot.options[0]).toMatchObject({
       type: "enchant", slot: { blizzard_slot: "WRIST", slot_label: "Bracer" },
       proposed: { spell: 13661, item_id: null, effect: "+5 Strength." },
+    });
+  });
+
+  describe("an enchant the sim judged no upgrade (under 0.5%)", () => {
+    const enchanter = member("ann", { professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 200, max_skill: 300 }] });
+    const bracer = (enchantments: string[]) => ({ slot: "WRIST", item_id: 6, name: "Cuffs", item_level: 9, inventory_type: "WRIST", enchantments });
+    const small = (opts: Partial<GuildSimOption> = {}) =>
+      option(901, { kind: "enchant", name: "Enchant Bracer - Stamina", verdict: "not_upgrade", metrics: [dps(0.003, "same")], ...opts });
+    const enchantsFor = (enchantments: string[], options: GuildSimOption[]) =>
+      slotsFor([member("cy", { equipped: [bracer(enchantments)] }), enchanter], [result("cy", [["wrists", options]])]).enchant;
+
+    it("still shows on a slot worn unenchanted, so the slot isn't left with nothing", () => {
+      const [slot] = enchantsFor([], [small()]);
+      expect(slot.options[0]).toMatchObject({ proposed: { name: "Enchant Bracer - Stamina" }, sim: { verdict: "not_upgrade" } });
+    });
+
+    it("ranks below an upgrade for the same slot", () => {
+      const upgrade = option(900, { kind: "enchant", name: "Enchant Bracer - Strength" });
+      const [slot] = enchantsFor([], [small(), upgrade]);
+      expect(slot.options.map((m) => m.proposed.name)).toEqual(["Enchant Bracer - Strength", "Enchant Bracer - Stamina"]);
+    });
+
+    it("is not offered over an enchant already on the slot, nor when the sim measured it worse", () => {
+      expect(enchantsFor(["+3 Agility"], [small()])).toEqual([]);
+      expect(enchantsFor([], [small({ metrics: [dps(-0.01, "worse")] })])).toEqual([]);
+    });
+
+    it("never brings back an item the sim judged no upgrade", () => {
+      const waist = { slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [] };
+      const stored = result("cy", [["waist", [option(11, { verdict: "not_upgrade", metrics: [dps(0.003, "same")] })]]]);
+      expect(slotsFor([member("cy", { equipped: [waist] }), ann], [stored]).gear).toEqual([]);
+    });
+
+    it("reads as a small gain on its card", () => {
+      const [slot] = enchantsFor([], [small()]);
+      const pick = { best: slot.options[0], second: null, sameGain: false, skippedBest: null };
+      render(<MemoryRouter><GuildMatchCard pick={pick} prices={undefined} limitGold={null} /></MemoryRouter>);
+      expect(screen.getByTestId("guild-match-sim-gains")).toHaveTextContent("Small: +0.3% DPS");
     });
   });
 
@@ -312,11 +356,19 @@ describe("how a gain reads", () => {
   it.each<[SimMetric, string]>([
     [dps(0.0321), "+3.2% DPS"],
     [dps(0, "same"), "No real change in DPS"],
+    // Under the threshold on an upgrade or trade-off: not told as a gain (only an empty slot's enchant is).
+    [dps(0.003, "same"), "No real change in DPS"],
     [{ id: "healing_tank", outcome: "worse", gain: -0.012, comparisons: [{ measure: "hps", outcome: "worse" }] }, "−1.2% tank healing"],
     [{ id: "healing_raid", outcome: "better", gain: null, comparisons: [{ measure: "hps", outcome: "better" }] }, "Better raid healing"],
     [{ id: "survival", outcome: "better", gain: 0.1, comparisons: [{ measure: "deaths", outcome: "better" }] }, "10.0% fewer deaths"],
   ])("%o", (metric, text) => {
-    expect(simGains([metric])[0].text).toBe(text);
+    expect(simGains([metric], "upgrade")[0].text).toBe(text);
+  });
+
+  it("tells what an enchant judged no upgrade gains, when it gains anything", () => {
+    expect(simGains([dps(0.003, "same")], "not_upgrade")[0].text).toBe("Small: +0.3% DPS");
+    expect(simGains([dps(0.0004, "same")], "not_upgrade")[0].text).toBe("No real change in DPS");
+    expect(simGains([dps(-0.002, "same")], "not_upgrade")[0].text).toBe("No real change in DPS");
   });
 
   it("leaves an unknown slot id as the runner wrote it", () => {

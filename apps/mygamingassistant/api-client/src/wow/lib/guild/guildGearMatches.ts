@@ -39,7 +39,7 @@ import { lacksSkill, unknownNeeds } from "../professions/skillRequirement";
 import { missesWeightedStats } from "../../scoring/missesWeightedStats";
 import { guildHelpWeights } from "./guildHelpWeights";
 import { isLikeForLike } from "./isLikeForLike";
-import { compareSimMatches } from "./sim/compareSimMatches";
+import { compareHelpMatches } from "./compareHelpMatches";
 import { bestMainStat, mainStatPoint } from "./mainStatPoint";
 import { beneficiaryFor, crafterFor } from "./helpCrafter";
 import { slotOptionsFrom } from "./slotOptionsFrom";
@@ -118,19 +118,6 @@ function compareOptions(a: GuildMatch, b: GuildMatch): number {
   if (aSelf !== bSelf) return aSelf ? -1 : 1;
   if (a.crafter.slug === b.crafter.slug) return 0;
   return a.crafter.slug < b.crafter.slug ? -1 : 1;
-}
-
-/**
- * Simulated matches first (in their own order), then quick ones biggest gain first, so the upgrades worth
- * most lead the list; ties by member, then slot, never roster order.
- */
-export function compareGearMatches(a: GuildMatch, b: GuildMatch): number {
-  return (
-    compareSimMatches(a, b) ||
-    (b.upgrade?.points ?? 0) - (a.upgrade?.points ?? 0) ||
-    a.beneficiary.slug.localeCompare(b.beneficiary.slug) ||
-    a.slot.blizzard_slot.localeCompare(b.slot.blizzard_slot)
-  );
 }
 
 /** Upgrade percent: how much better the crafted item is vs the worn one (> 0 means better). */
@@ -298,7 +285,7 @@ export function rankGearOptions(
     // Array.sort is stable: options that tie completely keep the order they were found in.
     slots.push(slotOptionsFrom(slotOptions.sort(compareOptions)));
   }
-  return slots.sort((a, b) => compareGearMatches(a.options[0], b.options[0]));
+  return slots.sort((a, b) => compareHelpMatches(a.options[0], b.options[0]));
 }
 
 /** The best upgrade for each (beneficiary, slot), biggest gain first. */
