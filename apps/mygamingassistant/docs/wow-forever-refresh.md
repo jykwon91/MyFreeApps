@@ -319,8 +319,8 @@ shows the new numbers, update the pin and say so in the PR.
 ## 5. Ship
 
 Before pushing, run `git status --short` and `git diff --stat origin/main` and remove stray files (`*-E` from
-`sed -i -E` on macOS, `*.bak`, `*.orig`, `*~`, `*.tmp`, `.DS_Store`, scratch files). Edit files with your editor
-tool or `sed -i ''`. `test_no_editor_or_sed_leftovers_are_tracked` fails the PR on a tracked one.
+`sed -i -E` on macOS, `*.bak`, `*.orig`, `*~`, `*.tmp`, `.DS_Store`, scratch files). Change files with your editor
+tool; if you use sed, `sed -i ''` on macOS (BSD) and `sed -i` with GNU sed. `test_no_editor_or_sed_leftovers_are_tracked` fails the PR on a tracked one.
 
 1. Branch `chore/mga-wow-refresh-<build or date>` from a freshly fetched
    `origin/main` (a local `main` may be behind).
