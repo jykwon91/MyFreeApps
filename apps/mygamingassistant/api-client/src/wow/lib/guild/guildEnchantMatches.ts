@@ -9,6 +9,7 @@
  * small one shows as small. Between crafters of the same enchant, the wearer
  * enchanting it themselves wins, then the highest Enchanting skill.
  */
+import { isPermanentlyEnchanted } from "./isPermanentlyEnchanted";
 import { enchantSlot } from "../../crafting/cheapestRoute";
 import { ENCHANTING_SKILL_LINE_ID, ENCHANT_SLOT_TARGETS } from "../../data/guild/guildHelpConfig";
 import type { StatWeights } from "../../data/weights/statWeights";
@@ -106,7 +107,7 @@ export function rankEnchantOptions(
       const stat = bestMainStat(weights);
 
       for (const item of beneficiary.equipped) {
-        if (item.enchantments.length > 0) continue; // already enchanted
+        if (isPermanentlyEnchanted(item)) continue;
         const weaponSpeed = itemsById.get(item.item_id)?.weapon?.speed ?? null;
 
         for (const { recipe, effect } of knownEnchants) {

@@ -38,6 +38,19 @@ describe('what the guild can make for a member', () => {
     expect(found[0].crafters).toEqual(['crafter']);
   });
 
+  it('a temporary weapon buff is no enchant: the weapon holds none and still gets offered one', () => {
+    const member = armsMember();
+    const profile = profileOf({
+      ...member,
+      items: member.items.map((i) =>
+        i.slot === 'MAIN_HAND' ? { ...i, enchantments: ['Sharpened +8'], permanently_enchanted: false } : i,
+      ),
+    });
+
+    expect(profile.equipment.twoHand?.enchantId).toBeUndefined();
+    expect(summary(candidates([SPELL.crusader], DATA, {}, profile))).toEqual(['enchant twoHand Enchant Weapon - Crusader']);
+  });
+
   it('offers only what somebody knows', () => {
     expect(candidates([])).toEqual([]);
   });

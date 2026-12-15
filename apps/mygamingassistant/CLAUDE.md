@@ -1832,11 +1832,13 @@ route, for the chosen class, spec and faction. Logic in
   `tests/test_wow_guild_recipe_search.py`.
 - Guild help tab ("Help each other", `GuildHelpTab`): `GET /api/wow/guilds/{slug}/help`
   returns every live member's stored sheet slimmed down to equipped slots (slot,
-  item_id, name, item_level, inventory_type, enchantments) plus recipe ability
-  ids and profession skill rows. The frontend computes two kinds of match entirely
-  client-side (scoring + crafting data are TypeScript; not ported to Python):
+  item_id, name, item_level, inventory_type, enchantments, permanently_enchanted)
+  plus recipe ability ids and profession skill rows. The frontend computes two kinds
+  of match entirely client-side (scoring + crafting data are TypeScript; not ported to Python):
   **enchant matches** (`lib/guild/guildEnchantMatches.ts`) — a crafter knows an
-  Enchanting recipe for a slot the beneficiary wears unenchanted AND it adds
+  Enchanting recipe for a slot the beneficiary wears unenchanted (no PERMANENT enchant,
+  `isPermanentlyEnchanted`: a Spellstone, oil, stone, poison or imbue sits in
+  `enchantments` but leaves the slot open; a sheet without the flag counts any line) AND it adds
   something the beneficiary's class uses: the tooltip text is read into stats
   (`lib/guild/enchantEffect.ts`, rules in `data/guild/enchantEffectConfig.ts`; Minor
   Haste reads as attack and casting speed; procs, gathering, movement speed, threat,

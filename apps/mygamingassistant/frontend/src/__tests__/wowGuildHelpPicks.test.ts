@@ -76,7 +76,7 @@ const enchanter = member("enchanter", {
   professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 100, max_skill: 300 }],
 });
 const wearer = member("wearer", {
-  equipped: [{ slot: "WRIST", item_id: 1001, name: "Linen Bracers", item_level: 10, inventory_type: "WRIST", enchantments: [] }],
+  equipped: [{ slot: "WRIST", item_id: 1001, name: "Linen Bracers", item_level: 10, inventory_type: "WRIST", enchantments: [], permanently_enchanted: false }],
 });
 const NO_ITEMS: ReadonlyMap<number, ClientItem> = new Map();
 const NO_GEAR = { equipStats: new Map(), facts: new Map() };
@@ -178,7 +178,7 @@ const tailor = member("tailor", {
   professions: [{ profession_id: TAILORING, name: "Tailoring", skill: 100, max_skill: 300 }],
 });
 const mage = member("mage", {
-  equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [] }],
+  equipped: [{ slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 1, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }],
 });
 const gearArgs = [[tailor, mage], GEAR_FILES, itemList, NO_GEAR] as const;
 

@@ -5,7 +5,8 @@
  *
  * Abilities: 7685 → 13948 Gloves - Minor Haste, 7659 → 13815 Gloves - Agility, 7668 → 13887 Gloves - Strength,
  * 4402 → 7863 Boots - Minor Stamina, 7524 → 13687 Boots - Lesser Spirit, 4362 → 7771 Cloak - Minor Protection,
- * 54401 → 1248458 Bracer - Minor Intellect, 7425 → 13501 Bracer - Lesser Stamina.
+ * 54401 → 1248458 Bracer - Minor Intellect, 7425 → 13501 Bracer - Lesser Stamina,
+ * 4369 → 7793 2H Weapon - Lesser Intellect.
  */
 import { describe, expect, it } from "vitest";
 import enchantingFile from "@mygamingassistant/api-client/wow/data/professions/crafting/enchanting.json";
@@ -34,12 +35,18 @@ function member(slug: string, opts: Partial<GuildHelpMember> = {}): GuildHelpMem
 
 const enchanter = member("enchanter", {
   class_name: "Mage",
-  recipe_ability_ids: [7685, 7659, 7668, 4402, 7524, 4362, 54401, 7425],
+  recipe_ability_ids: [7685, 7659, 7668, 4402, 7524, 4362, 54401, 7425, 4369],
   professions: [{ profession_id: PROFESSION_SKILL_LINES.enchanting, name: "Enchanting", skill: 300, max_skill: 300 }],
 });
 
-const worn = (slot: string, inventoryType: string, enchantments: string[] = []): GuildHelpEquippedItem => ({
+const worn = (
+  slot: string,
+  inventoryType: string,
+  enchantments: string[] = [],
+  permanentlyEnchanted: boolean | null = enchantments.length > 0,
+): GuildHelpEquippedItem => ({
   slot, item_id: 1, name: `Worn ${slot}`, item_level: 50, inventory_type: inventoryType, enchantments,
+  permanently_enchanted: permanentlyEnchanted,
 });
 const GEAR = [worn("HANDS", "HAND"), worn("FEET", "FEET"), worn("BACK", "CLOAK"), worn("WRIST", "WRIST")];
 
@@ -90,6 +97,25 @@ describe("every empty enchant slot gets its best two enchants", () => {
 
   it("leaves an enchanted slot alone", () => {
     const warlock = member("lock", { equipped: [worn("HANDS", "HAND", ["+7 Agility"])], talents: AFFLICTION });
+    expect(rankEnchantOptions([enchanter, warlock], FILE, NO_ITEMS)).toEqual([]);
+  });
+
+  it("a temporary weapon buff (a Spellstone, an oil, a stone) is not an enchant: the slot still gets one", () => {
+    const staff = worn("MAIN_HAND", "TWOHWEAPON", ["Spellstone 3"], false);
+    const warlock = member("lock", { equipped: [staff], talents: AFFLICTION });
+    const names = rankEnchantOptions([enchanter, warlock], FILE, NO_ITEMS).flatMap((s) => s.options.map((m) => m.proposed.name));
+    expect(names).toEqual(["Enchant 2H Weapon - Lesser Intellect"]);
+  });
+
+  it("a weapon with a permanent enchant and an oil on top is left alone", () => {
+    const staff = worn("MAIN_HAND", "TWOHWEAPON", ["Enchanted: +5 Intellect", "Brilliant Wizard Oil"], true);
+    const warlock = member("lock", { equipped: [staff], talents: AFFLICTION });
+    expect(rankEnchantOptions([enchanter, warlock], FILE, NO_ITEMS)).toEqual([]);
+  });
+
+  it("a sheet that does not say whether the enchant is permanent counts any enchant line, as before", () => {
+    const staff = worn("MAIN_HAND", "TWOHWEAPON", ["Spellstone 3"], null);
+    const warlock = member("lock", { equipped: [staff], talents: AFFLICTION });
     expect(rankEnchantOptions([enchanter, warlock], FILE, NO_ITEMS)).toEqual([]);
   });
 });

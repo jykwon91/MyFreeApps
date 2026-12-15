@@ -1,3 +1,4 @@
+import { isPermanentlyEnchanted } from "../isPermanentlyEnchanted";
 import type { GuildHelpEquippedItem } from "../../../types/guild/guildHelpEquippedItem";
 import type { GuildSimOption } from "../../../types/guild/sim/guildSimOption";
 
@@ -8,6 +9,6 @@ import type { GuildSimOption } from "../../../types/guild/sim/guildSimOption";
  */
 export function showsSimOption(option: GuildSimOption, worn: GuildHelpEquippedItem | undefined): boolean {
   if (option.verdict !== "not_upgrade") return true;
-  if (option.kind !== "enchant" || !worn || worn.enchantments.length > 0) return false;
+  if (option.kind !== "enchant" || !worn || isPermanentlyEnchanted(worn)) return false;
   return !option.metrics.some((metric) => metric.outcome === "worse");
 }

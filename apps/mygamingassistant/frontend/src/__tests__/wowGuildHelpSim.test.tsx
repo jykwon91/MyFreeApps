@@ -146,7 +146,7 @@ describe("splitSimMembers", () => {
 describe("simSlotOptions", () => {
   const ann = tailor("ann", 100);
   const zed = tailor("zed", 300);
-  const bo = member("bo", { equipped: [{ slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [] }] });
+  const bo = member("bo", { equipped: [{ slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false }] });
 
   it("puts a result beside the worn item, made by the most skilled who knows it", () => {
     const [slot] = slotsFor([bo, ann, zed], [result("bo", [["waist", [option(11, { crafters: ["ann", "zed"] })]]])]).gear;
@@ -185,7 +185,7 @@ describe("simSlotOptions", () => {
 
   describe("an enchant the sim judged no upgrade (under 0.5%)", () => {
     const enchanter = member("ann", { professions: [{ profession_id: ENCHANTING, name: "Enchanting", skill: 200, max_skill: 300 }] });
-    const bracer = (enchantments: string[]) => ({ slot: "WRIST", item_id: 6, name: "Cuffs", item_level: 9, inventory_type: "WRIST", enchantments });
+    const bracer = (enchantments: string[]) => ({ slot: "WRIST", item_id: 6, name: "Cuffs", item_level: 9, inventory_type: "WRIST", enchantments, permanently_enchanted: enchantments.length > 0 });
     const small = (opts: Partial<GuildSimOption> = {}) =>
       option(901, { kind: "enchant", name: "Enchant Bracer - Stamina", verdict: "not_upgrade", metrics: [dps(0.003, "same")], ...opts });
     const enchantsFor = (enchantments: string[], options: GuildSimOption[]) =>
@@ -208,7 +208,7 @@ describe("simSlotOptions", () => {
     });
 
     it("never brings back an item the sim judged no upgrade", () => {
-      const waist = { slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [] };
+      const waist = { slot: "WAIST", item_id: 5, name: "Rope", item_level: 9, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false };
       const stored = result("cy", [["waist", [option(11, { verdict: "not_upgrade", metrics: [dps(0.003, "same")] })]]]);
       expect(slotsFor([member("cy", { equipped: [waist] }), ann], [stored]).gear).toEqual([]);
     });
