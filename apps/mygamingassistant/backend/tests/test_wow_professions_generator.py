@@ -582,6 +582,9 @@ class TestDisenchantSources:
         forever = data["foreverItems"]
         assert forever["274425"] == 45  # White Obsidian Wand: rare level 44
         assert not set(forever) & set(data["items"])
+        listed = json.loads((WOW_DATA_DIR / "items" / "items.json").read_text(encoding="utf-8"))
+        held = {str(row[listed["columns"].index("id")]) for row in listed["items"]}
+        assert set(forever) <= held, "a disenchant table for an item the item list no longer holds"
         assert set(forever.values()) <= {int(t) for t in data["tables"]}
 
     def test_committed_disenchant_tables(self) -> None:

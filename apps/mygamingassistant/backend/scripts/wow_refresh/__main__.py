@@ -138,6 +138,9 @@ def generators(*, art: bool, hotfix_cache: Path, quest_cache: Path, creature_cac
         ["scripts.wow_gold.build"],
         ["scripts.wow_consumables.build"],
         ["scripts.wow_items.build", *cache],
+        # Again: the Forever gear it gives a disenchant table is read from the items.json just built, so the first run
+        # above (which the Cooking and farm steps need first) left ids the new item list no longer holds.
+        ["scripts.wow_professions.build"],
         # The gear simulator's items (sim/); then `npm test -- -u` there rewrites its reports.
         ["scripts.wow_sim_items.build", *cache],
         # Armor kits and quest / vendor enchants: reads the sim's clientEnchants.json and the Professions output above.
