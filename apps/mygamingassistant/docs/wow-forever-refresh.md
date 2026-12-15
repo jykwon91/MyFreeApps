@@ -45,8 +45,10 @@ tail -f ~/Library/Application\ Support/MGAWowRefresh/logs/*.log ~/Library/Applic
 **macOS privacy.** A job started by launchd runs `/bin/bash` without the access your terminal has,
 and a checkout under `~/Documents`, `~/Desktop` or `~/Downloads` is protected: the first
 `git fetch` can fail with "Operation not permitted" (it shows in `launchd.log` or the run log).
-Either keep the checkout outside those folders, or grant `/bin/bash` Full Disk Access in System
-Settings > Privacy & Security.
+Move the checkout out of those folders (for example to `~/Git` or `~/Developer`) and re-run
+`install.sh --apply` from it. Granting `/bin/bash` Full Disk Access also works, but it gives that
+access to every launchd job and helper that runs bash, not just this one, so prefer moving the
+checkout. The smoke test above is how you find out which one you need.
 
 **Sleep and timing.** launchd runs a job missed while the Mac slept when it wakes, but not one
 missed while the Mac was powered off. `run.sh` keeps the Mac awake (`caffeinate -i`) during a run,

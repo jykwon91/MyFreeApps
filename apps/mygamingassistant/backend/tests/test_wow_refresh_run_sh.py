@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -267,7 +269,8 @@ def test_install_apply_refuses_to_replace_the_agent_during_a_run_unless_forced(i
     env, home, stubs = install_env
     lock = home / "Library" / "Application Support" / "MGAWowRefresh" / "run.lock"
     lock.mkdir(parents=True)
-    holder = subprocess.Popen(["bash", "-c", "exec -a run.sh sleep 30"])
+    runner = home / "Library" / "Application Support" / "MGAWowRefresh" / "run.sh"
+    holder = subprocess.Popen(["bash", "-c", 'exec -a "$1" sleep 30', "_", str(runner)])
     try:
         (lock / "pid").write_text(str(holder.pid))
         refused = _install(env, "--apply")
@@ -277,3 +280,122 @@ def test_install_apply_refuses_to_replace_the_agent_during_a_run_unless_forced(i
     finally:
         holder.kill()
         holder.wait()
+
+
+# --- review regressions ------------------------------------------------------
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _wait_for(path: Path, seconds: float = 20) -> str:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if path.exists() and path.read_text().strip():
+            return path.read_text().strip()
+        time.sleep(0.1)
+    pytest.fail(f"{path.name} never appeared")
+
+
+def test_a_second_signal_during_cleanup_still_removes_secrets_stops_claude_and_frees_the_lock(harness: Harness) -> None:
+    _with_venv(harness)
+    claude_pid = harness.root / "claude.pid"
+    _stub(harness.stubs / "claude", f'trap "" TERM\necho $$ > "{claude_pid}"\nwhile :; do sleep 1; done\n')
+    proc = subprocess.Popen(
+        ["bash", str(harness.runner), "--repo", str(harness.repo), "--state-dir", str(harness.state)],
+        env=harness.env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        pid = int(_wait_for(claude_pid))
+        assert harness.secret_files(), "the run copied its credentials in"
+        proc.send_signal(signal.SIGTERM)
+        time.sleep(0.5)
+        proc.send_signal(signal.SIGTERM)
+        proc.send_signal(signal.SIGINT)
+        proc.wait(timeout=30)
+        assert harness.secret_files() == []
+        assert not (harness.state / "run.lock").exists()
+        deadline = time.time() + 5
+        while _alive(pid) and time.time() < deadline:
+            time.sleep(0.1)
+        assert not _alive(pid), "claude, which ignores TERM, was left running"
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        if claude_pid.exists() and _alive(int(claude_pid.read_text())):
+            os.kill(int(claude_pid.read_text()), signal.SIGKILL)
+
+
+def _hold_lock_like_a_live_run(harness: Harness) -> subprocess.Popen[bytes]:
+    holder = subprocess.Popen(["bash", "-c", 'exec -a "$1" sleep 60', "_", str(harness.runner)])
+    lock = harness.state / "run.lock"
+    lock.mkdir(parents=True)
+    (lock / "pid").write_text(str(holder.pid))
+    (lock / "runner").write_text(str(harness.runner))
+    return holder
+
+
+def test_a_skipped_run_never_touches_the_live_runs_worktree_or_credentials(harness: Harness) -> None:
+    holder = _hold_lock_like_a_live_run(harness)
+    try:
+        # The live run's worktree is where a run started this minute (or the next) would put its own.
+        live = []
+        for minutes in (0, 1):
+            stamp = (datetime.now() + timedelta(minutes=minutes)).strftime("%Y%m%d-%H%M")
+            app = harness.root / "repo-worktrees" / f"wow-daily-{stamp}" / APP
+            (app / "scripts").mkdir(parents=True)
+            (app / ".env").write_text("live")
+            (app / "scripts" / ".env.r2").write_text("live")
+            live.append(app)
+        result = harness.run()
+        assert result.returncode == 0
+        assert "skipped" in (harness.state / "skipped.log").read_text()
+        for app in live:
+            assert (app / ".env").exists() and (app / "scripts" / ".env.r2").exists()
+        assert (harness.state / "run.lock" / "pid").read_text() == str(holder.pid)
+    finally:
+        holder.kill()
+        holder.wait()
+
+
+def test_a_process_that_merely_mentions_run_sh_is_not_a_lock_holder(harness: Harness) -> None:
+    _with_venv(harness)
+    other = subprocess.Popen(["bash", "-c", 'exec -a "$1" sleep 60', "_", "/somewhere/else/run.sh"])
+    try:
+        (harness.state / "run.lock").mkdir(parents=True)
+        (harness.state / "run.lock" / "pid").write_text(str(other.pid))
+        assert harness.run("--dry-run").returncode == 0
+        assert "done: nothing-new" in harness.log()
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_a_claude_an_earlier_run_could_not_stop_keeps_the_lock_held(harness: Harness) -> None:
+    survivor = subprocess.Popen(["sleep", "60"])
+    try:
+        lock = harness.state / "run.lock"
+        lock.mkdir(parents=True)
+        (lock / "pid").write_text("999999")
+        (lock / "survivor").write_text(str(survivor.pid))
+        command = subprocess.run(["ps", "-p", str(survivor.pid), "-o", "command="], capture_output=True, text=True, check=True)
+        (lock / "survivor.command").write_text(command.stdout.strip())
+        assert harness.run().returncode == 0
+        assert "could not be stopped" in (harness.state / "skipped.log").read_text()
+        assert lock.is_dir()
+    finally:
+        survivor.kill()
+        survivor.wait()
+
+
+def test_install_replaces_the_runner_by_rename_so_a_running_copy_keeps_its_file() -> None:
+    installer = (DAILY / "install.sh").read_text()
+    assert 'cp "$HERE/run.sh" "$RUNNER.tmp"' in installer
+    assert 'mv "$RUNNER.tmp" "$RUNNER"' in installer

@@ -55,7 +55,7 @@ run_in_progress() {
     [ -n "$holder" ] || return 1
     command=$(ps -p "$holder" -o command= 2> /dev/null)
     case "$command" in
-        *run.sh*) return 0 ;;
+        *"$RUNNER"*) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -134,8 +134,10 @@ plist_text
 echo
 
 do_step mkdir -p "$STATE_DIR" "$HOME/Library/LaunchAgents"
-do_step cp "$HERE/run.sh" "$RUNNER"
-do_step chmod 755 "$RUNNER"
+# Copy beside it and rename into place: a run in progress keeps reading the old file (bash reads scripts incrementally).
+do_step cp "$HERE/run.sh" "$RUNNER.tmp"
+do_step chmod 755 "$RUNNER.tmp"
+do_step mv "$RUNNER.tmp" "$RUNNER"
 if [ "$APPLY" -eq 1 ]; then
     plist_text > "$PLIST" || exit 1
     echo "+ wrote $PLIST"

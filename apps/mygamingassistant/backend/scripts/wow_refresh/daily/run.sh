@@ -53,7 +53,9 @@ LOCK="$STATE_DIR/run.lock"
 APP='apps/mygamingassistant/backend'
 LOCK_OWNED=0
 KEEP_LOCK=0
+WORKTREE_MADE=0
 CLAUDE_PID=''
+SURVIVOR_PID=''
 
 run_log() { echo "$(date +%H:%M:%S) $*" >> "$LOG"; }
 
@@ -81,7 +83,7 @@ stop_claude() {
     kill -0 "$pid" 2> /dev/null || return 0
     command=$(ps -p "$pid" -o command= 2> /dev/null)
     case "$command" in
-        *"$CLAUDE"* | *run.sh*) ;;
+        *"$CLAUDE"* | *"$SELF"*) ;;
         *) return 0 ;;
     esac
     TREE_PIDS=''
@@ -96,20 +98,27 @@ stop_claude() {
     done
     alive=0
     for p in $TREE_PIDS; do
-        if kill -0 "$p" 2> /dev/null; then kill -KILL "$p" 2> /dev/null; alive=1; fi
+        if kill -0 "$p" 2> /dev/null; then kill -KILL "$p" 2> /dev/null; kill -CONT "$p" 2> /dev/null; alive=1; fi
     done
     [ "$alive" -eq 0 ] && return 0
     sleep 1
-    for p in $TREE_PIDS; do if kill -0 "$p" 2> /dev/null; then return 1; fi; done
+    for p in $TREE_PIDS; do if kill -0 "$p" 2> /dev/null; then SURVIVOR_PID="$p"; return 1; fi; done
     return 0
 }
 
-# Runs on every way out (a failure, the timeout, a kill): no credentials stay in a worktree, and the lock is freed only
-# once no claude of ours is left.
+# Runs on every way out (a failure, the timeout, a kill). It ignores further signals while it works, because bash does not run
+# the EXIT trap twice. Credentials go first, then claude; the lock is freed only once no claude of ours is left, and a survivor
+# is recorded in it so the next run refuses until that process is gone. A skipped run (no lock, no worktree of its own) touches nothing.
 cleanup() {
-    if [ -n "$CLAUDE_PID" ] && ! stop_claude "$CLAUDE_PID"; then KEEP_LOCK=1; fi
-    if [ -d "$WORKTREE" ]; then remove_secrets "$WORKTREE"; fi
-    if [ "$LOCK_OWNED" -eq 1 ] && [ "$KEEP_LOCK" -eq 0 ]; then rm -rf "$LOCK"; fi
+    trap '' TERM INT HUP
+    [ "$LOCK_OWNED" -eq 1 ] || return 0
+    if [ "$WORKTREE_MADE" -eq 1 ]; then remove_secrets "$WORKTREE"; fi
+    if [ -n "$CLAUDE_PID" ] && ! stop_claude "$CLAUDE_PID"; then
+        KEEP_LOCK=1
+        printf '%s' "$SURVIVOR_PID" > "$LOCK/survivor"
+        ps -p "$SURVIVOR_PID" -o command= > "$LOCK/survivor.command" 2> /dev/null
+    fi
+    if [ "$KEEP_LOCK" -eq 0 ]; then rm -rf "$LOCK"; fi
 }
 trap cleanup EXIT
 trap 'exit 143' TERM INT HUP
@@ -120,31 +129,54 @@ stop_run() {
     exit 1
 }
 
-# Is this pid a run of this script (and not a process that reused its number)?
+# Is this pid a run of this script (and not a process that reused its number)? Its command line must hold the path of the
+# run.sh that took the lock (recorded in the lock; this copy's own path if it isn't there yet).
 runner_alive() {
-    local command
+    local command runner
+    runner=$(cat "$LOCK/runner" 2> /dev/null)
     command=$(ps -p "$1" -o command= 2> /dev/null)
     case "$command" in
-        *run.sh*) return 0 ;;
+        *"${runner:-$SELF}"*) return 0 ;;
         *) return 1 ;;
     esac
 }
 
-# One run at a time (macOS has no flock): mkdir is atomic. A holder is a live run.sh; a lock with no pid yet is a run
-# that is starting, unless the folder is old. A stale lock is moved aside first, which only one of two racers can do.
+# Is the claude an earlier, killed run could not stop (recorded in the lock) still the same live process?
+survivor_alive() {
+    local pid command
+    pid=$(cat "$LOCK/survivor" 2> /dev/null)
+    [ -n "$pid" ] || return 1
+    command=$(ps -p "$pid" -o command= 2> /dev/null)
+    [ -n "$command" ] && [ "$command" = "$(cat "$LOCK/survivor.command" 2> /dev/null)" ]
+}
+
+# One run at a time (macOS has no flock): mkdir is atomic. A holder is a live run.sh or a surviving claude; a lock with no pid
+# yet is a run that is starting, unless the folder is old. A stale lock is moved aside first, which only one of two racers can
+# do, and put back if what was moved is not the lock that was judged stale.
 take_lock() {
-    local holder
+    local holder aside
     if mkdir "$LOCK" 2> /dev/null; then return 0; fi
     holder=$(cat "$LOCK/pid" 2> /dev/null)
-    if [ -z "$holder" ]; then
-        if [ -d "$LOCK" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then HOLDER_NOTE='a run is starting'; return 1; fi
+    if survivor_alive; then
+        HOLDER_NOTE="claude $(cat "$LOCK/survivor") from an earlier run, which could not be stopped,"
+        return 1
+    elif [ -z "$holder" ]; then
+        if [ -d "$LOCK" ] && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then HOLDER_NOTE='a run that is starting'; return 1; fi
     elif runner_alive "$holder"; then
         HOLDER_NOTE="run $holder"
         return 1
     fi
-    mv "$LOCK" "$LOCK.stale.$$" 2> /dev/null && rm -rf "$LOCK.stale.$$"
+    aside="$LOCK.stale.$$"
+    if mv "$LOCK" "$aside" 2> /dev/null; then
+        if [ "$(cat "$aside/pid" 2> /dev/null)" != "$holder" ]; then
+            mv "$aside" "$LOCK" 2> /dev/null
+            HOLDER_NOTE='another run that just took the lock'
+            return 1
+        fi
+        rm -rf "$aside"
+    fi
     if mkdir "$LOCK" 2> /dev/null; then return 0; fi
-    HOLDER_NOTE='another run took the lock'
+    HOLDER_NOTE='another run that took the lock'
     return 1
 }
 
@@ -154,6 +186,7 @@ if ! take_lock; then
     exit 0
 fi
 LOCK_OWNED=1
+echo "$SELF" > "$LOCK/runner"
 echo $$ > "$LOCK/pid"
 
 # A run killed hard (power loss, SIGKILL) never removed its copied credentials: clear every leftover worktree's.
@@ -171,6 +204,7 @@ run_log "start repo=$REPO worktree=$WORKTREE dryRun=$DRY_RUN"
 
 git -C "$REPO" fetch --quiet origin main >> "$LOG" 2>&1 || stop_run 'git fetch failed.'
 git -C "$REPO" worktree add --quiet --detach "$WORKTREE" origin/main >> "$LOG" 2>&1 || stop_run 'Could not create the worktree.'
+WORKTREE_MADE=1
 
 # The agent runs the copy install.sh made, so a change to run.sh (the MGA_UNATTENDED guard below, for one) reaches this Mac
 # only when install.sh is run again. A copy that differs from origin/main's stops here instead of running out of date.
