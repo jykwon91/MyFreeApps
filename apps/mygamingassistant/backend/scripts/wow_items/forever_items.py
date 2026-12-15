@@ -27,6 +27,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from scripts.wow_client_paths import default_hotfix_cache
 from scripts.wow_items.dbd import decode_record, layout_for, parse_dbd
 from scripts.wow_items.hotfix_cache import HotfixCache, latest_records, parse_hotfix_cache
 from scripts.wow_world_map.sources import CACHE_DIR, WAGO_BRANCH, WAGO_BUILD, wago_table, wowdbdefs_definition
@@ -39,7 +40,7 @@ ITEM_FLAG_DEPRECATED = 0x10
 Row = dict[str, str]
 
 HOTFIX_CACHE_ENV = "WOW_FOREVER_HOTFIX_CACHE"
-DEFAULT_HOTFIX_CACHE = Path(r"D:\World of Warcraft\_forever_\Cache\ADB\enUS\DBCache.bin")
+DEFAULT_HOTFIX_CACHE = default_hotfix_cache()
 # Table hash in each table's DB2 header (Item/ItemSparse checked on 1.60.1.70862; the spell
 # tables are WoWDBDefs' manifest.json hashes, matched against the 70862 cache's entries).
 TABLE_HASHES = {
