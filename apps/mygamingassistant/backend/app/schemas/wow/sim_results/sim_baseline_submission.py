@@ -2,8 +2,9 @@
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
-from app.core.wow_sim_results import SIM_FIGHTS, SIM_HASH_PATTERN
+from app.core.wow_sim_results import SIM_DUPLICATE_FIGHT, SIM_FIGHTS, SIM_HASH_PATTERN
 from app.schemas.wow.sim_results.sim_baseline_not_counted import SimBaselineNotCounted
 from app.schemas.wow.sim_results.sim_fight_metrics import SimFightMetrics
 
@@ -20,5 +21,5 @@ class SimBaselineSubmission(BaseModel):
     @model_validator(mode="after")
     def _each_fight_once(self) -> Self:
         if self.metrics is not None and len({fight.fight for fight in self.metrics}) != len(self.metrics):
-            raise ValueError("a fight is listed twice")
+            raise PydanticCustomError(SIM_DUPLICATE_FIGHT, "a fight is listed twice")
         return self

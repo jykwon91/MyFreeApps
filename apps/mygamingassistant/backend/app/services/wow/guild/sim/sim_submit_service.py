@@ -29,7 +29,7 @@ from app.services.wow.guild.sim import current_members
 from app.services.wow.guild.sim.sim_result_mapper import apply_baseline, apply_result
 from app.services.wow.guild.sim.sim_submission_error import SimSubmissionError
 
-# What one result is of: focus, slot, kind, item or enchant id.
+# What one result is of: focus, slot, kind, item id or enchanting recipe's spell id.
 _Candidate = tuple[str, str, str, int]
 
 

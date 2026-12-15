@@ -83,7 +83,7 @@ describe('runPlan', () => {
 
   it('fails a job that cannot run instead of hanging', async () => {
     const pool = workerPool(1);
-    const candidate = { kind: 'enchant', slot: 'shield', enchantId: 1, name: 'x', crafters: [] } as const;
+    const candidate = { kind: 'enchant', slot: 'shield', spell: 1, enchantId: 1, name: 'x', crafters: [] } as const;
     const profile = PRESETS_BY_ID.get('two_hand_arms')!.build();
 
     await expect(pool.run({ profile, rolledItems: [], candidate, fight: 'target', from: 0, to: 1 })).rejects.toThrow(

@@ -63,6 +63,10 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/mygamingassistant/api-client/src/wow/data/professions/crafting/**",
         "apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json",
         "apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json",
+        # The sim's posts are checked against the API's schema for them, with the backend's locked pydantic.
+        "apps/mygamingassistant/backend/app/schemas/wow/sim_results/**",
+        "apps/mygamingassistant/backend/app/core/wow_sim_results.py",
+        "apps/mygamingassistant/backend/uv.lock",
         ".github/workflows/ci-mygamingassistant-sim.yml",
         # The sim's tests read the scheduled run's workflow.
         ".github/workflows/sim-mygamingassistant.yml",

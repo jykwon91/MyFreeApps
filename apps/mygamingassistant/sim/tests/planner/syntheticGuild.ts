@@ -18,6 +18,9 @@ export const SPELL = {
   minorAbsorption: 7426,
   /** Enchant Cloak - Greater Fire Resistance: +15 Fire Resistance. */
   greaterFireResistance: 25081,
+  /** Enchant 2H Weapon - Minor Impact and Enchant Weapon - Greater Striking: the client's one Weapon Damage +4. */
+  minorImpact: 7745,
+  greaterStriking: 13943,
 } as const;
 
 export function guildMate(slug: string, spells: readonly number[], changes: Partial<GuildMemberRecipes> = {}) {

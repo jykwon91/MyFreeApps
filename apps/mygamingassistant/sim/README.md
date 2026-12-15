@@ -118,7 +118,14 @@ profile, the change, the engine, the item data, our code and the iteration count
 
 The log holds counts, timings and error codes, never a member's name or gear. A
 member who changed gear during the run (`stale_sheet`) is counted and left for
-the next one. Any other refused post counts as failed and the exit code is 1.
+the next one. Any other refused post counts as failed and the exit code is 1. A
+malformed one (HTTP 422) is logged with where and what each error was
+(`plan.results.12.crafters: too_long`), never its message or input, which quote the post.
+
+A result is one per slot, focus and candidate: an item by its id, an enchant by its
+recipe's spell, since two recipes can put on the same enchant. CI checks the posts for
+every preset, in a made-up guild that knows every recipe, against the API's own schema
+(`tests/contract/`), so a limit or rule the runner breaks fails there and not at night.
 
 ### The nightly run
 

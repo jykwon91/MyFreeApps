@@ -2,8 +2,9 @@
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
+from pydantic_core import PydanticCustomError
 
-from app.core.wow_sim_results import SIM_MAX_RESISTANCE, SimFight
+from app.core.wow_sim_results import SIM_MAX_RESISTANCE, SIM_RESISTANCE_MISMATCH, SimFight
 
 
 class SimFightMetrics(BaseModel):
@@ -21,5 +22,7 @@ class SimFightMetrics(BaseModel):
     @model_validator(mode="after")
     def _resistance_only_in_a_resistance_fight(self) -> Self:
         if (self.resistance is None) == self.fight.startswith("resist_"):
-            raise ValueError("resistance is given for a resistance fight, and only for one")
+            raise PydanticCustomError(
+                SIM_RESISTANCE_MISMATCH, "resistance is given for a resistance fight, and only for one",
+            )
         return self

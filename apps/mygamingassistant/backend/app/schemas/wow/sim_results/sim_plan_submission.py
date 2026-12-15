@@ -2,8 +2,15 @@
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
-from app.core.wow_sim_results import SIM_MAX_RESULTS_PER_MEMBER, SIM_PRESET_ID_MAX_LENGTH, SimMode
+from app.core.wow_sim_results import (
+    SIM_DUPLICATE_CANDIDATE,
+    SIM_MAX_RESULTS_PER_MEMBER,
+    SIM_PRESET_ID_MAX_LENGTH,
+    SIM_RESISTANCE_FIGHT_MISSING,
+    SimMode,
+)
 from app.schemas.wow.sim_results.sim_baseline_submission import SimBaselineSubmission
 from app.schemas.wow.sim_results.sim_result_submission import SimResultSubmission
 
@@ -23,11 +30,13 @@ class SimPlanSubmission(BaseModel):
             return self
         fights = {metrics.fight for metrics in self.baseline.metrics}
         if any(r.focus != "pve" and f"resist_{r.focus}" not in fights for r in self.results):
-            raise ValueError("a resistance fight's result needs that fight in the baseline")
+            raise PydanticCustomError(
+                SIM_RESISTANCE_FIGHT_MISSING, "a resistance fight's result needs that fight in the baseline",
+            )
         return self
 
     @model_validator(mode="after")
     def _each_candidate_once(self) -> Self:
         if len({(r.focus, r.slot, r.kind, r.candidate_id) for r in self.results}) != len(self.results):
-            raise ValueError("a candidate is listed twice for one slot and focus")
+            raise PydanticCustomError(SIM_DUPLICATE_CANDIDATE, "a candidate is listed twice for one slot and focus")
         return self
