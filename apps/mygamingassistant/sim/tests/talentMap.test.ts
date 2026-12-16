@@ -27,13 +27,15 @@ describe('MGA talent ids to the engine', () => {
   });
 
   // A position match with a different name or rank count is a game change between
-  // the two datasets' builds. Each one is listed here after being looked at (none since the 71346 refresh).
+  // the two datasets' builds. Each one is listed here after being looked at.
+  // Iron Will: 3 ranks since the 2026-12-15 hotfix. The engine leaves it unmodelled
+  // (stun and fear duration), so its rank count can't change a result.
   it('differs in name or ranks only where listed', () => {
     const differences = all.flatMap(({ file, talent }) => {
       const engine = ENGINE_TALENT_BY_ID.get(talent.id)!;
       if (engine.name === talent.name && engine.maxRank === talent.ranks.length) return [];
       return [`${file.classId}: ${talent.name} ${talent.ranks.length} -> ${engine.name} ${engine.maxRank}`];
     });
-    expect(differences).toEqual([]);
+    expect(differences).toEqual(['warrior: Iron Will 3 -> Iron Will 5']);
   });
 });

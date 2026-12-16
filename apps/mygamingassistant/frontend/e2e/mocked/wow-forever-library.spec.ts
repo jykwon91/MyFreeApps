@@ -76,8 +76,10 @@ test("ticking a book found from the full list, with its facts and tags, then cle
   const rewards = page.getByTestId("library-rewards");
   await expect(rewards.getByTestId("library-turn-in")).toHaveText("Not known yet");
   await expect(rewards.getByTestId("library-books-needed")).toHaveText("Not known yet");
-  const quest = rewards.getByTestId("library-quest");
-  await expect(quest.getByRole("link", { name: "Friend of the Library" })).toHaveAttribute("href", `/wow-forever/quests/${FRIEND_OF_THE_LIBRARY}`);
+  // Exact: "Greater Friend of the Library" is a reward quest too.
+  const friendLink = page.getByRole("link", { name: "Friend of the Library", exact: true });
+  const quest = rewards.getByTestId("library-quest").filter({ has: friendLink });
+  await expect(quest.getByRole("link", { name: "Friend of the Library", exact: true })).toHaveAttribute("href", `/wow-forever/quests/${FRIEND_OF_THE_LIBRARY}`);
   await expect(quest.getByTestId("provenance-badge")).toHaveAttribute("data-provenance", "seen");
   await expect(quest.getByTestId("library-reward-item")).toHaveCount(libraryQuestRewardCount(FRIEND_OF_THE_LIBRARY));
   await expect(quest).toContainText("Scholarly Pendant");
