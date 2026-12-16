@@ -1,7 +1,7 @@
 {
   "generatedBy": "python -m scripts.wow_provenance",
   "pinnedClientBuild": "1.60.1.71427",
-  "pinnedRefreshedOn": "2026-12-15",
+  "pinnedRefreshedOn": "2026-12-16",
   "newestKnownClientBuild": "1.60.1.71427",
   "newestKnownOn": "2026-12-14",
   "foreverTableCheck": {
@@ -296,7 +296,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "name",
           "slot"
@@ -520,7 +520,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "armor",
           "itemLevel",
@@ -531,7 +531,7 @@
           "stats",
           "weapon"
         ],
-        "checked": 10605
+        "checked": 10635
       }
     },
     {
@@ -544,7 +544,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "armor",
           "name",
@@ -567,11 +567,11 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "price"
         ],
-        "checked": 9398
+        "checked": 9428
       }
     },
     {
@@ -925,7 +925,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "name"
         ],
@@ -1336,7 +1336,7 @@
       "verifiedAgainst": {
         "against": "Blizzard Game Data API, static-forever-us, /data/wow/item/{id}",
         "apiBuild": "1.60.1.70399",
-        "verifiedOn": "2026-12-15",
+        "verifiedOn": "2026-12-16",
         "fields": [
           "price",
           "reputation"

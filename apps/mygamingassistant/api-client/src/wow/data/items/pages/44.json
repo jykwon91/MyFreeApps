@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":44,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":44,"shardCount":64,
 "items":[
 [812,"Glowing Brightwood Staff","epic","two_hand","Staff",54,49,null,null,{"intellect":29,"nature_resistance":15,"spirit":9,"stamina":15},null,1,0,1],
 [940,"Robes of Insight","epic","chest","Cloth",47,42,74,null,{"healing":33,"intellect":24,"spell_damage":11},null,0,0,0],
@@ -123,9 +123,9 @@
 [271916,"Militant's Band","rare","finger",null,33,28,null,null,{"mp5":2,"stamina":8},null,0,0,0],
 [272108,"Darkspear Spaulders","epic","shoulder","Plate",65,60,553,null,{"crit_rating":14,"stamina":27,"strength":12},null,0,0,0],
 [272492,"Premier Chain Leggings","rare","legs","Mail",60,55,310,null,{"agility":13,"dodge_rating":6,"intellect":9,"stamina":19},["hunter"],0,0,0],
-[272556,"Premier Champion's Felweave Gloves","epic","hands","Cloth",65,60,63,null,{"intellect":17,"spell_power":12,"stamina":26},["warlock"],0,0,0],
-[272684,"Premier High Warlord's Quickblade","epic","one_hand","Sword",65,60,null,[68,102,1.8],{"attack_power":24,"crit_rating":14,"stamina":2},null,0,0,0],
-[272748,"Premier Knight-Captain's Silk Sash","epic","waist","Cloth",65,60,56,null,{"intellect":15,"spell_power":14,"stamina":26},["mage"],0,0,0],
+[272556,"Premier Champion's Felweave Gloves","epic","hands","Cloth",68,60,65,null,{"intellect":17,"spell_power":12,"stamina":27},["warlock"],0,0,0],
+[272684,"Premier High Warlord's Quickblade","epic","one_hand","Sword",68,60,null,[71,108,1.8],{"attack_power":21,"crit_rating":7,"stamina":14},null,0,0,0],
+[272748,"Premier Knight-Captain's Silk Sash","epic","waist","Cloth",68,60,59,null,{"intellect":15,"spell_power":14,"stamina":27},["mage"],0,0,0],
 [272812,"Premier Voidcloth Gloves","rare","hands","Cloth",60,55,53,null,{"intellect":12,"spell_power":8,"stamina":19},["priest"],0,0,0],
 [273324,"Premier Mortarplate Girdle","rare","waist","Plate",60,55,353,null,{"agility":7,"stamina":19,"strength":12},["warrior"],0,0,0],
 [273388,"Premier Wyrmhide Waistband","rare","waist","Leather",60,55,95,null,{"intellect":10,"spell_power":7,"stamina":20},["druid"],0,0,0],

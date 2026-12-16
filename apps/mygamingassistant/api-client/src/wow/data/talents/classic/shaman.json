@@ -1,6 +1,7 @@
 {"source":"Classic Era client (wow_classic_era 1.15.9.71313) wording with cmangos classic-db ec4f596146be numbers (GPL-3.0)",
 "classId":"shaman",
 "talents":{
+"134186":["Increases the effectiveness of your healing spells by 2%.","Increases the effectiveness of your healing spells by 4%.","Increases the effectiveness of your healing spells by 6%.","Increases the effectiveness of your healing spells by 8%.","Increases the effectiveness of your healing spells by 10%."],
 "134188":["Your Healing Wave spells have a 33% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times.","Your Healing Wave spells have a 66% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times.","Your Healing Wave spells have a 100% chance to increase the effect of subsequent Healing Wave spells on that target by 6% for 15 sec. This effect will stack up to 3 times."],
 "134189":["Summons a Mana Tide Totem with 5 health at the feet of the caster for 11 sec that restores 170 mana every 3 seconds to group members within 20 yards."],
 "134190":["Reduces the Mana cost of your healing spells by 1%.","Reduces the Mana cost of your healing spells by 2%.","Reduces the Mana cost of your healing spells by 3%.","Reduces the Mana cost of your healing spells by 4%.","Reduces the Mana cost of your healing spells by 5%."],

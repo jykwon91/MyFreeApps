@@ -4,7 +4,7 @@
 "clientBuild": "1.60.1.71427",
 "hotfixes": true,
 "url": "https://wago.tools/db2/SpellReagents/csv?branch=wowf&build=1.60.1.71427&useHotfixes=1",
-"fetchedAt": "2026-12-15T15:24:11+00:00",
+"fetchedAt": "2026-12-16T15:36:33+00:00",
 "attribution": "Game data © Blizzard Entertainment, via wago.tools.",
 "spells": {
 "130":[[17056,1]],

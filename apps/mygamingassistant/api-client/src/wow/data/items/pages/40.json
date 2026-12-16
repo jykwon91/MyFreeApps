@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":40,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":40,"shardCount":64,
 "items":[
 [744,"Thunderbrew's Boot Flask","uncommon","trinket",null,44,0,null,null,{"spirit":8},null,0,0,0],
 [872,"Rockslicer","rare","two_hand","Axe",23,18,null,[52,78,3.3],{"nature_resistance":7,"strength":7},null,0,0,0],
@@ -134,7 +134,7 @@
 [272552,"Premier Felweave Boots","rare","feet","Cloth",60,55,59,null,{"intellect":7,"spell_power":14,"stamina":19},["warlock"],0,0,0],
 [272680,"Premier Magus Mantle","rare","shoulder","Cloth",60,55,124,null,{"intellect":10,"spell_power":7,"stamina":20},["mage"],0,0,0],
 [272744,"Premier Chevalier Leggings","rare","legs","Plate",60,55,548,null,{"crit_rating":7,"spell_power":7,"stamina":25,"strength":13},["paladin"],0,0,0],
-[272808,"Premier Lieutenant Commander's Dreadweave Gloves","epic","hands","Cloth",65,60,63,null,{"intellect":17,"spell_power":12,"stamina":26},["warlock"],0,0,0],
+[272808,"Premier Lieutenant Commander's Dreadweave Gloves","epic","hands","Cloth",68,60,65,null,{"intellect":17,"spell_power":12,"stamina":27},["warlock"],0,0,0],
 [273384,"Premier Wyrmhide Chestpiece","rare","chest","Leather",60,55,199,null,{"crit_rating":7,"intellect":11,"spell_power":9,"stamina":26},["druid"],0,0,0],
 [273448,"Premier Mooncloth Robes","rare","chest","Cloth",60,55,85,null,{"healing":26,"intellect":10,"spell_damage":9,"spirit":6,"stamina":25},["priest"],0,0,0],
 [273896,"Grovekeeper Leggings","epic","legs","Leather",60,60,162,null,{"agility":15,"defense":7,"nature_resistance":9,"stamina":22,"strength":19},["druid"],0,0,0],

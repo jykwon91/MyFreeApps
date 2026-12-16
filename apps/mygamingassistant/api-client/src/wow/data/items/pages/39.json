@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":39,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":39,"shardCount":64,
 "items":[
 [935,"Night Watch Shortsword","rare","one_hand","Sword",20,15,null,[24,46,2.6],{"stamina":4},null,0,0,0],
 [1319,"Ring of Iron Will","uncommon","finger",null,25,0,null,null,{"spirit":2,"stamina":4},null,0,0,0],
@@ -143,7 +143,7 @@
 [272487,"Premier Mail Chestpiece","rare","chest","Mail",60,55,354,null,{"crit_rating":7,"intellect":11,"spell_power":12,"stamina":25},["shaman"],0,0,0],
 [272551,"Premier Felweave Bracers","rare","wrist","Cloth",60,55,37,null,{"intellect":6,"spell_power":7,"stamina":15},["warlock"],0,0,0],
 [272743,"Premier Chevalier Headguard","rare","head","Plate",60,55,509,null,{"crit_rating":7,"intellect":7,"spell_power":7,"stamina":25,"strength":11},["paladin"],0,0,0],
-[272807,"Premier Knight-Champion's Dreadweave Boots","epic","feet","Cloth",65,60,129,null,{"intellect":12,"spell_power":18,"stamina":26},["warlock"],0,0,0],
+[272807,"Premier Knight-Champion's Dreadweave Boots","epic","feet","Cloth",68,60,132,null,{"intellect":12,"spell_power":19,"stamina":27},["warlock"],0,0,0],
 [273383,"Premier Wyrmhide Treads","rare","feet","Leather",60,55,116,null,{"intellect":10,"spell_power":7,"stamina":20},["druid"],0,0,0],
 [273447,"Premier Mooncloth Leggings","rare","legs","Cloth",60,55,75,null,{"healing":24,"intellect":14,"spell_damage":8,"stamina":25},["priest"],0,0,0],
 [273895,"Grovekeeper Boots","epic","feet","Leather",60,60,127,null,{"healing":24,"intellect":21,"nature_resistance":7,"spell_damage":8,"stamina":14},["druid"],0,0,0],

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 8,368 records)",
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 8,432 records)",
 "clientBuild":"1.60.1.71427",
 "families":[
 {"id":"druid-healing-touch","classId":"druid","name":"Healing Touch","kind":"heal","targets":"single","icon":136041,"changedInForever":true,"ranks":[

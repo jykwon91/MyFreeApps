@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":42,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":42,"shardCount":64,
 "items":[
 [2218,"Craftsman's Dagger","uncommon","one_hand","Dagger",13,0,null,[8,15,1.7],{"agility":1},null,0,0,0],
 [2986,"Inscribed Leather Pants","uncommon","legs","Leather",20,15,68,null,{"intellect":4,"stamina":4},null,0,0,0],
@@ -129,9 +129,9 @@
 [271914,"Militant's Band","rare","finger",null,53,48,null,null,{"mp5":3,"stamina":14},null,0,0,0],
 [272106,"Darkspear Epaulets","epic","shoulder","Mail",65,60,312,null,{"agility":27,"crit_rating":14,"stamina":12},null,0,0,0],
 [272490,"Premier Chain Breastplate","rare","chest","Mail",60,55,354,null,{"agility":14,"attack_power":14,"intellect":8,"stamina":19},["hunter"],0,0,0],
-[272554,"Premier Centurion's Felweave Boots","epic","feet","Cloth",65,60,129,null,{"intellect":12,"spell_power":18,"stamina":26},["warlock"],0,0,0],
-[272682,"Premier High Warlord's Destroyer","epic","two_hand","Mace",65,60,null,null,{"intellect":24,"spell_power":24,"stamina":25,"strength":15},null,1,0,0],
-[272746,"Premier Knight-Champion's Silk Footwraps","epic","feet","Cloth",65,60,109,null,{"intellect":15,"spell_power":14,"stamina":26},["mage"],0,0,0],
+[272554,"Premier Centurion's Felweave Boots","epic","feet","Cloth",68,60,132,null,{"intellect":13,"spell_power":19,"stamina":27},["warlock"],0,0,0],
+[272682,"Premier High Warlord's Destroyer","epic","two_hand","Mace",68,60,null,null,{"intellect":21,"spell_power":25,"stamina":26,"strength":14},null,1,0,0],
+[272746,"Premier Knight-Champion's Silk Footwraps","epic","feet","Cloth",68,60,112,null,{"intellect":15,"spell_power":14,"stamina":27},["mage"],0,0,0],
 [272810,"Premier Voidcloth Boots","rare","feet","Cloth",60,55,59,null,{"intellect":11,"spell_power":14,"stamina":18},["priest"],0,0,0],
 [273386,"Premier Wyrmhide Headguard","rare","head","Leather",60,55,177,null,{"intellect":14,"spell_power":9,"stamina":26},["druid"],0,0,0],
 [273450,"Premier Silken Cuffs","rare","wrist","Cloth",60,55,37,null,{"healing":11,"intellect":9,"spell_damage":4,"stamina":14},["priest"],0,0,0],
