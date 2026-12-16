@@ -63,7 +63,7 @@ jobs:
       # The posts the runner makes for every preset in a guild that knows every recipe, checked by
       # the API's own schema: a limit or rule the runner breaks fails here, not in the nightly run.
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/mygamingassistant/backend/uv.lock
