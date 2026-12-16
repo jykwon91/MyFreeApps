@@ -73,7 +73,8 @@ describe("opening the library", () => {
 describe("the reward quests", () => {
   it("show the title as a link to the quest's page, level, Seen tag and what they give", async () => {
     await open();
-    const quest = within(screen.getByTestId(LIBRARY_TEST_IDS.quest));
+    // Lowest level first: Friend of the Library, then the quests seen since.
+    const quest = within(screen.getAllByTestId(LIBRARY_TEST_IDS.quest)[0]);
     expect(quest.getByText("Friend of the Library")).toBeTruthy();
     expect(quest.getByRole("link", { name: "Friend of the Library" })).toBeTruthy();
     expect(quest.getByText("Level 20")).toBeTruthy();
