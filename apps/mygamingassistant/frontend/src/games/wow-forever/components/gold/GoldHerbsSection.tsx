@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CraftSkillInput from "@/games/wow-forever/components/crafting/CraftSkillInput";
 import GoldHerbRow from "@/games/wow-forever/components/gold/GoldHerbRow";
+import GoldHerbVerdictSummary from "@/games/wow-forever/components/gold/GoldHerbVerdictSummary";
 import GoldHerbsSkeleton from "@/games/wow-forever/components/gold/GoldHerbsSkeleton";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
@@ -56,6 +57,7 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
       {state.status === "error" && <LoadErrorRetry message="Couldn't load where herbs grow." onRetry={state.retry} retrying={state.retrying} />}
       {state.status === "ready" && !pricesPending && skill !== null && (
         <>
+          <GoldHerbVerdictSummary rows={rows} />
           {rows.length === 0 ? (
             <p className="rounded-xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
               {emptyText}

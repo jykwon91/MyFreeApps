@@ -15,6 +15,7 @@ vi.mock("@mygamingassistant/api-client/wow/api/wowPricesApi", () => ({ useGetWow
 
 const GOLDTHORN = 3821;
 const KHADGARS_WHISKER = 3358;
+const PEACEBLOOM = 2447;
 const AFTER_LAUNCH = new Date("2026-11-05T12:00:00Z");
 
 function renderGold(url = "/wow-forever/gold") {
@@ -110,7 +111,26 @@ describe("Making gold: gold from herbs", () => {
     expect(herbs().queryByText("no auction price")).not.toBeInTheDocument();
     expect(within(list).queryByTestId("herb-price")).not.toBeInTheDocument();
     expect(herbs().getByText(/Ranked by spawns until prices load/)).toBeInTheDocument();
+    expect(screen.queryByTestId("herb-verdict-summary")).not.toBeInTheDocument();
+    expect(herbs().queryByText("Not worth the trip")).not.toBeInTheDocument();
     expect(herbs().getByText("Couldn't load prices — showing the herbs without prices.")).toBeInTheDocument();
+  });
+
+  it("says which herbs to look for and skip, and dims the cheap ones without hiding them", async () => {
+    usePricesQuery.mockReturnValue(pricesReady(priceList([[GOLDTHORN, 25_000, "Goldthorn"], [KHADGARS_WHISKER, 15_000, "Khadgar's Whisker"], [PEACEBLOOM, 500, "Peacebloom"]])));
+    save(40, 200);
+    renderGold();
+    await herbs().findByRole("list", { name: "Best herbs for gold" });
+    expect(screen.getByTestId("herb-verdict-summary")).toHaveTextContent("Look for: Goldthorn, Khadgar's Whisker. Skip: Peacebloom (sell cheap).");
+    const cheap = herbRows().find((r) => r.getAttribute("data-herb") === String(PEACEBLOOM));
+    expect(cheap).toHaveAttribute("data-verdict", "cheap");
+    expect(within(cheap as HTMLElement).getByText("Not worth the trip")).toBeInTheDocument();
+    expect(herbRows()[0]).toHaveAttribute("data-verdict", "worth");
+    expect(within(herbRows()[0]).queryByText("Not worth the trip")).not.toBeInTheDocument();
+    // Unpriced herbs are labelled as such, and are neither recommended nor called cheap.
+    const unpriced = herbRows().filter((r) => r.getAttribute("data-verdict") === "unpriced");
+    expect(unpriced.length).toBeGreaterThan(0);
+    for (const row of unpriced) expect(within(row).queryByText("Not worth the trip")).not.toBeInTheDocument();
   });
 
   it("gives each other spot its own coordinates and Directions", async () => {

@@ -59,3 +59,15 @@ export const GOLD_HERBS_SECTION_ID = "herbs";
 /** How many herbs the gold ranking shows, and how many other zones each names. */
 export const HERBS_SHOWN = 6;
 export const HERB_OTHER_ZONES = 2;
+
+/**
+ * A herb is worth farming when one sells for at least this share of the best-priced herb you can pick,
+ * and for at least `WORTH_FARMING_MIN_COPPER`. Half the top herb separates the herbs that carry a trip
+ * (Dreamfoil, Sungrass) from the ones that sell cheap beside them (Purple Lotus); the floor stops the
+ * best of a bad lot (Peacebloom at low skill) from being called worth it.
+ */
+export const WORTH_FARMING_MIN_SHARE = 0.5;
+/** 1 gold, in copper. */
+export const WORTH_FARMING_MIN_COPPER = 10_000;
+/** How many shared zones the "same trip" line names. */
+export const SHARED_ZONES_SHOWN = 3;
