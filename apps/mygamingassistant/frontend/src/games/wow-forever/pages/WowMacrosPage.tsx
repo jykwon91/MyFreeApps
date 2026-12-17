@@ -1,5 +1,6 @@
 import { AlertBox } from "@platform/ui";
 import BuffsAddonCard from "@/games/wow-forever/components/buffsAddon/BuffsAddonCard";
+import HerbalistsAddonCard from "@/games/wow-forever/components/herbalistsAddon/HerbalistsAddonCard";
 import PvPLogAddonCard from "@/games/wow-forever/components/pvpLogAddon/PvPLogAddonCard";
 import ClassMacroList from "@/games/wow-forever/components/macros/ClassMacroList";
 import HoverCastSection from "@/games/wow-forever/components/macros/HoverCastSection";
@@ -35,6 +36,7 @@ export default function WowMacrosPage() {
       <HoverCastSection />
       <BuffsAddonCard />
       <PvPLogAddonCard />
+      <HerbalistsAddonCard />
       <TagMacroSection />
       <ClassMacroList />
     </div>
