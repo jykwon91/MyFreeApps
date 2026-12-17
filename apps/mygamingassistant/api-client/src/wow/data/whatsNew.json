@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-16",
+    "title": "Auction House addon: what a whole stack sells for",
+    "summary": "Hover a stack of materials in your bags, including Baganator's, and MGA Prices shows the price of the whole stack and what it nets after the auction house's cut, next to the price each. Download the addon again or /reload to get it.",
+    "to": "/wow-forever/auction-house"
+  },
+  {
     "date": "2026-12-15",
     "title": "Herbalism and Mining zones favor ones you can actually pick",
     "summary": "A zone where most herbs or ores need more skill than you have, like Stranglethorn Vale at skill 157, now ranks below ones where most can be picked. Each herb or ore shows the skill it takes, and a zone says how many of its spawns are still out of reach.",
