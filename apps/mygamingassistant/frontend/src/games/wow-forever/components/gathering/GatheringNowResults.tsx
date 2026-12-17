@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import GatheringNowCard from "@/games/wow-forever/components/gathering/GatheringNowCard";
 import GatheringZoneList from "@/games/wow-forever/components/gathering/GatheringZoneList";
 import { gatherNow } from "@mygamingassistant/api-client/wow/gathering/gatherNow";
@@ -21,6 +23,11 @@ export default function GatheringNowResults({ guide, data, skill, faction, level
     <>
       <GatheringNowCard now={gatherNow(data.nodes, skill)} verb={guide.verb} />
       <GatheringZoneList zones={zones} />
+      {guide.goldHref ? (
+        <Link to={guide.goldHref} className={DETAIL_LINK}>
+          Best {guide.nodeLabel.toLowerCase()}s to sell for gold
+        </Link>
+      ) : null}
     </>
   );
 }

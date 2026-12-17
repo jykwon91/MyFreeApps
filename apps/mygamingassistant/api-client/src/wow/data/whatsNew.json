@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-16",
+    "title": "Making gold: the best herbs to pick for gold",
+    "summary": "The Making gold page now ranks the herbs you can pick at your Herbalism skill by what they sell for at your faction's auction house, with the subzone that has the most of each and Directions. Herbs nobody is selling say so. The Herbalism guide links to it.",
+    "to": "/wow-forever/gold"
+  },
+  {
+    "date": "2026-12-16",
     "title": "Auction House addon: what a whole stack sells for",
     "summary": "Hover a stack of materials in your bags, including Baganator's, and MGA Prices shows the price of the whole stack and what it nets after the auction house's cut, next to the price each. Download the addon again or /reload to get it.",
     "to": "/wow-forever/auction-house"

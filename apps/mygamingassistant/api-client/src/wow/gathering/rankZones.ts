@@ -1,8 +1,9 @@
-import { MIN_PICKABLE_SHARE, MIN_ZONE_SPAWNS, UNTRAINED_SKILL, ZONE_LEVEL_SLACK, ZONES_SHOWN } from "../data/professions/gathering/gatheringConfig";
+import { MIN_PICKABLE_SHARE, MIN_ZONE_SPAWNS, UNTRAINED_SKILL, ZONES_SHOWN } from "../data/professions/gathering/gatheringConfig";
 import { isHostileGround } from "../food/recipeSources";
 import { gatherNow } from "./gatherNow";
 import { isWorthSkill, nodeColor } from "./nodeColors";
 import { bandSkill } from "./routeBand";
+import { zoneAboveYou } from "./zoneAboveYou";
 import { zoneLevelGap } from "./zoneLevelGap";
 import type { GatheringZone } from "../types/gathering/gatheringZone";
 import type { GatheringZoneNode } from "../types/gathering/gatheringZoneNode";
@@ -146,7 +147,7 @@ function zonesWith(shown: readonly ResolvedNode[], ranking: readonly ResolvedNod
       nodes: found.map((f) => zoneNode(f, yours)),
       spot: busiest.spot,
       levels,
-      aboveYou: level !== null && levels !== null && levels[0] > level + ZONE_LEVEL_SLACK,
+      aboveYou: zoneAboveYou(levels, level),
     });
   }
   return zones;

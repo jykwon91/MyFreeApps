@@ -4,11 +4,13 @@ import GoldClassSection from "@/games/wow-forever/components/gold/GoldClassSecti
 import GoldDontDoSection from "@/games/wow-forever/components/gold/GoldDontDoSection";
 import GoldFarmSection from "@/games/wow-forever/components/gold/GoldFarmSection";
 import GoldGatheringSection from "@/games/wow-forever/components/gold/GoldGatheringSection";
+import GoldHerbsSection from "@/games/wow-forever/components/gold/GoldHerbsSection";
 import GoldPlanSection from "@/games/wow-forever/components/gold/GoldPlanSection";
 import GoldSellSection from "@/games/wow-forever/components/gold/GoldSellSection";
 import GuideSectionNav from "@/games/wow-forever/components/shared/GuideSectionNav";
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { GOLD_HERBS_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { GOLD_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
 import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
@@ -21,6 +23,7 @@ const SECTIONS = [
   { id: "farm", label: "Where to farm" },
   { id: "class", label: "Your class" },
   { id: "gathering", label: "Gathering" },
+  { id: GOLD_HERBS_SECTION_ID, label: "Gold from herbs" },
   { id: "sell", label: "Keep or vendor" },
   { id: "dont", label: "Things not to do" },
 ] as const;
@@ -67,6 +70,7 @@ export default function WowGoldPage() {
         onShowAll={() => setShowAllClasses(true)}
       />
       <GoldGatheringSection />
+      <GoldHerbsSection faction={player.faction} level={player.level} />
       <GoldSellSection />
       <GoldDontDoSection />
     </div>

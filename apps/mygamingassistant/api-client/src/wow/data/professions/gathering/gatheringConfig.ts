@@ -52,3 +52,10 @@ export const GATHERING_SECTIONS = [
   { id: "forever", label: "What's different in Forever" },
   { id: "reference", label: "Reference" },
 ] as const;
+
+/** The Making gold page's "Gold from herbs" section (`#herbs`). */
+export const GOLD_HERBS_SECTION_ID = "herbs";
+
+/** How many herbs the gold ranking shows, and how many other zones each names. */
+export const HERBS_SHOWN = 6;
+export const HERB_OTHER_ZONES = 2;

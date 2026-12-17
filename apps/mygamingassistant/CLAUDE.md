@@ -426,6 +426,15 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   "N gold/silver" in them; the farm cards' cloth / leather values come from
   auction prices only. Class tips follow the saved World Map class; the page's Class picker saves to it. Its checklist has its own
   key (`mga.wowForever.gold.checklist.v1`).
+  **Gold from herbs** (`#herbs`, `GoldHerbsSection`; the Herbalism guide links to it via `NodeGatheringGuide.goldHref`):
+  `gold/herbGold.ts` `herbGoldRows` takes the Herbalism guide's resolved nodes (`HERBALISM_GUIDE`, `loadGatheringData`) and ranks the
+  herbs you can open at your skill (`useCraftingSkill("herbalism")`, shared with the guide) by the auction-house market value of ONE
+  herb (`useAuctionPrices`, never typed), each with its densest safe zone (own faction's ground, no zone whose lowest mobs are over
+  `ZONE_LEVEL_SLACK` above your level — `gathering/zoneAboveYou`, shared with `rankZones` — and at least `MIN_ZONE_SPAWNS` spawns),
+  subzone, coordinates, Directions and the next two zones. A herb nobody sells is labelled "no auction price" and sorts last, never 0;
+  rare nodes (Black Lotus) are no farm target. There is NO gold-an-hour figure on purpose: Classic's data has spawn counts but no herb
+  respawn times. Forever-only herbs and zones are not known yet. Tests: `wowHerbGold.test.ts`, `wowGoldHerbs.test.tsx`,
+  `e2e/mocked/wow-forever-gold-herbs.spec.ts`.
 - **Auction-house prices** (`GET /api/wow/prices?server=pvp&faction=alliance|horde|neutral`,
   public, both modes; no server = `pvp`, no faction = Alliance, an unmapped
   server or unknown faction = 422) are the real in-game auction houses, **one
