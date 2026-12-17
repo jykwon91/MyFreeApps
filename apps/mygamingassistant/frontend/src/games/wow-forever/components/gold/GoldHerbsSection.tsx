@@ -7,11 +7,12 @@ import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { useScrollToHashOnLoad } from "@/games/wow-forever/hooks/useScrollToHashOnLoad";
+import { BLACK_LOTUS_NOTE_MIN_SKILL, herbGoldEmptyText, herbGoldIntro } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import { GOLD_HERBS_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
-import { herbGoldRows } from "@mygamingassistant/api-client/wow/gold/herbGold";
+import { herbGoldEmptyReason, herbGoldRows } from "@mygamingassistant/api-client/wow/gold/herbGold";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
@@ -30,18 +31,18 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
   const { status: priceStatus, prices } = useAuctionPrices();
   const pricesPending = priceStatus === LOAD_STATUS.loading;
   useScrollToHashOnLoad(GOLD_HERBS_SECTION_ID);
-  const rows = useMemo(
-    () =>
-      state.status === "ready" && !pricesPending
-        ? herbGoldRows({ nodes: state.data.nodes, skill, faction, level, zoneById: state.data.zoneById, prices })
-        : [],
-    [state, pricesPending, skill, faction, level, prices],
-  );
+  const { rows, emptyText } = useMemo(() => {
+    if (state.status !== "ready" || pricesPending) return { rows: [], emptyText: "" };
+    const input = { nodes: state.data.nodes, skill, faction, level, zoneById: state.data.zoneById, prices };
+    const found = herbGoldRows(input);
+    return { rows: found, emptyText: found.length === 0 ? herbGoldEmptyText(herbGoldEmptyReason(input), level) : "" };
+  }, [state, pricesPending, skill, faction, level, prices]);
+  const loading = state.status === "loading" || pricesPending;
   return (
     <GuideSection
       id={GOLD_HERBS_SECTION_ID}
       title="Gold from herbs"
-      intro="Herbs you can pick at your skill, best-selling first, with the subzone that has the most of each. Ranked by what one herb sells for at the auction house; we don't show gold an hour because Classic's data has no herb respawn times."
+      intro={herbGoldIntro(prices !== null)}
     >
       <CraftSkillInput
         skill={skill}
@@ -51,24 +52,25 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
         status={skill === null ? "Type your Herbalism skill to see which herbs you can pick." : `Herbs that open at Herbalism ${skill} or less.`}
       />
       <PriceStatus withoutPrices="showing the herbs without prices" />
-      {(state.status === "loading" || pricesPending) && <GoldHerbsSkeleton />}
-      {state.status === "error" && <LoadErrorRetry message="Couldn't load where herbs grow." onRetry={state.retry} retrying={false} />}
+      {loading && skill !== null && <GoldHerbsSkeleton />}
+      {state.status === "error" && <LoadErrorRetry message="Couldn't load where herbs grow." onRetry={state.retry} retrying={state.retrying} />}
       {state.status === "ready" && !pricesPending && skill !== null && (
         <>
           {rows.length === 0 ? (
             <p className="rounded-xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-              No herb you can pick has enough spawns on your side to be worth the trip.
+              {emptyText}
             </p>
           ) : (
-            <ol className="space-y-3 list-none" aria-label="Best herbs for gold">
+            <ol className="space-y-3 list-none" role="list" aria-label="Best herbs for gold">
               {rows.map((row, i) => (
-                <GoldHerbRow key={row.itemId} row={row} rank={i + 1} />
+                <GoldHerbRow key={row.itemId} row={row} rank={i + 1} showPrice={prices !== null} />
               ))}
             </ol>
           )}
           <p className="text-xs text-muted-foreground">
             Spawn points and zones: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} /> Forever's new herbs and zones aren't known yet, so they
-            aren't listed. Black Lotus is a rare spawn, not a farm. The other faction's ground{level === null ? "" : " and zones above your level"} is left out. A herb nobody is selling shows "no auction price" and goes last.
+            aren't listed. {skill >= BLACK_LOTUS_NOTE_MIN_SKILL ? "Black Lotus is a rare spawn, not a farm. " : ""}The other faction's ground
+            {level === null ? "" : " and zones above your level"} is left out.
           </p>
         </>
       )}

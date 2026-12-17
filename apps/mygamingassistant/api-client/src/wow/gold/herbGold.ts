@@ -8,6 +8,7 @@ import { HERB_OTHER_ZONES, HERBS_SHOWN, MIN_ZONE_SPAWNS } from "../data/professi
 import { isHostileGround } from "../food/recipeSources";
 import { zoneAboveYou } from "../gathering/zoneAboveYou";
 import { auctionCopper } from "../prices/auctionPrices";
+import type { HerbGoldEmptyReason } from "../types/gold/herbGoldEmptyReason";
 import type { HerbGoldRow } from "../types/gold/herbGoldRow";
 import type { ResolvedNode } from "../types/gathering/resolvedNode";
 import type { AuctionPrices } from "../types/auctionPrices";
@@ -22,7 +23,7 @@ export interface HerbGoldInput {
   /** Your level; zones whose mobs are above you are left out. Null = not set (none left out). */
   level: number | null;
   zoneById: ReadonlyMap<number, WorldZone>;
-  /** Null while loading or failed: every herb is then unpriced. */
+  /** Null while loading or failed: herbs are then unpriced and ranked by spawns. */
   prices: AuctionPrices | null;
 }
 
@@ -43,9 +44,15 @@ function byGold(a: HerbGoldRow, b: HerbGoldRow): number {
   return (b.copper ?? 0) - (a.copper ?? 0) || b.count - a.count || a.itemId - b.itemId;
 }
 
+/** Why no herb is listed: your level hides every zone they grow in, or no zone on your side has enough spawns. */
+export function herbGoldEmptyReason(input: HerbGoldInput): HerbGoldEmptyReason {
+  const levelHides = input.level !== null && herbGoldRows({ ...input, level: null }).length > 0;
+  return levelHides ? "level" : "spawns";
+}
+
 /**
  * The herbs you can pick at `skill` (rare ones such as Black Lotus are no farm
- * target), each with its densest safe zone, best-selling first.
+ * target), each with its densest safe zone, highest price first (unpriced herbs by spawns).
  */
 export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
   const { nodes, skill, prices, zoneById } = input;
@@ -59,13 +66,12 @@ export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
     rows.push({
       itemId: resolved.node.itemId,
       name: resolved.node.name,
-      requires: resolved.thresholds.orange,
       copper,
       forSale: copper === undefined ? null : (prices?.byId.get(resolved.node.itemId)?.quantity ?? null),
       spot: best.spot,
       count: best.count,
       levels: zoneById.get(best.spot.zoneId)?.levels ?? null,
-      others: rest.slice(0, HERB_OTHER_ZONES).map((s) => ({ zoneName: s.spot.zoneName, count: s.count })),
+      others: rest.slice(0, HERB_OTHER_ZONES).map((s) => ({ spot: s.spot, count: s.count })),
     });
   }
   return rows.sort(byGold).slice(0, HERBS_SHOWN);

@@ -3,7 +3,10 @@ import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professi
 import { HERBS_SHOWN, ZONE_LEVEL_SLACK } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
 import { nodeThresholds } from "@mygamingassistant/api-client/wow/gathering/nodeColors";
-import { herbGoldRows, type HerbGoldInput } from "@mygamingassistant/api-client/wow/gold/herbGold";
+import { herbGoldEmptyReason, herbGoldRows, type HerbGoldInput } from "@mygamingassistant/api-client/wow/gold/herbGold";
+import { herbSpotLabel } from "@mygamingassistant/api-client/wow/gold/herbSpotLabel";
+import { hrefWithSkill } from "@mygamingassistant/api-client/wow/lib/professions/skillHref";
+import { herbGoldEmptyText, herbGoldIntro } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
@@ -60,9 +63,10 @@ describe("herbGoldRows", () => {
   it("ranks by auction price, shows the densest zone with its subzone and coordinates, and never lists a rare", () => {
     const rows = herbGoldRows(input());
     expect(rows.map((r) => r.name)).toEqual(["Kingsblood", "Liferoot", "Peacebloom"]);
-    expect(rows[0]).toMatchObject({ copper: 900, count: 60, requires: 125 });
+    expect(rows[0]).toMatchObject({ copper: 900, count: 60 });
     expect(rows[0].spot).toMatchObject({ zoneName: "Stranglethorn Vale", subzone: "Stranglethorn Vale camp", x: 40, y: 60 });
-    expect(rows[0].others).toEqual([{ zoneName: "Redridge Mountains", count: 30 }]);
+    expect(rows[0].others).toEqual([{ spot: REDRIDGE, count: 30 }]);
+    expect(herbSpotLabel(rows[0].others[0].spot)).toBe("Redridge Mountains camp, Redridge Mountains (40, 60)");
     expect(rows[0].forSale).toBe(40);
   });
 
@@ -108,6 +112,29 @@ describe("herbGoldRows", () => {
   });
 });
 
+describe("herbGoldEmptyReason", () => {
+  it("names your level when it hides every zone, else the spawns", () => {
+    const stvOnly = { nodes: [LIFEROOT], skill: 300, level: 10 };
+    expect(herbGoldRows(input(stvOnly))).toEqual([]);
+    expect(herbGoldEmptyReason(input(stvOnly))).toBe("level");
+    expect(herbGoldEmptyReason(input({ nodes: [LIFEROOT], level: null, faction: FACTION.horde, skill: 1 }))).toBe("spawns");
+    expect(herbGoldEmptyText("level", 10)).toBe('All zones for your herbs are above level 10. Raise "Your level" above to see them.');
+  });
+});
+
+describe("herb gold copy and links", () => {
+  it("says highest price first with prices, spawns until they load without", () => {
+    expect(herbGoldIntro(true)).toContain("highest price first");
+    expect(herbGoldIntro(true)).toContain(`${HERBS_SHOWN} that sell for the most`);
+    expect(herbGoldIntro(false)).toContain("Ranked by spawns until prices load");
+  });
+
+  it("puts your skill before the hash of a link, and leaves it alone without one", () => {
+    expect(hrefWithSkill("/wow-forever/gold#herbs", 200)).toBe("/wow-forever/gold?skill=200#herbs");
+    expect(hrefWithSkill("/wow-forever/gold#herbs", null)).toBe("/wow-forever/gold#herbs");
+  });
+});
+
 describe("herbGoldRows on the real Herbalism data", () => {
   it("names a subzone, coordinates and a zone Forever knows for every herb, at several skills", async () => {
     const data = await loadGatheringData(HERBALISM_GUIDE);
@@ -116,7 +143,6 @@ describe("herbGoldRows on the real Herbalism data", () => {
       expect(rows.length).toBeGreaterThanOrEqual(3);
       expect(rows.length).toBeLessThanOrEqual(HERBS_SHOWN);
       for (const r of rows) {
-        expect(r.requires).toBeLessThanOrEqual(skill);
         expect(r.spot.subzone).not.toBe("");
         expect(r.spot.territory).not.toBe("horde");
         expect(r.name).not.toBe("Black Lotus");

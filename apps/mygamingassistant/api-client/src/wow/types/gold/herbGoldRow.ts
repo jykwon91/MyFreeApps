@@ -5,8 +5,6 @@ import type { HerbOtherZone } from "./herbOtherZone";
 export interface HerbGoldRow {
   itemId: number;
   name: string;
-  /** The skill that opens it (Forever's Lock). */
-  requires: number;
   /** Auction-house market value of one, in copper; undefined = nobody is selling it, never 0. */
   copper: number | undefined;
   /** Units for sale at the auction house; null with no price. */
@@ -17,6 +15,6 @@ export interface HerbGoldRow {
   count: number;
   /** The zone's level range in Forever, when known. */
   levels: readonly [number, number] | null;
-  /** The next best zones. */
+  /** The next best zones, each with its own spot. */
   others: readonly HerbOtherZone[];
 }

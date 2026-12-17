@@ -7,6 +7,7 @@ import { store } from "@/lib/store";
 import WowGoldPage from "@/games/wow-forever/pages/WowGoldPage";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { CRAFT_SKILL_STORAGE_KEY } from "@mygamingassistant/api-client/wow/lib/professions/savedSkill";
+import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { priceList, pricesFailed, pricesLoading, pricesReady } from "@/test/auctionPricesStub";
 
 const usePricesQuery = vi.hoisted(() => vi.fn());
@@ -16,10 +17,10 @@ const GOLDTHORN = 3821;
 const KHADGARS_WHISKER = 3358;
 const AFTER_LAUNCH = new Date("2026-11-05T12:00:00Z");
 
-function renderGold() {
+function renderGold(url = "/wow-forever/gold") {
   return render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={["/wow-forever/gold"]}>
+      <MemoryRouter initialEntries={[url]}>
         <WowGoldPage />
       </MemoryRouter>
     </Provider>,
@@ -38,6 +39,10 @@ function herbs() {
   const el = document.getElementById("herbs");
   if (!el) throw new Error("no herbs section");
   return within(el);
+}
+
+function herbRows() {
+  return Array.from(document.querySelectorAll<HTMLElement>("#herbs [data-herb]"));
 }
 
 describe("Making gold: gold from herbs", () => {
@@ -61,13 +66,13 @@ describe("Making gold: gold from herbs", () => {
     save(40, 200);
     renderGold();
     expect(await herbs().findByRole("list", { name: "Best herbs for gold" })).toBeInTheDocument();
-    const rows = herbs().getAllByRole("listitem");
+    const rows = herbRows();
     expect(rows[0]).toHaveAttribute("data-herb", String(GOLDTHORN));
     expect(rows[0]).toHaveTextContent("Goldthorn");
     expect(rows[0]).toHaveTextContent("~2g 50s each");
     expect(rows[0]).toHaveTextContent(/Stranglethorn Vale \(\d+, \d+\)/);
     expect(rows[1]).toHaveAttribute("data-herb", String(KHADGARS_WHISKER));
-    expect(within(rows[0]).getByRole("link", { name: /Directions to Goldthorn/ })).toHaveAttribute("href", expect.stringContaining("/wow-forever/map"));
+    expect(within(rows[0]).getByRole("link", { name: "Directions to Goldthorn in Stranglethorn Vale" })).toHaveAttribute("href", expect.stringContaining("/wow-forever/map"));
     // Every herb without a price is labelled, never shown as free.
     const unpriced = rows.slice(2);
     expect(unpriced.length).toBeGreaterThan(0);
@@ -82,14 +87,56 @@ describe("Making gold: gold from herbs", () => {
     expect(herbs().queryByRole("list", { name: "Best herbs for gold" })).not.toBeInTheDocument();
   });
 
-  it("still lists the herbs, all unpriced, when the prices fail to load", async () => {
+  it("shows a skeleton with one card per herb shown, and none without a skill", async () => {
+    save(40, 200);
+    usePricesQuery.mockReturnValue(pricesLoading());
+    const { unmount } = renderGold();
+    const skeleton = await screen.findByTestId("gold-herbs-skeleton");
+    expect(within(skeleton).getAllByRole("listitem")).toHaveLength(HERBS_SHOWN);
+    unmount();
+    window.localStorage.clear();
+    save(40, null);
+    renderGold();
+    expect(await herbs().findByLabelText("Your skill")).toBeInTheDocument();
+    expect(screen.queryByTestId("gold-herbs-skeleton")).not.toBeInTheDocument();
+  });
+
+  it("lists the herbs by spawns with no price slot, and says so, when the prices fail to load", async () => {
     save(40, 200);
     usePricesQuery.mockReturnValue(pricesFailed());
     renderGold();
     const list = await herbs().findByRole("list", { name: "Best herbs for gold" });
-    const rows = within(list).getAllByRole("listitem");
-    for (const row of rows) expect(within(row).getByText("no auction price")).toBeInTheDocument();
+    expect(within(list).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(herbs().queryByText("no auction price")).not.toBeInTheDocument();
+    expect(within(list).queryByTestId("herb-price")).not.toBeInTheDocument();
+    expect(herbs().getByText(/Ranked by spawns until prices load/)).toBeInTheDocument();
     expect(herbs().getByText("Couldn't load prices — showing the herbs without prices.")).toBeInTheDocument();
+  });
+
+  it("gives each other spot its own coordinates and Directions", async () => {
+    save(40, 200);
+    renderGold();
+    await herbs().findByRole("list", { name: "Best herbs for gold" });
+    const spots = herbs().getAllByTestId("herb-other-spot");
+    expect(spots.length).toBeGreaterThan(0);
+    for (const spot of spots) {
+      expect(spot).toHaveTextContent(/\(\d+, \d+\)/);
+      expect(within(spot).getByRole("link", { name: /^Directions to / })).toHaveAttribute("href", expect.stringContaining("/wow-forever/map"));
+    }
+  });
+
+  it("names the level that hid every zone", async () => {
+    save(1, 300);
+    renderGold();
+    expect(await herbs().findByText(/above level 1\. Raise "Your level" above to see them/)).toBeInTheDocument();
+  });
+
+  it("starts at the skill in the link, and hides the Black Lotus note at a low skill", async () => {
+    save(40, null);
+    renderGold("/wow-forever/gold?skill=1");
+    await herbs().findByRole("list", { name: "Best herbs for gold" });
+    expect(herbRows()).toHaveLength(2);
+    expect(herbs().queryByText(/Black Lotus/)).not.toBeInTheDocument();
   });
 
   it("follows your skill", async () => {
@@ -100,7 +147,7 @@ describe("Making gold: gold from herbs", () => {
     await userEvent.clear(skill);
     await userEvent.type(skill, "1");
     await waitFor(() => {
-      const rows = herbs().getAllByRole("listitem");
+      const rows = herbRows();
       expect(rows).toHaveLength(2);
       expect(rows[0]).toHaveTextContent(/Peacebloom|Silverleaf/);
     });
