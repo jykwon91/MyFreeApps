@@ -77,10 +77,22 @@ local function line(tooltip, left, right, leftColor, rightColor)
   tooltip:AddDoubleLine(left, right, leftColor[1], leftColor[2], leftColor[3], rightColor[1], rightColor[2], rightColor[3])
 end
 
--- The stack size when hovering a bag or bank slot; 1 anywhere else.
-local function stackCount(tooltip)
+-- The stack size when hovering an item slot; 1 anywhere else. Bag addons keep it in different
+-- places, so ask each in turn: Baganator's button (its own bags, other characters, the bank; its
+-- item must be this one), a plain ``count``, then a default bag button that says which bag and
+-- slot it is (``GetSlotAndBagID``: merchant and mail buttons have IDs too, but not that).
+local function stackCount(tooltip, itemId)
   local owner = tooltip.GetOwner and tooltip:GetOwner()
-  local count = owner and tonumber(owner.count)
+  if not owner then return 1 end
+  local held = owner.BGR
+  local count
+  if held and (held.itemID == nil or held.itemID == itemId) then count = tonumber(held.itemCount) end
+  count = count or tonumber(owner.count)
+  if not count and C_Container and C_Container.GetContainerItemInfo and owner.GetSlotAndBagID then
+    local slot, bag = owner:GetSlotAndBagID()
+    local info = bag and slot and C_Container.GetContainerItemInfo(bag, slot)
+    if info and info.itemID == itemId then count = tonumber(info.stackCount) end
+  end
   return (count and count > 1) and count or 1
 end
 
@@ -306,10 +318,14 @@ local function addYourHouse(tooltip, itemId)
     return
   end
   local market, cheapest, quantity = row[1], row[2], row[3]
-  local count = stackCount(tooltip)
+  local count = stackCount(tooltip, itemId)
   if count > 1 then
-    line(tooltip, "Auction (" .. HOUSE_LABEL[house] .. ") ×" .. count, money(market * count), LABEL, VALUE)
+    local total = market * count
+    line(tooltip, "Auction (" .. HOUSE_LABEL[house] .. ") ×" .. count, money(total), LABEL, VALUE)
     line(tooltip, "Each", money(market), MUTED, VALUE)
+    if data.cut then
+      line(tooltip, "All " .. count .. " after the " .. floor(data.cut * 100 + 0.5) .. "% AH cut", money(total - floor(total * data.cut)), LABEL, GOOD)
+    end
   else
     line(tooltip, "Auction (" .. HOUSE_LABEL[house] .. ")", money(market), LABEL, VALUE)
   end
@@ -376,7 +392,7 @@ local function addPrice(tooltip, itemId)
     -- otherwise fall back to the original chat-link message.
     local deEntry = MGAPricesData.deItems and MGAPricesData.deItems[itemId]
     if deEntry then
-      addVerdict(tooltip, itemId, nil, nil, stackCount(tooltip))
+      addVerdict(tooltip, itemId, nil, nil, stackCount(tooltip, itemId))
       addMaterials(tooltip, itemId)
     elseif tooltip == ItemRefTooltip then
       line(tooltip, "Auction", "can't be sold (binds when picked up)", LABEL, MUTED)
