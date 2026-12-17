@@ -19,11 +19,32 @@ import {
   SKINNING_STEPS,
 } from "./skinning";
 import { SKINNING_TRAINERS } from "./skinningTrainers";
+import { GOLD_HERBS_SECTION_ID } from "./gatheringConfig";
 import type { GatheringGuide } from "../../../types/gathering/gatheringGuide";
 import { GATHERING_KIND } from "../../../types/gathering/gatheringKind";
 import type { GatheringProfession } from "../../../types/gathering/gatheringProfession";
+import type { NodeGatheringGuide } from "../../../types/gathering/nodeGatheringGuide";
 import type { MiningFile } from "../../../types/gathering/miningFile";
 import type { SkinningFile } from "../../../types/gathering/skinningFile";
+
+/** Herbalism's guide, also read by the Making gold page's herb ranking. */
+export const HERBALISM_GUIDE: NodeGatheringGuide = {
+  kind: GATHERING_KIND.nodes,
+  label: "Herbalism",
+  verb: "pick",
+  nodeLabel: "Herb",
+  nodes: HERBALISM_NODES,
+  ranks: GATHERING_RANKS,
+  trainers: HERBALISM_TRAINERS,
+  trainerNote: "Forever adds a Junior Herbalism Trainer in every starting area. They aren't on the World Map yet, and only teach up to 75.",
+  steps: HERBALISM_STEPS,
+  route: HERBALISM_ROUTE,
+  routeIntro: "Pick each herb until it turns green, then move on to the next row's zones.",
+  routeColumns: { name: "Herbs", materials: "Where", source: "Tip" },
+  forever: HERBALISM_FOREVER_CHANGES,
+  crafts: null,
+  goldHref: `/wow-forever/gold#${GOLD_HERBS_SECTION_ID}`,
+};
 
 /** One guide per gathering profession; `kind` says whether it gathers from nodes or mobs. */
 export const GATHERING_GUIDES: Readonly<Record<GatheringProfession, GatheringGuide>> = {
@@ -47,22 +68,7 @@ export const GATHERING_GUIDES: Readonly<Record<GatheringProfession, GatheringGui
       load: () => import("../crafting/mining.json").then((m) => m.default as MiningFile),
     },
   },
-  herbalism: {
-    kind: GATHERING_KIND.nodes,
-    label: "Herbalism",
-    verb: "pick",
-    nodeLabel: "Herb",
-    nodes: HERBALISM_NODES,
-    ranks: GATHERING_RANKS,
-    trainers: HERBALISM_TRAINERS,
-    trainerNote: "Forever adds a Junior Herbalism Trainer in every starting area. They aren't on the World Map yet, and only teach up to 75.",
-    steps: HERBALISM_STEPS,
-    route: HERBALISM_ROUTE,
-    routeIntro: "Pick each herb until it turns green, then move on to the next row's zones.",
-    routeColumns: { name: "Herbs", materials: "Where", source: "Tip" },
-    forever: HERBALISM_FOREVER_CHANGES,
-    crafts: null,
-  },
+  herbalism: HERBALISM_GUIDE,
   skinning: {
     kind: GATHERING_KIND.mobs,
     label: "Skinning",

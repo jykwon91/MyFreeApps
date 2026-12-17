@@ -48,7 +48,7 @@ export default function GatheringNowSection<T extends ZonedData>({
       />
       {state.status === "loading" && <GatheringNowSkeleton />}
       {state.status === "error" && (
-        <LoadErrorRetry message={`Couldn't load where to ${guide.verb}.`} onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={`Couldn't load where to ${guide.verb}.`} onRetry={state.retry} retrying={state.retrying} />
       )}
       {state.status === "ready" && (
         <div className="space-y-3">
