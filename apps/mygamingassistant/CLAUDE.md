@@ -432,7 +432,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   herb (`useAuctionPrices`, never typed), each with its densest safe zone (own faction's ground, no zone whose lowest mobs are over
   `ZONE_LEVEL_SLACK` above your level — `gathering/zoneAboveYou`, shared with `rankZones` — and at least `MIN_ZONE_SPAWNS` spawns),
   subzone, coordinates, Directions and the next two zones. A herb nobody sells is labelled "no auction price" and sorts last, never 0;
-  rare nodes (Black Lotus) are no farm target. There is NO gold-an-hour figure on purpose: Classic's data has spawn counts but no herb
+  rare nodes (Black Lotus) are no farm target. Each row has a `verdict` (worth / cheap / unpriced; null when prices failed): worth = at
+  least `WORTH_FARMING_MIN_SHARE` of the best listed herb AND `WORTH_FARMING_MIN_COPPER`; cheap rows are dimmed with "Not worth the trip",
+  never hidden; `herbGoldSummary` / `herbSharedZones` feed the Look for / Skip line and the zones where 2+ worth herbs overlap. There is NO gold-an-hour figure on purpose: Classic's data has spawn counts but no herb
   respawn times. Forever-only herbs and zones are not known yet. Tests: `wowHerbGold.test.ts`, `wowGoldHerbs.test.tsx`,
   `e2e/mocked/wow-forever-gold-herbs.spec.ts`.
 - **Auction-house prices** (`GET /api/wow/prices?server=pvp&faction=alliance|horde|neutral`,

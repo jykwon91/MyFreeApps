@@ -18,6 +18,7 @@ const SKILL_KEY = "mga.wowForever.professions.skill.v1";
 const HERBS_SHOWN = 6;
 const GOLDTHORN = 3821;
 const KHADGARS_WHISKER = 3358;
+const PEACEBLOOM = 2447;
 
 test.beforeEach(async ({ page }) => {
   await stubUnmatchedApi(page);
@@ -42,7 +43,8 @@ test.beforeEach(async ({ page }) => {
         columns: COLUMNS,
         items: [
           [GOLDTHORN, 25_000, 25_000, 20, 5, "Goldthorn"],
-          [KHADGARS_WHISKER, 12_000, 12_000, 20, 5, "Khadgar's Whisker"],
+          [KHADGARS_WHISKER, 15_000, 15_000, 20, 5, "Khadgar's Whisker"],
+          [PEACEBLOOM, 500, 500, 20, 5, "Peacebloom"],
         ],
       }),
     }),
@@ -63,6 +65,16 @@ test("ranks the herbs you can pick by auction price, with the subzone, coordinat
   await expect(rows.last().getByText("no auction price")).toBeVisible();
   await rows.first().getByRole("link", { name: "Directions to Goldthorn in Stranglethorn Vale" }).click();
   await expect(page).toHaveURL(/\/wow-forever\/map\?to=.*dir=1/);
+});
+
+test("says which herbs to look for and which to skip, and dims the cheap ones without hiding them", async ({ page }) => {
+  await page.goto("/wow-forever/gold");
+  const herbs = page.locator("#herbs");
+  await expect(herbs.getByTestId("herb-verdict-summary")).toContainText("Look for: Goldthorn, Khadgar's Whisker. Skip: Peacebloom (sell cheap).");
+  const cheap = herbs.locator(`[data-herb="${PEACEBLOOM}"]`);
+  await expect(cheap).toHaveAttribute("data-verdict", "cheap");
+  await expect(cheap.getByText("Not worth the trip")).toBeVisible();
+  await expect(herbs.locator(`[data-herb="${GOLDTHORN}"]`).getByText("Not worth the trip")).toHaveCount(0);
 });
 
 test("a lower skill lists fewer herbs, and the skill is remembered", async ({ page }) => {
@@ -108,6 +120,8 @@ test("with the prices down, lists herbs by spawns with no price slot instead of 
   await expect(herbs.getByText("Ranked by spawns until prices load")).toBeVisible();
   await expect(herbs.locator("[data-herb]").first()).toBeVisible();
   await expect(herbs.getByTestId("herb-price")).toHaveCount(0);
+  await expect(herbs.getByTestId("herb-verdict-summary")).toHaveCount(0);
+  await expect(herbs.getByText("Not worth the trip")).toHaveCount(0);
   await expect(herbs.getByText("no auction price")).toHaveCount(0);
 });
 

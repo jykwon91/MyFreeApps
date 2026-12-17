@@ -3,10 +3,11 @@ import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professi
 import { HERBS_SHOWN, ZONE_LEVEL_SLACK } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
 import { nodeThresholds } from "@mygamingassistant/api-client/wow/gathering/nodeColors";
-import { herbGoldEmptyReason, herbGoldRows, type HerbGoldInput } from "@mygamingassistant/api-client/wow/gold/herbGold";
+import { herbGoldEmptyReason, herbGoldRows, herbGoldSummary, herbSharedZones, type HerbGoldInput } from "@mygamingassistant/api-client/wow/gold/herbGold";
 import { herbSpotLabel } from "@mygamingassistant/api-client/wow/gold/herbSpotLabel";
 import { hrefWithSkill } from "@mygamingassistant/api-client/wow/lib/professions/skillHref";
-import { herbGoldEmptyText, herbGoldIntro } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
+import { herbGoldEmptyText, herbGoldIntro, herbGoldVerdictLine } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
+import { HERB_VERDICT } from "@mygamingassistant/api-client/wow/types/gold/herbVerdict";
 import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathering/resolvedNode";
@@ -109,6 +110,62 @@ describe("herbGoldRows", () => {
     const rows = herbGoldRows(input({ prices: null }));
     expect(rows.every((r) => r.copper === undefined)).toBe(true);
     expect(rows.map((r) => r.name)).toEqual(["Kingsblood", "Liferoot", "Peacebloom"]);
+  });
+});
+
+describe("herb verdicts", () => {
+  const verdicts = (over: Partial<HerbGoldInput>) => Object.fromEntries(herbGoldRows(input(over)).map((r) => [r.name, r.verdict]));
+
+  it("marks herbs under half the best price cheap, and the rest worth farming", () => {
+    // Peacebloom 50 and Liferoot 400 sit under the 1g floor; Kingsblood is the top.
+    const p = prices([[2, 90_000, "Kingsblood"], [3, 40_000, "Liferoot"], [1, 5_000, "Peacebloom"]]);
+    expect(verdicts({ prices: p })).toEqual({ Kingsblood: HERB_VERDICT.worth, Liferoot: HERB_VERDICT.cheap, Peacebloom: HERB_VERDICT.cheap });
+  });
+
+  it("calls a herb at exactly half the best price worth farming, and one copper under it cheap", () => {
+    const p = prices([[2, 40_000, "Kingsblood"], [3, 20_000, "Liferoot"], [1, 19_999, "Peacebloom"]]);
+    expect(verdicts({ prices: p })).toEqual({ Kingsblood: HERB_VERDICT.worth, Liferoot: HERB_VERDICT.worth, Peacebloom: HERB_VERDICT.cheap });
+  });
+
+  it("calls every herb cheap, and has nothing to look for, when even the best sells under the 1g floor", () => {
+    expect(verdicts({ prices: prices([[2, 9_999, "Kingsblood"], [3, 9_000, "Liferoot"]]) }).Kingsblood).toBe(HERB_VERDICT.cheap);
+    const all = herbGoldRows(input());
+    expect(all.every((r) => r.verdict === HERB_VERDICT.cheap)).toBe(true);
+    expect(herbGoldSummary(all).look).toEqual([]);
+    expect(herbGoldVerdictLine(herbGoldSummary(all))).toBe("Nothing here sells for enough to be worth farming: Kingsblood, Liferoot, Peacebloom sell cheap.");
+  });
+
+  it("a single priced herb is worth farming when it clears the floor", () => {
+    const rows = herbGoldRows(input({ nodes: [KINGSBLOOD], prices: prices([[2, 50_000, "Kingsblood"]]) }));
+    expect(rows.map((r) => r.verdict)).toEqual([HERB_VERDICT.worth]);
+  });
+
+  it("leaves unpriced herbs neither recommended nor cheap, and out of the summary", () => {
+    const rows = herbGoldRows(input({ prices: prices([[2, 50_000, "Kingsblood"]]) }));
+    expect(rows.map((r) => r.verdict)).toEqual([HERB_VERDICT.worth, HERB_VERDICT.unpriced, HERB_VERDICT.unpriced]);
+    expect(herbGoldSummary(rows)).toEqual({ look: ["Kingsblood"], skip: [] });
+    expect(herbGoldVerdictLine(herbGoldSummary(rows))).toBe("Look for: Kingsblood.");
+  });
+
+  it("gives no verdict, and no summary line, when the prices failed to load", () => {
+    const rows = herbGoldRows(input({ prices: null }));
+    expect(rows.every((r) => r.verdict === null)).toBe(true);
+    expect(herbGoldSummary(rows)).toEqual({ look: [], skip: [] });
+    expect(herbGoldVerdictLine(herbGoldSummary(rows))).toBeNull();
+  });
+
+  it("writes Look for and Skip together", () => {
+    const rows = herbGoldRows(input({ prices: prices([[2, 50_000, "Kingsblood"], [3, 30_000, "Liferoot"], [1, 500, "Peacebloom"]]) }));
+    expect(herbGoldVerdictLine(herbGoldSummary(rows))).toBe("Look for: Kingsblood, Liferoot. Skip: Peacebloom (sell cheap).");
+  });
+
+  it("names a zone where two worth-farming herbs grow, and none for a cheap or lone herb", () => {
+    // Kingsblood's densest zone and Liferoot's only zone are both Stranglethorn Vale.
+    const both = herbGoldRows(input({ prices: prices([[2, 50_000, "Kingsblood"], [3, 40_000, "Liferoot"]]) }));
+    expect(herbSharedZones(both)).toEqual([{ zoneId: 33, zoneName: "Stranglethorn Vale", herbs: ["Kingsblood", "Liferoot"] }]);
+    const cheapSecond = herbGoldRows(input({ prices: prices([[2, 50_000, "Kingsblood"], [3, 100, "Liferoot"]]) }));
+    expect(herbSharedZones(cheapSecond)).toEqual([]);
+    expect(herbSharedZones(herbGoldRows(input({ prices: null })))).toEqual([]);
   });
 });
 

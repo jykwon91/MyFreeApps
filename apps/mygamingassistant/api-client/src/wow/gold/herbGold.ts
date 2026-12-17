@@ -4,12 +4,22 @@
  * nobody is selling go last. There is no gold-an-hour figure: Classic's data
  * holds spawn points but not herb respawn times, so a rate would be invented.
  */
-import { HERB_OTHER_ZONES, HERBS_SHOWN, MIN_ZONE_SPAWNS } from "../data/professions/gathering/gatheringConfig";
+import {
+  HERB_OTHER_ZONES,
+  HERBS_SHOWN,
+  MIN_ZONE_SPAWNS,
+  SHARED_ZONES_SHOWN,
+  WORTH_FARMING_MIN_COPPER,
+  WORTH_FARMING_MIN_SHARE,
+} from "../data/professions/gathering/gatheringConfig";
 import { isHostileGround } from "../food/recipeSources";
 import { zoneAboveYou } from "../gathering/zoneAboveYou";
 import { auctionCopper } from "../prices/auctionPrices";
 import type { HerbGoldEmptyReason } from "../types/gold/herbGoldEmptyReason";
 import type { HerbGoldRow } from "../types/gold/herbGoldRow";
+import type { HerbGoldSummary } from "../types/gold/herbGoldSummary";
+import { HERB_VERDICT, type HerbVerdict } from "../types/gold/herbVerdict";
+import type { HerbSharedZone } from "../types/gold/herbSharedZone";
 import type { ResolvedNode } from "../types/gathering/resolvedNode";
 import type { AuctionPrices } from "../types/auctionPrices";
 import type { ObjectSpot } from "../types/recipeSources";
@@ -52,7 +62,8 @@ export function herbGoldEmptyReason(input: HerbGoldInput): HerbGoldEmptyReason {
 
 /**
  * The herbs you can pick at `skill` (rare ones such as Black Lotus are no farm
- * target), each with its densest safe zone, highest price first (unpriced herbs by spawns).
+ * target), each with its densest safe zone, highest price first (unpriced herbs by spawns),
+ * and a verdict on whether it is worth farming (null when prices failed to load).
  */
 export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
   const { nodes, skill, prices, zoneById } = input;
@@ -67,6 +78,7 @@ export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
       itemId: resolved.node.itemId,
       name: resolved.node.name,
       copper,
+      verdict: null,
       forSale: copper === undefined ? null : (prices?.byId.get(resolved.node.itemId)?.quantity ?? null),
       spot: best.spot,
       count: best.count,
@@ -74,5 +86,41 @@ export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
       others: rest.slice(0, HERB_OTHER_ZONES).map((s) => ({ spot: s.spot, count: s.count })),
     });
   }
-  return rows.sort(byGold).slice(0, HERBS_SHOWN);
+  return withVerdicts(rows.sort(byGold).slice(0, HERBS_SHOWN), prices !== null);
+}
+
+function verdictFor(copper: number | undefined, topCopper: number): HerbVerdict {
+  if (copper === undefined) return HERB_VERDICT.unpriced;
+  const worth = copper >= WORTH_FARMING_MIN_COPPER && copper >= topCopper * WORTH_FARMING_MIN_SHARE;
+  return worth ? HERB_VERDICT.worth : HERB_VERDICT.cheap;
+}
+
+/** Marks each row worth farming, cheap or unpriced against the best-priced herb listed; no verdicts without prices. */
+function withVerdicts(rows: HerbGoldRow[], pricesLoaded: boolean): HerbGoldRow[] {
+  if (!pricesLoaded) return rows;
+  const topCopper = Math.max(0, ...rows.map((r) => r.copper ?? 0));
+  return rows.map((r) => ({ ...r, verdict: verdictFor(r.copper, topCopper) }));
+}
+
+/** The herbs to look for and the cheap ones to skip. Unpriced herbs are in neither list; empty without verdicts. */
+export function herbGoldSummary(rows: readonly HerbGoldRow[]): HerbGoldSummary {
+  const named = (verdict: HerbVerdict) => rows.filter((r) => r.verdict === verdict).map((r) => r.name);
+  return { look: named(HERB_VERDICT.worth), skip: named(HERB_VERDICT.cheap) };
+}
+
+/** Zones where 2+ worth-farming herbs grow (best or next-best zone), the most herbs first. */
+export function herbSharedZones(rows: readonly HerbGoldRow[]): HerbSharedZone[] {
+  const byZone = new Map<number, HerbSharedZone & { herbs: string[] }>();
+  for (const row of rows) {
+    if (row.verdict !== HERB_VERDICT.worth) continue;
+    for (const { spot } of [{ spot: row.spot }, ...row.others]) {
+      const zone = byZone.get(spot.zoneId) ?? { zoneId: spot.zoneId, zoneName: spot.zoneName, herbs: [] };
+      zone.herbs.push(row.name);
+      byZone.set(spot.zoneId, zone);
+    }
+  }
+  return [...byZone.values()]
+    .filter((z) => z.herbs.length >= 2)
+    .sort((a, b) => b.herbs.length - a.herbs.length || a.zoneId - b.zoneId)
+    .slice(0, SHARED_ZONES_SHOWN);
 }
