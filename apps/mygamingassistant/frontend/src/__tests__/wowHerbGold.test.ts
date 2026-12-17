@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
-import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
+import { HERBS_SHOWN, ZONE_LEVEL_SLACK } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
 import { nodeThresholds } from "@mygamingassistant/api-client/wow/gathering/nodeColors";
 import { herbGoldRows, type HerbGoldInput } from "@mygamingassistant/api-client/wow/gold/herbGold";
@@ -120,7 +120,7 @@ describe("herbGoldRows on the real Herbalism data", () => {
         expect(r.spot.subzone).not.toBe("");
         expect(r.spot.territory).not.toBe("horde");
         expect(r.name).not.toBe("Black Lotus");
-        if (r.levels) expect(r.levels[0]).toBeLessThanOrEqual(level + 2);
+        if (r.levels) expect(r.levels[0]).toBeLessThanOrEqual(level + ZONE_LEVEL_SLACK);
       }
     }
   });

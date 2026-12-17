@@ -80,6 +80,7 @@ test("the Herbalism guide links to the herb ranking", async ({ page }) => {
   await page.getByRole("link", { name: "Best herbs to sell for gold" }).click();
   await expect(page).toHaveURL(/\/wow-forever\/gold#herbs$/);
   await expect(page.locator("#herbs").getByRole("list", { name: "Best herbs for gold" })).toBeVisible();
+  await expect(page.locator("#herbs-heading")).toBeInViewport();
 });
 
 test("shows a skeleton while the herbs load, and never scrolls sideways on a phone", async ({ page }) => {

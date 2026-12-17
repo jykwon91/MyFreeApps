@@ -1,11 +1,5 @@
 import type { MobSpot } from "../recipeSources";
-
-/** Another zone the herb grows in, after the best one. */
-export interface HerbOtherZone {
-  zoneName: string;
-  /** Classic spawn points of the herb in that zone. */
-  count: number;
-}
+import type { HerbOtherZone } from "./herbOtherZone";
 
 /** One herb to pick for gold: what it sells for, and the zone with the most of it you can safely go to. */
 export interface HerbGoldRow {

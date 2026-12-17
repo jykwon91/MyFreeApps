@@ -6,6 +6,7 @@ import GoldHerbsSkeleton from "@/games/wow-forever/components/gold/GoldHerbsSkel
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { useScrollToHashOnLoad } from "@/games/wow-forever/hooks/useScrollToHashOnLoad";
 import { GOLD_HERBS_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
@@ -28,6 +29,7 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
   const [skill, setSkill, characterDefault] = useCraftingSkill("herbalism");
   const { status: priceStatus, prices } = useAuctionPrices();
   const pricesPending = priceStatus === LOAD_STATUS.loading;
+  useScrollToHashOnLoad(GOLD_HERBS_SECTION_ID);
   const rows = useMemo(
     () =>
       state.status === "ready" && !pricesPending
