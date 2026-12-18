@@ -1878,7 +1878,10 @@ route, for the chosen class, spec and faction. Logic in
   The card tells the gain in points of the wearer's best main stat ("Worth +4
   Intellect", `bestMainStat` / `mainStatPoint`), never a percent: a percent blows
   up when the worn item has stats the spec doesn't use (operator, 2026-11-17).
-  Under one point is dropped. A member's own recipes count
+  Under one point is dropped. A craft with a
+  lower item level than the worn piece is never offered, whatever it scores
+  (operator, 2026-12-17: the weights barely count Stamina, so weaker pieces were
+  being recommended). A member's own recipes count
   for their own gear ("can make this themselves" on the card); on an equal
   upgrade, making it yourself beats asking a guild mate (operator, 2026-11-16).
   A card is one member + slot + type and shows the **top two recipes** (operator,
