@@ -31,14 +31,14 @@ export default function GoldFarmSection({ level }: GoldFarmSectionProps) {
   const [sort, setSort] = useState<FarmSort>(FARM_SORT.gold);
   const { prices } = useAuctionPrices();
   const farms = useMemo(
-    () => (level === null ? [] : farmsFor(goldFarms(), level, { skinning, sort })),
-    [level, skinning, sort],
+    () => (level === null ? [] : farmsFor(goldFarms(), level, { skinning, sort, prices })),
+    [level, skinning, sort, prices],
   );
   return (
     <GuideSection
       id={GOLD_FARM_SECTION_ID}
       title="Where to farm at your level"
-      intro="When you'd rather make gold than quest: go to the top spot, kill and loot everything, and vendor what isn't cloth, leather or a green."
+      intro="When you'd rather make gold than quest: go to the top spot, kill and loot everything, sell cloth, leather and greens at the auction house, and vendor the rest."
     >
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedToggle label="Sort farm spots" options={SORT_OPTIONS} value={sort} onChange={setSort} />
@@ -54,10 +54,9 @@ export default function GoldFarmSection({ level }: GoldFarmSectionProps) {
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            Mobs from level {Math.max(1, level - LEVELS_BELOW)} to {level + LEVELS_ABOVE}. Gold an hour counts coin and what the loot sells to a vendor
-            for, at up to 60 kills an hour (fewer when the camp respawns slower than you kill). Casters and hunters often
-            manage more, warriors and rogues less. Forever's new zones aren't listed. Cloth and leather are also priced at
-            the auction house when it has a price for them. Loot tables: <ProvenanceBadge provenance={PROVENANCE.classic} />
+            Mobs from level {Math.max(1, level - LEVELS_BELOW)} to {level + LEVELS_ABOVE}. Ranked by gold an hour at today's auction prices: cloth and leather at the auction house (after its cut)
+            when that beats a vendor, everything else at vendor price, at up to 60 kills an hour (fewer when the camp respawns slower than you kill). Casters and hunters often
+            manage more, warriors and rogues less. Greens aren't counted. Forever's new zones aren't listed. Loot tables: <ProvenanceBadge provenance={PROVENANCE.classic} />
           </p>
           <PriceStatus withoutPrices="showing the farms at vendor prices only" />
           <ol className="space-y-3 list-none">

@@ -45,6 +45,9 @@ export default function GoldHerbRow({ row, rank, showPrice }: GoldHerbRowProps) 
               <>
                 <p className="text-lg font-semibold tabular-nums">{formatCost(row.copper)} each</p>
                 <p className="text-xs text-muted-foreground">at the auction house{row.forSale ? `, ${row.forSale} for sale` : ""}</p>
+                {row.cheapest === undefined ? null : (
+                  <p className="text-xs text-muted-foreground">Cheapest listing {formatCost(row.cheapest)}</p>
+                )}
               </>
             )}
           </div>

@@ -42,8 +42,8 @@ export default function WowGoldPage() {
         backLabel="Back to WoW Forever"
       />
       <AlertBox variant="info">
-        Gold figures are vendor prices from Classic's loot tables — the floor. Cloth and leather on the farm cards, and
-        the herbs in Gold from herbs, also show your faction's auction-house price, when someone is selling them. The "Sell" tips are advice, not prices.
+        Farm spots and herbs are ranked by your faction's auction-house prices, on top of Classic's loot tables. Until
+        prices load, farm spots show vendor prices. The "Sell" tips are advice, not prices.
       </AlertBox>
       <div className="space-y-1">
         <UseCharacterReset state={characterDefault} />

@@ -9,6 +9,7 @@ import { GOLD_CHECKLIST_STORAGE_KEY } from "@/games/wow-forever/components/gold/
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { BAND_TIPS, CLASS_GOLD_TIPS, GOLD_DONT_DO, SELL_ITEMS, VENDOR_ITEMS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import {
+  auctionGoldPerHour,
   clothPerHour,
   FARM_SORT,
   farmsFor,
@@ -16,6 +17,7 @@ import {
   goldPerHour,
 } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { goldFarms } from "@mygamingassistant/api-client/wow/gold/goldFarmsData";
+import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { iconSources, itemIconFile } from "./wowIconFiles";
 
@@ -80,6 +82,25 @@ describe("goldFarms", () => {
     expect(clothPerHour(shown[0])).toBeGreaterThan(20);
   });
 
+  it("values cloth and leather at the auction house, after the cut, only when that beats a vendor", () => {
+    const farm = farms.find((f) => f.cloth && f.clothPerKill > 0);
+    if (!farm) throw new Error("no cloth farm");
+    const at = (copper: number) =>
+      ({ faction: "alliance", byName: new Map([[farm.cloth.toLowerCase(), { marketValue: copper }]]) }) as unknown as AuctionPrices;
+    const extra = (10_000 * 0.95 - farm.clothVendor) * farm.clothPerKill * farm.killsPerHour;
+    expect(auctionGoldPerHour(farm, false, at(10_000))).toBeCloseTo(goldPerHour(farm, false) + extra);
+    expect(auctionGoldPerHour(farm, false, at(1))).toBe(goldPerHour(farm, false));
+    expect(auctionGoldPerHour(farm, false, null)).toBe(goldPerHour(farm, false));
+  });
+
+  it("ranks farm spots by auction value when prices are in", () => {
+    const prices = { faction: "horde", byName: new Map([["runecloth", { marketValue: 100_000 }]]) } as unknown as AuctionPrices;
+    const shown = farmsFor(farms, 58, { skinning: false, sort: FARM_SORT.gold, prices });
+    expect(shown[0].cloth).toBe("Runecloth");
+    const values = shown.map((f) => auctionGoldPerHour(f, false, prices));
+    expect([...values].sort((a, b) => b - a)).toEqual(values);
+  });
+
   it("counts Skinning only when you have it", () => {
     const beast = farms.find((f) => f.skinVendor > 0);
     if (!beast) throw new Error("no skinnable farm");
@@ -111,11 +132,10 @@ describe("Making gold page", () => {
     expect(screen.getByText(/Stops at level 30 until launch/)).toBeInTheDocument();
   });
 
-  it("starts at the 1–20 plan, says the numbers are vendor prices, and asks for a level to list farms", () => {
+  it("starts at the 1–20 plan, says farms are ranked by auction prices, and asks for a level to list farms", () => {
     renderAt("/wow-forever/gold");
     expect(screen.getByRole("heading", { name: "Making gold" })).toBeInTheDocument();
-    expect(screen.getByText(/vendor prices from Classic's loot tables/)).toBeInTheDocument();
-    expect(screen.getByText(/also show your faction.s auction-house price, when someone is selling them/)).toBeInTheDocument();
+    expect(screen.getByText(/ranked by your faction.s auction-house prices/)).toBeInTheDocument();
     expect(screen.queryByText(/aren't listed|economy is brand new/)).not.toBeInTheDocument();
     expect(section("now").getByText("Quest, and loot every mob you kill")).toBeInTheDocument();
     expect(section("farm").getByText(/Enter your level/)).toBeInTheDocument();

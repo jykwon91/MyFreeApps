@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-18",
+    "title": "Making gold: ranked by auction prices",
+    "summary": "Where to farm now ranks spots by what the cloth and leather fetch at the auction house today. Gold from herbs shows each herb's cheapest listing and no longer writes off every herb after a price drop.",
+    "to": "/wow-forever/gold"
+  },
+  {
     "date": "2026-12-17",
     "title": "Help each other: no weaker gear",
     "summary": "A crafted item with a lower item level than the piece someone already wears is no longer suggested as an upgrade, even when it has more of their main stat.",

@@ -78,6 +78,7 @@ export function herbGoldRows(input: HerbGoldInput): HerbGoldRow[] {
       itemId: resolved.node.itemId,
       name: resolved.node.name,
       copper,
+      cheapest: prices?.byId.get(resolved.node.itemId)?.minBuyout,
       verdict: null,
       forSale: copper === undefined ? null : (prices?.byId.get(resolved.node.itemId)?.quantity ?? null),
       spot: best.spot,

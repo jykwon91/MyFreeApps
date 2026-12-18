@@ -117,7 +117,7 @@ describe("herb verdicts", () => {
   const verdicts = (over: Partial<HerbGoldInput>) => Object.fromEntries(herbGoldRows(input(over)).map((r) => [r.name, r.verdict]));
 
   it("marks herbs under half the best price cheap, and the rest worth farming", () => {
-    // Peacebloom 50 and Liferoot 400 sit under the 1g floor; Kingsblood is the top.
+    // Peacebloom 50 and Liferoot 400 sit under half the top; Kingsblood is the top.
     const p = prices([[2, 90_000, "Kingsblood"], [3, 40_000, "Liferoot"], [1, 5_000, "Peacebloom"]]);
     expect(verdicts({ prices: p })).toEqual({ Kingsblood: HERB_VERDICT.worth, Liferoot: HERB_VERDICT.cheap, Peacebloom: HERB_VERDICT.cheap });
   });
@@ -127,8 +127,8 @@ describe("herb verdicts", () => {
     expect(verdicts({ prices: p })).toEqual({ Kingsblood: HERB_VERDICT.worth, Liferoot: HERB_VERDICT.worth, Peacebloom: HERB_VERDICT.cheap });
   });
 
-  it("calls every herb cheap, and has nothing to look for, when even the best sells under the 1g floor", () => {
-    expect(verdicts({ prices: prices([[2, 9_999, "Kingsblood"], [3, 9_000, "Liferoot"]]) }).Kingsblood).toBe(HERB_VERDICT.cheap);
+  it("calls every herb cheap, and has nothing to look for, when even the best sells under the 10s floor", () => {
+    expect(verdicts({ prices: prices([[2, 999, "Kingsblood"], [3, 900, "Liferoot"]]) }).Kingsblood).toBe(HERB_VERDICT.cheap);
     const all = herbGoldRows(input());
     expect(all.every((r) => r.verdict === HERB_VERDICT.cheap)).toBe(true);
     expect(herbGoldSummary(all).look).toEqual([]);
