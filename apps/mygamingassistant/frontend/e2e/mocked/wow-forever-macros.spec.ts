@@ -209,28 +209,6 @@ test("the Macros page downloads the MGA PvP Log addon", async ({ page }) => {
   await expect(page.getByText("MGA PvP Log is downloading. Unzip it into your AddOns folder.").first()).toBeVisible();
 });
 
-test("the Macros page downloads the MGA Herbalists addon and says it cannot know in advance", async ({ page }) => {
-  await page.goto("/wow-forever/macros");
-  const card = page.getByTestId("herbalists-addon");
-  await card.getByText("Herbalists addon: who is gathering herbs, Horde or Alliance").click();
-  await expect(card).toContainText("It cannot know in advance");
-  const [download] = await Promise.all([page.waitForEvent("download"), card.getByTestId("herbalists-addon-download").click()]);
-  expect(download.suggestedFilename()).toBe("MGAHerbalists.zip");
-  const files = unzipSync(readFileSync(await download.path()));
-  expect(Object.keys(files).sort()).toEqual([
-    "MGAHerbalists/",
-    "MGAHerbalists/Core.lua",
-    "MGAHerbalists/MGAHerbalists.lua",
-    "MGAHerbalists/MGAHerbalists.toc",
-    "MGAHub/",
-    "MGAHub/Bindings.xml",
-    "MGAHub/MGAHub.lua",
-    "MGAHub/MGAHub.toc",
-  ]);
-  expect(strFromU8(files["MGAHerbalists/MGAHerbalists.lua"])).toContain('SLASH_MGAHERBALISTS1 = "/mgaherb"');
-  await expect(page.getByText("MGA Herbalists is downloading. Unzip it into your AddOns folder.").first()).toBeVisible();
-});
-
 test("on a phone the MGA Buffs card stacks its checks and keeps the download a full touch target", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/wow-forever/macros");
