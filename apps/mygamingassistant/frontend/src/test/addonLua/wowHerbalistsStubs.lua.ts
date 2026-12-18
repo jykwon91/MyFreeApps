@@ -51,6 +51,12 @@ end
 spellNames = { [2366] = "Herb Gathering", [2368] = "Herb Gathering", [2369] = "Herb Gathering", [2371] = "Herb Gathering", [3570] = "Herb Gathering", [11993] = "Herb Gathering" }
 function GetSpellInfo(id) return spellNames[id] end
 sounds = 0
+cvars = { nameplateShowFriendlyPlayers = "0", nameplateShowEnemies = "1" }
+function GetCVar(name) return cvars[name] end
+function SetCVar(name, value) cvars[name] = value end
+inCombat, instanceType = false, "none"
+function InCombatLockdown() return inCombat end
+function IsInInstance() return instanceType ~= "none", instanceType end
 function PlaySound() sounds = sounds + 1 end
 function CombatLogGetCurrentEventInfo() error("blocked: CombatLogGetCurrentEventInfo is secure-only") end
 

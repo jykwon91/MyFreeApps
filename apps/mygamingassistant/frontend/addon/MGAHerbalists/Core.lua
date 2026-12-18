@@ -5,7 +5,8 @@
 -- cast that you can see: as your target, your mouseover, a nameplate or a groupmate. So this can never say who is
 -- an herbalist in advance, only that someone just started gathering, and it remembers that for the next time.
 --
--- Saved in MGAHerbalistsDB = { version, settings = { enabled, sound }, seen = { ["Name-Realm"] = entry } } with
+-- Saved in MGAHerbalistsDB = { version, settings = { enabled, sound, watch },
+--   restore = { [cvar] = value before watching }, heard = { own, others } (cast spell IDs, no names), seen = { ["Name-Realm"] = entry } } with
 --   entry = { name, faction ("Horde" | "Alliance" | nil), seen (time), zone, alerted (time) }
 
 MGAHerbalists = {}
@@ -43,6 +44,9 @@ function M.DB()
   d.settings = d.settings or {}
   if d.settings.enabled == nil then d.settings.enabled = true end
   if d.settings.sound == nil then d.settings.sound = true end
+  if d.settings.watch == nil then d.settings.watch = true end
+  d.restore = d.restore or {}
+  d.heard = d.heard or { own = {}, others = {} }
   d.seen = d.seen or {}
   return d
 end
@@ -103,6 +107,25 @@ local function where()
   if zone == "" then return sub ~= "" and sub or nil end
   if sub ~= "" and sub ~= zone then return zone .. " - " .. sub end
   return zone
+end
+
+-- What the game lets us hear ------------------------------------------------------------------------------
+
+M.MAX_OWN_SPELLS = 50
+
+-- Tallies cast spell IDs, no names: your own (to check the gathering IDs above against this client) and other
+-- players' (to check the game reports their casts at all).
+function M.Hear(unit, spellID)
+  spellID = open(spellID)
+  local heard = M.DB().heard
+  if unit == "player" then
+    local count = 0
+    for _ in pairs(heard.own) do count = count + 1 end
+    if type(spellID) == "number" and count < M.MAX_OWN_SPELLS then heard.own[spellID] = true end
+  elseif identity(unit) then
+    local key = type(spellID) == "number" and spellID or "hidden"
+    heard.others[key] = (heard.others[key] or 0) + 1
+  end
 end
 
 -- Remembering ----------------------------------------------------------------------------------------------

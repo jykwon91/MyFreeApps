@@ -17,7 +17,8 @@ export default function HerbalistsAddonCard() {
         </p>
         <p>
           The game has no way to show another player's professions, so it can only notice a herb being gathered. It cannot know in advance
-          who is an herbalist. It sees players who are your target, your mouseover, on a nameplate or in your group.
+          who is an herbalist. It sees players who are your target, your mouseover, on a nameplate or in your group, so it turns
+          player nameplates on while you are out in the world (<code>/mgaherb plates off</code> puts them back).
         </p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Download the addon.</li>
