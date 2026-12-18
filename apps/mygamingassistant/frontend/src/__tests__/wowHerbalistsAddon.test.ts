@@ -213,6 +213,42 @@ describe("MGA Herbalists memory", () => {
   });
 });
 
+describe("MGA Herbalists watching nearby players", () => {
+  const plates = say('cvars.nameplateShowFriendlyPlayers .. cvars.nameplateShowEnemies');
+
+  it("turns player nameplates on in the world and puts them back in an instance or when off", () => {
+    const lines = run(`
+      fire("PLAYER_ENTERING_WORLD"); ${plates}
+      instanceType = "party"; fire("PLAYER_ENTERING_WORLD"); ${plates}
+      instanceType = "none"; fire("PLAYER_ENTERING_WORLD"); ${plates}
+      SlashCmdList.MGAHERBALISTS("plates off"); ${plates}`);
+    expect(values(lines)).toEqual(["11", "01", "11", "01"]);
+  });
+
+  it("waits for combat to end before changing them", () => {
+    const lines = run(`
+      inCombat = true; fire("PLAYER_ENTERING_WORLD"); ${plates}
+      inCombat = false; fire("PLAYER_REGEN_ENABLED"); ${plates}`);
+    expect(values(lines)).toEqual(["01", "11"]);
+  });
+
+  it("tallies the casts it hears, yours and other players', without names", () => {
+    const lines = run(`
+      units.player = { guid = me, name = "Me" }; startCast("player", 2366)
+      sight("nameplate1", ${PLAYER("P1", "Gorak", "Horde")}); startCast("nameplate1", 133); startCast("nameplate1", 133)
+      ${say("MGAHerbalistsDB.heard.own[2366]")} ${say("MGAHerbalistsDB.heard.others[133]")}`);
+    expect(values(lines)).toEqual(["true", "2"]);
+  });
+
+  it("stays quiet in a raid but still remembers", () => {
+    const lines = run(`
+      instanceType = "raid"; sight("nameplate1", ${PLAYER("P1", "Gorak", "Horde")}); startCast("nameplate1", 2366)
+      ${say("#MGAHerbalists.List(clock)")} ${say("sounds")}`);
+    expect(chat(lines)).toEqual([]);
+    expect(values(lines)).toEqual(["1", "0"]);
+  });
+});
+
 describe("MGA Herbalists tooltip", () => {
   it("adds one Herbalist line to a remembered player's tooltip, and none to anyone else", () => {
     const lines = run(`

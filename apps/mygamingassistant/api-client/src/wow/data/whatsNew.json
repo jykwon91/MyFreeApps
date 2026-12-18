@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-18",
+    "title": "Herbalists addon: notices players around you",
+    "summary": "The addon now turns player nameplates on while you are out in the world, so anyone nearby who starts gathering is noticed without you targeting them.",
+    "to": "/wow-forever/macros"
+  },
+  {
+    "date": "2026-12-18",
     "title": "Making gold: ranked by auction prices",
     "summary": "Where to farm now ranks spots by what the cloth and leather fetch at the auction house today. Gold from herbs shows each herb's cheapest listing and no longer writes off every herb after a price drop.",
     "to": "/wow-forever/gold"
