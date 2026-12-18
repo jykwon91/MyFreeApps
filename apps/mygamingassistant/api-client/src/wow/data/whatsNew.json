@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-17",
+    "title": "Help each other: no weaker gear",
+    "summary": "A crafted item with a lower item level than the piece someone already wears is no longer suggested as an upgrade, even when it has more of their main stat.",
+    "to": "/wow-forever/topdeadcenter?tab=help"
+  },
+  {
+    "date": "2026-12-17",
     "title": "Making gold: which herbs are worth farming",
     "summary": "Gold from herbs now says which herbs to look for and which to skip, judged only by auction prices: cheap herbs such as Purple Lotus are marked Not worth the trip, and zones where several good herbs grow are called out.",
     "to": "/wow-forever/gold#herbs"
