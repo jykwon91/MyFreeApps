@@ -8,6 +8,8 @@ export interface HerbGoldRow {
   name: string;
   /** Auction-house market value of one, in copper; undefined = nobody is selling it, never 0. */
   copper: number | undefined;
+  /** Cheapest listing of one right now, in copper; undefined with no price. Falls first in a crash. */
+  cheapest: number | undefined;
   /** Worth the trip or not; null when prices didn't load (no verdict is better than a wrong one). */
   verdict: HerbVerdict | null;
   /** Units for sale at the auction house; null with no price. */

@@ -423,8 +423,9 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   each tip is `classic` (Classic data badge), `forever` (published for
   Forever — Official) or `unknown` (Unconfirmed; client-only facts stay here,
   worded "the Forever client …"; `goldProvenance`). The tips never state gold amounts — a test fails on any
-  "N gold/silver" in them; the farm cards' cloth / leather values come from
-  auction prices only. Class tips follow the saved World Map class; the page's Class picker saves to it. Its checklist has its own
+  "N gold/silver" in them; farm spots are ranked by
+  `auctionGoldPerHour` (cloth / leather at auction after the cut when above vendor; greens not counted;
+  vendor prices until prices load). The "Ask" chat's gold tool still uses vendor prices. Class tips follow the saved World Map class; the page's Class picker saves to it. Its checklist has its own
   key (`mga.wowForever.gold.checklist.v1`).
   **Gold from herbs** (`#herbs`, `GoldHerbsSection`; the Herbalism guide links to it via `NodeGatheringGuide.goldHref`):
   `gold/herbGold.ts` `herbGoldRows` takes the Herbalism guide's resolved nodes (`HERBALISM_GUIDE`, `loadGatheringData`) and ranks the

@@ -66,6 +66,8 @@ def shown_rows(rows: list[list[object]]) -> list[list[object]]:
         lambda r: gold_per_hour(r, False),
         lambda r: gold_per_hour(r, True),
         cloth_per_hour,
+        # Auction prices move, so also keep the fastest skinning camps.
+        lambda r: float(r["killsPerHour"]) if r["skin"] else 0.0,
     ]
     keep: set[int] = set()
     for level in range(1, MAX_LEVEL + 1):

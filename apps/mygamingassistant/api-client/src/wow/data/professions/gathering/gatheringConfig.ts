@@ -67,7 +67,7 @@ export const HERB_OTHER_ZONES = 2;
  * best of a bad lot (Peacebloom at low skill) from being called worth it.
  */
 export const WORTH_FARMING_MIN_SHARE = 0.5;
-/** 1 gold, in copper. */
-export const WORTH_FARMING_MIN_COPPER = 10_000;
+/** 10 silver, in copper. Low enough that a market crash doesn't write off every herb. */
+export const WORTH_FARMING_MIN_COPPER = 1_000;
 /** How many shared zones the "same trip" line names. */
 export const SHARED_ZONES_SHOWN = 3;

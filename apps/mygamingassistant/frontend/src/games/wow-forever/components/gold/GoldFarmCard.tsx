@@ -5,6 +5,7 @@ import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSou
 import {
   clothPerHour,
   formatMoney,
+  auctionGoldPerHour,
   goldPerHour,
   levelLabel,
   oneEvery,
@@ -42,8 +43,10 @@ export default function GoldFarmCard({ farm, rank, skinning, prices }: GoldFarmC
           </p>
         </div>
         <div className="sm:text-right">
-          <p className="text-lg font-semibold tabular-nums">{formatMoney(goldPerHour(farm, skinning))} an hour</p>
-          <p className="text-xs text-muted-foreground">at vendor prices</p>
+          <p className="text-lg font-semibold tabular-nums">{formatMoney(auctionGoldPerHour(farm, skinning, prices))} an hour</p>
+          <p className="text-xs text-muted-foreground">
+            {prices ? `at auction prices · ${formatMoney(goldPerHour(farm, skinning))} if you vendor it all` : "at vendor prices"}
+          </p>
         </div>
       </div>
       <ul className="text-sm space-y-1">
