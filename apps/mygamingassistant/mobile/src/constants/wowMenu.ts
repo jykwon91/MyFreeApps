@@ -3,6 +3,7 @@ import { CHANGES_PATH } from "@mygamingassistant/api-client/wow/data/changes/cha
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
+import { DROP_RECIPES_PATH } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
 import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
@@ -39,6 +40,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   QUESTS_PATH,
   DUNGEONS_PAGE_PATH,
   TALENTS_PATH,
+  DROP_RECIPES_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -66,6 +68,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
+  [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
 };
 
 /** The menu's route inside the WoW stack. */

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
+import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
 import { DEFAULT_DROP_RECIPE_PROFESSION, DROP_RECIPE_PROFESSIONS, DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
 import { buildDropRecipes } from "@mygamingassistant/api-client/wow/lib/dropRecipes/buildDropRecipes";
 import { dropRecipeFiltersFromParams, dropRecipeParams } from "@mygamingassistant/api-client/wow/lib/dropRecipes/dropRecipeParams";
@@ -23,7 +24,7 @@ function byName(name: string): DropRecipe {
 }
 
 beforeAll(async () => {
-  recipes = buildDropRecipes(await loadAllCraftingData());
+  recipes = buildDropRecipes(await loadAllCraftingData(), await loadWowIconFile());
 });
 
 describe("buildDropRecipes (committed data)", () => {

@@ -39,7 +39,7 @@ export default function WowDropRecipesPage() {
       </div>
       <SegmentedToggle label="Faction" options={PLAYER_FACTION_OPTIONS} value={player.faction} onChange={(faction) => updatePlayer({ faction })} />
       <UseCharacterReset state={characterDefault} />
-      {state.status === LOAD_STATUS.error ? <LoadErrorRetry message={DROP_RECIPES_TEXT.loadError} onRetry={state.retry} retrying={false} /> : null}
+      {state.status === LOAD_STATUS.error ? <LoadErrorRetry message={DROP_RECIPES_TEXT.loadError} onRetry={state.retry} retrying={state.retrying} /> : null}
       {state.status === LOAD_STATUS.loading ? <DropRecipesSkeleton /> : null}
       {state.status === LOAD_STATUS.ready ? <DropRecipeBrowser recipes={state.recipes} faction={player.faction} /> : null}
     </div>

@@ -15,6 +15,7 @@ import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
+import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
@@ -69,6 +70,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="quests/index" options={{ title: QUESTS_TITLE }} />
         <Stack.Screen name="quests/[id]" options={{ title: QUEST_TITLE }} />
         <Stack.Screen name="rares" options={{ title: RARES_TITLE }} />
+        <Stack.Screen name="recipe-drops" options={{ title: DROP_RECIPES_TITLE }} />
         <Stack.Screen name="writs" options={{ title: WRITS_TITLE }} />
       </Stack>
     </>
