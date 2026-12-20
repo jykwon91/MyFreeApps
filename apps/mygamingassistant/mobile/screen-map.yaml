@@ -142,7 +142,7 @@ routes:
   /wow-forever/rares:
     screen: (app)/wow-forever/rares
   /wow-forever/recipe-drops:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/recipe-drops
   /wow-forever/recipes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/recipes/farm:

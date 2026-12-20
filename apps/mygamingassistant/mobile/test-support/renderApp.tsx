@@ -36,6 +36,7 @@ import WowLibrary from "../app/(app)/wow-forever/library";
 import WowQuests from "../app/(app)/wow-forever/quests/index";
 import WowQuest from "../app/(app)/wow-forever/quests/[id]";
 import WowRares from "../app/(app)/wow-forever/rares";
+import WowRecipeDrops from "../app/(app)/wow-forever/recipe-drops";
 import WowTalents from "../app/(app)/wow-forever/talents/index";
 import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
 import WowWrits from "../app/(app)/wow-forever/writs";
@@ -82,6 +83,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/quests/index": WowQuests,
   "(app)/wow-forever/quests/[id]": WowQuest,
   "(app)/wow-forever/rares": WowRares,
+  "(app)/wow-forever/recipe-drops": WowRecipeDrops,
 };
 
 export function renderApp(initialUrl = "/") {

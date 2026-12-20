@@ -1,9 +1,10 @@
 import { learnAt, learnSkill } from "../../crafting/craftRoute";
 import { COMMON_DROP_MOBS, RARE_DROP_PERCENT } from "../../food/recipeSources";
-import { recipeIcon } from "../icons/wowIcons";
+import { recipeIcon } from "../icons/wowIconLookup";
 import type { CraftingByProfession } from "../../types/auctionHouse/craftingByProfession";
 import type { CraftingProfession, CraftRecipe } from "../../types/crafting";
 import type { CraftingData } from "../../types/craftingData";
+import type { WowIconFile } from "../../types/icons/wowIconFile";
 import type { DropRecipe } from "../../types/dropRecipes/dropRecipe";
 import { DROP_RECIPE_SOURCE, type DropRecipeSource } from "../../types/dropRecipes/dropRecipeSource";
 import type { RandomDrop } from "../../types/dropRecipes/randomDrop";
@@ -31,7 +32,7 @@ function sourcesOf(targets: readonly DropMob[], instanceDrops: readonly Instance
   return sources;
 }
 
-function dropRecipe(profession: CraftingProfession, data: CraftingData, recipe: CraftRecipe): DropRecipe | null {
+function dropRecipe(profession: CraftingProfession, data: CraftingData, recipe: CraftRecipe, icons: WowIconFile): DropRecipe | null {
   const { learn } = recipe;
   if (learn.source !== "item") return null;
   const found = data.sources.recipe(learn.itemId);
@@ -54,7 +55,7 @@ function dropRecipe(profession: CraftingProfession, data: CraftingData, recipe: 
     profession,
     spell: recipe.spell,
     name: recipe.name,
-    icon: recipeIcon(recipe),
+    icon: recipeIcon(recipe, icons),
     skill: learnSkill(learnAt(recipe, data.trainerSkills)),
     item: { id: learn.itemId, name: learn.item },
     bindOnPickup: learn.bop === true,
@@ -67,11 +68,11 @@ function dropRecipe(profession: CraftingProfession, data: CraftingData, recipe: 
   };
 }
 
-/** Every crafting recipe learned only from a dropped item, per profession (Classic data). */
-export function buildDropRecipes(crafting: CraftingByProfession): DropRecipe[] {
+/** Every crafting recipe learned only from a dropped item, per profession (Classic data). The icon map is passed in so nothing here loads it. */
+export function buildDropRecipes(crafting: CraftingByProfession, icons: WowIconFile): DropRecipe[] {
   return [...crafting].flatMap(([profession, data]) =>
     data.file.recipes.flatMap((recipe) => {
-      const found = dropRecipe(profession, data, recipe);
+      const found = dropRecipe(profession, data, recipe, icons);
       return found ? [found] : [];
     }),
   );
