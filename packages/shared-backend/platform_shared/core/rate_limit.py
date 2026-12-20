@@ -261,7 +261,7 @@ def make_check_login_ip_limit(
     fired.
 
     A plain ``RateLimiter`` is charged per network only. Every app but
-    mygamingassistant passes a ``ClientNetworkLimiter`` (see TECH_DEBT.md).
+    mygamingassistant passes a ``ClientNetworkLimiter``.
     """
 
     def _charge(request: Request) -> None:

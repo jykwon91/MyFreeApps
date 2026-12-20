@@ -311,9 +311,9 @@ class DiscoveredJobListResponse(ListResponse[DiscoveredJobResponse]):
 
     Inherits ``items`` / ``total`` / ``has_more`` from the shared
     ``ListResponse`` — the discovery inbox is MJH's first paginated list
-    endpoint (see the TECH_DEBT pagination-convention entry). ``total`` is the
-    full matching-row count for the ``state`` / ``source_id`` filter, NOT the
-    returned page length, so ``has_more`` drives the frontend's load-more.
+    endpoint. ``total`` is the full matching-row count for the ``state`` /
+    ``source_id`` filter, NOT the returned page length, so ``has_more`` drives
+    the frontend's load-more.
     """
 
     state: DiscoveredJobState

@@ -177,7 +177,7 @@ class TestListListings:
     async def test_has_more_false_when_offset_plus_items_equals_total(
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
-        """Edge case from TECH_DEBT.md: when total rows is an exact multiple
+        """Edge case: when total rows is an exact multiple
         of page size, the last page must still report has_more=False."""
         prop = await _seed_property(db, test_org, test_user)
         for i in range(4):  # exact multiple of limit=2

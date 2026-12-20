@@ -15,8 +15,7 @@ zone_table() for which (agent, map) pairs still read these tables.
 # A map with NO entry here (abyss and everything after it) resolves through the shared
 # table instead: see zone_table(). Do NOT add new maps here -- extend callouts_<map>.py,
 # which the whole rest of the pipeline already reads, and which is checked against Riot's
-# own coordinates by callout_zones.py. Reconciling the eight legacy tables away is tracked
-# in the app's TECH_DEBT.md.
+# own coordinates by callout_zones.py. Reconciling the eight legacy tables away is a pending cleanup.
 ZONES = {
     "ascent": {
         "a site": "a-site", "a": "a-site", "a back": "a-site", "a heaven": "a-site",
