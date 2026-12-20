@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
-import ItemNameList from "@/games/wow-forever/components/shared/ItemNameList";
-import GoldAuctionValue from "@/games/wow-forever/components/gold/GoldAuctionValue";
+import GoldFarmPart from "@/games/wow-forever/components/gold/GoldFarmPart";
 import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { GoldFarm } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { farmPlaceLine, farmRate } from "@mygamingassistant/api-client/wow/lib/gold/farmCardText";
 import { farmLines } from "@mygamingassistant/api-client/wow/lib/gold/farmLines";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
-import type { FarmPart } from "@mygamingassistant/api-client/wow/types/gold/farmPart";
 
 interface GoldFarmCardProps {
   farm: GoldFarm;
@@ -14,12 +12,6 @@ interface GoldFarmCardProps {
   skinning: boolean;
   /** Null while loading, or when the prices didn't load: no auction values then. */
   prices: AuctionPrices | null;
-}
-
-function Part({ part }: { part: FarmPart }) {
-  if (part.kind === "auction") return <GoldAuctionValue copper={part.copper} />;
-  const content = part.kind === "item" ? <ItemNameList items={[part.item]} /> : part.text;
-  return part.strong ? <span className="font-medium">{content}</span> : <>{content}</>;
 }
 
 /** One farm spot: who to kill, where, and what an hour of it is worth. */
@@ -43,7 +35,7 @@ export default function GoldFarmCard({ farm, rank, skinning, prices }: GoldFarmC
         {farmLines(farm, skinning, prices).map((line) => (
           <li key={line.id} className={line.muted ? "text-muted-foreground" : undefined}>
             {line.parts.map((part, i) => (
-              <Part key={i} part={part} />
+              <GoldFarmPart key={i} part={part} />
             ))}
           </li>
         ))}
