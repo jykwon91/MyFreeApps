@@ -18,6 +18,7 @@ import ast
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -1928,6 +1929,37 @@ class TestMetroCacheIsPerCheckout:
         shared = _read("packages", "shared-mobile", "metro.js")
         assert "cacheStores" in shared and "cacheRootFor(projectRoot)" in shared
         assert "realpathSync(projectRoot)" in _read("packages", "shared-mobile", "metroCacheRoot.js")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+class TestMetroCacheRootBehaviour:
+    """The cache directory differs per checkout and is the same for one checkout reached through a symlink."""
+
+    @staticmethod
+    def _roots(*dirs: Path) -> list[str]:
+        script = (
+            "const {cacheRootFor}=require(process.argv[1]);"
+            "console.log(JSON.stringify(process.argv.slice(2).map(cacheRootFor)))"
+        )
+        module = str(_REPO_ROOT / "packages" / "shared-mobile" / "metroCacheRoot.js")
+        out = subprocess.run(["node", "-e", script, module, *map(str, dirs)], capture_output=True, text=True, check=True)
+        return json.loads(out.stdout)
+
+    def test_two_checkouts_get_different_directories(self, tmp_path: Path) -> None:
+        a, b = tmp_path / "a", tmp_path / "b"
+        a.mkdir()
+        b.mkdir()
+        first, second = self._roots(a, b)
+        assert first != second
+
+    def test_a_symlink_to_a_checkout_shares_its_directory(self, tmp_path: Path) -> None:
+        real = tmp_path / "real"
+        real.mkdir()
+        link = tmp_path / "link"
+        link.symlink_to(real)
+        first, second = self._roots(real, link)
+        assert first == second
+        assert "metro-cache-by-root" in first
 
 
 # Where POST /errors is wired: the canonical app first, then every other app that takes it, and the scaffold.
