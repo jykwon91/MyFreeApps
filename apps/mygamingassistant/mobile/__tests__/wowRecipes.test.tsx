@@ -2,6 +2,7 @@ import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/h
 import { RECIPE_CATEGORY_LABELS, RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
 import { loadRecipeBook } from "@mygamingassistant/api-client/wow/lib/recipes/loadRecipeBook";
 import { learnSummary } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
+import { materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
 import { configureWowPlatform, getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { professionCountText } from "@mygamingassistant/api-client/wow/lib/professionTiers/professionCountText";
 import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
@@ -159,7 +160,7 @@ describe("an open recipe", () => {
     await open(`${PAGE}?q=Linen Bandage&p=firstaid`, priceList(rows));
     const cost = await screen.findByTestId(RECIPES_TEST_IDS.craftCost);
     expect(await within(cost).findByText(/^Cheaper to craft/)).toBeTruthy();
-    expect(within(cost).getByText(RECIPES_MESSAGES.materialsForOne(entry.makes?.count ?? 1), { exact: false })).toBeTruthy();
+    expect(within(cost).getByText(materialsLabel(entry.makes?.count ?? 1), { exact: false })).toBeTruthy();
     expect(screen.getByTestId(PRICE_TEST_IDS.credit)).toBeTruthy();
   });
 

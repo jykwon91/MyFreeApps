@@ -6,8 +6,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import { useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { ROW_STATE, type RowState } from "../../../constants/wowProfessions";
-import { PROFESSIONS_MESSAGES } from "../../../constants/wowProfessions";
+import { PROFESSIONS_MESSAGES, ROW_STATE, type RowState } from "../../../constants/wowProfessions";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import CraftOptionsRow from "./CraftOptionsRow";
 import CraftRankRow from "./CraftRankRow";

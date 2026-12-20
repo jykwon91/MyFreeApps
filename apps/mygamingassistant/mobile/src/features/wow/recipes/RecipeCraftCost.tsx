@@ -1,4 +1,5 @@
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
 import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -20,7 +21,7 @@ export default function RecipeCraftCost({ entry }: { entry: RecipeEntry }) {
       {lines ? (
         <>
           <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>
-            {RECIPES_MESSAGES.materialsForOne(entry.makes?.count ?? 1)}: <Text style={{ fontWeight: "600" }}>{lines.materials}</Text>
+            {materialsLabel(entry.makes?.count ?? 1)}: <Text style={{ fontWeight: "600" }}>{lines.materials}</Text>
           </Text>
           {lines.unpriced ? <Text style={note}>{RECIPES_MESSAGES.notCounted(lines.unpriced)}</Text> : null}
           {lines.buy ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{RECIPES_MESSAGES.buyOne(lines.buy)}</Text> : null}

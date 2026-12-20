@@ -49,7 +49,6 @@ export const RECIPES_MESSAGES = {
   uses: RECIPES_TEXT.uses,
   openHint: "Shows what it makes, the cost and where to learn it",
   materials: "Materials",
-  materialsForOne: (made: number) => (made > 1 ? `Materials for one craft (makes ${made})` : "Materials for one craft"),
   withoutPrices: "showing the recipes without prices",
   notCounted: (names: string) => `Not counted, no auction price: ${names}`,
   buyOne: (price: string) => `Buy one at the auction house: ${price}`,
