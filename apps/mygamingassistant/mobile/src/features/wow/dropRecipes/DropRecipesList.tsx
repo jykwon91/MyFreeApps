@@ -50,6 +50,8 @@ export default function DropRecipesList({ recipes, filters, onFilters }: DropRec
   const professions = useMemo(() => dropRecipeProfessions(recipes, DROP_RECIPE_PROFESSIONS), [recipes]);
   const knownSpells = known.kind === "ready" ? known.mine.knownSpells : null;
   const knownCount = knownSpells ? shown.filter((recipe) => knownSpells.has(recipe.spell)).length : 0;
+  // What the rows draw from besides their recipe: a change here redraws them.
+  const rowState = useMemo(() => ({ faction, iconFile, knownSpells }), [faction, iconFile, knownSpells]);
   const hasFilters = dropRecipeFilterBarChips(filters).length > 0;
   const count =
     known.kind === "ready" && knownCount > 0 ? DROP_RECIPES_TEXT.countKnown(shown.length, knownCount, known.mine.characterName) : DROP_RECIPES_TEXT.count(shown.length);
@@ -95,8 +97,7 @@ export default function DropRecipesList({ recipes, filters, onFilters }: DropRec
         }
         contentContainerStyle={{ padding: spacing.lg }}
         data={shown}
-        // What the rows draw from besides their recipe: a change here redraws them.
-        extraData={{ faction, iconFile, knownSpells }}
+        extraData={rowState}
         removeClippedSubviews
         {...ITEMS_LIST_WINDOW}
         keyboardDismissMode="on-drag"

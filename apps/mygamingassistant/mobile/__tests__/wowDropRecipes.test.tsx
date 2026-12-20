@@ -1,6 +1,7 @@
 import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
 import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
+import * as loaders from "@mygamingassistant/api-client/wow/lib/character/loadRecipeSpells";
 import { RAID_NOTE } from "@mygamingassistant/api-client/wow/lib/itemPages/describeItem";
 import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { buildDropRecipes } from "@mygamingassistant/api-client/wow/lib/dropRecipes/buildDropRecipes";
@@ -206,17 +207,31 @@ describe("the selected character's recipes", () => {
     const knownRecipe = enchanting.find((recipe) => recipe.spell === 7766);
     if (!knownRecipe) throw new Error("Minor Spirit is not drop-only any more");
     expect(await screen.findByText(DROP_RECIPES_TEXT.countKnown(enchanting.length, 1, "Jason Kwon"))).toBeTruthy();
-    expect(screen.getByText(DROP_RECIPES_TEXT.knownReady("Jason Kwon", "Enchanting", 225, 300))).toBeTruthy();
+    expect(screen.getByText(DROP_RECIPES_MESSAGES.knownReady("Jason Kwon", "Enchanting", 225, 300))).toBeTruthy();
     expect(screen.getAllByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: new RegExp(`^${knownRecipe.name}, already known\\.`) })).toBeTruthy();
+    expect(screen.getByRole("button", { name: new RegExp(`^${knownRecipe.name}, already known, where it drops\\.`) })).toBeTruthy();
   });
 
   it("says when the character hasn't learned the profession, and when Blizzard doesn't know them", async () => {
     savePlayer({ characterSlug: "jason-kwon" });
     serve({ [ASK]: () => ({ status: 200, data: jasonKwon() }) });
     await renderApp(PAGE);
-    expect(await screen.findByText(DROP_RECIPES_TEXT.knownNotLearned("Jason Kwon", "Enchanting"))).toBeTruthy();
+    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownNotLearned("Jason Kwon", "Enchanting"))).toBeTruthy();
     expect(screen.queryByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toBeNull();
+  });
+
+  it("offers Try again when the recipe id map can't be loaded, then marks the recipes", async () => {
+    savePlayer({ characterSlug: "jason-kwon" });
+    serve({ [ASK]: () => ({ status: 200, data: enchanter([4360]) }) });
+    const real = loaders.loadRecipeSpells;
+    const load = jest.spyOn(loaders, "loadRecipeSpells");
+    load.mockRejectedValueOnce(new Error("no file")).mockImplementation(real);
+    await renderApp(PAGE);
+    expect(await screen.findByText(DROP_RECIPES_TEXT.knownError)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownReady("Jason Kwon", "Enchanting", 225, 300))).toBeTruthy();
+    expect(screen.getAllByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toHaveLength(1);
+    load.mockRestore();
   });
 
   it("offers Try again when Blizzard can't be asked, and the list is still there", async () => {

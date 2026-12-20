@@ -45,9 +45,13 @@ export const DROP_RECIPES_MESSAGES = {
   trade: DROP_RECIPES_TEXT.tradeLabel,
   pickCharacter: "Pick a character, and the recipes they already know are marked here.",
   pickCharacterLink: "Pick a character",
-  /** What the open/close control of a card reads: "Formula: Enchant Weapon - Fiery Weapon, open". */
+  /** What the open/close control of a card reads, before its skill, kinds of place and best spot. */
   openCard: (name: string): string => `${name}, where it drops`,
-  knownCard: (name: string): string => `${name}, already known`,
+  knownCard: (name: string): string => `${name}, already known, where it drops`,
+  /** The website crosses known recipes out; the phone marks them "Known", so its two lines that say so are its own. */
+  knownReady: (who: string, profession: string, skill: number, maxSkill: number): string =>
+    `Marked Known: what ${who} knows (${profession} ${skill} / ${maxSkill}).`,
+  knownNotLearned: (who: string, profession: string): string => `${who} hasn't learned ${profession}, so no recipe is marked Known.`,
   where: "Where it drops",
   recipeItem: DROP_RECIPES_TEXT.formula,
   /** The Classic note, with the line on vendors in the phone's words (the profession guide isn't in the app yet). */

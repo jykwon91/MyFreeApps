@@ -17,7 +17,10 @@ export function useKnownDropRecipes(slug: string | null, profession: CraftingPro
   // currentData is only ever this slug's answer, so a previous character's recipes never show while the next one loads.
   const { currentData: shown, error, isFetching, refetch } = useGetCharacterQuery(slug ?? skipToken);
   // The recipe id map is read once a character's answer is in: nobody selected, nothing to load.
-  const recipeSpells = useRetryableLoad(shown ? loadRecipeSpells : null);
+  const spellsLoad = useRetryableLoad(shown ? loadRecipeSpells : null);
+  const spells = spellsLoad.status === "ready" ? spellsLoad.data : null;
+  const spellsRetry = spellsLoad.status === "error" ? spellsLoad.retry : null;
+  const spellsRetrying = spellsLoad.status === "error" && spellsLoad.retrying;
   const foundSlug = shown ? slug : null;
   useEffect(() => {
     if (foundSlug) onFound?.(foundSlug);
@@ -26,9 +29,9 @@ export function useKnownDropRecipes(slug: string | null, profession: CraftingPro
     if (!slug) return { kind: "none" };
     const characterName = characterNameFromSlug(slug);
     if (shown) {
-      if (recipeSpells.status === "loading") return { kind: "loading", characterName };
-      if (recipeSpells.status === "error") return { kind: "error", retry: recipeSpells.retry, retrying: recipeSpells.retrying };
-      const mine = myProfessionFrom(shown, profession, (recipeId) => recipeSpells.data[String(recipeId)] ?? null);
+      if (spellsRetry) return { kind: "error", retry: spellsRetry, retrying: spellsRetrying };
+      if (!spells) return { kind: "loading", characterName };
+      const mine = myProfessionFrom(shown, profession, (recipeId) => spells[String(recipeId)] ?? null);
       if (!mine) return { kind: "not-learned", characterName: [shown.name, shown.surname].filter(Boolean).join(" ") };
       return { kind: "ready", mine };
     }
@@ -37,5 +40,5 @@ export function useKnownDropRecipes(slug: string | null, profession: CraftingPro
       return { kind: "error", retry: () => void refetch(), retrying: isFetching };
     }
     return { kind: "loading", characterName };
-  }, [slug, shown, profession, error, isFetching, refetch, recipeSpells]);
+  }, [slug, shown, profession, error, isFetching, refetch, spells, spellsRetry, spellsRetrying]);
 }

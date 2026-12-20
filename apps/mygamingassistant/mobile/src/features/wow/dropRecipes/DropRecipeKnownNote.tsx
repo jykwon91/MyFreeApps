@@ -1,13 +1,13 @@
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { DROP_RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
 import { RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
-import { knownNoteMessage } from "@mygamingassistant/api-client/wow/lib/dropRecipes/knownNoteMessage";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { KnownRecipesState } from "@mygamingassistant/api-client/wow/types/dropRecipes/knownRecipesState";
 import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { DROP_RECIPES_MESSAGES, DROP_RECIPES_TEST_IDS } from "../../../constants/wowDropRecipes";
 import { RETRY_MESSAGES } from "../../../constants/retry";
+import { phoneKnownNoteMessage } from "../../../utils/phoneKnownNoteMessage";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 
@@ -22,7 +22,7 @@ interface DropRecipeKnownNoteProps {
  */
 export default function DropRecipeKnownNote({ state, profession }: DropRecipeKnownNoteProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const message = state.kind === "none" ? null : knownNoteMessage(state, RECIPE_PROFESSION_LABELS[profession]);
+  const message = state.kind === "none" ? null : phoneKnownNoteMessage(state, RECIPE_PROFESSION_LABELS[profession]);
   const isAnswer = state.kind === "ready" || state.kind === "not-found" || state.kind === "not-learned";
   useAnnouncement(isAnswer ? (message ?? undefined) : undefined, "polite");
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
