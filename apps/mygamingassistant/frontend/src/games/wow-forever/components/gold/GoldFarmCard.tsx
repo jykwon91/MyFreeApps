@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import GoldFarmPart from "@/games/wow-forever/components/gold/GoldFarmPart";
+import GoldFarmLineParts from "@/games/wow-forever/components/gold/GoldFarmLineParts";
 import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { GoldFarm } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { farmPlaceLine, farmRate } from "@mygamingassistant/api-client/wow/lib/gold/farmCardText";
@@ -34,9 +34,7 @@ export default function GoldFarmCard({ farm, rank, skinning, prices }: GoldFarmC
       <ul className="text-sm space-y-1">
         {farmLines(farm, skinning, prices).map((line) => (
           <li key={line.id} className={line.muted ? "text-muted-foreground" : undefined}>
-            {line.parts.map((part, i) => (
-              <GoldFarmPart key={i} part={part} />
-            ))}
+            <GoldFarmLineParts parts={line.parts} />
           </li>
         ))}
       </ul>

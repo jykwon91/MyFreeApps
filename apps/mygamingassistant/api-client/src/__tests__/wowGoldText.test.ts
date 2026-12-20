@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { herbGoldVerdictGroups, herbGoldVerdictLine } from "../wow/data/gold/herbGoldCopy";
 import { GOLD_COPY, goldSubtitle } from "../wow/data/gold/goldPageCopy";
+import { groupStrongParts } from "../wow/lib/gold/groupStrongParts";
 import { goldLinkText } from "../wow/gathering/goldLinkText";
 import { GOLD_DATA_STATUS } from "../wow/data/gold/goldTips";
 import { LEVELS_ABOVE, LEVELS_BELOW, type GoldFarm } from "../wow/gold/goldFarms";
@@ -145,5 +146,13 @@ describe("the herb verdict, as sentences with the herbs they name", () => {
     const groups = herbGoldVerdictGroups(summaries[3]);
     expect(groups.map((group) => group.herbs)).toEqual([["Kingsblood", "Liferoot"], ["Bruiseweed"]]);
     expect(herbGoldVerdictGroups(summaries[0])).toEqual([]);
+  });
+});
+
+describe("a farm line's stressed run", () => {
+  it("is cut as one group, number and item together, between the plain words", () => {
+    const item = { kind: "item", item: { id: 1, name: "Linen Cloth" }, strong: true } as const;
+    const groups = groupStrongParts([{ kind: "text", text: "About " }, { kind: "text", text: "26 ", strong: true }, item, { kind: "text", text: " an hour" }, { kind: "auction", copper: 5 }]);
+    expect(groups.map((group) => [group.isStrong, group.parts.length])).toEqual([[false, 1], [true, 2], [false, 2]]);
   });
 });

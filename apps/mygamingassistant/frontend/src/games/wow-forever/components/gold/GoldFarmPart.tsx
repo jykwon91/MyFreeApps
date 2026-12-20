@@ -5,6 +5,5 @@ import type { FarmPart } from "@mygamingassistant/api-client/wow/types/gold/farm
 /** One piece of a farm card's line: words, an item with its icon, or what the auction house pays. */
 export default function GoldFarmPart({ part }: { part: FarmPart }) {
   if (part.kind === "auction") return <GoldAuctionValue copper={part.copper} />;
-  const content = part.kind === "item" ? <ItemNameList items={[part.item]} /> : part.text;
-  return part.strong ? <span className="font-medium">{content}</span> : <>{content}</>;
+  return part.kind === "item" ? <ItemNameList items={[part.item]} /> : <>{part.text}</>;
 }
