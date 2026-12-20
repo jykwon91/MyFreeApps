@@ -19,6 +19,8 @@ import { PROFESSIONS_PAGE_PATH } from "./wowProfessions";
 import { RECIPES_PAGE_PATH } from "./wowRecipes";
 import { QUESTS_PATH } from "./wowQuests";
 import { RARES_PAGE_PATH } from "./wowRares";
+import { REPUTATION_PAGE_PATH } from "./wowReputation";
+import { VENDORS_PAGE_PATH } from "./wowVendors";
 import { WRITS_PATH } from "./wowWrits";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
@@ -47,6 +49,8 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   DROP_RECIPES_PATH,
   PROFESSIONS_PAGE_PATH,
   RECIPES_PAGE_PATH,
+  VENDORS_PAGE_PATH,
+  REPUTATION_PAGE_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -78,6 +82,8 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
   [PROFESSIONS_PAGE_PATH]: "Train each profession and level it to 300, priced.",
   [RECIPES_PAGE_PATH]: "Search every recipe: materials and where to learn it.",
+  [VENDORS_PAGE_PATH]: "Gear worth buying for your class, and where.",
+  [REPUTATION_PAGE_PATH]: "Rewards for each faction standing, and where to buy.",
 };
 
 /** The menu's route inside the WoW stack. */

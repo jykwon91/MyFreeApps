@@ -1,7 +1,8 @@
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { REPUTATION_EARN_SHOWN, REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
-import { levelRange, questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { questsFor } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { earnInstanceText, earnKillsHeading, earnKillText, earnQuestsHeading, earnQuestText } from "@mygamingassistant/api-client/wow/lib/reputation/earnText";
 import type { FactionEarn } from "@mygamingassistant/api-client/wow/types/reputation/factionEarn";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -27,13 +28,11 @@ export default function FactionEarnPanel({ earn, faction }: FactionEarnPanelProp
         {quests.length > 0 ? (
           <section className="space-y-1">
             <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Quests ({earn.questCount[faction]} in all, most reputation first)
+              {earnQuestsHeading(earn, faction)}
             </h4>
             <ul className="space-y-1">
               {quests.map((q) => (
-                <li key={q.id}>
-                  {q.title} <span className="text-muted-foreground">· level {q.level} · +{q.value}</span>
-                </li>
+                <li key={q.id}>{earnQuestText(q)}</li>
               ))}
             </ul>
           </section>
@@ -41,17 +40,12 @@ export default function FactionEarnPanel({ earn, faction }: FactionEarnPanelProp
         {kills.length > 0 ? (
           <section className="space-y-1">
             <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Creatures to kill ({earn.killCount[faction]} in all, most common first)
+              {earnKillsHeading(earn, faction)}
             </h4>
             <ul className="space-y-2">
               {kills.map((k) => (
                 <li key={k.npcId} className="flex flex-wrap items-start justify-between gap-x-3">
-                  <span className="min-w-0">
-                    {k.name}{" "}
-                    <span className="text-muted-foreground">
-                      · {levelRange([k.levelMin, k.levelMax])} · +{k.value} up to {k.maxRank} · {k.spot.zoneName}
-                    </span>
-                  </span>
+                  <span className="min-w-0">{earnKillText(k)}</span>
                   <FoodDirectionsLink spot={k.spot} name={k.name} />
                 </li>
               ))}
@@ -63,12 +57,7 @@ export default function FactionEarnPanel({ earn, faction }: FactionEarnPanelProp
             <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Instances</h4>
             <ul className="space-y-1">
               {earn.instances.map((i) => (
-                <li key={i.name}>
-                  {i.name}{" "}
-                  <span className="text-muted-foreground">
-                    · kinds of creature: {i.creatures} · up to +{i.value} a kill, up to {i.maxRank}
-                  </span>
-                </li>
+                <li key={i.name}>{earnInstanceText(i)}</li>
               ))}
             </ul>
           </section>

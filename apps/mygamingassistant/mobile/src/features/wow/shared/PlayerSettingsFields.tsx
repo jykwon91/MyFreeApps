@@ -13,7 +13,12 @@ import PlayerLevelField from "./PlayerLevelField";
  * toast. A level is saved when the field is left, never on the way to it: a 6 typed on the way to a 60 would
  * otherwise count as the player's own level over the selected character's.
  */
-export default function PlayerSettingsFields() {
+interface PlayerSettingsFieldsProps {
+  /** Left out by a page that has no use for the level. */
+  withLevel?: boolean;
+}
+
+export default function PlayerSettingsFields({ withLevel = true }: PlayerSettingsFieldsProps) {
   const { spacing } = useTheme();
   const [settings, update] = usePlayerSettings();
   const say = (message: string) => AccessibilityInfo.announceForAccessibility(message);
@@ -29,7 +34,7 @@ export default function PlayerSettingsFields() {
         options={CLASS_PICKER_OPTIONS}
         value={settings.classId}
       />
-      <PlayerLevelField />
+      {withLevel ? <PlayerLevelField /> : null}
     </View>
   );
 }

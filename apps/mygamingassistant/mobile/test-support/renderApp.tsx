@@ -43,6 +43,8 @@ import WowRecipeDrops from "../app/(app)/wow-forever/recipe-drops";
 import WowRecipes from "../app/(app)/wow-forever/recipes";
 import WowTalents from "../app/(app)/wow-forever/talents/index";
 import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
+import WowReputation from "../app/(app)/wow-forever/reputation";
+import WowVendors from "../app/(app)/wow-forever/vendors";
 import WowWrits from "../app/(app)/wow-forever/writs";
 
 /** The app's own layouts and screens, as expo-router would find them under app/. */
@@ -92,6 +94,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/rares": WowRares,
   "(app)/wow-forever/recipe-drops": WowRecipeDrops,
   "(app)/wow-forever/recipes": WowRecipes,
+  "(app)/wow-forever/reputation": WowReputation,
+  "(app)/wow-forever/vendors": WowVendors,
 };
 
 export function renderApp(initialUrl = "/") {

@@ -1,4 +1,7 @@
 import { reportClientError } from "@platform/mobile";
+import type { ClientItemFile } from "@mygamingassistant/api-client/wow/types/clientItemFile";
+import type { GearFactsFile } from "@mygamingassistant/api-client/wow/types/gearFactsFile";
+import type { GearSourcesFile } from "@mygamingassistant/api-client/wow/types/gearSourcesFile";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { WOW_STORAGE_FILE } from "../../constants/wowPlatform";
 import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
@@ -16,11 +19,11 @@ export const phoneWowPlatform: WowPlatform = {
     remove: notOnPhoneYet("visit storage"),
   },
   dataFiles: {
-    items: notOnPhoneYet("item data"),
+    items: async () => (await import("@mygamingassistant/api-client/wow/data/items/items.json")).default as unknown as ClientItemFile,
     // The Recipes screen files each recipe under its item category.
     itemCategories: () => import("@mygamingassistant/api-client/wow/data/items/itemCategories.json").then((file) => file.default),
-    gearFacts: notOnPhoneYet("gear data"),
-    gearSources: notOnPhoneYet("gear source data"),
+    gearFacts: async () => (await import("@mygamingassistant/api-client/wow/data/gear/gearFacts.json")).default as unknown as GearFactsFile,
+    gearSources: async () => (await import("@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json")).default as unknown as GearSourcesFile,
     walkGraph: notOnPhoneYet("walk graphs"),
   },
   toast: phoneToasts,

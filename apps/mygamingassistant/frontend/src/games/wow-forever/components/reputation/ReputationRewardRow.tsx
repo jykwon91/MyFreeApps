@@ -5,7 +5,7 @@ import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailSt
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { REPUTATION_TEXT } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
-import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import { rewardFacts } from "@mygamingassistant/api-client/wow/lib/reputation/rewardFacts";
 import type { TaggedReward } from "@mygamingassistant/api-client/wow/types/reputation/taggedReward";
 import { NO_SOURCE_VENDOR_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -20,7 +20,6 @@ interface ReputationRewardRowProps {
 export default function ReputationRewardRow({ entry, faction }: ReputationRewardRowProps) {
   const { reward, fit, item } = entry;
   const fact = reward.classicOnly ? PROVENANCE.classic : PROVENANCE.client;
-  const price = priceText(reward.price);
   const vendors = reward.vendors.filter((v) => v.faction === FACTION.neutral || v.faction === faction);
   const quests = reward.quests.filter((q) => q.side === FACTION.neutral || q.side === faction);
   const unsourced = vendors.length === 0 && quests.length === 0;
@@ -34,10 +33,9 @@ export default function ReputationRewardRow({ entry, faction }: ReputationReward
       </div>
       <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span className={DETAIL_CHIP} data-testid="reward-standing">{reward.rank}</span>
-        <span>{price ?? REPUTATION_TEXT.priceUnknown}</span>
-        {item && item.requiredLevel > 0 ? <span>Level {item.requiredLevel}</span> : null}
-        {reward.skill !== null ? <span>Needs skill {reward.skill}</span> : null}
-        {reward.bindOnPickup ? <span>Binds when picked up</span> : null}
+        {rewardFacts(reward, item).map((fact) => (
+          <span key={fact}>{fact}</span>
+        ))}
         <ProvenanceBadge provenance={fact} />
       </p>
       {reward.teaches ? (

@@ -2,7 +2,7 @@ import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodD
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import { VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/vendors/vendorPageConfig";
-import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { spotText } from "@mygamingassistant/api-client/wow/lib/vendors/spotText";
 import type { GearVendor } from "@mygamingassistant/api-client/wow/types/vendors/gearVendor";
 
 /** A vendor: name, title and side, then each place they stand with directions. */
@@ -22,7 +22,7 @@ export default function VendorPlaceLine({ vendor }: { vendor: GearVendor }) {
         ) : (
           <div key={`${place.zoneId}-${place.x}-${place.y}`} className="flex flex-wrap items-center justify-between gap-x-3">
             <p className="text-xs text-muted-foreground">
-              {placeLabel(place)} · {place.x.toFixed(1)}, {place.y.toFixed(1)}
+              {spotText(place)}
             </p>
             <FoodDirectionsLink spot={place} name={vendor.name} />
           </div>
