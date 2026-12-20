@@ -8,10 +8,12 @@ interface RankCounterProps {
   rank: number;
   max: number;
   state: TreeCellState;
+  /** What the badge says in place of "rank/max" (a placeholder's "?"). */
+  text?: string;
 }
 
 /** "2/5" at a cell's corner. The cell says its rank in words, so a screen reader skips this. */
-export default function RankCounter({ rank, max, state }: RankCounterProps) {
+export default function RankCounter({ rank, max, state, text }: RankCounterProps) {
   const { colors, fontSize, radius } = useTheme();
   const { cells } = useTreeCellColors();
   return (
@@ -30,7 +32,7 @@ export default function RankCounter({ rank, max, state }: RankCounterProps) {
       }}
     >
       <Text maxFontSizeMultiplier={TREE_CELL_COUNTER_MAX_SCALE} numberOfLines={1} style={{ fontSize: fontSize.xs, fontWeight: "600", color: cells[state].counter }}>
-        {rank}/{max}
+        {text ?? `${rank}/${max}`}
       </Text>
     </View>
   );

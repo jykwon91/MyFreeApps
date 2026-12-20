@@ -41,3 +41,5 @@ export const darkTreeCellColors: Readonly<Record<TreeCellState, TreeCellColors>>
 export const lightTreeArrowColors = { met: LIGHT_GREEN, unmet: lightColors.inputBorder } as const;
 export const darkTreeArrowColors = { met: DARK_GREEN, unmet: darkColors.inputBorder } as const;
 export const TREE_ARROW_STROKE_PX = 3;
+/** A dashed link (one to something not in the game yet): dash and gap, in px. */
+export const TREE_ARROW_DASH = "6 6";

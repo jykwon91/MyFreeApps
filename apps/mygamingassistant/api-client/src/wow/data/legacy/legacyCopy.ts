@@ -9,6 +9,8 @@ export const LEGACY_COPY = {
   loadFailed: "Couldn't load the Legacy planner.",
   plannerHeading: "Plan a character's Legacy talents",
   spendHint: TALENTS_COPY.spendHint,
+  /** A tree's tab: its name and the points spent in it. */
+  treeTab: (name: string, spent: number): string => `${name} (${spent})`,
   pickHint: "Pick a talent to read what it does.",
   resetDone: "Reset your Legacy plan",
   summary: {
@@ -40,14 +42,17 @@ export const LEGACY_COPY = {
     clear: "Clear ticks",
     introBefore: "Each challenge earns its points once for the whole account. Tick the ones you've done: ",
     introAfter: ". Ticks are saved in this browser only.",
+    points: (points: number): string => `+${points} ${points === 1 ? "point" : "points"}`,
   },
   rewards: {
     heading: "Account rank rewards",
+    rank: (rank: number): string => `Rank ${rank}`,
     intro: (rankMax: number): string => `Your account's Legacy rank goes up to ${rankMax}. How it goes up: ${LEGACY_UNKNOWN.rankEarned}`,
   },
   details: {
     comingLater: "Coming in a future update",
     textMissing: "The game files' text for this talent couldn't be read.",
+    opensAfter: (gate: number, treeName: string): string => `opens after ${gate} points in ${treeName}`,
     perRank: `The game files give one value for this talent. How it grows with each rank: ${LEGACY_UNKNOWN.perRank}`,
   },
 } as const;

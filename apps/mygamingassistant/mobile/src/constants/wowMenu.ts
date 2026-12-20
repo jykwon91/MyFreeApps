@@ -15,6 +15,7 @@ import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
 import { FOOD_PAGE_PATH } from "./wowFood";
 import { GOLD_PAGE_PATH } from "./wowGold";
+import { LEGACY_PAGE_PATH } from "./wowLegacy";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
 import { PROFESSIONS_PAGE_PATH } from "./wowProfessions";
 import { RECIPES_PAGE_PATH } from "./wowRecipes";
@@ -42,6 +43,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   SPELLBOOK_PATH,
   WRITS_PATH,
   CRATES_PATH,
+  LEGACY_PAGE_PATH,
   LIBRARY_PAGE_PATH,
   RARES_PAGE_PATH,
   QUESTS_PATH,
@@ -77,6 +79,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",
   [WRITS_PATH]: "Each writ and its item, priced, cheapest first.",
   [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
+  [LEGACY_PAGE_PATH]: "Plan Legacy talents, tick challenges, see rank rewards.",
   [LIBRARY_PAGE_PATH]: "Every library book, and the ones you've found.",
   [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",

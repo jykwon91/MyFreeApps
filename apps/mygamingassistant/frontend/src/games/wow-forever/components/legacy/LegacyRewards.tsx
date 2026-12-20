@@ -21,7 +21,7 @@ export default function LegacyRewards({ rewards, rankMax }: LegacyRewardsProps) 
       <ol className="space-y-2" data-testid="legacy-rewards">
         {rewards.map((reward) => (
           <li key={reward.rank} className="flex items-start gap-3 rounded-xl border bg-card p-3">
-            <span className="w-16 shrink-0 text-sm font-semibold tabular-nums">Rank {reward.rank}</span>
+            <span className="w-16 shrink-0 text-sm font-semibold tabular-nums">{LEGACY_COPY.rewards.rank(reward.rank)}</span>
             <GameIcon icon={fileIcon(reward.icon)} size={32} alt="" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-medium">{reward.name}</p>

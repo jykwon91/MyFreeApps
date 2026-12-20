@@ -33,7 +33,7 @@ export default function LegacyNodeDetails({
           <p className="text-sm text-muted-foreground">
             {treeName}
             {node.comingLater ? null : ` · rank ${rank} of ${node.maxRanks}`}
-            {node.gate > 0 ? ` · opens after ${node.gate} points in ${treeName}` : null}
+            {node.gate > 0 ? ` · ${LEGACY_COPY.details.opensAfter(node.gate, treeName)}` : null}
           </p>
         </div>
       </div>

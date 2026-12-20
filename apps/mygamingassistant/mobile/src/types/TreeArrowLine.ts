@@ -7,4 +7,6 @@ export interface TreeArrowLine {
   head: string | null;
   /** Its requirement is met. */
   isMet: boolean;
+  /** Drawn dashed: a link to something not in the game yet. */
+  isDashed?: boolean;
 }

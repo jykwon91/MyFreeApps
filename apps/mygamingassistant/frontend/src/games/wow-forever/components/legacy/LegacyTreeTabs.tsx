@@ -1,4 +1,5 @@
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { treeSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import type { LegacyPlan } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlan";
 import type { LegacyTree } from "@mygamingassistant/api-client/wow/types/legacy/legacyTree";
@@ -12,7 +13,7 @@ interface LegacyTreeTabsProps {
 
 /** Below `lg` one tree shows at a time: a tab per tree with its points. */
 export default function LegacyTreeTabs({ trees, plan, active, onChange }: LegacyTreeTabsProps) {
-  const options = trees.map((tree, i) => ({ id: String(i), label: `${tree.name} (${treeSpent(plan[i])})` }));
+  const options = trees.map((tree, i) => ({ id: String(i), label: LEGACY_COPY.treeTab(tree.name, treeSpent(plan[i])) }));
   return (
     <SegmentedToggle
       label="Legacy tree"
