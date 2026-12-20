@@ -1,5 +1,7 @@
 # Android and iOS tool paths and device ids for the owner's Mac. Source it:
 #   . scripts/agent/phone-env.sh
+# ANDROID_AVD and IOS_SIMULATOR default to the first device of each pool. A device check uses the one
+# `device-lock.py claim` printed: export its values after sourcing this.
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
