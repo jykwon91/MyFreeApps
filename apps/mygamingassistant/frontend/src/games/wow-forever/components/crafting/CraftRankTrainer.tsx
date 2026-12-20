@@ -3,6 +3,7 @@ import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
 import CraftMapLink from "@/games/wow-forever/components/crafting/CraftMapLink";
 import CraftRankErrand from "@/games/wow-forever/components/crafting/CraftRankErrand";
+import { RANK_ERRAND_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
@@ -24,15 +25,15 @@ export default function CraftRankTrainer({ rank, faction, professionLabel, zoneI
   if (t.kind === "book") {
     return <CraftRankErrand action={
           <>
-            Buy <ItemIcon itemId={t.bookItemId} />
-            {t.book} ({t.price}) from
+            {RANK_ERRAND_COPY.buy} <ItemIcon itemId={t.bookItemId} />
+            {t.book} {RANK_ERRAND_COPY.buyFrom(t.price)}
           </>
         } npc={t.vendors[faction]} trip={t.trip[faction]} />;
   }
   if (t.kind === "quest") {
     return (
       <CraftRankErrand
-        action={`Do the quest ${t.quest}, from`}
+        action={RANK_ERRAND_COPY.quest(t.quest)}
         npc={t.givers[faction]}
         detail={t.detail[faction]}
         trip={t.trip[faction]}
@@ -44,7 +45,7 @@ export default function CraftRankTrainer({ rank, faction, professionLabel, zoneI
       <p className="flex items-start gap-1.5 text-sm">
         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" aria-hidden />
         <span>
-          <span className="font-medium">{t.name}</span>, inside the {t.dungeon} dungeon. {t.detail}
+          <span className="font-medium">{t.name}</span>{RANK_ERRAND_COPY.dungeonWhere(t.dungeon, t.detail)}
         </span>
       </p>
       <CraftMapLink to={t.dungeonLink} label={`Show the ${t.dungeon} entrance on the map`} />

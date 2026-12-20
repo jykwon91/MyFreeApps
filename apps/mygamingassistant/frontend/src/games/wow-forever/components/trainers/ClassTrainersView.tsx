@@ -6,7 +6,7 @@ import TrainerNpcSection from "@/games/wow-forever/components/trainers/TrainerNp
 import TrainersSkeleton from "@/games/wow-forever/components/trainers/TrainersSkeleton";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
-import { CLASS_EXTRA_TRAINERS } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { CLASS_EXTRA_TRAINERS, TRAINERS_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
 import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { useSpellbookClass } from "@mygamingassistant/api-client/wow/hooks/useSpellbookClass";
@@ -41,9 +41,9 @@ export default function ClassTrainersView({ classId, className, faction, level, 
     [servicesData, extra, faction],
   );
   if (book.status === "loading" || services.status === "loading") return <TrainersSkeleton />;
-  if (book.status === "error") return <LoadErrorRetry message="Couldn't load the spells." onRetry={book.retry} retrying={book.retrying} />;
+  if (book.status === "error") return <LoadErrorRetry message={TRAINERS_COPY.spellsFailed} onRetry={book.retry} retrying={book.retrying} />;
   if (services.status === "error") {
-    return <LoadErrorRetry message="Couldn't load the trainers." onRetry={services.retry} retrying={services.retrying} />;
+    return <LoadErrorRetry message={TRAINERS_COPY.trainersFailed} onRetry={services.retry} retrying={services.retrying} />;
   }
   const factionName = playerFactionLabel(faction);
   return (
@@ -51,45 +51,44 @@ export default function ClassTrainersView({ classId, className, faction, level, 
       <section className="space-y-3" aria-labelledby="trainers-unlocks">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 id="trainers-unlocks" className="text-lg font-semibold">
-            What you can learn at each level
+            {TRAINERS_COPY.unlocksHeading}
           </h2>
           <Link to={`${SPELLBOOK_PATH}/${classId}`} className="inline-flex items-center text-sm underline underline-offset-2 min-h-[44px]">
-            Spell details and costs
+            {TRAINERS_COPY.spellDetails}
           </Link>
         </div>
         <p className="text-sm text-muted-foreground">
-          Learn levels are from the Forever game files ({book.data.clientBuild}). Talent ranks aren't listed — they come from talent points.
+          {TRAINERS_COPY.unlocksSource(book.data.clientBuild)}
         </p>
         <LevelUnlockLadder ladder={ladder} level={level} />
       </section>
       {demonLadder.length ? (
         <section className="space-y-3" aria-labelledby="trainers-demons">
           <h2 id="trainers-demons" className="text-lg font-semibold">
-            What your demons learn at each level
+            {TRAINERS_COPY.demonsHeading}
           </h2>
           <p className="text-sm text-muted-foreground">
-            A demon knows its first ranks when summoned. Buy each later rank&apos;s Grimoire from a Demon trainer once you
-            reach its level, summon that demon and use the Grimoire. Levels and Grimoires are from the Forever game files ({book.data.clientBuild}).
+            {TRAINERS_COPY.demonsSource(book.data.clientBuild)}
           </p>
           <LevelUnlockLadder ladder={demonLadder} level={level} />
         </section>
       ) : null}
       <section className="space-y-3" aria-labelledby="trainers-where">
         <h2 id="trainers-where" className="text-lg font-semibold">
-          Where to train
+          {TRAINERS_COPY.whereHeading}
         </h2>
         <TrainerNpcSection
           name={className}
           trainers={classTrainers}
           zoneId={zoneId}
-          emptyMessage={`Forever added ${factionName} ${className} trainers that our trainer data (Classic) doesn't have yet. Look near your race's starting area and in your capital.`}
+          emptyMessage={TRAINERS_COPY.noClassTrainers(factionName, className)}
         />
         {extra ? (
           <TrainerNpcSection
             name={extra.name}
             trainers={extraTrainers}
             zoneId={zoneId}
-            emptyMessage={`No ${extra.name.toLowerCase()} trainers for ${factionName} in our trainer data (Classic).`}
+            emptyMessage={TRAINERS_COPY.noExtraTrainers(extra.name, factionName)}
           />
         ) : null}
       </section>

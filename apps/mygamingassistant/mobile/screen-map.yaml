@@ -170,10 +170,12 @@ routes:
   # One class's three trees: tap to spend a point, long-press or minus to take one out.
   /wow-forever/talents/:class:
     screen: (app)/wow-forever/talents/[class]
+  # Every class and profession, each opening what it unlocks and who trains it.
   /wow-forever/trainers:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/trainers/index
+  # One class (spells by level, trainers) or profession (ranks, trainers) for your faction.
   /wow-forever/trainers/:subject:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/trainers/[subject]
   /wow-forever/triage:
     not_on_mobile: Operator-only; the public app has no sign-in.
   /wow-forever/warlock-macros:

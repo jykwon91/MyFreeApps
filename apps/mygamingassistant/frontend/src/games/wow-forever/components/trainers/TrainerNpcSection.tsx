@@ -1,5 +1,5 @@
 import RankTrainerList from "@/games/wow-forever/components/professions/RankTrainerList";
-import { RANK_RECIPES_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { RANK_RECIPES_COPY, TRAINERS_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
 
@@ -18,7 +18,7 @@ interface TrainerNpcSectionProps {
 export default function TrainerNpcSection({ name, trainers, zoneId, emptyMessage, onSelectTrainer }: TrainerNpcSectionProps) {
   return (
     <section className="space-y-2 rounded-xl border bg-card p-3 sm:p-4">
-      <h3 className="font-semibold">{name} trainers</h3>
+      <h3 className="font-semibold">{TRAINERS_COPY.trainersFor(name)}</h3>
       {onSelectTrainer && trainers.length ? <p className="text-sm text-muted-foreground">{RANK_RECIPES_COPY.trainerHint}</p> : null}
       {trainers.length ? (
         <RankTrainerList label={name} trainers={trainers} zoneId={zoneId} onSelectTrainer={onSelectTrainer} />

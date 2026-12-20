@@ -1,4 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import { unlockTags } from "@mygamingassistant/api-client/wow/lib/trainers/unlockTags";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { LevelUnlock } from "@mygamingassistant/api-client/wow/types/trainers/levelUnlock";
 
@@ -13,13 +14,9 @@ export default function LevelUnlockItem({ unlock }: { unlock: LevelUnlock }) {
         <span className="font-medium">{unlock.name}</span>
         {unlock.rank ? <span className="-ml-1 text-muted-foreground">({unlock.rank})</span> : null}
       </span>
-      {unlock.demon ? <span className={TAG}>{unlock.demon}</span> : null}
-      {unlock.demon && unlock.knownOnSummon ? <span className={TAG}>Knows it when summoned</span> : null}
-      {unlock.grimoire ? <span className={TAG}>Grimoire</span> : null}
-      {unlock.learnedBy === "quest" ? <span className={TAG}>Quest</span> : null}
-      {unlock.learnedBy === "book" ? <span className={TAG}>Book</span> : null}
-      {unlock.races.length ? <span className={TAG}>{unlock.races.join(", ")} only</span> : null}
-      {unlock.levelClassic ? <span className={TAG}>Classic level</span> : null}
+      {unlockTags(unlock).map((tag) => (
+        <span key={tag} className={TAG}>{tag}</span>
+      ))}
     </li>
   );
 }

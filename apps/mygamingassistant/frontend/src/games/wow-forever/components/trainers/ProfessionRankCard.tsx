@@ -2,6 +2,7 @@ import CraftRankTrainer from "@/games/wow-forever/components/crafting/CraftRankT
 import RankRecipesList from "@/games/wow-forever/components/trainers/RankRecipesList";
 import MilestoneWhere from "@/games/wow-forever/components/professions/MilestoneWhere";
 import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
+import { TRAINERS_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import type { RankTrainer } from "@mygamingassistant/api-client/wow/data/professions/rankTrainerTypes";
 import { forFaction } from "@mygamingassistant/api-client/wow/lib/forFaction";
 import { rankFacts } from "@mygamingassistant/api-client/wow/lib/trainers/rankFacts";
@@ -39,7 +40,7 @@ export default function ProfessionRankCard({ step, professionLabel, faction, zon
       {step.craftingRank ? (
         <CraftRankTrainer rank={step.craftingRank} faction={faction} professionLabel={professionLabel} zoneId={zoneId} onSelectTrainer={onSelectTrainer} />
       ) : null}
-      {!step.milestone && !step.craftingRank ? <p className="text-sm text-muted-foreground">Any trainer below.</p> : null}
+      {!step.milestone && !step.craftingRank ? <p className="text-sm text-muted-foreground">{TRAINERS_COPY.anyTrainer}</p> : null}
       {recipes ? <RankRecipesList
           rankName={step.name}
           profession={recipes.profession}

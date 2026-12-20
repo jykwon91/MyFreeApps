@@ -17,7 +17,7 @@ interface PlayerLevelFieldProps {
 /**
  * The player's level, saved on the phone when the field is left, never on the way to it: a 6 typed on the way to a 60 would
  * otherwise count as the player's own level over the selected character's. Limited to the level cap, which is all the saved
- * settings take. Used by the hub's settings card and by Rares.
+ * settings take. Used by the hub's settings card and by Rares and Trainers.
  */
 export default function PlayerLevelField({ label = PLAYER_SETTINGS_COPY.level, hint, clearToken, onCommitted }: PlayerLevelFieldProps) {
   const [{ level }, update] = usePlayerSettings();
