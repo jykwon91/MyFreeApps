@@ -3,6 +3,7 @@ import type { ResolvedNode } from "@mygamingassistant/api-client/wow/types/gathe
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { GATHERING_MESSAGES } from "../../../constants/wowGathering";
+import SkillColorsLine from "../shared/SkillColorsLine";
 import GatheringItemName from "./GatheringItemName";
 import SkillColorTag from "./SkillColorTag";
 
@@ -22,9 +23,7 @@ export default function GatheringNodeRow({ resolved, skill }: GatheringNodeRowPr
         {resolved.node.rare ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GATHERING_MESSAGES.rare}</Text> : null}
         {skill !== null ? <SkillColorTag color={nodeColor(t, skill)} /> : null}
       </GatheringItemName>
-      <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
-        Orange {t.orange} · Yellow {t.yellow} · Green {t.green} · Gray {t.grey}
-      </Text>
+      <SkillColorsLine levels={t} />
     </View>
   );
 }

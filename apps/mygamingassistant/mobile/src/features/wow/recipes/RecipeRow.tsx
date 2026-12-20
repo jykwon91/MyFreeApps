@@ -13,7 +13,7 @@ import { CHARACTER_CHEVRON_SIZE } from "../../../constants/wowCharacter";
 import { RECIPE_ICON_SIZE, RECIPES_MESSAGES, RECIPES_TEST_IDS } from "../../../constants/wowRecipes";
 import { recipeRowLabel } from "../../../utils/recipeRowLabel";
 import GameIcon from "../shared/GameIcon";
-import RecipeChips from "./RecipeChips";
+import RecipeChips from "../shared/RecipeChips";
 import RecipeDetail from "./RecipeDetail";
 import RecipeReagents from "./RecipeReagents";
 
@@ -74,7 +74,7 @@ function RecipeRow({ match, icons, faction, zoneId, level, defaultOpen }: Recipe
         />
         {isOpen ? (
           <View style={{ gap: spacing.md, padding: spacing.md, borderTopWidth: 1, borderColor: colors.border }} testID={RECIPES_TEST_IDS.detail}>
-            <RecipeDetail entry={entry} faction={faction} level={level} zoneId={zoneId} />
+            <RecipeDetail entry={entry} faction={faction} icons={icons} level={level} zoneId={zoneId} />
           </View>
         ) : null}
       </View>

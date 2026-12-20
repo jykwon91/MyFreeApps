@@ -1,3 +1,5 @@
+import { routeIntroText } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
+import { specNameMap } from "@mygamingassistant/api-client/wow/crafting/specNameMap";
 import { useMemo } from "react";
 import CampObjectsSection from "@/games/wow-forever/components/crafting/CampObjectsSection";
 import CraftPricesPanel from "@/games/wow-forever/components/crafting/CraftPricesPanel";
@@ -47,7 +49,7 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
   const [spec, setSpec] = useCraftingSpec(profession);
   const priced = usePricedRoute(profession, data, skill, spec);
   const entries = useMemo(() => routeForSpec(priced.entries, specs, spec), [priced.entries, specs, spec]);
-  const specNames = new Map((data.file.specs ?? []).map((s) => [s.spell, s.name]));
+  const specNames = specNameMap(data.file);
   const current = currentEntryIndex(entries, skill);
   const currentEntry = current === null ? undefined : entries[current];
   const vendors = useVendorPlace(faction, zoneId, position);
@@ -57,7 +59,7 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
   const slots = features.enchantSlots ? { excluded: priced.excludedSlots, onToggle: priced.setSlot } : null;
   return (
     <>
-      <GuideSection id="route" title="Leveling route" intro={`${guide.routeIntro} About ${totalCrafts(entries)} crafts in all.`}>
+      <GuideSection id="route" title="Leveling route" intro={routeIntroText(guide.routeIntro, totalCrafts(entries))}>
         <CraftSkillInput
           skill={skill}
           onChange={setSkill}

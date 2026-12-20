@@ -122,6 +122,12 @@ describe("a crafting guide", () => {
     await waitFor(() => expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.specs, HIDDEN)).getByRole("radio", { name: /Armorsmith/ })).toBeChecked());
   });
 
+  it("marks an end-of-route option only one specialization can learn with its name", async () => {
+    await open(`${PAGE}?p=blacksmithing`);
+    const options = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.options, HIDDEN);
+    expect(within(options[options.length - 1]).getAllByText(/ only$/, HIDDEN).length).toBeGreaterThan(0);
+  });
+
   it("stands a skeleton in for the route while it loads, then replaces it with the rows", async () => {
     let arrive: (data: Awaited<ReturnType<typeof loadCraftingData>>) => void = () => {};
     jest.mocked(loadCraftingData).mockReturnValue(new Promise((resolve) => (arrive = resolve)));

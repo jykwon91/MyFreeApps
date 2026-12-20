@@ -1,17 +1,20 @@
+import { SPEC_NAME_FALLBACK } from "@mygamingassistant/api-client/wow/crafting/specNameMap";
 import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
-import { learnAt, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { learnAt, skillColors, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
-import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftingFile, CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS, type RowState } from "../../../constants/wowProfessions";
+import { PROFESSIONS_TEST_IDS, type RowState } from "../../../constants/wowProfessions";
 import CraftReagentLines from "./CraftReagentLines";
 import RecipeNameLink from "./RecipeNameLink";
 import RouteRowFrame from "./RouteRowFrame";
 import RouteRowHeading from "./RouteRowHeading";
-import SkillColorsLine from "./SkillColorsLine";
+import RecipeChips from "../shared/RecipeChips";
+import SkillColorsLine from "../shared/SkillColorsLine";
+import { useWowIconFileContext } from "../shared/wowIconFileContext";
 
 interface CraftOptionsRowProps {
   step: CraftRouteOptions;
@@ -21,13 +24,16 @@ interface CraftOptionsRowProps {
   profession: CraftingProfession;
   professionLabel: string;
   file: Pick<CraftingFile, "recipes">;
+  /** Specialization spell -> its name, for the chip on an option only one specialization can learn. */
+  specNames: ReadonlyMap<number, string>;
   /** Say what each item does (Engineering). */
   showEffect: boolean;
   priceBook: PriceBook | null;
 }
 
 /** The end of the route, where several recipes could work: each with its skill range, materials and where to learn it. */
-export default function CraftOptionsRow({ step, recipes, trainerSkills, state, profession, professionLabel, file, showEffect, priceBook }: CraftOptionsRowProps) {
+export default function CraftOptionsRow({ step, recipes, trainerSkills, state, profession, professionLabel, file, specNames, showEffect, priceBook }: CraftOptionsRowProps) {
+  const icons = useWowIconFileContext();
   const { colors, spacing, radius, fontSize } = useTheme();
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
@@ -40,11 +46,11 @@ export default function CraftOptionsRow({ step, recipes, trainerSkills, state, p
         const effect = showEffect ? effectText(recipe, file, professionLabel) : null;
         return (
           <View key={recipe.spell} style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }}>
-            <RecipeNameLink icon={recipeIcon(recipe)} name={recipe.name} profession={profession} />
-            {sourceUnknown(recipe) ? <Text style={small}>{PROFESSIONS_MESSAGES.sourceUnknown}</Text> : null}
+            <RecipeNameLink icon={icons ? recipeIcon(recipe, icons) : null} name={recipe.name} profession={profession} />
+            <RecipeChips sourceUnknown={sourceUnknown(recipe)} spec={recipe.spec === undefined ? null : (specNames.get(recipe.spec) ?? SPEC_NAME_FALLBACK)} />
             {effect ? <Text style={small}>{effect}</Text> : null}
             <Text style={small}>{step.options[index].detail}</Text>
-            <SkillColorsLine recipe={recipe} />
+            <SkillColorsLine levels={skillColors(recipe)} />
             <CraftReagentLines priceBook={priceBook} reagents={recipe.reagents} />
             <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{learnText(learnAt(recipe, trainerSkills), professionLabel)}</Text>
           </View>

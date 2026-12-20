@@ -27,7 +27,7 @@ export default function GatheringNowCard({ now, verb }: GatheringNowCardProps) {
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
           <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GATHERING_MESSAGES.nextUnlock}</Text>
           <GatheringItemName itemId={now.next.node.itemId} name={now.next.node.name} size={GATHERING_SMALL_ICON_SIZE} />
-          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>at {now.next.thresholds.orange}</Text>
+          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GATHERING_MESSAGES.atSkill(now.next.thresholds.orange)}</Text>
         </View>
       ) : null}
     </View>

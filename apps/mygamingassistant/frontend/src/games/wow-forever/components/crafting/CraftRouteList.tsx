@@ -4,12 +4,14 @@ import CraftOptionsRow from "@/games/wow-forever/components/crafting/CraftOption
 import CraftRankRow from "@/games/wow-forever/components/crafting/CraftRankRow";
 import CraftRouteRow from "@/games/wow-forever/components/crafting/CraftRouteRow";
 import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
-import { CRAFT_ROW_GRID, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import { CRAFT_ROW_GRID } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import { routeItems } from "@mygamingassistant/api-client/wow/crafting/routeItems";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import type { CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { MAKE_ABOUT_NOTE } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 
 interface CraftRouteListProps {
@@ -33,11 +35,6 @@ interface CraftRouteListProps {
   priceBook: PriceBook | null;
 }
 
-function stateOf(index: number, current: number | null): RowState {
-  if (current === null || index > current) return "ahead";
-  return index === current ? "current" : "done";
-}
-
 /** The route, with each rank-up as a banner before the row it's needed in. */
 export default function CraftRouteList({
   entries,
@@ -53,22 +50,14 @@ export default function CraftRouteList({
   showEffects,
   priceBook,
 }: CraftRouteListProps) {
-  const tools = new Set(entries.flatMap((e) => (e.kind === "craft" && e.recipe.tool ? [e.recipe.tool.id] : [])));
-  const pending = [...ranks];
-  const rows: ReactNode[] = [];
-  let forkShown = false;
-  entries.forEach((entry, i) => {
-    while (pending.length && pending[0].skill < entry.step.to) {
-      const rank = pending.shift() as CraftingRank;
-      rows.push(<CraftRankRow key={`rank-${rank.skill}`} rank={rank} faction={faction} professionLabel={professionLabel} zoneId={place.zoneId} />);
+  const rows = routeItems(entries, ranks, current, fork?.skill ?? null).map((item): ReactNode => {
+    if (item.kind === "rank") {
+      return <CraftRankRow key={`rank-${item.rank.skill}`} rank={item.rank} faction={faction} professionLabel={professionLabel} zoneId={place.zoneId} />;
     }
-    if (fork && !forkShown && fork.skill < entry.step.to) {
-      forkShown = true;
-      rows.push(<Fragment key="fork">{fork.row}</Fragment>);
-    }
-    const state = stateOf(i, current);
+    if (item.kind === "fork") return <Fragment key="fork">{fork?.row}</Fragment>;
+    const { entry, state, makesTool } = item;
     if (entry.kind === "options") {
-      rows.push(
+      return (
         <CraftOptionsRow
           key={`options-${entry.step.from}`}
           step={entry.step}
@@ -81,23 +70,22 @@ export default function CraftRouteList({
           specNames={specNames}
           showEffect={showEffects}
           priceBook={priceBook}
-        />,
+        />
       );
-      return;
     }
-    rows.push(
+    return (
       <CraftRouteRow
         key={`${entry.step.from}-${entry.step.spell}`}
         entry={entry}
         state={state}
         showChip
-        makesTool={entry.recipe.creates !== undefined && tools.has(entry.recipe.creates.id)}
+        makesTool={makesTool}
         showEffect={showEffects}
         profession={profession}
         professionLabel={professionLabel}
         place={place}
         priceBook={priceBook}
-      />,
+      />
     );
   });
 
@@ -105,8 +93,7 @@ export default function CraftRouteList({
     <div className="space-y-2">
       <SkillColorLegend />
       <p className="text-xs text-muted-foreground">
-        "Make about" counts the extra crafts while a recipe is yellow or green, when a point isn't certain. Where to buy or
-        farm materials: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} />
+        {MAKE_ABOUT_NOTE} Where to buy or farm materials: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} />
       </p>
       <div className="rounded-xl border bg-card overflow-hidden">
         <div className={`hidden sm:grid ${CRAFT_ROW_GRID} p-3 border-b text-sm font-medium`} aria-hidden>

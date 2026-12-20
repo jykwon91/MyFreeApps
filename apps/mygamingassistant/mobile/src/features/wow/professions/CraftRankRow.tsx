@@ -1,13 +1,11 @@
 import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
-import { Banner, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/wowProfessions";
-import { RANK_COPY } from "../../../constants/wowRank";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
-import RankErrand from "../shared/RankErrand";
-import RankTrainerList from "../shared/RankTrainerList";
+import RankTrainer from "../shared/RankTrainer";
 
 interface CraftRankRowProps {
   rank: CraftingRank;
@@ -37,10 +35,7 @@ export default function CraftRankRow({ rank, faction, professionLabel, zoneId }:
           <ProvenanceBadge provenance={PROVENANCE.unconfirmed} />
         </View>
       ) : null}
-      {t.kind === "list" ? <RankTrainerList label={`${rank.name} ${professionLabel}`} trainers={t.trainers[faction]} zoneId={zoneId} /> : null}
-      {t.kind === "book" ? <RankErrand text={RANK_COPY.buy(t.book, t.price)} npc={t.vendors[faction]} trip={t.trip[faction]} /> : null}
-      {t.kind === "quest" ? <RankErrand text={RANK_COPY.quest(t.quest)} detail={t.detail[faction]} npc={t.givers[faction]} trip={t.trip[faction]} /> : null}
-      {t.kind === "dungeon" ? <Banner message={RANK_COPY.dungeon(t.name, t.dungeon, t.detail)} tone="warning" /> : null}
+      <RankTrainer faction={faction} professionLabel={professionLabel} rank={rank} zoneId={zoneId} />
       {rank.headsUp ? (
         <Text style={body}>
           <Text style={{ fontWeight: "600" }}>{PROFESSIONS_MESSAGES.headsUp}</Text>

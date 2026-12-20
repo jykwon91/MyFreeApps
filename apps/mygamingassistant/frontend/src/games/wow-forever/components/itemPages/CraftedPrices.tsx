@@ -2,7 +2,7 @@ import { PRICE_ROW } from "@/games/wow-forever/components/food/detail/detailStyl
 import AuctionPriceValue from "@/games/wow-forever/components/prices/AuctionPriceValue";
 import MaterialsCostValue from "@/games/wow-forever/components/prices/MaterialsCostValue";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
-import { craftedVerdict, materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
+import { BUY_ONE_LABEL, craftedVerdict, materialsLabel } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
 import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import { materialsCost } from "@mygamingassistant/api-client/wow/prices/materialsCost";
 import type { CraftedReagent } from "@mygamingassistant/api-client/wow/types/itemPages/craftedReagent";
@@ -34,7 +34,7 @@ export default function CraftedPrices({ reagents, itemId, made, pattern }: Craft
       ) : null}
       {itemId !== null ? (
         <p className={PRICE_ROW}>
-          <span>Buy one at the auction house</span>
+          <span>{BUY_ONE_LABEL}</span>
           <AuctionPriceValue copper={buy} />
         </p>
       ) : null}

@@ -1,6 +1,6 @@
 import { learnAt, learnSkill, skillColors, sourceUnknown } from "../../crafting/craftRoute";
 import { ITEM_QUALITIES, type ItemQuality } from "../../data/itemSlots";
-import { itemIcon, itemQuality, recipeIcon } from "../icons/wowIcons";
+import { itemIcon, itemQuality, recipeIcon } from "../icons/wowIconLookup";
 import { nameWords, normalizeItemName } from "../itemSearch";
 import { recipeCategory } from "./recipeCategory";
 import type { CraftingProfession, CraftRecipe, LearnAt } from "../../types/crafting";
@@ -29,7 +29,7 @@ function craftEntry(input: RecipeBookInput, profession: CraftingProfession, data
     key: `${profession}:${recipe.spell}`,
     profession,
     name: recipe.name,
-    icon: recipeIcon(recipe),
+    icon: recipeIcon(recipe, input.icons),
     makes,
     category: category(input, profession, made?.id ?? null, made?.itemClass, recipe.enchant === true),
     skill: learnSkill(learn),
@@ -60,12 +60,12 @@ function foodLearn(food: FoodRecord, trainerSkills: RecipeBookInput["foodTrainer
 
 function foodEntry(input: RecipeBookInput, food: FoodRecord): RecipeEntry {
   const learn = foodLearn(food, input.foodTrainerSkills);
-  const quality: ItemQuality = itemQuality(food.id) ?? "common";
+  const quality: ItemQuality = itemQuality(food.id, input.icons) ?? "common";
   return {
     key: `cooking:${food.id}`,
     profession: "cooking",
     name: food.name,
-    icon: itemIcon(food.id),
+    icon: itemIcon(food.id, input.icons),
     makes: { id: food.id, name: food.name, count: 1, quality },
     category: category(input, "cooking", food.id, undefined, false),
     skill: learnSkill(learn),

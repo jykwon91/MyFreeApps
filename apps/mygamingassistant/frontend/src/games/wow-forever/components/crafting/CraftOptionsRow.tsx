@@ -9,7 +9,9 @@ import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnk
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
-import { rowStateClass, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import { rowStateClass } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import type { RowState } from "@mygamingassistant/api-client/wow/types/craftRowState";
+import { SPEC_NAME_FALLBACK } from "@mygamingassistant/api-client/wow/crafting/specNameMap";
 import { learnAt, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -72,7 +74,7 @@ export default function CraftOptionsRow({
                 {recipe.name}
               </RecipeRef>
               {sourceUnknown(recipe) ? <SourceUnknownChip /> : null}
-              {recipe.spec !== undefined ? <CraftSpecChip name={specNames.get(recipe.spec) ?? "Specialization"} /> : null}
+              {recipe.spec !== undefined ? <CraftSpecChip name={specNames.get(recipe.spec) ?? SPEC_NAME_FALLBACK} /> : null}
             </p>
             {showEffect ? <CraftEffectLine recipe={recipe} file={place.file} professionLabel={professionLabel} /> : null}
             <p className="text-xs text-muted-foreground">{step.options[i].detail}</p>

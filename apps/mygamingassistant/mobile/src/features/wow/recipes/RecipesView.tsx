@@ -96,7 +96,7 @@ export default function RecipesView({ book, filters, text, onTextChange, onFilte
         />
       </View>
       <View style={{ marginHorizontal: -spacing.lg }}>
-        <RecipeProfessionChips onChange={(profession) => changeFilter(RECIPE_PARAMS.profession, profession)} value={filters.profession} />
+        <RecipeProfessionChips icons={iconFile} onChange={(profession) => changeFilter(RECIPE_PARAMS.profession, profession)} value={filters.profession} />
       </View>
       <View testID={RECIPES_TEST_IDS.category}>
         <OptionPickerField

@@ -11,11 +11,11 @@ import { SectionError, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { GATHERING_MESSAGES } from "../../../constants/wowGathering";
+import RouteStepRow from "../shared/RouteStepRow";
 import SectionCard from "../shared/SectionCard";
+import SkillInputCard from "../shared/SkillInputCard";
 import GatheringRankBanner from "./GatheringRankBanner";
 import GatheringSkeleton from "./GatheringSkeleton";
-import GatheringSkillCard from "./GatheringSkillCard";
-import RouteStepCard from "./RouteStepCard";
 
 interface GatheringLayoutProps<T extends ZonedData> {
   guide: GatheringGuideBase;
@@ -39,7 +39,14 @@ export default function GatheringLayout<T extends ZonedData>({ guide, state, ski
   return (
     <>
       <SectionCard title={GATHERING_MESSAGES.nowTitle(guide.verb)}>
-        <GatheringSkillCard characterDefault={characterDefault} onChange={onSkillChange} skill={skill} status={rankAdvice(guide.ranks, skill, guide.label) ?? GATHERING_SKILL_PROMPT} />
+        <SkillInputCard
+          characterDefault={characterDefault}
+          commitOn="end"
+          label={GATHERING_MESSAGES.skillLabel}
+          onChange={onSkillChange}
+          skill={skill}
+          status={rankAdvice(guide.ranks, skill, guide.label) ?? GATHERING_SKILL_PROMPT}
+        />
         {state.status === "loading" ? <GatheringSkeleton /> : null}
         {state.status === "error" ? (
           <SectionError
@@ -64,7 +71,15 @@ export default function GatheringLayout<T extends ZonedData>({ guide, state, ski
         ) : (
           <View style={{ gap: spacing.sm }}>
             {guide.route.map((step) => (
-              <RouteStepCard columns={guide.routeColumns} faction={faction} key={`${step.skill}-${step.name}`} step={step} />
+              <RouteStepRow
+                faction={faction}
+                key={`${step.skill}-${step.name}`}
+                materialsLabel={guide.routeColumns.materials}
+                showChip={false}
+                sourceLabel={guide.routeColumns.source}
+                step={step}
+                zoneId={zoneId}
+              />
             ))}
           </View>
         )}

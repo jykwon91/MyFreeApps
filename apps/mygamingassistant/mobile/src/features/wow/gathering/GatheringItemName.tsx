@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GATHERING_ICON_SIZE } from "../../../constants/wowGathering";
 import GameIcon from "../shared/GameIcon";
-import { useGatheringIcons } from "./gatheringIconsContext";
+import { useWowIconFileContext } from "../shared/wowIconFileContext";
 
 interface GatheringItemNameProps {
   itemId: number;
@@ -18,7 +18,7 @@ interface GatheringItemNameProps {
 /** An item's icon and name: an ore, a herb or a leather. */
 export default function GatheringItemName({ itemId, name, size = GATHERING_ICON_SIZE, children }: GatheringItemNameProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const icons = useGatheringIcons();
+  const icons = useWowIconFileContext();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
       <GameIcon icon={icons ? itemIcon(itemId, icons) : null} kind="item" size={size} />

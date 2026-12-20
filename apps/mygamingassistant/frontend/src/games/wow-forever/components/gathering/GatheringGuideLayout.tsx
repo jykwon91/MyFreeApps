@@ -1,3 +1,4 @@
+import { GET_STARTED_TITLE } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import type { ReactNode } from "react";
 import CraftingTrainerList from "@/games/wow-forever/components/crafting/CraftingTrainerList";
 import GatheringNowSection from "@/games/wow-forever/components/gathering/GatheringNowSection";
@@ -59,7 +60,7 @@ export default function GatheringGuideLayout<T extends ZonedData>({
         renderResults={renderNow}
       />
 
-      <GuideSection id="start" title="Get started: train it first" intro={`Find a ${guide.label} trainer — nothing can be gathered until you've trained it.`}>
+      <GuideSection id="start" title={GET_STARTED_TITLE} intro={`Find a ${guide.label} trainer — nothing can be gathered until you've trained it.`}>
         <CraftingTrainerList trainers={guide.trainers} faction={faction} />
         <p className="text-sm text-muted-foreground">{guide.trainerNote}</p>
         <HowToSteps steps={guide.steps} />

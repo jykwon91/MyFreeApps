@@ -1,4 +1,5 @@
 import { RECIPE_PROFESSION_LABELS, RECIPE_PROFESSIONS, RECIPES_PAGE_PATH, RECIPES_TEXT } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
+import { BUY_ONE_LABEL } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
 import { ITEMS_LIST_WINDOW } from "./wowItems";
 
 export { RECIPES_PAGE_PATH };
@@ -50,8 +51,7 @@ export const RECIPES_MESSAGES = {
   openHint: "Shows what it makes, the cost and where to learn it",
   materials: "Materials",
   withoutPrices: "showing the recipes without prices",
-  notCounted: (names: string) => `Not counted, no auction price: ${names}`,
-  buyOne: (price: string) => `Buy one at the auction house: ${price}`,
+  buyOne: (price: string) => `${BUY_ONE_LABEL}: ${price}`,
   questLevel: (level: number) => `Level ${level} quest`,
   fishIn: "Fish for it in",
   noMaterials: "No materials listed.",

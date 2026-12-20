@@ -1,5 +1,6 @@
 import { currentEntryIndex, totalCrafts } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { routeForSpec } from "@mygamingassistant/api-client/wow/crafting/craftSpecs";
+import { routeIntroText } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
 import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
 import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
@@ -17,9 +18,9 @@ import { Text, View } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/wowProfessions";
 import PriceStatusLine from "../prices/PriceStatusLine";
 import SectionCard from "../shared/SectionCard";
+import SkillInputCard from "../shared/SkillInputCard";
 import CraftCostHeader from "./CraftCostHeader";
 import CraftRouteList from "./CraftRouteList";
-import CraftSkillInput from "./CraftSkillInput";
 import CraftSpecPicker from "./CraftSpecPicker";
 
 interface CraftingRouteProps {
@@ -43,8 +44,17 @@ export default function CraftingRoute({ profession, faction, zoneId, data }: Cra
   return (
     <SectionCard title={PROFESSIONS_MESSAGES.route}>
       <View style={{ gap: spacing.md }} testID={PROFESSIONS_TEST_IDS.route}>
-        <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{`${guide.routeIntro} About ${totalCrafts(entries)} crafts in all.`}</Text>
-        <CraftSkillInput characterDefault={characterDefault} onChange={setSkill} skill={skill} status={routeStatusLine(entries, current)} />
+        <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{routeIntroText(guide.routeIntro, totalCrafts(entries))}</Text>
+        <SkillInputCard
+          characterDefault={characterDefault}
+          hint={PROFESSIONS_MESSAGES.skillHint}
+          label={PROFESSIONS_MESSAGES.skillLabel}
+          onChange={setSkill}
+          skill={skill}
+          status={routeStatusLine(entries, current) ?? PROFESSIONS_MESSAGES.skillEmpty}
+          statusTestID={PROFESSIONS_TEST_IDS.status}
+          testID={PROFESSIONS_TEST_IDS.skill}
+        />
         <PriceStatusLine withoutPrices={PROFESSIONS_MESSAGES.withoutPrices} />
         <CraftCostHeader route={priced} />
         {specs ? <CraftSpecPicker onChange={setSpec} professionLabel={guide.label} specs={specs} value={spec} /> : null}

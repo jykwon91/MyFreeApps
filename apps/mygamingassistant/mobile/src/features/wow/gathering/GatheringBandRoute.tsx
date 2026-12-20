@@ -6,8 +6,8 @@ import type { NodeGatheringGuide } from "@mygamingassistant/api-client/wow/types
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { View } from "react-native";
 import { useTheme } from "@platform/mobile";
+import RouteStepRow from "../shared/RouteStepRow";
 import GatheringBandCard from "./GatheringBandCard";
-import RouteStepCard from "./RouteStepCard";
 
 interface GatheringBandRouteProps {
   guide: NodeGatheringGuide;
@@ -15,17 +15,20 @@ interface GatheringBandRouteProps {
   skill: number | null;
   faction: PlayerFaction;
   level: number | null;
+  zoneId: number | null;
 }
 
 /** The route as one card per skill band, with the ranks to train between them; your band is marked. */
-export default function GatheringBandRoute({ guide, data, skill, faction, level }: GatheringBandRouteProps) {
+export default function GatheringBandRoute({ guide, data, skill, faction, level, zoneId }: GatheringBandRouteProps) {
   const { spacing } = useTheme();
   const current = currentBandIndex(guide.route, skill);
   return (
     <View style={{ gap: spacing.sm }}>
       {guide.route.map((step, index) => {
         const key = `${step.skill}-${step.name}`;
-        if (step.kind !== "craft") return <RouteStepCard columns={guide.routeColumns} faction={faction} key={key} step={step} />;
+        if (step.kind !== "craft") {
+          return <RouteStepRow faction={faction} key={key} materialsLabel={guide.routeColumns.materials} showChip={false} sourceLabel={guide.routeColumns.source} step={step} zoneId={zoneId} />;
+        }
         const nodes = bandNodes(step, data.nodes);
         return (
           <GatheringBandCard

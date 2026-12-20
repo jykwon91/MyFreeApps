@@ -37,7 +37,7 @@ export default function CraftingGuide({ profession, faction, zoneId }: CraftingG
           <HowToSteps steps={guide.steps} />
           {worksWith ? (
             <Text style={body}>
-              <Text style={{ fontWeight: "600" }}>{`Works well with ${worksWith.name}. `}</Text>
+              <Text style={{ fontWeight: "600" }}>{PROFESSIONS_MESSAGES.worksWith(worksWith.name)}</Text>
               {worksWith.why}
             </Text>
           ) : null}

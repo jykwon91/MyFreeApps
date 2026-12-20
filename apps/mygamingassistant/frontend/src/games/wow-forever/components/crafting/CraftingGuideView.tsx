@@ -1,3 +1,4 @@
+import { GET_STARTED_TITLE } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import { AlertBox, LoadingButton } from "@platform/ui";
 import CraftRouteSections from "@/games/wow-forever/components/crafting/CraftRouteSections";
 import CraftRouteSkeleton from "@/games/wow-forever/components/crafting/CraftRouteSkeleton";
@@ -34,7 +35,7 @@ export default function CraftingGuideView({ profession, faction, zoneId, level, 
     <>
       <GuideSection
         id="start"
-        title="Get started: train it first"
+        title={GET_STARTED_TITLE}
         intro={`Find a ${guide.label} trainer — the recipes below unlock as your skill goes up.`}
       >
         <CraftingTrainerList trainers={CRAFTING_TRAINERS[profession]} faction={faction} />

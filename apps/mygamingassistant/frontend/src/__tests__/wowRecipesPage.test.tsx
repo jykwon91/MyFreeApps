@@ -101,4 +101,24 @@ describe("WowRecipesPage", { timeout: 30000 }, () => {
     expect(await screen.findByText(RECIPES_TEXT.loadError, undefined, LOAD)).toBeInTheDocument();
     expect(screen.queryByTestId("recipe-search")).toBeNull();
   });
+
+  it("runs the load again when Try again is pressed, and lists the recipes once it works", async () => {
+    const user = userEvent.setup();
+    loadItemCategories.mockRejectedValue(new Error("offline"));
+    const { default: Page } = await import("@/games/wow-forever/pages/WowRecipesPage");
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/wow-forever/recipes"]}>
+          <Page />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(await screen.findByText(RECIPES_TEXT.loadError, undefined, LOAD)).toBeInTheDocument();
+    const callsBefore = loadItemCategories.mock.calls.length;
+    loadItemCategories.mockResolvedValue(decodeItemCategories(itemCategoriesJson as unknown as ItemCategoriesFile));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("recipe-search", undefined, LOAD)).toBeInTheDocument();
+    expect(loadItemCategories.mock.calls.length).toBeGreaterThan(callsBefore);
+    expect(screen.queryByText(RECIPES_TEXT.loadError)).toBeNull();
+  });
 });

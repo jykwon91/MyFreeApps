@@ -1,9 +1,9 @@
-import { sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { skillColors, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
 import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { rowCostText } from "@mygamingassistant/api-client/wow/crafting/rowCostText";
-import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftingFile, CraftingProfession, ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -12,7 +12,9 @@ import CraftReagentLines from "./CraftReagentLines";
 import RecipeNameLink from "./RecipeNameLink";
 import RouteRowFrame from "./RouteRowFrame";
 import RouteRowHeading from "./RouteRowHeading";
-import SkillColorsLine from "./SkillColorsLine";
+import SkillColorsLine from "../shared/SkillColorsLine";
+import { useWowIconFileContext } from "../shared/wowIconFileContext";
+
 
 interface CraftRouteRowProps {
   entry: ResolvedCraftStep;
@@ -30,6 +32,7 @@ interface CraftRouteRowProps {
 /** One recipe on the route: skill range and name, what it does, when it changes colour, how many to make and from what, where to learn it and what it costs. */
 export default function CraftRouteRow({ entry, state, makesTool, showEffect, profession, professionLabel, file, priceBook }: CraftRouteRowProps) {
   const { colors, fontSize } = useTheme();
+  const icons = useWowIconFileContext();
   const { step, recipe, crafts, learn } = entry;
   const effect = showEffect ? effectText(recipe, file, professionLabel) : null;
   // Rows below your skill are history: what they cost no longer matters.
@@ -39,11 +42,11 @@ export default function CraftRouteRow({ entry, state, makesTool, showEffect, pro
   return (
     <RouteRowFrame state={state}>
       <RouteRowHeading confidence={step.confidence} range={`${step.from}–${step.to}`} state={state}>
-        <RecipeNameLink icon={recipeIcon(recipe)} name={recipe.name} profession={profession} />
+        <RecipeNameLink icon={icons ? recipeIcon(recipe, icons) : null} name={recipe.name} profession={profession} />
       </RouteRowHeading>
       {sourceUnknown(recipe) ? <Text style={small}>{PROFESSIONS_MESSAGES.sourceUnknown}</Text> : null}
       {effect ? <Text style={small}>{effect}</Text> : null}
-      <SkillColorsLine recipe={recipe} />
+      <SkillColorsLine levels={skillColors(recipe)} />
       <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>
         {`${PROFESSIONS_MESSAGES.makeAbout} `}
         <Text style={{ fontWeight: "600" }}>{crafts}</Text>
@@ -58,7 +61,7 @@ export default function CraftRouteRow({ entry, state, makesTool, showEffect, pro
       </View>
       {cost ? (
         <Text style={{ fontSize: fontSize.sm, fontWeight: cost.kind === "cost" ? "600" : "400", color: cost.kind === "cost" ? colors.foreground : colors.mutedForeground }}>
-          {cost.kind === "cost" ? `Expected cost: ${cost.text}` : cost.text}
+          {cost.kind === "cost" ? PROFESSIONS_MESSAGES.expectedCost(cost.text) : cost.text}
         </Text>
       ) : null}
       {makesTool ? <Text style={{ ...small, color: colors.foreground, fontWeight: "600" }}>{PROFESSIONS_MESSAGES.toolMake}</Text> : null}

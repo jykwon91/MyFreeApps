@@ -1,4 +1,5 @@
-import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
+import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 import type { RecipeProfession } from "@mygamingassistant/api-client/wow/types/recipes/recipeProfession";
 import { ChipButton, SEGMENT_GROUP_ROLE, useTheme } from "@platform/mobile";
 import { useEffect, useRef, type ComponentRef } from "react";
@@ -14,12 +15,14 @@ interface RecipeProfessionChipsProps {
   /** The profession shown; undefined = every one. */
   value: RecipeProfession | undefined;
   onChange: (profession: RecipeProfession | undefined) => void;
+  icons: WowIconFile | null;
 }
 
 /** "All" or one profession with its in-game icon, in one row that slides sideways. */
 export default function RecipeProfessionChips({
   value,
   onChange,
+  icons,
 }: RecipeProfessionChipsProps) {
   const { spacing } = useTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -66,7 +69,7 @@ export default function RecipeProfessionChips({
             accessibilityLabel={`${RECIPES_MESSAGES.professionLegend}: ${RECIPES_MESSAGES.professionLabels[profession]}`}
             icon={
               <GameIcon
-                icon={professionIcon(profession)}
+                icon={icons ? professionIcon(profession, icons) : null}
                 kind="profession"
                 size={RECIPE_PROFESSION_ICON_SIZE}
               />

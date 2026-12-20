@@ -1,5 +1,4 @@
-import { COOKING_ROUTE, COOKING_STEPS } from "@mygamingassistant/api-client/wow/data/professions/cooking";
-import { FISHING_ROUTE, FISHING_STEPS } from "@mygamingassistant/api-client/wow/data/professions/fishing";
+import { SECONDARY_VIEWS } from "@mygamingassistant/api-client/wow/data/professions/secondaryViews";
 import { SECONDARY_FOREVER_CHANGES } from "@mygamingassistant/api-client/wow/data/professions/foreverChanges";
 import { CITY_TRAINERS, TOWN_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/trainers";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
@@ -7,13 +6,13 @@ import type { SecondaryProfession } from "@mygamingassistant/api-client/wow/type
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS, SECONDARY_VIEWS } from "../../../constants/wowProfessions";
+import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/wowProfessions";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
+import RouteStepRow from "../shared/RouteStepRow";
 import SectionCard from "../shared/SectionCard";
 import CityTrainerCards from "./CityTrainerCards";
 import ForeverChanges from "./ForeverChanges";
 import HowToSteps from "./HowToSteps";
-import SecondaryRouteRow from "./SecondaryRouteRow";
 
 interface SecondaryGuideProps {
   profession: SecondaryProfession;
@@ -21,14 +20,11 @@ interface SecondaryGuideProps {
   zoneId: number | null;
 }
 
-const STEPS = { cooking: COOKING_STEPS, fishing: FISHING_STEPS } as const;
-const ROUTES = { cooking: COOKING_ROUTE, fishing: FISHING_ROUTE } as const;
-
 /** Cooking and Fishing: where to train, the route table as cards, and what Forever changed. */
 export default function SecondaryGuide({ profession, faction, zoneId }: SecondaryGuideProps) {
   const { colors, spacing, fontSize } = useTheme();
   const view = SECONDARY_VIEWS[profession];
-  const route = ROUTES[profession];
+  const { route } = view;
   const cities = CITY_TRAINERS.filter((c) => c.faction === faction).map((c) => ({ city: c.city, npc: c[profession] }));
   const mostlyUnconfirmed = route.filter((s) => s.confidence === "unconfirmed").length > route.length / 2;
   const body = { fontSize: fontSize.sm, color: colors.foreground };
@@ -38,7 +34,7 @@ export default function SecondaryGuide({ profession, faction, zoneId }: Secondar
         <View style={{ gap: spacing.md }} testID={PROFESSIONS_TEST_IDS.start}>
           <Text style={body}>{PROFESSIONS_MESSAGES.secondaryIntro}</Text>
           <CityTrainerCards cities={cities} towns={TOWN_TRAINERS[faction][profession]} />
-          <HowToSteps steps={STEPS[profession]} />
+          <HowToSteps steps={view.steps} />
         </View>
       </SectionCard>
       <SectionCard title={PROFESSIONS_MESSAGES.route}>
@@ -51,7 +47,7 @@ export default function SecondaryGuide({ profession, faction, zoneId }: Secondar
             </Text>
           ) : null}
           {route.map((step) => (
-            <SecondaryRouteRow
+            <RouteStepRow
               faction={faction}
               key={`${step.skill}-${step.name}`}
               materialsLabel={view.columns.materials}

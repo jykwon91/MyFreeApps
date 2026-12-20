@@ -1,10 +1,11 @@
 import { nearestTrainer } from "@mygamingassistant/api-client/wow/gathering/nearestTrainer";
+import { cappedBody, cappedTitle } from "@mygamingassistant/api-client/wow/gathering/cappedText";
 import { cappedRank } from "@mygamingassistant/api-client/wow/gathering/rankCaps";
 import type { GatheringGuideBase } from "@mygamingassistant/api-client/wow/types/gathering/gatheringGuideBase";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { Banner } from "@platform/mobile";
 import { View } from "react-native";
-import { GATHERING_MESSAGES, GATHERING_TEST_IDS } from "../../../constants/wowGathering";
+import { GATHERING_TEST_IDS } from "../../../constants/wowGathering";
 
 interface GatheringRankBannerProps {
   guide: GatheringGuideBase;
@@ -21,7 +22,7 @@ export default function GatheringRankBanner({ guide, skill, faction, zoneName }:
   const trainer = nearestTrainer(guide.trainers, faction, zoneName);
   return (
     <View testID={GATHERING_TEST_IDS.capped}>
-      <Banner message={`${GATHERING_MESSAGES.cappedTitle(capped.current.cap)} ${GATHERING_MESSAGES.cappedBody(capped.next.name, trainer.name, trainer.where)}`} tone="warning" />
+      <Banner message={`${cappedTitle(capped.current.cap)} ${cappedBody(capped.next.name, trainer.name, trainer.where)}`} tone="warning" />
     </View>
   );
 }

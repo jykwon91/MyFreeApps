@@ -20,10 +20,12 @@ export default function RecipeCraftCost({ entry }: { entry: RecipeEntry }) {
       <ReagentLine reagents={entry.reagents} />
       {lines ? (
         <>
-          <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>
-            {materialsLabel(entry.makes?.count ?? 1)}: <Text style={{ fontWeight: "600" }}>{lines.materials}</Text>
-          </Text>
-          {lines.unpriced ? <Text style={note}>{RECIPES_MESSAGES.notCounted(lines.unpriced)}</Text> : null}
+          {lines.materials ? (
+            <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>
+              {materialsLabel(entry.makes?.count ?? 1)}: <Text style={{ fontWeight: "600" }}>{lines.materials}</Text>
+            </Text>
+          ) : null}
+          {lines.notCounted ? <Text style={note}>{lines.notCounted}</Text> : null}
           {lines.buy ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{RECIPES_MESSAGES.buyOne(lines.buy)}</Text> : null}
           {lines.verdict ? <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{lines.verdict}</Text> : null}
         </>

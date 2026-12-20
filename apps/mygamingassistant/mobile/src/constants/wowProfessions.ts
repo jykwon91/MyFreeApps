@@ -1,4 +1,10 @@
+import { GET_STARTED_TITLE, MAKE_ABOUT_NOTE, SECONDARY_INTRO } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import { PROFESSIONS_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/professions/professionsStatus";
+import { MINE_GROUP_LABEL } from "@mygamingassistant/api-client/wow/lib/professions/pickerGroups";
+import { ROW_STATE } from "@mygamingassistant/api-client/wow/types/craftRowState";
+
+export { ROW_STATE };
+export type { RowState } from "@mygamingassistant/api-client/wow/types/craftRowState";
 
 export const PROFESSIONS_PAGE_PATH = "/wow-forever/professions";
 export const PROFESSIONS_TITLE = "Professions";
@@ -34,6 +40,9 @@ export const PROFESSIONS_MESSAGES = {
   loadingRoute: "Loading the leveling route",
   routeFailed: (label: string) => `The ${label} leveling route didn't load.`,
   retry: "Retry",
+  pickerLabel: (group: string, profession: string) => `${group === MINE_GROUP_LABEL ? "Your" : group} professions: ${profession}`,
+  expectedCost: (text: string) => `Expected cost: ${text}`,
+  worksWith: (name: string) => `Works well with ${name}. `,
   retrying: "Retrying…",
   withoutPrices: "showing routes without prices",
   skillLabel: "Your skill",
@@ -44,14 +53,14 @@ export const PROFESSIONS_MESSAGES = {
   youAreHere: "You are here",
   alsoInTowns: "Also in towns:",
   trainersFrom: "Trainer locations:",
-  getStarted: "Get started: train it first",
+  getStarted: GET_STARTED_TITLE,
   getStartedIntro: (label: string) => `Find a ${label} trainer — the recipes below unlock as your skill goes up.`,
-  secondaryIntro: "Nothing shows up in your spellbook, and a fishing pole won't equip, until you've trained the profession.",
+  secondaryIntro: SECONDARY_INTRO,
   route: "Leveling route",
   forever: "What's different in Forever",
   learn: "Learn",
   mostOfRoute: "Most of this route:",
-  makeAboutNote: "\"Make about\" counts the extra crafts while a recipe is yellow or green, when a point isn't certain.",
+  makeAboutNote: MAKE_ABOUT_NOTE,
   materialsSourceNote: "Tap a material to see where to buy or farm it. Its places are Classic data:",
   sourceUnknown: "Source unknown",
   makeAbout: "Make about",
@@ -66,22 +75,8 @@ export const PROFESSIONS_MESSAGES = {
   levelHint: (cap: number) => `Your character's level, 1 to ${cap}: not your skill. It ranks the mobs you can farm first.`,
 } as const;
 
-export const SECONDARY_VIEWS = {
-  cooking: {
-    routeIntro: "Cook each recipe until it turns green, then move to the next row.",
-    columns: { materials: "Materials", source: "Recipe from" },
-  },
-  fishing: {
-    routeIntro: "Fish in the zones for your skill. If most casts say \"fish got away\", go back a row.",
-    columns: { materials: "Where", source: "Spot" },
-  },
-} as const;
-
-export const SKILL_COLOR_LABEL = { yellow: "Yellow", green: "Green", grey: "Gray" } as const;
+export const SKILL_COLOR_LABEL = { orange: "Orange", yellow: "Yellow", green: "Green", grey: "Gray" } as const;
 /** The recipe difficulty colours as the game draws them; fixed, not theme colours. */
-export const SKILL_COLOR_SWATCH = { yellow: "#facc15", green: "#22c55e", grey: "#9ca3af" } as const;
+export const SKILL_COLOR_SWATCH = { orange: "#f97316", yellow: "#facc15", green: "#22c55e", grey: "#9ca3af" } as const;
 
-export const ROW_STATE = { done: "done", current: "current", ahead: "ahead" } as const;
-/** Done = below your skill (muted, still readable); current = where you are. */
-export type RowState = (typeof ROW_STATE)[keyof typeof ROW_STATE];
 export const DONE_ROW_OPACITY = 0.6;

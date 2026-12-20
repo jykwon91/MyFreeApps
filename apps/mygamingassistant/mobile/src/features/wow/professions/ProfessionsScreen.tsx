@@ -9,6 +9,7 @@ import { Text } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_ID } from "../../../constants/wowProfessions";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
+import WowIconFileProvider from "../shared/WowIconFileProvider";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import ProfessionGuide from "./ProfessionGuide";
 import ProfessionPicker from "./ProfessionPicker";
@@ -33,9 +34,11 @@ export default function ProfessionsScreen() {
   return (
     <WowScreenScroll testID={PROFESSIONS_TEST_ID}>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{PROFESSIONS_MESSAGES.subtitle}</Text>
-      <ProfessionPicker mine={mine} onChange={select} value={profession} />
-      <ProfessionPlayerFields />
-      <ProfessionGuide profession={profession} />
+      <WowIconFileProvider>
+        <ProfessionPicker mine={mine} onChange={select} value={profession} />
+        <ProfessionPlayerFields />
+        <ProfessionGuide profession={profession} />
+      </WowIconFileProvider>
     </WowScreenScroll>
   );
 }

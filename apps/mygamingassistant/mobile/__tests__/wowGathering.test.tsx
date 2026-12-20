@@ -45,9 +45,9 @@ describe("the Mining guide", () => {
   it("holds the node table and smelting folded shut until opened", async () => {
     await open(GATHERING_PROFESSION.mining, 40);
     const table = await screen.findByTestId(GATHERING_TEST_IDS.nodeTable, HIDDEN);
-    expect(screen.queryByText(/Orange \d+ · Yellow/, HIDDEN)).toBeNull();
+    expect(screen.queryByText(/^Orange \d+$/, HIDDEN)).toBeNull();
     await fireEvent.press(within(table).getByRole("button", HIDDEN));
-    expect((await screen.findAllByText(/Orange \d+ · Yellow/, HIDDEN)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/^Orange \d+$/, HIDDEN)).length).toBeGreaterThan(0);
     const crafts = screen.getByTestId(GATHERING_TEST_IDS.crafts, HIDDEN);
     await fireEvent.press(within(crafts).getByRole("button", HIDDEN));
     expect(await screen.findByText(GATHERING_MESSAGES.campItems, HIDDEN)).toBeTruthy();

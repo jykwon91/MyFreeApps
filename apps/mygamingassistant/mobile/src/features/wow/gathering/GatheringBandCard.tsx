@@ -33,7 +33,7 @@ export default function GatheringBandCard({ skillRange, nodes, zones, tip, isCur
       </View>
       {nodes.map((n) => (
         <GatheringItemName itemId={n.node.itemId} key={n.node.node} name={n.node.name}>
-          <Text style={muted}>at {n.thresholds.orange}</Text>
+          <Text style={muted}>{GATHERING_MESSAGES.atSkill(n.thresholds.orange)}</Text>
         </GatheringItemName>
       ))}
       {tip ? <Text style={muted}>{tip}</Text> : null}

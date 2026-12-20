@@ -20,11 +20,11 @@ export default function GatheringNodeTable({ nodes, skill, nodeLabel }: Gatherin
   const { colors, spacing, fontSize } = useTheme();
   const title = GATHERING_MESSAGES.nodeTableTitle(nodeLabel);
   return (
-    <FoldingSection actionLabel={title} summary={`${nodes.length} in all`} testID={GATHERING_TEST_IDS.nodeTable} title={title}>
+    <FoldingSection actionLabel={title} summary={GATHERING_MESSAGES.inAll(nodes.length)} testID={GATHERING_TEST_IDS.nodeTable} title={title}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.xs }}>
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>Orange (the skill it needs):</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GATHERING_MESSAGES.orangeNote}</Text>
         <ProvenanceBadge provenance={PROVENANCE.client} />
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>Yellow, green and gray:</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GATHERING_MESSAGES.easierColorsNote}</Text>
         <ProvenanceBadge {...CLASSIC_RULE_TAG} />
       </View>
       {nodes.map((resolved) => (

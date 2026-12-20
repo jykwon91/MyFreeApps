@@ -4,6 +4,7 @@ import { loadAllCraftingData } from "@mygamingassistant/api-client/wow/crafting/
 import { FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
 import { FOOD_SOURCES } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
 import { decodeItemCategories } from "@mygamingassistant/api-client/wow/lib/auctionHouse/decodeItemCategories";
+import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
 import { buildRecipeBook } from "@mygamingassistant/api-client/wow/lib/recipes/buildRecipeBook";
 import { learnSummary } from "@mygamingassistant/api-client/wow/lib/recipes/learnSummary";
 import { searchRecipes } from "@mygamingassistant/api-client/wow/lib/recipes/searchRecipes";
@@ -20,6 +21,7 @@ beforeAll(async () => {
     foodTrainerSkills: TRAINER_SKILLS,
     foodSources: FOOD_SOURCES,
     categories: decodeItemCategories(itemCategoriesJson as unknown as ItemCategoriesFile),
+    icons: await loadWowIconFile(),
   });
 });
 

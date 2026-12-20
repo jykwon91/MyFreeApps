@@ -46,7 +46,7 @@ export default function NodeGatheringGuide({ profession, guide, faction, zoneId,
           {guide.crafts && data.crafts ? <GatheringCrafts crafts={guide.crafts} file={data.crafts} /> : null}
         </View>
       )}
-      renderRoute={(data) => <GatheringBandRoute data={data} faction={faction} guide={guide} level={level} skill={skill} />}
+      renderRoute={(data) => <GatheringBandRoute data={data} faction={faction} guide={guide} level={level} skill={skill} zoneId={zoneId} />}
       skill={skill}
       state={state}
       zoneId={zoneId}
