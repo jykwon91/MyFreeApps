@@ -172,5 +172,5 @@ in the same commit. The CI check at `.github/workflows/file-size-check.yml`
 enforces this.
 
 Critical severity items that directly block the current feature can still be
-fixed inline. Everything else logged in `TECH_DEBT.md` and addressed in
-dedicated refactor PRs.
+fixed inline. Everything else filed as a tech-debt ticket in the backlog tracker and
+addressed in dedicated refactor PRs.

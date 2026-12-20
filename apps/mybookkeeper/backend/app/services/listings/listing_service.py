@@ -108,8 +108,7 @@ async def list_listings(
 
     Returns a paginated envelope (`items`, `total`, `has_more`) so the frontend
     can hide the "Load more" button on the last page without an infinite-poll
-    edge case (see TECH_DEBT.md "Listings page Load more pagination has no
-    terminator").
+    edge case.
     """
     async with AsyncSessionLocal() as db:
         listings = await listing_repo.list_by_organization(

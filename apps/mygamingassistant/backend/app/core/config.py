@@ -65,8 +65,7 @@ class Settings(BaseAppSettings):
     # Set this ONLY to a BOUND R2 custom domain (e.g. https://mga-clips.myfreeapps.org):
     # read URLs then become plain CDN URLs ``{base}/{key}`` (unsigned, edge-cached).
     # Binding requires the myfreeapps.org DNS zone on Cloudflare, which it is not
-    # (Porkbun) — so this stays empty until the zone migration tracked in
-    # apps/mygamingassistant/TECH_DEBT.md. An unbound value dead-links every clip;
+    # (Porkbun) — so this stays empty until the zone migration. An unbound value dead-links every clip;
     # the lifespan now fails loud at boot if the host does not resolve (see
     # app/core/media_public_base_url_guard.py). Also empty in local
     # dev / CI, where storage is MinIO. See lineup_url_signing._sign_screenshot_url.

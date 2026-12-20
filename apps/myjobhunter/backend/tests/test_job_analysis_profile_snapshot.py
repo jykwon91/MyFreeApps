@@ -1,7 +1,7 @@
 """Regression tests for the profile snapshot the job-analysis prompt sends.
 
-These guard the "Daniel Leba" trust bug (TECH_DEBT — "Fit-scoring rejected a
-candidate for a role they have already held"): a directly-relevant role that
+These guard the "Daniel Leba" trust bug (fit-scoring rejected a
+candidate for a role they have already held): a directly-relevant role that
 sits *below* the recency cutoff was hard-truncated (``rows[:8]``) out of the
 snapshot, so the fit scorer never saw it and scored blind.
 

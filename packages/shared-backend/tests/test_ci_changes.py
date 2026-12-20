@@ -211,7 +211,7 @@ class TestBackendScaffold:
 
 
 class TestDocsOnlyPr:
-    @pytest.mark.parametrize("changed", ["README.md", "docs/guide/ci.md", "TECH_DEBT.md"])
+    @pytest.mark.parametrize("changed", ["README.md", "docs/guide/ci.md", "NOTES.md"])
     def test_documentation_starts_no_suite(self, changed: str) -> None:
         flags = _flags(changed)
         assert {name: value for name, value in flags.items() if value not in ("false", "[]")} == {}

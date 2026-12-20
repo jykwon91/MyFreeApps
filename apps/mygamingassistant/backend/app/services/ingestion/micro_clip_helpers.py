@@ -1,7 +1,7 @@
 """Internal helpers for :mod:`micro_clip_generator` — kept in a sibling
 module so the generator stays under the file-size growth guard (the
 generator was already at the 500-LOC threshold; growth requires a
-matching split per TECH_DEBT.md "no-growth on flagged files").
+matching split (apps/mygamingassistant/CLAUDE.md "Tech Debt Policy").
 
 What lives here:
   - ``_resolve_release_ts_via_throw_localizer`` — backfill anchor source

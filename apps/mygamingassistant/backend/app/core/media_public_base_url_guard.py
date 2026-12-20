@@ -41,8 +41,7 @@ def check_media_public_base_url_resolvable() -> None:
             f"MINIO_PUBLIC_BASE_URL host {host!r} does not resolve ({exc}). Every "
             "lineup clip/screenshot URL would point at a dead host while /health "
             "stays green (the 2026-07-10 incident). Either bind that domain as an "
-            "R2 custom domain (requires the DNS zone on Cloudflare — see "
-            "apps/mygamingassistant/TECH_DEBT.md), or leave MINIO_PUBLIC_BASE_URL "
+            "R2 custom domain (requires the DNS zone on Cloudflare), or leave MINIO_PUBLIC_BASE_URL "
             "empty to serve presigned R2 URLs (the default prod mode). See "
             "apps/mygamingassistant/backend/.env.docker.example."
         )

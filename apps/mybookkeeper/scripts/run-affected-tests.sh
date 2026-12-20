@@ -75,7 +75,7 @@ else
 
   # Filter out non-code files that don't affect tests. The phone app and its
   # shared package have their own CI job.
-  ALL_CHANGED=$(echo "$ALL_CHANGED" | grep -v -E '^(CLAUDE\.md|README\.md|TECH_DEBT\.md|\.github/|scripts/|deploy/|docker/|\.claude/|\.gitignore|mobile/|\.\./\.\./packages/shared-mobile/)' || true)
+  ALL_CHANGED=$(echo "$ALL_CHANGED" | grep -v -E '^(CLAUDE\.md|README\.md|\.github/|scripts/|deploy/|docker/|\.claude/|\.gitignore|mobile/|\.\./\.\./packages/shared-mobile/)' || true)
 
   if [[ -z "$ALL_CHANGED" ]]; then
     echo -e "${GREEN}No testable code changes detected. Nothing to test.${NC}"

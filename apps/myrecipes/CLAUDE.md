@@ -179,4 +179,4 @@ the "Seed VPS env files" workflow: `gh workflow run seed-env.yml -f app=myrecipe
 mode: log-only
 
 New project. Fix only Critical severity items that directly block the current
-feature. Log everything else in a project `TECH_DEBT.md`.
+feature. Log everything else as a tech-debt ticket in the backlog tracker.

@@ -181,4 +181,4 @@ curl http://127.0.0.1:__CADDY_HOST_PORT__/health
 mode: log-only
 
 New project. Fix only Critical severity items that directly block the current
-feature. Log everything else in TECH_DEBT.md.
+feature. Log everything else as a tech-debt ticket in the backlog tracker.
