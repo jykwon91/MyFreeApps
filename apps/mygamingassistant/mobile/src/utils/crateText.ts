@@ -7,11 +7,7 @@ import { spokenCost, spokenPrice } from "@mygamingassistant/api-client/wow/price
 import type { CrateBundleRow } from "@mygamingassistant/api-client/wow/types/crates/crateBundleRow";
 import type { CrateRow } from "@mygamingassistant/api-client/wow/types/crates/crateRow";
 import { CRATES_MESSAGES } from "../constants/wowCrates";
-
-interface PriceText {
-  text: string;
-  spoken: string;
-}
+import type { PriceText } from "../types/PriceText";
 
 /** Read aloud like `formatCrateCost` reads: a negative cost is a profit, never a minus sign. */
 function spokenCrateCost(copper: number): string {

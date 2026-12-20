@@ -42,6 +42,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mygamingassistant/mobile/src/features/wow/auctionHouse/AuctionRowSkeleton.tsx": "Row; rendered only inside AuctionListEmpty's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/professionTiers/PriceSlot.tsx": "A price's stand-in shows only while PriceStatusLine's LoadingRegion announces the load of the same prices.",
   "apps/mygamingassistant/mobile/src/features/wow/professionTiers/ProfessionCount.tsx": "The count's stand-in shows only above the list's loading outline, whose LoadingRegion announces the load.",
+  "apps/mygamingassistant/mobile/src/features/wow/food/FoodNameRowSkeleton.tsx": "Part of a card; rendered only inside FoodSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/writs/WritRowSkeleton.tsx": "Card; rendered only inside WritListEmpty's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/changes/ChangesCountSkeleton.tsx": "The count line's stand-in shows only above ChangesListSkeleton, whose LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/AbilitiesSkeleton.tsx": "One list's shape; rendered only inside HunterPetsSkeleton's LoadingRegion.",

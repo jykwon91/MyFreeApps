@@ -2,11 +2,7 @@ import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices
 import { spokenCost } from "@mygamingassistant/api-client/wow/prices/spokenPrice";
 import type { WritRow } from "@mygamingassistant/api-client/wow/types/writs/writRow";
 import { WRITS_MESSAGES } from "../constants/wowWrits";
-
-interface PriceText {
-  text: string;
-  spoken: string;
-}
+import type { PriceText } from "../types/PriceText";
 
 function part(copper: number | null): PriceText {
   return copper === null ? { text: WRITS_MESSAGES.noPrice, spoken: WRITS_MESSAGES.noPrice } : { text: formatCost(copper), spoken: spokenCost(copper) };

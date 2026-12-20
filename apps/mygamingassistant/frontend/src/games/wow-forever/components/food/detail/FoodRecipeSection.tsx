@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
 import { DETAIL_LINK, DETAIL_SECTION } from "@/games/wow-forever/components/food/detail/detailStyles";
+import { cookingSkillGap } from "@mygamingassistant/api-client/wow/food/foodText";
 import { hasSources, skillLine, unknownSource } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
@@ -17,12 +18,6 @@ interface FoodRecipeSectionProps {
   zoneId: number | null;
   /** The player's level, to rank the mobs they can farm first. Null = not set. */
   level: number | null;
-}
-
-/** "You have 60 — 15 to go." */
-function yourSkill(cookingSkill: number, learnAt: number | null): string {
-  if (learnAt !== null && cookingSkill < learnAt) return `You have ${cookingSkill} — ${learnAt - cookingSkill} to go.`;
-  return `You have ${cookingSkill}.`;
 }
 
 interface RecipeSourceBodyProps {
@@ -73,7 +68,7 @@ export default function FoodRecipeSection({ food, sources, learnAt, cookingSkill
       </h2>
       <p className="text-sm">
         {skillLine(learnAt, learn.greenAt, learn.greyAt)}
-        {cookingSkill === null ? null : <span className="text-muted-foreground"> · {yourSkill(cookingSkill, learnAt)}</span>}
+        {cookingSkill === null ? null : <span className="text-muted-foreground"> · {cookingSkillGap(cookingSkill, learnAt)}</span>}
       </p>
       <RecipeSourceBody food={food} sources={sources} faction={faction} zoneId={zoneId} level={level} />
     </section>

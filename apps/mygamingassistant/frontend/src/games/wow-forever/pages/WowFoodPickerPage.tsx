@@ -11,19 +11,12 @@ import RestoreSections from "@/games/wow-forever/components/food/RestoreSections
 import FoodTopPick from "@/games/wow-forever/components/food/FoodTopPick";
 import FoodTrainTarget from "@/games/wow-forever/components/food/FoodTrainTarget";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { findClass, findSpec } from "@mygamingassistant/api-client/wow/data/classes";
 import { FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
 import { ACTIVITY_PHRASE } from "@mygamingassistant/api-client/wow/food/foodActivities";
+import { describeWho } from "@mygamingassistant/api-client/wow/food/foodText";
 import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { rankFoods } from "@mygamingassistant/api-client/wow/food/rankFoods";
-import { useFoodPickerSettings, type FoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
-
-/** "a level 35 Fury Warrior" / "a level 35 Warrior". */
-function describeWho(settings: FoodPickerSettings, level: number): string {
-  const cls = findClass(settings.classId)?.name ?? "";
-  const spec = findSpec(settings.classId, settings.specId)?.name;
-  return spec ? `a level ${level} ${spec} ${cls}` : `a level ${level} ${cls}`;
-}
+import { useFoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 
 /** /wow-forever/food — the best food to cook for your level, class and what you're doing. */
 export default function WowFoodPickerPage() {

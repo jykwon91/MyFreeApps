@@ -1,20 +1,12 @@
 import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
-import { WOW_CLASSES, findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
-import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { useTheme } from "@platform/mobile";
 import { AccessibilityInfo, View } from "react-native";
-import { OPTION_CLASS_ICON_SIZE } from "../../../constants/classChips";
+import { CLASS_PICKER_OPTIONS } from "./classPickerOptions";
 import FactionSwitch from "./FactionSwitch";
-import GameIcon from "./GameIcon";
 import OptionPickerField from "./OptionPickerField";
 import PlayerLevelField from "./PlayerLevelField";
-
-const CLASS_OPTIONS = WOW_CLASSES.map((c) => ({
-  value: c.id,
-  label: c.name,
-  leading: <GameIcon icon={classIcon(c.id)} size={OPTION_CLASS_ICON_SIZE} />,
-}));
 
 /**
  * Faction, class and level, saved on the phone the moment each is chosen: the fields show the value, so there is no
@@ -34,7 +26,7 @@ export default function PlayerSettingsFields() {
           update({ classId });
           say(PLAYER_SETTINGS_COPY.classSet(findClass(classId)?.name ?? classId));
         }}
-        options={CLASS_OPTIONS}
+        options={CLASS_PICKER_OPTIONS}
         value={settings.classId}
       />
       <PlayerLevelField />

@@ -2,11 +2,9 @@ import FoodContainerList from "@/games/wow-forever/components/food/detail/FoodCo
 import FoodDropList from "@/games/wow-forever/components/food/detail/FoodDropList";
 import FoodQuestRow from "@/games/wow-forever/components/food/detail/FoodQuestRow";
 import FoodVendorList from "@/games/wow-forever/components/food/detail/FoodVendorList";
-import { isCommonDrop, questsFor, splitVendors } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { fishingWatersText, questsFor, shownDrop } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { ItemSources } from "@mygamingassistant/api-client/wow/types/recipeSources";
-
-const SHOWN_WATERS = 4;
 
 interface FoodSourceListProps {
   sources: ItemSources;
@@ -21,18 +19,10 @@ interface FoodSourceListProps {
   preferEasySources?: boolean;
 }
 
-function joinCapped(names: readonly string[], cap: number): string {
-  const more = names.length - cap;
-  return more > 0 ? `${names.slice(0, cap).join(", ")} and ${more} more` : names.join(", ");
-}
-
 /** Every known source, in the order a player would try them: buy, quest, fish, open, farm. */
 export default function FoodSourceList({ sources, faction, zoneId, level, preferEasySources = false }: FoodSourceListProps) {
   const quests = questsFor(sources.quests, faction);
-  const sold = splitVendors(sources.vendors, faction, zoneId).yours.length > 0;
-  const easy = sold || sources.fishing.length > 0 || sources.containers.length > 0;
-  const hideDrop = preferEasySources && easy && !(sources.drop && isCommonDrop(sources.drop));
-  const drop = hideDrop ? null : sources.drop;
+  const drop = shownDrop(sources, faction, zoneId, preferEasySources);
   return (
     <div className="space-y-3">
       {sources.vendors.length ? <FoodVendorList vendors={sources.vendors} faction={faction} zoneId={zoneId} /> : null}
@@ -48,7 +38,7 @@ export default function FoodSourceList({ sources, faction, zoneId, level, prefer
       ) : null}
       {sources.fishing.length ? (
         <p className="text-sm">
-          <span className="font-medium">Fish for it in</span> {joinCapped(sources.fishing, SHOWN_WATERS)}.
+          <span className="font-medium">Fish for it in</span> {fishingWatersText(sources.fishing)}.
         </p>
       ) : null}
       {sources.containers.length ? <FoodContainerList sources={sources} faction={faction} zoneId={zoneId} level={level} /> : null}
