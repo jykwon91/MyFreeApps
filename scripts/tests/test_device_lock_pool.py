@@ -251,6 +251,7 @@ def test_a_name_granted_twice_across_copies_is_released_by_token_never_by_force(
     assert pooled.holders("ios") == {"mfa_iphone": "check"}
     assert pooled.run("release", "ios", "check", "--token", first_token).returncode == 0
     assert pooled.holders("ios") == {}
+    assert pooled.active_rows() == []
 
 
 def test_a_waiter_from_before_pools_first_in_line_holds_up_the_extra_devices(pooled: Bench) -> None:

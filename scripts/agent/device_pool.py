@@ -203,7 +203,7 @@ def first_free(kind: str, pool: list[Device], taken: set[str]) -> Optional[Devic
     try:
         running = booted_ids()
     except PoolError as error:
-        # A waiter keeps its place through a simctl hiccup; the first device is still handed out above.
+        # A waiter keeps its place through a simctl hiccup and looks again next poll.
         print(f"warning: can't tell which simulators run, none handed out this round: {error}", file=sys.stderr)
         return None
     booted = [device for device in free if device.id in running]
