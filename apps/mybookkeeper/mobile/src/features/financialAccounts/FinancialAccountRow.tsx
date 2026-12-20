@@ -37,7 +37,7 @@ export default function FinancialAccountRow({ account }: FinancialAccountRowProp
         <ClampedText numberOfLines={2} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
           {name}
         </ClampedText>
-        <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{balance}</Text>
+        <Text style={{ flexShrink: 0, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{balance}</Text>
       </View>
       <ClampedText numberOfLines={2} style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
         {details}
