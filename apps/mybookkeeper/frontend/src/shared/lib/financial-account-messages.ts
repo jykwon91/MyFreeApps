@@ -1,25 +1,23 @@
+import { FINANCIAL_ACCOUNT_LIST_TEXT as LIST_TEXT } from "@mybookkeeper/api-client/constants/financialAccountListText";
 import type { FinancialAccountFormProblem } from "@mybookkeeper/api-client/types/financial-account/financial-account-form-problem";
 
 export const FINANCIAL_ACCOUNT_MESSAGES = {
   pageTitle: "Financial Accounts",
   pageSubtitle: "Your bank, card, loan and investment accounts, and what they add up to.",
+  assets: LIST_TEXT.assets,
+  liabilities: LIST_TEXT.liabilities,
+  closed: LIST_TEXT.closed,
+  totalAssets: LIST_TEXT.totalAssets,
+  totalLiabilities: LIST_TEXT.totalLiabilities,
+  totalNet: LIST_TEXT.totalNet,
+  totalsNote: LIST_TEXT.totalsNote,
+  noTotalsYet: LIST_TEXT.noTotalsYet,
   add: "Add account",
   emptyList: "No accounts yet. Add your checking, savings, cards and loans to see what you have and what you owe in one place.",
   emptyListAction: "Add your first account",
   loadFailed: "Couldn't load your accounts.",
   loading: "Loading accounts…",
-  assets: "What you have",
-  liabilities: "What you owe",
-  totalAssets: "What you have in these accounts",
-  totalLiabilities: "What you owe in these accounts",
-  totalNet: "Accounts balance",
-  totalsNote: "Properties aren't counted here.",
   seeNetWorth: "See your net worth",
-  closed: "Closed",
-  noTotalsYet: "Enter a balance on an account to see your totals.",
-  noBalance: "No balance yet",
-  balanceAsOf: (date: string) => `as of ${date}`,
-  closedOn: (date: string) => `Closed ${date}`,
   updateBalance: "Update balance",
   edit: "Edit",
   viewTransactions: "Transactions",
@@ -47,7 +45,6 @@ export const FINANCIAL_ACCOUNT_MESSAGES = {
   mortgageNone: "Not linked",
   mortgagesLoading: "Loading mortgages…",
   maskHint: "Only the last 2 to 4 characters — never the full account number.",
-  syncedFromBank: "Synced from your bank",
 } as const;
 
 export const FINANCIAL_ACCOUNT_PROBLEM_MESSAGES: Record<FinancialAccountFormProblem, string> = {
