@@ -2,6 +2,7 @@ import clsx from "clsx";
 import type { MouseEvent } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { useLongPress } from "@/games/wow-forever/hooks/useLongPress";
+import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { TALENT_ICON_LOCKED } from "@mygamingassistant/api-client/wow/data/talents/talentCellStyles";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { legacyNodeLabel, legacyNodeState, legacyNodeValue } from "@mygamingassistant/api-client/wow/lib/legacy/legacyNodeLabels";
@@ -53,7 +54,7 @@ export default function LegacyNodeButton({ node, rank, locked, selected, onAdd, 
     >
       <GameIcon icon={fileIcon(node.icon)} size={32} alt="" className={clsx((state === "locked" || state === "coming later") && TALENT_ICON_LOCKED)} />
       <span aria-hidden className="absolute -bottom-2 rounded bg-background px-1 text-xs font-semibold tabular-nums border">
-        {node.comingLater ? "?" : `${rank}/${node.maxRanks}`}
+        {node.comingLater ? LEGACY_COPY.placeholderCounter : `${rank}/${node.maxRanks}`}
       </span>
     </button>
   );

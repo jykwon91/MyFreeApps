@@ -32,8 +32,8 @@ export default function LegacyNodeDetails({
           <h3 className="font-semibold">{node.comingLater ? LEGACY_COPY.details.comingLater : node.name}</h3>
           <p className="text-sm text-muted-foreground">
             {treeName}
-            {node.comingLater ? null : ` · rank ${rank} of ${node.maxRanks}`}
-            {node.gate > 0 ? ` · ${LEGACY_COPY.details.opensAfter(node.gate, treeName)}` : null}
+            {node.comingLater ? null : `${LEGACY_COPY.details.separator}rank ${rank} of ${node.maxRanks}`}
+            {node.gate > 0 ? `${LEGACY_COPY.details.separator}${LEGACY_COPY.details.opensAfter(node.gate, treeName)}` : null}
           </p>
         </div>
       </div>

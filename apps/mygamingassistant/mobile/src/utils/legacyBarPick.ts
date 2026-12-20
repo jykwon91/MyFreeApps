@@ -4,6 +4,7 @@ import { addBlock, removeBlock, totalSpent } from "@mygamingassistant/api-client
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 import type { LegacyPlan } from "@mygamingassistant/api-client/wow/types/legacy/legacyPlan";
 import { LEGACY_MESSAGES } from "../constants/wowLegacy";
+import { TALENT_MESSAGES } from "../constants/wowTalents";
 import type { LegacyPosition } from "../types/LegacyPosition";
 import type { SpendBarPick } from "../types/SpendBarPick";
 
@@ -18,13 +19,13 @@ export function legacyBarPick(data: LegacyData, plan: LegacyPlan, { tree: treeIn
   return {
     icon: fileIcon(node.icon),
     name,
-    rankLine: node.comingLater ? LEGACY_MESSAGES.comingLaterRank : LEGACY_MESSAGES.rankLine(rank, node.maxRanks, LEGACY_COPY.summary.left(left)),
+    rankLine: node.comingLater ? LEGACY_MESSAGES.comingLaterRank : TALENT_MESSAGES.rankLine(rank, node.maxRanks, left),
     // Every rank taken says so in the counter, and no points left in the line under the bar.
     addReason: rank >= node.maxRanks || left <= 0 ? null : addStop,
     removeReason: rank === 0 ? null : removeStop,
     canAdd: addStop === null,
     canRemove: removeStop === null,
-    addLabel: LEGACY_MESSAGES.addPointTo(name),
-    removeLabel: LEGACY_MESSAGES.removePointFrom(name),
+    addLabel: TALENT_MESSAGES.addPointTo(name),
+    removeLabel: TALENT_MESSAGES.removePointFrom(name),
   };
 }

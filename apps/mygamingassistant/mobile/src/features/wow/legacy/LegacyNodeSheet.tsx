@@ -3,7 +3,8 @@ import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrl
 import type { LegacyNode } from "@mygamingassistant/api-client/wow/types/legacy/legacyNode";
 import { SheetHeader, SheetModal, SheetScrollView, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { LEGACY_MESSAGES, LEGACY_SHEET_ICON_SIZE } from "../../../constants/wowLegacy";
+import { LEGACY_SHEET_ICON_SIZE } from "../../../constants/wowLegacy";
+import { TALENT_MESSAGES } from "../../../constants/wowTalents";
 import { WOW_FOOTER_MESSAGES } from "../../../constants/wowFooter";
 import GameIcon from "../shared/GameIcon";
 
@@ -22,7 +23,7 @@ export default function LegacyNodeSheet({ node, treeName, rank, isOpen, onClose,
   const { colors, spacing, fontSize } = useTheme();
   const name = node.comingLater ? LEGACY_COPY.details.comingLater : node.name;
   const facts = [treeName];
-  if (!node.comingLater) facts.push(LEGACY_MESSAGES.rankOf(rank, node.maxRanks));
+  if (!node.comingLater) facts.push(TALENT_MESSAGES.rank(rank, node.maxRanks));
   if (node.gate > 0) facts.push(LEGACY_COPY.details.opensAfter(node.gate, treeName));
   return (
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
@@ -30,7 +31,7 @@ export default function LegacyNodeSheet({ node, treeName, rank, isOpen, onClose,
       <SheetScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} testID={testID}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
           <GameIcon icon={fileIcon(node.icon)} size={LEGACY_SHEET_ICON_SIZE} />
-          <Text style={{ flex: 1, fontSize: fontSize.sm, color: colors.mutedForeground }}>{facts.join(" · ")}</Text>
+          <Text style={{ flex: 1, fontSize: fontSize.sm, color: colors.mutedForeground }}>{facts.join(LEGACY_COPY.details.separator)}</Text>
         </View>
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{node.text ?? LEGACY_COPY.details.textMissing}</Text>
         {!node.comingLater && node.maxRanks > 1 ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{LEGACY_COPY.details.perRank}</Text> : null}

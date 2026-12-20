@@ -2,7 +2,7 @@ import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legac
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { LEGACY_SHEET_ICON_SIZE, LEGACY_TEST_IDS } from "../../../constants/wowLegacy";
+import { LEGACY_POINT_ICON_SIZE, LEGACY_TEST_IDS } from "../../../constants/wowLegacy";
 import GameIcon from "../shared/GameIcon";
 
 interface LegacySummaryProps {
@@ -25,7 +25,7 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
       <View style={{ gap: spacing.xs }}>
         <Text style={heading}>{LEGACY_COPY.summary.character}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <GameIcon icon={fileIcon(pointIcon)} size={LEGACY_SHEET_ICON_SIZE} />
+          <GameIcon icon={fileIcon(pointIcon)} size={LEGACY_POINT_ICON_SIZE} />
           <Text style={big} testID={LEGACY_TEST_IDS.spent}>{LEGACY_COPY.summary.spent(spent, cap)}</Text>
         </View>
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{LEGACY_COPY.summary.left(cap - spent)}</Text>
@@ -33,11 +33,11 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
       <View style={[{ gap: spacing.xs }, divider]}>
         <Text style={heading}>{LEGACY_COPY.summary.earnedHeading}</Text>
         <Text style={big} testID={LEGACY_TEST_IDS.earned}>{LEGACY_COPY.summary.earned(earned)}</Text>
-        <Text style={note}>{earned > 0 ? LEGACY_COPY.summary.earnedSpend(Math.min(earned, cap)) : LEGACY_COPY.summary.earnedNone}</Text>
+        <Text style={note}>{LEGACY_COPY.summary.earnedNote(earned, cap)}</Text>
       </View>
       <View style={[{ gap: spacing.xs }, divider]}>
         <Text style={heading}>{LEGACY_COPY.summary.rank}</Text>
-        <Text style={big}>{firstRewardRank !== null ? LEGACY_COPY.summary.firstReward(firstRewardRank) : LEGACY_COPY.summary.noRewards}</Text>
+        <Text style={big}>{LEGACY_COPY.summary.firstRewardLine(firstRewardRank)}</Text>
         <Text style={note}>{LEGACY_COPY.summary.howRankGoesUp}</Text>
       </View>
       <Text style={[note, divider]}>{LEGACY_COPY.summary.accountWide(cap)}</Text>

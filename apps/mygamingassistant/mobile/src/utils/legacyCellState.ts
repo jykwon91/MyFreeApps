@@ -6,8 +6,8 @@ const CELL_STATES: Readonly<Record<LegacyNodeState, TreeCellState>> = {
   "partly spent": "partial",
   open: "open",
   locked: "locked",
-  // A placeholder takes no points, which is how a closed cell reads.
-  "coming later": "locked",
+  // A placeholder takes no points, and no rank will open it: it reads as closed but without a padlock.
+  "coming later": "placeholder",
 };
 
 /** How a Legacy node's cell looks: the website's five states on the phone's four. */

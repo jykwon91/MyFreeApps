@@ -1,6 +1,5 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
-import { LEGACY_PAGE_PATH as WEBSITE_LEGACY_PATH } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
-import { LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
+import { LEGACY_PAGE_PATH as WEBSITE_LEGACY_PATH, LEGACY_UNKNOWN } from "@mygamingassistant/api-client/wow/data/legacy/legacyConfig";
 import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { formatPoints } from "@mygamingassistant/api-client/wow/lib/talents/formatPoints";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -8,6 +7,8 @@ import { RETRY_MESSAGES } from "./retry";
 
 export const LEGACY_PAGE_PATH = WEBSITE_LEGACY_PATH satisfies GameFeature["path"];
 export const LEGACY_TITLE = "Legacy planner";
+/** What the plan is called in the Share button's name and its failure message. */
+export const LEGACY_PLAN_SUBJECT = "Legacy plan";
 
 export const LEGACY_TEST_IDS = {
   screen: "wow-legacy-planner",
@@ -29,13 +30,15 @@ export const LEGACY_TEST_IDS = {
   challenge: "wow-legacy-challenge",
   rewards: "wow-legacy-rewards",
   reward: "wow-legacy-reward",
+  skeletonAbout: "wow-legacy-skeleton-about",
   skeletonCategory: "wow-legacy-skeleton-category",
   skeletonReward: "wow-legacy-skeleton-reward",
 } as const;
 
-/** A node's icon in its cell (the cell is 52 wide, less its border), in the bar and in the sheet. */
-export const LEGACY_NODE_ICON_SIZE = 48;
+/** The picked node's icon in its sheet. */
 export const LEGACY_SHEET_ICON_SIZE = 32;
+/** The points icon beside "spent" in the summary. */
+export const LEGACY_POINT_ICON_SIZE = 24;
 export const LEGACY_CHALLENGE_ICON_SIZE = 24;
 export const LEGACY_REWARD_ICON_SIZE = 32;
 /**
@@ -65,12 +68,9 @@ export const LEGACY_MESSAGES = {
   undoHint: "Puts the points back",
   /** The bar's line for a node that takes no points yet. */
   comingLaterRank: "No points can go here yet.",
-  rankLine: (rank: number, max: number, left: string): string => `Rank ${rank} of ${max} · ${left}`,
-  whatItDoes: "What it does",
-  addPointTo: (name: string): string => `Add a point to ${name}`,
-  removePointFrom: (name: string): string => `Remove a point from ${name}`,
+  /** A cell's spoken name once it is the one the bar shows. */
+  picked: (label: string): string => `${label}, picked`,
   refused: (change: "add" | "remove", why: string): string => `Can't ${change === "add" ? "add a point" : "take a point out"}. ${why}`,
-  rankOf: (rank: number, max: number): string => `Rank ${rank} of ${max}`,
   ticked: (name: string, done: number, total: number): string => `${name} done. ${done} of ${total} done.`,
   unticked: (name: string, done: number, total: number): string => `${name} not done. ${done} of ${total} done.`,
   tickLabel: (title: string, points: string): string => `${title}, ${points}`,

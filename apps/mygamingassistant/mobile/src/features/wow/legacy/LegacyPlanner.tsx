@@ -2,30 +2,33 @@ import { LEGACY_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/
 import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { CHECKLIST_COPY } from "@mygamingassistant/api-client/wow/data/checklists/checklistCopy";
 import { useChecklist } from "@mygamingassistant/api-client/wow/hooks/useChecklist";
+import { legacyPlanHref } from "@mygamingassistant/api-client/wow/lib/legacy/legacyPlanParams";
 import { useLegacyPlan } from "@mygamingassistant/api-client/wow/hooks/useLegacyPlan";
 import { checkedCount } from "@mygamingassistant/api-client/wow/lib/checklists/checkedCount";
 import { earnedPoints } from "@mygamingassistant/api-client/wow/lib/legacy/legacyChallengeCounts";
 import { legacyGridSize } from "@mygamingassistant/api-client/wow/lib/legacy/legacyGridSize";
-import { addBlock, removeBlock, totalSpent, treeSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
+import { totalSpent, treeSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import { talentChangeMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentMessages";
 import type { LegacyChallenge } from "@mygamingassistant/api-client/wow/types/legacy/legacyChallenge";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 import type { TalentChange } from "@mygamingassistant/api-client/wow/types/talents/talentChange";
 import { LoadingButton, SegmentedControl, useTheme, useToast } from "@platform/mobile";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { WEB_BASE_URL } from "../../../constants/api";
 import { CHECKLIST_MESSAGES } from "../../../constants/wowChecklists";
-import { LEGACY_ANNOUNCE_DELAY_MS, LEGACY_MESSAGES, LEGACY_NOTE_PARAGRAPHS, LEGACY_TEST_IDS } from "../../../constants/wowLegacy";
+import { LEGACY_ANNOUNCE_DELAY_MS, LEGACY_MESSAGES, LEGACY_NOTE_PARAGRAPHS, LEGACY_PLAN_SUBJECT, LEGACY_TEST_IDS } from "../../../constants/wowLegacy";
 import { TALENT_MESSAGES, TALENT_WIDE_MIN_WIDTH } from "../../../constants/wowTalents";
 import type { LegacyPosition } from "../../../types/LegacyPosition";
 import { legacyBarPick } from "../../../utils/legacyBarPick";
 import { useAnnouncedToggle } from "../checklists/useAnnouncedToggle";
 import { useUndoableClear } from "../checklists/useUndoableClear";
 import AboutPageRow from "../shared/AboutPageRow";
+import PlainNote from "../shared/PlainNote";
+import SharePlanButton from "../shared/SharePlanButton";
 import WowFormScroll from "../shared/WowFormScroll";
 import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 import SpendBar from "../trees/SpendBar";
-import LegacyBrokenLink from "./LegacyBrokenLink";
 import LegacyChallenges from "./LegacyChallenges";
 import LegacyNodeSheet from "./LegacyNodeSheet";
 import LegacyRewards from "./LegacyRewards";
@@ -54,17 +57,16 @@ export default function LegacyPlanner({ data }: { data: LegacyData }) {
   const spent = totalSpent(plan);
 
   function change(kind: TalentChange, tree: number, node: number) {
-    const block = (kind === "add" ? addBlock : removeBlock)(data.trees, plan, data.cap, tree, node);
     // A refused point still picks the cell, so the bar says why.
     setPicked({ tree, node });
-    if (block) {
-      say(LEGACY_MESSAGES.refused(kind, block));
+    // Decided against the newest address, so taps that land before a redraw each see the one before.
+    const result = (kind === "add" ? add : remove)(tree, node);
+    if (!result.ok) {
+      say(LEGACY_MESSAGES.refused(kind, result.block));
       return;
     }
-    (kind === "add" ? add : remove)(tree, node);
-    const step = kind === "add" ? 1 : -1;
     const { name, maxRanks } = data.trees[tree].nodes[node];
-    say(talentChangeMessage(name, plan[tree][node] + step, maxRanks, data.cap - spent - step));
+    say(talentChangeMessage(name, result.rank, maxRanks, result.pointsLeft));
   }
 
   function changeTree(tree: number) {
@@ -87,21 +89,22 @@ export default function LegacyPlanner({ data }: { data: LegacyData }) {
     showToast(LEGACY_COPY.resetDone, "success", { label: CHECKLIST_MESSAGES.undo, accessibilityHint: LEGACY_MESSAGES.undoHint, onPress: () => restore(before) });
   }
 
-  function toggleChallenge({ id, title }: LegacyChallenge) {
-    toggleTick(id, title);
-  }
+  const toggleChallenge = useCallback(({ id, title }: LegacyChallenge) => toggleTick(id, title), [toggleTick]);
 
   const shown = isWide ? data.trees.map((_tree, index) => index) : [activeTree];
   return (
     <View style={{ flex: 1 }}>
       <WowFormScroll testID={LEGACY_TEST_IDS.screen}>
-        {brokenLink ? <LegacyBrokenLink /> : null}
+        {brokenLink ? <PlainNote testID={LEGACY_TEST_IDS.brokenLink} text={LEGACY_COPY.brokenLink} /> : null}
         <AboutPageRow paragraphs={LEGACY_NOTE_PARAGRAPHS} title={LEGACY_MESSAGES.aboutTitle} />
         {spent > 0 ? (
-          <View testID={LEGACY_TEST_IDS.reset}>
-            <LoadingButton onPress={resetPlan} variant="secondary">
-              {LEGACY_MESSAGES.resetPlan}
-            </LoadingButton>
+          <View style={{ gap: spacing.sm }}>
+            <SharePlanButton subject={LEGACY_PLAN_SUBJECT} url={`${WEB_BASE_URL}${legacyPlanHref(plan)}`} />
+            <View testID={LEGACY_TEST_IDS.reset}>
+              <LoadingButton onPress={resetPlan} variant="secondary">
+                {LEGACY_MESSAGES.resetPlan}
+              </LoadingButton>
+            </View>
           </View>
         ) : null}
         {isWide ? null : (
@@ -146,7 +149,7 @@ export default function LegacyPlanner({ data }: { data: LegacyData }) {
         <LegacyRewards rankMax={data.rankMax} rewards={data.rewards} />
       </WowFormScroll>
       <SpendBar
-        detailsLabel={LEGACY_MESSAGES.whatItDoes}
+        detailsLabel={TALENT_MESSAGES.whatItDoes}
         hint={TALENT_MESSAGES.barHint}
         onAdd={() => picked && change("add", picked.tree, picked.node)}
         onRemove={() => picked && change("remove", picked.tree, picked.node)}

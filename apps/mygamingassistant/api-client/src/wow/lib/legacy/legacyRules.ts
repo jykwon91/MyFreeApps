@@ -51,7 +51,8 @@ export function isLegalPlan(trees: readonly LegacyTree[], plan: LegacyPlan, cap:
   });
 }
 
-function withRank(plan: LegacyPlan, tree: number, node: number, delta: number): LegacyPlan {
+/** The plan with `delta` added to one node's rank (no rule checks). */
+export function withRank(plan: LegacyPlan, tree: number, node: number, delta: number): LegacyPlan {
   return plan.map((ranks, t) => (t === tree ? ranks.map((rank, i) => (i === node ? rank + delta : rank)) : ranks));
 }
 

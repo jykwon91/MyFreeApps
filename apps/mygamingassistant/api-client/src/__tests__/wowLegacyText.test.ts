@@ -29,4 +29,14 @@ describe("the Legacy words both apps say", () => {
     expect(LEGACY_COPY.details.opensAfter(5, "Professions")).toBe("opens after 5 points in Professions");
     expect(LEGACY_COPY.treeTab("Professions", 3)).toBe("Professions (3)");
   });
+
+  it("choose the earned note, the first reward's line, the placeholder's badge and the facts' separator", () => {
+    expect(LEGACY_COPY.summary.earnedNote(0, 16)).toBe(LEGACY_COPY.summary.earnedNone);
+    expect(LEGACY_COPY.summary.earnedNote(40, 16)).toBe(LEGACY_COPY.summary.earnedSpend(16));
+    expect(LEGACY_COPY.summary.earnedNote(5, 16)).toBe(LEGACY_COPY.summary.earnedSpend(5));
+    expect(LEGACY_COPY.summary.firstRewardLine(3)).toBe(LEGACY_COPY.summary.firstReward(3));
+    expect(LEGACY_COPY.summary.firstRewardLine(null)).toBe(LEGACY_COPY.summary.noRewards);
+    expect(LEGACY_COPY.placeholderCounter).toBe("?");
+    expect(LEGACY_COPY.details.separator).toBe(" · ");
+  });
 });

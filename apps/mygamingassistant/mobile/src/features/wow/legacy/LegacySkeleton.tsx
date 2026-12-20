@@ -6,7 +6,7 @@ import { LEGACY_MESSAGES, LEGACY_SKELETON, LEGACY_TEST_IDS } from "../../../cons
 import { legacyGridPx } from "../../../utils/legacyGridPx";
 import WowFormScroll from "../shared/WowFormScroll";
 
-/** Stands in for the page: the tabs, one tree's grid, the summary card, then a card per category and per reward. */
+/** Stands in for the page: the About row, the tabs, one tree's grid, the summary card, then a card per category and per reward. */
 export default function LegacySkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const box = { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card } as const;
@@ -15,6 +15,9 @@ export default function LegacySkeleton() {
     <LoadingRegion label={LEGACY_MESSAGES.loading} style={{ flex: 1 }}>
       <WowFormScroll testID={LEGACY_TEST_IDS.screen}>
         <View style={{ gap: spacing.lg }}>
+          <View testID={LEGACY_TEST_IDS.skeletonAbout}>
+            <Skeleton height={MIN_TOUCH_TARGET} />
+          </View>
           <View testID={LEGACY_TEST_IDS.tabs}>
             <Skeleton height={MIN_TOUCH_TARGET + spacing.xs * 2} />
           </View>
