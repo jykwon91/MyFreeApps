@@ -1,6 +1,3 @@
-const { getDefaultConfig } = require("expo/metro-config");
-
-// Expo finds the npm workspace root by itself and adds it to Metro's watch folders
-// and module paths, so shared packages and hoisted dependencies resolve with no
-// extra config. `new_mobile`'s CI job runs `expo export` to prove that keeps working.
-module.exports = getDefaultConfig(__dirname);
+// The shared config gives this app its own Metro cache directory (never shared with another checkout)
+// on top of Expo's defaults, which already add the npm workspace root. See packages/shared-mobile/metro.js.
+module.exports = require("@platform/mobile/metro")(__dirname);

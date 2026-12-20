@@ -1911,6 +1911,24 @@ class TestTotpRoutesAreShared:
 _PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_APPS] + [("infra", "templates", "scaffold-mobile")]
 
 
+@pytest.mark.parametrize("mobile_dir", _PHONE_APP_MOBILE_DIRS, ids=lambda d: "/".join(d))
+class TestMetroCacheIsPerCheckout:
+    """Every phone app takes its Metro config from @platform/mobile, whose cache directory is keyed by the checkout.
+
+    Metro's default transform cache is one folder under the OS temp dir shared by every Metro on the machine;
+    concurrent worktrees were served each other's code. A hand-written config here would bring that back.
+    """
+
+    def test_metro_config_is_the_shared_one(self, mobile_dir: tuple[str, ...]) -> None:
+        source = _read(*mobile_dir, "metro.config.js")
+        assert 'require("@platform/mobile/metro")(__dirname)' in source
+        assert "getDefaultConfig" not in source
+
+    def test_shared_config_sets_a_per_root_cache_store(self, mobile_dir: tuple[str, ...]) -> None:
+        shared = _read("packages", "shared-mobile", "metro.js")
+        assert "cacheStores" in shared and "realpathSync(projectRoot)" in shared
+
+
 # Where POST /errors is wired: the canonical app first, then every other app that takes it, and the scaffold.
 _SCAFFOLD_BACKEND = ("infra", "templates", "scaffold", "backend")
 _ERROR_BACKENDS = [
