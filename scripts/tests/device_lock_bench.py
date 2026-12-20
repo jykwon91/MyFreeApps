@@ -13,6 +13,7 @@ from typing import Optional
 AGENT = Path(__file__).resolve().parents[1] / "agent"
 SCRIPT = AGENT / "device-lock.py"
 FAKE_SIMCTL = Path(__file__).resolve().with_name("fake_simctl.py")
+BEFORE_POOLS = Path(__file__).resolve().with_name("device_lock_before_pools.py")
 sys.path.insert(0, str(AGENT))
 
 from device_pool import FIRST  # noqa: E402
@@ -50,6 +51,13 @@ class Bench:
                     "DEVICE_LOCK_SIMCTL": shlex.join([sys.executable, str(FAKE_SIMCTL)]), "FAKE_SIMCTL_STATE": str(self.simulators),
                     "DEVICE_LOCK_MEMORY_PRESSURE": "1", "ANDROID_AVD_HOME": str(tmp_path / "avd")}
         self.processes: list[subprocess.Popen[str]] = []
+        # The pre-pool copy finds bg-registry.py and process_identity.py beside itself, as in an old worktree.
+        old = tmp_path / "old"
+        old.mkdir()
+        self.old_script = old / "device-lock.py"
+        self.old_script.write_text(BEFORE_POOLS.read_text())
+        for helper in ("bg-registry.py", "file_lock.py", "process_identity.py"):
+            (old / helper).symlink_to(AGENT / helper)
 
     def spawn(self, command: list[str]) -> "subprocess.Popen[str]":
         process = subprocess.Popen(command, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -65,12 +73,13 @@ class Bench:
     def owner(self) -> "subprocess.Popen[str]":
         return self.spawn([sys.executable, "-c", "import time; time.sleep(120)"])
 
-    def claim_command(self, device: str, name: str, owner: int, *args: str) -> list[str]:
-        return [sys.executable, str(SCRIPT), "claim", device, name, "--session", "s1", "--why", "check",
+    def claim_command(self, device: str, name: str, owner: int, *args: str, script: Path = SCRIPT) -> list[str]:
+        return [sys.executable, str(script), "claim", device, name, "--session", "s1", "--why", "check",
                 "--pid", str(owner), "--poll-sec", "0.1", *args]
 
-    def claim(self, device: str, name: str, owner: Optional[int] = None, *args: str) -> "subprocess.CompletedProcess[str]":
-        command = self.claim_command(device, name, owner or os.getpid(), *args)
+    def claim(self, device: str, name: str, owner: Optional[int] = None, *args: str,
+              script: Path = SCRIPT) -> "subprocess.CompletedProcess[str]":
+        command = self.claim_command(device, name, owner or os.getpid(), *args, script=script)
         return subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=30)
 
     def queue(self, device: str, name: str, owner: Optional[int] = None) -> "subprocess.Popen[str]":
@@ -78,8 +87,8 @@ class Bench:
         wait_until(lambda: name in self.waiting(device), f"{name} queued for {device}")
         return process
 
-    def run(self, *args: str) -> "subprocess.CompletedProcess[str]":
-        return subprocess.run([sys.executable, str(SCRIPT), *args], env=self.env, capture_output=True, text=True, timeout=30)
+    def run(self, *args: str, script: Path = SCRIPT) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run([sys.executable, str(script), *args], env=self.env, capture_output=True, text=True, timeout=30)
 
     def claims(self, device: str) -> list[dict]:
         slot = self.state().get(device, {})

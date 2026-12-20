@@ -10,6 +10,7 @@ import json
 import os
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -35,6 +36,7 @@ DEFAULT_SIZE = {"android": 1, "ios": 2}
 ANDROID_FIRST_PORT = 5554
 SIMCTL_TIMEOUT_SEC = 60
 BOOT_TIMEOUT_SEC = 600
+SYSCTL_TIMEOUT_SEC = 5
 NORMAL_PRESSURE = "1"  # kern.memorystatus_vm_pressure_level: 1 normal, 2 warn, 4 critical
 
 
@@ -108,16 +110,25 @@ class Simulator:
 
 def simulators() -> dict[str, Simulator]:
     """Every installed simulator, by UDID."""
-    listing = json.loads(simctl("list", "devices", "-j"))
-    return {entry["udid"]: Simulator(entry["name"], entry["state"], entry["deviceTypeIdentifier"], runtime)
-            for runtime, entries in listing["devices"].items() for entry in entries}
+    output = simctl("list", "devices", "-j")
+    try:
+        listing = json.loads(output)
+        return {entry["udid"]: Simulator(entry["name"], entry["state"], entry["deviceTypeIdentifier"], runtime)
+                for runtime, entries in listing["devices"].items() for entry in entries}
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise PoolError(f"unexpected simctl list output: {error}") from error
 
 
 def memory_pressure_normal() -> bool:
     # DEVICE_LOCK_MEMORY_PRESSURE replaces the kernel's reading (tests).
     level = os.environ.get("DEVICE_LOCK_MEMORY_PRESSURE")
     if level is None:
-        result = subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True)
+        # Runs inside the lock with stop signals held back, so it is bounded; no reading means don't boot.
+        try:
+            result = subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True,
+                                    text=True, timeout=SYSCTL_TIMEOUT_SEC)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
         level = result.stdout.strip() if result.returncode == 0 else ""
     return level == NORMAL_PRESSURE
 
@@ -128,6 +139,7 @@ def boot(device: Device) -> None:
     if found is None:
         raise PoolError(f"simulator {device.name} ({device.id}) is not installed: run device-lock.py setup ios")
     if found.state != "Booted":
+        print(f"booting {device.name}", flush=True)
         simctl("boot", device.id)
     simctl("bootstatus", device.id, timeout=BOOT_TIMEOUT_SEC)
 
@@ -188,7 +200,12 @@ def first_free(kind: str, pool: list[Device], taken: set[str]) -> Optional[Devic
         return None
     if free[0] == pool[0] or kind != "ios":
         return free[0]
-    running = booted_ids()
+    try:
+        running = booted_ids()
+    except PoolError as error:
+        # A waiter keeps its place through a simctl hiccup; the first device is still handed out above.
+        print(f"warning: can't tell which simulators run, none handed out this round: {error}", file=sys.stderr)
+        return None
     booted = [device for device in free if device.id in running]
     if booted:
         return booted[0]

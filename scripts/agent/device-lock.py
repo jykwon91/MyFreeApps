@@ -40,8 +40,20 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Optional
 
-from device_pool import (DEFAULT_SIZE, FIRST, KINDS, Device, PoolError, boot, build_pool, first_free, how_to_use,
-                         load_pool, save_pool, shut_down)
+from device_pool import (
+    DEFAULT_SIZE,
+    FIRST,
+    KINDS,
+    Device,
+    PoolError,
+    boot,
+    build_pool,
+    first_free,
+    how_to_use,
+    load_pool,
+    save_pool,
+    shut_down,
+)
 from process_identity import ProbeError, find_ancestor, start_time
 
 SCRIPT = Path(__file__).resolve()
@@ -407,7 +419,6 @@ def claim_command(args: argparse.Namespace) -> None:
     try:
         device, pool = wait_for_turn(args.kind, claim, args.timeout_min * 60, args.poll_sec)
         if args.kind == "ios":
-            print(f"booting {device.name} if it is shut down", flush=True)
             boot(device)
         print(f'claimed {args.kind} for "{claim.name}" (owner pid {claim.owner_pid}): '
               f"{how_to_use(args.kind, pool, device)}\nWhen done:\n"
@@ -422,12 +433,19 @@ def claim_command(args: argparse.Namespace) -> None:
 def release_command(args: argparse.Namespace) -> None:
     with locked_state() as state:
         slot = state[args.kind]
-        hold = next((hold for hold in slot.holds() if hold.claim.name == args.name), None)
-        claim = hold.claim if hold else next((claim for claim in slot.queue if claim.name == args.name), None)
-        if not claim:
+        # A name is unique among new claims, but a copy from before pools can't see extras.json and may grant
+        # the same name on the first device: the token tells them apart, and --force must not guess.
+        holds = [hold for hold in slot.holds() if hold.claim.name == args.name]
+        named = [hold.claim for hold in holds] + [claim for claim in slot.queue if claim.name == args.name]
+        if not named:
             raise Refused(f'"{args.name}" neither holds nor waits for {args.kind}\n{describe(args.kind, slot)}')
-        if not args.force and args.token != claim.token:
+        if args.force and len(named) > 1:
+            raise Refused(f'{len(named)} claims are named "{args.name}" on {args.kind}: release each with its token\n'
+                          f"{describe(args.kind, slot)}")
+        claim = named[0] if args.force else next((claim for claim in named if claim.token == args.token), None)
+        if claim is None:
             raise Refused(f'that is not the token of "{args.name}" on {args.kind}: this claim is someone else\'s')
+        hold = next((hold for hold in holds if hold.claim is claim), None)
         forced = " by force" if args.force else ""
         if hold:
             drop(args.kind, slot, hold, f"released{forced}")

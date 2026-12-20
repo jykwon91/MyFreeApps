@@ -2,12 +2,12 @@
 stopping simulators, and claims recorded by copies of the script from before pools."""
 import dataclasses
 import json
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
-from device_lock_bench import ERROR, TIMED_OUT, Bench, finished
+from device_lock_bench import ERROR, TIMED_OUT, Bench, finished, wait_until
 from device_pool import FIRST
 from process_identity import start_time
 
@@ -175,6 +175,15 @@ def test_one_name_cannot_hold_an_extra_simulator_and_claim_again(pooled: Bench) 
     assert "already in use" in result.stderr
 
 
+def test_a_waiter_keeps_its_place_through_a_simctl_hiccup(pooled: Bench) -> None:
+    assert pooled.claim("ios", "one").returncode == 0
+    pooled.env["FAKE_SIMCTL_LIST_FAILS"] = "1"
+    result = pooled.claim("ios", "two", None, "--timeout-min", "0")
+    assert result.returncode == TIMED_OUT, result.stderr
+    assert "none handed out this round" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 def test_a_failed_boot_gives_the_simulator_back(pooled: Bench) -> None:
     assert pooled.claim("ios", "one").returncode == 0
     simulators = json.loads(pooled.simulators.read_text())
@@ -208,15 +217,49 @@ def test_state_json_keeps_the_format_older_copies_read(pooled: Bench) -> None:
     assert '"two"' not in json.dumps(state)
 
 
-def test_an_older_copys_rewrite_of_state_json_keeps_extra_holders(pooled: Bench) -> None:
+def test_a_copy_from_before_pools_shares_the_lock_and_keeps_to_the_first_device(pooled: Bench) -> None:
+    old = pooled.old_script
     assert pooled.claim("ios", "one").returncode == 0
     assert pooled.claim("ios", "two").returncode == 0
-    path = pooled.dir / "state.json"
-    old = json.loads(path.read_text())  # what an older copy writes back: these keys and nothing else
-    path.write_text(json.dumps({kind: {"holder": slot["holder"], "queue": slot["queue"]} for kind, slot in old.items()}))
-    assert pooled.holders("ios") == {"mfa_iphone": "one", "mfa_iphone_2": "two"}
-    assert pooled.claim("ios", "three").returncode == 0
-    assert pooled.holders("ios")["mfa_iphone_3"] == "three"
+    assert 'ios: held by "one"' in pooled.run("status", "ios", script=old).stdout
+    assert pooled.claim("ios", "old-late", None, "--timeout-min", "0", script=old).returncode == TIMED_OUT
+    waiter = pooled.spawn(pooled.claim_command("ios", "old-waiter", os.getpid(), script=old))
+    wait_until(lambda: "old-waiter" in pooled.waiting("ios"), "old waiter queued")
+    assert pooled.release("ios", "one").returncode == 0
+    code, out, err = finished(waiter)
+    assert code == 0, err
+    assert pooled.holders("ios") == {"mfa_iphone": "old-waiter", "mfa_iphone_2": "two"}
+    assert pooled.run("release", "ios", "old-waiter", "--token", pooled.token("ios", "old-waiter"),
+                      script=old).returncode == 0
+    assert pooled.holders("ios") == {"mfa_iphone_2": "two"}  # the old copy's rewrites kept it
+    assert pooled.release("ios", "two").returncode == 0
+    assert pooled.active_rows() == []
+
+
+def test_a_name_granted_twice_across_copies_is_released_by_token_never_by_force(pooled: Bench) -> None:
+    assert pooled.claim("ios", "one").returncode == 0
+    assert pooled.claim("ios", "check").returncode == 0  # on mfa_iphone_2
+    assert pooled.release("ios", "one").returncode == 0
+    # A pre-pool copy can't see the extra hold, so it grants the same name on the first device.
+    assert pooled.claim("ios", "check", script=pooled.old_script).returncode == 0
+    extra_token = pooled.extras()["ios"][0]["claim"]["token"]
+    first_token = pooled.state()["ios"]["holder"]["token"]
+    forced = pooled.run("release", "ios", "check", "--force")
+    assert forced.returncode == 1
+    assert "release each with its token" in forced.stderr
+    assert pooled.run("release", "ios", "check", "--token", extra_token).returncode == 0
+    assert pooled.holders("ios") == {"mfa_iphone": "check"}
+    assert pooled.run("release", "ios", "check", "--token", first_token).returncode == 0
+    assert pooled.holders("ios") == {}
+
+
+def test_a_waiter_from_before_pools_first_in_line_holds_up_the_extra_devices(pooled: Bench) -> None:
+    """Known while old copies run: it can only take the first device, and FIFO keeps the rest behind it."""
+    assert pooled.claim("ios", "one").returncode == 0
+    pooled.spawn(pooled.claim_command("ios", "old-waiter", os.getpid(), script=pooled.old_script))
+    wait_until(lambda: "old-waiter" in pooled.waiting("ios"), "old waiter queued")
+    assert pooled.claim("ios", "new", None, "--timeout-min", "0").returncode == TIMED_OUT
+    assert pooled.holders("ios") == {"mfa_iphone": "one"}
 
 
 def test_claims_recorded_before_pools_keep_their_device_and_token(pooled: Bench) -> None:

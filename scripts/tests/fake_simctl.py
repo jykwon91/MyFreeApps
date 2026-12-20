@@ -22,6 +22,9 @@ def main(args: list[str]) -> int:
 
 def run(devices: dict, args: list[str]) -> int:
     command, rest = args[0], args[1:]
+    if command == "list" and os.environ.get("FAKE_SIMCTL_LIST_FAILS"):
+        print("CoreSimulatorService connection interrupted", file=sys.stderr)
+        return 1
     if command == "list":
         by_runtime: dict[str, list] = {}
         for udid, device in devices.items():
