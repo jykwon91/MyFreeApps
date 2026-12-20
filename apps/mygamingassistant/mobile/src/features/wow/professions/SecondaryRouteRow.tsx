@@ -38,8 +38,9 @@ export default function SecondaryRouteRow({ step, faction, showChip, materialsLa
       <View style={{ ...frame, backgroundColor: colors.muted }} testID={PROFESSIONS_TEST_IDS.rank}>
         <Text style={{ ...small, textTransform: "uppercase" }}>{`${PROFESSIONS_MESSAGES.milestone} · skill ${step.skill}`}</Text>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
-          {step.name} {chip}
+          {step.name}
         </Text>
+        {chip ? <View style={{ alignSelf: "flex-start" }}>{chip}</View> : null}
         <Text style={body}>{forFaction(step.detail, faction)}</Text>
         {step.teaches ? <RankTrainerList label={`${step.teaches.rank} ${step.teaches.profession}`} trainers={listedRankTrainers(step.teaches.profession, step.teaches.rank)[faction]} zoneId={zoneId} /> : null}
         {npc ? <TrainerLine npc={npc} /> : null}
@@ -50,9 +51,9 @@ export default function SecondaryRouteRow({ step, faction, showChip, materialsLa
   return (
     <View style={{ ...frame, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }} testID={PROFESSIONS_TEST_IDS.row}>
       <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
-        {`${step.skill} · ${step.name} `}
-        {chip}
+        {`${step.skill} · ${step.name}`}
       </Text>
+      {chip ? <View style={{ alignSelf: "flex-start" }}>{chip}</View> : null}
       {step.note ? <Text style={small}>{step.note}</Text> : null}
       <Text style={body}>
         <Text style={small}>{`${materialsLabel}: `}</Text>

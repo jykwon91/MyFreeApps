@@ -64,6 +64,12 @@ describe("a crafting guide", () => {
     expect(screen.getByTestId(PROFESSIONS_TEST_IDS.forever, HIDDEN)).toBeTruthy();
   });
 
+  it("names the level field as the character's level, not the skill", async () => {
+    await open(`${PAGE}?p=tailoring`);
+    expect(await screen.findByText(PROFESSIONS_MESSAGES.levelLabel, HIDDEN)).toBeTruthy();
+    expect(screen.getByText(PROFESSIONS_MESSAGES.levelHint(60), { exact: false, ...HIDDEN })).toBeTruthy();
+  });
+
   it("shows the Horde trainers once Horde is picked", async () => {
     await open(`${PAGE}?p=tailoring`);
     await screen.findByTestId(PROFESSIONS_TEST_IDS.route, HIDDEN);

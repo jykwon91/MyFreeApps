@@ -30,8 +30,13 @@ export default function CraftRankRow({ rank, faction, professionLabel, zoneId }:
       <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
         {`At ${rank.skill}: ${RANK_VERB[t.kind]} ${rank.name} ${professionLabel} `}
         <Text style={{ fontWeight: "400", color: colors.mutedForeground }}>{`(${needs}raises your cap to ${rank.cap}) `}</Text>
-        {rank.confidence === "unconfirmed" ? <ProvenanceBadge provenance={PROVENANCE.unconfirmed} /> : null}
       </Text>
+      {/* On its own line: inline, the pill touches the heading's last line. */}
+      {rank.confidence === "unconfirmed" ? (
+        <View style={{ alignSelf: "flex-start" }}>
+          <ProvenanceBadge provenance={PROVENANCE.unconfirmed} />
+        </View>
+      ) : null}
       {t.kind === "list" ? <RankTrainerList label={`${rank.name} ${professionLabel}`} trainers={t.trainers[faction]} zoneId={zoneId} /> : null}
       {t.kind === "book" ? <RankErrand text={RANK_COPY.buy(t.book, t.price)} npc={t.vendors[faction]} trip={t.trip[faction]} /> : null}
       {t.kind === "quest" ? <RankErrand text={RANK_COPY.quest(t.quest)} detail={t.detail[faction]} npc={t.givers[faction]} trip={t.trip[faction]} /> : null}

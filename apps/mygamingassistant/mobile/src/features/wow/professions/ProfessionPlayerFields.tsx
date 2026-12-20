@@ -1,6 +1,8 @@
+import { levelCap } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCharacterReset";
 import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
+import { PROFESSIONS_MESSAGES } from "../../../constants/wowProfessions";
 import FactionSwitch from "../shared/FactionSwitch";
 import PlayerLevelField from "../shared/PlayerLevelField";
 import UseCharacterReset from "../shared/UseCharacterReset";
@@ -12,7 +14,7 @@ export default function ProfessionPlayerFields() {
   return (
     <View style={{ gap: spacing.md }}>
       <FactionSwitch />
-      <PlayerLevelField />
+      <PlayerLevelField hint={PROFESSIONS_MESSAGES.levelHint(levelCap())} label={PROFESSIONS_MESSAGES.levelLabel} />
       <UseCharacterReset state={characterDefault} />
     </View>
   );

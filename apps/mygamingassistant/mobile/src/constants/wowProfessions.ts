@@ -62,6 +62,8 @@ export const PROFESSIONS_MESSAGES = {
   milestone: "Milestone",
   stuck: "Stuck? ",
   headsUp: "Heads up: ",
+  levelLabel: "Your character's level",
+  levelHint: (cap: number) => `Your character's level, 1 to ${cap}: not your skill. It ranks the mobs you can farm first.`,
 } as const;
 
 export const SECONDARY_VIEWS = {
