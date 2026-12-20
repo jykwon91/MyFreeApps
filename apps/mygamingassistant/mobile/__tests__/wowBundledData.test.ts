@@ -42,12 +42,12 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   so it needs them all: 11,222,472 B measured; the ceiling is that plus about 80 KB.
  * - Professions and Recipes screens add item categories (133 KB) and the gathering data on top of the crafting files above
  *   (which Drop-only recipes already brought in): 11,956,841 B measured with every screen; the ceiling is that plus about 80 KB.
- * - Food (What should I eat?): foods.json 85,086 B, consumables.json 11,475 B, classic/recipeSources.json 357,279 B and
- *   classic/trainerSkills.json 169 B (its own, apart from the professions' classic/trainerSkills.json): FOODTOTAL B measured with every
- *   screen (11,956,841 B before the food files); the ceiling is that plus about 80 KB.
+ * - Food (What should I eat?): foods.json, classic/recipeSources.json and classic/trainerSkills.json were already bundled by the
+ *   Professions and Recipes screens; only consumables.json (11,475 B) is new: 11,968,316 B measured (11,956,841 B before it); the
+ *   ceiling is that plus about 80 KB.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
-const DATA_CEILING_BYTES = 12_037_000;
+const DATA_CEILING_BYTES = 12_048_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
