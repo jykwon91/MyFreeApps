@@ -7,7 +7,7 @@ import { RETRY_MESSAGES } from "./retry";
 
 export const LEGACY_PAGE_PATH = WEBSITE_LEGACY_PATH satisfies GameFeature["path"];
 export const LEGACY_TITLE = "Legacy planner";
-/** What the plan is called in the Share button's name and its failure message. */
+/** What the plan is called in the Share button's failure message. */
 export const LEGACY_PLAN_SUBJECT = "Legacy plan";
 
 export const LEGACY_TEST_IDS = {

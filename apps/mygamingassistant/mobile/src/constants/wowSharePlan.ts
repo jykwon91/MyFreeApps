@@ -2,6 +2,5 @@
 export const SHARE_PLAN_MESSAGES = {
   share: "Share plan",
   sharing: "Sharing…",
-  shareName: (subject: string): string => `Share ${subject}`,
   shareFailed: (subject: string): string => `Couldn't share the ${subject}. Try again.`,
 } as const;

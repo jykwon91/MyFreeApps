@@ -279,7 +279,7 @@ describe("the Legacy planner's cells and sharing", () => {
     const plan = planWithPoints(3);
     const share = jest.spyOn(Share, "share").mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
     await open(`${PAGE}?b=${encodeLegacyPlan(plan)}`);
-    await fireEvent.press(screen.getByRole("button", { name: SHARE_PLAN_MESSAGES.shareName(LEGACY_PLAN_SUBJECT) }));
+    await fireEvent.press(screen.getByRole("button", { name: SHARE_PLAN_MESSAGES.share }));
     expect(share).toHaveBeenCalledTimes(1);
     const { message } = share.mock.calls[0][0];
     expect(message).toBe(`${WEB_BASE_URL}${legacyPlanHref(plan)}`);
@@ -289,10 +289,10 @@ describe("the Legacy planner's cells and sharing", () => {
 
   it("says so when the share sheet can't open, and has no Share button with nothing spent", async () => {
     await open();
-    expect(screen.queryByRole("button", { name: SHARE_PLAN_MESSAGES.shareName(LEGACY_PLAN_SUBJECT) })).toBeNull();
+    expect(screen.queryByRole("button", { name: SHARE_PLAN_MESSAGES.share })).toBeNull();
     const share = jest.spyOn(Share, "share").mockRejectedValue(new Error("no sheet"));
     await fireEvent.press(cell(data.trees[0].nodes[0].name));
-    await fireEvent.press(screen.getByRole("button", { name: SHARE_PLAN_MESSAGES.shareName(LEGACY_PLAN_SUBJECT) }));
+    await fireEvent.press(screen.getByRole("button", { name: SHARE_PLAN_MESSAGES.share }));
     expect(await screen.findByText(SHARE_PLAN_MESSAGES.shareFailed(LEGACY_PLAN_SUBJECT))).toBeTruthy();
     share.mockRestore();
   });

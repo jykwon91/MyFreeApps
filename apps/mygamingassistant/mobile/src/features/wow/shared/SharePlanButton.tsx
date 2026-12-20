@@ -5,7 +5,7 @@ import { SHARE_PLAN_MESSAGES } from "../../../constants/wowSharePlan";
 interface SharePlanButtonProps {
   /** The plan's link, shared as the message. */
   url: string;
-  /** What the plan is called in the button's name and the failure message ("Legacy plan"). */
+  /** What the plan is called in the failure message ("Legacy plan"). */
   subject: string;
 }
 
@@ -23,7 +23,7 @@ export default function SharePlanButton({ url, subject }: SharePlanButtonProps) 
   }
 
   return (
-    <LoadingButton accessibilityLabel={SHARE_PLAN_MESSAGES.shareName(subject)} loadingText={SHARE_PLAN_MESSAGES.sharing} onPress={share} variant="secondary">
+    <LoadingButton loadingText={SHARE_PLAN_MESSAGES.sharing} onPress={share} variant="secondary">
       {SHARE_PLAN_MESSAGES.share}
     </LoadingButton>
   );
