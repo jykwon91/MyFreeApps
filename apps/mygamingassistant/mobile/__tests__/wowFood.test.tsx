@@ -132,6 +132,13 @@ describe("the answer", () => {
     expect(within(mageDrink).getByText("Conjured Mineral Water")).toBeTruthy();
   });
 
+  it("lists a food that is both bought and cookable once per way, with distinct keys (Longjaw Mud Snapper at level 5)", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    await open("?lvl=5&class=warrior&act=healing");
+    expect(errors.mock.calls.filter(([message]) => String(message).includes("same key"))).toEqual([]);
+    errors.mockRestore();
+  });
+
   it("says how to get each other option and what it restores", async () => {
     await open();
     const section = within(screen.getByTestId(`${FOOD_TEST_IDS.restore}-food`));

@@ -38,7 +38,7 @@ export default function RestoreSection({ track, choices, faction, sources }: Res
           auctionCopper={prices ? auctionCopper(prices, option.id) : null}
           faction={faction}
           isLoading={status === LOAD_STATUS.loading}
-          key={option.id}
+          key={`${option.id}-${option.way}`}
           option={option}
           sources={sources.reagent(option.id)}
           track={track}
