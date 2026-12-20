@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":38,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":38,"shardCount":64,
 "items":[
 [870,"Fiery War Axe","epic","two_hand","Axe",40,35,null,[116,175,3.6],{"strength":15},null,0,0,0],
 [1190,"Overseer's Cloak","uncommon","back",null,20,15,17,null,{"stamina":3},null,0,0,0],
@@ -131,7 +131,7 @@
 [272614,"Premier Dragonhide Grips","rare","hands","Leather",60,55,106,null,{"agility":6,"stamina":20,"strength":10},["druid"],0,0,0],
 [272678,"Premier Mooncloth Mantle","rare","shoulder","Cloth",60,55,104,null,{"healing":15,"intellect":8,"spell_damage":5,"spirit":8,"stamina":19},["priest"],0,0,0],
 [272742,"Premier Chevalier Breastplate","rare","chest","Plate",60,55,627,null,{"crit_rating":7,"intellect":11,"stamina":25,"strength":11},["paladin"],0,0,0],
-[272806,"Premier Knight-Captain's Dreadweave Cuffs","epic","wrist","Cloth",65,60,44,null,{"intellect":10,"spell_power":12,"stamina":20},["warlock"],0,0,0],
+[272806,"Premier Knight-Captain's Dreadweave Cuffs","epic","wrist","Cloth",68,60,46,null,{"intellect":10,"spell_power":12,"stamina":21},["warlock"],0,0,0],
 [272998,"Bone Knuckles","rare","main_hand","Fist Weapon",18,13,null,[17,32,2.0],{"attack_power":6},null,0,1,0],
 [273382,"Premier Wyrmhide Gauntlets","rare","hands","Leather",60,55,106,null,{"intellect":8,"spell_power":7,"stamina":21},["druid"],0,0,0],
 [273894,"Grovekeeper Pauldrons","epic","shoulder","Leather",60,60,138,null,{"healing":24,"intellect":12,"mp5":4,"nature_resistance":7,"spell_damage":8,"spirit":11,"stamina":14},["druid"],0,0,0],

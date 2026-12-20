@@ -30,6 +30,12 @@
     "to": "/wow-forever/auction-house"
   },
   {
+    "date": "2026-12-16",
+    "title": "Talents, spells and items updated for the December 15 changes",
+    "summary": "Paladin, Priest, Shaman and Warrior talents and spells are updated, and Iron Will now takes 3 points. Epic PvP armor shows item level 68, or 70 for chests and legs, with new stats on the Rank 14 weapons. 30 more items are listed.",
+    "to": "/wow-forever/changes"
+  },
+  {
     "date": "2026-12-15",
     "title": "Herbalism and Mining zones favor ones you can actually pick",
     "summary": "A zone where most herbs or ores need more skill than you have, like Stranglethorn Vale at skill 157, now ranks below ones where most can be picked. Each herb or ore shows the skill it takes, and a zone says how many of its spawns are still out of reach.",

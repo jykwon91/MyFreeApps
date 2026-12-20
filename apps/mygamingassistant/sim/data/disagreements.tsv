@@ -74,46 +74,335 @@ id	name	input	captured	client
 270123	Ragnar's Favorite Hat	spellPower	26	20
 270123	Ragnar's Favorite Hat	stamina	16	11
 272393	Magician's Cord	classes	mage	mage,priest,warlock
-272498	Premier Warlord's Magus Cowl	armor	81	151
-272499	Premier General's Magus Trousers	armor	88	148
-272500	Premier Warlord's Magus Raiment	armor	100	170
-272501	Premier General's Magus Amice	armor	75	125
-272504	Premier Centurion's Magus Boots	armor	69	109
-272505	Premier Champion's Magus Handguards	armor	63	103
-272506	Premier Warlord's Mortarplate Armor	armor	738	778
-272507	Premier Warlord's Mortarplate Headpiece	armor	669	639
-272508	Premier General's Mortarplate Leggings	armor	646	686
-272510	Premier Centurion's Mortarplate Boots	armor	507	547
-272513	Premier Champion's Mortarplate Gauntlets	armor	461	491
-272514	Premier Warlord's Dragonhide Hauberk	armor	197	237
-272515	Premier Warlord's Dragonhide Helmet	armor	210	190
-272516	Premier General's Dragonhide Epaulets	armor	188	198
-272517	Premier General's Dragonhide Leggings	armor	173	203
-272519	Premier Centurion's Dragonhide Boots	armor	136	166
-272525	Premier Champion's Shadowhide Mitts	armor	123	183
-272526	Premier Warlord's Shadowhide Helm	armor	160	210
-272527	Premier General's Shadowhide Spaulders	armor	148	198
-272528	Premier Warlord's Shadowhide Breastplate	armor	197	237
-272529	Premier General's Shadowhide Legguards	armor	173	223
-272530	Premier Warlord's Chain Chestpiece	armor	416	466
-272531	Premier Warlord's Chain Helmet	armor	338	388
-272532	Premier General's Chain Legguards	armor	364	414
-272533	Premier General's Chain Shoulders	armor	312	362
-272534	Premier Centurion's Chain Sabatons	armor	286	336
-272536	Premier Champion's Chain Gloves	armor	260	300
-272539	Premier Champion's Linked Gauntlets	armor	260	330
-272554	Premier Centurion's Felweave Boots	armor	69	129
-272558	Premier General's Felweave Mantle	armor	75	105
-272560	Premier Warlord's Felweave Robe	armor	100	140
-272561	Premier General's Felweave Pants	armor	88	128
-272570	Premier Centurion's Satin Boots	armor	69	119
-272572	Premier Champion's Satin Gloves	armor	63	113
-272574	Premier General's Satin Mantle	armor	75	135
-272575	Premier Warlord's Satin Cowl	armor	81	151
-272576	Premier Warlord's Satin Robes	armor	140	170
-272577	Premier General's Satin Leggings	armor	88	158
+272452	Premier High Warlord's Blade	attackPower	24	21
+272452	Premier High Warlord's Blade	critRating	14	7
+272452	Premier High Warlord's Blade	itemLevel	65	68
+272452	Premier High Warlord's Blade	rangedAttackPower	24	21
+272452	Premier High Warlord's Blade	stamina	2	14
+272452	Premier High Warlord's Blade	weapon	109-165/2.9	115-173/2.9
+272498	Premier Warlord's Magus Cowl	armor	81	155
+272498	Premier Warlord's Magus Cowl	itemLevel	65	68
+272498	Premier Warlord's Magus Cowl	stamina	37	38
+272499	Premier General's Magus Trousers	armor	88	154
+272499	Premier General's Magus Trousers	healingPower	18	19
+272499	Premier General's Magus Trousers	intellect	17	18
+272499	Premier General's Magus Trousers	itemLevel	65	70
+272499	Premier General's Magus Trousers	spellPower	18	19
+272499	Premier General's Magus Trousers	stamina	34	35
+272500	Premier Warlord's Magus Raiment	armor	100	177
+272500	Premier Warlord's Magus Raiment	critRating	14	15
+272500	Premier Warlord's Magus Raiment	healingPower	18	19
+272500	Premier Warlord's Magus Raiment	intellect	12	13
+272500	Premier Warlord's Magus Raiment	itemLevel	65	70
+272500	Premier Warlord's Magus Raiment	spellPower	18	19
+272500	Premier Warlord's Magus Raiment	stamina	34	35
+272501	Premier General's Magus Amice	armor	75	128
+272501	Premier General's Magus Amice	itemLevel	65	68
+272501	Premier General's Magus Amice	stamina	26	27
+272502	Premier Legionnaire's Magus Sash	armor	56	59
+272502	Premier Legionnaire's Magus Sash	itemLevel	65	68
+272502	Premier Legionnaire's Magus Sash	stamina	26	27
+272503	Premier Legionnaire's Magus Cuffs	armor	44	46
+272503	Premier Legionnaire's Magus Cuffs	itemLevel	65	68
+272503	Premier Legionnaire's Magus Cuffs	stamina	20	21
+272504	Premier Centurion's Magus Boots	armor	69	112
+272504	Premier Centurion's Magus Boots	itemLevel	65	68
+272504	Premier Centurion's Magus Boots	stamina	26	27
+272505	Premier Champion's Magus Handguards	armor	63	105
+272505	Premier Champion's Magus Handguards	itemLevel	65	68
+272505	Premier Champion's Magus Handguards	stamina	26	27
+272506	Premier Warlord's Mortarplate Armor	armor	738	832
+272506	Premier Warlord's Mortarplate Armor	critRating	14	15
+272506	Premier Warlord's Mortarplate Armor	itemLevel	65	70
+272506	Premier Warlord's Mortarplate Armor	stamina	34	35
+272506	Premier Warlord's Mortarplate Armor	strength	21	22
+272507	Premier Warlord's Mortarplate Headpiece	armor	669	666
+272507	Premier Warlord's Mortarplate Headpiece	itemLevel	65	68
+272507	Premier Warlord's Mortarplate Headpiece	stamina	34	35
+272508	Premier General's Mortarplate Leggings	agility	13	14
+272508	Premier General's Mortarplate Leggings	armor	646	733
+272508	Premier General's Mortarplate Leggings	itemLevel	65	70
+272508	Premier General's Mortarplate Leggings	stamina	34	35
+272508	Premier General's Mortarplate Leggings	strength	21	22
+272509	Premier General's Mortarplate Shoulders	armor	553	578
+272509	Premier General's Mortarplate Shoulders	itemLevel	65	68
+272509	Premier General's Mortarplate Shoulders	stamina	26	27
+272510	Premier Centurion's Mortarplate Boots	agility	11	12
+272510	Premier Centurion's Mortarplate Boots	armor	507	570
+272510	Premier Centurion's Mortarplate Boots	itemLevel	65	68
+272510	Premier Centurion's Mortarplate Boots	stamina	28	29
+272511	Premier Legionnaire's Mortarplate Armguards	armor	323	337
+272511	Premier Legionnaire's Mortarplate Armguards	itemLevel	65	68
+272511	Premier Legionnaire's Mortarplate Armguards	stamina	21	22
+272512	Premier Legionnaire's Mortarplate Girdle	armor	415	433
+272512	Premier Legionnaire's Mortarplate Girdle	itemLevel	65	68
+272512	Premier Legionnaire's Mortarplate Girdle	stamina	26	27
+272513	Premier Champion's Mortarplate Gauntlets	armor	461	512
+272513	Premier Champion's Mortarplate Gauntlets	itemLevel	65	68
+272513	Premier Champion's Mortarplate Gauntlets	stamina	26	27
+272514	Premier Warlord's Dragonhide Hauberk	armor	197	250
+272514	Premier Warlord's Dragonhide Hauberk	critRating	14	15
+272514	Premier Warlord's Dragonhide Hauberk	itemLevel	65	70
+272514	Premier Warlord's Dragonhide Hauberk	stamina	37	39
+272514	Premier Warlord's Dragonhide Hauberk	strength	12	13
+272515	Premier Warlord's Dragonhide Helmet	armor	210	197
+272515	Premier Warlord's Dragonhide Helmet	itemLevel	65	68
+272515	Premier Warlord's Dragonhide Helmet	stamina	37	38
+272515	Premier Warlord's Dragonhide Helmet	strength	18	19
+272516	Premier General's Dragonhide Epaulets	armor	188	204
+272516	Premier General's Dragonhide Epaulets	itemLevel	65	68
+272516	Premier General's Dragonhide Epaulets	stamina	28	29
+272517	Premier General's Dragonhide Leggings	armor	173	214
+272517	Premier General's Dragonhide Leggings	dodgeChance	1	1.0833333333333333
+272517	Premier General's Dragonhide Leggings	itemLevel	65	70
+272517	Premier General's Dragonhide Leggings	stamina	34	35
+272517	Premier General's Dragonhide Leggings	strength	17	18
+272518	Premier Legionnaire's Dragonhide Bracers	armor	86	90
+272518	Premier Legionnaire's Dragonhide Bracers	itemLevel	65	68
+272518	Premier Legionnaire's Dragonhide Bracers	stamina	20	21
+272519	Premier Centurion's Dragonhide Boots	armor	136	171
+272519	Premier Centurion's Dragonhide Boots	itemLevel	65	68
+272519	Premier Centurion's Dragonhide Boots	stamina	26	27
+272520	Premier Champion's Dragonhide Gloves	armor	163	168
+272520	Premier Champion's Dragonhide Gloves	itemLevel	65	68
+272520	Premier Champion's Dragonhide Gloves	stamina	26	27
+272521	Premier Legionnaire's Dragonhide Belt	armor	111	115
+272521	Premier Legionnaire's Dragonhide Belt	itemLevel	65	68
+272521	Premier Legionnaire's Dragonhide Belt	stamina	26	27
+272522	Premier Legionnaire's Shadowhide Girdle	armor	111	115
+272522	Premier Legionnaire's Shadowhide Girdle	itemLevel	65	68
+272522	Premier Legionnaire's Shadowhide Girdle	stamina	26	27
+272523	Premier Centurion's Shadowhide Treads	agility	20	21
+272523	Premier Centurion's Shadowhide Treads	armor	176	181
+272523	Premier Centurion's Shadowhide Treads	itemLevel	65	68
+272523	Premier Centurion's Shadowhide Treads	stamina	26	27
+272524	Premier Legionnaire's Shadowhide Armsplints	armor	86	90
+272524	Premier Legionnaire's Shadowhide Armsplints	itemLevel	65	68
+272524	Premier Legionnaire's Shadowhide Armsplints	stamina	21	22
+272525	Premier Champion's Shadowhide Mitts	armor	123	188
+272525	Premier Champion's Shadowhide Mitts	attackPower	28	29
+272525	Premier Champion's Shadowhide Mitts	itemLevel	65	68
+272525	Premier Champion's Shadowhide Mitts	rangedAttackPower	28	29
+272525	Premier Champion's Shadowhide Mitts	stamina	26	27
+272526	Premier Warlord's Shadowhide Helm	armor	160	217
+272526	Premier Warlord's Shadowhide Helm	itemLevel	65	68
+272526	Premier Warlord's Shadowhide Helm	stamina	37	38
+272527	Premier General's Shadowhide Spaulders	armor	148	204
+272527	Premier General's Shadowhide Spaulders	attackPower	28	29
+272527	Premier General's Shadowhide Spaulders	itemLevel	65	68
+272527	Premier General's Shadowhide Spaulders	rangedAttackPower	28	29
+272527	Premier General's Shadowhide Spaulders	stamina	26	27
+272528	Premier Warlord's Shadowhide Breastplate	armor	197	250
+272528	Premier Warlord's Shadowhide Breastplate	attackPower	32	33
+272528	Premier Warlord's Shadowhide Breastplate	critRating	14	15
+272528	Premier Warlord's Shadowhide Breastplate	itemLevel	65	70
+272528	Premier Warlord's Shadowhide Breastplate	rangedAttackPower	32	33
+272528	Premier Warlord's Shadowhide Breastplate	stamina	37	39
+272529	Premier General's Shadowhide Legguards	agility	17	18
+272529	Premier General's Shadowhide Legguards	armor	173	234
+272529	Premier General's Shadowhide Legguards	dodgeChance	1	1.0833333333333333
+272529	Premier General's Shadowhide Legguards	itemLevel	65	70
+272529	Premier General's Shadowhide Legguards	stamina	37	39
+272530	Premier Warlord's Chain Chestpiece	agility	18	19
+272530	Premier Warlord's Chain Chestpiece	armor	416	496
+272530	Premier Warlord's Chain Chestpiece	attackPower	24	25
+272530	Premier Warlord's Chain Chestpiece	intellect	12	13
+272530	Premier Warlord's Chain Chestpiece	itemLevel	65	70
+272530	Premier Warlord's Chain Chestpiece	rangedAttackPower	24	25
+272530	Premier Warlord's Chain Chestpiece	stamina	34	35
+272531	Premier Warlord's Chain Helmet	armor	338	403
+272531	Premier Warlord's Chain Helmet	attackPower	24	25
+272531	Premier Warlord's Chain Helmet	itemLevel	65	68
+272531	Premier Warlord's Chain Helmet	rangedAttackPower	24	25
+272531	Premier Warlord's Chain Helmet	stamina	34	35
+272532	Premier General's Chain Legguards	agility	17	18
+272532	Premier General's Chain Legguards	armor	364	440
+272532	Premier General's Chain Legguards	dodgeChance	1	1.0833333333333333
+272532	Premier General's Chain Legguards	intellect	12	13
+272532	Premier General's Chain Legguards	itemLevel	65	70
+272532	Premier General's Chain Legguards	stamina	34	35
+272533	Premier General's Chain Shoulders	armor	312	376
+272533	Premier General's Chain Shoulders	attackPower	18	19
+272533	Premier General's Chain Shoulders	itemLevel	65	68
+272533	Premier General's Chain Shoulders	rangedAttackPower	18	19
+272533	Premier General's Chain Shoulders	stamina	26	27
+272534	Premier Centurion's Chain Sabatons	armor	286	348
+272534	Premier Centurion's Chain Sabatons	attackPower	18	19
+272534	Premier Centurion's Chain Sabatons	itemLevel	65	68
+272534	Premier Centurion's Chain Sabatons	rangedAttackPower	18	19
+272534	Premier Centurion's Chain Sabatons	stamina	26	27
+272535	Premier Legionnaire's Chain Wristguards	armor	182	190
+272535	Premier Legionnaire's Chain Wristguards	itemLevel	65	68
+272535	Premier Legionnaire's Chain Wristguards	stamina	21	22
+272536	Premier Champion's Chain Gloves	armor	260	311
+272536	Premier Champion's Chain Gloves	attackPower	18	19
+272536	Premier Champion's Chain Gloves	itemLevel	65	68
+272536	Premier Champion's Chain Gloves	rangedAttackPower	18	19
+272536	Premier Champion's Chain Gloves	stamina	27	28
+272537	Premier Legionnaire's Chain Girdle	armor	234	244
+272537	Premier Legionnaire's Chain Girdle	itemLevel	65	68
+272537	Premier Legionnaire's Chain Girdle	stamina	26	27
+272538	Premier Centurion's Linked Boots	armor	286	298
+272538	Premier Centurion's Linked Boots	itemLevel	65	68
+272538	Premier Centurion's Linked Boots	stamina	21	22
+272539	Premier Champion's Linked Gauntlets	armor	260	341
+272539	Premier Champion's Linked Gauntlets	itemLevel	65	68
+272539	Premier Champion's Linked Gauntlets	stamina	26	27
+272540	Premier Legionnaire's Linked Waistband	armor	234	244
+272540	Premier Legionnaire's Linked Waistband	itemLevel	65	68
+272540	Premier Legionnaire's Linked Waistband	stamina	26	27
+272541	Premier Legionnaire's Linked Bracers	armor	182	190
+272541	Premier Legionnaire's Linked Bracers	itemLevel	65	68
+272541	Premier Legionnaire's Linked Bracers	stamina	20	21
+272542	Premier Warlord's Linked Armor	armor	416	446
+272542	Premier Warlord's Linked Armor	critRating	14	15
+272542	Premier Warlord's Linked Armor	itemLevel	65	70
+272542	Premier Warlord's Linked Armor	stamina	34	35
+272542	Premier Warlord's Linked Armor	strength	16	17
+272543	Premier Warlord's Linked Helm	armor	338	353
+272543	Premier Warlord's Linked Helm	itemLevel	65	68
+272543	Premier Warlord's Linked Helm	stamina	34	35
+272544	Premier General's Linked Leggings	armor	364	390
+272544	Premier General's Linked Leggings	dodgeChance	1	1.0833333333333333
+272544	Premier General's Linked Leggings	itemLevel	65	70
+272544	Premier General's Linked Leggings	stamina	34	35
+272544	Premier General's Linked Leggings	strength	18	19
+272545	Premier General's Linked Spaulders	armor	312	326
+272545	Premier General's Linked Spaulders	itemLevel	65	68
+272545	Premier General's Linked Spaulders	stamina	26	27
+272554	Premier Centurion's Felweave Boots	armor	69	132
+272554	Premier Centurion's Felweave Boots	healingPower	18	19
+272554	Premier Centurion's Felweave Boots	intellect	12	13
+272554	Premier Centurion's Felweave Boots	itemLevel	65	68
+272554	Premier Centurion's Felweave Boots	spellPower	18	19
+272554	Premier Centurion's Felweave Boots	stamina	26	27
+272555	Premier Legionnaire's Felweave Bracers	armor	44	46
+272555	Premier Legionnaire's Felweave Bracers	itemLevel	65	68
+272555	Premier Legionnaire's Felweave Bracers	stamina	20	21
+272556	Premier Champion's Felweave Gloves	armor	63	65
+272556	Premier Champion's Felweave Gloves	itemLevel	65	68
+272556	Premier Champion's Felweave Gloves	stamina	26	27
+272557	Premier Legionnaire's Felweave Belt	armor	56	59
+272557	Premier Legionnaire's Felweave Belt	itemLevel	65	68
+272557	Premier Legionnaire's Felweave Belt	stamina	26	27
+272558	Premier General's Felweave Mantle	armor	75	108
+272558	Premier General's Felweave Mantle	itemLevel	65	68
+272558	Premier General's Felweave Mantle	stamina	26	27
+272559	Premier Warlord's Felweave Hood	armor	121	125
+272559	Premier Warlord's Felweave Hood	itemLevel	65	68
+272559	Premier Warlord's Felweave Hood	stamina	34	35
+272560	Premier Warlord's Felweave Robe	armor	100	147
+272560	Premier Warlord's Felweave Robe	healingPower	23	24
+272560	Premier Warlord's Felweave Robe	intellect	12	13
+272560	Premier Warlord's Felweave Robe	itemLevel	65	70
+272560	Premier Warlord's Felweave Robe	spellPower	23	24
+272560	Premier Warlord's Felweave Robe	stamina	34	35
+272561	Premier General's Felweave Pants	armor	88	134
+272561	Premier General's Felweave Pants	healingPower	18	19
+272561	Premier General's Felweave Pants	intellect	20	21
+272561	Premier General's Felweave Pants	itemLevel	65	70
+272561	Premier General's Felweave Pants	spellPower	18	19
+272561	Premier General's Felweave Pants	stamina	34	35
+272570	Premier Centurion's Satin Boots	armor	69	122
+272570	Premier Centurion's Satin Boots	healingPower	19	20
+272570	Premier Centurion's Satin Boots	itemLevel	65	68
+272570	Premier Centurion's Satin Boots	spellPower	19	20
+272570	Premier Centurion's Satin Boots	stamina	26	27
+272571	Premier Legionnaire's Satin Bracers	armor	44	46
+272571	Premier Legionnaire's Satin Bracers	itemLevel	65	68
+272571	Premier Legionnaire's Satin Bracers	stamina	20	21
+272572	Premier Champion's Satin Gloves	armor	63	115
+272572	Premier Champion's Satin Gloves	itemLevel	65	68
+272572	Premier Champion's Satin Gloves	stamina	26	27
+272573	Premier Legionnaire's Satin Cinch	armor	56	59
+272573	Premier Legionnaire's Satin Cinch	itemLevel	65	68
+272573	Premier Legionnaire's Satin Cinch	stamina	26	27
+272574	Premier General's Satin Mantle	armor	75	138
+272574	Premier General's Satin Mantle	itemLevel	65	68
+272574	Premier General's Satin Mantle	stamina	26	27
+272575	Premier Warlord's Satin Cowl	armor	81	155
+272575	Premier Warlord's Satin Cowl	itemLevel	65	68
+272575	Premier Warlord's Satin Cowl	stamina	34	35
+272576	Premier Warlord's Satin Robes	armor	140	177
+272576	Premier Warlord's Satin Robes	healingPower	21	22
+272576	Premier Warlord's Satin Robes	intellect	16	17
+272576	Premier Warlord's Satin Robes	itemLevel	65	70
+272576	Premier Warlord's Satin Robes	spellPower	21	22
+272576	Premier Warlord's Satin Robes	stamina	34	35
+272577	Premier General's Satin Leggings	armor	88	164
+272577	Premier General's Satin Leggings	healingPower	18	19
+272577	Premier General's Satin Leggings	intellect	18	19
+272577	Premier General's Satin Leggings	itemLevel	65	70
+272577	Premier General's Satin Leggings	spellPower	18	19
+272577	Premier General's Satin Leggings	stamina	34	35
 272578	Premier Sergeant's Cloak	armor	43	83
 272589	Premier Sergeant's Cape	armor	110	113
+272591	Premier High Warlord's Shield Wall	armor	2468	2575
+272591	Premier High Warlord's Shield Wall	blockValue	44	47
+272591	Premier High Warlord's Shield Wall	itemLevel	65	68
+272591	Premier High Warlord's Shield Wall	stamina	21	19
+272591	Premier High Warlord's Shield Wall	strength	9	11
+272592	Premier High Warlord's Cleaver	attackPower	24	21
+272592	Premier High Warlord's Cleaver	critRating	14	7
+272592	Premier High Warlord's Cleaver	itemLevel	65	68
+272592	Premier High Warlord's Cleaver	rangedAttackPower	24	21
+272592	Premier High Warlord's Cleaver	stamina	2	14
+272592	Premier High Warlord's Cleaver	weapon	109-165/2.9	115-173/2.9
+272593	Premier High Warlord's Battle Axe	itemLevel	65	68
+272593	Premier High Warlord's Battle Axe	stamina	35	36
+272593	Premier High Warlord's Battle Axe	strength	23	19
+272593	Premier High Warlord's Battle Axe	weapon	187-281/3.8	196-295/3.8
+272594	Premier High Warlord's Recurve	attackPower	32	20
+272594	Premier High Warlord's Recurve	itemLevel	65	68
+272594	Premier High Warlord's Recurve	rangedAttackPower	32	20
+272594	Premier High Warlord's Recurve	stamina	6	10
+272594	Premier High Warlord's Recurve	weapon	53-80/1.8	55-84/1.8
+272595	Premier High Warlord's Crossbow	attackPower	32	20
+272595	Premier High Warlord's Crossbow	itemLevel	65	68
+272595	Premier High Warlord's Crossbow	rangedAttackPower	32	20
+272595	Premier High Warlord's Crossbow	stamina	6	10
+272595	Premier High Warlord's Crossbow	weapon	85-129/2.9	90-135/2.9
+272596	Premier High Warlord's Razor	attackPower	24	21
+272596	Premier High Warlord's Razor	critRating	14	7
+272596	Premier High Warlord's Razor	itemLevel	65	68
+272596	Premier High Warlord's Razor	rangedAttackPower	24	21
+272596	Premier High Warlord's Razor	stamina	2	14
+272596	Premier High Warlord's Razor	weapon	75-114/2	79-120/2
+272597	Premier High Warlord's Right Claw	attackPower	24	21
+272597	Premier High Warlord's Right Claw	critRating	14	7
+272597	Premier High Warlord's Right Claw	itemLevel	65	68
+272597	Premier High Warlord's Right Claw	rangedAttackPower	24	21
+272597	Premier High Warlord's Right Claw	stamina	2	14
+272597	Premier High Warlord's Right Claw	weapon	109-165/2.9	115-173/2.9
+272598	Premier High Warlord's Left Claw	attackPower	24	21
+272598	Premier High Warlord's Left Claw	critRating	14	7
+272598	Premier High Warlord's Left Claw	itemLevel	65	68
+272598	Premier High Warlord's Left Claw	rangedAttackPower	24	21
+272598	Premier High Warlord's Left Claw	stamina	2	14
+272598	Premier High Warlord's Left Claw	weapon	109-165/2.9	115-173/2.9
+272599	Premier High Warlord's Street Sweeper	attackPower	32	20
+272599	Premier High Warlord's Street Sweeper	itemLevel	65	68
+272599	Premier High Warlord's Street Sweeper	rangedAttackPower	32	20
+272599	Premier High Warlord's Street Sweeper	stamina	6	10
+272599	Premier High Warlord's Street Sweeper	weapon	85-129/2.9	90-135/2.9
+272600	Premier High Warlord's Bludgeon	attackPower	24	21
+272600	Premier High Warlord's Bludgeon	critRating	14	7
+272600	Premier High Warlord's Bludgeon	itemLevel	65	68
+272600	Premier High Warlord's Bludgeon	rangedAttackPower	24	21
+272600	Premier High Warlord's Bludgeon	stamina	2	14
+272600	Premier High Warlord's Bludgeon	weapon	109-165/2.9	115-173/2.9
+272601	Premier High Warlord's Pulverizer	itemLevel	65	68
+272601	Premier High Warlord's Pulverizer	stamina	35	36
+272601	Premier High Warlord's Pulverizer	strength	23	19
+272601	Premier High Warlord's Pulverizer	weapon	187-281/3.8	196-295/3.8
+272602	Premier High Warlord's Pig Sticker	itemLevel	65	68
+272602	Premier High Warlord's Pig Sticker	stamina	35	36
+272602	Premier High Warlord's Pig Sticker	strength	23	19
+272602	Premier High Warlord's Pig Sticker	weapon	187-281/3.8	196-295/3.8
+272604	Premier High Warlord's Greatsword	itemLevel	65	68
+272604	Premier High Warlord's Greatsword	stamina	35	36
+272604	Premier High Warlord's Greatsword	strength	23	19
+272604	Premier High Warlord's Greatsword	weapon	187-281/3.8	196-295/3.8
 272608	Premier Shadowhide Walkers	armor	146	156
 272619	Premier Silken Handwraps	armor	53	93
 272626	Premier Kodohide Chestpiece	armor	169	199
@@ -130,46 +419,463 @@ id	name	input	captured	client
 272677	Premier Mooncloth Hood	armor	69	119
 272678	Premier Mooncloth Mantle	armor	64	104
 272680	Premier Magus Mantle	armor	64	124
+272684	Premier High Warlord's Quickblade	attackPower	24	21
+272684	Premier High Warlord's Quickblade	critRating	14	7
+272684	Premier High Warlord's Quickblade	itemLevel	65	68
+272684	Premier High Warlord's Quickblade	rangedAttackPower	24	21
+272684	Premier High Warlord's Quickblade	stamina	2	14
+272684	Premier High Warlord's Quickblade	weapon	68-102/1.8	71-108/1.8
+272685	Premier High Warlord's Tome of Destruction	healingPower	18	15
+272685	Premier High Warlord's Tome of Destruction	intellect	14	12
+272685	Premier High Warlord's Tome of Destruction	itemLevel	65	68
+272685	Premier High Warlord's Tome of Destruction	spellPower	18	15
+272685	Premier High Warlord's Tome of Destruction	stamina	15	19
+272686	Premier High Warlord's Tome of Mending	healingPower	28	18
+272686	Premier High Warlord's Tome of Mending	intellect	13	12
+272686	Premier High Warlord's Tome of Mending	itemLevel	65	68
+272686	Premier High Warlord's Tome of Mending	spellPower	9	6
+272686	Premier High Warlord's Tome of Mending	spirit	13	12
+272686	Premier High Warlord's Tome of Mending	stamina	13	12
+272693	Premier Grand Marshal's Longsword	attackPower	24	21
+272693	Premier Grand Marshal's Longsword	critRating	14	7
+272693	Premier Grand Marshal's Longsword	itemLevel	65	68
+272693	Premier Grand Marshal's Longsword	rangedAttackPower	24	21
+272693	Premier Grand Marshal's Longsword	stamina	2	14
+272693	Premier Grand Marshal's Longsword	weapon	109-165/2.9	115-173/2.9
 272699	Premier Sergeant's Cape	armor	110	113
-272746	Premier Knight-Champion's Silk Footwraps	armor	69	109
-272749	Premier Lieutenant Commander's Silk Gloves	armor	63	103
-272750	Premier Field Marshal's Silk Coronet	armor	81	151
-272751	Premier Marshal's Silk Leggings	armor	88	148
-272752	Premier Field Marshal's Silk Vestments	armor	100	170
-272753	Premier Marshal's Silk Spaulders	armor	75	125
-272758	Premier Marshal's Beasthide Spaulders	armor	188	198
-272759	Premier Marshal's Beasthide Legguards	armor	173	203
-272760	Premier Field Marshal's Beasthide Helmet	armor	210	190
-272761	Premier Field Marshal's Beasthide Breastplate	armor	197	237
-272762	Premier Field Marshal's Leather Chestpiece	armor	197	237
-272763	Premier Lieutenant Commander's Leather Handgrips	armor	123	183
-272764	Premier Field Marshal's Leather Mask	armor	160	210
-272765	Premier Marshal's Leather Leggings	armor	173	223
-272766	Premier Marshal's Leather Epaulets	armor	148	198
-272768	Premier Knight-Champion's Beasthide Boots	armor	136	166
-272771	Premier Knight-Champion's Chainmail Boots	armor	286	336
-272772	Premier Lieutenant Commander's Chainmail Grips	armor	260	300
-272774	Premier Field Marshal's Chainmail Helm	armor	338	388
-272775	Premier Field Marshal's Chainmail Breastplate	armor	416	466
-272776	Premier Marshal's Chainmail Legguards	armor	364	414
-272777	Premier Marshal's Chainmail Spaulders	armor	312	362
-272786	Premier Field Marshal's Plate Armor	armor	738	778
-272787	Premier Field Marshal's Plate Helm	armor	669	639
-272788	Premier Marshal's Plate Legguards	armor	646	686
-272792	Premier Knight-Champion's Plate Boots	armor	507	547
-272793	Premier Lieutenant Commander's Plate Gauntlets	armor	461	491
-272803	Premier Marshal's Dreadweave Leggings	armor	88	128
-272804	Premier Marshal's Dreadweave Shoulders	armor	75	105
-272805	Premier Field Marshal's Dreadweave Robe	armor	100	140
-272807	Premier Knight-Champion's Dreadweave Boots	armor	69	129
-272818	Premier Field Marshal's Voidcloth Headdress	armor	81	151
-272819	Premier Marshal's Voidcloth Pants	armor	88	158
-272820	Premier Marshal's Voidcloth Mantle	armor	75	135
-272821	Premier Field Marshal's Voidcloth Vestments	armor	140	170
-272823	Premier Knight-Champion's Voidcloth Sandals	armor	69	119
-272824	Premier Lieutenant Commander's Voidcloth Gloves	armor	63	113
-273337	Premier Champion's Mail Gauntlets	armor	260	330
-273345	Premier Champion's Ringmail Gauntlets	armor	260	330
+272746	Premier Knight-Champion's Silk Footwraps	armor	69	112
+272746	Premier Knight-Champion's Silk Footwraps	itemLevel	65	68
+272746	Premier Knight-Champion's Silk Footwraps	stamina	26	27
+272747	Premier Knight-Captain's Silk Bracers	armor	44	46
+272747	Premier Knight-Captain's Silk Bracers	itemLevel	65	68
+272747	Premier Knight-Captain's Silk Bracers	stamina	20	21
+272748	Premier Knight-Captain's Silk Sash	armor	56	59
+272748	Premier Knight-Captain's Silk Sash	itemLevel	65	68
+272748	Premier Knight-Captain's Silk Sash	stamina	26	27
+272749	Premier Lieutenant Commander's Silk Gloves	armor	63	105
+272749	Premier Lieutenant Commander's Silk Gloves	itemLevel	65	68
+272749	Premier Lieutenant Commander's Silk Gloves	stamina	26	27
+272750	Premier Field Marshal's Silk Coronet	armor	81	155
+272750	Premier Field Marshal's Silk Coronet	itemLevel	65	68
+272750	Premier Field Marshal's Silk Coronet	stamina	37	38
+272751	Premier Marshal's Silk Leggings	armor	88	154
+272751	Premier Marshal's Silk Leggings	healingPower	18	19
+272751	Premier Marshal's Silk Leggings	intellect	17	18
+272751	Premier Marshal's Silk Leggings	itemLevel	65	70
+272751	Premier Marshal's Silk Leggings	spellPower	18	19
+272751	Premier Marshal's Silk Leggings	stamina	34	35
+272752	Premier Field Marshal's Silk Vestments	armor	100	177
+272752	Premier Field Marshal's Silk Vestments	critRating	14	15
+272752	Premier Field Marshal's Silk Vestments	healingPower	18	19
+272752	Premier Field Marshal's Silk Vestments	intellect	12	13
+272752	Premier Field Marshal's Silk Vestments	itemLevel	65	70
+272752	Premier Field Marshal's Silk Vestments	spellPower	18	19
+272752	Premier Field Marshal's Silk Vestments	stamina	34	35
+272753	Premier Marshal's Silk Spaulders	armor	75	128
+272753	Premier Marshal's Silk Spaulders	itemLevel	65	68
+272753	Premier Marshal's Silk Spaulders	stamina	26	27
+272754	Premier Knight-Captain's Beasthide Bracers	armor	86	90
+272754	Premier Knight-Captain's Beasthide Bracers	itemLevel	65	68
+272754	Premier Knight-Captain's Beasthide Bracers	stamina	20	21
+272755	Premier Knight-Champion's Leather Footguards	agility	20	21
+272755	Premier Knight-Champion's Leather Footguards	armor	176	181
+272755	Premier Knight-Champion's Leather Footguards	itemLevel	65	68
+272755	Premier Knight-Champion's Leather Footguards	stamina	26	27
+272756	Premier Knight-Captain's Beasthide Waistguard	armor	111	115
+272756	Premier Knight-Captain's Beasthide Waistguard	itemLevel	65	68
+272756	Premier Knight-Captain's Beasthide Waistguard	stamina	26	27
+272757	Premier Lieutenant Commander's Beasthide Gauntlets	armor	163	168
+272757	Premier Lieutenant Commander's Beasthide Gauntlets	itemLevel	65	68
+272757	Premier Lieutenant Commander's Beasthide Gauntlets	stamina	26	27
+272758	Premier Marshal's Beasthide Spaulders	armor	188	204
+272758	Premier Marshal's Beasthide Spaulders	itemLevel	65	68
+272758	Premier Marshal's Beasthide Spaulders	stamina	28	29
+272759	Premier Marshal's Beasthide Legguards	armor	173	214
+272759	Premier Marshal's Beasthide Legguards	dodgeChance	1	1.0833333333333333
+272759	Premier Marshal's Beasthide Legguards	itemLevel	65	70
+272759	Premier Marshal's Beasthide Legguards	stamina	34	35
+272759	Premier Marshal's Beasthide Legguards	strength	17	18
+272760	Premier Field Marshal's Beasthide Helmet	armor	210	197
+272760	Premier Field Marshal's Beasthide Helmet	itemLevel	65	68
+272760	Premier Field Marshal's Beasthide Helmet	stamina	37	38
+272761	Premier Field Marshal's Beasthide Breastplate	armor	197	250
+272761	Premier Field Marshal's Beasthide Breastplate	critRating	14	15
+272761	Premier Field Marshal's Beasthide Breastplate	itemLevel	65	70
+272761	Premier Field Marshal's Beasthide Breastplate	stamina	37	39
+272761	Premier Field Marshal's Beasthide Breastplate	strength	12	13
+272762	Premier Field Marshal's Leather Chestpiece	armor	197	250
+272762	Premier Field Marshal's Leather Chestpiece	attackPower	32	33
+272762	Premier Field Marshal's Leather Chestpiece	critRating	14	15
+272762	Premier Field Marshal's Leather Chestpiece	itemLevel	65	70
+272762	Premier Field Marshal's Leather Chestpiece	rangedAttackPower	32	33
+272762	Premier Field Marshal's Leather Chestpiece	stamina	37	39
+272763	Premier Lieutenant Commander's Leather Handgrips	armor	123	188
+272763	Premier Lieutenant Commander's Leather Handgrips	attackPower	28	29
+272763	Premier Lieutenant Commander's Leather Handgrips	itemLevel	65	68
+272763	Premier Lieutenant Commander's Leather Handgrips	rangedAttackPower	28	29
+272763	Premier Lieutenant Commander's Leather Handgrips	stamina	26	27
+272764	Premier Field Marshal's Leather Mask	armor	160	217
+272764	Premier Field Marshal's Leather Mask	itemLevel	65	68
+272764	Premier Field Marshal's Leather Mask	stamina	37	38
+272765	Premier Marshal's Leather Leggings	agility	17	18
+272765	Premier Marshal's Leather Leggings	armor	173	234
+272765	Premier Marshal's Leather Leggings	dodgeChance	1	1.0833333333333333
+272765	Premier Marshal's Leather Leggings	itemLevel	65	70
+272765	Premier Marshal's Leather Leggings	stamina	37	39
+272766	Premier Marshal's Leather Epaulets	armor	148	204
+272766	Premier Marshal's Leather Epaulets	attackPower	28	29
+272766	Premier Marshal's Leather Epaulets	itemLevel	65	68
+272766	Premier Marshal's Leather Epaulets	rangedAttackPower	28	29
+272766	Premier Marshal's Leather Epaulets	stamina	26	27
+272767	Premier Knight-Captain's Leather Cinch	armor	111	115
+272767	Premier Knight-Captain's Leather Cinch	itemLevel	65	68
+272767	Premier Knight-Captain's Leather Cinch	stamina	26	27
+272768	Premier Knight-Champion's Beasthide Boots	armor	136	171
+272768	Premier Knight-Champion's Beasthide Boots	itemLevel	65	68
+272768	Premier Knight-Champion's Beasthide Boots	stamina	26	27
+272769	Premier Knight-Captain's Leather Armsplints	armor	86	90
+272769	Premier Knight-Captain's Leather Armsplints	itemLevel	65	68
+272769	Premier Knight-Captain's Leather Armsplints	stamina	21	22
+272770	Premier Knight-Captain's Chainmail Bracers	armor	182	190
+272770	Premier Knight-Captain's Chainmail Bracers	itemLevel	65	68
+272770	Premier Knight-Captain's Chainmail Bracers	stamina	21	22
+272771	Premier Knight-Champion's Chainmail Boots	armor	286	348
+272771	Premier Knight-Champion's Chainmail Boots	attackPower	18	19
+272771	Premier Knight-Champion's Chainmail Boots	itemLevel	65	68
+272771	Premier Knight-Champion's Chainmail Boots	rangedAttackPower	18	19
+272771	Premier Knight-Champion's Chainmail Boots	stamina	26	27
+272772	Premier Lieutenant Commander's Chainmail Grips	armor	260	311
+272772	Premier Lieutenant Commander's Chainmail Grips	attackPower	18	19
+272772	Premier Lieutenant Commander's Chainmail Grips	itemLevel	65	68
+272772	Premier Lieutenant Commander's Chainmail Grips	rangedAttackPower	18	19
+272772	Premier Lieutenant Commander's Chainmail Grips	stamina	27	28
+272773	Premier Knight-Captain's Chainmail Girdle	armor	234	244
+272773	Premier Knight-Captain's Chainmail Girdle	itemLevel	65	68
+272773	Premier Knight-Captain's Chainmail Girdle	stamina	26	27
+272774	Premier Field Marshal's Chainmail Helm	armor	338	403
+272774	Premier Field Marshal's Chainmail Helm	attackPower	24	25
+272774	Premier Field Marshal's Chainmail Helm	itemLevel	65	68
+272774	Premier Field Marshal's Chainmail Helm	rangedAttackPower	24	25
+272774	Premier Field Marshal's Chainmail Helm	stamina	34	35
+272775	Premier Field Marshal's Chainmail Breastplate	agility	18	19
+272775	Premier Field Marshal's Chainmail Breastplate	armor	416	496
+272775	Premier Field Marshal's Chainmail Breastplate	attackPower	24	25
+272775	Premier Field Marshal's Chainmail Breastplate	intellect	12	13
+272775	Premier Field Marshal's Chainmail Breastplate	itemLevel	65	70
+272775	Premier Field Marshal's Chainmail Breastplate	rangedAttackPower	24	25
+272775	Premier Field Marshal's Chainmail Breastplate	stamina	34	35
+272776	Premier Marshal's Chainmail Legguards	agility	17	18
+272776	Premier Marshal's Chainmail Legguards	armor	364	440
+272776	Premier Marshal's Chainmail Legguards	dodgeChance	1	1.0833333333333333
+272776	Premier Marshal's Chainmail Legguards	intellect	12	13
+272776	Premier Marshal's Chainmail Legguards	itemLevel	65	70
+272776	Premier Marshal's Chainmail Legguards	stamina	34	35
+272777	Premier Marshal's Chainmail Spaulders	armor	312	376
+272777	Premier Marshal's Chainmail Spaulders	attackPower	18	19
+272777	Premier Marshal's Chainmail Spaulders	itemLevel	65	68
+272777	Premier Marshal's Chainmail Spaulders	rangedAttackPower	18	19
+272777	Premier Marshal's Chainmail Spaulders	stamina	26	27
+272778	Premier Knight-Captain's Chevalier Armguards	armor	323	337
+272778	Premier Knight-Captain's Chevalier Armguards	itemLevel	65	68
+272778	Premier Knight-Captain's Chevalier Armguards	stamina	20	21
+272779	Premier Knight-Captain's Chevalier Belt	armor	415	433
+272779	Premier Knight-Captain's Chevalier Belt	itemLevel	65	68
+272779	Premier Knight-Captain's Chevalier Belt	stamina	26	27
+272780	Premier Lieutenant Commander's Chevalier Gloves	armor	461	482
+272780	Premier Lieutenant Commander's Chevalier Gloves	itemLevel	65	68
+272780	Premier Lieutenant Commander's Chevalier Gloves	stamina	26	27
+272781	Premier Knight-Champion's Chevalier Boots	armor	507	530
+272781	Premier Knight-Champion's Chevalier Boots	itemLevel	65	68
+272781	Premier Knight-Champion's Chevalier Boots	stamina	26	27
+272782	Premier Field Marshal's Chevalier Chestplate	armor	738	792
+272782	Premier Field Marshal's Chevalier Chestplate	critRating	14	15
+272782	Premier Field Marshal's Chevalier Chestplate	intellect	12	13
+272782	Premier Field Marshal's Chevalier Chestplate	itemLevel	65	70
+272782	Premier Field Marshal's Chevalier Chestplate	stamina	34	35
+272782	Premier Field Marshal's Chevalier Chestplate	strength	15	16
+272783	Premier Field Marshal's Chevalier Faceguard	armor	599	626
+272783	Premier Field Marshal's Chevalier Faceguard	itemLevel	65	68
+272783	Premier Field Marshal's Chevalier Faceguard	stamina	34	35
+272784	Premier Marshal's Chevalier Legplates	armor	646	693
+272784	Premier Marshal's Chevalier Legplates	critRating	14	15
+272784	Premier Marshal's Chevalier Legplates	healingPower	14	15
+272784	Premier Marshal's Chevalier Legplates	itemLevel	65	70
+272784	Premier Marshal's Chevalier Legplates	spellPower	14	15
+272784	Premier Marshal's Chevalier Legplates	stamina	34	35
+272784	Premier Marshal's Chevalier Legplates	strength	15	16
+272785	Premier Marshal's Chevalier Pauldrons	armor	553	578
+272785	Premier Marshal's Chevalier Pauldrons	itemLevel	65	68
+272785	Premier Marshal's Chevalier Pauldrons	stamina	26	27
+272786	Premier Field Marshal's Plate Armor	armor	738	832
+272786	Premier Field Marshal's Plate Armor	critRating	14	15
+272786	Premier Field Marshal's Plate Armor	itemLevel	65	70
+272786	Premier Field Marshal's Plate Armor	stamina	34	35
+272786	Premier Field Marshal's Plate Armor	strength	21	22
+272787	Premier Field Marshal's Plate Helm	armor	669	666
+272787	Premier Field Marshal's Plate Helm	itemLevel	65	68
+272787	Premier Field Marshal's Plate Helm	stamina	34	35
+272788	Premier Marshal's Plate Legguards	agility	13	14
+272788	Premier Marshal's Plate Legguards	armor	646	733
+272788	Premier Marshal's Plate Legguards	itemLevel	65	70
+272788	Premier Marshal's Plate Legguards	stamina	34	35
+272788	Premier Marshal's Plate Legguards	strength	21	22
+272789	Premier Marshal's Plate Shoulderguards	armor	553	578
+272789	Premier Marshal's Plate Shoulderguards	itemLevel	65	68
+272789	Premier Marshal's Plate Shoulderguards	stamina	26	27
+272790	Premier Knight-Captain's Plate Bracers	armor	323	337
+272790	Premier Knight-Captain's Plate Bracers	itemLevel	65	68
+272790	Premier Knight-Captain's Plate Bracers	stamina	21	22
+272791	Premier Knight-Captain's Plate Girdle	armor	415	433
+272791	Premier Knight-Captain's Plate Girdle	itemLevel	65	68
+272791	Premier Knight-Captain's Plate Girdle	stamina	26	27
+272792	Premier Knight-Champion's Plate Boots	agility	11	12
+272792	Premier Knight-Champion's Plate Boots	armor	507	570
+272792	Premier Knight-Champion's Plate Boots	itemLevel	65	68
+272792	Premier Knight-Champion's Plate Boots	stamina	28	29
+272793	Premier Lieutenant Commander's Plate Gauntlets	armor	461	512
+272793	Premier Lieutenant Commander's Plate Gauntlets	itemLevel	65	68
+272793	Premier Lieutenant Commander's Plate Gauntlets	stamina	26	27
+272802	Premier Field Marshal's Dreadweave Coronal	armor	121	125
+272802	Premier Field Marshal's Dreadweave Coronal	itemLevel	65	68
+272802	Premier Field Marshal's Dreadweave Coronal	stamina	34	35
+272803	Premier Marshal's Dreadweave Leggings	armor	88	134
+272803	Premier Marshal's Dreadweave Leggings	healingPower	18	19
+272803	Premier Marshal's Dreadweave Leggings	intellect	20	21
+272803	Premier Marshal's Dreadweave Leggings	itemLevel	65	70
+272803	Premier Marshal's Dreadweave Leggings	spellPower	18	19
+272803	Premier Marshal's Dreadweave Leggings	stamina	34	35
+272804	Premier Marshal's Dreadweave Shoulders	armor	75	108
+272804	Premier Marshal's Dreadweave Shoulders	itemLevel	65	68
+272804	Premier Marshal's Dreadweave Shoulders	stamina	26	27
+272805	Premier Field Marshal's Dreadweave Robe	armor	100	147
+272805	Premier Field Marshal's Dreadweave Robe	healingPower	23	24
+272805	Premier Field Marshal's Dreadweave Robe	intellect	12	13
+272805	Premier Field Marshal's Dreadweave Robe	itemLevel	65	70
+272805	Premier Field Marshal's Dreadweave Robe	spellPower	23	24
+272805	Premier Field Marshal's Dreadweave Robe	stamina	34	35
+272806	Premier Knight-Captain's Dreadweave Cuffs	armor	44	46
+272806	Premier Knight-Captain's Dreadweave Cuffs	itemLevel	65	68
+272806	Premier Knight-Captain's Dreadweave Cuffs	stamina	20	21
+272807	Premier Knight-Champion's Dreadweave Boots	armor	69	132
+272807	Premier Knight-Champion's Dreadweave Boots	healingPower	18	19
+272807	Premier Knight-Champion's Dreadweave Boots	itemLevel	65	68
+272807	Premier Knight-Champion's Dreadweave Boots	spellPower	18	19
+272807	Premier Knight-Champion's Dreadweave Boots	stamina	26	27
+272808	Premier Lieutenant Commander's Dreadweave Gloves	armor	63	65
+272808	Premier Lieutenant Commander's Dreadweave Gloves	itemLevel	65	68
+272808	Premier Lieutenant Commander's Dreadweave Gloves	stamina	26	27
+272809	Premier Knight-Captain's Dreadweave Sash	armor	56	59
+272809	Premier Knight-Captain's Dreadweave Sash	itemLevel	65	68
+272809	Premier Knight-Captain's Dreadweave Sash	stamina	26	27
+272818	Premier Field Marshal's Voidcloth Headdress	armor	81	155
+272818	Premier Field Marshal's Voidcloth Headdress	itemLevel	65	68
+272818	Premier Field Marshal's Voidcloth Headdress	stamina	34	35
+272819	Premier Marshal's Voidcloth Pants	armor	88	164
+272819	Premier Marshal's Voidcloth Pants	healingPower	18	19
+272819	Premier Marshal's Voidcloth Pants	intellect	18	19
+272819	Premier Marshal's Voidcloth Pants	itemLevel	65	70
+272819	Premier Marshal's Voidcloth Pants	spellPower	18	19
+272819	Premier Marshal's Voidcloth Pants	stamina	34	35
+272820	Premier Marshal's Voidcloth Mantle	armor	75	138
+272820	Premier Marshal's Voidcloth Mantle	itemLevel	65	68
+272820	Premier Marshal's Voidcloth Mantle	stamina	26	27
+272821	Premier Field Marshal's Voidcloth Vestments	armor	140	177
+272821	Premier Field Marshal's Voidcloth Vestments	healingPower	21	22
+272821	Premier Field Marshal's Voidcloth Vestments	intellect	16	17
+272821	Premier Field Marshal's Voidcloth Vestments	itemLevel	65	70
+272821	Premier Field Marshal's Voidcloth Vestments	spellPower	21	22
+272821	Premier Field Marshal's Voidcloth Vestments	stamina	34	35
+272822	Premier Knight-Captain's Voidcloth Bracers	armor	44	46
+272822	Premier Knight-Captain's Voidcloth Bracers	itemLevel	65	68
+272822	Premier Knight-Captain's Voidcloth Bracers	stamina	20	21
+272823	Premier Knight-Champion's Voidcloth Sandals	armor	69	122
+272823	Premier Knight-Champion's Voidcloth Sandals	healingPower	19	20
+272823	Premier Knight-Champion's Voidcloth Sandals	itemLevel	65	68
+272823	Premier Knight-Champion's Voidcloth Sandals	spellPower	19	20
+272823	Premier Knight-Champion's Voidcloth Sandals	stamina	26	27
+272824	Premier Lieutenant Commander's Voidcloth Gloves	armor	63	115
+272824	Premier Lieutenant Commander's Voidcloth Gloves	itemLevel	65	68
+272824	Premier Lieutenant Commander's Voidcloth Gloves	stamina	26	27
+272825	Premier Knight-Captain's Voidcloth Sash	armor	56	59
+272825	Premier Knight-Captain's Voidcloth Sash	itemLevel	65	68
+272825	Premier Knight-Captain's Voidcloth Sash	stamina	26	27
+272838	Premier Grand Marshal's Aegis	armor	2468	2575
+272838	Premier Grand Marshal's Aegis	blockValue	44	47
+272838	Premier Grand Marshal's Aegis	itemLevel	65	68
+272838	Premier Grand Marshal's Aegis	stamina	21	19
+272838	Premier Grand Marshal's Aegis	strength	9	11
+272839	Premier Grand Marshal's Handaxe	attackPower	24	21
+272839	Premier Grand Marshal's Handaxe	critRating	14	7
+272839	Premier Grand Marshal's Handaxe	itemLevel	65	68
+272839	Premier Grand Marshal's Handaxe	rangedAttackPower	24	21
+272839	Premier Grand Marshal's Handaxe	stamina	2	14
+272839	Premier Grand Marshal's Handaxe	weapon	109-165/2.9	115-173/2.9
+272840	Premier Grand Marshal's Sunderer	itemLevel	65	68
+272840	Premier Grand Marshal's Sunderer	stamina	35	36
+272840	Premier Grand Marshal's Sunderer	strength	23	19
+272840	Premier Grand Marshal's Sunderer	weapon	187-281/3.8	196-295/3.8
+272841	Premier Grand Marshal's Bullseye	attackPower	32	20
+272841	Premier Grand Marshal's Bullseye	itemLevel	65	68
+272841	Premier Grand Marshal's Bullseye	rangedAttackPower	32	20
+272841	Premier Grand Marshal's Bullseye	stamina	6	10
+272841	Premier Grand Marshal's Bullseye	weapon	53-80/1.8	55-84/1.8
+272842	Premier Grand Marshal's Repeater	attackPower	32	20
+272842	Premier Grand Marshal's Repeater	itemLevel	65	68
+272842	Premier Grand Marshal's Repeater	rangedAttackPower	32	20
+272842	Premier Grand Marshal's Repeater	stamina	6	10
+272842	Premier Grand Marshal's Repeater	weapon	85-129/2.9	90-135/2.9
+272843	Premier Grand Marshal's Dirk	attackPower	24	21
+272843	Premier Grand Marshal's Dirk	critRating	14	7
+272843	Premier Grand Marshal's Dirk	itemLevel	65	68
+272843	Premier Grand Marshal's Dirk	rangedAttackPower	24	21
+272843	Premier Grand Marshal's Dirk	stamina	2	14
+272843	Premier Grand Marshal's Dirk	weapon	75-114/2	79-120/2
+272844	Premier Grand Marshal's Right Hand Blade	attackPower	24	21
+272844	Premier Grand Marshal's Right Hand Blade	critRating	14	7
+272844	Premier Grand Marshal's Right Hand Blade	itemLevel	65	68
+272844	Premier Grand Marshal's Right Hand Blade	rangedAttackPower	24	21
+272844	Premier Grand Marshal's Right Hand Blade	stamina	2	14
+272844	Premier Grand Marshal's Right Hand Blade	weapon	109-165/2.9	115-173/2.9
+272845	Premier Grand Marshal's Left Hand Blade	attackPower	24	21
+272845	Premier Grand Marshal's Left Hand Blade	critRating	14	7
+272845	Premier Grand Marshal's Left Hand Blade	itemLevel	65	68
+272845	Premier Grand Marshal's Left Hand Blade	rangedAttackPower	24	21
+272845	Premier Grand Marshal's Left Hand Blade	stamina	2	14
+272845	Premier Grand Marshal's Left Hand Blade	weapon	109-165/2.9	115-173/2.9
+272846	Premier Grand Marshal's Hand Cannon	attackPower	32	20
+272846	Premier Grand Marshal's Hand Cannon	itemLevel	65	68
+272846	Premier Grand Marshal's Hand Cannon	rangedAttackPower	32	20
+272846	Premier Grand Marshal's Hand Cannon	stamina	6	10
+272846	Premier Grand Marshal's Hand Cannon	weapon	85-129/2.9	90-135/2.9
+272847	Premier Grand Marshal's Punisher	attackPower	24	21
+272847	Premier Grand Marshal's Punisher	critRating	14	7
+272847	Premier Grand Marshal's Punisher	itemLevel	65	68
+272847	Premier Grand Marshal's Punisher	rangedAttackPower	24	21
+272847	Premier Grand Marshal's Punisher	stamina	2	14
+272847	Premier Grand Marshal's Punisher	weapon	109-165/2.9	115-173/2.9
+272848	Premier Grand Marshal's Battle Hammer	itemLevel	65	68
+272848	Premier Grand Marshal's Battle Hammer	stamina	35	36
+272848	Premier Grand Marshal's Battle Hammer	strength	23	19
+272848	Premier Grand Marshal's Battle Hammer	weapon	187-281/3.8	196-295/3.8
+272849	Premier Grand Marshal's Glaive	itemLevel	65	68
+272849	Premier Grand Marshal's Glaive	stamina	35	36
+272849	Premier Grand Marshal's Glaive	strength	23	19
+272849	Premier Grand Marshal's Glaive	weapon	187-281/3.8	196-295/3.8
+272851	Premier Grand Marshal's Claymore	itemLevel	65	68
+272851	Premier Grand Marshal's Claymore	stamina	35	36
+272851	Premier Grand Marshal's Claymore	strength	23	19
+272851	Premier Grand Marshal's Claymore	weapon	187-281/3.8	196-295/3.8
+272859	Premier Grand Marshal's Swiftblade	attackPower	24	21
+272859	Premier Grand Marshal's Swiftblade	critRating	14	7
+272859	Premier Grand Marshal's Swiftblade	itemLevel	65	68
+272859	Premier Grand Marshal's Swiftblade	rangedAttackPower	24	21
+272859	Premier Grand Marshal's Swiftblade	stamina	2	14
+272859	Premier Grand Marshal's Swiftblade	weapon	68-102/1.8	71-108/1.8
+273327	Premier Knight-Captain's Luminous Armguards	armor	323	337
+273327	Premier Knight-Captain's Luminous Armguards	healingPower	18	19
+273327	Premier Knight-Captain's Luminous Armguards	itemLevel	65	68
+273327	Premier Knight-Captain's Luminous Armguards	stamina	20	21
+273328	Premier Knight-Captain's Luminous Belt	armor	415	433
+273328	Premier Knight-Captain's Luminous Belt	healingPower	24	25
+273328	Premier Knight-Captain's Luminous Belt	itemLevel	65	68
+273328	Premier Knight-Captain's Luminous Belt	stamina	26	27
+273329	Premier Lieutenant Commander's Luminous Gloves	armor	461	482
+273329	Premier Lieutenant Commander's Luminous Gloves	healingPower	26	27
+273329	Premier Lieutenant Commander's Luminous Gloves	itemLevel	65	68
+273329	Premier Lieutenant Commander's Luminous Gloves	stamina	28	29
+273330	Premier Knight-Champion's Luminous Boots	armor	507	530
+273330	Premier Knight-Champion's Luminous Boots	healingPower	26	27
+273330	Premier Knight-Champion's Luminous Boots	itemLevel	65	68
+273330	Premier Knight-Champion's Luminous Boots	stamina	26	27
+273331	Premier Field Marshal's Luminous Chestplate	armor	738	792
+273331	Premier Field Marshal's Luminous Chestplate	healingPower	33	34
+273331	Premier Field Marshal's Luminous Chestplate	intellect	13	14
+273331	Premier Field Marshal's Luminous Chestplate	itemLevel	65	70
+273331	Premier Field Marshal's Luminous Chestplate	stamina	33	34
+273332	Premier Field Marshal's Luminous Faceguard	armor	599	626
+273332	Premier Field Marshal's Luminous Faceguard	healingPower	29	30
+273332	Premier Field Marshal's Luminous Faceguard	itemLevel	65	68
+273332	Premier Field Marshal's Luminous Faceguard	stamina	34	35
+273333	Premier Marshal's Luminous Legplates	armor	646	693
+273333	Premier Marshal's Luminous Legplates	healingPower	33	34
+273333	Premier Marshal's Luminous Legplates	intellect	18	19
+273333	Premier Marshal's Luminous Legplates	itemLevel	65	70
+273333	Premier Marshal's Luminous Legplates	stamina	34	35
+273334	Premier Marshal's Luminous Pauldrons	armor	553	578
+273334	Premier Marshal's Luminous Pauldrons	healingPower	24	25
+273334	Premier Marshal's Luminous Pauldrons	itemLevel	65	68
+273334	Premier Marshal's Luminous Pauldrons	stamina	26	27
+273336	Premier Centurion's Mail Boots	armor	286	298
+273336	Premier Centurion's Mail Boots	itemLevel	65	68
+273336	Premier Centurion's Mail Boots	stamina	21	22
+273337	Premier Champion's Mail Gauntlets	armor	260	341
+273337	Premier Champion's Mail Gauntlets	healingPower	16	17
+273337	Premier Champion's Mail Gauntlets	itemLevel	65	68
+273337	Premier Champion's Mail Gauntlets	spellPower	16	17
+273337	Premier Champion's Mail Gauntlets	stamina	26	27
+273338	Premier Legionnaire's Mail Waistband	armor	234	244
+273338	Premier Legionnaire's Mail Waistband	intellect	18	19
+273338	Premier Legionnaire's Mail Waistband	itemLevel	65	68
+273338	Premier Legionnaire's Mail Waistband	stamina	28	29
+273339	Premier Legionnaire's Mail Bracers	armor	182	190
+273339	Premier Legionnaire's Mail Bracers	itemLevel	65	68
+273339	Premier Legionnaire's Mail Bracers	stamina	20	21
+273340	Premier Warlord's Mail Armor	armor	416	446
+273340	Premier Warlord's Mail Armor	critRating	14	15
+273340	Premier Warlord's Mail Armor	healingPower	16	17
+273340	Premier Warlord's Mail Armor	intellect	14	15
+273340	Premier Warlord's Mail Armor	itemLevel	65	70
+273340	Premier Warlord's Mail Armor	spellPower	16	17
+273340	Premier Warlord's Mail Armor	stamina	34	35
+273341	Premier Warlord's Mail Helm	armor	338	353
+273341	Premier Warlord's Mail Helm	itemLevel	65	68
+273341	Premier Warlord's Mail Helm	stamina	34	35
+273342	Premier General's Mail Leggings	armor	364	390
+273342	Premier General's Mail Leggings	critRating	14	15
+273342	Premier General's Mail Leggings	healingPower	16	17
+273342	Premier General's Mail Leggings	intellect	14	15
+273342	Premier General's Mail Leggings	itemLevel	65	70
+273342	Premier General's Mail Leggings	spellPower	16	17
+273342	Premier General's Mail Leggings	stamina	34	35
+273343	Premier General's Mail Spaulders	armor	312	326
+273343	Premier General's Mail Spaulders	itemLevel	65	68
+273343	Premier General's Mail Spaulders	stamina	28	29
+273344	Premier Centurion's Ringmail Boots	armor	286	298
+273344	Premier Centurion's Ringmail Boots	healingPower	31	32
+273344	Premier Centurion's Ringmail Boots	itemLevel	65	68
+273344	Premier Centurion's Ringmail Boots	stamina	21	22
+273345	Premier Champion's Ringmail Gauntlets	armor	260	341
+273345	Premier Champion's Ringmail Gauntlets	healingPower	26	27
+273345	Premier Champion's Ringmail Gauntlets	itemLevel	65	68
+273345	Premier Champion's Ringmail Gauntlets	stamina	26	27
+273346	Premier Legionnaire's Ringmail Waistband	armor	234	244
+273346	Premier Legionnaire's Ringmail Waistband	healingPower	22	23
+273346	Premier Legionnaire's Ringmail Waistband	itemLevel	65	68
+273346	Premier Legionnaire's Ringmail Waistband	stamina	26	27
+273347	Premier Legionnaire's Ringmail Bracers	armor	182	190
+273347	Premier Legionnaire's Ringmail Bracers	healingPower	18	19
+273347	Premier Legionnaire's Ringmail Bracers	itemLevel	65	68
+273347	Premier Legionnaire's Ringmail Bracers	stamina	20	21
+273348	Premier Warlord's Ringmail Armor	armor	416	446
+273348	Premier Warlord's Ringmail Armor	critRating	14	15
+273348	Premier Warlord's Ringmail Armor	healingPower	31	32
+273348	Premier Warlord's Ringmail Armor	intellect	14	15
+273348	Premier Warlord's Ringmail Armor	itemLevel	65	70
+273348	Premier Warlord's Ringmail Armor	stamina	34	35
+273349	Premier Warlord's Ringmail Helm	armor	338	353
+273349	Premier Warlord's Ringmail Helm	healingPower	33	34
+273349	Premier Warlord's Ringmail Helm	itemLevel	65	68
+273349	Premier Warlord's Ringmail Helm	stamina	37	38
+273350	Premier General's Ringmail Leggings	armor	364	390
+273350	Premier General's Ringmail Leggings	critRating	14	15
+273350	Premier General's Ringmail Leggings	healingPower	31	32
+273350	Premier General's Ringmail Leggings	intellect	14	15
+273350	Premier General's Ringmail Leggings	itemLevel	65	70
+273350	Premier General's Ringmail Leggings	stamina	34	35
+273351	Premier General's Ringmail Spaulders	armor	312	326
+273351	Premier General's Ringmail Spaulders	healingPower	22	23
+273351	Premier General's Ringmail Spaulders	itemLevel	65	68
+273351	Premier General's Ringmail Spaulders	stamina	26	27
 273373	Premier Dreamhide Leggings	armor	148	198
 273374	Premier Dreamhide Headguard	armor	137	177
 273375	Premier Dreamhide Shoulders	armor	127	187
@@ -177,42 +883,216 @@ id	name	input	captured	client
 273385	Premier Wyrmhide Leggings	armor	148	198
 273386	Premier Wyrmhide Headguard	armor	137	177
 273387	Premier Wyrmhide Shoulders	armor	177	187
-273391	Premier Lieutenant Commander's Lunarhide Gauntlets	armor	123	163
-273392	Premier Marshal's Lunarhide Spaulders	armor	218	198
-273393	Premier Marshal's Lunarhide Legguards	armor	173	203
-273394	Premier Field Marshal's Lunarhide Helmet	armor	160	190
-273395	Premier Field Marshal's Lunarhide Breastplate	armor	197	237
-273396	Premier Knight-Champion's Lunarhide Boots	armor	136	166
-273399	Premier Lieutenant Commander's Dreamhide Gauntlets	armor	123	163
-273400	Premier Marshal's Dreamhide Spaulders	armor	148	198
-273401	Premier Marshal's Dreamhide Legguards	armor	173	203
-273402	Premier Field Marshal's Dreamhide Helmet	armor	160	190
-273403	Premier Field Marshal's Dreamhide Breastplate	armor	197	237
-273404	Premier Knight-Champion's Dreamhide Boots	armor	136	166
-273405	Premier Warlord's Wyrmhide Hauberk	armor	197	237
-273406	Premier Warlord's Wyrmhide Helmet	armor	160	190
-273407	Premier General's Wyrmhide Epaulets	armor	218	198
-273408	Premier General's Wyrmhide Leggings	armor	173	203
-273410	Premier Centurion's Wyrmhide Boots	armor	136	166
-273411	Premier Champion's Wyrmhide Gloves	armor	123	163
-273413	Premier Warlord's Kodohide Hauberk	armor	197	237
-273414	Premier Warlord's Kodohide Helmet	armor	160	190
-273415	Premier General's Kodohide Epaulets	armor	148	198
-273416	Premier General's Kodohide Leggings	armor	173	203
-273418	Premier Centurion's Kodohide Boots	armor	136	166
-273419	Premier Champion's Kodohide Gloves	armor	123	163
-273421	Premier Field Marshal's Mooncloth Headdress	armor	81	151
-273422	Premier Marshal's Mooncloth Pants	armor	88	158
-273423	Premier Marshal's Mooncloth Mantle	armor	75	135
-273424	Premier Field Marshal's Mooncloth Vestments	armor	100	170
-273426	Premier Knight-Champion's Mooncloth Sandals	armor	69	119
-273427	Premier Lieutenant Commander's Mooncloth Gloves	armor	63	113
-273429	Premier Centurion's Silken Boots	armor	69	119
-273431	Premier Champion's Silken Gloves	armor	63	113
-273433	Premier General's Silken Mantle	armor	75	135
-273434	Premier Warlord's Silken Cowl	armor	81	151
-273435	Premier Warlord's Silken Robes	armor	100	170
-273436	Premier General's Silken Leggings	armor	88	158
+273389	Premier Knight-Captain's Lunarhide Bracers	armor	86	90
+273389	Premier Knight-Captain's Lunarhide Bracers	itemLevel	65	68
+273389	Premier Knight-Captain's Lunarhide Bracers	stamina	21	22
+273390	Premier Knight-Captain's Lunarhide Waistguard	armor	111	115
+273390	Premier Knight-Captain's Lunarhide Waistguard	itemLevel	65	68
+273390	Premier Knight-Captain's Lunarhide Waistguard	stamina	28	29
+273391	Premier Lieutenant Commander's Lunarhide Gauntlets	armor	123	168
+273391	Premier Lieutenant Commander's Lunarhide Gauntlets	healingPower	11	12
+273391	Premier Lieutenant Commander's Lunarhide Gauntlets	itemLevel	65	68
+273391	Premier Lieutenant Commander's Lunarhide Gauntlets	spellPower	11	12
+273391	Premier Lieutenant Commander's Lunarhide Gauntlets	stamina	28	29
+273392	Premier Marshal's Lunarhide Spaulders	armor	218	204
+273392	Premier Marshal's Lunarhide Spaulders	itemLevel	65	68
+273392	Premier Marshal's Lunarhide Spaulders	stamina	28	29
+273393	Premier Marshal's Lunarhide Legguards	armor	173	214
+273393	Premier Marshal's Lunarhide Legguards	critRating	14	15
+273393	Premier Marshal's Lunarhide Legguards	healingPower	14	15
+273393	Premier Marshal's Lunarhide Legguards	intellect	15	16
+273393	Premier Marshal's Lunarhide Legguards	itemLevel	65	70
+273393	Premier Marshal's Lunarhide Legguards	spellPower	14	15
+273393	Premier Marshal's Lunarhide Legguards	stamina	34	35
+273394	Premier Field Marshal's Lunarhide Helmet	armor	160	197
+273394	Premier Field Marshal's Lunarhide Helmet	itemLevel	65	68
+273394	Premier Field Marshal's Lunarhide Helmet	stamina	37	38
+273395	Premier Field Marshal's Lunarhide Breastplate	armor	197	250
+273395	Premier Field Marshal's Lunarhide Breastplate	critRating	14	15
+273395	Premier Field Marshal's Lunarhide Breastplate	healingPower	14	15
+273395	Premier Field Marshal's Lunarhide Breastplate	intellect	15	16
+273395	Premier Field Marshal's Lunarhide Breastplate	itemLevel	65	70
+273395	Premier Field Marshal's Lunarhide Breastplate	spellPower	14	15
+273395	Premier Field Marshal's Lunarhide Breastplate	stamina	34	35
+273396	Premier Knight-Champion's Lunarhide Boots	armor	136	171
+273396	Premier Knight-Champion's Lunarhide Boots	itemLevel	65	68
+273396	Premier Knight-Champion's Lunarhide Boots	stamina	28	29
+273397	Premier Knight-Captain's Dreamhide Bracers	armor	86	90
+273397	Premier Knight-Captain's Dreamhide Bracers	healingPower	18	19
+273397	Premier Knight-Captain's Dreamhide Bracers	itemLevel	65	68
+273397	Premier Knight-Captain's Dreamhide Bracers	stamina	20	21
+273398	Premier Knight-Captain's Dreamhide Waistguard	armor	111	115
+273398	Premier Knight-Captain's Dreamhide Waistguard	healingPower	18	19
+273398	Premier Knight-Captain's Dreamhide Waistguard	itemLevel	65	68
+273398	Premier Knight-Captain's Dreamhide Waistguard	stamina	26	27
+273399	Premier Lieutenant Commander's Dreamhide Gauntlets	armor	123	168
+273399	Premier Lieutenant Commander's Dreamhide Gauntlets	healingPower	22	23
+273399	Premier Lieutenant Commander's Dreamhide Gauntlets	itemLevel	65	68
+273399	Premier Lieutenant Commander's Dreamhide Gauntlets	stamina	26	27
+273400	Premier Marshal's Dreamhide Spaulders	armor	148	204
+273400	Premier Marshal's Dreamhide Spaulders	healingPower	22	23
+273400	Premier Marshal's Dreamhide Spaulders	itemLevel	65	68
+273400	Premier Marshal's Dreamhide Spaulders	stamina	28	29
+273401	Premier Marshal's Dreamhide Legguards	armor	173	214
+273401	Premier Marshal's Dreamhide Legguards	healingPower	33	34
+273401	Premier Marshal's Dreamhide Legguards	intellect	14	15
+273401	Premier Marshal's Dreamhide Legguards	itemLevel	65	70
+273401	Premier Marshal's Dreamhide Legguards	stamina	37	39
+273402	Premier Field Marshal's Dreamhide Helmet	armor	160	197
+273402	Premier Field Marshal's Dreamhide Helmet	healingPower	33	34
+273402	Premier Field Marshal's Dreamhide Helmet	itemLevel	65	68
+273402	Premier Field Marshal's Dreamhide Helmet	stamina	34	35
+273403	Premier Field Marshal's Dreamhide Breastplate	armor	197	250
+273403	Premier Field Marshal's Dreamhide Breastplate	healingPower	44	46
+273403	Premier Field Marshal's Dreamhide Breastplate	intellect	12	13
+273403	Premier Field Marshal's Dreamhide Breastplate	itemLevel	65	70
+273403	Premier Field Marshal's Dreamhide Breastplate	spellPower	15	16
+273403	Premier Field Marshal's Dreamhide Breastplate	stamina	34	35
+273404	Premier Knight-Champion's Dreamhide Boots	armor	136	171
+273404	Premier Knight-Champion's Dreamhide Boots	healingPower	22	23
+273404	Premier Knight-Champion's Dreamhide Boots	itemLevel	65	68
+273404	Premier Knight-Champion's Dreamhide Boots	stamina	26	27
+273405	Premier Warlord's Wyrmhide Hauberk	armor	197	250
+273405	Premier Warlord's Wyrmhide Hauberk	critRating	14	15
+273405	Premier Warlord's Wyrmhide Hauberk	healingPower	14	15
+273405	Premier Warlord's Wyrmhide Hauberk	intellect	15	16
+273405	Premier Warlord's Wyrmhide Hauberk	itemLevel	65	70
+273405	Premier Warlord's Wyrmhide Hauberk	spellPower	14	15
+273405	Premier Warlord's Wyrmhide Hauberk	stamina	34	35
+273406	Premier Warlord's Wyrmhide Helmet	armor	160	197
+273406	Premier Warlord's Wyrmhide Helmet	itemLevel	65	68
+273406	Premier Warlord's Wyrmhide Helmet	stamina	37	38
+273407	Premier General's Wyrmhide Epaulets	armor	218	204
+273407	Premier General's Wyrmhide Epaulets	itemLevel	65	68
+273407	Premier General's Wyrmhide Epaulets	stamina	28	29
+273408	Premier General's Wyrmhide Leggings	armor	173	214
+273408	Premier General's Wyrmhide Leggings	critRating	14	15
+273408	Premier General's Wyrmhide Leggings	healingPower	14	15
+273408	Premier General's Wyrmhide Leggings	intellect	15	16
+273408	Premier General's Wyrmhide Leggings	itemLevel	65	70
+273408	Premier General's Wyrmhide Leggings	spellPower	14	15
+273408	Premier General's Wyrmhide Leggings	stamina	34	35
+273409	Premier Legionnaire's Wyrmhide Bracers	armor	86	90
+273409	Premier Legionnaire's Wyrmhide Bracers	itemLevel	65	68
+273409	Premier Legionnaire's Wyrmhide Bracers	stamina	21	22
+273410	Premier Centurion's Wyrmhide Boots	armor	136	171
+273410	Premier Centurion's Wyrmhide Boots	itemLevel	65	68
+273410	Premier Centurion's Wyrmhide Boots	stamina	28	29
+273411	Premier Champion's Wyrmhide Gloves	armor	123	168
+273411	Premier Champion's Wyrmhide Gloves	healingPower	11	12
+273411	Premier Champion's Wyrmhide Gloves	itemLevel	65	68
+273411	Premier Champion's Wyrmhide Gloves	spellPower	11	12
+273411	Premier Champion's Wyrmhide Gloves	stamina	28	29
+273412	Premier Legionnaire's Wyrmhide Belt	armor	111	115
+273412	Premier Legionnaire's Wyrmhide Belt	itemLevel	65	68
+273412	Premier Legionnaire's Wyrmhide Belt	stamina	28	29
+273413	Premier Warlord's Kodohide Hauberk	armor	197	250
+273413	Premier Warlord's Kodohide Hauberk	healingPower	44	46
+273413	Premier Warlord's Kodohide Hauberk	intellect	12	13
+273413	Premier Warlord's Kodohide Hauberk	itemLevel	65	70
+273413	Premier Warlord's Kodohide Hauberk	spellPower	15	16
+273413	Premier Warlord's Kodohide Hauberk	stamina	34	35
+273414	Premier Warlord's Kodohide Helmet	armor	160	197
+273414	Premier Warlord's Kodohide Helmet	healingPower	33	34
+273414	Premier Warlord's Kodohide Helmet	itemLevel	65	68
+273414	Premier Warlord's Kodohide Helmet	stamina	34	35
+273415	Premier General's Kodohide Epaulets	armor	148	204
+273415	Premier General's Kodohide Epaulets	healingPower	22	23
+273415	Premier General's Kodohide Epaulets	itemLevel	65	68
+273415	Premier General's Kodohide Epaulets	stamina	28	29
+273416	Premier General's Kodohide Leggings	armor	173	214
+273416	Premier General's Kodohide Leggings	healingPower	33	34
+273416	Premier General's Kodohide Leggings	intellect	14	15
+273416	Premier General's Kodohide Leggings	itemLevel	65	70
+273416	Premier General's Kodohide Leggings	stamina	37	39
+273417	Premier Legionnaire's Kodohide Bracers	armor	86	90
+273417	Premier Legionnaire's Kodohide Bracers	healingPower	18	19
+273417	Premier Legionnaire's Kodohide Bracers	itemLevel	65	68
+273417	Premier Legionnaire's Kodohide Bracers	stamina	20	21
+273418	Premier Centurion's Kodohide Boots	armor	136	171
+273418	Premier Centurion's Kodohide Boots	healingPower	22	23
+273418	Premier Centurion's Kodohide Boots	itemLevel	65	68
+273418	Premier Centurion's Kodohide Boots	stamina	26	27
+273419	Premier Champion's Kodohide Gloves	armor	123	168
+273419	Premier Champion's Kodohide Gloves	healingPower	22	23
+273419	Premier Champion's Kodohide Gloves	itemLevel	65	68
+273419	Premier Champion's Kodohide Gloves	stamina	26	27
+273420	Premier Legionnaire's Kodohide Belt	armor	111	115
+273420	Premier Legionnaire's Kodohide Belt	healingPower	18	19
+273420	Premier Legionnaire's Kodohide Belt	itemLevel	65	68
+273420	Premier Legionnaire's Kodohide Belt	stamina	26	27
+273421	Premier Field Marshal's Mooncloth Headdress	armor	81	155
+273421	Premier Field Marshal's Mooncloth Headdress	healingPower	33	34
+273421	Premier Field Marshal's Mooncloth Headdress	itemLevel	65	68
+273421	Premier Field Marshal's Mooncloth Headdress	stamina	34	35
+273422	Premier Marshal's Mooncloth Pants	armor	88	164
+273422	Premier Marshal's Mooncloth Pants	healingPower	33	34
+273422	Premier Marshal's Mooncloth Pants	intellect	17	18
+273422	Premier Marshal's Mooncloth Pants	itemLevel	65	70
+273422	Premier Marshal's Mooncloth Pants	stamina	34	35
+273423	Premier Marshal's Mooncloth Mantle	armor	75	138
+273423	Premier Marshal's Mooncloth Mantle	healingPower	26	27
+273423	Premier Marshal's Mooncloth Mantle	itemLevel	65	68
+273423	Premier Marshal's Mooncloth Mantle	stamina	26	27
+273424	Premier Field Marshal's Mooncloth Vestments	armor	100	177
+273424	Premier Field Marshal's Mooncloth Vestments	healingPower	40	42
+273424	Premier Field Marshal's Mooncloth Vestments	intellect	14	15
+273424	Premier Field Marshal's Mooncloth Vestments	itemLevel	65	70
+273424	Premier Field Marshal's Mooncloth Vestments	spellPower	13	14
+273424	Premier Field Marshal's Mooncloth Vestments	stamina	34	35
+273425	Premier Knight-Captain's Mooncloth Bracers	armor	44	46
+273425	Premier Knight-Captain's Mooncloth Bracers	healingPower	18	19
+273425	Premier Knight-Captain's Mooncloth Bracers	itemLevel	65	68
+273425	Premier Knight-Captain's Mooncloth Bracers	stamina	20	21
+273426	Premier Knight-Champion's Mooncloth Sandals	armor	69	122
+273426	Premier Knight-Champion's Mooncloth Sandals	healingPower	22	23
+273426	Premier Knight-Champion's Mooncloth Sandals	itemLevel	65	68
+273426	Premier Knight-Champion's Mooncloth Sandals	stamina	26	27
+273427	Premier Lieutenant Commander's Mooncloth Gloves	armor	63	115
+273427	Premier Lieutenant Commander's Mooncloth Gloves	healingPower	26	27
+273427	Premier Lieutenant Commander's Mooncloth Gloves	intellect	12	13
+273427	Premier Lieutenant Commander's Mooncloth Gloves	itemLevel	65	68
+273427	Premier Lieutenant Commander's Mooncloth Gloves	stamina	28	29
+273428	Premier Knight-Captain's Mooncloth Sash	armor	56	59
+273428	Premier Knight-Captain's Mooncloth Sash	healingPower	22	23
+273428	Premier Knight-Captain's Mooncloth Sash	itemLevel	65	68
+273428	Premier Knight-Captain's Mooncloth Sash	stamina	26	27
+273429	Premier Centurion's Silken Boots	armor	69	122
+273429	Premier Centurion's Silken Boots	healingPower	22	23
+273429	Premier Centurion's Silken Boots	itemLevel	65	68
+273429	Premier Centurion's Silken Boots	stamina	26	27
+273430	Premier Legionnaire's Silken Bracers	armor	44	46
+273430	Premier Legionnaire's Silken Bracers	healingPower	18	19
+273430	Premier Legionnaire's Silken Bracers	itemLevel	65	68
+273430	Premier Legionnaire's Silken Bracers	stamina	20	21
+273431	Premier Champion's Silken Gloves	armor	63	115
+273431	Premier Champion's Silken Gloves	healingPower	26	27
+273431	Premier Champion's Silken Gloves	intellect	12	13
+273431	Premier Champion's Silken Gloves	itemLevel	65	68
+273431	Premier Champion's Silken Gloves	stamina	28	29
+273432	Premier Legionnaire's Silken Cinch	armor	56	59
+273432	Premier Legionnaire's Silken Cinch	healingPower	22	23
+273432	Premier Legionnaire's Silken Cinch	itemLevel	65	68
+273432	Premier Legionnaire's Silken Cinch	stamina	26	27
+273433	Premier General's Silken Mantle	armor	75	138
+273433	Premier General's Silken Mantle	healingPower	26	27
+273433	Premier General's Silken Mantle	itemLevel	65	68
+273433	Premier General's Silken Mantle	stamina	26	27
+273434	Premier Warlord's Silken Cowl	armor	81	155
+273434	Premier Warlord's Silken Cowl	healingPower	33	34
+273434	Premier Warlord's Silken Cowl	itemLevel	65	68
+273434	Premier Warlord's Silken Cowl	stamina	34	35
+273435	Premier Warlord's Silken Robes	armor	100	177
+273435	Premier Warlord's Silken Robes	healingPower	40	42
+273435	Premier Warlord's Silken Robes	intellect	14	15
+273435	Premier Warlord's Silken Robes	itemLevel	65	70
+273435	Premier Warlord's Silken Robes	spellPower	13	14
+273435	Premier Warlord's Silken Robes	stamina	34	35
+273436	Premier General's Silken Leggings	armor	88	164
+273436	Premier General's Silken Leggings	healingPower	33	34
+273436	Premier General's Silken Leggings	intellect	17	18
+273436	Premier General's Silken Leggings	itemLevel	65	70
+273436	Premier General's Silken Leggings	stamina	34	35
 273884	Grovekeeper Trousers	armor	164	162
 273884	Grovekeeper Trousers	itemLevel	61	60
 273885	Grovekeeper Grips	armor	117	115
@@ -349,9 +1229,184 @@ id	name	input	captured	client
 273950	Pauldrons of Glory	itemLevel	61	60
 273951	Sabatons of Glory	armor	478	470
 273951	Sabatons of Glory	itemLevel	61	60
-274184	Premier Lieutenant Commander's Flatmail Gauntlets	armor	260	330
-274199	Premier Lieutenant Commander's Scalemail Gauntlets	armor	260	330
-274207	Premier Lieutenant Commander's Linkmail Gauntlets	armor	260	330
+274183	Premier Knight-Champion's Flatmail Boots	armor	286	298
+274183	Premier Knight-Champion's Flatmail Boots	itemLevel	65	68
+274183	Premier Knight-Champion's Flatmail Boots	stamina	21	22
+274184	Premier Lieutenant Commander's Flatmail Gauntlets	armor	260	341
+274184	Premier Lieutenant Commander's Flatmail Gauntlets	itemLevel	65	68
+274184	Premier Lieutenant Commander's Flatmail Gauntlets	stamina	26	27
+274185	Premier Knight-Captain's Flatmail Waistband	armor	234	244
+274185	Premier Knight-Captain's Flatmail Waistband	itemLevel	65	68
+274185	Premier Knight-Captain's Flatmail Waistband	stamina	26	27
+274186	Premier Knight-Captain's Flatmail Bracers	armor	182	190
+274186	Premier Knight-Captain's Flatmail Bracers	itemLevel	65	68
+274186	Premier Knight-Captain's Flatmail Bracers	stamina	20	21
+274187	Premier Field Marshal's Flatmail Armor	armor	416	446
+274187	Premier Field Marshal's Flatmail Armor	critRating	14	15
+274187	Premier Field Marshal's Flatmail Armor	itemLevel	65	70
+274187	Premier Field Marshal's Flatmail Armor	stamina	34	35
+274187	Premier Field Marshal's Flatmail Armor	strength	16	17
+274188	Premier Field Marshal's Flatmail Helm	armor	338	353
+274188	Premier Field Marshal's Flatmail Helm	itemLevel	65	68
+274188	Premier Field Marshal's Flatmail Helm	stamina	34	35
+274189	Premier Marshal's Flatmail Leggings	armor	364	390
+274189	Premier Marshal's Flatmail Leggings	dodgeChance	1	1.0833333333333333
+274189	Premier Marshal's Flatmail Leggings	itemLevel	65	70
+274189	Premier Marshal's Flatmail Leggings	stamina	34	35
+274189	Premier Marshal's Flatmail Leggings	strength	18	19
+274190	Premier Marshal's Flatmail Spaulders	armor	312	326
+274190	Premier Marshal's Flatmail Spaulders	itemLevel	65	68
+274190	Premier Marshal's Flatmail Spaulders	stamina	26	27
+274198	Premier Knight-Champion's Scalemail Boots	armor	286	298
+274198	Premier Knight-Champion's Scalemail Boots	itemLevel	65	68
+274198	Premier Knight-Champion's Scalemail Boots	stamina	21	22
+274199	Premier Lieutenant Commander's Scalemail Gauntlets	armor	260	341
+274199	Premier Lieutenant Commander's Scalemail Gauntlets	healingPower	16	17
+274199	Premier Lieutenant Commander's Scalemail Gauntlets	itemLevel	65	68
+274199	Premier Lieutenant Commander's Scalemail Gauntlets	spellPower	16	17
+274199	Premier Lieutenant Commander's Scalemail Gauntlets	stamina	26	27
+274200	Premier Knight-Captain's Scalemail Waistband	armor	234	244
+274200	Premier Knight-Captain's Scalemail Waistband	intellect	18	19
+274200	Premier Knight-Captain's Scalemail Waistband	itemLevel	65	68
+274200	Premier Knight-Captain's Scalemail Waistband	stamina	28	29
+274201	Premier Knight-Captain's Scalemail Bracers	armor	182	190
+274201	Premier Knight-Captain's Scalemail Bracers	itemLevel	65	68
+274201	Premier Knight-Captain's Scalemail Bracers	stamina	20	21
+274202	Premier Field Marshal's Scalemail Armor	armor	416	446
+274202	Premier Field Marshal's Scalemail Armor	critRating	14	15
+274202	Premier Field Marshal's Scalemail Armor	healingPower	16	17
+274202	Premier Field Marshal's Scalemail Armor	intellect	14	15
+274202	Premier Field Marshal's Scalemail Armor	itemLevel	65	70
+274202	Premier Field Marshal's Scalemail Armor	spellPower	16	17
+274202	Premier Field Marshal's Scalemail Armor	stamina	34	35
+274203	Premier Field Marshal's Scalemail Helm	armor	338	353
+274203	Premier Field Marshal's Scalemail Helm	itemLevel	65	68
+274203	Premier Field Marshal's Scalemail Helm	stamina	34	35
+274204	Premier Marshal's Scalemail Leggings	armor	364	390
+274204	Premier Marshal's Scalemail Leggings	critRating	14	15
+274204	Premier Marshal's Scalemail Leggings	healingPower	16	17
+274204	Premier Marshal's Scalemail Leggings	intellect	14	15
+274204	Premier Marshal's Scalemail Leggings	itemLevel	65	70
+274204	Premier Marshal's Scalemail Leggings	spellPower	16	17
+274204	Premier Marshal's Scalemail Leggings	stamina	34	35
+274205	Premier Marshal's Scalemail Spaulders	armor	312	326
+274205	Premier Marshal's Scalemail Spaulders	itemLevel	65	68
+274205	Premier Marshal's Scalemail Spaulders	stamina	28	29
+274206	Premier Knight-Champion's Linkmail Boots	armor	286	298
+274206	Premier Knight-Champion's Linkmail Boots	healingPower	31	32
+274206	Premier Knight-Champion's Linkmail Boots	itemLevel	65	68
+274206	Premier Knight-Champion's Linkmail Boots	stamina	21	22
+274207	Premier Lieutenant Commander's Linkmail Gauntlets	armor	260	341
+274207	Premier Lieutenant Commander's Linkmail Gauntlets	healingPower	26	27
+274207	Premier Lieutenant Commander's Linkmail Gauntlets	itemLevel	65	68
+274207	Premier Lieutenant Commander's Linkmail Gauntlets	stamina	26	27
+274208	Premier Knight-Captain's Linkmail Waistband	armor	234	244
+274208	Premier Knight-Captain's Linkmail Waistband	healingPower	22	23
+274208	Premier Knight-Captain's Linkmail Waistband	itemLevel	65	68
+274208	Premier Knight-Captain's Linkmail Waistband	stamina	26	27
+274209	Premier Knight-Captain's Linkmail Bracers	armor	182	190
+274209	Premier Knight-Captain's Linkmail Bracers	healingPower	18	19
+274209	Premier Knight-Captain's Linkmail Bracers	itemLevel	65	68
+274209	Premier Knight-Captain's Linkmail Bracers	stamina	20	21
+274210	Premier Field Marshal's Linkmail Armor	armor	416	446
+274210	Premier Field Marshal's Linkmail Armor	critRating	14	15
+274210	Premier Field Marshal's Linkmail Armor	healingPower	31	32
+274210	Premier Field Marshal's Linkmail Armor	intellect	14	15
+274210	Premier Field Marshal's Linkmail Armor	itemLevel	65	70
+274210	Premier Field Marshal's Linkmail Armor	stamina	34	35
+274211	Premier Field Marshal's Linkmail Helm	armor	338	353
+274211	Premier Field Marshal's Linkmail Helm	healingPower	33	34
+274211	Premier Field Marshal's Linkmail Helm	itemLevel	65	68
+274211	Premier Field Marshal's Linkmail Helm	stamina	37	38
+274212	Premier Marshal's Linkmail Leggings	armor	364	390
+274212	Premier Marshal's Linkmail Leggings	critRating	14	15
+274212	Premier Marshal's Linkmail Leggings	healingPower	31	32
+274212	Premier Marshal's Linkmail Leggings	intellect	14	15
+274212	Premier Marshal's Linkmail Leggings	itemLevel	65	70
+274212	Premier Marshal's Linkmail Leggings	stamina	34	35
+274213	Premier Marshal's Linkmail Spaulders	armor	312	326
+274213	Premier Marshal's Linkmail Spaulders	healingPower	22	23
+274213	Premier Marshal's Linkmail Spaulders	itemLevel	65	68
+274213	Premier Marshal's Linkmail Spaulders	stamina	26	27
+274234	Premier Legionnaire's Scaled Armguards	armor	323	337
+274234	Premier Legionnaire's Scaled Armguards	itemLevel	65	68
+274234	Premier Legionnaire's Scaled Armguards	stamina	20	21
+274235	Premier Legionnaire's Scaled Belt	armor	415	433
+274235	Premier Legionnaire's Scaled Belt	itemLevel	65	68
+274235	Premier Legionnaire's Scaled Belt	stamina	26	27
+274236	Premier Champion's Scaled Gloves	armor	461	482
+274236	Premier Champion's Scaled Gloves	itemLevel	65	68
+274236	Premier Champion's Scaled Gloves	stamina	26	27
+274237	Premier Centurion's Scaled Boots	armor	507	530
+274237	Premier Centurion's Scaled Boots	itemLevel	65	68
+274237	Premier Centurion's Scaled Boots	stamina	26	27
+274238	Premier Warlord's Scaled Chestplate	armor	738	792
+274238	Premier Warlord's Scaled Chestplate	critRating	14	15
+274238	Premier Warlord's Scaled Chestplate	intellect	12	13
+274238	Premier Warlord's Scaled Chestplate	itemLevel	65	70
+274238	Premier Warlord's Scaled Chestplate	stamina	34	35
+274238	Premier Warlord's Scaled Chestplate	strength	15	16
+274239	Premier Warlord's Scaled Faceguard	armor	599	626
+274239	Premier Warlord's Scaled Faceguard	itemLevel	65	68
+274239	Premier Warlord's Scaled Faceguard	stamina	34	35
+274240	Premier General's Scaled Legplates	armor	646	693
+274240	Premier General's Scaled Legplates	critRating	14	15
+274240	Premier General's Scaled Legplates	healingPower	14	15
+274240	Premier General's Scaled Legplates	itemLevel	65	70
+274240	Premier General's Scaled Legplates	spellPower	14	15
+274240	Premier General's Scaled Legplates	stamina	34	35
+274240	Premier General's Scaled Legplates	strength	15	16
+274241	Premier General's Scaled Pauldrons	armor	553	578
+274241	Premier General's Scaled Pauldrons	itemLevel	65	68
+274241	Premier General's Scaled Pauldrons	stamina	26	27
+274248	Premier Legionnaire's Lamellar Armguards	armor	323	337
+274248	Premier Legionnaire's Lamellar Armguards	healingPower	18	19
+274248	Premier Legionnaire's Lamellar Armguards	itemLevel	65	68
+274248	Premier Legionnaire's Lamellar Armguards	stamina	20	21
+274249	Premier Legionnaire's Lamellar Belt	armor	415	433
+274249	Premier Legionnaire's Lamellar Belt	healingPower	24	25
+274249	Premier Legionnaire's Lamellar Belt	itemLevel	65	68
+274249	Premier Legionnaire's Lamellar Belt	stamina	26	27
+274250	Premier Champion's Lamellar Gloves	armor	461	482
+274250	Premier Champion's Lamellar Gloves	healingPower	26	27
+274250	Premier Champion's Lamellar Gloves	itemLevel	65	68
+274250	Premier Champion's Lamellar Gloves	stamina	28	29
+274251	Premier Centurion's Lamellar Boots	armor	507	530
+274251	Premier Centurion's Lamellar Boots	healingPower	26	27
+274251	Premier Centurion's Lamellar Boots	itemLevel	65	68
+274251	Premier Centurion's Lamellar Boots	stamina	26	27
+274252	Premier Warlord's Lamellar Chestplate	armor	738	792
+274252	Premier Warlord's Lamellar Chestplate	healingPower	33	34
+274252	Premier Warlord's Lamellar Chestplate	intellect	13	14
+274252	Premier Warlord's Lamellar Chestplate	itemLevel	65	70
+274252	Premier Warlord's Lamellar Chestplate	stamina	33	34
+274253	Premier Warlord's Lamellar Faceguard	armor	599	626
+274253	Premier Warlord's Lamellar Faceguard	healingPower	29	30
+274253	Premier Warlord's Lamellar Faceguard	itemLevel	65	68
+274253	Premier Warlord's Lamellar Faceguard	stamina	34	35
+274254	Premier General's Lamellar Legplates	armor	646	693
+274254	Premier General's Lamellar Legplates	healingPower	33	34
+274254	Premier General's Lamellar Legplates	intellect	18	19
+274254	Premier General's Lamellar Legplates	itemLevel	65	70
+274254	Premier General's Lamellar Legplates	stamina	34	35
+274255	Premier General's Lamellar Pauldrons	armor	553	578
+274255	Premier General's Lamellar Pauldrons	healingPower	24	25
+274255	Premier General's Lamellar Pauldrons	itemLevel	65	68
+274255	Premier General's Lamellar Pauldrons	stamina	26	27
+275981	Warden's Signet of Ferocity	attackPower	34	35
+275981	Warden's Signet of Ferocity	itemLevel	65	70
+275981	Warden's Signet of Ferocity	rangedAttackPower	34	35
+275981	Warden's Signet of Ferocity	stamina	14	15
+275982	Warden's Signet of Brilliance	healingPower	17	18
+275982	Warden's Signet of Brilliance	itemLevel	65	70
+275982	Warden's Signet of Brilliance	spellPower	17	18
+275982	Warden's Signet of Brilliance	stamina	12	13
+275983	Warden's Signet of Resolve	healingPower	37	39
+275983	Warden's Signet of Resolve	itemLevel	65	70
+275983	Warden's Signet of Resolve	spellPower	12	13
+275983	Warden's Signet of Resolve	spirit	14	15
+275984	Warden's Signet of Vigilance	itemLevel	65	70
+275984	Warden's Signet of Vigilance	stamina	18	19
 276399	Plate of the Scarlet Bastion	healingPower	0	35
 276538	Spiritcaller Kilt	armor	344	338
 276538	Spiritcaller Kilt	itemLevel	61	60
@@ -361,6 +1416,27 @@ id	name	input	captured	client
 276540	Spiritcaller Mantle	itemLevel	61	60
 276541	Spiritcaller Boots	armor	270	266
 276541	Spiritcaller Boots	itemLevel	61	60
+278157	Premier Grand Marshal's Tome of Restoration	healingPower	28	18
+278157	Premier Grand Marshal's Tome of Restoration	intellect	13	12
+278157	Premier Grand Marshal's Tome of Restoration	itemLevel	65	68
+278157	Premier Grand Marshal's Tome of Restoration	spellPower	9	6
+278157	Premier Grand Marshal's Tome of Restoration	spirit	13	12
+278157	Premier Grand Marshal's Tome of Restoration	stamina	13	12
+278158	Premier Grand Marshal's Tome of Power	healingPower	18	15
+278158	Premier Grand Marshal's Tome of Power	intellect	14	12
+278158	Premier Grand Marshal's Tome of Power	itemLevel	65	68
+278158	Premier Grand Marshal's Tome of Power	spellPower	18	15
+278158	Premier Grand Marshal's Tome of Power	stamina	15	19
+278468	Premier Grand Marshal's Barricade	armor	2468	2575
+278468	Premier Grand Marshal's Barricade	blockValue	44	47
+278468	Premier Grand Marshal's Barricade	intellect	9	12
+278468	Premier Grand Marshal's Barricade	itemLevel	65	68
+278468	Premier Grand Marshal's Barricade	stamina	21	19
+278469	Premier High Warlord's Barricade	armor	2468	2575
+278469	Premier High Warlord's Barricade	blockValue	44	47
+278469	Premier High Warlord's Barricade	intellect	9	12
+278469	Premier High Warlord's Barricade	itemLevel	65	68
+278469	Premier High Warlord's Barricade	stamina	21	19
 279891	Guidance of Ursoc	armor	41	37
 279891	Guidance of Ursoc	stamina	5	4
 279891	Guidance of Ursoc	strength	13	10

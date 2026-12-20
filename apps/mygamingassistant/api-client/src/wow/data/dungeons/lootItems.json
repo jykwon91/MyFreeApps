@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,418 records)",
+{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)",
 "clientBuild":"1.60.1.71427",
 "attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.",
 "columns":["name","slot","itemType"],
