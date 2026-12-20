@@ -20,10 +20,11 @@ import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professi
 import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
 import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import type { CraftingData } from "@mygamingassistant/api-client/wow/types/craftingData";
+import { routeStatusLine } from "@mygamingassistant/api-client/wow/lib/professions/routeStatusLine";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useCraftingSpec } from "@mygamingassistant/api-client/wow/hooks/useCraftingSpec";
 import { usePricedRoute } from "@mygamingassistant/api-client/wow/hooks/usePricedRoute";
-import type { CraftingProfession, ResolvedRouteEntry } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftRouteSectionsProps {
@@ -35,15 +36,6 @@ interface CraftRouteSectionsProps {
   /** Map percent in your zone; null = its middle. */
   position: { x: number; y: number } | null;
   data: CraftingData;
-}
-
-/** "Craft Woolen Cape until 95." — what the shown route says for your skill. */
-function statusLine(entries: readonly ResolvedRouteEntry[], current: number | null): string | null {
-  if (current === null) return null;
-  const entry = entries[current];
-  if (!entry) return "You're past the end of this route.";
-  if (entry.kind === "options") return `You're on the last stretch: ${entry.step.title}.`;
-  return `Craft ${entry.recipe.name} until ${entry.step.to}.`;
 }
 
 /** The "Leveling route", "Recipe vendors", "Shopping list" and "Camp objects" sections, once the recipe data has loaded. */
@@ -71,7 +63,7 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
           onChange={setSkill}
           characterDefault={characterDefault}
           currentRowId={currentEntry ? `craft-${currentEntry.step.from}` : null}
-          status={statusLine(entries, current)}
+          status={routeStatusLine(entries, current)}
         />
         <PriceStatus withoutPrices="showing routes without prices" />
         <CraftPricesPanel

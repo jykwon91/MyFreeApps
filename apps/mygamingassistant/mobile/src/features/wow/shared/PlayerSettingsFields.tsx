@@ -1,16 +1,15 @@
-import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
 import { WOW_CLASSES, findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
-import { SegmentedControl, useTheme } from "@platform/mobile";
-import { AccessibilityInfo, Text, View } from "react-native";
+import { useTheme } from "@platform/mobile";
+import { AccessibilityInfo, View } from "react-native";
 import { OPTION_CLASS_ICON_SIZE } from "../../../constants/classChips";
+import FactionSwitch from "./FactionSwitch";
 import GameIcon from "./GameIcon";
 import OptionPickerField from "./OptionPickerField";
 import PlayerLevelField from "./PlayerLevelField";
 
-const FACTION_SEGMENTS = PLAYER_FACTION_OPTIONS.map((option) => ({ value: option.id, label: option.label }));
 const CLASS_OPTIONS = WOW_CLASSES.map((c) => ({
   value: c.id,
   label: c.name,
@@ -23,24 +22,12 @@ const CLASS_OPTIONS = WOW_CLASSES.map((c) => ({
  * otherwise count as the player's own level over the selected character's.
  */
 export default function PlayerSettingsFields() {
-  const { colors, spacing, fontSize } = useTheme();
+  const { spacing } = useTheme();
   const [settings, update] = usePlayerSettings();
   const say = (message: string) => AccessibilityInfo.announceForAccessibility(message);
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={{ gap: spacing.xs }}>
-        <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>
-          {PLAYER_SETTINGS_COPY.faction}
-        </Text>
-        <SegmentedControl
-          accessibilityLabel={PLAYER_SETTINGS_COPY.faction}
-          // No announcement: the radio says it is selected itself.
-          onChange={(faction) => update({ faction })}
-          role="radio"
-          segments={FACTION_SEGMENTS}
-          value={settings.faction}
-        />
-      </View>
+      <FactionSwitch />
       <OptionPickerField
         label={PLAYER_SETTINGS_COPY.classLabel}
         onChange={(classId) => {

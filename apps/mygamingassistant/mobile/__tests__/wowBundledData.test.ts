@@ -40,9 +40,11 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  * - Drop-only recipes (the seven crafting recipe files 1,064,981 B, classic/sources.json 606,019 B, classic/trainerSkills.json 14,489 B, and
  *   character/recipeSpells.json for the recipes a character knows): the page builds every profession's drop-only recipes at once,
  *   so it needs them all: 11,222,472 B measured; the ceiling is that plus about 80 KB.
+ * - Professions and Recipes screens add item categories (133 KB) and the gathering data on top of the crafting files above
+ *   (which Drop-only recipes already brought in): 11,956,841 B measured with every screen; the ceiling is that plus about 80 KB.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
-const DATA_CEILING_BYTES = 11_302_000;
+const DATA_CEILING_BYTES = 12_037_000;
 
 describe("the generated data the phone app ships", () => {
   it("follows the screens' lazy loads", () => {
