@@ -10,6 +10,7 @@ import { Text, View } from "react-native";
 import { FOOD_MESSAGES, FOOD_TEST_IDS } from "../../../constants/wowFood";
 import RestoreMageRow from "./RestoreMageRow";
 import RestoreOptionRow from "./RestoreOptionRow";
+import { restoreOptionKey } from "@mygamingassistant/api-client/wow/food/restoreOptionKey";
 
 interface RestoreSectionProps {
   track: RestoreTrack;
@@ -38,7 +39,7 @@ export default function RestoreSection({ track, choices, faction, sources }: Res
           auctionCopper={prices ? auctionCopper(prices, option.id) : null}
           faction={faction}
           isLoading={status === LOAD_STATUS.loading}
-          key={`${option.id}-${option.way}`}
+          key={restoreOptionKey(option)}
           option={option}
           sources={sources.reagent(option.id)}
           track={track}

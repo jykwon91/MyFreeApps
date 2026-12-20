@@ -122,4 +122,11 @@ describe("What should I eat? page", () => {
     expect(screen.getByLabelText("Level")).toHaveValue(20);
     expect(screen.getByLabelText("Class")).toHaveValue("mage");
   });
+
+  it("lists a food that is both bought and cookable once per way, with distinct keys (Longjaw Mud Snapper at level 5)", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    renderAt("/wow-forever/food?lvl=5&class=warrior&act=healing");
+    expect(errors.mock.calls.filter(([message]) => String(message).includes("same key"))).toEqual([]);
+    errors.mockRestore();
+  });
 });
