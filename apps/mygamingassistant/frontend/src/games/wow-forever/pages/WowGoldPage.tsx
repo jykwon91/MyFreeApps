@@ -11,7 +11,7 @@ import GuideSectionNav from "@/games/wow-forever/components/shared/GuideSectionN
 import NumberField from "@/games/wow-forever/components/shared/NumberField";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { GOLD_HERBS_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
-import { GOLD_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
+import { GOLD_COPY, goldSubtitle } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import LevelCapNote from "@/games/wow-forever/components/shared/LevelCapNote";
 import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import UseCharacterReset from "@/games/wow-forever/components/character/UseCharacterReset";
@@ -36,19 +36,18 @@ export default function WowGoldPage() {
   return (
     <div className="p-4 sm:p-8 space-y-8 max-w-4xl">
       <WowPageHeader
-        title="Making gold"
-        subtitle={`${GOLD_DATA_STATUS.summary} · checked ${GOLD_DATA_STATUS.checkedOn}`}
+        title={GOLD_COPY.title}
+        subtitle={goldSubtitle()}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
       <AlertBox variant="info">
-        Farm spots and herbs are ranked by your faction's auction-house prices, on top of Classic's loot tables. Until
-        prices load, farm spots show vendor prices. The "Sell" tips are advice, not prices.
+        {GOLD_COPY.priceNote}
       </AlertBox>
       <div className="space-y-1">
         <UseCharacterReset state={characterDefault} />
         <NumberField
-          label="Your level"
+          label={GOLD_COPY.levelLabel}
           value={player.level}
           min={1}
           max={levelCap()}

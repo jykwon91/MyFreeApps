@@ -93,8 +93,9 @@ routes:
     screen: (app)/wow-forever/food/[foodId]
   /wow-forever/gear:
     not_on_mobile: Not built for the phone yet.
+  # How to make gold while leveling: a plan for your level, where to farm, your class, herbs to sell, what to keep.
   /wow-forever/gold:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/gold
   /wow-forever/guide:
     not_on_mobile: A redirect on the website, not a page.
   # Pet families, pet abilities and tamable beasts.

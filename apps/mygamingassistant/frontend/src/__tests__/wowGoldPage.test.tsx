@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import { store } from "@/lib/store";
 import { MemoryRouter } from "react-router-dom";
 import WowGoldPage from "@/games/wow-forever/pages/WowGoldPage";
-import { GOLD_CHECKLIST_STORAGE_KEY } from "@/games/wow-forever/components/gold/GoldDontDoSection";
+import { GOLD_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { BAND_TIPS, CLASS_GOLD_TIPS, GOLD_DONT_DO, SELL_ITEMS, VENDOR_ITEMS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import {

@@ -8,7 +8,8 @@ import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { useScrollToHashOnLoad } from "@/games/wow-forever/hooks/useScrollToHashOnLoad";
-import { BLACK_LOTUS_NOTE_MIN_SKILL, herbGoldEmptyText, herbGoldIntro } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { herbGoldEmptyText, herbGoldIntro } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import { GOLD_HERBS_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
@@ -16,6 +17,7 @@ import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/l
 import { herbGoldEmptyReason, herbGoldRows } from "@mygamingassistant/api-client/wow/gold/herbGold";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { herbFootnote, herbSkillStatus } from "@mygamingassistant/api-client/wow/lib/gold/herbRowText";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useGatheringLoad } from "@mygamingassistant/api-client/wow/hooks/useGatheringLoad";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -42,7 +44,7 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
   return (
     <GuideSection
       id={GOLD_HERBS_SECTION_ID}
-      title="Gold from herbs"
+      title={GOLD_COPY.herbs.title}
       intro={herbGoldIntro(prices !== null)}
     >
       <CraftSkillInput
@@ -50,11 +52,11 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
         onChange={setSkill}
         currentRowId={null}
         characterDefault={characterDefault}
-        status={skill === null ? "Type your Herbalism skill to see which herbs you can pick." : `Herbs that open at Herbalism ${skill} or less.`}
+        status={herbSkillStatus(skill)}
       />
-      <PriceStatus withoutPrices="showing the herbs without prices" />
+      <PriceStatus withoutPrices={GOLD_COPY.herbs.withoutPrices} />
       {loading && skill !== null && <GoldHerbsSkeleton />}
-      {state.status === "error" && <LoadErrorRetry message="Couldn't load where herbs grow." onRetry={state.retry} retrying={state.retrying} />}
+      {state.status === "error" && <LoadErrorRetry message={GOLD_COPY.herbs.loadError} onRetry={state.retry} retrying={state.retrying} />}
       {state.status === "ready" && !pricesPending && skill !== null && (
         <>
           <GoldHerbVerdictSummary rows={rows} />
@@ -63,16 +65,14 @@ export default function GoldHerbsSection({ faction, level }: GoldHerbsSectionPro
               {emptyText}
             </p>
           ) : (
-            <ol className="space-y-3 list-none" role="list" aria-label="Best herbs for gold">
+            <ol className="space-y-3 list-none" role="list" aria-label={GOLD_COPY.herbs.list}>
               {rows.map((row, i) => (
                 <GoldHerbRow key={row.itemId} row={row} rank={i + 1} showPrice={prices !== null} />
               ))}
             </ol>
           )}
           <p className="text-xs text-muted-foreground">
-            Spawn points and zones: <ProvenanceBadge {...CLASSIC_ROUTE_TAG} /> Forever's new herbs and zones aren't known yet, so they
-            aren't listed. {skill >= BLACK_LOTUS_NOTE_MIN_SKILL ? "Black Lotus is a rare spawn, not a farm. " : ""}The other faction's ground
-            {level === null ? "" : " and zones above your level"} is left out.
+            {GOLD_COPY.herbs.spotsLabel} <ProvenanceBadge {...CLASSIC_ROUTE_TAG} /> {herbFootnote(skill, level)}
           </p>
         </>
       )}

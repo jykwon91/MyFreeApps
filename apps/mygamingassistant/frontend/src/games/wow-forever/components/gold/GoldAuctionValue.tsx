@@ -1,5 +1,5 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { auctionValueText } from "@mygamingassistant/api-client/wow/lib/gold/farmCardText";
 
 /** " — about ~1g 70s at the auction house" after an hour of cloth or leather, or that it has no auction price. */
 export default function GoldAuctionValue({ copper }: { copper: number | undefined }) {
@@ -11,5 +11,5 @@ export default function GoldAuctionValue({ copper }: { copper: number | undefine
       </>
     );
   }
-  return <span className="font-medium tabular-nums"> — {formatCost(copper)} at the auction house</span>;
+  return <span className="font-medium tabular-nums">{auctionValueText(copper)}</span>;
 }

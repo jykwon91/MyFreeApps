@@ -1,3 +1,4 @@
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import GoldTipList from "@/games/wow-forever/components/gold/GoldTipList";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
@@ -17,17 +18,17 @@ interface GoldClassSectionProps {
 export default function GoldClassSection({ classId, showAll, onClassChange, onShowAll }: GoldClassSectionProps) {
   const shown = showAll ? CLASS_GOLD_TIPS : CLASS_GOLD_TIPS.filter((c) => c.classId === classId);
   return (
-    <GuideSection id="class" title="Your class" intro="Every class has something it does better than the others.">
+    <GuideSection id="class" title={GOLD_COPY.class.title} intro={GOLD_COPY.class.intro}>
       <div className="space-y-1">
         <label htmlFor="gold-class" className="block text-sm font-medium">
-          Class
+          {GOLD_COPY.class.label}
         </label>
         <div className="max-w-xs">
           <ClassSelect
             id="gold-class"
             value={showAll ? null : classId}
             onChange={onClassChange}
-            allOption={{ label: "All classes", onSelect: onShowAll }}
+            allOption={{ label: GOLD_COPY.class.all, onSelect: onShowAll }}
           />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { herbGoldVerdictLine, herbSharedZoneLine } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import { herbGoldSummary, herbSharedZones } from "@mygamingassistant/api-client/wow/gold/herbGold";
 import type { HerbGoldRow } from "@mygamingassistant/api-client/wow/types/gold/herbGoldRow";
@@ -12,7 +13,7 @@ export default function GoldHerbVerdictSummary({ rows }: { rows: readonly HerbGo
       <p className="font-medium">{line}</p>
       {shared.length > 0 && (
         <div className="text-muted-foreground">
-          <p>One trip picks several of them in:</p>
+          <p>{GOLD_COPY.herbs.sharedHeading}</p>
           <ul className="list-disc pl-5">
             {shared.map((z) => (
               <li key={z.zoneId}>{herbSharedZoneLine(z)}</li>

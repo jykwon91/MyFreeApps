@@ -1,3 +1,4 @@
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 
 /** Placeholder for the herb ranking: the same list and card shape as `GoldHerbRow`, one per herb shown. */
@@ -7,7 +8,7 @@ export default function GoldHerbsSkeleton() {
       className="space-y-3 list-none"
       role="list"
       aria-busy="true"
-      aria-label="Loading the best herbs for gold"
+      aria-label={GOLD_COPY.herbs.loading}
       data-testid="gold-herbs-skeleton"
     >
       {Array.from({ length: HERBS_SHOWN }, (_, i) => (
