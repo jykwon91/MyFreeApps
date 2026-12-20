@@ -14,3 +14,21 @@ export function craftedVerdict(cost: MaterialsCost, buyEach: number | undefined,
   const gap = formatCost(makeOrBuyGap(cost, buyEach, made));
   return way === "make" ? `Cheaper to craft: saves ${gap} per craft.` : `Cheaper to buy: ${gap} less than the materials.`;
 }
+
+/** What an item without an auction price shows in place of a price. Never 0, because 0 would mean free. */
+export const NO_AUCTION_PRICE_TEXT = "no auction price";
+
+/** The label on the row that prices the made item. */
+export const BUY_ONE_LABEL = "Buy one at the auction house";
+
+/** "~1s 20c", "at least ~1s 20c" when a material has no price, or null when none has (nothing to sum, and 0 would read as free). */
+export function materialsSumText(cost: MaterialsCost): string | null {
+  if (cost.missing.length === cost.materials) return null;
+  return `${cost.missing.length ? "at least " : ""}${formatCost(cost.total)}`;
+}
+
+/** What the sum leaves out, or null when every material is counted. */
+export function notCountedText(cost: MaterialsCost): string | null {
+  if (cost.missing.length === 0 || cost.missing.length === cost.materials) return null;
+  return `Not the full cost. Not counted, no auction price: ${cost.missing.join(", ")}`;
+}

@@ -1,6 +1,7 @@
 import { AlertBox } from "@platform/ui";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
 import type { TrainerNpc } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import { cappedBody, cappedTitle } from "@mygamingassistant/api-client/wow/gathering/cappedText";
 import type { CappedRank } from "@mygamingassistant/api-client/wow/types/gathering/cappedRank";
 
 interface GatheringCappedBannerProps {
@@ -13,10 +14,8 @@ export default function GatheringCappedBanner({ capped, trainer }: GatheringCapp
   return (
     <AlertBox variant="warning">
       <div className="space-y-1" data-testid="capped-banner">
-        <p className="font-semibold">You're capped at {capped.current.cap}.</p>
-        <p>
-          Train {capped.next.name} at {trainer.name} ({trainer.where}); the Junior trainer can't teach it.
-        </p>
+        <p className="font-semibold">{cappedTitle(capped.current.cap)}</p>
+        <p>{cappedBody(capped.next.name, trainer.name, trainer.where)}</p>
         <TrainerMapLink npc={trainer} />
       </div>
     </AlertBox>

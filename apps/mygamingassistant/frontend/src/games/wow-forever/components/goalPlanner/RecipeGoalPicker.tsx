@@ -47,7 +47,7 @@ export default function RecipeGoalPicker({ book, chosen, onAdd, onRemove }: Reci
           ))}
         </ul>
       ) : null}
-      {book.status === LOAD_STATUS.error ? <LoadErrorRetry message={GOAL_PLANNER_TEXT.recipeLoadError} onRetry={book.retry} retrying={false} /> : null}
+      {book.status === LOAD_STATUS.error ? <LoadErrorRetry message={GOAL_PLANNER_TEXT.recipeLoadError} onRetry={book.retry} retrying={book.retrying} /> : null}
       <label className="flex flex-col gap-1 text-sm sm:max-w-md">
         <span className="font-medium">{GOAL_PLANNER_TEXT.recipeSearchLabel}</span>
         <input

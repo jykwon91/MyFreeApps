@@ -1,3 +1,5 @@
+import { routeIntroText } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
+import { specNameMap } from "@mygamingassistant/api-client/wow/crafting/specNameMap";
 import { useMemo } from "react";
 import CampObjectsSection from "@/games/wow-forever/components/crafting/CampObjectsSection";
 import CraftPricesPanel from "@/games/wow-forever/components/crafting/CraftPricesPanel";
@@ -20,10 +22,11 @@ import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professi
 import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
 import { CRAFTING_RANKS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import type { CraftingData } from "@mygamingassistant/api-client/wow/types/craftingData";
+import { routeStatusLine } from "@mygamingassistant/api-client/wow/lib/professions/routeStatusLine";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useCraftingSpec } from "@mygamingassistant/api-client/wow/hooks/useCraftingSpec";
 import { usePricedRoute } from "@mygamingassistant/api-client/wow/hooks/usePricedRoute";
-import type { CraftingProfession, ResolvedRouteEntry } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 interface CraftRouteSectionsProps {
@@ -37,15 +40,6 @@ interface CraftRouteSectionsProps {
   data: CraftingData;
 }
 
-/** "Craft Woolen Cape until 95." — what the shown route says for your skill. */
-function statusLine(entries: readonly ResolvedRouteEntry[], current: number | null): string | null {
-  if (current === null) return null;
-  const entry = entries[current];
-  if (!entry) return "You're past the end of this route.";
-  if (entry.kind === "options") return `You're on the last stretch: ${entry.step.title}.`;
-  return `Craft ${entry.recipe.name} until ${entry.step.to}.`;
-}
-
 /** The "Leveling route", "Recipe vendors", "Shopping list" and "Camp objects" sections, once the recipe data has loaded. */
 export default function CraftRouteSections({ profession, faction, zoneId, level, position, data }: CraftRouteSectionsProps) {
   const guide = CRAFTING_GUIDES[profession];
@@ -55,7 +49,7 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
   const [spec, setSpec] = useCraftingSpec(profession);
   const priced = usePricedRoute(profession, data, skill, spec);
   const entries = useMemo(() => routeForSpec(priced.entries, specs, spec), [priced.entries, specs, spec]);
-  const specNames = new Map((data.file.specs ?? []).map((s) => [s.spell, s.name]));
+  const specNames = specNameMap(data.file);
   const current = currentEntryIndex(entries, skill);
   const currentEntry = current === null ? undefined : entries[current];
   const vendors = useVendorPlace(faction, zoneId, position);
@@ -65,13 +59,13 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
   const slots = features.enchantSlots ? { excluded: priced.excludedSlots, onToggle: priced.setSlot } : null;
   return (
     <>
-      <GuideSection id="route" title="Leveling route" intro={`${guide.routeIntro} About ${totalCrafts(entries)} crafts in all.`}>
+      <GuideSection id="route" title="Leveling route" intro={routeIntroText(guide.routeIntro, totalCrafts(entries))}>
         <CraftSkillInput
           skill={skill}
           onChange={setSkill}
           characterDefault={characterDefault}
           currentRowId={currentEntry ? `craft-${currentEntry.step.from}` : null}
-          status={statusLine(entries, current)}
+          status={routeStatusLine(entries, current)}
         />
         <PriceStatus withoutPrices="showing routes without prices" />
         <CraftPricesPanel

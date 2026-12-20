@@ -14,6 +14,8 @@ import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
+import { PROFESSIONS_PAGE_PATH } from "./wowProfessions";
+import { RECIPES_PAGE_PATH } from "./wowRecipes";
 import { QUESTS_PATH } from "./wowQuests";
 import { RARES_PAGE_PATH } from "./wowRares";
 import { WRITS_PATH } from "./wowWrits";
@@ -41,6 +43,8 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   DUNGEONS_PAGE_PATH,
   TALENTS_PATH,
   DROP_RECIPES_PATH,
+  PROFESSIONS_PAGE_PATH,
+  RECIPES_PAGE_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
@@ -69,6 +73,8 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
+  [PROFESSIONS_PAGE_PATH]: "Train each profession and level it to 300, priced.",
+  [RECIPES_PAGE_PATH]: "Search every recipe: materials and where to learn it.",
 };
 
 /** The menu's route inside the WoW stack. */

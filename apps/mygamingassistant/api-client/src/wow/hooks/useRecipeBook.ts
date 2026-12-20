@@ -1,27 +1,12 @@
-import { useEffect, useState } from "react";
 import { LOAD_STATUS } from "../data/loadStatus";
 import { loadRecipeBook } from "../lib/recipes/loadRecipeBook";
 import type { RecipeBookState } from "../types/recipes/recipeBookState";
-import type { RecipeEntry } from "../types/recipes/recipeEntry";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { useRetryableLoad } from "./useRetryableLoad";
 
-/** Every recipe, crafting and Cooking, joined once for the Recipes page. */
+/** Every recipe, crafting and Cooking, joined once for the Recipes page. A failed load is retried in place. */
 export function useRecipeBook(): RecipeBookState {
-  const [entries, setEntries] = useState<readonly RecipeEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadRecipeBook().then(
-      (loaded) => live && setEntries(loaded),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (entries) return { status: LOAD_STATUS.ready, entries };
-  if (failed) return { status: LOAD_STATUS.error, retry: reloadApp };
+  const state = useRetryableLoad(loadRecipeBook);
+  if (state.status === "ready") return { status: LOAD_STATUS.ready, entries: state.data };
+  if (state.status === "error") return { status: LOAD_STATUS.error, retry: state.retry, retrying: state.retrying };
   return { status: LOAD_STATUS.loading };
 }

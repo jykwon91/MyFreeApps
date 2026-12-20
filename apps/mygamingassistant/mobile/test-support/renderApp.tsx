@@ -33,10 +33,12 @@ import WowSpellbooks from "../app/(app)/wow-forever/spellbook/index";
 import WowSpellbook from "../app/(app)/wow-forever/spellbook/[class]";
 import WowCrates from "../app/(app)/wow-forever/crates";
 import WowLibrary from "../app/(app)/wow-forever/library";
+import WowProfessions from "../app/(app)/wow-forever/professions";
 import WowQuests from "../app/(app)/wow-forever/quests/index";
 import WowQuest from "../app/(app)/wow-forever/quests/[id]";
 import WowRares from "../app/(app)/wow-forever/rares";
 import WowRecipeDrops from "../app/(app)/wow-forever/recipe-drops";
+import WowRecipes from "../app/(app)/wow-forever/recipes";
 import WowTalents from "../app/(app)/wow-forever/talents/index";
 import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
 import WowWrits from "../app/(app)/wow-forever/writs";
@@ -80,10 +82,12 @@ export const APP_ROUTES = {
   "(app)/wow-forever/writs": WowWrits,
   "(app)/wow-forever/crates": WowCrates,
   "(app)/wow-forever/library": WowLibrary,
+  "(app)/wow-forever/professions": WowProfessions,
   "(app)/wow-forever/quests/index": WowQuests,
   "(app)/wow-forever/quests/[id]": WowQuest,
   "(app)/wow-forever/rares": WowRares,
   "(app)/wow-forever/recipe-drops": WowRecipeDrops,
+  "(app)/wow-forever/recipes": WowRecipes,
 };
 
 export function renderApp(initialUrl = "/") {

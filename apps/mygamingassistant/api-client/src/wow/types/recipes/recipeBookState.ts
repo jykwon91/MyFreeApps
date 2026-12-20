@@ -3,5 +3,5 @@ import type { RecipeEntry } from "./recipeEntry";
 
 export type RecipeBookState =
   | { status: typeof LOAD_STATUS.loading }
-  | { status: typeof LOAD_STATUS.error; retry: () => void }
+  | { status: typeof LOAD_STATUS.error; retry: () => void; retrying: boolean }
   | { status: typeof LOAD_STATUS.ready; entries: readonly RecipeEntry[] };

@@ -120,8 +120,9 @@ routes:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/raid-prep:
     not_on_mobile: Not built for the phone yet.
+  # How to train each profession and the fastest route to 300, with prices.
   /wow-forever/professions:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/professions
   # Every quest the Forever client knows: search, zone, faction, level.
   /wow-forever/quests:
     screen: (app)/wow-forever/quests/index
@@ -143,8 +144,9 @@ routes:
     screen: (app)/wow-forever/rares
   /wow-forever/recipe-drops:
     screen: (app)/wow-forever/recipe-drops
+  # Every recipe from every profession: search it, see what goes in and where to learn it.
   /wow-forever/recipes:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/recipes
   /wow-forever/recipes/farm:
     not_on_mobile: Not built for the phone yet; opened from a recipe.
   /wow-forever/reputation:

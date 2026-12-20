@@ -29,7 +29,7 @@ export default function WowRecipesPage() {
       <WowPageHeader title="Recipes" subtitle={RECIPES_TEXT.subtitle} backTo="/wow-forever" backLabel="Back to WoW Forever" />
       <SegmentedToggle label="Faction" options={PLAYER_FACTION_OPTIONS} value={player.faction} onChange={(faction) => updatePlayer({ faction })} />
       <UseCharacterReset state={characterDefault} />
-      {state.status === LOAD_STATUS.error ? <LoadErrorRetry message={RECIPES_TEXT.loadError} onRetry={state.retry} retrying={false} /> : null}
+      {state.status === LOAD_STATUS.error ? <LoadErrorRetry message={RECIPES_TEXT.loadError} onRetry={state.retry} retrying={state.retrying} /> : null}
       {state.status === LOAD_STATUS.loading ? <RecipesSkeleton listing={hasRecipeSearch(recipeFiltersFromParams(params))} /> : null}
       {state.status === LOAD_STATUS.ready ? <RecipeBrowser entries={state.entries} place={place} zoneId={player.zoneId} level={player.level} /> : null}
     </div>

@@ -10,7 +10,8 @@ import CraftRowProfit from "@/games/wow-forever/components/crafting/CraftRowProf
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
-import { CRAFT_ROW_GRID, rowStateClass, type RowState } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import { CRAFT_ROW_GRID, rowStateClass } from "@/games/wow-forever/components/crafting/craftRowStyles";
+import type { RowState } from "@mygamingassistant/api-client/wow/types/craftRowState";
 import { sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { CraftingProfession, ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";

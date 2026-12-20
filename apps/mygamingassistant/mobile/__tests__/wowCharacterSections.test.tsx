@@ -420,9 +420,15 @@ describe("the links to pages the app doesn't have yet", () => {
     await screen.findByTestId(CHARACTER_TEST_IDS.talentSet);
   }
 
-  it("stay plain names and text while the app lacks the page: only the dungeons and the calculator, which it has, are links", async () => {
+  it("stay plain names and text while the app lacks the page: only the dungeons, calculator, professions and recipes, which it has, are links", async () => {
     await openEverything();
     expect(screen.getAllByRole("link").map((link) => link.props.accessibilityLabel ?? within(link).queryAllByText(/./)[0]?.props.children)).toEqual([
+      "Tailoring guide from 100",
+      "Filigreed Flame Leggings",
+      "Green Woolen Vest",
+      "Blue Linen Robe",
+      "Bolt of Linen Cloth",
+      "Mystery Stitching",
       "Open in the talent calculator",
       "Deadmines",
       "Scarlet Monastery: Cathedral",

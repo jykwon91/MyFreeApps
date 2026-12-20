@@ -17,7 +17,8 @@ export const phoneWowPlatform: WowPlatform = {
   },
   dataFiles: {
     items: notOnPhoneYet("item data"),
-    itemCategories: notOnPhoneYet("item category data"),
+    // The Recipes screen files each recipe under its item category.
+    itemCategories: () => import("@mygamingassistant/api-client/wow/data/items/itemCategories.json").then((file) => file.default),
     gearFacts: notOnPhoneYet("gear data"),
     gearSources: notOnPhoneYet("gear source data"),
     walkGraph: notOnPhoneYet("walk graphs"),

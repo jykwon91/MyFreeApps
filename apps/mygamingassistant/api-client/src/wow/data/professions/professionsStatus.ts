@@ -10,3 +10,8 @@ export const PROFESSIONS_DATA_STATUS = {
   summary: "How to train each profession and the fastest route to 300",
   checkedOn: "2026-11-05",
 } as const;
+
+/** Under "What's different in Forever": when the list was last checked. */
+export function foreverCheckedText(checkedOn: string): string {
+  return `Checked against the Forever launch client and Blizzard's posts on ${checkedOn} — Blizzard can still change details.`;
+}

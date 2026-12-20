@@ -1,6 +1,7 @@
+import { pickerGroups } from "@mygamingassistant/api-client/wow/lib/professions/pickerGroups";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import { professionIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
-import { PROFESSION_GROUPS, TWO_PROFESSIONS_NOTE, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
+import { TWO_PROFESSIONS_NOTE, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
 
 interface ProfessionPickerProps {
   value: GuideProfession;
@@ -9,21 +10,9 @@ interface ProfessionPickerProps {
   mine?: readonly GuideProfession[];
 }
 
-/** Each group with every profession's in-game icon on its button. */
-const GROUPS = PROFESSION_GROUPS.map((group) => ({
-  ...group,
-  options: group.options.map((o) => ({ ...o, icon: professionIcon(o.id) })),
-}));
-
-const MINE_LABEL = "Yours";
-
 /** The character's professions first as one group; the rest stay in their groups. */
 function groupsFor(mine: readonly GuideProfession[]) {
-  if (mine.length === 0) return GROUPS;
-  const all = GROUPS.flatMap((g) => g.options);
-  const yours = mine.flatMap((id) => all.find((o) => o.id === id) ?? []);
-  const rest = GROUPS.map((g) => ({ ...g, options: g.options.filter((o) => !mine.includes(o.id)) })).filter((g) => g.options.length > 0);
-  return [{ label: MINE_LABEL, options: yours }, ...rest];
+  return pickerGroups(mine).map((group) => ({ ...group, options: group.options.map((o) => ({ ...o, icon: professionIcon(o.id) })) }));
 }
 
 const GROUP_CLASS = "grid grid-cols-3 w-full sm:inline-flex sm:flex-wrap sm:w-auto";

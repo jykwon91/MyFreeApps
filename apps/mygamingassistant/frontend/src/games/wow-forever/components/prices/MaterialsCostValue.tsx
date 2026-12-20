@@ -1,5 +1,5 @@
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { materialsSumText, notCountedText } from "@mygamingassistant/api-client/wow/lib/itemPages/craftedPriceText";
 import type { MaterialsCost } from "@mygamingassistant/api-client/wow/types/materialsCost";
 
 /**
@@ -8,16 +8,13 @@ import type { MaterialsCost } from "@mygamingassistant/api-client/wow/types/mate
  * column, the note spans both.
  */
 export default function MaterialsCostValue({ cost }: { cost: MaterialsCost }) {
-  if (cost.missing.length === cost.materials) return <NoAuctionPrice />;
+  const sum = materialsSumText(cost);
+  if (sum === null) return <NoAuctionPrice />;
+  const note = notCountedText(cost);
   return (
     <>
-      <span className="text-right font-medium tabular-nums">
-        {cost.missing.length ? "at least " : null}
-        {formatCost(cost.total)}
-      </span>
-      {cost.missing.length ? (
-        <span className="col-span-2 text-xs text-muted-foreground">Not the full cost. Not counted, no auction price: {cost.missing.join(", ")}</span>
-      ) : null}
+      <span className="text-right font-medium tabular-nums">{sum}</span>
+      {note ? <span className="col-span-2 text-xs text-muted-foreground">{note}</span> : null}
     </>
   );
 }
