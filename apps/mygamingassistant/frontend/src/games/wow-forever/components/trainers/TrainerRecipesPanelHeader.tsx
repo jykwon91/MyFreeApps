@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { TRAINER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+
 interface TrainerRecipesPanelHeaderProps {
   name: string;
   onClose: () => void;
@@ -20,7 +22,7 @@ export default function TrainerRecipesPanelHeader({ name, onClose }: TrainerReci
       </h3>
       <button
         type="button"
-        aria-label={`Close ${name}'s recipes`}
+        aria-label={TRAINER_PANEL_COPY.close(name)}
         onClick={onClose}
         className="inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-muted/50 min-h-[44px] min-w-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >

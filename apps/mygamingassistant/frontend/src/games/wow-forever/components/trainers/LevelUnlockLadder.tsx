@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LevelUnlockCard from "@/games/wow-forever/components/trainers/LevelUnlockCard";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
+import { TRAINERS_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { splitAtLevel } from "@mygamingassistant/api-client/wow/lib/trainers/levelUnlocks";
 import type { LevelUnlocks } from "@mygamingassistant/api-client/wow/types/trainers/levelUnlocks";
 
@@ -23,7 +24,7 @@ export default function LevelUnlockLadder({ ladder, level }: LevelUnlockLadderPr
           onClick={() => setShowPassed((open) => !open)}
           className="inline-flex items-center text-sm text-primary underline-offset-2 hover:underline min-h-[44px]"
         >
-          {showPassed ? "Hide the levels below yours" : `Show levels ${passed[0].level}–${passed[passed.length - 1].level} (below yours)`}
+          {showPassed ? TRAINERS_COPY.hidePassed : TRAINERS_COPY.showPassed(passed[0].level, passed[passed.length - 1].level)}
         </button>
       ) : null}
       <ul className="space-y-2">
@@ -32,7 +33,7 @@ export default function LevelUnlockLadder({ ladder, level }: LevelUnlockLadderPr
           <LevelUnlockCard key={entry.level} entry={entry} next={level !== null && i === 0} />
         ))}
       </ul>
-      {!ahead.length ? <EmptyStateNote message="Nothing left to train at your level — you've unlocked everything." /> : null}
+      {!ahead.length ? <EmptyStateNote message={TRAINERS_COPY.nothingLeft} /> : null}
     </div>
   );
 }

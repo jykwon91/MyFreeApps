@@ -1419,6 +1419,16 @@ route, for the chosen class, spec and faction. Logic in
   `e2e/mocked/wow-forever-trainers.spec.ts`.
 - Icons: every picker chip shows its class / profession icon (`lib/trainers/trainerSubjectIcon.ts`)
   and every unlock its spell's icon (`LevelUnlock.icon`, from the spellbook data).
+- Phone: `mobile/src/features/wow/trainers/` (`constants/wowTrainers.ts`), the same data and logic as the web page, and every word of it
+  from `TRAINERS_COPY`, `RANK_RECIPES_COPY`, `RANK_ERRAND_COPY`, `MY_PROFESSION_COPY` and `TRAINER_PANEL_COPY` in `data/trainers/trainersConfig.ts` (web and
+  phone share them; `lib/trainers/unlockTags.ts` and `selectedTrainer.ts` too). The rank cards reuse the Professions screens' `shared/RankTrainer`,
+  `RankErrand` (with the book's icon and link), `RankTrainerList`, `TrainerLine` and `MilestoneWhere`: don't re-implement them here. A trainer's name
+  opens their recipes through `shared/SelectTrainerContext`, which turns `TrainerLine` into a button (crafting professions only). `?trainer=` is pushed
+  (with the phone-only `pushed=1`, `TRAINER_PUSHED_PARAM`) so Back closes the panel and a second Back leaves the page; a second trainer replaces the first in place; a trainer from a
+  link closes in place. The recipe lists load the recipe book, `trainerNpcSpells.json` and
+  `recipeSpells.json`, which `wowBundledData.test.ts` counts. Recipe names open the Recipes screen (`RecipeNameLink`). Not on the phone: the map links (no map screen; coordinates are text).
+  The menu's Swords icon is phone-only (`PHONE_WOW_ICON_NAMES`).
+  Tests: `mobile/__tests__/wowTrainers.test.tsx`, `wowTrainersWithoutBigData.test.ts`.
 
 #### Downrank calculator (`/wow-forever/downrank`)
 

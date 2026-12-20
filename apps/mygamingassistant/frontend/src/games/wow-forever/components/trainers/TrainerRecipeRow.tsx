@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import CraftSpecChip from "@/games/wow-forever/components/crafting/CraftSpecChip";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import TrainerRecipeStatusChip from "@/games/wow-forever/components/trainers/TrainerRecipeStatusChip";
+import { TRAINER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { TrainerRecipeRow as TrainerRecipeRowData } from "@mygamingassistant/api-client/wow/types/trainers/trainerRecipeRow";
@@ -39,7 +40,7 @@ export default function TrainerRecipeRow({ row, profession, footer }: TrainerRec
         </span>
         <div className="shrink-0 text-right text-xs text-muted-foreground">
           <TrainerRecipeStatusChip status={status} skill={skill} />
-          {status !== "needs-skill" && <div>Skill {skill}</div>}
+          {status !== "needs-skill" && <div>{TRAINER_PANEL_COPY.skill(skill)}</div>}
           {cost > 0 && <div>{formatPrice(cost)}</div>}
         </div>
       </div>

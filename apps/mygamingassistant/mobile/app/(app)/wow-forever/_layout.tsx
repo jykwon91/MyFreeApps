@@ -26,6 +26,7 @@ import { RARES_TITLE } from "../../../src/constants/wowRares";
 import { REPUTATION_TITLE } from "../../../src/constants/wowReputation";
 import { TALENTS_TITLE } from "../../../src/constants/wowTalents";
 import { VENDORS_TITLE } from "../../../src/constants/wowVendors";
+import { TRAINERS_TITLE } from "../../../src/constants/wowTrainers";
 import { WRITS_TITLE } from "../../../src/constants/wowWrits";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
@@ -72,6 +73,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
         <Stack.Screen name="talents/index" options={{ title: TALENTS_TITLE }} />
         <Stack.Screen name="talents/[class]" options={{ title: TALENTS_TITLE }} />
+        <Stack.Screen name="trainers/index" options={{ title: TRAINERS_TITLE }} />
+        <Stack.Screen name="trainers/[subject]" options={{ title: TRAINERS_TITLE }} />
         <Stack.Screen name="crates" options={{ title: CRATES_TITLE }} />
         <Stack.Screen name="library" options={{ title: LIBRARY_TITLE }} />
         <Stack.Screen name="quests/index" options={{ title: QUESTS_TITLE }} />

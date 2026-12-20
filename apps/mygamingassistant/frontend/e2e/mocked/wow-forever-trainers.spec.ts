@@ -89,7 +89,7 @@ test("each crafting rank opens what its trainers teach, in its skill range", asy
   await toggle.click();
   await expect(list).toHaveCount(0);
   // Gathering ranks don't get a list; the trainer names say they open one.
-  await expect(page.getByText("Click a trainer's name to see everything they teach.")).toBeVisible();
+  await expect(page.getByText("Select a trainer's name to see everything they teach.")).toBeVisible();
   await page.goto(`${TRAINERS}/mining`);
   await expect(page.getByTestId("trainers-rank").first()).toBeVisible();
   await expect(page.getByTestId("rank-recipes")).toHaveCount(0);

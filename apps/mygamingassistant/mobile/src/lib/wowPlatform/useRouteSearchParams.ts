@@ -1,10 +1,9 @@
 import type { WowSearchParams } from "@mygamingassistant/api-client/wow/types/platform/wowSearchParams";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRoute, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { PendingParamsWrite } from "../../types/PendingParamsWrite";
 import type { RouteParams } from "../../types/RouteParams";
-import { holdsPatch, queryKey, routeParamsPatch, toSearchParams } from "../../utils/routeSearchParams";
-import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
+import { holdsPatch, queryKey, routeParamsPatch, toRouteParams, toSearchParams } from "../../utils/routeSearchParams";
 
 /**
  * The shared code's page query, kept in the screen's route parameters, so a deep link sets it and Back returns to it.
@@ -17,6 +16,9 @@ import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
 export function useRouteSearchParams(): WowSearchParams {
   const routeParams = useLocalSearchParams() as RouteParams;
   const router = useRouter();
+  // The screen's own route: unlike the app-wide segments, it doesn't re-render every open screen on each navigation.
+  const navigation = useNavigation();
+  const { name } = useRoute();
   const params = useMemo(() => toSearchParams(routeParams), [routeParams]);
   const drawn = useRef(params);
   const before = useRef(params);
@@ -36,16 +38,20 @@ export function useRouteSearchParams(): WowSearchParams {
 
   const setParams = useCallback<WowSearchParams[1]>(
     (update, options) => {
-      if (!options?.replace) notOnPhoneYet("query change that adds to Back's history")();
       const prev = pending.current.at(-1)?.query ?? drawn.current;
       const next = update(new URLSearchParams(prev));
+      if (!options?.replace) {
+        // A change that adds to Back's history is the same route pushed again with the new query: Back returns to the old one.
+        if (queryKey(prev) !== queryKey(next)) navigation.dispatch({ type: "PUSH", payload: { name, params: toRouteParams(next) } });
+        return;
+      }
       const patch = routeParamsPatch(prev, next);
       if (Object.keys(patch).length === 0) return;
       if (pending.current.length === 0) before.current = drawn.current;
       pending.current = [...pending.current, { patch, query: next }];
       router.setParams(patch);
     },
-    [router],
+    [router, navigation, name],
   );
 
   return [params, setParams];

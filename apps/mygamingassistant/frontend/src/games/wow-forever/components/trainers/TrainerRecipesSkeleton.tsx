@@ -1,3 +1,5 @@
+import { TRAINER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+
 const BAR = "rounded bg-muted animate-pulse";
 const RECIPE_ROWS = 8;
 
@@ -8,7 +10,7 @@ export default function TrainerRecipesSkeleton() {
       className="space-y-3"
       role="status"
       aria-busy="true"
-      aria-label="Loading recipes"
+      aria-label={TRAINER_PANEL_COPY.loading}
       data-testid="trainer-recipes-skeleton"
     >
       {/* Skill input row */}

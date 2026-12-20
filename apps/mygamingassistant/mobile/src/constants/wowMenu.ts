@@ -21,6 +21,7 @@ import { QUESTS_PATH } from "./wowQuests";
 import { RARES_PAGE_PATH } from "./wowRares";
 import { REPUTATION_PAGE_PATH } from "./wowReputation";
 import { VENDORS_PAGE_PATH } from "./wowVendors";
+import { TRAINERS_PATH } from "./wowTrainers";
 import { WRITS_PATH } from "./wowWrits";
 
 export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
@@ -51,10 +52,11 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   RECIPES_PAGE_PATH,
   VENDORS_PAGE_PATH,
   REPUTATION_PAGE_PATH,
+  TRAINERS_PATH,
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -84,6 +86,15 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [RECIPES_PAGE_PATH]: "Search every recipe: materials and where to learn it.",
   [VENDORS_PAGE_PATH]: "Gear worth buying for your class, and where.",
   [REPUTATION_PAGE_PATH]: "Rewards for each faction standing, and where to buy.",
+  [TRAINERS_PATH]: "Spells and ranks by level, and where to train them.",
+};
+
+/**
+ * Pages whose picture on the phone isn't the registry's `iconName`, because another page already uses that one here (the menu
+ * gives every page its own). Only the phone changes: the website's tile keeps the registry's.
+ */
+export const PHONE_WOW_ICON_NAMES: Readonly<Partial<Record<GameFeature["path"], GameFeature["iconName"]>>> = {
+  [TRAINERS_PATH]: "Swords",
 };
 
 /** The menu's route inside the WoW stack. */

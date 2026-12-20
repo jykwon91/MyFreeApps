@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRoute, useRouter } from "expo-router";
 import { useRouteSearchParams } from "../src/lib/wowPlatform/useRouteSearchParams";
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: jest.fn(), useRouter: jest.fn() }));
+jest.mock("expo-router", () => ({ useLocalSearchParams: jest.fn(), useNavigation: jest.fn(), useRoute: jest.fn(), useRouter: jest.fn() }));
+const dispatch = jest.fn();
 
 /** What the router has applied to the route, and what the screen last drew of it (which can be behind). expo-router builds a new params object on every render. */
 let applied: Record<string, string | undefined>;
@@ -21,6 +22,9 @@ beforeEach(() => {
   drawn = { ...applied };
   jest.mocked(useLocalSearchParams).mockImplementation(() => ({ ...drawn }));
   jest.mocked(useRouter).mockReturnValue({ setParams } as never);
+  jest.mocked(useNavigation).mockReturnValue({ dispatch } as never);
+  jest.mocked(useRoute).mockReturnValue({ name: "wow-forever/trainers/[subject]" } as never);
+  dispatch.mockClear();
 });
 
 const append = (value: string) => (prev: URLSearchParams) => new URLSearchParams({ class: prev.get("class") ?? "", b: `${prev.get("b")}${value}` });
@@ -105,5 +109,26 @@ describe("useRouteSearchParams", () => {
     });
     expect(applied.tree).toBeUndefined();
     expect(applied.b).toBe("0");
+  });
+
+  it("pushes the route again with the new query for a change that adds to Back's history, and writes nothing in place", async () => {
+    const { result } = await renderHook(() => useRouteSearchParams());
+    await act(async () => {
+      result.current[1]((prev) => new URLSearchParams([...prev.entries(), ["trainer", "5"]]));
+    });
+    expect(dispatch).toHaveBeenCalledWith({ type: "PUSH", payload: { name: "wow-forever/trainers/[subject]", params: { class: "mage", b: "0", trainer: "5" } } });
+    expect(applied).toEqual({ class: "mage", b: "0" });
+    await act(async () => {
+      result.current[1]((prev) => new URLSearchParams(prev));
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps every value of a repeated key when it pushes", async () => {
+    const { result } = await renderHook(() => useRouteSearchParams());
+    await act(async () => {
+      result.current[1]((prev) => new URLSearchParams([...prev.entries(), ["tag", "a"], ["tag", "b"]]));
+    });
+    expect(dispatch).toHaveBeenCalledWith({ type: "PUSH", payload: { name: "wow-forever/trainers/[subject]", params: { class: "mage", b: "0", tag: ["a", "b"] } } });
   });
 });

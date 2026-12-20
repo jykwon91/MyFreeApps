@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
+import { phoneFeatureIconName } from "../src/utils/phoneFeatureIconName";
 import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
@@ -79,11 +80,11 @@ describe("adding a WoW page to the app", () => {
   it("every page in the menu is a registry page, and has a picture", () => {
     const features = builtWowSections().flatMap((section) => section.features);
     expect(features).toHaveLength(PHONE_WOW_PAGES.size);
-    expect(features.filter((feature) => !WOW_FEATURE_ICONS[feature.iconName]).map((feature) => feature.iconName)).toEqual([]);
+    expect(features.filter((feature) => !WOW_FEATURE_ICONS[phoneFeatureIconName(feature)]).map((feature) => phoneFeatureIconName(feature))).toEqual([]);
   });
 
   it("no two pages in the menu share a picture", () => {
-    const names = builtWowSections().flatMap((section) => section.features.map((feature) => feature.iconName));
+    const names = builtWowSections().flatMap((section) => section.features.map(phoneFeatureIconName));
     expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([]);
   });
 

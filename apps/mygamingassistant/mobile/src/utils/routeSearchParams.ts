@@ -11,6 +11,16 @@ export function toSearchParams(routeParams: RouteParams): URLSearchParams {
   return params;
 }
 
+/** A query as route parameters, a repeated key as one array so none of its values is lost. */
+export function toRouteParams(query: URLSearchParams): Record<string, string | string[]> {
+  const params: Record<string, string | string[]> = {};
+  query.forEach((value, key) => {
+    const held = params[key];
+    params[key] = held === undefined ? value : [...(Array.isArray(held) ? held : [held]), value];
+  });
+  return params;
+}
+
 /** What to hand `setParams` to turn the query `prev` into `next`: only the keys that differ, a dropped one set to undefined. */
 export function routeParamsPatch(prev: URLSearchParams, next: URLSearchParams): Record<string, string | undefined> {
   const patch: Record<string, string | undefined> = {};

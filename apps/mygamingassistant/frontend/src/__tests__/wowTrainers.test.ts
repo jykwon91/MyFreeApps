@@ -6,12 +6,14 @@ import warlockFile from "@mygamingassistant/api-client/wow/data/spellbook/warloc
 import { WOW_CLASSES } from "@mygamingassistant/api-client/wow/data/classes";
 import { PROFESSION_GROUPS } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
 import { findTrainerSubject, TRAINER_SUBJECT_GROUPS } from "@mygamingassistant/api-client/wow/data/trainers/trainerSubjects";
-import { PROFESSION_SERVICE_TAG } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { PROFESSION_SERVICE_TAG, UNLOCK_TAGS } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
 import { decodeSpellbook } from "@mygamingassistant/api-client/wow/lib/spellbook/decodeSpellbook";
 import { demonUnlocks, levelUnlocks, splitAtLevel } from "@mygamingassistant/api-client/wow/lib/trainers/levelUnlocks";
 import { professionRankSteps } from "@mygamingassistant/api-client/wow/lib/trainers/professionRankSteps";
 import { rankFacts } from "@mygamingassistant/api-client/wow/lib/trainers/rankFacts";
+import { parseTrainerParam, selectedTrainerName } from "@mygamingassistant/api-client/wow/lib/trainers/selectedTrainer";
+import { unlockTags } from "@mygamingassistant/api-client/wow/lib/trainers/unlockTags";
 import { serviceTrainers } from "@mygamingassistant/api-client/wow/lib/trainers/serviceTrainers";
 import type { SpellbookClassicFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookClassicFile";
 import type { SpellbookFile } from "@mygamingassistant/api-client/wow/types/spellbook/spellbookFile";
@@ -144,5 +146,37 @@ describe("demonUnlocks", () => {
   it("is empty for a class with no demons, and class spells carry no demon", () => {
     expect(demonUnlocks([])).toEqual([]);
     expect(LADDER.flatMap((l) => l.unlocks).every((u) => u.demon === null && !u.knownOnSummon && !u.grimoire)).toBe(true);
+  });
+});
+
+describe("the trainer query and a rank's trainers", () => {
+  it("reads a trainer's NPC id from the query, and nothing else", () => {
+    expect(parseTrainerParam("5159")).toBe(5159);
+    expect(parseTrainerParam(null)).toBeNull();
+    expect(parseTrainerParam("abc")).toBeNull();
+    expect(parseTrainerParam("0")).toBeNull();
+    expect(parseTrainerParam("-3")).toBeNull();
+  });
+
+  it("names a selected trainer from the profession's list, then a rank's trainers, then by their id", () => {
+    const steps = professionRankSteps("tailoring");
+    const rank = steps.map((step) => step.craftingRank?.trainers).find((t) => t?.kind === "list");
+    if (rank?.kind !== "list") throw new Error("Tailoring has no trainer list");
+    const ranked = rank.trainers.A[0];
+    expect(selectedTrainerName(ranked.npcId, [], steps, "A")).toBe(ranked.name);
+    expect(selectedTrainerName(ranked.npcId, [{ ...ranked, name: "From the list" }], steps, "A")).toBe("From the list");
+    expect(selectedTrainerName(1, [], steps, "A")).toBe("Trainer 1");
+  });
+});
+
+describe("the tags under an unlock", () => {
+  const ROW = { demon: null, knownOnSummon: false, grimoire: false, learnedBy: null, races: [], levelClassic: false } as unknown as Parameters<typeof unlockTags>[0];
+  it("is empty for a plain spell rank", () => {
+    expect(unlockTags(ROW)).toEqual([]);
+  });
+
+  it("names the demon, how it is learned, who can and the Classic level, in that order", () => {
+    const tags = unlockTags({ ...ROW, demon: "Imp", knownOnSummon: true, grimoire: true, learnedBy: "quest", races: ["Orc"], levelClassic: true } as typeof ROW);
+    expect(tags).toEqual(["Imp", UNLOCK_TAGS.knownOnSummon, UNLOCK_TAGS.grimoire, UNLOCK_TAGS.quest, UNLOCK_TAGS.racesOnly(["Orc"]), UNLOCK_TAGS.classicLevel]);
   });
 });

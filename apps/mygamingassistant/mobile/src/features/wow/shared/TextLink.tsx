@@ -10,15 +10,18 @@ interface TextLinkProps {
   isSmall?: boolean;
   /** Quieter than a link usually is, for one to something that is out of reach right now. */
   isMuted?: boolean;
+  /** For a link that opens something in place rather than going elsewhere: it reads as a button, open or shut. */
+  isExpanded?: boolean;
 }
 
 /** A line of text that opens another screen, a full touch target tall. */
-export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false }: TextLinkProps) {
+export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false, isExpanded }: TextLinkProps) {
   const { colors, fontSize } = useTheme();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole="link"
+      accessibilityRole={isExpanded === undefined ? "link" : "button"}
+      accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
       onPress={onPress}
       style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
     >

@@ -5,6 +5,7 @@ import TrainerRecipeRow from "@/games/wow-forever/components/trainers/TrainerRec
 import TrainerRecipesPanelHeader from "@/games/wow-forever/components/trainers/TrainerRecipesPanelHeader";
 import TrainerRecipesSkeleton from "@/games/wow-forever/components/trainers/TrainerRecipesSkeleton";
 import { MAX_CRAFT_SKILL } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
+import { TRAINER_PANEL_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { NO_SOURCE_TRAINERS_TAG } from "@mygamingassistant/api-client/wow/data/provenance/noSourceTags";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
@@ -39,7 +40,7 @@ export default function TrainerRecipesPanel({ npcId, trainerName, profession, on
     return (
       <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="trainer-recipes-panel">
         <TrainerRecipesPanelHeader name={trainerName} onClose={onClose} />
-        <LoadErrorRetry message="Couldn't load trainer recipes." onRetry={spells.retry} retrying={false} />
+        <LoadErrorRetry message={TRAINER_PANEL_COPY.error} onRetry={spells.retry} retrying={false} />
       </div>
     );
   }
@@ -64,7 +65,7 @@ export default function TrainerRecipesPanel({ npcId, trainerName, profession, on
       <TrainerRecipesPanelHeader name={trainerName} onClose={onClose} />
       <div className="flex flex-wrap items-end gap-3">
         {characterSkill === null && <NumberField
-          label="Your skill"
+          label={TRAINER_PANEL_COPY.yourSkill}
           value={playerSkill}
           min={1}
           max={MAX_CRAFT_SKILL}
@@ -74,7 +75,7 @@ export default function TrainerRecipesPanel({ npcId, trainerName, profession, on
         {summary && <p className="text-sm text-muted-foreground pb-1">{summary}</p>}
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No recipe data for this trainer.</p>
+        <p className="text-sm text-muted-foreground">{TRAINER_PANEL_COPY.noRecipes}</p>
       ) : (
         <ul className="divide-y">
           {rows.map((row) => (

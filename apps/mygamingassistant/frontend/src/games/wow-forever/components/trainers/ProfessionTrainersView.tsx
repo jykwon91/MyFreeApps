@@ -8,20 +8,18 @@ import TrainerRecipesPanel from "@/games/wow-forever/components/trainers/Trainer
 import TrainersSkeleton from "@/games/wow-forever/components/trainers/TrainersSkeleton";
 import { playerFactionLabel } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import { PROFESSION_PARAM, type GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
-import { PROFESSION_SERVICE_TAG } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
+import { PROFESSION_SERVICE_TAG, TRAINER_PARAM, TRAINERS_COPY } from "@mygamingassistant/api-client/wow/data/trainers/trainersConfig";
 import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
 import { useMyProfession } from "@mygamingassistant/api-client/wow/hooks/useMyProfession";
 import { useTrainerServices } from "@mygamingassistant/api-client/wow/hooks/useTrainerServices";
 import { isCraftingProfession } from "@mygamingassistant/api-client/wow/lib/guideProfession";
 import { recipeMarks } from "@mygamingassistant/api-client/wow/lib/trainers/markTrainerRecipes";
 import { professionRankSteps } from "@mygamingassistant/api-client/wow/lib/trainers/professionRankSteps";
+import { parseTrainerParam, selectedTrainerName } from "@mygamingassistant/api-client/wow/lib/trainers/selectedTrainer";
 import { serviceTrainers } from "@mygamingassistant/api-client/wow/lib/trainers/serviceTrainers";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useLiveSearchParams } from "@platform/ui";
-
-/** URL param that holds the selected trainer NPC id. */
-export const TRAINER_PARAM = "trainer";
 
 interface ProfessionTrainersViewProps {
   profession: GuideProfession;
@@ -48,18 +46,10 @@ export default function ProfessionTrainersView({ profession, label, faction, zon
   const [params, setParams] = useLiveSearchParams();
   const selectedNpcId = parseTrainerParam(params.get(TRAINER_PARAM));
 
-  // The selected trainer's display name: the services list first, then the rank trainers.
-  const selectedTrainerName = useMemo(() => {
-    if (selectedNpcId === null) return null;
-    const fromServices = trainers.find((t) => t.npcId === selectedNpcId)?.name;
-    if (fromServices) return fromServices;
-    for (const step of steps) {
-      const rank = step.craftingRank?.trainers;
-      const fromRank = rank?.kind === "list" ? rank.trainers[faction].find((t) => t.npcId === selectedNpcId)?.name : undefined;
-      if (fromRank) return fromRank;
-    }
-    return `Trainer ${selectedNpcId}`;
-  }, [selectedNpcId, trainers, steps, faction]);
+  const selectedTrainerLabel = useMemo(
+    () => (selectedNpcId === null ? null : selectedTrainerName(selectedNpcId, trainers, steps, faction)),
+    [selectedNpcId, trainers, steps, faction],
+  );
 
   const handleSelectTrainer = useCallback(
     (npcId: number) => {
@@ -90,7 +80,7 @@ export default function ProfessionTrainersView({ profession, label, faction, zon
 
   if (services.status === "loading") return <TrainersSkeleton />;
   if (services.status === "error") {
-    return <LoadErrorRetry message="Couldn't load the trainers." onRetry={services.retry} retrying={services.retrying} />;
+    return <LoadErrorRetry message={TRAINERS_COPY.trainersFailed} onRetry={services.retry} retrying={services.retrying} />;
   }
 
   return (
@@ -100,7 +90,7 @@ export default function ProfessionTrainersView({ profession, label, faction, zon
         <TrainerRecipesPanel
           key={selectedNpcId}
           npcId={selectedNpcId}
-          trainerName={selectedTrainerName ?? label}
+          trainerName={selectedTrainerLabel ?? label}
           profession={craftingProfession}
           onClose={handleClose}
           marks={marks}
@@ -110,16 +100,16 @@ export default function ProfessionTrainersView({ profession, label, faction, zon
       <section className="space-y-3" aria-labelledby="trainers-ranks">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 id="trainers-ranks" className="text-lg font-semibold">
-            Ranks: what each one needs and teaches
+            {TRAINERS_COPY.ranksHeading}
           </h2>
           <Link
             to={`/wow-forever/professions?${PROFESSION_PARAM}=${profession}`}
             className="inline-flex items-center text-sm underline underline-offset-2 min-h-[44px]"
           >
-            {label} guide: fastest route to 300
+            {TRAINERS_COPY.guideLink(label)}
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">Skill numbers and levels are Classic's unless Forever has confirmed them.</p>
+        <p className="text-sm text-muted-foreground">{TRAINERS_COPY.ranksSource}</p>
         {isCrafting ? <MyProfessionLine state={myState} professionLabel={label} pageFactionLabel={playerFactionLabel(faction)} /> : null}
         <ul className="space-y-2">
           {steps.map((step) => (
@@ -137,22 +127,16 @@ export default function ProfessionTrainersView({ profession, label, faction, zon
       </section>
       <section className="space-y-3" aria-labelledby="trainers-where">
         <h2 id="trainers-where" className="text-lg font-semibold">
-          Where to train
+          {TRAINERS_COPY.whereHeading}
         </h2>
         <TrainerNpcSection
           name={label}
           trainers={trainers}
           zoneId={zoneId}
-          emptyMessage={`No ${label} trainers for ${playerFactionLabel(faction)} in our trainer data (Classic).`}
+          emptyMessage={TRAINERS_COPY.noProfessionTrainers(label, playerFactionLabel(faction))}
           onSelectTrainer={onSelectTrainer}
         />
       </section>
     </div>
   );
-}
-
-function parseTrainerParam(raw: string | null): number | null {
-  if (raw === null) return null;
-  const n = parseInt(raw, 10);
-  return Number.isFinite(n) && n > 0 ? n : null;
 }
