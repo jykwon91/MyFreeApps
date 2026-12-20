@@ -1,11 +1,10 @@
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { FinancialAccountListResponse } from "@mybookkeeper/api-client/types/financial-account/financial-account-list-response";
 import api from "@platform/core/lib/api";
-import type { AxiosAdapter, AxiosRequestConfig, AxiosResponse } from "axios";
+import type { AxiosAdapter, AxiosResponse } from "axios";
 
 export interface FinancialAccountsServer {
   list: FinancialAccountListResponse;
-  requests: AxiosRequestConfig[];
   /** Every read of the accounts fails with this status. */
   failReadsWith: number | null;
 }
@@ -34,9 +33,9 @@ export function anAccount(overrides: Partial<FinancialAccount> = {}): FinancialA
   };
 }
 
-/** Answers the workspace list and the accounts list like the server does, and remembers what it was asked. */
+/** Answers the workspace list and the accounts list like the server does. */
 export function startFinancialAccountsServer(list: FinancialAccountListResponse): FinancialAccountsServer {
-  const server: FinancialAccountsServer = { list, requests: [], failReadsWith: null };
+  const server: FinancialAccountsServer = { list, failReadsWith: null };
   api.defaults.adapter = ((config) => {
     const respond = (data: unknown, status = 200) => {
       const response = { data: JSON.parse(JSON.stringify(data)), status, statusText: "", headers: {}, config } as AxiosResponse;
@@ -44,7 +43,6 @@ export function startFinancialAccountsServer(list: FinancialAccountListResponse)
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
     if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: "owner", is_demo: false }]);
-    server.requests.push(config);
     if (server.failReadsWith) return respond({ detail: "nope" }, server.failReadsWith);
     return respond(server.list);
   }) as AxiosAdapter;

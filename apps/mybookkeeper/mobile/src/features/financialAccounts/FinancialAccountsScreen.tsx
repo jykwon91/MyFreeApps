@@ -16,8 +16,8 @@ export default function FinancialAccountsScreen() {
     await refetch();
   }, error);
 
-  const isLoading = !currentData && (isFetching || !error);
   const hasFailed = Boolean(error) && !currentData;
+  const isLoading = !currentData && !hasFailed && (isFetching || !error);
   const groups = currentData ? groupFinancialAccounts(currentData.items) : null;
 
   return (
@@ -33,7 +33,7 @@ export default function FinancialAccountsScreen() {
       </Text>
       {isLoading ? <FinancialAccountsSkeleton /> : null}
       {hasFailed ? (
-        <EmptyState action={{ label: MESSAGES.tryAgain, onPress: refresh }} body={MESSAGES.tryAgainOffer} heading={MESSAGES.couldntLoad} />
+        <EmptyState action={{ label: MESSAGES.tryAgain, loadingText: MESSAGES.retrying, isLoading: isFetching, onPress: refresh }} body={MESSAGES.tryAgainOffer} heading={MESSAGES.couldntLoad} />
       ) : null}
       {currentData && groups && currentData.items.length === 0 ? (
         <EmptyState body={MESSAGES.noneBody} heading={MESSAGES.noneHeading} />

@@ -21,6 +21,7 @@ export default function FinancialAccountsSkeleton() {
             <Skeleton height={22} width="35%" />
           </View>
         ))}
+        <Skeleton height={14} width="45%" />
       </View>
       {FINANCIAL_ACCOUNT_SKELETON_SECTIONS.map((rows) => (
         <View key={rows.join()} style={{ paddingTop: spacing.md }} testID="financial-accounts-skeleton-section">

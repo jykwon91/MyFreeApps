@@ -8,6 +8,7 @@ export const FINANCIAL_ACCOUNT_MESSAGES = {
   couldntLoad: "I couldn't load your accounts.",
   tryAgainOffer: "Want me to try again?",
   tryAgain: "Try again",
+  retrying: "Trying again...",
   noneHeading: "You don't have any accounts yet.",
   noneBody: "Your bank, card, loan and investment accounts show up here once they're set up.",
 } as const;

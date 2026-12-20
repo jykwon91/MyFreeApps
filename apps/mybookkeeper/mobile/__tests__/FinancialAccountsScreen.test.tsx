@@ -163,6 +163,7 @@ describe("loading and failing", () => {
     await screen.findByText(MESSAGES.couldntLoad);
     server.failReadsWith = null;
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.tryAgain }));
+    expect(screen.queryByTestId("financial-accounts-skeleton")).toBeNull();
     await screen.findByText("Everyday Checking ··4821");
     expect(screen.queryByText(MESSAGES.couldntLoad)).toBeNull();
   });
