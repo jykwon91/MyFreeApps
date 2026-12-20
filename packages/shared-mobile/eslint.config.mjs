@@ -20,6 +20,6 @@ export default tseslint.config(
     },
   },
   // Jest loads its resolver, and Expo its config plugin and Metro its config, with Node's require, like the *.config.js files.
-  { files: ["jest/resolver.js", "app.plugin.js", "metro.js"], rules: { "@typescript-eslint/no-require-imports": "off" } },
+  { files: ["jest/resolver.js", "app.plugin.js", "metro.js", "metroCacheRoot.js"], rules: { "@typescript-eslint/no-require-imports": "off" } },
   floatingPromisesRule(import.meta.dirname),
 );

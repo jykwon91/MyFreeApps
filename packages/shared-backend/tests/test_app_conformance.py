@@ -1926,7 +1926,8 @@ class TestMetroCacheIsPerCheckout:
 
     def test_shared_config_sets_a_per_root_cache_store(self, mobile_dir: tuple[str, ...]) -> None:
         shared = _read("packages", "shared-mobile", "metro.js")
-        assert "cacheStores" in shared and "realpathSync(projectRoot)" in shared
+        assert "cacheStores" in shared and "cacheRootFor(projectRoot)" in shared
+        assert "realpathSync(projectRoot)" in _read("packages", "shared-mobile", "metroCacheRoot.js")
 
 
 # Where POST /errors is wired: the canonical app first, then every other app that takes it, and the scaffold.
