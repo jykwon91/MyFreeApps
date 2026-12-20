@@ -23,7 +23,9 @@ import { PROFESSIONS_TITLE } from "../../../src/constants/wowProfessions";
 import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
+import { REPUTATION_TITLE } from "../../../src/constants/wowReputation";
 import { TALENTS_TITLE } from "../../../src/constants/wowTalents";
+import { VENDORS_TITLE } from "../../../src/constants/wowVendors";
 import { WRITS_TITLE } from "../../../src/constants/wowWrits";
 import { WOW_GAME_NAME, WOW_MENU_ROUTE } from "../../../src/constants/wowMenu";
 import ParentBackButton from "../../../src/features/navigation/ParentBackButton";
@@ -78,6 +80,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="recipes" options={{ title: RECIPES_TITLE }} />
         <Stack.Screen name="rares" options={{ title: RARES_TITLE }} />
         <Stack.Screen name="recipe-drops" options={{ title: DROP_RECIPES_TITLE }} />
+        <Stack.Screen name="reputation" options={{ title: REPUTATION_TITLE }} />
+        <Stack.Screen name="vendors" options={{ title: VENDORS_TITLE }} />
         <Stack.Screen name="writs" options={{ title: WRITS_TITLE }} />
       </Stack>
     </>

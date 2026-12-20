@@ -149,10 +149,12 @@ routes:
     screen: (app)/wow-forever/recipes
   /wow-forever/recipes/farm:
     not_on_mobile: Not built for the phone yet; opened from a recipe.
+  # Items and recipes behind a faction standing: what they need, where they are sold, how to earn the standing.
   /wow-forever/reputation:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/reputation
+  # Gear vendors sell that is worth having for your class, side and level, and the PvP rank rewards.
   /wow-forever/vendors:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/vendors
   # Live realm status, uptime history and help with login errors.
   /wow-forever/server-status:
     screen: (app)/wow-forever/server-status

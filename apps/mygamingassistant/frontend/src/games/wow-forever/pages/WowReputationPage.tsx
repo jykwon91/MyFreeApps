@@ -21,7 +21,7 @@ export default function WowReputationPage() {
       />
       <ReputationNote />
       {state.status === REPUTATION_STATUS.error ? (
-        <LoadErrorRetry message={REPUTATION_TEXT.loadError} onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={REPUTATION_TEXT.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === REPUTATION_STATUS.ready ? <ReputationRewardsList data={state.data} items={state.items} equipStats={state.equipStats} /> : null}
       {state.status === REPUTATION_STATUS.loading ? <ReputationSkeleton /> : null}

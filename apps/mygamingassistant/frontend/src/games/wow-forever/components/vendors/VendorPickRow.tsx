@@ -7,7 +7,7 @@ import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/ite
 import { VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/vendors/vendorPageConfig";
 import { stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { describeClientItem } from "@mygamingassistant/api-client/wow/lib/describeClientItem";
-import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import { vendorPriceText } from "@mygamingassistant/api-client/wow/lib/vendors/vendorPickText";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { VendorPick } from "@mygamingassistant/api-client/wow/types/vendors/vendorPick";
 
@@ -23,7 +23,7 @@ export default function VendorPickRow({ pick }: { pick: VendorPick }) {
       <p className="text-xs text-muted-foreground">{describeClientItem(item)}</p>
       <VendorUpgradeLine pick={pick} />
       <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span data-testid="vendor-price">{pick.price > 0 ? priceText(pick.price) : "Price not in the game files"}</span>
+        <span data-testid="vendor-price">{vendorPriceText(pick.price)}</span>
         {standing ? (
           <span className={DETAIL_CHIP} data-testid="vendor-standing">
             {standing.standing} with {standing.faction}

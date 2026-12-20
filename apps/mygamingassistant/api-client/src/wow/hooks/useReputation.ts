@@ -1,35 +1,15 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { REPUTATION_STATUS } from "../data/reputation/reputationConfig";
-import type { StatValues } from "../data/statKeys";
-import { loadGearData } from "../gear/gearDataLoader";
-import { loadClientItems } from "../lib/clientItemsLoader";
-import { loadReputation } from "../lib/reputation/loadReputation";
-import type { ClientItemList } from "../types/clientItemList";
-import type { ReputationData } from "../types/reputation/reputationData";
 import type { ReputationState } from "../types/reputation/reputationState";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { loadReputationData } from "../lib/reputation/loadReputationData";
+import { useRetryableLoad } from "./useRetryableLoad";
 
-/** The reputation rewards, the item list and the Equip-spell stats (for "good for your class"), loaded together. */
+/** The reputation rewards, the item list and the Equip-spell stats (for "good for your class"), loaded together; Retry loads them again in place. */
 export function useReputation(): ReputationState {
-  const [loaded, setLoaded] = useState<{
-    data: ReputationData;
-    items: ClientItemList;
-    equipStats: ReadonlyMap<number, StatValues>;
-  } | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    Promise.all([loadReputation(), loadClientItems(), loadGearData()]).then(
-      ([data, items, gear]) => live && setLoaded({ data, items, equipStats: gear.equipStats }),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (loaded) return { status: REPUTATION_STATUS.ready, ...loaded };
-  if (failed) return { status: REPUTATION_STATUS.error, retry: reloadApp };
-  return { status: REPUTATION_STATUS.loading };
+  const loaded = useRetryableLoad(loadReputationData);
+  return useMemo<ReputationState>(() => {
+    if (loaded.status === "ready") return { status: REPUTATION_STATUS.ready, ...loaded.data };
+    if (loaded.status === "error") return { status: REPUTATION_STATUS.error, retry: loaded.retry, retrying: loaded.retrying };
+    return { status: REPUTATION_STATUS.loading };
+  }, [loaded]);
 }

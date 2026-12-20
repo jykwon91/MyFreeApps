@@ -30,6 +30,7 @@ export const VENDOR_TEXT = {
   },
   loadError: "Couldn't load the vendor list.",
   level: "Your level",
+  noPrice: "Price not in the game files",
   showAll: "Also show weaker items your class can use",
   compared: (name: string) => `Compared with what ${name} is wearing: only upgrades are listed.`,
   notCompared: "Ranked with our class weights. Choose your character on the Character page to list only upgrades over what you wear.",

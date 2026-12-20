@@ -149,7 +149,7 @@ describe("the WoW settings saved on the phone", () => {
 describe("the phone's WoW platform", () => {
   it("fails loudly on what no screen uses yet", () => {
     const platform = getWowPlatform();
-    expect(() => platform.dataFiles.items()).toThrow("no item data yet");
+    expect(() => platform.dataFiles.walkGraph(0)).toThrow("no walk graphs yet");
     expect(() => platform.randomUuid()).toThrow("no random ids yet");
   });
 
