@@ -1,3 +1,4 @@
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import { GATHERING_TIPS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
@@ -8,8 +9,8 @@ export default function GoldGatheringSection() {
   return (
     <GuideSection
       id="gathering"
-      title="Gathering professions"
-      intro="Gathering costs almost nothing to level and everything it gathers sells. Most players making gold take two."
+      title={GOLD_COPY.gathering.title}
+      intro={GOLD_COPY.gathering.intro}
     >
       <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {GATHERING_TIPS.map((g) => (
@@ -19,7 +20,7 @@ export default function GoldGatheringSection() {
               {g.profession}
             </p>
             <p className="text-sm">{g.what}</p>
-            <p className="text-xs text-muted-foreground">Pairs with {g.pairsWith}</p>
+            <p className="text-xs text-muted-foreground">{GOLD_COPY.gathering.pairsWith(g.pairsWith)}</p>
           </li>
         ))}
       </ul>

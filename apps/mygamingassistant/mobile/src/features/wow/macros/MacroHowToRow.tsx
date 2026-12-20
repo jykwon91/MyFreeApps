@@ -3,6 +3,7 @@ import { MACRO_TIPS } from "@mygamingassistant/api-client/wow/data/macros/macroT
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { phoneMacroSteps } from "../../../utils/phoneMacroSteps";
+import BulletLine from "../shared/BulletLine";
 import InfoSheetRow from "../shared/InfoSheetRow";
 
 /** "How to make a macro": a row that opens the steps and the tips that trip beginners up. */
@@ -18,7 +19,7 @@ export default function MacroHowToRow() {
         {MACROS_COPY.tipsHeading}
       </Text>
       {MACRO_TIPS.map((tip) => (
-        <Text key={tip} style={body}>{`• ${tip}`}</Text>
+        <BulletLine key={tip} text={tip} />
       ))}
     </InfoSheetRow>
   );

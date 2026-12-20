@@ -1,13 +1,17 @@
+import { goldLinkText } from "@mygamingassistant/api-client/wow/gathering/goldLinkText";
 import { gatherNow } from "@mygamingassistant/api-client/wow/gathering/gatherNow";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
 import { rankZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";
 import { useCraftingSkill } from "@mygamingassistant/api-client/wow/hooks/useCraftingSkill";
 import { useGatheringLoad } from "@mygamingassistant/api-client/wow/hooks/useGatheringLoad";
+import { hrefWithSkill } from "@mygamingassistant/api-client/wow/lib/professions/skillHref";
 import type { GatheringProfession } from "@mygamingassistant/api-client/wow/types/gathering/gatheringProfession";
 import type { NodeGatheringGuide as NodeGuide } from "@mygamingassistant/api-client/wow/types/gathering/nodeGatheringGuide";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { View } from "react-native";
 import { useTheme } from "@platform/mobile";
+import TextLink from "../shared/TextLink";
+import WowLink from "../shared/WowLink";
 import GatheringBandRoute from "./GatheringBandRoute";
 import GatheringCrafts from "./GatheringCrafts";
 import GatheringLayout from "./GatheringLayout";
@@ -38,6 +42,7 @@ export default function NodeGatheringGuide({ profession, guide, faction, zoneId,
         <View style={{ gap: spacing.md }}>
           <GatheringNowCard now={gatherNow(data.nodes, skill)} verb={guide.verb} />
           <GatheringZoneList zones={rankZones({ nodes: data.nodes, skill, faction, level, zoneById: data.zoneById })} />
+          {guide.goldHref ? <WowLink href={hrefWithSkill(guide.goldHref, skill)}>{(open) => <TextLink label={goldLinkText(guide.nodeLabel)} onPress={open} />}</WowLink> : null}
         </View>
       )}
       renderReference={(data) => (

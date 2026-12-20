@@ -1,3 +1,4 @@
+import { GOLD_PAGE_TITLE } from "../../../constants/goldPageTitle";
 import { ASK_GUIDE_PATH } from "./askGuidePages";
 import type { AskSitePage } from "../../types/ask/askSitePage";
 
@@ -7,7 +8,7 @@ import type { AskSitePage } from "../../types/ask/askSitePage";
  */
 export const ASK_SITE_PAGES: readonly AskSitePage[] = [
   { title: "Professions", path: ASK_GUIDE_PATH.professions, mentions: ["professions"] },
-  { title: "Making gold", path: ASK_GUIDE_PATH.gold, mentions: ["making gold"] },
+  { title: GOLD_PAGE_TITLE, path: ASK_GUIDE_PATH.gold, mentions: ["making gold"] },
   { title: "Macros", path: ASK_GUIDE_PATH.macros, mentions: ["macros"] },
   { title: "Talents", path: "/wow-forever/talents", mentions: ["talents"] },
   { title: "Auction house prices", path: ASK_GUIDE_PATH.auctionHouse, mentions: ["auction house"] },

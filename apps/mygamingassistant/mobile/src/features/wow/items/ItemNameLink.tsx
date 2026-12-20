@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Keyboard, Pressable, Text } from "react-native";
 import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS } from "../../../constants/wowItems";
 import { useWowQualityColors } from "../../../hooks/useWowQualityColors";
+import type { ItemNameWeight } from "../../../types/ItemNameWeight";
 import ItemSheet from "./ItemSheet";
 
 interface ItemNameLinkProps {
@@ -15,10 +16,11 @@ interface ItemNameLinkProps {
   fullName?: string;
   /** Said after the name and quality, when something beside the link belongs to it ("× 200" for a stack of rewards). */
   detail?: string;
+  weight?: ItemNameWeight;
 }
 
 /** An item's name that opens its details sheet. It takes its quality colour once the icon map has loaded. */
-export default function ItemNameLink({ itemId, name, fullName = name, detail = "" }: ItemNameLinkProps) {
+export default function ItemNameLink({ itemId, name, fullName = name, detail = "", weight = "600" }: ItemNameLinkProps) {
   const { colors, fontSize } = useTheme();
   const qualityColors = useWowQualityColors();
   const icons = useWowIconFile();
@@ -41,7 +43,7 @@ export default function ItemNameLink({ itemId, name, fullName = name, detail = "
         style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
         testID={ITEM_SHEET_TEST_IDS.link}
       >
-        <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: quality ? qualityColors[quality] : colors.foreground }}>{name}</Text>
+        <Text style={{ fontSize: fontSize.md, fontWeight: weight, color: quality ? qualityColors[quality] : colors.foreground }}>{name}</Text>
       </Pressable>
       {wasOpened ? <ItemSheet isOpen={isOpen} itemId={itemId} name={fullName} onRequestClose={() => setIsOpen(false)} /> : null}
     </>

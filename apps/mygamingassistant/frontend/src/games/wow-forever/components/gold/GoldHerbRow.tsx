@@ -2,9 +2,8 @@ import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodD
 import GoldHerbOtherSpots from "@/games/wow-forever/components/gold/GoldHerbOtherSpots";
 import NoAuctionPrice from "@/games/wow-forever/components/prices/NoAuctionPrice";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
-import { levelRange } from "@mygamingassistant/api-client/wow/food/recipeSources";
-import { herbSpotLabel } from "@mygamingassistant/api-client/wow/gold/herbSpotLabel";
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { herbPriceTexts, herbSpotLine } from "@mygamingassistant/api-client/wow/lib/gold/herbRowText";
 import { HERB_VERDICT } from "@mygamingassistant/api-client/wow/types/gold/herbVerdict";
 import { HERB_CHEAP_REASON } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import type { HerbGoldRow } from "@mygamingassistant/api-client/wow/types/gold/herbGoldRow";
@@ -19,6 +18,7 @@ interface GoldHerbRowProps {
 /** One herb to pick for gold: its auction price, and the subzone with the most of it, with Directions. */
 export default function GoldHerbRow({ row, rank, showPrice }: GoldHerbRowProps) {
   const cheap = row.verdict === HERB_VERDICT.cheap;
+  const price = herbPriceTexts(row);
   return (
     <li
       className={`rounded-xl border bg-card p-4 space-y-2 ${cheap ? "opacity-70" : ""}`}
@@ -31,32 +31,27 @@ export default function GoldHerbRow({ row, rank, showPrice }: GoldHerbRowProps) 
           {row.name}
           {cheap && (
             <span className="ml-2 rounded-full border px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground" title={HERB_CHEAP_REASON}>
-              Not worth the trip
+              {GOLD_COPY.herbs.cheap}
             </span>
           )}
         </h3>
         {showPrice ? (
           <div className="sm:text-right" data-testid="herb-price">
-            {row.copper === undefined ? (
+            {price === null ? (
               <p className="text-sm">
                 <NoAuctionPrice />
               </p>
             ) : (
               <>
-                <p className="text-lg font-semibold tabular-nums">{formatCost(row.copper)} each</p>
-                <p className="text-xs text-muted-foreground">at the auction house{row.forSale ? `, ${row.forSale} for sale` : ""}</p>
-                {row.cheapest === undefined ? null : (
-                  <p className="text-xs text-muted-foreground">Cheapest listing {formatCost(row.cheapest)}</p>
-                )}
+                <p className="text-lg font-semibold tabular-nums">{price.each}</p>
+                <p className="text-xs text-muted-foreground">{price.where}</p>
+                {price.cheapest === null ? null : <p className="text-xs text-muted-foreground">{price.cheapest}</p>}
               </>
             )}
           </div>
         ) : null}
       </div>
-      <p className="text-sm">
-        Most near {herbSpotLabel(row.spot)} — {row.count} spawn points in the zone
-        {row.levels ? `, zone ${levelRange(row.levels)}` : ""}.
-      </p>
+      <p className="text-sm">{herbSpotLine(row)}</p>
       <FoodDirectionsLink spot={row.spot} name={`${row.name} in ${row.spot.zoneName}`} />
       <GoldHerbOtherSpots herb={row.name} others={row.others} />
     </li>

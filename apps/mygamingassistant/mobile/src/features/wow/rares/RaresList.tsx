@@ -5,7 +5,6 @@ import { useCharacterReset } from "@mygamingassistant/api-client/wow/hooks/useCh
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { checkedCount } from "@mygamingassistant/api-client/wow/lib/checklists/checkedCount";
-import { stringIdStore } from "@mygamingassistant/api-client/wow/lib/checklists/stringIdStores";
 import { filterRares } from "@mygamingassistant/api-client/wow/lib/rares/filterRares";
 import { isDefaultRareFilters } from "@mygamingassistant/api-client/wow/lib/rares/rareFilterParams";
 import type { Rare } from "@mygamingassistant/api-client/wow/types/rares/rare";
@@ -18,7 +17,7 @@ import { raresNoteParagraphs, RARES_COUNT_ANNOUNCE_DELAY_MS, RARES_MESSAGES, RAR
 import { ITEMS_LIST_WINDOW } from "../../../constants/wowItems";
 import ClearTicksButton from "../checklists/ClearTicksButton";
 import { useFilterCountAnnouncement } from "../checklists/useFilterCountAnnouncement";
-import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
+import { useAnnouncedToggle } from "../checklists/useAnnouncedToggle";
 import { useUndoableClear } from "../checklists/useUndoableClear";
 import AboutPageRow from "../shared/AboutPageRow";
 import ListEmptyWithClear from "../shared/ListEmptyWithClear";
@@ -48,7 +47,6 @@ export default function RaresList({ data, filters, onFilters, onResetFilters }: 
   const icons = useWowIconFile();
   const iconFile = icons.status === "ready" ? icons.data : null;
   const checklist = useChecklist(RARES_CHECKLIST_STORAGE_KEY);
-  const announceTick = useSettledAnnouncement();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   // The count is read out for what the reader changed, not when the screen opens or the sheet does.
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -76,17 +74,8 @@ export default function RaresList({ data, filters, onFilters, onResetFilters }: 
     setIsFiltersOpen(true);
   }
 
-  const toggleSeen = useCallback(
-    (rare: Rare) => {
-      // What the saved list says now, not what this render drew: two quick taps each see the other.
-      const store = stringIdStore(RARES_CHECKLIST_STORAGE_KEY);
-      const wasSeen = store.read().has(String(rare.id));
-      store.toggle(String(rare.id));
-      const seen = checkedCount(ids, store.read());
-      announceTick(wasSeen ? RARES_MESSAGES.unticked(rare.name, seen) : RARES_MESSAGES.ticked(rare.name, seen));
-    },
-    [announceTick, ids],
-  );
+  const toggleTick = useAnnouncedToggle(RARES_CHECKLIST_STORAGE_KEY, ids, RARES_MESSAGES);
+  const toggleSeen = useCallback((rare: Rare) => void toggleTick(String(rare.id), rare.name), [toggleTick]);
 
   return (
     <>
