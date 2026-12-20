@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GOLD_COPY, goldLinkText, goldSubtitle } from "../wow/data/gold/goldPageCopy";
+import { herbGoldVerdictGroups, herbGoldVerdictLine } from "../wow/data/gold/herbGoldCopy";
+import { GOLD_COPY, goldSubtitle } from "../wow/data/gold/goldPageCopy";
+import { goldLinkText } from "../wow/gathering/goldLinkText";
 import { GOLD_DATA_STATUS } from "../wow/data/gold/goldTips";
 import { LEVELS_ABOVE, LEVELS_BELOW, type GoldFarm } from "../wow/gold/goldFarms";
 import { farmPlaceLine, farmRate } from "../wow/lib/gold/farmCardText";
@@ -119,5 +121,29 @@ describe("the page's copy", () => {
     expect(goldSubtitle()).toBe(`${GOLD_DATA_STATUS.summary} · checked ${GOLD_DATA_STATUS.checkedOn}`);
     expect(goldLinkText("Herb")).toBe("Best herbs to sell for gold");
     expect(goldLinkText("Ore")).toBe("Best ores to sell for gold");
+  });
+});
+
+describe("the herb verdict, as sentences with the herbs they name", () => {
+  const summaries = [
+    { look: [], skip: [] },
+    { look: [], skip: ["Bruiseweed", "Briarthorn"] },
+    { look: ["Kingsblood"], skip: [] },
+    { look: ["Kingsblood", "Liferoot"], skip: ["Bruiseweed"] },
+  ];
+
+  it("reads as the one line the website shows", () => {
+    expect(summaries.map(herbGoldVerdictLine)).toEqual([
+      null,
+      "Nothing here sells for enough to be worth farming: Bruiseweed, Briarthorn sell cheap.",
+      "Look for: Kingsblood.",
+      "Look for: Kingsblood, Liferoot. Skip: Bruiseweed (sell cheap).",
+    ]);
+  });
+
+  it("names each herb once, in the order it was ranked", () => {
+    const groups = herbGoldVerdictGroups(summaries[3]);
+    expect(groups.map((group) => group.herbs)).toEqual([["Kingsblood", "Liferoot"], ["Bruiseweed"]]);
+    expect(herbGoldVerdictGroups(summaries[0])).toEqual([]);
   });
 });

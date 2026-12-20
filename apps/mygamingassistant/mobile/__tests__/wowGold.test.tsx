@@ -1,11 +1,13 @@
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
-import { GOLD_CHECKLIST_STORAGE_KEY, GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/gold/goldConfig";
 import { AH_BASICS, BAND_TIPS, CLASS_GOLD_TIPS, GATHERING_TIPS, GOLD_DONT_DO, SELL_ITEMS, VENDOR_ITEMS, tipsForLevel } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { HERBALISM_GUIDE } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
-import { FARM_SORT, farmsFor, type GoldFarm } from "@mygamingassistant/api-client/wow/gold/goldFarms";
+import { FARMS_SHOWN, FARM_SORT, farmsFor, type GoldFarm } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { loadGoldFarms } from "@mygamingassistant/api-client/wow/gold/loadGoldFarms";
+import { HERB_CHEAP_REASON } from "@mygamingassistant/api-client/wow/data/gold/herbGoldCopy";
 import { herbGoldRows } from "@mygamingassistant/api-client/wow/gold/herbGold";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { stringIdStore } from "@mygamingassistant/api-client/wow/lib/checklists/stringIdStores";
@@ -21,9 +23,9 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Linking } from "react-native";
-import { GOLD_MESSAGES, GOLD_SKELETON, GOLD_TEST_ID, GOLD_TEST_IDS } from "../src/constants/wowGold";
-import { PRICE_TEST_IDS } from "../src/constants/wowPrices";
+import { Linking, StyleSheet } from "react-native";
+import { GOLD_MESSAGES, GOLD_TEST_ID, GOLD_TEST_IDS } from "../src/constants/wowGold";
+import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { priceList } from "../test-support/wowPriceFixtures";
@@ -167,6 +169,20 @@ describe("where to farm", () => {
     expect(within(screen.getAllByTestId(GOLD_TEST_IDS.farmCard)[0]).getByText(farmRate(skinned[0], true, null).headline)).toBeTruthy();
   });
 
+  it("draws the cloth a farm drops bold and the other items in a line plain, as the website does", async () => {
+    setPlayer({ level: 45 });
+    await open();
+    await fireEvent.press(screen.getByRole("radio", { name: "Most cloth" }));
+    const card = within(screen.getAllByTestId(GOLD_TEST_IDS.farmCard)[0]);
+    const byCloth = farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.cloth });
+    const items = farmLines(byCloth[0], false, null).flatMap((line) => line.parts).filter((part) => part.kind === "item");
+    expect(items.length).toBeGreaterThan(0);
+    for (const part of items) {
+      const weight = StyleSheet.flatten(card.getAllByText(part.item.name)[0].props.style).fontWeight;
+      expect(weight).toBe(part.strong ? "600" : "400");
+    }
+  });
+
   it("falls back to vendor prices, saying so, when the auction prices don't load", async () => {
     setPlayer({ level: 45 });
     serve({ [PRICES]: () => ({ status: 500, data: {} }), [STATE]: () => ({ status: 500, data: {} }) });
@@ -183,7 +199,7 @@ describe("where to farm", () => {
     loadFarms.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
     await renderApp(PAGE);
     const skeleton = await screen.findByTestId(GOLD_TEST_IDS.farmSkeleton);
-    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.farmSkeletonCard)).toHaveLength(GOLD_SKELETON.farms);
+    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.farmSkeletonCard)).toHaveLength(FARMS_SHOWN);
     expect(screen.queryByTestId(GOLD_TEST_IDS.farmCard)).toBeNull();
     await act(async () => release(farms));
     expect((await screen.findAllByTestId(GOLD_TEST_IDS.farmCard)).length).toBe(farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.gold }).length);
@@ -265,8 +281,15 @@ describe("gold from herbs", () => {
     expect(first.getAllByTestId(/^game-icon/, HIDDEN).length).toBeGreaterThan(0);
     const second = within(herbRowsShown[1]);
     expect(second.getByText(formatCost(5_000) + " each")).toBeTruthy();
-    expect(second.getByTestId(GOLD_TEST_IDS.herbCheap)).toBeTruthy();
-    expect(screen.getByTestId(GOLD_TEST_IDS.herbSummary)).toBeTruthy();
+    const badge = second.getByTestId(GOLD_TEST_IDS.herbCheap);
+    expect(badge.props.accessible).toBe(true);
+    expect(badge.props.accessibilityLabel).toBe(GOLD_COPY.herbs.cheap);
+    expect(badge.props.accessibilityHint).toBe(HERB_CHEAP_REASON);
+    const summary = within(screen.getByTestId(GOLD_TEST_IDS.herbSummary));
+    expect(summary.getByText(/^Look for:/)).toBeTruthy();
+    // Each herb the summary names is an item link with its icon, like the rows below.
+    expect(summary.getByRole("button", { name: new RegExp(`^${rows[0].name}`) })).toBeTruthy();
+    expect(summary.getAllByTestId(/^game-icon/, HIDDEN).length).toBeGreaterThan(0);
     expect(screen.getAllByTestId(GOLD_TEST_IDS.herbCheap)).toHaveLength(1);
     expect(screen.getAllByTestId(GOLD_TEST_IDS.herbPrice).length).toBe(herbRowsShown.length);
   });
@@ -276,7 +299,7 @@ describe("gold from herbs", () => {
     setSkill(200);
     await open();
     await screen.findAllByTestId(GOLD_TEST_IDS.herbRow);
-    expect(screen.getAllByText(GOLD_MESSAGES.noPriceLine).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(PRICE_MESSAGES.noPrice).length).toBeGreaterThan(0);
   });
 
   it("never repeats a herb or a zone within a list, whatever the skill, level and side", () => {

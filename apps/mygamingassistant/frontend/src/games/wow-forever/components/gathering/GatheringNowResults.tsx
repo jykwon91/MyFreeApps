@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import GatheringNowCard from "@/games/wow-forever/components/gathering/GatheringNowCard";
 import GatheringZoneList from "@/games/wow-forever/components/gathering/GatheringZoneList";
-import { goldLinkText } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { goldLinkText } from "@mygamingassistant/api-client/wow/gathering/goldLinkText";
 import { hrefWithSkill } from "@mygamingassistant/api-client/wow/lib/professions/skillHref";
 import { gatherNow } from "@mygamingassistant/api-client/wow/gathering/gatherNow";
 import { rankZones } from "@mygamingassistant/api-client/wow/gathering/rankZones";

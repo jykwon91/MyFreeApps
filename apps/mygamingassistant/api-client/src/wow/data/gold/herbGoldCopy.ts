@@ -1,6 +1,7 @@
 import { HERBS_SHOWN } from "../professions/gathering/gatheringConfig";
 import type { HerbGoldEmptyReason } from "../../types/gold/herbGoldEmptyReason";
 import type { HerbGoldSummary } from "../../types/gold/herbGoldSummary";
+import type { HerbVerdictGroup } from "../../types/gold/herbVerdictGroup";
 import type { HerbSharedZone } from "../../types/gold/herbSharedZone";
 
 /** The Gold from herbs intro: by price once prices are in, by spawns until they load. */
@@ -21,12 +22,18 @@ export function herbGoldEmptyText(reason: HerbGoldEmptyReason, level: number | n
 /** Black Lotus (a rare spawn, 300 to pick) is only worth a note once you're getting near it. */
 export const BLACK_LOTUS_NOTE_MIN_SKILL = 225;
 
-/** The line over the list: which herbs to look for and which to skip. Null when there is nothing to say. */
-export function herbGoldVerdictLine({ look, skip }: HerbGoldSummary): string | null {
-  if (look.length === 0 && skip.length === 0) return null;
-  if (look.length === 0) return `Nothing here sells for enough to be worth farming: ${skip.join(", ")} sell cheap.`;
-  const lookFor = `Look for: ${look.join(", ")}.`;
-  return skip.length === 0 ? lookFor : `${lookFor} Skip: ${skip.join(", ")} (sell cheap).`;
+/** The sentences over the list: which herbs to look for and which to skip. Empty when there is nothing to say. */
+export function herbGoldVerdictGroups({ look, skip }: HerbGoldSummary): HerbVerdictGroup[] {
+  if (look.length === 0 && skip.length === 0) return [];
+  if (look.length === 0) return [{ lead: "Nothing here sells for enough to be worth farming: ", herbs: skip, tail: " sell cheap." }];
+  const lookFor = { lead: "Look for: ", herbs: look, tail: "." };
+  return skip.length === 0 ? [lookFor] : [lookFor, { lead: "Skip: ", herbs: skip, tail: " (sell cheap)." }];
+}
+
+/** The groups as one line of text. Null when there is nothing to say. */
+export function herbGoldVerdictLine(summary: HerbGoldSummary): string | null {
+  const groups = herbGoldVerdictGroups(summary);
+  return groups.length === 0 ? null : groups.map(({ lead, herbs, tail }) => `${lead}${herbs.join(", ")}${tail}`).join(" ");
 }
 
 /** One zone where one trip picks several worth-farming herbs. */

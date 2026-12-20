@@ -1,3 +1,4 @@
+import { GOLD_PAGE_TITLE } from "./goldPageTitle";
 import type { CompanionGameEntry } from "../types/companionGameEntry";
 
 /**
@@ -264,7 +265,7 @@ export const COMPANION_GAMES: Readonly<Record<string, CompanionGameEntry>> = {
       {
         path: "/wow-forever/gold",
         category: "crafting",
-        title: "Making gold",
+        title: GOLD_PAGE_TITLE,
         iconName: "Coins",
         description: "How to make gold at your level and with your class — what to gather, what to sell, and what not to do.",
       },

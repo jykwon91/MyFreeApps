@@ -2,7 +2,7 @@ import type { GoldTip } from "@mygamingassistant/api-client/wow/data/gold/goldTy
 import { goldProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/goldProvenance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { GOLD_TEST_IDS } from "../../../constants/wowGold";
+import { GOLD_MESSAGES, GOLD_TEST_IDS } from "../../../constants/wowGold";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 
 interface GoldTipListProps {
@@ -32,7 +32,7 @@ export default function GoldTipList({ tips, isNumbered = false }: GoldTipListPro
             </View>
           ) : null}
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text accessibilityLabel={isNumbered ? `${index + 1}. ${tip.title}` : undefined} style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
+            <Text accessibilityLabel={isNumbered ? GOLD_MESSAGES.rankLabel(index + 1, tip.title) : undefined} style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
               {tip.title}
             </Text>
             <ProvenanceBadge provenance={goldProvenance(tip.confidence)} />

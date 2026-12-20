@@ -17,7 +17,7 @@ export default function GoldFarmLine({ line }: { line: FarmLine }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.xs }} testID={GOLD_TEST_IDS.farmLine}>
       <GoldFarmWords isMuted={isMuted} parts={before} />
-      {item ? <GoldFarmItem item={item.item} /> : null}
+      {item ? <GoldFarmItem isStrong={item.strong === true} item={item.item} /> : null}
       <GoldFarmWords isMuted={isMuted} parts={after} />
     </View>
   );

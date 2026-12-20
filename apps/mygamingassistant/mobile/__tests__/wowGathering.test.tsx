@@ -1,4 +1,4 @@
-import { goldLinkText } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { goldLinkText } from "@mygamingassistant/api-client/wow/gathering/goldLinkText";
 import { GATHERING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringGuides";
 import { loadGatheringData } from "@mygamingassistant/api-client/wow/gathering/loadGatheringData";
 import { loadSkinningData } from "@mygamingassistant/api-client/wow/gathering/loadSkinningData";
@@ -22,7 +22,7 @@ const realSkinning = jest.requireActual("@mygamingassistant/api-client/wow/gathe
 
 function open(profession: (typeof GATHERING_PROFESSION)[keyof typeof GATHERING_PROFESSION], skill?: number) {
   const query = skill ? `?skill=${skill}` : "";
-  return renderRouter({ _layout: RootLayout, index: () => <GatheringGuide faction="A" level={20} profession={profession} zoneId={null} /> }, { initialUrl: `/${query}` });
+  return renderRouter({ _layout: RootLayout, index: () => <GatheringGuide faction="A" level={20} profession={profession} zoneId={null} />, "wow-forever/gold": () => null }, { initialUrl: `/${query}` });
 }
 
 beforeEach(() => {
@@ -72,6 +72,13 @@ describe("the Herbalism guide", () => {
     await open(GATHERING_PROFESSION.herbalism, 60);
     expect(await screen.findByRole("link", { name: goldLinkText("Herb") })).toBeTruthy();
     expect(goldLinkText("Herb")).toBe("Best herbs to sell for gold");
+  });
+
+  it("carries your skill to the gold page, so a skill from a link isn't dropped on the way", async () => {
+    await open(GATHERING_PROFESSION.herbalism, 60);
+    await fireEvent.press(await screen.findByRole("link", { name: goldLinkText("Herb") }));
+    expect(screen).toHavePathname("/wow-forever/gold");
+    expect(screen).toHaveSearchParams({ skill: "60" });
   });
 
   it("shows herbs, with no smelting", async () => {

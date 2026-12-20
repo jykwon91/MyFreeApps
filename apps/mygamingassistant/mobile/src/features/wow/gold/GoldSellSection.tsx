@@ -3,6 +3,7 @@ import { AH_BASICS, SELL_ITEMS, VENDOR_ITEMS } from "@mygamingassistant/api-clie
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { GOLD_TEST_IDS } from "../../../constants/wowGold";
+import BulletLine from "../shared/BulletLine";
 import SectionCard from "../shared/SectionCard";
 import GoldTipList from "./GoldTipList";
 
@@ -26,9 +27,7 @@ export default function GoldSellSection() {
           {GOLD_COPY.sell.basics}
         </Text>
         {AH_BASICS.map((tip) => (
-          <Text key={tip} style={{ fontSize: fontSize.sm, color: colors.foreground }}>
-            {`•  ${tip}`}
-          </Text>
+          <BulletLine key={tip} size="sm" text={tip} />
         ))}
       </View>
     </SectionCard>

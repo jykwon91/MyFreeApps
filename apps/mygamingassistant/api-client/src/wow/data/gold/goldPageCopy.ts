@@ -1,9 +1,10 @@
-import { LEVELS_ABOVE, LEVELS_BELOW, FARM_SORT, type FarmSort } from "../../gold/goldFarms";
+import { LEVELS_ABOVE, LEVELS_BELOW } from "../../gold/goldFarms";
+import { GOLD_PAGE_TITLE } from "../../../constants/goldPageTitle";
 import { GOLD_DATA_STATUS } from "./goldTips";
 
 /** The Making gold page's words, which the website and the phone say the same. */
 export const GOLD_COPY = {
-  title: "Making gold",
+  title: GOLD_PAGE_TITLE,
   priceNote:
     "Farm spots and herbs are ranked by your faction's auction-house prices, on top of Classic's loot tables. Until prices load, farm spots show vendor prices. The \"Sell\" tips are advice, not prices.",
   levelLabel: "Your level",
@@ -47,19 +48,6 @@ export const GOLD_COPY = {
   },
   dont: { title: "Things not to do", done: (done: number, total: number): string => `${done} of ${total} done`, reset: "Reset" },
 } as const;
-
-export const GOLD_SORT_OPTIONS: readonly { id: FarmSort; label: string }[] = [
-  { id: FARM_SORT.gold, label: "Most gold" },
-  { id: FARM_SORT.cloth, label: "Most cloth" },
-];
-
-/** Where the "Things not to do" ticks are kept. */
-export const GOLD_CHECKLIST_STORAGE_KEY = "mga.wowForever.gold.checklist.v1";
-
-/** A gathering guide's link to the herb ranking: "Best herbs to sell for gold". */
-export function goldLinkText(nodeLabel: string): string {
-  return `Best ${nodeLabel.toLowerCase()}s to sell for gold`;
-}
 
 /** The page's line under its title: what it covers and when its tips were last checked. */
 export function goldSubtitle(): string {

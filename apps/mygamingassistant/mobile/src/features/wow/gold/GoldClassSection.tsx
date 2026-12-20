@@ -1,4 +1,4 @@
-import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
+import { findClass, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { CLASS_GOLD_TIPS } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
@@ -8,7 +8,6 @@ import { Text, View } from "react-native";
 import { GOLD_ICON_SIZE, GOLD_MESSAGES, GOLD_TEST_IDS } from "../../../constants/wowGold";
 import GameIcon from "../shared/GameIcon";
 import SectionCard from "../shared/SectionCard";
-import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import GoldTipList from "./GoldTipList";
 
 /** Money tricks for your saved class (set at the top of the screen), or for every class. */

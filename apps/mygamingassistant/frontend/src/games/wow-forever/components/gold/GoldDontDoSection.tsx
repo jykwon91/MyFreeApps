@@ -1,7 +1,8 @@
 import { Button } from "@platform/ui";
 import ChecklistRow from "@/games/wow-forever/components/shared/ChecklistRow";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
-import { GOLD_CHECKLIST_STORAGE_KEY, GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/gold/goldConfig";
 import { GOLD_DONT_DO } from "@mygamingassistant/api-client/wow/data/gold/goldTips";
 import { CHECKLIST_COPY } from "@mygamingassistant/api-client/wow/data/checklists/checklistCopy";
 import { useClearChecklist } from "@/games/wow-forever/hooks/useClearChecklist";

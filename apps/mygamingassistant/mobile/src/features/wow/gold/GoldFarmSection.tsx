@@ -1,4 +1,5 @@
-import { GOLD_COPY, GOLD_SORT_OPTIONS } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
+import { GOLD_SORT_OPTIONS } from "@mygamingassistant/api-client/wow/data/gold/goldConfig";
 import { FARM_SORT, farmsFor, type FarmSort } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { loadGoldFarms } from "@mygamingassistant/api-client/wow/gold/loadGoldFarms";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";

@@ -1,4 +1,5 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
+import { FARMS_SHOWN } from "@mygamingassistant/api-client/wow/gold/goldFarms";
 import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { CLASSIC_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import { RETRY_MESSAGES } from "./retry";
@@ -37,10 +38,12 @@ export const GOLD_TEST_IDS = {
   dontRow: "wow-gold-dont-row",
 } as const;
 
-/** What the loading outlines draw: as many cards as the website's. */
-export const GOLD_SKELETON = { farms: 3, farmLines: 4 } as const;
+/** What the loading outlines draw: as many farm cards as the loaded list shows, each with this many lines under its rate. */
+export const GOLD_SKELETON = { farms: FARMS_SHOWN, farmLines: 4 } as const;
 export const GOLD_ICON_SIZE = 24;
 export const GOLD_ITEM_ICON_SIZE = 24;
+/** A herb that sells cheap beside the best is drawn fainter below its name. */
+export const GOLD_CHEAP_OPACITY = 0.75;
 /** Tips under "N more" fold shut; their titles say what is inside, this many of them. */
 export const GOLD_MORE_SUMMARY_TITLES = 2;
 
@@ -51,7 +54,6 @@ export const GOLD_MESSAGES = {
   farmsLoading: "Loading where to farm",
   farmsLoadError: "Couldn't load where to farm.",
   noFarms: "No farm spot is listed for your level. Try a level or two higher or lower.",
-  noPriceLine: "(no auction price)",
   moreSummary: (titles: readonly string[], rest: number): string => `${titles.join("; ")}${rest > 0 ? `; and ${rest} more` : ""}`,
   classHeading: (name: string): string => `${name} tips`,
   ticked: (title: string, done: number, total: number): string => `${title}, ticked. ${GOLD_COPY.dont.done(done, total)}.`,
