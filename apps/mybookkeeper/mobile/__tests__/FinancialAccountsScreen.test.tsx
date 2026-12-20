@@ -1,8 +1,10 @@
 import api from "@platform/core/lib/api";
 import { financialAccountsApi } from "@mybookkeeper/api-client/store/financialAccountsApi";
 import { baseApi } from "@platform/core/store/baseApi";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { Provider } from "react-redux";
 import { FINANCIAL_ACCOUNT_LIST_TEXT as TEXT } from "@mybookkeeper/api-client/constants/financialAccountListText";
 import { FINANCIAL_ACCOUNT_MESSAGES as MESSAGES, FINANCIAL_ACCOUNT_SKELETON_SECTIONS } from "../src/constants/financialAccounts";
@@ -26,6 +28,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
   jest.clearAllMocks();
+  setFontScale(1);
 });
 
 afterEach(() => {
@@ -55,6 +58,13 @@ const old = anAccount({ id: "a5", name: "Old Savings", account_type: "savings", 
 const usdTotals = { currency: "USD", assets_cents: 121_000, liabilities_cents: 84_210, net_cents: 36_790 };
 
 describe("the financial accounts list", () => {
+  it("keeps the balance beside the name at the normal text size", async () => {
+    startFinancialAccountsServer({ items: [card], totals: [usdTotals] });
+    await show();
+    await screen.findByText("Sapphire ··0042");
+    expect(StyleSheet.flatten(screen.getByTestId("financial-account-row-title").props.style).flexDirection).toBe("row");
+  });
+
   it("shows each account's name, balance exactly as the website writes it, and since when", async () => {
     startFinancialAccountsServer({ items: [checking, savings, card, loan, old], totals: [usdTotals] });
     await show();
@@ -135,6 +145,20 @@ describe("the financial accounts list", () => {
     expect(screen.getByText(MESSAGES.noneBody)).toBeTruthy();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByText(/website|web|online/i)).toBeNull();
+  });
+});
+
+describe("large text", () => {
+  it("stacks the balance under the name and shows the whole name and details", async () => {
+    setFontScale(2);
+    startFinancialAccountsServer({ items: [card], totals: [usdTotals] });
+    await show();
+    await screen.findByText("Sapphire ··0042");
+    const row = within(screen.getByTestId("financial-account-row"));
+    expect(row.getByText("Sapphire ··0042").props.numberOfLines).toBeUndefined();
+    expect(row.getByText("Credit card · Chase · Synced from your bank").props.numberOfLines).toBeUndefined();
+    expect(row.getByText("$842.10")).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId("financial-account-row-title").props.style).flexDirection).toBe("column");
   });
 });
 

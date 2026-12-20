@@ -5,7 +5,7 @@ import {
   financialAccountBalanceText,
   financialAccountDetails,
 } from "@mybookkeeper/api-client/utils/financialAccountRowText";
-import { ClampedText, useTheme } from "@platform/mobile";
+import { ClampedText, useLargeText, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 
 interface FinancialAccountRowProps {
@@ -15,6 +15,7 @@ interface FinancialAccountRowProps {
 /** One account: its name and balance, then what kind it is and since when the balance is true. */
 export default function FinancialAccountRow({ account }: FinancialAccountRowProps) {
   const { colors, spacing, fontSize } = useTheme();
+  const isLargeText = useLargeText();
   const details = financialAccountDetails(account);
   const name = financialAccountLabel(account);
   const balance = financialAccountBalanceText(account);
@@ -32,8 +33,8 @@ export default function FinancialAccountRow({ account }: FinancialAccountRowProp
       }}
       testID="financial-account-row"
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
-        <ClampedText numberOfLines={2} style={{ flex: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
+      <View testID="financial-account-row-title" style={{ flexDirection: isLargeText ? "column" : "row", justifyContent: "space-between", gap: isLargeText ? spacing.xs : spacing.md }}>
+        <ClampedText numberOfLines={2} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
           {name}
         </ClampedText>
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{balance}</Text>
