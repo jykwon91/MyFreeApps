@@ -6,100 +6,20 @@ import os
 import signal
 import subprocess
 import sys
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Optional
 
 import pytest
 
-AGENT = Path(__file__).resolve().parents[1] / "agent"
-SCRIPT = AGENT / "device-lock.py"
-sys.path.insert(0, str(AGENT))
-
+from device_lock_bench import ERROR, SCRIPT, TIMED_OUT, Bench, finished, wait_until
 from process_identity import find_ancestor
-
-ERROR = 2
-TIMED_OUT = 3
-
-
-def wait_until(condition: Callable[[], bool], what: str) -> None:
-    deadline = time.monotonic() + 20
-    while not condition():
-        assert time.monotonic() < deadline, f"never happened: {what}"
-        time.sleep(0.05)
-
-
-class Bench:
-    """A private lock directory and registry, and every process the test starts."""
-
-    def __init__(self, tmp_path: Path) -> None:
-        self.dir = tmp_path / "lock"
-        self.registry = tmp_path / "registry.md"
-        self.env = {**os.environ, "DEVICE_LOCK_DIR": str(self.dir), "BG_REGISTRY": str(self.registry)}
-        self.processes: list[subprocess.Popen[str]] = []
-
-    def spawn(self, command: list[str]) -> "subprocess.Popen[str]":
-        process = subprocess.Popen(command, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.processes.append(process)
-        return process
-
-    def owner(self) -> "subprocess.Popen[str]":
-        return self.spawn([sys.executable, "-c", "import time; time.sleep(120)"])
-
-    def claim_command(self, device: str, name: str, owner: int, *args: str) -> list[str]:
-        return [sys.executable, str(SCRIPT), "claim", device, name, "--session", "s1", "--why", "check",
-                "--pid", str(owner), "--poll-sec", "0.1", *args]
-
-    def claim(self, device: str, name: str, owner: Optional[int] = None, *args: str) -> "subprocess.CompletedProcess[str]":
-        command = self.claim_command(device, name, owner or os.getpid(), *args)
-        return subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=30)
-
-    def queue(self, device: str, name: str, owner: Optional[int] = None) -> "subprocess.Popen[str]":
-        process = self.spawn(self.claim_command(device, name, owner or os.getpid()))
-        wait_until(lambda: name in self.waiting(device), f"{name} queued for {device}")
-        return process
-
-    def run(self, *args: str) -> "subprocess.CompletedProcess[str]":
-        return subprocess.run([sys.executable, str(SCRIPT), *args], env=self.env, capture_output=True, text=True, timeout=30)
-
-    def token(self, device: str, name: str) -> str:
-        slot = self.state()[device]
-        return next(entry["token"] for entry in [slot["holder"], *slot["queue"]] if entry and entry["name"] == name)
-
-    def release(self, device: str, name: str) -> "subprocess.CompletedProcess[str]":
-        return self.run("release", device, name, "--token", self.token(device, name))
-
-    def state(self) -> dict:
-        path = self.dir / "state.json"
-        return json.loads(path.read_text()) if path.exists() else {}
-
-    def holder(self, device: str) -> Optional[str]:
-        entry = self.state().get(device, {}).get("holder")
-        return entry["name"] if entry else None
-
-    def waiting(self, device: str) -> list[str]:
-        return [entry["name"] for entry in self.state().get(device, {}).get("queue", [])]
-
-    def active_rows(self) -> list[str]:
-        if not self.registry.exists():
-            return []
-        return [line for line in self.registry.read_text().splitlines() if line.startswith("## ACTIVE:")]
 
 
 @pytest.fixture
 def bench(tmp_path: Path) -> Iterator[Bench]:
     bench = Bench(tmp_path)
     yield bench
-    for process in bench.processes:
-        if process.poll() is None:
-            process.kill()
-        process.communicate()
-
-
-def finished(process: "subprocess.Popen[str]") -> "tuple[int, str, str]":
-    out, err = process.communicate(timeout=30)
-    return process.returncode, out, err
+    bench.stop_all()
 
 
 def test_a_free_device_is_claimed_shown_and_registered(bench: Bench) -> None:
