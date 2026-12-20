@@ -326,6 +326,23 @@ describe("computeGearMatches", () => {
     expect(m.proposed.item_id).toBe(253885);
   });
 
+  it.each([
+    [MOCK_SASH_MAGE.itemLevel + 1, 0],
+    [MOCK_SASH_MAGE.itemLevel, 1],
+  ])("against a worn item of item level %i, offers %i better-scoring crafts", (itemLevel, offered) => {
+    const member = makeMember("member", {
+      class_name: "Mage",
+      recipe_ability_ids: [55423],
+      professions: [{ profession_id: TAILORING_SKILL_ID, name: "Tailoring", skill: 100, max_skill: 300 }],
+      equipped: [
+        { slot: "WAIST", item_id: 5002, name: "Flimsy Chain Belt", item_level: 0, inventory_type: "WAIST", enchantments: [], permanently_enchanted: false },
+      ],
+    });
+    const craftingFiles = new Map([[TAILORING_SKILL_ID, TAILORING_FILE_SASH]]);
+    const itemList = makeItemList([MOCK_SASH_MAGE, { ...MOCK_WORN_WAIST, itemLevel }]);
+    expect(computeGearMatches([member], craftingFiles, itemList, NO_GEAR)).toHaveLength(offered);
+  });
+
   it("counts a member's own recipes for their own gear", () => {
     const member = makeMember("member", {
       class_name: "Mage",

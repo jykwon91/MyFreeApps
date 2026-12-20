@@ -11,4 +11,6 @@ export interface NodeGatheringGuide extends GatheringGuideBase {
   /** Lowest skill first. */
   nodes: readonly GatheringNode[];
   crafts: GatheringCrafts | null;
+  /** A link to this profession's gold-making guide (the Making gold page), when it has one. */
+  goldHref?: string;
 }

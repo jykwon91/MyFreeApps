@@ -16,6 +16,8 @@
  * recipes count for their own gear. `rankGearOptions` keeps every option per
  * slot in that order.
  *
+ * A craft with a lower item level than the worn piece is never offered, whatever it scores.
+ *
  * A craft that binds when picked up can't change hands, so it's only an option
  * for the member who makes it. A craft that needs a profession to equip is only
  * offered to a member whose skill reaches it (or whose professions aren't known,
@@ -245,6 +247,8 @@ export function rankGearOptions(
           // as a bogus upgrade.
           if (!wornClientItem || wornClientItem.randomSuffix || scorer.misses(wornClientItem)) continue;
           if (!isLikeForLike(wornClientItem, craftedClientItem)) continue; // shield <-> weapon, 1H <-> 2H change the loadout
+          // Stat weights barely count Stamina, so a much weaker piece can outscore the worn one on one stat.
+          if (craftedClientItem.itemLevel < wornClientItem.itemLevel) continue;
           const wornScore = scorer.score(wornClientItem);
 
           if (upgradePct(candidateScore, wornScore) < UPGRADE_THRESHOLD_PCT) continue; // not meaningfully better

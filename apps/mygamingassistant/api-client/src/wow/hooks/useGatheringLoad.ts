@@ -1,26 +1,12 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import type { GatheringLoadState } from "../types/gathering/gatheringLoadState";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { useRetryableLoad } from "./useRetryableLoad";
 
 /**
- * A gathering guide's generated data — loaded only when the guide opens.
+ * A gathering guide's generated data — loaded only when the guide opens, and asked for again in place if it fails.
  * `load` must be a module-level function: the data reloads when `guide` or `load` changes.
  */
 export function useGatheringLoad<G, T>(guide: G, load: (guide: G) => Promise<T>): GatheringLoadState<T> {
-  const [result, setResult] = useState<{ guide: G; data: T | null } | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    load(guide).then(
-      (data) => live && setResult({ guide, data }),
-      () => live && setResult({ guide, data: null }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [guide, load]);
-
-  if (!result || result.guide !== guide) return { status: "loading" };
-  if (result.data === null) return { status: "error", retry: reloadApp };
-  return { status: "ready", data: result.data };
+  const loader = useMemo(() => () => load(guide), [guide, load]);
+  return useRetryableLoad(loader);
 }

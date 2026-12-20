@@ -113,8 +113,49 @@ describe("MGA Prices in the game's tooltips", () => {
     expect(tooltip('faction = "Horde"; hover(GameTooltip, 2589)')).toEqual(["Auction (Horde) | 35c", "Cheapest · on sale | 30c · 500"]);
   });
 
-  it("prices the whole stack when you hover a stack", () => {
-    expect(tooltip("GameTooltip.owner = { count = 20 }; hover(GameTooltip, 2589)")).toEqual([
+  // 20 at 30c is 600c; the house keeps 5% (30c), so 570c is what lands in your mail.
+  const STACK_OF_20 = [
+    "Auction (Alliance) ×20 | 600c",
+    "Each | 30c",
+    "All 20 after the 5% AH cut | 570c",
+    "Cheapest · on sale | 25c · 8109",
+  ];
+
+  it("prices the whole stack, and what it nets after the house's cut, when you hover a stack", () => {
+    expect(tooltip("GameTooltip.owner = { count = 20 }; hover(GameTooltip, 2589)")).toEqual(STACK_OF_20);
+  });
+
+  it("reads the stack from a Baganator button, which keeps it in BGR.itemCount", () => {
+    expect(tooltip("GameTooltip.owner = { BGR = { itemCount = 20 } }; hover(GameTooltip, 2589)")).toEqual(STACK_OF_20);
+  });
+
+  it("reads the stack from a default bag button that knows its bag and slot, but only when it holds this item", () => {
+    const slot = (itemId: number) =>
+      `C_Container = { GetContainerItemInfo = function(bag, slot) if bag == 3 and slot == 7 then return { itemID = ${itemId}, stackCount = 20 } end end }
+       GameTooltip.owner = { GetSlotAndBagID = function() return 7, 3 end }
+       hover(GameTooltip, 2589)`;
+    expect(tooltip(slot(2589))).toEqual(STACK_OF_20);
+    expect(tooltip(slot(4611))).toEqual(["Auction (Alliance) | 30c", "Cheapest · on sale | 25c · 8109"]);
+  });
+
+  it("doesn't take a vendor or mail button for a bag slot just because it has an ID", () => {
+    const merchantButton = `C_Container = { GetContainerItemInfo = function() return { itemID = 2589, stackCount = 20 } end }
+       GameTooltip.owner = { GetParent = function() return { GetID = function() return 3 end } end, GetID = function() return 7 end }
+       hover(GameTooltip, 2589)`;
+    expect(tooltip(merchantButton)).toEqual(["Auction (Alliance) | 30c", "Cheapest · on sale | 25c · 8109"]);
+  });
+
+  it("ignores a Baganator button that holds a different item than the one hovered", () => {
+    expect(tooltip("GameTooltip.owner = { BGR = { itemID = 4611, itemCount = 20 } }; hover(GameTooltip, 2589)")).toEqual([
+      "Auction (Alliance) | 30c",
+      "Cheapest · on sale | 25c · 8109",
+    ]);
+    expect(tooltip("GameTooltip.owner = { BGR = { itemID = 2589, itemCount = 20 } }; hover(GameTooltip, 2589)")).toEqual(STACK_OF_20);
+  });
+
+  it("leaves out the after-cut line when Data.lua has no house cut", () => {
+    const noCut = DATA.replace(/\n\s*cut = [0-9.]+,/g, "");
+    expect(tooltip("GameTooltip.owner = { count = 20 }; hover(GameTooltip, 2589)", noCut)).toEqual([
       "Auction (Alliance) ×20 | 600c",
       "Each | 30c",
       "Cheapest · on sale | 25c · 8109",

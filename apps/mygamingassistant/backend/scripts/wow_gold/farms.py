@@ -67,7 +67,7 @@ FARM_COLUMNS = [
     "npcId", "name", "minLevel", "maxLevel", "type", "zone", "subzone", "x", "y",
     "pack", "respawnSec", "coin", "vendor", "killsPerHour",
     "cloth", "clothPerKill", "greensPerKill", "bluesPerKill", "recipesPerKill",
-    "skin", "skinVendor", "clothId", "skinId",
+    "skin", "skinVendor", "clothId", "skinId", "clothVendor",
 ]
 
 CREATURE_TYPES = {1: "beast", 2: "dragonkin", 3: "demon", 4: "elemental", 5: "giant", 6: "undead", 7: "humanoid", 9: "mechanical"}
@@ -251,6 +251,7 @@ class GoldFarms:
                 round(haul.greens, 3), round(haul.blues, 4), round(haul.recipes, 4),
                 self.item_name(skin_item) if skin_item else "", skin_vendor,
                 cloth_item or 0, skin_item or 0,
+                _i(self._items[cloth_item]["SellPrice"]) if cloth_item else 0,
             ])
         return rows
 

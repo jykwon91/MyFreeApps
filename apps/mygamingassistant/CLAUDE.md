@@ -423,9 +423,21 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   each tip is `classic` (Classic data badge), `forever` (published for
   Forever — Official) or `unknown` (Unconfirmed; client-only facts stay here,
   worded "the Forever client …"; `goldProvenance`). The tips never state gold amounts — a test fails on any
-  "N gold/silver" in them; the farm cards' cloth / leather values come from
-  auction prices only. Class tips follow the saved World Map class; the page's Class picker saves to it. Its checklist has its own
+  "N gold/silver" in them; farm spots are ranked by
+  `auctionGoldPerHour` (cloth / leather at auction after the cut when above vendor; greens not counted;
+  vendor prices until prices load). The "Ask" chat's gold tool still uses vendor prices. Class tips follow the saved World Map class; the page's Class picker saves to it. Its checklist has its own
   key (`mga.wowForever.gold.checklist.v1`).
+  **Gold from herbs** (`#herbs`, `GoldHerbsSection`; the Herbalism guide links to it via `NodeGatheringGuide.goldHref`):
+  `gold/herbGold.ts` `herbGoldRows` takes the Herbalism guide's resolved nodes (`HERBALISM_GUIDE`, `loadGatheringData`) and ranks the
+  herbs you can open at your skill (`useCraftingSkill("herbalism")`, shared with the guide) by the auction-house market value of ONE
+  herb (`useAuctionPrices`, never typed), each with its densest safe zone (own faction's ground, no zone whose lowest mobs are over
+  `ZONE_LEVEL_SLACK` above your level — `gathering/zoneAboveYou`, shared with `rankZones` — and at least `MIN_ZONE_SPAWNS` spawns),
+  subzone, coordinates, Directions and the next two zones. A herb nobody sells is labelled "no auction price" and sorts last, never 0;
+  rare nodes (Black Lotus) are no farm target. Each row has a `verdict` (worth / cheap / unpriced; null when prices failed): worth = at
+  least `WORTH_FARMING_MIN_SHARE` of the best listed herb AND `WORTH_FARMING_MIN_COPPER`; cheap rows are dimmed with "Not worth the trip",
+  never hidden; `herbGoldSummary` / `herbSharedZones` feed the Look for / Skip line and the zones where 2+ worth herbs overlap. There is NO gold-an-hour figure on purpose: Classic's data has spawn counts but no herb
+  respawn times. Forever-only herbs and zones are not known yet. Tests: `wowHerbGold.test.ts`, `wowGoldHerbs.test.tsx`,
+  `e2e/mocked/wow-forever-gold-herbs.spec.ts`.
 - **Auction-house prices** (`GET /api/wow/prices?server=pvp&faction=alliance|horde|neutral`,
   public, both modes; no server = `pvp`, no faction = Alliance, an unmapped
   server or unknown faction = 422) are the real in-game auction houses, **one
@@ -1867,7 +1879,10 @@ route, for the chosen class, spec and faction. Logic in
   The card tells the gain in points of the wearer's best main stat ("Worth +4
   Intellect", `bestMainStat` / `mainStatPoint`), never a percent: a percent blows
   up when the worn item has stats the spec doesn't use (operator, 2026-11-17).
-  Under one point is dropped. A member's own recipes count
+  Under one point is dropped. A craft with a
+  lower item level than the worn piece is never offered, whatever it scores
+  (operator, 2026-12-17: the weights barely count Stamina, so weaker pieces were
+  being recommended). A member's own recipes count
   for their own gear ("can make this themselves" on the card); on an equal
   upgrade, making it yourself beats asking a guild mate (operator, 2026-11-16).
   A card is one member + slot + type and shows the **top two recipes** (operator,
@@ -2327,7 +2342,9 @@ route, for the chosen class, spec and faction. Logic in
 - MGA PvP Log addon (`frontend/addon/MGAPvPLog/`, Interface 16001, `## Dependencies: MGAHub`, `MGAPvPLogDB` SavedVariablesPerCharacter = `{version, settings.chat, log, enemies}`): logs hostile players you fight or kill; `Core.lua` = log, `Window.lua` = `/mgapvp` window (All / Killed me / I killed / Tracked, newest first, Clear log asks twice in the window), `MGAPvPLog.lua` = events + hub entry + one-line death chat ("Killed by X (Race Class level) with Spell in Zone", "Probably killed by X ..." for a guess). **It never touches the combat log**: Forever marks `COMBAT_LOG_EVENT_UNFILTERED` `HasRestrictions` and `CombatLogGetCurrentEventInfo` `SecureOnly` (`C_CombatLog` / `C_CombatLogSecure` docs, build 1.60.1.71037); registering it is blocked as taint (`taint.log`: "blocked because of taint from MGAPvPLog - MGAPvPLogEvents:RegisterEvent()"), which showed the "blocked from an action only available to the Blizzard UI" pop-up and left the log empty. `wowPvPLogAddon.test.ts` fails on any COMBAT_LOG / CombatLog token in the addon's code. Never re-add it. What it uses instead: sightings (`M.Sight`: target, mouseover, nameplates; hostile players only, every value through `open()` so a secret one (`issecretvalue`) is skipped), a fight = a sighted hostile player in combat while you are, who is your target or targeting you; the killer = the death recap (`C_DeathRecap.GetRecapEvents()[1].sourceName`, matched by name to a player you sighted, spaces and hyphens alike: seen in game 2026-11-30, the recap IS readable for a player killer and says "First Surname" where `UnitName` gives the two separately (stored "First-Surname"); the recap can arrive after `PLAYER_DEAD`, so `ResolveDeath` is retried each second for `RECAP_WAIT` 3 s, and a recap identical to the last death's is ignored as stale); with no readable recap the hostile player who was fighting you last (else seen last) within `KILL_WINDOW` 10 s is named "probably" (`entry.probable`, never auto-tracked); a recap naming something nobody saw (a creature, the environment) blames no player; a death that gets no name still prints why, and the last 20 deaths are saved in `MGAPvPLogDB.deaths` (`recap` state, `source`, `killer`), so read that first if a killer is missing; no event fires while a fight just goes on, so `M.WatchFights` re-reads the target and nameplates every second (sighting only players fighting you); your `PARTY_KILL` (attacker must be you and readable) on a sighted hostile player = "I killed"; a fight idle 60 s = "Fought". Keeps the last 200 entries; an enemy with no entry left is forgotten with its totals; level/guild/race/class only from what the game showed, never invented. Download card `PvPLogAddonCard` on the Macros page. Tests: `wowPvPLogAddon.test.ts` on `wowPvPLogStubs.lua.ts`. Tracking (`Track.lua`, `MGAPvPLogDB.tracked`, keyed by lowercase name): a kill-on-sight list. Whoever kills you (not a guess) is added (setting `autoTrack`, default on), a Track/Untrack button on every row and `/mgapvp track|untrack <name>` do it by hand. A sighting = `NAME_PLATE_UNIT_ADDED`, target, mouseover, or a groupmate's target (scanned every 5 s); it warns once per 60 s, again at once when they left for 20 s and returned (chat line always; sound + banner unless `alertFx` is off) and stores where YOU were (zone, subzone, `C_Map` position), never their position, the client has none. The Tracked tab shows it, and "Go to last seen" calls the public `MGAWaypoints.SetTarget({name, kind, map, x, y, zone})` (hidden without MGA Waypoints or a map position). Client assumptions never run in game: the death recap event fields (`sourceName`, `spellName`, `event`, `hideCaster`), whether the recap is filled in time and for a player killer, `GetPlayerInfoByGUID`, `PARTY_KILL` firing for a PvP kill, whether hostile-player units are readable at all in a PvP match (`UnitTokenPvPRestrictedForAddOns`), `C_Map.GetPlayerMapPosition`, `PlaySound` id 8959 / `SOUNDKIT.RAID_WARNING`, `party/raidNtarget` unit tokens.
 - MGA Prices addon (`frontend/addon/MGAPrices/`, Interface 16001; inside the
   frontend so the caddy image's build context has it): item tooltips show the
-  player's faction house price (×stack on a bag stack, cheapest · on sale),
+  player's faction house price (×stack on a bag stack, plus what the whole stack
+  nets after the house's cut; the stack size comes from Baganator's `BGR.itemCount`, a
+  plain `count`, or the default bag slot's `C_Container` info, cheapest · on sale),
   every house while Shift is held; soulbound items with no price stay quiet;
   on your-house view a verdict line: "Sell on AH +X over vendor" when the
   market value after the house's cut (`cut` per house in `Data.lua`, from
