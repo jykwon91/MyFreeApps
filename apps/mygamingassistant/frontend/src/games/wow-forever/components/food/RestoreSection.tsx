@@ -6,6 +6,7 @@ import { reagentSourcesFor } from "@mygamingassistant/api-client/wow/data/food/r
 import type { RestoreChoices } from "@mygamingassistant/api-client/wow/types/restoreChoices";
 import type { RestoreTrack } from "@mygamingassistant/api-client/wow/types/restoreTrack";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { restoreOptionKey } from "@mygamingassistant/api-client/wow/food/restoreOptionKey";
 
 const TITLE: Record<RestoreTrack, string> = { food: "Food", drink: "Drink" };
 const SUBTITLE: Record<RestoreTrack, string> = { food: "Gives health back while you sit", drink: "Gives mana back while you sit" };
@@ -33,7 +34,7 @@ export default function RestoreSection({ track, choices, faction }: RestoreSecti
         {choices.mage ? <RestoreMageRow option={choices.mage} track={track} /> : null}
         {choices.others.map((o) => (
           <RestoreOptionRow
-            key={o.id}
+            key={restoreOptionKey(o)}
             option={o}
             track={track}
             faction={faction}

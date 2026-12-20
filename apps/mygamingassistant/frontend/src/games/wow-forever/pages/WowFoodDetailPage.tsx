@@ -8,17 +8,15 @@ import FoodRecipeSection from "@/games/wow-forever/components/food/detail/FoodRe
 import { DETAIL_CHIP, DETAIL_LINK } from "@/games/wow-forever/components/food/detail/detailStyles";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
+import NoteParagraphs from "@/games/wow-forever/components/shared/NoteParagraphs";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { foodDetailSourcesParagraph } from "@mygamingassistant/api-client/wow/data/food/foodNoteCopy";
 import { FOOD_DATA_BUILD, FOODS, TRAINER_SKILLS } from "@mygamingassistant/api-client/wow/data/food/foodData";
 import { RECIPE_SOURCE_DATA, recipeSourcesFor } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
+import { FOOD_KIND_LABEL } from "@mygamingassistant/api-client/wow/food/foodText";
 import { getItSummary } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { useFoodPickerSettings } from "@mygamingassistant/api-client/wow/hooks/useFoodPickerSettings";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
-import type { FoodKind } from "@mygamingassistant/api-client/wow/types/food";
-import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
-import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
-
-const KIND_LABEL: Record<FoodKind, string> = { food: "Food", drink: "Drink", feast: "Feast", other: "Novelty" };
 
 /** /wow-forever/food/:foodId: one food. What it does, how to learn it, buy or cook, what goes in it, where to cook it. */
 export default function WowFoodDetailPage() {
@@ -54,7 +52,7 @@ export default function WowFoodDetailPage() {
         backLabel="Back to What should I eat?"
       />
       <p className="flex flex-wrap gap-1.5">
-        <span className={DETAIL_CHIP}>{KIND_LABEL[food.kind]}</span>
+        <span className={DETAIL_CHIP}>{FOOD_KIND_LABEL[food.kind]}</span>
         <span className={DETAIL_CHIP}>Eat at level {food.level}</span>
       </p>
       <FoodEffectSection food={food} />
@@ -78,11 +76,7 @@ export default function WowFoodDetailPage() {
           </Link>
           .
         </p>
-        <p>
-          Vendors, quests, drops and drop chances ({RECIPE_SOURCE_DATA.split("@")[0]}):{" "}
-          <ProvenanceBadge provenance={PROVENANCE.classic} /> The recipe, ingredients and effect (build {FOOD_DATA_BUILD}):{" "}
-          <ProvenanceBadge provenance={PROVENANCE.client} />
-        </p>
+        <NoteParagraphs paragraphs={[foodDetailSourcesParagraph(RECIPE_SOURCE_DATA.split("@")[0], FOOD_DATA_BUILD)]} />
       </aside>
     </div>
   );

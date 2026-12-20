@@ -274,3 +274,22 @@ export function getItSummary(food: FoodRecord, sources: ItemSources, faction: Pl
   if (sources.vendors.length) return "Only the other faction's vendors sell the recipe.";
   return unknownSource(food.learn.recipeItem ?? food.id, "the recipe");
 }
+
+const FISHING_WATERS_SHOWN = 4;
+
+/** "Westfall, Elwynn Forest and 2 more": the waters it is fished from, the first few. */
+export function fishingWatersText(waters: readonly string[]): string {
+  const more = waters.length - FISHING_WATERS_SHOWN;
+  return more > 0 ? `${waters.slice(0, FISHING_WATERS_SHOWN).join(", ")} and ${more} more` : waters.join(", ");
+}
+
+/**
+ * The drop list a source list shows. A reagent you can buy, fish or open from a clam doesn't need a list of mobs that happen to drop it,
+ * unless half the world drops it (cloth), which is then the main way to get it.
+ */
+export function shownDrop(sources: ItemSources, faction: PlayerFaction, zoneId: number | null, preferEasySources: boolean): DropSource | null {
+  const sold = splitVendors(sources.vendors, faction, zoneId).yours.length > 0;
+  const easy = sold || sources.fishing.length > 0 || sources.containers.length > 0;
+  const hidden = preferEasySources && easy && !(sources.drop && isCommonDrop(sources.drop));
+  return hidden ? null : sources.drop;
+}

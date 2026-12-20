@@ -88,9 +88,9 @@ routes:
   /wow-forever/dungeons/:slug:
     screen: (app)/wow-forever/dungeons/[slug]
   /wow-forever/food:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/food/index
   /wow-forever/food/:foodId:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/food/[foodId]
   /wow-forever/gear:
     not_on_mobile: Not built for the phone yet.
   /wow-forever/gold:

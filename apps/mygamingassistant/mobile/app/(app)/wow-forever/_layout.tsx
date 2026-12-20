@@ -17,6 +17,7 @@ import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
+import { FOOD_DETAIL_TITLE, FOOD_TITLE } from "../../../src/constants/wowFood";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { PROFESSIONS_TITLE } from "../../../src/constants/wowProfessions";
 import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
@@ -56,6 +57,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="dungeons/index" options={{ title: DUNGEONS_TITLE }} />
         <Stack.Screen name="dungeons/[slug]" options={{ title: DUNGEON_TITLE }} />
         <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
+        <Stack.Screen name="food/index" options={{ title: FOOD_TITLE }} />
+        <Stack.Screen name="food/[foodId]" options={{ title: FOOD_DETAIL_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
         <Stack.Screen name="items/[id]" options={{ title: ITEM_MESSAGES.itemTitle }} />

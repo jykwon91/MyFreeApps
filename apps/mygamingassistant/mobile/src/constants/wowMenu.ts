@@ -13,6 +13,7 @@ import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/tal
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
+import { FOOD_PAGE_PATH } from "./wowFood";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
 import { PROFESSIONS_PAGE_PATH } from "./wowProfessions";
 import { RECIPES_PAGE_PATH } from "./wowRecipes";
@@ -41,6 +42,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   RARES_PAGE_PATH,
   QUESTS_PATH,
   DUNGEONS_PAGE_PATH,
+  FOOD_PAGE_PATH,
   TALENTS_PATH,
   DROP_RECIPES_PATH,
   PROFESSIONS_PAGE_PATH,
@@ -48,7 +50,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -71,6 +73,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
+  [FOOD_PAGE_PATH]: "What to eat and drink, and the best food to cook.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
   [PROFESSIONS_PAGE_PATH]: "Train each profession and level it to 300, priced.",
