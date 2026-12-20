@@ -22,7 +22,7 @@ routes:
   /documents:
     screen: (app)/(tabs)/money
   /financial-accounts:
-    not_on_mobile: New in this release; the phone screen follows once accounts sync from the bank.
+    screen: (app)/financial-accounts/index
   /net-worth:
     not_on_mobile: New in this release, built on the accounts screen that is web-only for now; the phone screen follows with it.
   /budget:

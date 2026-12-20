@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
 import { Button } from "@platform/ui";
-import { FINANCIAL_ACCOUNT_TYPE_LABELS } from "@mybookkeeper/api-client/constants/financialAccountTypes";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
-import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
+import {
+  financialAccountBalanceNote,
+  financialAccountBalanceText,
+  financialAccountDetails,
+} from "@mybookkeeper/api-client/utils/financialAccountRowText";
 import { FINANCIAL_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/financial-account-messages";
 import { transactionsForAccountPath } from "@/shared/lib/transactions-account-link";
 
@@ -13,19 +16,8 @@ export interface FinancialAccountRowProps {
   onUpdateBalance: (account: FinancialAccount) => void;
 }
 
-function balanceNote(account: FinancialAccount): string {
-  if (account.closed_on !== null) return MSG.closedOn(formatAccountDate(account.closed_on));
-  if (account.balance_as_of === null) return MSG.noBalance;
-  return MSG.balanceAsOf(formatAccountDate(account.balance_as_of));
-}
-
 /** One account: what it is on the left, what it holds and since when on the right, and a link to its transactions. */
 export default function FinancialAccountRow({ account, onEdit, onUpdateBalance }: FinancialAccountRowProps) {
-  const details = [
-    FINANCIAL_ACCOUNT_TYPE_LABELS[account.account_type],
-    account.institution_name,
-    account.plaid_item_id !== null ? MSG.syncedFromBank : null,
-  ].filter(Boolean).join(" · ");
   const isOpen = account.closed_on === null;
 
   return (
@@ -33,13 +25,13 @@ export default function FinancialAccountRow({ account, onEdit, onUpdateBalance }
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium truncate" data-testid="financial-account-name">{financialAccountLabel(account)}</p>
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">{details}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">{financialAccountDetails(account)}</p>
         </div>
         <div className="text-right shrink-0">
           <p className="font-semibold tabular-nums" data-testid="financial-account-balance">
-            {account.current_balance_cents === null ? "—" : formatAccountBalance(account.current_balance_cents, account.currency)}
+            {financialAccountBalanceText(account)}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{balanceNote(account)}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{financialAccountBalanceNote(account)}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 mt-2">
