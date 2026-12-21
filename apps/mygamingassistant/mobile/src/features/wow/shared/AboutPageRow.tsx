@@ -20,8 +20,9 @@ export default function AboutPageRow({ title, paragraphs }: AboutPageRowProps) {
             typeof segment === "string" ? (
               segment
             ) : (
+              // A space before the tag, as the website's badge has, so it never runs into the word before it.
               <Text key={at} style={{ fontWeight: "600" }}>
-                ({PROVENANCE_LABEL[segment.provenance]})
+                {" "}({PROVENANCE_LABEL[segment.provenance]})
               </Text>
             ),
           )}
