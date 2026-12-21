@@ -1808,15 +1808,14 @@ class TestTestRoutesCantMountInProduction:
 
 # What each app passes as create_app_lifespan(anthropic_required=...). Every app must state its
 # choice, so a new app that calls Claude can't boot in production without a key by omission.
-# False means the app never calls Claude (mypizzatracker, the scaffold) or treats Claude as an
-# optional add-on that answers 503 without a key (myrecipes). mygamingassistant needs the key
-# at boot only for its auto-classifier.
+# False means the app never calls Claude (mypizzatracker, the scaffold). mygamingassistant needs
+# the key at boot only for its auto-classifier.
 _ANTHROPIC_REQUIRED = {
     "mybookkeeper": "True",
     "myjobhunter": "True",
     "mylanguagetutor": "True",
     "mygamingassistant": "settings.enable_classifier",
-    "myrecipes": "False",
+    "myrecipes": "True",
     "mypizzatracker": "False",
     "scaffold": "False",
 }

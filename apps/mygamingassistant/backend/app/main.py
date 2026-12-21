@@ -105,8 +105,8 @@ async def _on_startup() -> None:
         makes GET /users/me 500 on every authenticated request).
       - production + DISCORD_ENABLED=true: DISCORD_APPLICATION_ID,
         DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN required.
-      - development: missing/invalid vars log WARNING and seed/classifier
-        are skipped.
+      - development: missing/invalid vars log WARNING and seeding
+        is skipped.
 
     APScheduler is NOT started here: this image runs ``uvicorn --workers 2``
     and every worker runs this hook, so each job would run once per worker.

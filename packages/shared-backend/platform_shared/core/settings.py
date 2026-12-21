@@ -17,7 +17,6 @@ Inheritance shape:
     from platform_shared.core.settings import BaseAppSettings
 
     class Settings(BaseAppSettings):
-        anthropic_api_key: str = ""        # MJH-app-specific
         gmail_poll_interval_minutes: int = 15   # MBK-app-specific
         ...
 

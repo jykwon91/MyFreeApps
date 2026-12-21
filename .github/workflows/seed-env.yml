@@ -12,7 +12,7 @@
 #   <APP>_TURNSTILE_SECRET_KEY  Cloudflare Turnstile secret
 #   <APP>_MINIO_ACCESS_KEY      shared MinIO stack credentials
 #   <APP>_MINIO_SECRET_KEY
-#   <APP>_ANTHROPIC_API_KEY     required for mybookkeeper, myjobhunter, mylanguagetutor (production won't boot blank); optional elsewhere (sk-ant-...)
+#   <APP>_ANTHROPIC_API_KEY     required for mybookkeeper, myjobhunter, mylanguagetutor, myrecipes (and mygamingassistant while ENABLE_CLASSIFIER=true); production won't boot blank; optional elsewhere (sk-ant-...)
 #   <APP>_SEED_USER_EMAIL           (single-user apps only)
 #   <APP>_SEED_USER_PASSWORD_HASH   (single-user apps only)
 #   <APP>_SEED_ADMIN_EMAIL          (multi-user apps: boot-seeded platform admin)
