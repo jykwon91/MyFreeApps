@@ -7,25 +7,25 @@ import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearS
 import { SwitchRow, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import NumberField from "../../../components/NumberField";
-import { BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
 import { CLASS_PICKER_OPTIONS } from "../shared/classPickerOptions";
 import FactionPicker from "../shared/FactionPicker";
 import OptionPickerField from "../shared/OptionPickerField";
 import UseCharacterReset from "../shared/UseCharacterReset";
 
-interface BuildsSettingsProps {
+interface GearSettingsCardProps {
+  testID: string;
   settings: GearSettings;
   onChange: (patch: Partial<GearSettings>) => void;
   characterDefault: CharacterDefaultState | null;
 }
 
-/** Class, spec, level and faction (starting from the selected character), plus the PvP switch. */
-export default function BuildsSettings({ settings, onChange, characterDefault }: BuildsSettingsProps) {
+/** Class, spec, level and faction (starting from the selected character), plus the PvP switch: the settings of the Best gear and Playstyle builds screens. */
+export default function GearSettingsCard({ settings, onChange, characterDefault, testID }: GearSettingsCardProps) {
   const { colors, spacing, radius } = useTheme();
   const specOptions = (findClass(settings.classId)?.specs ?? []).map((spec) => ({ value: spec.id, label: spec.name }));
   const cap = levelCap();
   return (
-    <View style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={BUILDS_TEST_IDS.settings}>
+    <View style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={testID}>
       <OptionPickerField label={GEAR_COPY.classLabel} onChange={(classId) => onChange({ classId })} options={CLASS_PICKER_OPTIONS} value={settings.classId} />
       <OptionPickerField label={GEAR_COPY.specLabel} onChange={(specId) => onChange({ specId })} options={specOptions} value={settings.specId} />
       <NumberField

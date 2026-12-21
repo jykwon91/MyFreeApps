@@ -4,14 +4,14 @@ import { GEAR_SLOT_GROUPS } from "@mygamingassistant/api-client/wow/data/gear/ge
 import { groupUsable } from "@mygamingassistant/api-client/wow/gear/gearFilters";
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { BUILDS_ICON_SIZE, BUILDS_MESSAGES, BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
+import { BUILDS_ICON_SIZE, BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
 
 /** The slot cards while the item data loads: one card per slot this class fills, with the rows each shows. */
-export default function GearSlotsSkeleton({ classId }: { classId: WowClassId }) {
+export default function GearSlotsSkeleton({ classId, label }: { classId: WowClassId; label: string }) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const groups = GEAR_SLOT_GROUPS.filter((group) => groupUsable(group, classId));
   return (
-    <LoadingRegion label={BUILDS_MESSAGES.loadingGear} style={{ gap: spacing.lg }} testID={BUILDS_TEST_IDS.slotsSkeleton}>
+    <LoadingRegion label={label} style={{ gap: spacing.lg }} testID={BUILDS_TEST_IDS.slotsSkeleton}>
       {groups.map((group) => (
         <View
           key={group.id}

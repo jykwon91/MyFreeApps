@@ -9,11 +9,11 @@ import { useCallback, useMemo, useState } from "react";
 import { changedGearSettings } from "../utils/changedGearSettings";
 
 /**
- * The gear pages' settings (the website's, remembered on the phone under its key) for the Playstyle builds screen. They start from the
+ * The gear pages' settings (the website's, remembered on the phone under its key) for the Best gear and Playstyle builds screens. They start from the
  * last ones used, or the saved player; a selected character's class, level and faction win until typed over, and `reset` goes back
  * to them. What was changed stays in this screen's state, as the website keeps it in the URL.
  */
-export function useBuildsSettings(): [GearSettings, (patch: Partial<GearSettings>) => void, CharacterDefaultState | null] {
+export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>) => void, CharacterDefaultState | null] {
   const [player] = usePlayerSettings();
   const { name } = useSelectedCharacter();
   const following = player.characterSlug !== null;

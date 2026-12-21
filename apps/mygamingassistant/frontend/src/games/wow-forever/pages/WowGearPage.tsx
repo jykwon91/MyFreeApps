@@ -5,6 +5,7 @@ import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar
 import BisListsView from "@/games/wow-forever/components/gear/bisLists/BisListsView";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import { GEAR_VIEW, GEAR_VIEWS } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
@@ -31,7 +32,7 @@ export default function WowGearPage() {
       {mine ? null : <UseCharacterReset state={characterDefault} />}
       {/* Choosing another view leaves a share link's fragment; "My lists" again keeps the shared list open. */}
       <SegmentedToggle
-        label="Which list"
+        label={GEAR_COPY.viewLabel}
         options={GEAR_VIEWS}
         value={mine ? GEAR_VIEW.mine : settings.view}
         onChange={(view) => {

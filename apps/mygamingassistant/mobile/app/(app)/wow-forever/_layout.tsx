@@ -16,6 +16,7 @@ import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
 import { BUILDS_TITLE } from "../../../src/constants/wowBuilds";
+import { GEAR_TITLE } from "../../../src/constants/wowGear";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
@@ -69,6 +70,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
         <Stack.Screen name="food/index" options={{ title: FOOD_TITLE }} />
         <Stack.Screen name="food/[foodId]" options={{ title: FOOD_DETAIL_TITLE }} />
+        <Stack.Screen name="gear" options={{ title: GEAR_TITLE }} />
         <Stack.Screen name="gold" options={{ title: GOLD_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
