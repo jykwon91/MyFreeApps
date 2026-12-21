@@ -68,6 +68,8 @@ export const FARM_MATERIAL_NOTES: Readonly<Record<number, { text: string; to: st
 
 export const FARM_TEXT = {
   title: "Farm the materials",
+  subtitleNone: "Where each material of a recipe comes from.",
+  backToRecipes: "Back to Recipes",
   rowLink: "Want to farm the materials instead?",
   rowLinkHint: "Where each one drops, best drop rate first",
   back: "Back to the recipe",

@@ -1,6 +1,6 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
 import type { Href } from "expo-router";
-import { PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES } from "../constants/wowMenu";
+import { PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, PHONE_WOW_SUBPAGES } from "../constants/wowMenu";
 import { isUnbuiltWowHref } from "./isUnbuiltWowHref";
 
 /**
@@ -12,7 +12,7 @@ export function wowPhoneHref(href: string): Href | null {
   const [pathPart, query = ""] = target.split("?");
   const path = pathPart as GameFeature["path"];
   if (isUnbuiltWowHref(path, query)) return null;
-  if (PHONE_WOW_PAGES.has(path)) return target as Href;
+  if (PHONE_WOW_PAGES.has(path) || PHONE_WOW_SUBPAGES.has(path)) return target as Href;
   const slash = path.lastIndexOf("/");
   const isEntry = slash < path.length - 1 && PHONE_WOW_DETAIL_PAGES.has(path.slice(0, slash) as GameFeature["path"]);
   return isEntry ? (target as Href) : null;

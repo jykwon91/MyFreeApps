@@ -3,6 +3,7 @@ import { CHANGES_PATH } from "@mygamingassistant/api-client/wow/data/changes/cha
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
+import { FARM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 import { DROP_RECIPES_PATH } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
 import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
@@ -68,6 +69,9 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   REPUTATION_PAGE_PATH,
   TRAINERS_PATH,
 ]);
+
+/** Pages the phone has that are not in the menu: opened from another page, one segment below it. */
+export const PHONE_WOW_SUBPAGES: ReadonlySet<string> = new Set([FARM_PAGE_PATH]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
 export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([BUILDS_PAGE_PATH, CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);

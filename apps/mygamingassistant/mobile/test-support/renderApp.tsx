@@ -47,7 +47,8 @@ import WowQuests from "../app/(app)/wow-forever/quests/index";
 import WowQuest from "../app/(app)/wow-forever/quests/[id]";
 import WowRares from "../app/(app)/wow-forever/rares";
 import WowRecipeDrops from "../app/(app)/wow-forever/recipe-drops";
-import WowRecipes from "../app/(app)/wow-forever/recipes";
+import WowRecipes from "../app/(app)/wow-forever/recipes/index";
+import WowRecipeFarm from "../app/(app)/wow-forever/recipes/farm";
 import WowSuggest from "../app/(app)/wow-forever/suggest";
 import WowTalents from "../app/(app)/wow-forever/talents/index";
 import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
@@ -113,7 +114,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/quests/[id]": WowQuest,
   "(app)/wow-forever/rares": WowRares,
   "(app)/wow-forever/recipe-drops": WowRecipeDrops,
-  "(app)/wow-forever/recipes": WowRecipes,
+  "(app)/wow-forever/recipes/index": WowRecipes,
+  "(app)/wow-forever/recipes/farm": WowRecipeFarm,
   "(app)/wow-forever/reputation": WowReputation,
   "(app)/wow-forever/vendors": WowVendors,
 };
