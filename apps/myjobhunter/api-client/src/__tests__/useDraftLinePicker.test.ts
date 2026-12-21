@@ -67,7 +67,7 @@ describe("useDraftLinePicker", () => {
       picked = await result.current.pick({ text: "Led a team", section: "Experience" });
     });
     expect(picked).toBe(true);
-    expect(onError).toHaveBeenCalledWith({ data: { detail: { code: refusal.code, reason: refusal.reason } } });
+    expect(onError).toHaveBeenCalledWith({ status: 200, data: { detail: { code: refusal.code, reason: refusal.reason } } });
   });
 
   it("ignores a second pick while one is running", async () => {

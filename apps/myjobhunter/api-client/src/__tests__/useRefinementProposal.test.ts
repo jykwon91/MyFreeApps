@@ -74,7 +74,7 @@ describe("useRefinementProposal", () => {
     const { result, onSuccess, onError } = setup();
     await act(() => result.current.accept());
     expect(onSuccess).toHaveBeenCalledWith(REFINEMENT_TOASTS.applied);
-    expect(onError).toHaveBeenCalledWith({ data: { detail: { code: refusal.code, reason: refusal.reason } } });
+    expect(onError).toHaveBeenCalledWith({ status: 200, data: { detail: { code: refusal.code, reason: refusal.reason } } });
   });
 
   it("reports a refusal on a chat message without putting the text back", async () => {
