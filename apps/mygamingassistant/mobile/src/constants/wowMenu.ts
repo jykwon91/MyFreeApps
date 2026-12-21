@@ -11,6 +11,7 @@ import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/ra
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
+import { BUILDS_PAGE_PATH } from "./wowBuilds";
 import { COMPARE_PAGE_PATH } from "./wowCompare";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
@@ -33,6 +34,7 @@ export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
 export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   AUCTION_HOUSE_PATH,
+  BUILDS_PAGE_PATH,
   CHANGES_PATH,
   CHARACTER_PAGE_PATH,
   CLASSES_PATH,
@@ -64,7 +66,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
 ]);
 
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([BUILDS_PAGE_PATH, CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
@@ -72,6 +74,7 @@ export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set(
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
   [AUCTION_HOUSE_PATH]: "What any item sells for on the auction house.",
+  [BUILDS_PAGE_PATH]: "Talents, best gear per slot and where to get it.",
   [CHANGES_PATH]: "What Forever changed, old and new side by side.",
   [CHARACTER_PAGE_PATH]: "Look up a character: gear, stats, professions.",
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
@@ -106,6 +109,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
  * gives every page its own). Only the phone changes: the website's tile keeps the registry's.
  */
 export const PHONE_WOW_ICON_NAMES: Readonly<Partial<Record<GameFeature["path"], GameFeature["iconName"]>>> = {
+  [BUILDS_PAGE_PATH]: "Shield",
   [TRAINERS_PATH]: "Swords",
 };
 

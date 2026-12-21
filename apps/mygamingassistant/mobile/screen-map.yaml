@@ -81,10 +81,12 @@ routes:
   # Every dungeon with its level, where it is and how many bosses.
   /wow-forever/dungeons:
     screen: (app)/wow-forever/dungeons/index
+  # Pick how you want to play (tankiest, your spec, drain tank, PvP, by stat): the talents, the best gear for every slot and where to get each piece.
   /wow-forever/builds:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/builds/index
+  # The same screen, opened on one playstyle.
   /wow-forever/builds/:style:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/builds/[style]
   # One dungeon: when to go, where it is, what to pick up first, its quests, bosses and loot.
   /wow-forever/dungeons/:slug:
     screen: (app)/wow-forever/dungeons/[slug]

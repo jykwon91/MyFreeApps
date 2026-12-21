@@ -7,6 +7,7 @@ import UseCharacterReset from "@/games/wow-forever/components/character/UseChara
 import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { usePlaystyle } from "@/games/wow-forever/hooks/usePlaystyle";
@@ -21,15 +22,15 @@ export default function WowBuildsPage() {
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
       <WowPageHeader
-        title="Playstyle builds"
-        subtitle="Pick how you want to play, such as the tankiest Warlock: talents, the best gear for every slot, and where to get each piece."
+        title={BUILDS_COPY.title}
+        subtitle={BUILDS_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
       <GearSettingsBar settings={settings} onChange={update} />
       <UseCharacterReset state={characterDefault} />
       <SegmentedToggle
-        label="Playstyle"
+        label={BUILDS_COPY.playstyleLabel}
         options={playstylesFor(settings.classId)}
         value={playstyle.id}
         onChange={setPlaystyle}

@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
 import { PASSED_OVER_REASONS } from "@mygamingassistant/api-client/wow/data/builds/passedOverReasons";
 import { PLACE_KINDS } from "@mygamingassistant/api-client/wow/data/builds/placeKindLabels";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
@@ -39,7 +40,7 @@ export default function PlaceGroupCard({ group }: { group: PlaceGroup }) {
             ))}
             {pick.passedOver ? (
               <p className="text-xs text-muted-foreground">
-                {pick.passedOver.name} ranks higher, but {PASSED_OVER_REASONS[pick.passedOver.why]}.
+                {BUILDS_COPY.passedOver(pick.passedOver.name, PASSED_OVER_REASONS[pick.passedOver.why])}
               </p>
             ) : null}
           </li>

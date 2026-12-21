@@ -1,4 +1,6 @@
+import { closeRuleApplied } from "@mygamingassistant/api-client/wow/lib/gear/closeRuleApplied";
 import type { ReactNode } from "react";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import GearNextUpgrade from "@/games/wow-forever/components/gear/GearNextUpgrade";
 import GearUnknownEpics from "@/games/wow-forever/components/gear/GearUnknownEpics";
@@ -30,13 +32,13 @@ export default function GearSlotCard({ result, itemExtra }: GearSlotCardProps) {
               key={r.item.id}
               ranked={r}
               isTop={index === 0}
-              closeRuleApplied={index === 0 && top.length >= 2 && top[1].pctOfBest > 100}
+              closeRuleApplied={closeRuleApplied(top, index)}
               extra={itemExtra?.(r)}
             />
           ))}
         </ol>
       ) : (
-        <p className="text-sm text-muted-foreground">Nothing with stats you can wear here yet.</p>
+        <p className="text-sm text-muted-foreground">{GEAR_COPY.nothingToWear}</p>
       )}
       {nextUpgrade ? <GearNextUpgrade upgrade={nextUpgrade} extra={itemExtra?.(nextUpgrade)} /> : null}
       {unknownEpics.length > 0 ? <GearUnknownEpics items={unknownEpics} itemExtra={itemExtra} /> : null}
