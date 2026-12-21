@@ -220,6 +220,8 @@ class TestHappyPath:
             await discovery_score_service.score_user_inbox(user_id, batch=10)
 
         assert mock_score.call_count == 3
+        facts = mock_score.call_args.kwargs["facts"]
+        assert (facts.title, facts.company, facts.remote_type) == ("Senior Engineer", "Acme", "remote")
 
     @pytest.mark.asyncio
     async def test_scores_each_posting_by_id(self) -> None:

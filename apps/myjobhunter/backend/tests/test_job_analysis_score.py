@@ -32,10 +32,12 @@ from app.db.session import unit_of_work
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.services.job_analysis.job_analysis_service import (
+    SCORING_TEMPERATURE,
     JobAnalysisError,
     score,
     score_discovered_job,
 )
+from app.services.job_analysis.posting_facts import PostingFacts
 
 
 _FAKE_PATH = (
@@ -394,3 +396,19 @@ async def test_score_without_discovered_job_leaves_no_score_fields(
     # No exception, normal analysis persisted.
     assert isinstance(result, JobAnalysis)
     assert result.verdict == "worth_considering"
+
+
+@pytest.mark.asyncio
+async def test_score_sends_facts_and_runs_at_scoring_temperature(
+    db: AsyncSession, user_factory,
+) -> None:
+    user = await user_factory()
+    facts = PostingFacts(title="Senior Backend Engineer", salary_min=150000, salary_currency="USD", salary_period="annual")
+
+    with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()) as claude:
+        await score(uuid.UUID(user["id"]), jd_text="Python role.", facts=facts)
+
+    kwargs = claude.call_args.kwargs
+    assert kwargs["temperature"] == SCORING_TEMPERATURE
+    assert "- Salary: at least 150,000 (USD, per annual)" in kwargs["user_content"]
+    assert kwargs["user_content"].endswith("Python role.")

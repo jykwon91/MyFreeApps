@@ -87,6 +87,8 @@ Profile snapshot fields the user prompt provides (verbatim, structured)
 * ``profile.work_auth_status`` — citizen/permanent_resident/h1b/tn/opt/other/unknown
 * ``profile.desired_salary_min`` / ``profile.desired_salary_max`` — numbers or null
 * ``profile.salary_currency`` — ISO 4217 string
+* ``profile.salary_period`` — annual/monthly/hourly (the unit of the desired salary)
+* ``profile.preferences`` — preferred_industries / preferred_stack / rejected_stack (string lists)
 * ``profile.locations`` — array of strings (up to 10)
 * ``profile.remote_preference`` — remote_only/hybrid/onsite/any
 * ``work_history`` — array of {company_name, title, start_date, end_date, bullets[]}
@@ -189,6 +191,26 @@ work_auth status (be strict — this is how an operator avoids wasted apps):
                  not be considered" AND profile.work_auth_status is one of
                  h1b / tn / opt / other (i.e. would need sponsorship)
 - "unclear"    — JD vague about work auth requirements
+
+# Posting facts and candidate preferences
+
+The user message has a "Posting facts" block of structured fields from the \
+job source (title, company, location, remote type, salary range with its \
+currency and period, posted date, publisher). Use them alongside the \
+description; where they conflict with the description, say so in the \
+rationale. "not provided" means the source gave no value, so look in the \
+description before calling a dimension unclear or not_disclosed. Compare \
+salary only when currency and period match the profile's (profile.salary_currency, \
+profile.salary_period); convert obvious period differences (hourly, monthly) \
+to the profile's period, and mark the dimension unclear if they cannot be compared.
+
+profile.preferences lists the candidate's preferred_industries, \
+preferred_stack and rejected_stack (each may be empty). A posting whose \
+required stack includes a rejected_stack item is a dealbreaker signal: add a \
+red flag naming it and do not rate skill_match above partial on that account. \
+A posting in a preferred industry or using a preferred_stack item is a \
+positive: add a green flag naming it. These preferences do not change a \
+dimension's status by themselves.
 
 # Verdict logic (apply this rubric)
 

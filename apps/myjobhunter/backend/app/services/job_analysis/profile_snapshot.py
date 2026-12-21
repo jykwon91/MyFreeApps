@@ -29,7 +29,6 @@ in milliseconds with in-memory rows and no DB session.
 """
 from __future__ import annotations
 
-import json
 import uuid
 from typing import Any
 
@@ -56,6 +55,10 @@ _MAX_EDUCATION = 5
 _MAX_SKILLS = 60
 # Cap bullets per role to keep the prompt size predictable.
 _MAX_BULLETS_PER_ROLE = 8
+# Keys of ``Profile.discovery_defaults`` that are scoring inputs.
+_PREFERENCE_KEYS = ("preferred_industries", "preferred_stack", "rejected_stack")
+_MAX_PREFERENCE_ITEMS = 30
+_MAX_PREFERENCE_CHARS = 80
 
 
 async def load_profile_snapshot(db: AsyncSession, user_id: uuid.UUID) -> dict:
@@ -117,6 +120,8 @@ def _profile_to_dict(profile: Profile | None) -> dict:
             "desired_salary_min": None,
             "desired_salary_max": None,
             "salary_currency": "USD",
+            "salary_period": "annual",
+            "preferences": discovery_preferences(None),
             "locations": [],
             "remote_preference": "any",
         }
@@ -135,9 +140,32 @@ def _profile_to_dict(profile: Profile | None) -> dict:
             else None
         ),
         "salary_currency": profile.salary_currency,
+        "salary_period": profile.salary_period,
+        "preferences": discovery_preferences(profile.discovery_defaults),
         "locations": list(profile.locations or []),
         "remote_preference": profile.remote_preference,
     }
+
+
+def discovery_preferences(defaults: dict | None) -> dict[str, list[str]]:
+    """The scoring inputs stored in ``Profile.discovery_defaults``.
+
+    Only the three documented keys are read; anything else in the blob (search
+    form defaults) is not a fit signal. Non-list or non-string values are
+    dropped, never guessed at.
+    """
+    source = defaults or {}
+    return {
+        key: _clean_string_list(source.get(key))
+        for key in _PREFERENCE_KEYS
+    }
+
+
+def _clean_string_list(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    cleaned = (item.strip() for item in value if isinstance(item, str))
+    return [item[:_MAX_PREFERENCE_CHARS] for item in cleaned if item][:_MAX_PREFERENCE_ITEMS]
 
 
 def _work_to_dict(w: Any, *, compact: bool = False) -> dict:
@@ -173,20 +201,3 @@ def _skill_to_dict(s: Any) -> dict:
         "years_experience": s.years_experience,
         "category": s.category,
     }
-
-
-def build_user_content(*, snapshot: dict, jd_text: str) -> str:
-    """Compose the user-message body for the analysis prompt.
-
-    The format is "Profile:\n<json>\n\nJob description:\n<text>" so the
-    model has a clean break between the two inputs and can parse the
-    profile reliably without being confused by JSON-looking content
-    inside the JD.
-    """
-    profile_json = json.dumps(snapshot, ensure_ascii=False, indent=2)
-    return (
-        "# Candidate profile (JSON)\n\n"
-        f"{profile_json}\n\n"
-        "# Job description (plain text)\n\n"
-        f"{jd_text}"
-    )

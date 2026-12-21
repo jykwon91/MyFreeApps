@@ -88,12 +88,17 @@ from app.services.job_analysis.job_analysis_fetch_timeout_error import JobAnalys
 from app.services.job_analysis.job_analysis_invalid_url_error import JobAnalysisInvalidUrlError
 # Profile-snapshot construction lives in a sibling module (no-growth split).
 # Aliased to the prior underscore names so the call sites below are unchanged.
+from app.services.job_analysis.analysis_prompt_input import build_user_content
+from app.services.job_analysis.posting_facts import PostingFacts
 from app.services.job_analysis.profile_snapshot import (
-    build_user_content as _build_user_content,
     load_profile_snapshot as _load_profile_snapshot,
 )
 
 logger = logging.getLogger(__name__)
+
+# Scoring is a judgement that must repeat: the same posting and profile should
+# give the same verdict. Other Claude callers keep the provider default.
+SCORING_TEMPERATURE = 0.0
 
 # Re-export so callers that import ``apply_to_application`` from this
 # module keep working without change (the implementation moved to the
@@ -177,6 +182,7 @@ async def analyze(
 
     source_url: str | None
     resolved_jd_text: str
+    facts: PostingFacts | None = None
     if has_url:
         assert url is not None
         source_url = url.strip()
@@ -208,12 +214,17 @@ async def analyze(
         except ValueError as exc:
             raise JobAnalysisInvalidUrlError(str(exc)) from exc
         resolved_jd_text = join_extracted_text(extracted)
+        facts = PostingFacts(
+            title=extracted.title, company=extracted.company, location=extracted.location,
+        )
     else:
         assert jd_text is not None
         source_url = None
         resolved_jd_text = jd_text.strip()
 
-    return await score(user_id, jd_text=resolved_jd_text, source_url=source_url)
+    return await score(
+        user_id, jd_text=resolved_jd_text, source_url=source_url, facts=facts,
+    )
 
 
 async def score(
@@ -222,6 +233,7 @@ async def score(
     jd_text: str,
     source_url: str | None = None,
     extracted_hint: dict | None = None,
+    facts: PostingFacts | None = None,
 ) -> JobAnalysis:
     """Score pre-resolved JD text against ``user_id``'s profile and save the analysis.
 
@@ -243,6 +255,8 @@ async def score(
             knows (title, company, location...). Hint values override
             Claude's ``extracted`` block for the fields they provide, so we
             don't pay Claude to re-extract what the source API returned.
+        facts: The posting's structured fields, shown to Claude ahead of the
+            description. ``None`` means the source gave none (pasted text).
 
     Raises:
         JobAnalysisError: Claude failed, returned malformed JSON, or
@@ -253,6 +267,7 @@ async def score(
         jd_text=jd_text,
         source_url=source_url,
         extracted_hint=extracted_hint,
+        facts=facts,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
     )
     async with unit_of_work() as db:
@@ -266,6 +281,7 @@ async def score_discovered_job(
     jd_text: str,
     source_url: str | None,
     extracted_hint: dict | None,
+    facts: PostingFacts | None = None,
 ) -> JobAnalysis | None:
     """Score a discovered posting, saving the analysis and the posting's score in one commit.
 
@@ -282,6 +298,7 @@ async def score_discovered_job(
         jd_text=jd_text,
         source_url=source_url,
         extracted_hint=extracted_hint,
+        facts=facts,
         retry_policy=WORKER_CLAUDE_RETRY,
         context_id=discovered_job_id,
         context_type="discovery_score",
@@ -309,6 +326,7 @@ async def _build_analysis(
     jd_text: str,
     source_url: str | None,
     extracted_hint: dict | None,
+    facts: PostingFacts | None,
     retry_policy: ClaudeRetryPolicy,
     context_id: uuid.UUID | None = None,
     context_type: str = "job_analysis",
@@ -323,7 +341,9 @@ async def _build_analysis(
     async with unit_of_work() as db:
         snapshot = await _load_profile_snapshot(db, user_id)
 
-    user_content = _build_user_content(snapshot=snapshot, jd_text=cleaned_jd)
+    user_content = build_user_content(
+        snapshot=snapshot, jd_text=cleaned_jd, facts=facts, max_chars=claude_service.MAX_TEXT_CHARS,
+    )
     try:
         meta = await claude_service.call_claude_with_meta(
             system_prompt=JOB_ANALYSIS_PROMPT,
@@ -332,6 +352,7 @@ async def _build_analysis(
             user_id=user_id,
             retry_policy=retry_policy,
             context_id=context_id,
+            temperature=SCORING_TEMPERATURE,
         )
     except ExtractionError as exc:
         wrapped = JobAnalysisError.from_ai_failure(exc.kind, exc.error_type)

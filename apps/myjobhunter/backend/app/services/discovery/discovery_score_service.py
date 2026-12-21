@@ -92,6 +92,7 @@ from app.repositories.discovery import discovery_prefilter_repository
 from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
+from app.mappers.posting_facts_mapper import discovered_job_to_posting_facts
 from app.services.job_analysis.job_analysis_service import score_discovered_job
 
 logger = logging.getLogger(__name__)
@@ -201,6 +202,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
                     "company": job.company_name,
                     "location": job.location,
                 },
+                facts=discovered_job_to_posting_facts(job),
             )
         except JobAnalysisError as exc:
             _emit_sentry_failure(
