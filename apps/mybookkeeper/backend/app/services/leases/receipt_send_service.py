@@ -213,7 +213,8 @@ async def send_receipt(
 ) -> ReceiptSendResult:
     """Generate, file and email a rent receipt. Never emails the tenant twice.
 
-    ``automatic`` marks the scheduler's sends, whose claims count toward its retry cap.
+    ``automatic`` marks the scheduler's sends, whose claims count toward its retry cap and are
+    refused (``ReceiptSendInProgressError``, nothing to do) once the backoff or cap says not yet.
 
     Raises the ``app.services.leases.exceptions`` errors; the route maps them
     to HTTP status codes.

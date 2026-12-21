@@ -33,5 +33,5 @@ def to_pending_receipt_response(
         vendor=row.vendor,
         send_blocker=send_blocker,
         sent_from_other_gmail=sent_from_other_gmail,
-        auto_send_gave_up=row.auto_send_attempts >= AUTO_SEND_MAX_ATTEMPTS,
+        auto_send_gave_up=row.status == "pending" and row.auto_send_attempts >= AUTO_SEND_MAX_ATTEMPTS,
     )

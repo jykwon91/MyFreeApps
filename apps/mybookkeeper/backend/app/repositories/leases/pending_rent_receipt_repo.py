@@ -14,7 +14,7 @@ from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.core.receipt_auto_send_constants import AUTO_SEND_RETRY_DELAYS
+from app.core.receipt_auto_send_constants import AUTO_SEND_RETRY_DELAYS, AUTO_SEND_SWEEP_SLACK
 from app.models.applicants.applicant import Applicant
 from app.models.inquiries.inquiry import Inquiry
 from app.models.leases.pending_rent_receipt import OPEN_RECEIPT_STATUSES, PendingRentReceipt
@@ -258,6 +258,9 @@ async def claim_for_send(
         "updated_at": claimed_at,
     }
     if automatic:
+        # The sweep chose this receipt from a list it read earlier: a send that ran meanwhile may have
+        # used an attempt, so the cap and the backoff are checked again here, under the row lock.
+        criteria = (*criteria, _retry_due(claimed_at))
         # Read under the lock the claim then takes, so the count can't be bumped twice for one claim.
         attempts = (await db.execute(
             select(PendingRentReceipt.auto_send_attempts).where(*criteria).with_for_update()
@@ -447,7 +450,7 @@ def _retry_due(now: _dt.datetime) -> ColumnElement[bool]:
     return or_(
         attempts == 0,
         *(
-            and_(attempts == done, last <= now - delay)
+            and_(attempts == done, last <= now - delay + AUTO_SEND_SWEEP_SLACK)
             for done, delay in enumerate(AUTO_SEND_RETRY_DELAYS, start=1)
         ),
     )
@@ -458,7 +461,7 @@ def _auto_sendable(*, oldest_created_at: _dt.datetime, now: _dt.datetime) -> Sel
 
     A receipt queued before that moment is never matched, so switching it on can't send the
     backlog; ``oldest_created_at`` leaves out receipts too old to send without the host seeing them.
-    A receipt whose attempts are used up, or still inside its backoff at ``now``, is left out.
+    A ``pending`` receipt whose attempts are used up, or still inside its backoff at ``now``, is left out.
     """
     return (
         select(
@@ -476,7 +479,9 @@ def _auto_sendable(*, oldest_created_at: _dt.datetime, now: _dt.datetime) -> Sel
             PendingRentReceipt.created_at >= oldest_created_at,
             PendingRentReceipt.status.in_(OPEN_RECEIPT_STATUSES),
             PendingRentReceipt.deleted_at.is_(None),
-            _retry_due(now),
+            # A ``sending`` row only gets settled against Gmail, which sends nothing: it is never
+            # held back by the backoff or the cap (a settle that frees it can't claim it past them).
+            or_(PendingRentReceipt.status == "sending", _retry_due(now)),
         )
     )
 

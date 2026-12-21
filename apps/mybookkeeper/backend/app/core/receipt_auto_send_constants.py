@@ -20,5 +20,10 @@ AUTO_SEND_RETRY_DELAYS: tuple[_dt.timedelta, ...] = (
     _dt.timedelta(hours=16),
 )
 
+# The sweep runs hourly, but an attempt is stamped when it claims the receipt, a little after the
+# sweep that made it began. Without this, a one-hour delay would miss the next sweep and wait for
+# the one after.
+AUTO_SEND_SWEEP_SLACK = _dt.timedelta(minutes=10)
+
 # After this many attempts automatic sending gives up; the receipt stays queued for the host to send by hand.
 AUTO_SEND_MAX_ATTEMPTS = len(AUTO_SEND_RETRY_DELAYS) + 1

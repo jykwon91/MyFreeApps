@@ -8,18 +8,26 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.receipt_auto_send_constants import AUTO_SEND_MAX_ATTEMPTS, AUTO_SEND_RETRY_DELAYS
+from app.core.receipt_auto_send_constants import (
+    AUTO_SEND_MAX_ATTEMPTS,
+    AUTO_SEND_RETRY_DELAYS,
+    AUTO_SEND_SWEEP_SLACK,
+)
 from app.db import post_commit
 from app.models.integrations.integration import Integration
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
 from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
+from app.schemas.leases.auto_send_candidate import AutoSendCandidate
+from app.services.email import gmail_attachment_send_service
+from app.services.email.constants import GMAIL_SEND_CLAIM_STALE_AFTER
 from app.services.email.exceptions import GmailSendError
 from app.services.leases import receipt_auto_send_service, receipt_send_service, receipt_service
 from tests.receipt_seed import CLIENT_TODAY, PERIOD_END, PERIOD_START
@@ -85,11 +93,12 @@ async def test_each_failed_attempt_waits_longer_before_the_next(db: AsyncSession
     assert (await _row(db, txn_id)).auto_send_attempts == 1
 
     for attempts_so_far, delay in enumerate(AUTO_SEND_RETRY_DELAYS, start=1):
-        await _wait_out(db, txn_id, delay, extra=-_dt.timedelta(minutes=1))  # one minute short
+        await _wait_out(db, txn_id, delay, extra=-AUTO_SEND_SWEEP_SLACK - _dt.timedelta(minutes=1))  # too soon
         assert await receipt_auto_send_service.send_waiting_receipts() == 0
         assert (await _row(db, txn_id)).auto_send_attempts == attempts_so_far
 
-        await _wait_out(db, txn_id, delay, extra=_dt.timedelta(minutes=1))  # now past it
+        # The attempt is stamped a little after its sweep began, so the next sweep, up to the slack early, is due.
+        await _wait_out(db, txn_id, delay, extra=-AUTO_SEND_SWEEP_SLACK / 2)
         assert await receipt_auto_send_service.send_waiting_receipts() == 1
         assert (await _row(db, txn_id)).auto_send_attempts == attempts_so_far + 1
 
@@ -207,3 +216,52 @@ async def test_a_disconnected_gmail_is_never_counted_and_sending_resumes_on_reco
     row = await _row(db, txn_id)
     assert row.status == "sent"
     assert row.auto_send_attempts == 1
+
+
+@pytest.mark.asyncio
+async def test_a_sweep_working_from_an_old_list_cannot_claim_past_the_backoff(
+    db: AsyncSession, ids, receipt_gmail_send,
+) -> None:
+    org, user = ids
+    receipt_gmail_send.side_effect = GmailSendError("Gmail said no")
+    txn_id = await _queue_and_attempt(db, org, user)  # attempt one just failed and was released
+    row = await _row(db, txn_id)
+    stale_candidate = AutoSendCandidate(
+        transaction_id=txn_id, organization_id=org.id, user_id=user.id, applicant_id=row.applicant_id,
+        period_start_date=row.period_start_date, period_end_date=row.period_end_date,
+    )
+
+    await receipt_auto_send_service._attempt(stale_candidate)
+
+    assert receipt_gmail_send.await_count == 1
+    assert (await _row(db, txn_id)).auto_send_attempts == 1
+
+
+@pytest.mark.asyncio
+async def test_a_send_left_unconfirmed_on_the_last_attempt_is_still_settled_against_gmail(
+    db: AsyncSession, ids, receipt_gmail_send, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org, user = ids
+    receipt_gmail_send.side_effect = GmailSendError("Gmail said no")
+    txn_id = await _queue_and_attempt(db, org, user)
+    await db.execute(
+        update(PendingRentReceipt)
+        .where(PendingRentReceipt.transaction_id == txn_id)
+        .values(
+            status="sending",
+            send_message_id="<unknown-outcome@x>",
+            sender_gmail_address="host@gmail.com",
+            send_claimed_at=_dt.datetime.now(_dt.timezone.utc) - GMAIL_SEND_CLAIM_STALE_AFTER - _dt.timedelta(minutes=1),
+            auto_send_attempts=AUTO_SEND_MAX_ATTEMPTS,
+            last_auto_send_attempt_at=_dt.datetime.now(_dt.timezone.utc),
+        )
+    )
+    await db.commit()
+    listed = await receipt_service.get_pending_receipt_list(organization_id=org.id, user_id=user.id)
+    assert [item.auto_send_gave_up for item in listed.items] == [False]  # it may well have gone out
+    monkeypatch.setattr(gmail_attachment_send_service, "find_sent_message_id", AsyncMock(return_value="gmail-found"))
+
+    assert await receipt_auto_send_service.send_waiting_receipts() == 1
+
+    assert (await _row(db, txn_id)).status == "sent"
+    assert receipt_gmail_send.await_count == 1  # nothing was emailed again

@@ -184,6 +184,14 @@ CASES = [
         "UPDATE", frozenset({"status", "send_message_id", "send_claimed_at"}),
     ),
     AuditedWriteCase(
+        "pending_rent_receipt.claim_for_send.automatic", _owned(PendingRentReceipt, status="pending"),
+        lambda db, row: pending_rent_receipt_repo.claim_for_send(
+            db, transaction_id=row.transaction_id, organization_id=ORG, send_message_id="claim-1",
+            sender_gmail_address="host@example.com", claimed_at=NOW, automatic=True,
+        ),
+        "UPDATE", frozenset({"status", "send_message_id", "auto_send_attempts", "last_auto_send_attempt_at"}),
+    ),
+    AuditedWriteCase(
         "pending_rent_receipt.set_attempt_attachment", _owned(PendingRentReceipt, **SENDING),
         lambda db, row: pending_rent_receipt_repo.set_attempt_attachment(
             db, receipt_id=row.id, organization_id=ORG, send_message_id="claim-1", attachment_id=uuid.uuid4(),
