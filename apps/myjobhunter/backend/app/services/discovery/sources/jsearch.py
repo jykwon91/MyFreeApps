@@ -38,10 +38,16 @@ from tenacity import (
 )
 
 from app.core.config import settings
+from app.core.discovery_placeholders import (
+    PLACEHOLDER_COMPANY,
+    PLACEHOLDER_TITLE,
+    UNKNOWN_REMOTE_TYPE,
+)
 from app.core.discovery_source_failure_messages import (
     JSEARCH_MONTHLY_QUOTA_MESSAGE,
     JSEARCH_THROTTLED_MESSAGE_TEMPLATE,
 )
+from app.services.discovery.sources.jsearch_currency import salary_currency
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +88,6 @@ _PERIOD_MAP: dict[str, str] = {
     "MONTH": "monthly",
     "HOUR": "hourly",
 }
-
-# Currency for a posting whose payload names none, by the posting's country.
-# Only the countries a search can target; anything else stays unknown (None).
-_COUNTRY_CURRENCY: dict[str, str] = {"US": "USD", "CA": "CAD", "GB": "GBP", "AU": "AUD"}
 
 # Cap the description body to keep DB rows + Claude prompts predictable.
 # JSearch typically returns 500-7000 chars; we keep up to 12k for headroom
@@ -407,9 +409,9 @@ def _normalize(raw: dict[str, Any]) -> dict:
         "source_external_id": str(raw["job_id"]),
         "source_publisher": _str_or_none(raw.get("job_publisher")),
         "source_url": _str_or_none(raw.get("job_apply_link")),
-        "title": (_str_or_none(raw.get("job_title")) or "Untitled role")[:300],
+        "title": (_str_or_none(raw.get("job_title")) or PLACEHOLDER_TITLE)[:300],
         "company_name": (
-            _str_or_none(raw.get("employer_name")) or "Unknown company"
+            _str_or_none(raw.get("employer_name")) or PLACEHOLDER_COMPANY
         )[:300],
         "location": _compose_location(raw),
         "remote_type": _remote_type(raw),
@@ -424,24 +426,12 @@ def _normalize(raw: dict[str, Any]) -> dict:
         ),
         "salary_min": _safe_float(raw.get("job_min_salary")),
         "salary_max": _safe_float(raw.get("job_max_salary")),
-        "salary_currency": _salary_currency(raw),
+        "salary_currency": salary_currency(raw),
         "salary_period": _PERIOD_MAP.get(
             _str_or_none(raw.get("job_salary_period")) or "",
         ),
         "raw_payload": raw,
     }
-
-
-def _salary_currency(raw: dict[str, Any]) -> str | None:
-    """The payload's own currency code, else the country's, else ``None``.
-
-    ``None`` is stored as NULL (the adapter sets the key explicitly), never the
-    column's 'USD' default: a GBP salary must not be shown as dollars.
-    """
-    declared = (_str_or_none(raw.get("job_salary_currency")) or "").upper()
-    if len(declared) == 3 and declared.isalpha():
-        return declared
-    return _COUNTRY_CURRENCY.get((_str_or_none(raw.get("job_country")) or "").upper())
 
 
 def _compose_location(raw: dict[str, Any]) -> str | None:
@@ -468,7 +458,7 @@ def _remote_type(raw: dict[str, Any]) -> str:
         return "hybrid" if "hybrid" in location_str else "remote"
     if raw.get("job_city") or raw.get("job_country"):
         return "onsite"
-    return "unknown"
+    return UNKNOWN_REMOTE_TYPE
 
 
 def _parse_datetime(value: object) -> datetime | None:

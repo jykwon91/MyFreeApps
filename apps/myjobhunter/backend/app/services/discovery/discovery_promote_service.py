@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency_code import normalize_currency_code
+from app.core.discovery_placeholders import PLACEHOLDER_TITLE
 from app.core.enums import PUBLISHER_TO_SOURCE
 from app.db.session import unit_of_work
 from app.db.violated_constraint import violated_constraint_name
@@ -166,13 +167,20 @@ async def _create_application(
             "promote: title truncated user=%s job=%s len=%d",
             user_id, job.id, len(raw_title),
         )
-    role_title = (raw_title or "Untitled role")[:200]
+    role_title = (raw_title or PLACEHOLDER_TITLE)[:200]
 
     posted_salary_currency = normalize_currency_code(job.salary_currency)
     if posted_salary_currency is None:
         if job.salary_currency:
             logger.warning(
                 "promote: salary_currency is not an ISO 4217 code, defaulting to USD user=%s job=%s",
+                user_id, job.id,
+            )
+        if job.salary_min is not None or job.salary_max is not None:
+            # The application's currency column is NOT NULL and defaults to USD,
+            # so an unknown currency cannot be left empty; say so instead.
+            logger.info(
+                "promote: posting salary has no known currency, using the application default USD user=%s job=%s",
                 user_id, job.id,
             )
         posted_salary_currency = "USD"

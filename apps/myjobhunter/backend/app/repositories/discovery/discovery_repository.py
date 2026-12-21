@@ -133,7 +133,7 @@ def _refetched_values(raw: dict[str, Any]) -> dict[str, Any]:
     """The refreshed columns as the new insert would have written them.
 
     A column the posting leaves out takes its insert value, the column's server
-    default (``remote_type`` 'unknown', ``salary_currency`` 'USD') or NULL, as
+    default (``remote_type`` 'unknown') or NULL (``salary_currency``), as
     the ``EXCLUDED`` row of the former ``ON CONFLICT DO UPDATE`` did.
     """
     columns = DiscoveredJob.__table__.c

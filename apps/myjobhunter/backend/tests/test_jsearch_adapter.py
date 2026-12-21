@@ -326,6 +326,7 @@ async def test_normalize_maps_remote_jobs_to_remote_type() -> None:
     [
         ({"job_salary_currency": "gbp", "job_country": "US"}, "GBP"),
         ({"job_country": "GB"}, "GBP"),
+        ({"job_country": "uk"}, "GBP"),
         ({"job_country": "us"}, "USD"),
         ({"job_country": "CA"}, "CAD"),
         ({"job_country": "AU"}, "AUD"),

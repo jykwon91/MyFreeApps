@@ -10,17 +10,18 @@ parts, in order:
    leave.
 
 The description is last and is the only part that is shortened, so a long
-description can never push the facts out of the prompt. Closing tags inside any
+description can never push the facts out of the prompt. Our tags inside any
 untrusted value are defanged so a posting cannot end its own tag early.
 """
 from __future__ import annotations
 
 import json
-import math
+import re
 from collections.abc import Callable
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from app.core.numbers import finite_or_none
 from app.services.job_analysis.posting_facts import PostingFacts
 
 NOT_PROVIDED = "not provided"
@@ -28,7 +29,7 @@ NO_STRUCTURED_FACTS = "No structured facts (pasted text): use the description."
 DESCRIPTION_TRUNCATED_NOTE = "\n\n[description truncated to fit the input limit]"
 # One fact value (a title, a location, a publisher name) never needs more than this.
 _MAX_FACT_CHARS = 300
-_CLOSING_TAGS = ("</candidate_profile>", "</posting_facts>", "</job_description>")
+_PROMPT_TAG = re.compile(r"<(\s*/?\s*)(candidate_profile|posting_facts|job_description)(\s*)>", re.IGNORECASE)
 _PERIOD_WORDS = {"annual": "year", "monthly": "month", "hourly": "hour"}
 
 _FACTS_INTRO = (
@@ -42,15 +43,9 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def finite_or_none(value: Decimal | float | None) -> Decimal | float | None:
-    """``value`` unless it is NaN or infinite, which are not amounts."""
-    return value if value is not None and math.isfinite(value) else None
-
-
 def _defang(text: str) -> str:
-    for tag in _CLOSING_TAGS:
-        text = text.replace(tag, tag.replace("</", "<\\/"))
-    return text
+    """Break any of our tags (opening or closing, any case or spacing) inside untrusted text."""
+    return _PROMPT_TAG.sub(lambda m: f"<\\{m.group(1)}{m.group(2)}{m.group(3)}>", text)
 
 
 def _text_or_missing(value: str | None) -> str:

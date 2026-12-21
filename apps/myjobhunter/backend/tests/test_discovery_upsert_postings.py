@@ -15,9 +15,13 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sqlalchemy import select
+
+from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.discovery.discovery_source import DiscoverySource
 from app.repositories.discovery import discovery_repository
+from app.services.discovery.sources import jsearch
 
 _BATCH = 60
 
@@ -87,3 +91,22 @@ async def test_refetched_postings_all_count_as_updated(
     )
 
     assert (new, updated, failed) == (1, _BATCH, 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("country", "expected"), [("DE", None), ("GB", "GBP"), ("US", "USD")])
+async def test_jsearch_salary_currency_is_stored_as_the_adapter_decided(
+    db: AsyncSession, user_factory, country: str, expected: str | None,
+) -> None:
+    """Through the real upsert: an unknown currency is NULL, never the old 'USD' column default."""
+    user_id = uuid.UUID((await user_factory())["id"])
+    fetch = await _make_fetch(db, await _make_source(db, user_id))
+    posting = jsearch._normalize({
+        "job_id": f"cur-{country}", "job_title": "Engineer", "employer_name": "Acme",
+        "job_country": country, "job_min_salary": 50000, "job_max_salary": 60000, "job_salary_period": "YEAR",
+    })
+
+    await discovery_repository.upsert_postings(db, user_id=user_id, fetch_id=fetch.id, postings=[posting])
+
+    stored = await db.scalar(select(DiscoveredJob.salary_currency).where(DiscoveredJob.user_id == user_id))
+    assert stored == expected

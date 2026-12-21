@@ -79,8 +79,16 @@ is `citizen` — that's not a blocker"). The server still validates the
 verdict is a legal enum value, but trusts the model's holistic call
 within that envelope.
 
-Profile snapshot fields the user prompt provides (verbatim, structured)
-----------------------------------------------------------------------
+Input shape
+-----------
+
+The user message has three tagged parts: ``<candidate_profile>`` (JSON),
+``<posting_facts>`` (today's date and the source's structured fields, or one
+line saying there are none) and ``<job_description>``. Our tags inside
+untrusted text are escaped by the builder (``analysis_prompt_input``).
+
+Profile snapshot fields in ``<candidate_profile>`` (verbatim, structured)
+------------------------------------------------------------------------
 
 * ``profile.summary`` — operator's resume summary (multiline)
 * ``profile.seniority`` — junior/mid/senior/staff/principal/manager/director/exec
@@ -93,7 +101,7 @@ Profile snapshot fields the user prompt provides (verbatim, structured)
 * ``profile.remote_preference`` — remote_only/hybrid/onsite/any
 * ``work_history`` — array of {company_name, title, start_date, end_date, bullets[]}
 * ``skills`` — array of {name, years_experience, category}
-* ``jd_text`` — the JD body text the operator pasted
+* ``<job_description>`` — the JD body text
 
 The model never sees the operator's raw resume PDF — only the parsed
 profile fields. This bounds prompt size and prevents leaking PII into
@@ -173,8 +181,10 @@ salary status:
 - "above_target"   — JD posted range top is at or above profile.desired_salary_max
 - "in_range"       — JD posted range overlaps the profile's desired band
 - "below_target"   — JD posted range top is below profile.desired_salary_min
-- "not_disclosed"  — JD does not state a range
-- "no_target"      — profile has no desired_salary_min and no desired_salary_max
+- "not_disclosed"  — JD states no range, OR its currency differs from
+                     profile.salary_currency or cannot be determined
+- "no_target"      — profile has no desired_salary_min and no desired_salary_max,
+                     or no salary_currency; this wins over not_disclosed
 
 location_remote status:
 - "compatible"   — JD location/remote_type fits profile.remote_preference and locations
@@ -206,15 +216,19 @@ means the source gave no value, so look in the description before calling a \
 dimension unclear or not_disclosed. A posting's age is context only, never a \
 red flag by itself.
 
-Salary: compare in the profile's period (profile.salary_period). Convert an \
-hourly rate (x2080) or a monthly rate (x12) to the profile's period first, \
-then compare. If the posting's currency differs from profile.salary_currency, \
-or is not provided, use not_disclosed and say why in the rationale.
+Salary: take the posting's currency from <posting_facts> if given, else \
+infer it from the description (a currency symbol plus the posting's country \
+is enough). 1 year = 12 months = 2080 hours: convert the posting's figure \
+into profile.salary_period, then compare. Use not_disclosed only when no \
+range is stated, or the currency cannot be determined or differs from \
+profile.salary_currency (say why in the rationale). no_target takes \
+precedence when the profile has no target or no salary_currency.
 
 profile.preferences lists preferred_industries, preferred_stack and \
 rejected_stack (each may be empty). If the posting requires any \
 rejected_stack item, add ONE red flag that lists every rejected item found \
-(never one flag per item). Preferences do not change a dimension's status \
+(never one flag per item). A preferred_industries or preferred_stack match \
+may add ONE green flag. Preferences do not change a dimension's status \
 by themselves.
 
 # Verdict logic (apply this rubric)
@@ -242,7 +256,7 @@ thin information must not be penalized for the JD's silence.
 # Red / green flags
 
 Red flag examples (each ≤120 characters, list ≤5):
-- "comp range not posted — research before interviewing"
+- "pay described only as 'competitive' next to unpaid trial work"
 - "uses 'rockstar' / 'ninja' language — culture risk"
 - "scope of role undefined — could absorb 3 jobs"
 - "asks for 10+ years on a 3-year-old framework"

@@ -102,7 +102,7 @@ async def test_discovered_job_create_minimal(db: AsyncSession, user_factory):
 
     assert job.id is not None
     assert job.remote_type == "unknown"
-    assert job.salary_currency == "USD"
+    assert job.salary_currency is None
     assert job.discovered_at is not None
 
 
