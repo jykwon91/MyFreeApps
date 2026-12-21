@@ -37,7 +37,7 @@ from app.core.rent_reminder_constants import DEFAULT_REMINDER_TIMEZONE
 from app.db.post_commit import run_after_commit
 from app.db.session import AsyncSessionLocal
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
-from app.repositories.leases import pending_rent_receipt_repo
+from app.repositories.leases import pending_rent_receipt_auto_send_repo
 from app.repositories.organization import organization_repo
 from app.repositories.rent import rent_reminder_plan_repo
 from app.schemas.leases.auto_send_candidate import AutoSendCandidate
@@ -110,7 +110,7 @@ async def send_queued_receipt(*, transaction_id: uuid.UUID, organization_id: uui
     """Send one receipt right after its attribution committed. Never raises for a send problem."""
     now = _now()
     async with AsyncSessionLocal() as db:
-        candidate = await pending_rent_receipt_repo.get_auto_sendable(
+        candidate = await pending_rent_receipt_auto_send_repo.get_auto_sendable(
             db,
             transaction_id=transaction_id,
             organization_id=organization_id,
@@ -129,7 +129,7 @@ async def send_waiting_receipts() -> int:
     """
     now = _now()
     async with AsyncSessionLocal() as db:
-        candidates = await pending_rent_receipt_repo.list_auto_sendable(
+        candidates = await pending_rent_receipt_auto_send_repo.list_auto_sendable(
             db,
             oldest_created_at=now - AUTO_SEND_MAX_AGE,
             now=now,

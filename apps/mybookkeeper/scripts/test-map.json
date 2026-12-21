@@ -1852,6 +1852,7 @@
         "backend/app/models/leases/pending_rent_receipt.py",
         "backend/app/models/leases/rent_receipt_sequence.py",
         "backend/app/repositories/leases/pending_rent_receipt_repo.py",
+        "backend/app/repositories/leases/pending_rent_receipt_auto_send_repo.py",
         "backend/app/repositories/transactions/transaction_bulk_repo.py",
         "backend/app/repositories/leases/rent_receipt_sequence_repo.py",
         "backend/app/schemas/dates/",
