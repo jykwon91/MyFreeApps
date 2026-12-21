@@ -3,7 +3,6 @@ import { StyleSheet } from "react-native";
 import LoadingButton from "../components/LoadingButton";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
-import { DISABLED_OPACITY } from "../constants/loadingButton";
 
 interface Deferred {
   promise: Promise<void>;
@@ -146,22 +145,26 @@ describe("LoadingButton", () => {
     expect(screen.getByRole("button").props.onStartShouldSetResponder()).toBe(false);
   });
 
-  it("dims when disabled but stays readable while busy", async () => {
-    const opacity = () => StyleSheet.flatten(screen.getByRole("button").props.style).opacity;
+  it("draws disabled in the muted colors, not faded, but keeps the variant's colors while busy", async () => {
+    const drawn = () => {
+      const style = StyleSheet.flatten(screen.getByRole("button").props.style);
+      const label = StyleSheet.flatten(screen.getByText("Save").props.style);
+      return { background: style.backgroundColor, opacity: style.opacity, label: label.color };
+    };
 
     const { rerender } = await render(
       <LoadingButton disabled onPress={jest.fn()}>
         Save
       </LoadingButton>,
     );
-    expect(opacity()).toBe(DISABLED_OPACITY);
+    expect(drawn()).toEqual({ background: lightColors.muted, opacity: 1, label: lightColors.mutedForeground });
 
     await rerender(
       <LoadingButton disabled isLoading onPress={jest.fn()}>
         Save
       </LoadingButton>,
     );
-    expect(opacity()).toBe(1);
+    expect(drawn()).toEqual({ background: lightColors.primary, opacity: 1, label: lightColors.primaryForeground });
   });
 
   it("recovers after the work rejects and doesn't swallow the rejection", async () => {

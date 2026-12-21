@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { DISABLED_OPACITY, PRESSED_OPACITY } from "../constants/loadingButton";
+import { PRESSED_OPACITY } from "../constants/loadingButton";
 import { usePendingPress } from "../hooks/usePendingPress";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
@@ -24,7 +24,9 @@ export default function LoadingButton({
 
   const isBusy = isLoading || isPending;
   const isDisabled = disabled || isBusy;
-  const foreground = buttonForeground(variant, colors);
+  // Busy keeps the variant's own colors so the "Saving..." label stays readable.
+  const showsDisabled = isDisabled && !isBusy;
+  const foreground = buttonForeground(variant, colors, showsDisabled);
 
   return (
     <Pressable
@@ -43,11 +45,10 @@ export default function LoadingButton({
           justifyContent: "center",
           paddingHorizontal: spacing.lg,
           borderRadius: radius.md,
-          backgroundColor: buttonBackground(variant, colors),
+          backgroundColor: buttonBackground(variant, colors, showsDisabled),
           borderWidth: variant === "secondary" ? 1 : 0,
           borderColor: colors.inputBorder,
-          // Busy stays at full opacity so the "Saving..." label remains readable.
-          opacity: isBusy ? 1 : isDisabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
+          opacity: !isDisabled && pressed ? PRESSED_OPACITY : 1,
         },
         style,
       ]}

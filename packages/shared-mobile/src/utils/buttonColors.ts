@@ -1,7 +1,11 @@
 import type { ButtonVariant } from "../types/ButtonVariant";
 import type { ThemeColors } from "../types/ThemeColors";
 
-export function buttonBackground(variant: ButtonVariant, colors: ThemeColors): string {
+// A disabled button is drawn in solid theme tokens, never faded with opacity: fading the label
+// and its fill together left dark text on a dark fill in the dark theme. Every variant gets the
+// same muted fill and muted label, a pair __tests__/contrast.test.ts holds to AA.
+export function buttonBackground(variant: ButtonVariant, colors: ThemeColors, isDisabled = false): string {
+  if (isDisabled) return colors.muted;
   switch (variant) {
     case "primary":
       return colors.primary;
@@ -13,7 +17,8 @@ export function buttonBackground(variant: ButtonVariant, colors: ThemeColors): s
   }
 }
 
-export function buttonForeground(variant: ButtonVariant, colors: ThemeColors): string {
+export function buttonForeground(variant: ButtonVariant, colors: ThemeColors, isDisabled = false): string {
+  if (isDisabled) return colors.mutedForeground;
   switch (variant) {
     case "primary":
       return colors.primaryForeground;
