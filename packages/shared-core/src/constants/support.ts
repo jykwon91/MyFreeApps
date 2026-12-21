@@ -22,3 +22,15 @@ export const TRANSPARENCY_MESSAGES = {
   runningCosts: (month: string): string => `${month} — running costs`,
   lastSynced: (ago: string): string => `Updated automatically — last synced ${ago}.`,
 } as const;
+
+/**
+ * Where the Support page sends people, one value for the website and every phone app. Both are public.
+ * `kofiUrl` is the operator's Ko-fi page (`https://ko-fi.com/<handle>`); `youtubeVideoId` is the
+ * unlisted inspiration video. While one is empty its slot shows a "coming soon" note, and a
+ * conformance test rejects a value that is not a Ko-fi page or a YouTube id. A page passes its own
+ * prop to override.
+ */
+export const SUPPORT_LINKS = {
+  kofiUrl: "",
+  youtubeVideoId: "",
+} as const;

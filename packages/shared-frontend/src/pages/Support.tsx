@@ -1,4 +1,4 @@
-import { SUPPORT_MESSAGES } from "@platform/core/constants/support";
+import { SUPPORT_LINKS, SUPPORT_MESSAGES } from "@platform/core/constants/support";
 import { Link } from "react-router-dom";
 import Button from "../components/ui/Button";
 import YouTubeEmbed from "../components/embed/YouTubeEmbed";
@@ -11,8 +11,8 @@ interface Props {
   /** Where the back link points. Defaults to the app root. */
   homePath?: string;
   /**
-   * The app's Ko-fi donate URL. When omitted, the donate button renders disabled
-   * ("Donations coming soon") — set this once a real Ko-fi account exists.
+   * The Ko-fi donate URL; defaults to `SUPPORT_LINKS.kofiUrl`. When empty, the donate button renders disabled
+   * ("Donations coming soon") — set `SUPPORT_LINKS.kofiUrl` once.
    */
   kofiUrl?: string;
   /** Unlisted YouTube video ID for the inspiration video. Omit to show a "coming soon" placeholder. */
@@ -36,8 +36,8 @@ interface Props {
 export default function Support({
   appName,
   homePath = "/",
-  kofiUrl,
-  youtubeVideoId,
+  kofiUrl = SUPPORT_LINKS.kofiUrl,
+  youtubeVideoId = SUPPORT_LINKS.youtubeVideoId,
   showTransparency = true,
 }: Props) {
   return (
