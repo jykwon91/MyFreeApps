@@ -1,3 +1,4 @@
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import { MIN_ITEM_QUERY_LENGTH } from "@mygamingassistant/api-client/wow/data/itemSearchConfig";
 
 interface ItemSearchHintProps {
@@ -10,14 +11,8 @@ interface ItemSearchHintProps {
 export default function ItemSearchHint({ tooShort, exampleNames }: ItemSearchHintProps) {
   if (tooShort) {
     return (
-      <p className="text-sm text-muted-foreground">Type at least {MIN_ITEM_QUERY_LENGTH} letters of the item's name.</p>
+      <p className="text-sm text-muted-foreground">{COMPARE_COPY.searchTooShort(MIN_ITEM_QUERY_LENGTH)}</p>
     );
   }
-  const examples = exampleNames.map((n) => `“${n}”`).join(" or ");
-  return (
-    <p className="text-sm text-muted-foreground">
-      Type the item's name{examples ? `, like ${examples}` : ""}. Any word order works, and the start of a word is
-      enough.
-    </p>
-  );
+  return <p className="text-sm text-muted-foreground">{COMPARE_COPY.searchHint(exampleNames)}</p>;
 }

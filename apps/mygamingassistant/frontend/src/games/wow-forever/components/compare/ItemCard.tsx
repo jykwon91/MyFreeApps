@@ -5,6 +5,7 @@ import ItemInputPanel from "@/games/wow-forever/components/compare/ItemInputPane
 import ItemNotices from "@/games/wow-forever/components/compare/ItemNotices";
 import ItemSourceNote from "@/games/wow-forever/components/compare/ItemSourceNote";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
@@ -35,7 +36,7 @@ export default function ItemCard({
   onChange,
   onRemove,
 }: ItemCardProps) {
-  const itemLabel = `item ${position}`;
+  const itemLabel = COMPARE_COPY.itemLabel(position);
   const detailsRef = useRef<HTMLDivElement>(null);
 
   function pick(record: ClientItem, clientBuild: string) {
@@ -50,11 +51,11 @@ export default function ItemCard({
   }
 
   return (
-    <article className="rounded-xl border bg-card p-4 space-y-4" aria-label={`Item ${position}: ${item.name}`}>
+    <article className="rounded-xl border bg-card p-4 space-y-4" aria-label={COMPARE_COPY.cardLabel(position, item.name)}>
       <div className="flex items-start gap-2">
         {item.origin ? <GameIcon icon={itemIcon(item.origin.itemId)} size={32} alt="" className="mt-1.5" /> : null}
         <label className="flex-1 min-w-0">
-          <span className="sr-only">Name of {itemLabel}</span>
+          <span className="sr-only">{COMPARE_COPY.itemNameLabel(itemLabel)}</span>
           <input
             value={item.name}
             onChange={(e) => onChange({ ...item, name: e.target.value })}
@@ -65,7 +66,7 @@ export default function ItemCard({
           <button
             type="button"
             onClick={() => onRemove(item.id)}
-            aria-label={`Remove ${itemLabel}`}
+            aria-label={COMPARE_COPY.removeItem(itemLabel)}
             className="p-2 rounded-md hover:bg-muted/40 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground"
           >
             <X className="h-4 w-4" />

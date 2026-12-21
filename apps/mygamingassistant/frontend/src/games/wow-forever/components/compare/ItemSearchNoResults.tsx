@@ -1,4 +1,5 @@
 import { Button } from "@platform/ui";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 
 interface ItemSearchNoResultsProps {
   query: string;
@@ -12,12 +13,10 @@ interface ItemSearchNoResultsProps {
 export default function ItemSearchNoResults({ query, hiddenCount, filtersActive, onClearFilters }: ItemSearchNoResultsProps) {
   return (
     <div className="space-y-2 text-sm">
-      <p>
-        No items match “{query}”. Check the spelling, or type fewer words — the start of one word is enough.
-      </p>
+      <p>{COMPARE_COPY.noMatches(query)}</p>
       {filtersActive ? (
         <Button variant="secondary" size="sm" onClick={onClearFilters}>
-          {hiddenCount > 0 ? `Clear filters (${hiddenCount} hidden)` : "Clear filters"}
+          {COMPARE_COPY.clearFilters(hiddenCount)}
         </Button>
       ) : null}
     </div>

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Select } from "@platform/ui";
-import { isItemSlot, ITEM_SLOTS, SLOT_LABELS, type ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
+import { ITEM_SEARCH_FILTER_SLOTS } from "@mygamingassistant/api-client/wow/data/compare/compareConfig";
+import { isItemSlot, SLOT_LABELS, type ItemSlot } from "@mygamingassistant/api-client/wow/data/itemSlots";
 
 interface ItemSearchFiltersProps {
   idPrefix: string;
@@ -13,8 +15,6 @@ interface ItemSearchFiltersProps {
 }
 
 const ANY_SLOT = "";
-// "Other" and the cosmetic slots never hold an item from the list.
-const FILTER_SLOTS = ITEM_SLOTS.filter((s) => s !== "other" && s !== "shirt" && s !== "tabard");
 
 /** Slot + class filters. Always shown on wider screens; behind "Filters (n)" on phones. */
 export default function ItemSearchFilters({
@@ -37,18 +37,18 @@ export default function ItemSearchFilters({
         onClick={() => setOpen((o) => !o)}
         className="sm:hidden text-sm font-medium rounded-md border px-3 min-h-[44px]"
       >
-        Filters ({active})
+        {COMPARE_COPY.filtersButton(active)}
       </button>
       <div id={panelId} className={clsx(open ? "flex" : "hidden", "sm:flex flex-wrap items-end gap-3")}>
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-muted-foreground">Search in slot</span>
+          <span className="text-xs font-medium text-muted-foreground">{COMPARE_COPY.searchSlotLabel}</span>
           <Select
             value={slot ?? ANY_SLOT}
             onChange={(e) => onSlotChange(isItemSlot(e.target.value) ? e.target.value : null)}
             className="min-h-[44px] bg-card"
           >
-            <option value={ANY_SLOT}>Any slot</option>
-            {FILTER_SLOTS.map((s) => (
+            <option value={ANY_SLOT}>{COMPARE_COPY.anySlot}</option>
+            {ITEM_SEARCH_FILTER_SLOTS.map((s) => (
               <option key={s} value={s}>
                 {SLOT_LABELS[s]}
               </option>
@@ -62,7 +62,7 @@ export default function ItemSearchFilters({
             onChange={(e) => onClassOnlyChange(e.target.checked)}
             className="h-5 w-5"
           />
-          Hide items restricted to classes other than {className}
+          {COMPARE_COPY.classOnlyLabel(className)}
         </label>
       </div>
     </div>

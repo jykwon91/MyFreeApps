@@ -1,7 +1,7 @@
 import { FIELD_PRESETS, FormField } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
-import { NUMBER_FIELD_MESSAGES } from "../constants/numberField";
+import { NEGATIVE_NUMBER_KEYBOARD, NUMBER_FIELD_MESSAGES } from "../constants/numberField";
 import type { EmptiedNumber } from "../types/EmptiedNumber";
 import type { NumberDraftRefusal } from "../types/NumberDraft";
 import { parseNumberDraft } from "../utils/parseNumberDraft";
@@ -136,9 +136,12 @@ export default function NumberField({ label, value, onChange, min, max, hint, em
     setText(toText(value));
   }
 
+  const preset = decimals > 0 ? FIELD_PRESETS.decimal : FIELD_PRESETS.wholeNumber;
   return (
     <FormField
-      {...(decimals > 0 ? FIELD_PRESETS.decimal : FIELD_PRESETS.wholeNumber)}
+      {...preset}
+      // The number pads have no minus sign.
+      keyboardType={min < 0 ? NEGATIVE_NUMBER_KEYBOARD : preset.keyboardType}
       error={draft.kind === "invalid" ? refusalMessage(draft.reason) : undefined}
       hint={hint}
       label={label}

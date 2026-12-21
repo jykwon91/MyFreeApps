@@ -1,4 +1,5 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import type { RankedItem } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 export default function RankedItemRow({ entry, rank }: { entry: RankedItem; rank: number }) {
@@ -11,7 +12,7 @@ export default function RankedItemRow({ entry, rank }: { entry: RankedItem; rank
           {entry.item.origin ? <ItemNameLink itemId={entry.item.origin.itemId} name={entry.item.name} withIcon /> : entry.item.name}
         </span>
         <span className="whitespace-nowrap text-muted-foreground">
-          {entry.score.total.toFixed(1)} pts · {entry.pctOfBest}%
+          {COMPARE_COPY.rankedScore(entry.score.total, entry.pctOfBest)}
         </span>
       </div>
       <div className="h-2 rounded-full bg-muted/40" aria-hidden>

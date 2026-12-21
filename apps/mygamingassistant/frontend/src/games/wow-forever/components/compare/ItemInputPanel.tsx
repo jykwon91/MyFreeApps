@@ -3,6 +3,7 @@ import ItemSearchPanel from "@/games/wow-forever/components/compare/ItemSearchPa
 import ScreenshotReader from "@/games/wow-forever/components/compare/ScreenshotReader";
 import TextReader from "@/games/wow-forever/components/compare/TextReader";
 import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedToggle";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { INPUT_MODE, INPUT_MODES, type InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
 import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
@@ -36,7 +37,7 @@ export default function ItemInputPanel({
   return (
     <div className="space-y-3">
       <SegmentedToggle
-        label={`How to add ${itemLabel}`}
+        label={COMPARE_COPY.howToAdd(itemLabel)}
         options={INPUT_MODES}
         value={mode}
         onChange={setMode}

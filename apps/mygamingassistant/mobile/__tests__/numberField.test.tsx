@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import { useState } from "react";
 import NumberField from "../src/components/NumberField";
+import { NEGATIVE_NUMBER_KEYBOARD } from "../src/constants/numberField";
 
 const changed = jest.fn();
 
@@ -347,5 +348,48 @@ describe("a number field with decimals", () => {
     expect(screen.getByText("Leave out the comma (1000).")).toBeTruthy();
     await fireEvent(gold(), "blur");
     expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe("a field whose range starts below zero", () => {
+  function Stat({ start }: { start: number | null }) {
+    const [value, setValue] = useState(start);
+    return <NumberField decimals={1} label="Amount" max={999} min={-999} onChange={(next) => { changed(next); setValue(next); }} value={value} />;
+  }
+  const amount = () => screen.getByLabelText(/^Amount/);
+
+  it("shows a negative value it is given without an error, on a keyboard that has a minus sign", async () => {
+    await render(<Stat start={-5} />);
+    expect(screen.getByDisplayValue("-5")).toBeTruthy();
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+    expect(amount().props.keyboardType).toBe(NEGATIVE_NUMBER_KEYBOARD);
+  });
+
+  it("hands over a negative number as it is typed, and a lone minus is not yet an entry", async () => {
+    await render(<Stat start={3} />);
+    await fireEvent.changeText(amount(), "-");
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+    expect(changed).not.toHaveBeenCalled();
+    await fireEvent.changeText(amount(), "-2.5");
+    expect(changed.mock.calls).toEqual([[-2.5]]);
+  });
+
+  it("takes a leading plus as a tooltip writes it, and a lone plus is not yet an entry", async () => {
+    await render(<Stat start={3} />);
+    await fireEvent.changeText(amount(), "+");
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+    expect(changed).not.toHaveBeenCalled();
+    await fireEvent.changeText(amount(), "+20");
+    expect(changed.mock.calls).toEqual([[20]]);
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+  });
+
+  it("refuses a number below the range, and a minus in a range that has none", async () => {
+    await render(<Stat start={3} />);
+    await fireEvent.changeText(amount(), "-1000");
+    expect(screen.getByText("Enter a number from -999 to 999, with up to 1 decimal places.")).toBeTruthy();
+    await render(<Field start={20} />);
+    await type("-3");
+    expect(screen.getByText("Enter a whole number from 1 to 60.")).toBeTruthy();
   });
 });

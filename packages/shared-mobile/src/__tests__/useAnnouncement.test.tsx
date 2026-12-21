@@ -26,6 +26,13 @@ describe("useAnnouncement", () => {
     expect(announce.mock.calls).toEqual([["Saving"], ["Saved"]]);
   });
 
+  it("reads the same message again when its repeat key changes, and not otherwise", async () => {
+    const { rerender } = await announcing({ message: "Read item 1", options: { repeatKey: 1 } });
+    await rerender({ message: "Read item 1", options: { repeatKey: 1 } });
+    await rerender({ message: "Read item 1", options: { repeatKey: 2 } });
+    expect(announce.mock.calls).toEqual([["Read item 1"], ["Read item 1"]]);
+  });
+
   it("says nothing for no message", async () => {
     await announcing({ message: undefined });
     await announcing({ message: "" });

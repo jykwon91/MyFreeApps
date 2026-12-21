@@ -8,9 +8,9 @@ import type { AnnouncementPoliteness } from "../types/AnnouncementPoliteness";
  * on both platforms: `accessibilityLiveRegion` is Android-only, and `accessibilityRole`
  * ="alert" doesn't announce anything on iOS. A polite message is queued behind current speech
  * on iOS rather than cutting it off; Android always queues. With `onChangeOnly`, the message
- * shown on the first render is left unsaid. With `delayMs`, a message replaced sooner than that is never read.
+ * shown on the first render is left unsaid. With `delayMs`, a message replaced sooner than that is never read. With `repeatKey`, the same message is read again when the key changes.
  */
-export function useAnnouncement(message: string | undefined, politeness: AnnouncementPoliteness = "assertive", { onChangeOnly = false, delayMs }: AnnouncementOptions = {}): void {
+export function useAnnouncement(message: string | undefined, politeness: AnnouncementPoliteness = "assertive", { onChangeOnly = false, delayMs, repeatKey }: AnnouncementOptions = {}): void {
   const unsaid = useRef(onChangeOnly ? message : undefined);
   useEffect(() => {
     if (!message) {
@@ -29,5 +29,5 @@ export function useAnnouncement(message: string | undefined, politeness: Announc
     }
     const waiting = setTimeout(say, delayMs);
     return () => clearTimeout(waiting);
-  }, [message, politeness, delayMs]);
+  }, [message, politeness, delayMs, repeatKey]);
 }

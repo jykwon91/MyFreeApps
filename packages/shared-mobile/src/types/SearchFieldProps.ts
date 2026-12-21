@@ -13,4 +13,6 @@ export interface SearchFieldProps {
   maxLength?: number;
   /** False while what's typed is being searched for, so it can't change under the search. Defaults to true. */
   editable?: boolean;
+  /** Focuses the field, and so opens the keyboard, when it first shows: for a field in a sheet opened to search. Defaults to false. */
+  autoFocus?: boolean;
 }

@@ -1,6 +1,7 @@
 import { Button } from "@platform/ui";
 import ItemSearchResultRow from "@/games/wow-forever/components/compare/ItemSearchResultRow";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 
 interface ItemSearchResultsProps {
   listId: string;
@@ -27,7 +28,7 @@ export default function ItemSearchResults({
   const remaining = total - shown.length;
   return (
     <div className="space-y-2">
-      <ul id={listId} role="listbox" aria-label="Matching items" className="space-y-1">
+      <ul id={listId} role="listbox" aria-label={COMPARE_COPY.matchingItems} className="space-y-1">
         {shown.map((item, i) => (
           <ItemSearchResultRow
             key={item.id}
@@ -41,7 +42,7 @@ export default function ItemSearchResults({
       </ul>
       {remaining > 0 ? (
         <Button variant="secondary" size="sm" onClick={onShowMore}>
-          Show more ({remaining})
+          {COMPARE_COPY.showMore(remaining)}
         </Button>
       ) : null}
     </div>

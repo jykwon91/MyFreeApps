@@ -1,4 +1,5 @@
 import { useClientItems } from "@mygamingassistant/api-client/wow/hooks/useClientItems";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 
 /** The game-file build and attribution, once for the whole page. */
 export default function ClientDataFooter() {
@@ -6,7 +7,7 @@ export default function ClientDataFooter() {
   if (state.status !== "ready") return null;
   return (
     <p className="text-xs text-muted-foreground">
-      {state.list.attribution} Client build {state.list.clientBuild}.
+      {COMPARE_COPY.clientData(state.list.attribution, state.list.clientBuild)}
     </p>
   );
 }

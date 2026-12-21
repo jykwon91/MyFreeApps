@@ -1,5 +1,6 @@
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import { INPUT_MODE, type InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 
 interface ItemSearchLoadErrorProps {
   onRetry: () => void;
@@ -14,7 +15,7 @@ export default function ItemSearchLoadError({ onRetry, retrying, onSwitchMode }:
   return (
     <div className="space-y-2">
       <LoadErrorRetry
-        message="Couldn't load the item list. Check your connection and try again."
+        message={COMPARE_COPY.listLoadError}
         onRetry={onRetry}
         retrying={retrying}
       />

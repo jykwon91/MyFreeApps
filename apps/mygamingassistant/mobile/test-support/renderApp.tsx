@@ -23,6 +23,7 @@ import WowChanges from "../app/(app)/wow-forever/changes";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
 import WowDungeons from "../app/(app)/wow-forever/dungeons/index";
 import WowDungeon from "../app/(app)/wow-forever/dungeons/[slug]";
+import WowCompare from "../app/(app)/wow-forever/compare";
 import WowFoods from "../app/(app)/wow-forever/food/index";
 import WowFood from "../app/(app)/wow-forever/food/[foodId]";
 import WowGold from "../app/(app)/wow-forever/gold";
@@ -74,6 +75,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/downrank": WowDownrank,
   "(app)/wow-forever/dungeons/index": WowDungeons,
   "(app)/wow-forever/dungeons/[slug]": WowDungeon,
+  "(app)/wow-forever/compare": WowCompare,
   "(app)/wow-forever/food/index": WowFoods,
   "(app)/wow-forever/food/[foodId]": WowFood,
   "(app)/wow-forever/gold": WowGold,

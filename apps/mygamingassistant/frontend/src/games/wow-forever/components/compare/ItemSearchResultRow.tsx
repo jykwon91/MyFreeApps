@@ -1,3 +1,4 @@
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import clsx from "clsx";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import { QUALITY_LABELS, QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
@@ -31,8 +32,8 @@ export default function ItemSearchResultRow({ id, item, active, showId, onPick }
       <span className="text-sm font-medium">
         <ItemIcon itemId={item.id} />
         <span className={QUALITY_TEXT_CLASSES[item.quality]}>{item.name}</span>{" "}
-        <span className="text-xs text-muted-foreground">({QUALITY_LABELS[item.quality]})</span>
-        {showId ? <span className="text-xs text-muted-foreground"> #{item.id}</span> : null}
+        <span className="text-xs text-muted-foreground">{COMPARE_COPY.qualityTag(QUALITY_LABELS[item.quality])}</span>
+        {showId ? <span className="text-xs text-muted-foreground"> {COMPARE_COPY.itemIdTag(item.id)}</span> : null}
       </span>
       <span className="text-xs text-muted-foreground">{describeClientItem(item)}</span>
     </li>

@@ -13,6 +13,7 @@ export default function SearchField({
   onSubmit,
   maxLength,
   editable = true,
+  autoFocus = false,
 }: SearchFieldProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
 
@@ -31,6 +32,7 @@ export default function SearchField({
         accessibilityHint={accessibilityHint}
         accessibilityLabel={accessibilityLabel}
         autoCapitalize="none"
+        autoFocus={autoFocus}
         autoCorrect={false}
         editable={editable}
         maxLength={maxLength}

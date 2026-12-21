@@ -31,6 +31,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/quests",
     "/wow-forever/quests?zone=1429&side=H&min=10&max=20&new=1&seen=1&q=wolf",
     "/wow-forever/quests/192",
+    "/wow-forever/compare",
     "/wow-forever/dungeons",
     "/wow-forever/food",
     "/wow-forever/food?lvl=35&class=warrior&act=raid&skill=50",

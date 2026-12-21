@@ -1,3 +1,5 @@
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
+
 interface ItemNoticesProps {
   warnings: string[];
   unparsedEffects: string[];
@@ -18,7 +20,7 @@ export default function ItemNotices({ warnings, unparsedEffects }: ItemNoticesPr
       {unparsedEffects.length > 0 ? (
         <div>
           <p className="text-xs font-medium text-muted-foreground">
-            Not scored — effects that aren't simple stats (add a stat by hand if one fits):
+            {COMPARE_COPY.unparsedHeading}
           </p>
           <ul className="list-disc pl-5 text-muted-foreground space-y-0.5">
             {unparsedEffects.map((e) => (
