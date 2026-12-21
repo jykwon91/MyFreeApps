@@ -142,6 +142,17 @@ async def test_an_unrelated_claude_call_does_not_spend_a_charge_but_its_own_does
         assert await _global_used(db) == again.global_amount
 
 
+async def test_counting_starts_at_the_charge_not_at_the_start_of_the_request(db: AsyncSession) -> None:
+    """An earlier charge's Claude call must not spend a later charge of the same kind in the same request."""
+    with claude_call_tracker.track_request():
+        first = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE)
+        claude_call_tracker.note_claude_call("job_analysis")
+        second = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE)
+        assert second.claude_calls_at_reserve == 1
+        await ai_quota_service.refund(second)
+    assert await _global_used(db) == first.global_amount
+
+
 async def test_an_unlisted_claude_call_type_spends_every_charge(db: AsyncSession) -> None:
     with claude_call_tracker.track_request():
         charge = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)

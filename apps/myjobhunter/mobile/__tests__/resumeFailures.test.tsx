@@ -264,7 +264,8 @@ describe("acting on a suggestion", () => {
 
       await run();
 
-      expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
+      // Once, as a toast: never also as the failure line of a sheet that is closing.
+      expect(await screen.findAllByText(reason)).toHaveLength(1);
       expect(screen.queryByText(unsureRepeatableMessage("that went through"))).toBeNull();
     });
   });

@@ -202,8 +202,30 @@ class Touchpoint:
     node_id: int
 
 
-def claude_names(tree: ast.AST, reach: set[str]) -> tuple[dict[str, str], set[str]]:
-    """(functions imported from Claude-reaching modules: local -> original, local names of such modules)."""
+ClaudeNames = tuple[dict[str, str], set[str], frozenset[str]]
+
+
+def type_names(sources: dict[str, str], reach: set[str]) -> frozenset[str]:
+    """Classes defined anywhere in the app, minus any name a Claude-reaching module also defines as a function.
+
+    A class named in a signature, ``response_model=`` or an alias (``company_research_service.ResearchRunClaim``,
+    re-exported from its own module) is not a way to reach Claude, so it is not a touchpoint. Import a type from
+    its own module all the same: the checker only ignores a name that is a class somewhere and no function in a
+    Claude-reaching module, and a class instantiated to call Claude would do it through a function it sees.
+    """
+    classes: set[str] = set()
+    functions: set[str] = set()
+    for module, source in sources.items():
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.ClassDef):
+                classes.add(node.name)
+            elif module in reach and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                functions.add(node.name)
+    return frozenset(classes - functions)
+
+
+def claude_names(tree: ast.AST, reach: set[str], types: frozenset[str] = frozenset()) -> ClaudeNames:
+    """(functions imported from Claude-reaching modules: local -> original, local names of such modules, type names)."""
     functions: dict[str, str] = {}
     modules: set[str] = set()
     for node in ast.walk(tree):
@@ -212,11 +234,11 @@ def claude_names(tree: ast.AST, reach: set[str]) -> tuple[dict[str, str], set[st
                 local = alias.asname or alias.name
                 if f"{node.module}.{alias.name}" in reach:
                     modules.add(local)
-                elif (node.module or "") in reach:
+                elif (node.module or "") in reach and alias.name not in types:
                     functions[local] = alias.name
         elif isinstance(node, ast.Import):
             modules.update((a.asname or a.name) for a in node.names if a.name in reach)
-    return functions, modules
+    return functions, modules, types
 
 
 def is_gate_lambda(value: ast.expr) -> bool:
@@ -243,7 +265,8 @@ def _gated_by_keyword(call: ast.Call, guard: Guard) -> bool:
 
 
 def _touchpoints(
-    roots: list[ast.AST], functions: dict[str, str], modules: set[str], guard: Guard, *, calls_only: bool = False,
+    roots: list[ast.AST], functions: dict[str, str], modules: set[str], types: frozenset[str], guard: Guard,
+    *, calls_only: bool = False,
 ) -> list[Touchpoint]:
     """Every load of a Claude-reaching name under ``roots`` (``calls_only``: only those that are called)."""
     found: list[Touchpoint] = []
@@ -255,7 +278,7 @@ def _touchpoints(
         for node in nodes:
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
                 consumed.add(id(node.value))
-                if id(node) not in gated and (not calls_only or id(node) in called):
+                if node.attr not in types and id(node) not in gated and (not calls_only or id(node) in called):
                     found.append(Touchpoint(node.attr, node.lineno, id(node)))
         for node in nodes:
             if not isinstance(node, ast.Name) or not isinstance(node.ctx, ast.Load) or id(node) in consumed:
@@ -324,12 +347,12 @@ def _sub_blocks(stmt: ast.stmt) -> list[list[ast.stmt]]:
     return []
 
 
-def _guard_statement(stmt: ast.stmt, claude: tuple[dict[str, str], set[str]], guard: Guard) -> str | None:
+def _guard_statement(stmt: ast.stmt, claude: ClaudeNames, guard: Guard) -> str | None:
     """The guard a statement establishes, if it is one of the two accepted shapes."""
-    functions, modules = claude
+    functions, modules, types = claude
 
     def clean(call: ast.Call) -> bool:
-        return not _touchpoints([*call.args, *(k.value for k in call.keywords)], functions, modules, guard)
+        return not _touchpoints([*call.args, *(k.value for k in call.keywords)], functions, modules, types, guard)
 
     if isinstance(stmt, (ast.Expr, ast.Assign, ast.AnnAssign)):
         value = stmt.value
@@ -358,15 +381,15 @@ def _guard_statement(stmt: ast.stmt, claude: tuple[dict[str, str], set[str]], gu
 
 
 def _unguarded(
-    block: list[ast.stmt], established: set[str], claude: tuple[dict[str, str], set[str]],
+    block: list[ast.stmt], established: set[str], claude: ClaudeNames,
     guard: Guard, allowed: tuple[str, ...],
 ) -> list[Touchpoint]:
-    functions, modules = claude
+    functions, modules, types = claude
     found: list[Touchpoint] = []
     established = set(established)
     for stmt in block:
-        points = _touchpoints(_header_nodes(stmt), functions, modules, guard)
-        points += _touchpoints(_handler_type_nodes(stmt), functions, modules, guard, calls_only=True)
+        points = _touchpoints(_header_nodes(stmt), functions, modules, types, guard)
+        points += _touchpoints(_handler_type_nodes(stmt), functions, modules, types, guard, calls_only=True)
         for point in points:
             required = set(guard.required.get(point.callee, guard.calls))
             if point.callee not in allowed and not (established & required):
@@ -384,10 +407,11 @@ def missing_guards(
 ) -> list[str]:
     """Boundary functions that reach Claude without a dominating guard statement."""
     reach = SDK_SEEDS | internal
+    types = type_names(sources, reach)
     missing: list[str] = []
     for module, guard in boundaries.items():
         tree = ast.parse(sources[module])
-        claude = claude_names(tree, reach)
+        claude = claude_names(tree, reach, types)
         calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
         called = {call_name(c) for c in calls}
         for name in guard.calls:

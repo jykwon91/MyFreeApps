@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LoadingButton, Skeleton } from "@platform/ui";
+import { ANOTHER_TAKE_LABEL } from "./suggestionComposerLabels";
 
 interface SuggestionBodyProps {
   clarifyingQuestion: string | null;
@@ -120,5 +121,5 @@ export default function SuggestionBody({
 
   // Nothing on its way and nothing to show: say so, never a spinner line forever. The composer
   // below carries the one Regenerate button.
-  return <p className="text-sm text-muted-foreground">No suggestion yet for this line. Press the refresh button below (&ldquo;Try another take without a note&rdquo;) to try again.</p>;
+  return <p className="text-sm text-muted-foreground">No suggestion yet for this line. Press the refresh button below (&ldquo;{ANOTHER_TAKE_LABEL}&rdquo;) to try again.</p>;
 }

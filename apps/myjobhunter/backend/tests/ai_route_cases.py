@@ -75,7 +75,7 @@ ROUTES: list[QuotaRoute] = [
     QuotaRoute(
         "company-research", AiCallKind.COMPANY_RESEARCH, f"/companies/{uuid.uuid4()}/research",
         f"{_RESEARCH}.run_claimed_research", ValueError("boom"),
-        before=(("app.services.company.company_research_precheck.precheck_run", True), (f"{_RESEARCH}.claim_run", object()), (f"{_RESEARCH}.release_run", None)),
+        before=(("app.services.company.company_research_precheck.precheck_run", True), (f"{_RESEARCH}.claim_run", object())),
     ),
     QuotaRoute(
         "outreach-draft", AiCallKind.OUTREACH_DRAFT, f"/people/{uuid.uuid4()}/draft",

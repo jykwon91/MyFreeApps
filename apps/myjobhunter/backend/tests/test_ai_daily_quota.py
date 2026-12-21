@@ -155,11 +155,11 @@ def test_the_largest_discovery_budget_fits_the_counter_column() -> None:
     assert round(biggest.discovery_daily_budget_usd_hard_cap * 1_000_000) <= COUNTER_COLUMN_MAX
 
 
-def test_the_default_discovery_budget_buys_about_fifteen_scored_postings() -> None:
+def test_the_default_discovery_budget_buys_a_full_default_batch() -> None:
     defaults = Settings.model_fields
-    assert defaults["discovery_daily_budget_usd"].default == 0.60
+    assert defaults["discovery_daily_budget_usd"].default == 0.80
     assert defaults["discovery_daily_budget_usd_hard_cap"].default == 2.00
-    assert round(0.60 * 1_000_000) // DISCOVERY_SCORE_COST_MICRO_USD == 15
+    assert round(0.80 * 1_000_000) // DISCOVERY_SCORE_COST_MICRO_USD == Settings.model_fields["discovery_score_top_n"].default
 
 
 def test_a_global_ceiling_of_zero_is_a_valid_kill_switch() -> None:

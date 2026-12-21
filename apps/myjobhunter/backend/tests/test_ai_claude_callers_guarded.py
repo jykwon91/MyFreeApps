@@ -274,6 +274,29 @@ def test_depends_or_a_decorator_is_not_a_guard() -> None:
 @pytest.mark.parametrize(
     "addition",
     [
+        "async def typed(db) -> company_research_service.ResearchRunClaim:\n    pass\n",
+        "from app.services.company.company_research_service import ResearchRunClaim\n"
+        "async def typed(db, claim: ResearchRunClaim):\n    pass\n",
+        "Claim = company_research_service.ResearchRunClaim\n",
+        '@router.post("/typed", response_model=company_research_service.ResearchRunClaim)\nasync def typed(db):\n    pass\n',
+    ],
+    ids=["return-annotation", "imported-parameter-annotation", "module-alias", "response-model"],
+)
+def test_naming_a_type_from_a_claude_reaching_module_is_not_a_claude_call(addition: str) -> None:
+    sources = load_sources()
+    sources["app.api.companies"] += "\n\n" + addition
+    assert guards(sources) == guards(load_sources())
+
+
+def test_a_function_of_the_same_name_as_a_class_elsewhere_is_still_flagged() -> None:
+    sources = load_sources()
+    sources["app.api.companies"] += "\n\nHANDLER = company_research_service.run_claimed_research\n"
+    assert guards(sources) != guards(load_sources())
+
+
+@pytest.mark.parametrize(
+    "addition",
+    [
         "async def rogue(db, user=Depends(session_service.request_alternative)):\n    pass\n",
         '@router.post("/rogue", dependencies=[Depends(session_service.request_alternative)])\n'
         "async def rogue(db):\n    pass\n",

@@ -44,12 +44,12 @@ class Settings(BaseAppSettings):
 
     # /discover scoring budget (Phase C). The per-user daily cap is the
     # smaller of these two values. ``discovery_daily_budget_usd`` is the
-    # default operator-friendly cap ($0.60 is about 15 scored postings at the
-    # $0.04 each one reserves); ``..._hard_cap`` is the absolute ceiling no
+    # default operator-friendly cap ($0.80 is 20 scored postings at the
+    # $0.04 each one reserves, one full default batch of ``discovery_score_top_n``); ``..._hard_cap`` is the absolute ceiling no
     # per-profile override may exceed. Both are counted in micro-dollars in an
     # int4 counter, so each stops at the same $2000 as the global ceiling; a
     # value that is negative, NaN or infinite stops the app at boot.
-    discovery_daily_budget_usd: float = Field(default=0.60, ge=0, le=2000, allow_inf_nan=False)
+    discovery_daily_budget_usd: float = Field(default=0.80, ge=0, le=2000, allow_inf_nan=False)
     discovery_daily_budget_usd_hard_cap: float = Field(default=2.00, gt=0, le=2000, allow_inf_nan=False)
 
     # Who may use AI features (every Claude-backed route and background job).
