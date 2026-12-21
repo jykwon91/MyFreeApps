@@ -385,9 +385,8 @@ async def reclassify_lineup(
 ) -> ClassifyResponse:
     """Re-run the Claude classifier on a lineup.
 
-    Updates the suggested_* fields on the lineup row without accepting.
-    Returns the new suggestions directly. Persistence (commit) is owned by
-    the service/repo layer — this route performs no DB transaction calls.
+    Updates the suggested_* fields on the lineup row without accepting and
+    returns them. The service/repo layer owns the commit, not this route.
     """
     result = await lineup_service.reclassify(db, lineup_id)
     return ClassifyResponse(
@@ -405,6 +404,7 @@ async def reclassify_lineup(
         reasoning=result.reasoning,
         error_codes=result.error_codes,
         classification_failures=result.classification_failures,
+        unresolved_slug_count=result.unresolved_slug_count,
     )
 
 

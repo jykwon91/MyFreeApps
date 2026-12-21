@@ -1,0 +1,256 @@
+"""The classifier's reference set is scoped to the game BEFORE Claude is asked.
+
+A CS2-scoped source must never be offered, or resolve to, Valorant maps/zones;
+an unscoped source is the one explicit all-games case; a slug Claude returns
+outside the offered set is surfaced, not dropped. The Anthropic SDK is mocked.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from unittest.mock import MagicMock, patch
+
+import pytest
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.game.game import Game
+from app.models.game.map import Map
+from app.models.game.map_zone import MapZone
+from app.models.game.utility_type import UtilityType
+from app.repositories.game.reference_scope_error import ReferenceScopeError
+from app.repositories.game.reference_repo import (
+    load_all_games_reference_data,
+    load_reference_data,
+)
+from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
+from app.services.classification.reference_scope import load_scoped_reference
+
+_SFX = uuid.uuid4().hex[:8]
+_FRAMES = [b"\x89PNG", b"\x89PNG", b"\x89PNG"]
+
+
+@pytest_asyncio.fixture
+async def two_games(db: AsyncSession) -> dict[str, object]:
+    """CS2- and Valorant-shaped games, each with a map, a zone and a utility."""
+    out: dict[str, object] = {}
+    for key, side_a, side_b in (("cs2", "T", "CT"), ("val", "Attacker", "Defender")):
+        g = Game(slug=f"{key}-{_SFX}", name=key, side_a_label=side_a, side_b_label=side_b)
+        db.add(g)
+        await db.flush()
+        m = Map(game_id=g.id, slug=f"{key}-map-{_SFX}", name=key)
+        db.add(m)
+        await db.flush()
+        z = MapZone(map_id=m.id, slug=f"{key}-zone-{_SFX}", name=key)
+        ut = UtilityType(game_id=g.id, slug=f"{key}-smoke-{_SFX}", name=key)
+        db.add_all([z, ut])
+        await db.flush()
+        out[key] = g
+        out[f"{key}_map"] = m
+        out[f"{key}_zone"] = z
+        out[f"{key}_ut"] = ut
+    return out
+
+
+def _response(payload: dict) -> MagicMock:
+    block = MagicMock()
+    block.text = json.dumps(payload)
+    resp = MagicMock()
+    resp.content = [block]
+    return resp
+
+
+async def _classify(db: AsyncSession, payload: dict, **hints: str):
+    with (
+        patch("app.services.classification.grid_classifier.settings") as s,
+        patch("app.services.classification.grid_classifier.anthropic.Anthropic") as cls,
+    ):
+        s.anthropic_api_key = "sk-test"
+        s.claude_classifier_model = "claude-haiku-4-5-20251001"
+        client = MagicMock()
+        cls.return_value = client
+        client.messages.create.return_value = _response(payload)
+        result = await classify_frames_for_lineup_decision(
+            db, frames=_FRAMES, chapter_title="t", attribution_author="a", **hints
+        )
+    return result, client.messages.create.call_args.kwargs
+
+
+def _payload(game: str, map_: str, zone: str, ut: str) -> dict:
+    return {
+        "is_lineup": True, "best_stand_index": 1, "best_aim_index": 2,
+        "game_slug": game, "map_slug": map_, "target_zone_slug": zone,
+        "stand_zone_slug": None, "side": "side_a", "utility_type_slug": ut,
+        "aim_anchor_x": 0.5, "aim_anchor_y": 0.5, "confidence": 0.9, "reasoning": "r",
+    }
+
+
+async def test_load_reference_data_is_scoped_to_one_game(db, two_games):
+    ref = await load_reference_data(db, two_games["cs2"].id)
+    assert [g["slug"] for g in ref["games"]] == [f"cs2-{_SFX}"]
+    assert {m["game_slug"] for m in ref["maps"]} == {f"cs2-{_SFX}"}
+    assert {u["game_slug"] for u in ref["utility_types"]} == {f"cs2-{_SFX}"}
+    assert not any(z["slug"].startswith("val-") for m in ref["maps"] for z in m["zones"])
+
+
+async def test_load_reference_data_unknown_game_is_loud(db):
+    with pytest.raises(ReferenceScopeError):
+        await load_reference_data(db, uuid.uuid4())
+
+
+async def test_load_reference_data_companion_game_is_loud(db):
+    g = Game(slug=f"comp-{_SFX}", name="c", kind="companion")
+    db.add(g)
+    await db.flush()
+    with pytest.raises(ReferenceScopeError):
+        await load_reference_data(db, g.id)
+
+
+async def test_all_games_path_is_explicit_and_includes_both(db, two_games):
+    ref = await load_all_games_reference_data(db)
+    slugs = {g["slug"] for g in ref["games"]}
+    assert {f"cs2-{_SFX}", f"val-{_SFX}"} <= slugs
+
+
+async def test_scope_precedence_and_pinning(db, two_games):
+    ref, pinned = await load_scoped_reference(db, game_hint=f"cs2-{_SFX}")
+    assert pinned == f"cs2-{_SFX}" and len(ref["games"]) == 1
+
+    # A map hint wins over a conflicting game hint.
+    ref, pinned = await load_scoped_reference(
+        db, game_hint=f"cs2-{_SFX}", map_hint=f"val-map-{_SFX}"
+    )
+    assert pinned == f"val-{_SFX}"
+
+    # The row's own game narrows the set but is not pinned on Claude's answer.
+    ref, pinned = await load_scoped_reference(db, fallback_game_id=two_games["cs2"].id)
+    assert pinned is None and len(ref["games"]) == 1
+
+    ref, pinned = await load_scoped_reference(db)
+    assert pinned is None and len(ref["games"]) > 1
+
+
+@pytest.mark.parametrize("hints", [{"game_hint": "nope-game"}, {"map_hint": "nope-map"}, {"agent_hint": "nope-agent"}])
+async def test_unknown_hint_is_loud_not_all_games(db, two_games, hints):
+    with pytest.raises(ReferenceScopeError):
+        await load_scoped_reference(db, **hints)
+
+
+async def test_cs2_source_with_valorant_slugs_does_not_resolve_valorant_zones(
+    db, two_games, caplog
+):
+    """CS2-pinned source; Claude answers entirely in Valorant slugs."""
+    payload = _payload(
+        f"val-{_SFX}", f"val-map-{_SFX}", f"val-zone-{_SFX}", f"val-smoke-{_SFX}"
+    )
+    with caplog.at_level(logging.WARNING):
+        result, kwargs = await _classify(db, payload, game_hint=f"cs2-{_SFX}")
+
+    # Valorant was never offered to the model.
+    prompt = json.dumps(kwargs["messages"])
+    assert f"val-zone-{_SFX}" not in prompt and f"cs2-zone-{_SFX}" in prompt
+
+    assert result.success and result.is_lineup
+    assert result.suggested_game_id == two_games["cs2"].id
+    assert result.suggested_map_id is None
+    assert result.suggested_target_zone_id is None
+    assert result.suggested_utility_type_id is None
+    assert f"game_hint_override:claude=val-{_SFX}:forced=cs2-{_SFX}" in result.error_codes
+    # map, zone and utility did not resolve and are counted + logged
+    assert result.unresolved_slug_count == 3
+    assert any(
+        "outside the reference set" in r.message and f"game=cs2-{_SFX}" in r.message
+        and "unresolved=3" in r.message
+        for r in caplog.records if r.levelno == logging.WARNING
+    )
+
+
+async def test_cs2_source_with_cs2_slugs_resolves_and_counts_zero(db, two_games):
+    payload = _payload(
+        f"cs2-{_SFX}", f"cs2-map-{_SFX}", f"cs2-zone-{_SFX}", f"cs2-smoke-{_SFX}"
+    )
+    result, _ = await _classify(db, payload, game_hint=f"cs2-{_SFX}")
+    assert result.suggested_target_zone_id == two_games["cs2_zone"].id
+    assert result.suggested_map_id == two_games["cs2_map"].id
+    assert result.unresolved_slug_count == 0
+
+
+async def test_unscoped_source_offers_every_game(db, two_games):
+    payload = _payload(
+        f"val-{_SFX}", f"val-map-{_SFX}", f"val-zone-{_SFX}", f"val-smoke-{_SFX}"
+    )
+    result, kwargs = await _classify(db, payload)
+    prompt = json.dumps(kwargs["messages"])
+    assert f"val-zone-{_SFX}" in prompt and f"cs2-zone-{_SFX}" in prompt
+    assert result.suggested_target_zone_id == two_games["val_zone"].id
+
+
+async def test_unresolved_slug_on_unknown_slug_is_surfaced(db, two_games, caplog):
+    payload = _payload(f"cs2-{_SFX}", f"cs2-map-{_SFX}", "made-up-zone", f"cs2-smoke-{_SFX}")
+    with caplog.at_level(logging.WARNING):
+        result, _ = await _classify(db, payload, game_hint=f"cs2-{_SFX}")
+    assert result.suggested_target_zone_id is None
+    assert result.unresolved_slug_count == 1
+    assert any("unresolved_slug:target_zone:made-up-zone" in c for c in result.error_codes)
+    assert any("made-up-zone" in r.message for r in caplog.records)
+
+
+async def test_map_slug_shared_by_two_games_cannot_scope_a_source(db):
+    from app.repositories.game.reference_repo import get_game_slug_for_map
+
+    for key in ("a", "b"):
+        g = Game(slug=f"shared-{key}-{_SFX}", name=key, side_a_label="T", side_b_label="CT")
+        db.add(g)
+        await db.flush()
+        db.add(Map(game_id=g.id, slug=f"shared-map-{_SFX}", name="m"))
+    await db.flush()
+    with pytest.raises(ReferenceScopeError, match="exists in 2 games"):
+        await get_game_slug_for_map(db, f"shared-map-{_SFX}")
+
+
+async def test_source_game_hint_rejects_companion_game(db):
+    from app.repositories.game.reference_repo import game_slug_exists
+
+    db.add(Game(slug=f"comp2-{_SFX}", name="c", kind="companion"))
+    await db.flush()
+    assert await game_slug_exists(db, f"comp2-{_SFX}") is False
+
+
+async def test_map_hint_game_disagreement_logs_and_map_wins(db, two_games, caplog):
+    with caplog.at_level(logging.WARNING):
+        _, pinned = await load_scoped_reference(
+            db, game_hint=f"cs2-{_SFX}", map_hint=f"val-map-{_SFX}"
+        )
+    assert pinned == f"val-{_SFX}"
+    assert any("disagrees with game_hint" in r.message for r in caplog.records)
+
+
+async def test_game_override_reduces_confidence_and_emits_code():
+    from app.services.classification.scope_guards import (
+        CROSS_GAME_CONFIDENCE_PENALTY,
+        apply_game_scope,
+        apply_map_hint,
+    )
+
+    parsed = {"game_slug": "valorant", "map_slug": "mirage", "confidence": 0.9}
+    failures: list[str] = []
+    codes: list[str] = []
+    out = apply_game_scope(parsed, "cs2", failures, codes)
+    assert out["game_slug"] == "cs2"
+    assert out["confidence"] == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert codes == ["game_hint_override:claude=valorant:forced=cs2"]
+    assert parsed["confidence"] == 0.9  # input never mutated
+
+    ref = {"maps": [{"slug": "mirage", "game_slug": "cs2", "zones": []}]}
+    codes = []
+    out = apply_map_hint(parsed, ref, "mirage", [], codes)
+    assert out["game_slug"] == "cs2"
+    assert out["confidence"] == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert "game_hint_override:claude=valorant:forced=cs2" in codes
+
+    # Same game: no override code, no penalty.
+    same = {"game_slug": "cs2", "map_slug": "mirage", "confidence": 0.9}
+    codes = []
+    out = apply_map_hint(same, ref, "mirage", [], codes)
+    assert out["confidence"] == 0.9 and codes == []

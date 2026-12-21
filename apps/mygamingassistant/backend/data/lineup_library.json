@@ -4373,6 +4373,8 @@
       "kind": "youtube_playlist",
       "config_json": {
         "url": "https://www.youtube.com/playlist?list=PLCv9jk0KUJbeIkPAGvBA_YziLAFZntOU_",
+        "map_hint": "mirage",
+        "game_hint": "cs2",
         "last_synced_at": null,
         "last_sync_stats": {
           "synced_at": "2026-05-21T22:03:47.261400+00:00",

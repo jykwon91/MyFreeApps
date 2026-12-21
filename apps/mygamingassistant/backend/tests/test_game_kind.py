@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.game import Game
 from app.repositories.game import game_repo
-from app.repositories.game.reference_repo import load_reference_data
+from app.repositories.game.reference_repo import load_all_games_reference_data
 from app.services.game.fixture_loader import load_fixtures
 
 
@@ -43,7 +43,7 @@ async def test_reference_data_excludes_companion_games(db: AsyncSession) -> None
     db.add(Game(slug="kind-companion-ref", name="Companion", kind="companion"))
     db.add(Game(slug="kind-lineup-ref", name="Lineup", side_a_label="T", side_b_label="CT"))
     await db.flush()
-    slugs = {g["slug"] for g in (await load_reference_data(db, game_id=None))["games"]}
+    slugs = {g["slug"] for g in (await load_all_games_reference_data(db))["games"]}
     assert "kind-lineup-ref" in slugs
     assert "kind-companion-ref" not in slugs
 

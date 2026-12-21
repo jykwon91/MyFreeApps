@@ -2,7 +2,7 @@
 
 Owns the DB queries the Claude classifier needs to do its job:
   - ``load_reference_data`` — fetch valid games/maps/zones/utility-types for
-    a game (or all games) and return as plain dicts the prompt builder can
+    one game (or, explicitly, all lineup games) and return as plain dicts the prompt builder can
     consume without touching the ORM.
   - ``resolve_slugs`` — given the classifier-returned slug fields, resolve
     them back to database FK UUIDs (game-scoped so a Valorant slug cannot
@@ -17,6 +17,7 @@ models directly.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -27,16 +28,21 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 
 
 async def load_reference_data(
     db: AsyncSession,
-    game_id: Optional[uuid.UUID],
+    game_id: uuid.UUID,
 ) -> dict[str, Any]:
-    """Load all valid slugs for a game (or all games if game_id is None).
+    """Load the valid slugs for ONE lineup game.
+
+    Raises :class:`ReferenceScopeError` when ``game_id`` is not a lineup game.
+    The all-games set (game genuinely unknown at ingest) is the separate,
+    explicit :func:`load_all_games_reference_data`.
 
     Returns a dict with keys:
-      games: list[{slug, name, side_a_label, side_b_label}]
+      games: list[{slug, name, side_a_label, side_b_label}] (just this game)
       maps: list[{slug, name, game_slug, zones: [{slug, name}]}]
       utility_types: list[{slug, name, game_slug, agent_slug}]
 
@@ -46,35 +52,55 @@ async def load_reference_data(
     single agent (Source.config_json ``agent_hint``) — the recurrence fix for a
     Sova recon dart being mis-tagged as another agent's smoke.
     """
-    # Only lineup games are classifier candidates — a companion game (WoW
-    # Forever) has no maps, zones or sides and must never be offered.
+    game_rows = (
+        await db.execute(
+            select(Game).where(Game.id == game_id, Game.kind == "lineups")
+        )
+    ).scalars().all()
+    if not game_rows:
+        raise ReferenceScopeError(
+            f"cannot load classifier reference data: game_id={game_id} is not a lineup game"
+        )
+    return await _build_reference(db, game_rows, game_filter=game_id)
+
+
+async def load_all_games_reference_data(db: AsyncSession) -> dict[str, Any]:
+    """Load the valid slugs for EVERY lineup game.
+
+    The one documented caller is the ingest grid classifier on a source with no
+    ``game_hint`` / ``map_hint``: the game is unknown until Claude reads the
+    HUD, so it must be offered every candidate game (the cross-game guard in
+    ``scope_guards`` then rejects a map from a different game than the one
+    chosen). A source with any scope must use :func:`load_reference_data`.
+    """
     game_rows = (
         await db.execute(select(Game).where(Game.kind == "lineups").order_by(Game.slug))
     ).scalars().all()
+    return await _build_reference(db, game_rows, game_filter=None)
+
+
+async def _build_reference(
+    db: AsyncSession,
+    game_rows: Sequence[Game],
+    *,
+    game_filter: Optional[uuid.UUID],
+) -> dict[str, Any]:
     # All agents (few — 29 across the fixtures); a plain id→slug map avoids an
     # async lazy-load of ``UtilityType.agent`` per row below.
     agent_rows = (await db.execute(select(Agent))).scalars().all()
 
-    if game_id is not None:
-        map_rows = (
-            await db.execute(
-                select(Map)
-                .where(Map.game_id == game_id)
-                .order_by(Map.slug)
-            )
-        ).scalars().all()
-        ut_rows = (
-            await db.execute(
-                select(UtilityType)
-                .where(UtilityType.game_id == game_id)
-                .order_by(UtilityType.slug)
-            )
-        ).scalars().all()
+    map_query = select(Map).order_by(Map.game_id, Map.slug)
+    ut_query = select(UtilityType).order_by(UtilityType.game_id, UtilityType.slug)
+    if game_filter is not None:
+        map_query = map_query.where(Map.game_id == game_filter)
+        ut_query = ut_query.where(UtilityType.game_id == game_filter)
     else:
-        map_rows = (await db.execute(select(Map).order_by(Map.game_id, Map.slug))).scalars().all()
-        ut_rows = (
-            await db.execute(select(UtilityType).order_by(UtilityType.game_id, UtilityType.slug))
-        ).scalars().all()
+        # Companion games (WoW Forever) have no maps/zones/sides; never offer them.
+        lineup_ids = [g.id for g in game_rows]
+        map_query = map_query.where(Map.game_id.in_(lineup_ids))
+        ut_query = ut_query.where(UtilityType.game_id.in_(lineup_ids))
+    map_rows = (await db.execute(map_query)).scalars().all()
+    ut_rows = (await db.execute(ut_query)).scalars().all()
 
     map_ids = [m.id for m in map_rows]
     if map_ids:
@@ -297,25 +323,48 @@ async def get_game_slug_for_map(db: AsyncSession, map_slug: str) -> Optional[str
     """Return the game slug a map slug belongs to, or None if no such map.
 
     Used to validate + normalize an operator source ``map_hint``: a map scope
-    implies its game, so the source service stores both. Keeping the query here
-    keeps ``select``/ORM out of the service layer (MGA CLAUDE.md Architecture
-    Rules: routes → services → repositories).
+    implies its game, so the source service stores both. Map slugs are unique
+    only per game, so a slug shared by two games cannot name a game and raises
+    :class:`ReferenceScopeError` rather than picking one.
     """
-    return (
+    game_slugs = (
         await db.execute(
             select(Game.slug)
             .join(Map, Map.game_id == Game.id)
             .where(Map.slug == map_slug)
         )
-    ).scalar_one_or_none()
+    ).scalars().all()
+    if len(game_slugs) > 1:
+        raise ReferenceScopeError(
+            f"map slug '{map_slug}' exists in {len(game_slugs)} games "
+            f"({', '.join(sorted(game_slugs))}); it cannot scope a source"
+        )
+    return game_slugs[0] if game_slugs else None
 
 
 async def game_slug_exists(db: AsyncSession, game_slug: str) -> bool:
-    """Return True if a game with this slug exists.
+    """Return True if a LINEUP game with this slug exists.
 
     Used to validate an operator source ``game_hint`` without the service
-    layer issuing its own ORM query.
+    layer issuing its own ORM query. A companion game (WoW Forever) has no
+    maps or zones, so it can never scope a classifier and is rejected.
     """
     return (
-        await db.execute(select(Game.slug).where(Game.slug == game_slug))
+        await db.execute(
+            select(Game.slug).where(Game.slug == game_slug, Game.kind == "lineups")
+        )
     ).scalar_one_or_none() is not None
+
+
+async def get_game_id_for_agent_slug(db: AsyncSession, agent_slug: str) -> Optional[uuid.UUID]:
+    """Return the single game that owns an agent slug, or None if no agent has it.
+
+    Agent slugs are unique per game, not globally; a slug owned by more than one
+    game cannot scope a source, so it raises rather than picking one.
+    """
+    game_ids = (
+        await db.execute(select(Agent.game_id).where(Agent.slug == agent_slug).distinct())
+    ).scalars().all()
+    if len(game_ids) > 1:
+        raise ReferenceScopeError(f"agent slug '{agent_slug}' belongs to {len(game_ids)} games")
+    return game_ids[0] if game_ids else None

@@ -79,7 +79,7 @@ def build_reference_text(
 
     Constant across calls for the same (game_hint, map_hint, agent_hint) → prime
     candidate for prompt caching. The reference data comes from
-    :func:`app.repositories.game.reference_repo.load_reference_data`; this
+    :func:`app.services.classification.reference_scope.load_scoped_reference`; this
     function shapes it into the system-prompt text Claude reads.
 
     ``map_hint`` is the operator's per-source map scope (Source.config_json

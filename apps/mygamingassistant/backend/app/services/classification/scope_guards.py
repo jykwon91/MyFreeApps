@@ -13,7 +13,23 @@ hard-lock (``apply_map_hint``), and the operator agent-scope hard-lock
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
+
+logger = logging.getLogger(__name__)
+
+# A game override or cross-game map is low-trust: knock this off the confidence.
+CROSS_GAME_CONFIDENCE_PENALTY = 0.4
+
+
+def _penalize_confidence(result: dict[str, Any]) -> None:
+    raw_conf = result.get("confidence")
+    if raw_conf is None:
+        return
+    try:
+        result["confidence"] = max(0.0, float(raw_conf) - CROSS_GAME_CONFIDENCE_PENALTY)
+    except (TypeError, ValueError):
+        result["confidence"] = 0.0
 
 
 def check_game_map_consistency(
@@ -36,7 +52,7 @@ def check_game_map_consistency(
 
     Behaviour on mismatch:
       - null out map_slug, target_zone_slug, stand_zone_slug
-      - reduce confidence by 0.4 (floor 0.0) — a mismatch is low-trust
+      - reduce confidence by CROSS_GAME_CONFIDENCE_PENALTY (floor 0.0) — a mismatch is low-trust
       - append a human note to ``failures`` (flows into reasoning)
       - append ``cross_game_rejected:...`` to ``codes`` if provided
         (flows into ClassifyResponse.error_codes — machine-readable)
@@ -66,12 +82,7 @@ def check_game_map_consistency(
         result["map_slug"] = None
         result["target_zone_slug"] = None
         result["stand_zone_slug"] = None
-        raw_conf = result.get("confidence")
-        if raw_conf is not None:
-            try:
-                result["confidence"] = max(0.0, float(raw_conf) - 0.4)
-            except (TypeError, ValueError):
-                result["confidence"] = 0.0
+        _penalize_confidence(result)
         return result
     return parsed
 
@@ -124,7 +135,18 @@ def apply_map_hint(
         )
         if codes is not None:
             codes.append(f"map_hint_override:claude={claude_map}:forced={map_hint}")
-    result["game_slug"] = map_game[map_hint]
+    claude_game = result.get("game_slug")
+    forced_game = map_game[map_hint]
+    if claude_game and claude_game != forced_game:
+        failures.append(
+            f"GAME-SCOPE OVERRIDE: classifier chose game='{claude_game}' but map "
+            f"'{map_hint}' belongs to '{forced_game}' — forcing '{forced_game}'; "
+            "confidence reduced"
+        )
+        if codes is not None:
+            codes.append(f"game_hint_override:claude={claude_game}:forced={forced_game}")
+        _penalize_confidence(result)
+    result["game_slug"] = forced_game
     result["map_slug"] = map_hint
     return result
 
@@ -191,3 +213,67 @@ def apply_agent_hint(
         )
     result["utility_type_slug"] = None
     return result
+
+
+def apply_game_scope(
+    parsed: dict[str, Any],
+    pinned_game_slug: str,
+    failures: list[str],
+    codes: Optional[list[str]] = None,
+) -> dict[str, Any]:
+    """Hard-lock the classified game to the one the operator's hints pin.
+
+    The reference set offered to Claude is already limited to that game, but a
+    model that ignores the prompt can still return another game's slug, and
+    ``resolve_slugs`` would resolve it (every game's slugs are valid rows).
+    Forcing ``game_slug`` makes the downstream map/zone/utility lookups
+    game-scoped, so a CS2-pinned source cannot resolve a Valorant zone: a slug
+    that does not exist under the pinned game stays unresolved and is reported.
+
+    Returns a COPY, matching the sibling guards.
+    """
+    claude_game = parsed.get("game_slug")
+    if claude_game == pinned_game_slug:
+        return parsed
+    result = dict(parsed)
+    result["game_slug"] = pinned_game_slug
+    if claude_game:
+        failures.append(
+            f"GAME-SCOPE OVERRIDE: classifier chose game='{claude_game}' but source "
+            f"is scoped to '{pinned_game_slug}' — forcing '{pinned_game_slug}'; "
+            "confidence reduced"
+        )
+        if codes is not None:
+            codes.append(
+                f"game_hint_override:claude={claude_game}:forced={pinned_game_slug}"
+            )
+        _penalize_confidence(result)
+    return result
+
+
+def report_unresolved_slugs(
+    slug_codes: list[str],
+    ref: dict[str, Any],
+    *,
+    game_slug: Optional[str],
+    context: str,
+) -> int:
+    """Log and count the slugs the classifier returned that did not resolve.
+
+    ``slug_codes`` is ``resolve_slugs``' structured output (one
+    ``unresolved_slug:...`` token per failure). A slug that is not in the
+    reference set the model was shown (or a hallucinated one) must never be
+    dropped without a trace: this emits one WARNING carrying the game, the
+    unresolved codes and how many maps/zones the game offered, and returns the
+    count for the caller to put on the result.
+    """
+    unresolved = [c for c in slug_codes if c.startswith("unresolved_slug:")]
+    if unresolved:
+        zone_count = sum(len(m["zones"]) for m in ref.get("maps", []))
+        logger.warning(
+            "classifier returned slugs outside the reference set: %s game=%s "
+            "unresolved=%d codes=%s offered_maps=%d offered_zones=%d",
+            context, game_slug, len(unresolved), unresolved,
+            len(ref.get("maps", [])), zone_count,
+        )
+    return len(unresolved)
