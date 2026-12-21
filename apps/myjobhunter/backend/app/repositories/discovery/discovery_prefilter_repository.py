@@ -6,27 +6,69 @@ ORM rows. ``discovery_prefilter_service`` orchestrates the
 embedding-vs-FIFO branch; this module owns the SQL.
 
 The ``embedding`` branch uses pgvector's cosine-distance operator
-``<=>``. The ``ix_discovered_jobs_embedding`` ivfflat index (added in
-PR 4a) covers this query. The FIFO branch is used when the user has
+``<=>`` and sets ``ivfflat.probes`` to every list of
+``ix_discovered_jobs_embedding`` (added in PR 4a), so its result is exact
+whichever plan the planner picks. With every list probed it normally prefers
+``ix_discovered_user_id`` plus a Sort over the vector index. The FIFO branch is used when the user has
 no profile embedding yet — order by ``discovered_at DESC`` so the
 operator at least scores their freshest postings while the profile
 ripens.
 
-Both functions filter out the same triaged set as
-``list_unscored_for_user`` (dismissed / saved / promoted / already-scored)
-plus an additional ``embedding IS NOT NULL`` filter on the
-embedding-ranked branch (we can't compute cosine distance against a
-NULL vector).
+Every query filters with ``discovered_state_predicate("inbox")`` — the rows
+the operator can see and has not triaged (not dismissed / saved / promoted,
+not expired, not past ``source_expires_at``) — plus ``score IS NULL`` and, on
+the embedding-ranked branch, an additional ``embedding IS NOT NULL`` filter
+(we can't compute cosine distance against a NULL vector).
 """
 from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import desc, func, select
+from sqlalchemy import Select, desc, exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pgvector_constants import IVFFLAT_LISTS
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.profile.profile import Profile
+from app.repositories.discovery.discovery_inbox_repository import discovered_state_predicate
+
+
+async def probe_every_ivfflat_list(db: AsyncSession) -> None:
+    """Make this transaction's ivfflat searches exact.
+
+    ivfflat is approximate: by default (``ivfflat.probes = 1``) it searches one
+    list and applies the WHERE to that list's rows only, so a filtered query
+    returns neither the true nearest rows nor a full ``LIMIT`` (6 of 20 on 5,000
+    rows with 10% active). Probing all lists makes the result exact; at the
+    table sizes here (hundreds to a few thousand rows per user) that is cheap.
+    ``set_config(..., true)`` is ``SET LOCAL`` (reset when the transaction ends)
+    and, unlike ``SET``, takes a bind parameter.
+    """
+    await db.execute(
+        text("SELECT set_config('ivfflat.probes', :probes, true)"),
+        {"probes": str(IVFFLAT_LISTS)},
+    )
+
+
+def ranked_unscored_statement(
+    user_id: uuid.UUID, profile_embedding: list[float], top_n: int,
+) -> Select[tuple[DiscoveredJob]]:
+    """The ranked prefilter query (public so tests can EXPLAIN the real statement).
+
+    Ordered by distance alone: a second sort key (an ``id`` tiebreak) cannot be
+    served by the vector index, so the planner would stop using it.
+    """
+    return (
+        select(DiscoveredJob)
+        .where(
+            DiscoveredJob.user_id == user_id,
+            *discovered_state_predicate("inbox"),
+            DiscoveredJob.score.is_(None),
+            DiscoveredJob.embedding.isnot(None),
+        )
+        .order_by(DiscoveredJob.embedding.cosine_distance(profile_embedding))
+        .limit(top_n)
+    )
 
 
 async def list_unscored_with_embedding_ranked(
@@ -46,25 +88,15 @@ async def list_unscored_with_embedding_ranked(
 
     Filters:
         ``user_id`` matches (tenant scoping — mandatory)
-        ``dismissed_at IS NULL`` — operator has not rejected this row
-        ``saved_at IS NULL`` — operator has not saved-for-later this row
-        ``promoted_application_id IS NULL`` — not yet promoted to apps
+        the inbox predicate — not dismissed / saved / promoted, and still
+        active (``expired_at IS NULL`` and ``source_expires_at`` unset or
+        in the future). Applied in the query, before the ``LIMIT``, so a
+        full ``top_n`` of active rows comes back whenever that many exist.
         ``score IS NULL`` — not yet scored (this pass produces a score)
         ``embedding IS NOT NULL`` — needed for the cosine ranking
     """
-    stmt = (
-        select(DiscoveredJob)
-        .where(
-            DiscoveredJob.user_id == user_id,
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
-            DiscoveredJob.score.is_(None),
-            DiscoveredJob.embedding.isnot(None),
-        )
-        .order_by(DiscoveredJob.embedding.cosine_distance(profile_embedding))
-        .limit(top_n)
-    )
+    await probe_every_ivfflat_list(db)
+    stmt = ranked_unscored_statement(user_id, profile_embedding, top_n)
     result = await db.execute(stmt)
     return list(result.scalars().all())
 
@@ -91,9 +123,7 @@ async def list_unscored_fifo_fallback(
         select(DiscoveredJob)
         .where(
             DiscoveredJob.user_id == user_id,
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
+            *discovered_state_predicate("inbox"),
             DiscoveredJob.score.is_(None),
         )
         .order_by(desc(DiscoveredJob.discovered_at))
@@ -116,9 +146,7 @@ async def count_unscored_with_embedding(
     """
     stmt = select(func.count(DiscoveredJob.id)).where(
         DiscoveredJob.user_id == user_id,
-        DiscoveredJob.dismissed_at.is_(None),
-        DiscoveredJob.saved_at.is_(None),
-        DiscoveredJob.promoted_application_id.is_(None),
+        *discovered_state_predicate("inbox"),
         DiscoveredJob.score.is_(None),
         DiscoveredJob.embedding.isnot(None),
     )
@@ -144,3 +172,23 @@ async def get_profile_embedding(
     # pgvector returns numpy arrays; coerce to list[float] so callers
     # don't have to import numpy.
     return list(row)
+
+
+async def is_still_scorable(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID,
+) -> bool:
+    """Whether the posting is still an active, untriaged, unscored inbox row.
+
+    Re-checked right before a score is reserved: a posting can expire,
+    or be dismissed / saved / promoted / scored, between the prefilter
+    read and its turn in the loop.
+    """
+    stmt = select(
+        exists().where(
+            DiscoveredJob.id == job_id,
+            DiscoveredJob.user_id == user_id,
+            DiscoveredJob.score.is_(None),
+            *discovered_state_predicate("inbox"),
+        ),
+    )
+    return bool((await db.execute(stmt)).scalar_one())
