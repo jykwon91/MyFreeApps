@@ -1,19 +1,9 @@
 import { DATA_FRESHNESS_COPY } from "../../data/whatsNew/dataFreshnessCopy";
 import { FRESHNESS_DAY_FORMAT } from "../../data/whatsNew/dataFreshnessConfig";
-import itemsVerification from "../../data/verification/items.json";
 import type { DataFreshness } from "../../types/whatsNew/dataFreshness";
 import type { DataRefreshRecord } from "../../types/whatsNew/dataRefreshRecord";
 import type { ItemCheck } from "../../types/whatsNew/itemCheck";
 import { formatUtcDay } from "../formatUtcDay";
-
-const ITEM_CHECK: ItemCheck = {
-  apiBuild: itemsVerification.apiBuild,
-  verifiedOn: itemsVerification.verifiedOn,
-  fields: itemsVerification.fields,
-  checked: itemsVerification.checked,
-  notInApi: itemsVerification.missing.length,
-  differ: Object.keys(itemsVerification.differs).length,
-};
 
 /** A build's four numbers, so "71346" is newer than "71037" and "1.60.2.1" newer than "1.60.1.99999". */
 function buildParts(build: string): number[] {
@@ -31,7 +21,7 @@ function isNewer(candidate: string, than: string): boolean {
 }
 
 /** How far behind the data is, and what its item facts were last checked against: read from the refresh and verification records. */
-export function dataFreshness(refresh: DataRefreshRecord, itemCheck: ItemCheck | null = ITEM_CHECK): DataFreshness {
+export function dataFreshness(refresh: DataRefreshRecord, itemCheck: ItemCheck | null): DataFreshness {
   return {
     pinnedBuild: refresh.clientBuild,
     newestBuild: refresh.newestKnownBuild,

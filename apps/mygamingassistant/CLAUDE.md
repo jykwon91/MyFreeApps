@@ -722,6 +722,14 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   guide. Other combinations say we have no build.
 - Tests: `wowBuildsScoring.test.ts`, `wowBuildsTalentPlan.test.ts`,
   `e2e/mocked/wow-forever-builds.spec.ts`.
+- Phone: `mobile/src/features/wow/builds/` (`BuildsScreen`, both routes re-export it) with the gear cards in
+  `features/wow/gear/` (reusable for the unbuilt Gear screen). Copy, hooks and logic are shared with the web page
+  through `api-client` (`BUILDS_COPY`, `GEAR_COPY`, `useBuildRanking`, `useBuildTalents`, `gearSettingsBase`). The route's
+  `:style` only sets the first pick: a phone has no address to share, so choosing another playstyle does not rewrite
+  the route, and the choice is remembered (`rememberPlaystyle`). Its menu icon is set in `PHONE_WOW_ICON_NAMES` (Shield, as Trainers do),
+  because the registry's Crosshair is Rares'. The footnote's "item facts checked against" line loads
+  `data/verification/items.json` (43 KB, in the bundled-data ledger) after the screen opens (`useItemCheck`). Tests: `wowBuilds.test.tsx`,
+  `wowBuildsWithoutBigData.test.ts`, `wowBuildsShared.test.ts` (api-client).
 
 #### Item pages (`/wow-forever/items/:id`)
 

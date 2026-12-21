@@ -15,6 +15,7 @@ import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
+import { BUILDS_TITLE } from "../../../src/constants/wowBuilds";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
@@ -56,6 +57,8 @@ export default function WowForeverLayout() {
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
         <Stack.Screen name="auction-house" options={{ title: AUCTION_HOUSE_TITLE }} />
+        <Stack.Screen name="builds/index" options={{ title: BUILDS_TITLE }} />
+        <Stack.Screen name="builds/[style]" options={{ title: BUILDS_TITLE }} />
         <Stack.Screen name="changes" options={{ title: CHANGES_COPY.title }} />
         <Stack.Screen name={CHARACTER_HUB_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />
