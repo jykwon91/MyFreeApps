@@ -30,4 +30,19 @@ describe("rateLimitedMessage", () => {
     expect(rateLimitedMessage(new Error("Network Error"), "resumeUpload")).toBeNull();
     expect(rateLimitedMessage(null, "resumeUpload")).toBeNull();
   });
+
+  it("shows the server's message, with its reset time, for a daily AI cap", () => {
+    const reason = "You've reached today's limit for AI features. It resets in 5h 12m (midnight UTC).";
+    for (const code of ["ai_daily_limit_reached", "ai_capacity_reached"]) {
+      const capped = { status: 429, data: { detail: { code, reason, retry_after_seconds: 18720 } } };
+      expect(rateLimitedMessage(capped, "jobPosting")).toBe(reason);
+    }
+  });
+
+  it("falls back to the per-action line for a 429 with an unknown code or no reason", () => {
+    const unknown = { status: 429, data: { detail: { code: "other", reason: "x" } } };
+    const noReason = { status: 429, data: { detail: { code: "ai_daily_limit_reached" } } };
+    expect(rateLimitedMessage(unknown, "jobPosting")).toBe(RATE_LIMITED_MESSAGES.jobPosting);
+    expect(rateLimitedMessage(noReason, "jobPosting")).toBe(RATE_LIMITED_MESSAGES.jobPosting);
+  });
 });

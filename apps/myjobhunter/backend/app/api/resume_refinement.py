@@ -38,6 +38,8 @@ from app.core.resume_refinement_conflicts import (
     SUGGESTION_CHANGED_CODE,
     SUGGESTION_CHANGED_MESSAGE,
 )
+from app.api.ai_quota_guard import enforce_ai_quota
+from app.core.ai_quota_constants import AiCallKind
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.core.resume_export_messages import RESUME_EXPORT_FAILED_MESSAGE
 from app.db.session import get_db
@@ -114,6 +116,7 @@ async def start_session(
     GET /sessions/{id} for the unlock (``status="active"``).
     """
     check_user_rate_limit(user.id, _PREPARE_LIMITER)
+    await enforce_ai_quota(user.id, AiCallKind.PREPARE)
     try:
         session = await session_service.start_session(
             db=db,
@@ -138,6 +141,7 @@ async def retry_preparation(
 ) -> SessionWithTurnsRead:
     """Re-queue a failed background preparation ("Try again")."""
     check_user_rate_limit(user.id, _PREPARE_LIMITER)
+    await enforce_ai_quota(user.id, AiCallKind.PREPARE)
     try:
         session = await session_service.retry_preparation(
             db=db, user_id=user.id, session_id=session_id,
@@ -174,6 +178,7 @@ async def accept_pending(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnAcceptRequest()
     try:
         session = await session_service.accept_pending(
@@ -210,6 +215,7 @@ async def accept_flagged(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnAcceptRequest()
     try:
         session = await session_service.accept_flagged(
@@ -240,6 +246,7 @@ async def supply_custom(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.accept_custom(
             db=db,
@@ -270,6 +277,7 @@ async def request_alternative(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.request_alternative(
             db=db,
@@ -300,6 +308,7 @@ async def skip_target(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnSkipRequest()
     try:
         session = await session_service.skip_target(
@@ -334,6 +343,7 @@ async def navigate(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.navigate(
             db=db,
@@ -371,6 +381,7 @@ async def create_target_from_line(
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
+    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.create_target_from_line(
             db=db,

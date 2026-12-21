@@ -1,7 +1,7 @@
 import type { RateLimitedAction } from "../types/rate-limited-action";
 
 /**
- * What to say when the server answers 429 to a paid AI action. The server sends no Retry-After, so
+ * What to say when the server answers 429 to a paid AI action on a short window. That 429 sends no Retry-After, so
  * none of these names a time beyond "a few minutes".
  */
 export const RATE_LIMITED_MESSAGES: Record<RateLimitedAction, string> = {

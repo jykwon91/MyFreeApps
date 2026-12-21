@@ -38,7 +38,7 @@ apps/myjobhunter/
 └── docker-compose.dev.yml     (dev — hot reload)
 ```
 
-## Data Model (15 tables)
+## Data Model (16 tables)
 
 ### Profile domain
 - `profiles` — 1:1 with users; resume metadata, salary prefs, locations, TOTP fields, `timezone` (IANA; the web app fills it in from the browser while empty)
@@ -67,6 +67,7 @@ apps/myjobhunter/
 
 ### System domain
 - `extraction_logs` — token + cost accounting for Claude/Tavily calls
+- `daily_usage_counters` — shared `platform_shared` counter: per-user (`mjh:ai:user:<id>`) and global (`mjh:ai:global`, micro-USD) daily AI quota; see `app/services/ai_usage/`
 
 ## Architecture Rules
 

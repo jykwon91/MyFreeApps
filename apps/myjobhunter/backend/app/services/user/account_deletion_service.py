@@ -9,6 +9,8 @@ from app.models.user.user import User
 from app.repositories.application import application_repository
 from app.repositories.discovery import discovered_job_deletion_repository
 from app.repositories.user import account_files_repo
+from app.services.ai_usage.ai_quota_service import user_bucket
+from platform_shared.repositories.daily_quota_repo import delete_daily_usage_for_bucket
 from platform_shared.services.stored_file_removal import remove_stored_files
 
 
@@ -30,4 +32,6 @@ async def prepare_deletion(db: AsyncSession, user: User) -> Callable[[], None]:
     storage_keys = await account_files_repo.list_storage_keys(db, user.id)
     await discovered_job_deletion_repository.delete_all_for_user(db, user.id)
     await application_repository.delete_all_for_user(db, user.id)
+    # The bucket key embeds the user id, so no foreign key cascades to it.
+    await delete_daily_usage_for_bucket(db, bucket=user_bucket(user.id))
     return partial(remove_stored_files, get_storage, storage_keys)

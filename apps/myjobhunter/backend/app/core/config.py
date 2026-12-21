@@ -41,6 +41,16 @@ class Settings(BaseAppSettings):
     discovery_daily_budget_usd: float = 0.30
     discovery_daily_budget_usd_hard_cap: float = 2.00
 
+    # Interactive AI daily quota (resume refinement + job analysis). Durable,
+    # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
+    # call units (weights in app/core/ai_quota_constants.py); the global ceiling
+    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), so
+    # the estimate must stay an upper bound on one unit's real Claude cost.
+    # Global ceiling 0 turns every interactive AI call off (kill switch).
+    ai_user_daily_units: int = Field(default=300, ge=0)
+    ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
+    ai_estimated_cost_usd_per_unit: float = Field(default=0.02, gt=0, le=10)
+
     # /discover scoring top-N (PR 4b). After the cosine-similarity
     # prefilter ranks unscored postings by relevance to the user's
     # profile embedding, only the top N are sent to Anthropic per
