@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":4,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":4,"shardCount":64,
 "items":[
 [1156,"Lavishly Jeweled Ring","rare","finger",null,22,17,null,null,{"agility":2,"intellect":6},null,0,0,0],
 [1220,"Lupine Axe","uncommon","two_hand","Axe",20,15,null,[24,36,2.3],{"agility":6},null,0,0,0],
@@ -113,8 +113,13 @@
 [226884,"Beastmaster's Mantle","rare","shoulder","Mail",65,0,286,null,{"agility":13,"intellect":12,"stamina":18},["hunter"],0,0,0],
 [226948,"Virtuous Belt","rare","waist","Cloth",65,0,52,null,{"healing":20,"intellect":13,"mp5":2,"spell_damage":7,"spirit":12,"stamina":12},["priest"],0,0,0],
 [227012,"Leggings of The Five Thunders","rare","legs","Mail",66,0,339,null,{"healing":31,"intellect":16,"spell_damage":10,"spirit":18,"stamina":15},["shaman"],0,0,0],
+[227076,"Knight-Lieutenant's Chain Greaves","rare","feet","Mail",66,60,266,null,{"agility":20,"stamina":29},["hunter"],0,0,0],
+[227140,"Knight-Lieutenant's Satin Treads","rare","feet","Cloth",66,60,64,null,{"intellect":15,"spell_power":14,"stamina":26},["priest"],0,0,0],
 [227204,"Blood Guard's Dragonhide Gauntlets","rare","hands","Leather",66,60,115,null,{"healing":40,"intellect":5,"stamina":18},["druid"],0,0,0],
+[231620,"Marshal's Satin Treads","epic","feet","Cloth",71,60,125,null,{"intellect":18,"spell_power":23,"stamina":31},["priest"],0,0,0],
+[231684,"Warlord's Dragonhide Shoulders","epic","shoulder","Leather",74,60,215,null,{"agility":12,"crit_rating":14,"intellect":10,"stamina":30,"strength":14},["druid"],0,0,0],
 [234436,"Signet Ring of the Bronze Dragonflight","epic","finger",null,80,60,null,null,{"intellect":9,"spell_power":30,"stamina":8},["priest","warlock","druid"],0,0,0],
+[234564,"High Warlord's Tome of Mending","epic","held_in_off_hand",null,80,60,null,null,{"healing":29,"intellect":14,"spell_power":15,"stamina":23},null,0,0,0],
 [239556,"Duskwraith Waistguard","epic","waist","Leather",98,60,155,null,{"agility":33,"crit_rating":14,"expertise_rating":10,"haste_rating":10,"hit_rating":10,"stamina":16,"strength":12},["rogue"],0,0,0],
 [240068,"Waywatcher Bindings","epic","wrist","Leather",98,60,120,null,{"hit_rating":10,"intellect":13,"spell_power":36,"stamina":13},["druid"],0,0,0],
 [250500,"Protector's Chain Helm","rare","head","Mail",30,25,177,null,{"defense":7,"stamina":11},null,0,0,0],
@@ -160,6 +165,7 @@
 [284228,"Vial of Vile Liquid","uncommon","held_in_off_hand",null,56,51,null,null,{"crit_rating":7,"intellect":13,"stamina":-10},null,0,0,0],
 [286980,"Rotmender's Sash","rare","waist","Cloth",22,17,22,null,{"intellect":6,"stamina":6},null,0,0,0],
 [287044,"Predator's Shroud","rare","back",null,60,55,43,null,{"agility":9,"attack_power":11,"stamina":14},null,0,0,0],
+[288836,"Felheart Horns","epic","head","Cloth",30,1,42,null,{"fire_resistance":5,"intellect":10,"spell_power":10,"spirit":5,"stamina":13},["warlock"],0,0,0],
 [288900,"Earthshaker","epic","two_hand","Mace",30,1,null,[87,132,3.5],{"attack_power":11},null,0,0,0]
 ],
 "facts":{
@@ -276,8 +282,13 @@
 "226884":{"bind":1,"buy":138697},
 "226948":{"bind":1,"buy":63960},
 "227012":{"bind":1,"buy":209636},
+"227076":{"bind":1,"buy":76266},
+"227140":{"bind":1,"buy":47634},
 "227204":{"bind":1,"buy":39737},
+"231620":{"bind":1,"buy":81332},
+"231684":{"bind":1,"buy":127243},
 "234436":{"bind":1},
+"234564":{"bind":1,"buy":351948},
 "239556":{"bind":1,"buy":314462},
 "240068":{"bind":1,"buy":338608},
 "250500":{"bind":1,"buy":6372,"crafted":[["blacksmithing",125,1252249,"Protector's Chain Helm",[[2841,8,"Bronze Bar"],[3478,2,"Coarse Grinding Stone"],[818,6,"Tigerseye"]],"item","Plans: Protector's Chain Helm"]]},
@@ -323,5 +334,6 @@
 "284228":{"bind":2,"buy":12453},
 "286980":{"bind":2},
 "287044":{"bind":2},
+"288836":{"bind":2,"buy":133344},
 "288900":{"bind":2,"buy":568157}
 }}

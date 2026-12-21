@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":2,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":2,"shardCount":64,
 "items":[
 [1218,"Heavy Gnoll War Club","uncommon","two_hand","Mace",21,16,null,[40,61,3.7],{"agility":-10,"strength":10},null,0,0,0],
 [1282,"Sparkmetal Coif","uncommon","head","Mail",33,0,168,null,{"spirit":8,"strength":9},null,0,0,0],
@@ -107,9 +107,13 @@
 [226882,"Beastmaster's Pants","rare","legs","Mail",66,0,339,null,{"agility":28,"intellect":11,"stamina":14},["hunter"],0,0,0],
 [226946,"Virtuous Skirt","rare","legs","Cloth",66,0,81,null,{"healing":31,"intellect":16,"spell_damage":10,"spirit":18,"stamina":15},["priest"],0,0,0],
 [227010,"Sash of The Five Thunders","rare","waist","Mail",65,0,214,null,{"crit_rating":7,"healing":18,"intellect":13,"spell_damage":6,"spirit":12,"stamina":12},["shaman"],0,0,0],
+[227074,"Blood Guard's Chain Greaves","rare","feet","Mail",66,60,266,null,{"agility":20,"stamina":29},["hunter"],0,0,0],
 [227138,"Lieutenant Commander's Satin Crown","rare","head","Cloth",71,60,131,null,{"intellect":18,"mp5":6,"spell_power":21,"stamina":30},["priest"],0,0,0],
 [227202,"Legionnaire's Dragonhide Tunic","rare","chest","Leather",68,60,188,null,{"healing":40,"intellect":15,"spirit":14,"stamina":29},["druid"],0,0,0],
 [228162,"Deceit","epic","main_hand","Dagger",70,60,null,[57,107,1.6],{"dodge_rating":12,"stamina":9},null,0,0,0],
+[231554,"General's Leather Legguards","epic","legs","Leather",71,60,236,null,{"agility":27,"crit_rating":14,"hit_rating":20,"stamina":40},["rogue"],0,0,0],
+[231618,"Field Marshal's Satin Robe","epic","chest","Cloth",74,60,183,null,{"intellect":28,"mp5":4,"spell_power":33,"stamina":45},["priest"],0,0,0],
+[231682,"General's Dragonhide Boots","epic","feet","Leather",71,60,186,null,{"intellect":14,"spell_power":21,"spirit":12,"stamina":30},["druid"],0,0,0],
 [234562,"High Warlord's Shield Wall","epic","off_hand","Shield",80,60,3000,null,{"stamina":35,"strength":10},null,0,0,0],
 [237826,"Outrider's Plate Legguards","epic","legs","Plate",78,60,768,null,{"crit_rating":28,"hit_rating":10,"stamina":39,"strength":27},null,0,0,0],
 [239554,"Duskwraith Belt","epic","waist","Leather",98,60,155,null,{"agility":20,"defense":14,"expertise_rating":10,"haste_rating":10,"hit_rating":10,"stamina":32},["rogue"],0,0,0],
@@ -154,8 +158,8 @@
 [279490,"Vanguard Greathelm","epic","head","Plate",70,60,643,null,{"defense":7,"intellect":10,"spell_power":30,"stamina":33},null,0,0,0],
 [279874,"The Stitcher","uncommon","main_hand","Mace",24,1,null,null,{"stamina":3},null,1,0,1],
 [280066,"Trousers of the Ebon Giant","rare","legs","Cloth",61,56,76,null,{"spell_power":21,"spirit":16,"stamina":20},null,0,0,0],
-[280450,"Manaflare Robes","epic","chest","Cloth",65,60,100,null,{"crit_rating":14,"hit_rating":11,"intellect":15,"nature_resistance":10,"spell_power":20,"stamina":21},["mage"],0,0,0],
-[280898,"Wildstalker's Helm","epic","head","Mail",68,60,353,null,{"agility":21,"crit_rating":14,"intellect":19,"nature_resistance":10,"stamina":20},["hunter"],0,0,0],
+[280450,"Manaflare Robes","epic","chest","Cloth",72,60,110,null,{"crit_rating":15,"hit_rating":12,"intellect":16,"nature_resistance":10,"spell_power":21,"stamina":23},["mage"],0,0,0],
+[280898,"Wildstalker's Helm","epic","head","Mail",70,60,362,null,{"agility":22,"crit_rating":15,"intellect":20,"nature_resistance":10,"stamina":21},["hunter"],0,0,0],
 [280962,"Spiritcaller Mantle","epic","shoulder","Mail",70,60,335,null,{"crit_rating":14,"intellect":16,"nature_resistance":8,"spell_power":16,"stamina":17},["shaman"],0,0,0],
 [281538,"Matriarch's Mantle","uncommon","shoulder","Leather",59,0,114,null,{"spirit":14,"strength":10},null,0,0,0],
 [281666,"Robes of the Blind Cultist","uncommon","chest","Cloth",46,41,60,null,{"spell_damage":16,"spirit":11},null,0,0,0],
@@ -163,7 +167,8 @@
 [284866,"Windserpent Scaled Cloak","uncommon","back",null,51,46,33,null,{"agility":10,"hit_rating":5},null,0,0,0],
 [286658,"Umbral Scaled Belt","rare","waist","Mail",40,35,143,null,{"attack_power":14,"intellect":12},null,0,1,0],
 [286978,"Rotmender's Garb","rare","chest","Cloth",23,18,41,null,{"healing":11,"intellect":10,"spell_damage":4},null,0,0,0],
-[287042,"Pauldrons of the Stone Guardian","rare","shoulder","Plate",61,56,478,null,{"attack_power":24,"defense":6,"spirit":11,"stamina":12},null,0,0,0]
+[287042,"Pauldrons of the Stone Guardian","rare","shoulder","Plate",61,56,478,null,{"attack_power":24,"defense":6,"spirit":11,"stamina":12},null,0,0,0],
+[288834,"Felheart Belt","epic","waist","Cloth",30,1,29,null,{"fire_resistance":3,"intellect":8,"spell_power":10,"spirit":4,"stamina":9},["warlock"],0,0,0]
 ],
 "facts":{
 "1218":{"bind":2,"buy":10321},
@@ -273,9 +278,13 @@
 "226882":{"bind":1,"buy":206577},
 "226946":{"bind":1,"buy":129812},
 "227010":{"bind":1,"buy":96607},
+"227074":{"bind":1,"buy":75422},
 "227138":{"bind":1,"buy":64119},
 "227202":{"bind":1,"buy":89935},
 "228162":{"bind":1,"buy":655718},
+"231554":{"bind":1,"buy":142884},
+"231618":{"bind":1,"buy":137722},
+"231682":{"bind":1,"buy":111087},
 "234562":{"bind":1,"buy":553036},
 "237826":{"bind":1,"buy":165737},
 "239554":{"bind":1,"buy":314462},
@@ -321,7 +330,7 @@
 "279874":{"bind":1},
 "280066":{"bind":1,"buy":100180},
 "280450":{"bind":1,"buy":161081},
-"280898":{"bind":1,"buy":198358},
+"280898":{"bind":1,"buy":253163},
 "280962":{"bind":1,"buy":187014},
 "281538":{"bind":1},
 "281666":{"bind":2,"buy":115591},
@@ -329,5 +338,6 @@
 "284866":{"bind":2,"buy":1463},
 "286658":{"bind":1,"buy":13125},
 "286978":{"bind":2},
-"287042":{"bind":2}
+"287042":{"bind":2},
+"288834":{"bind":2,"buy":88247}
 }}

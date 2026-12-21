@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":13,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":13,"shardCount":64,
 "items":[
 [1613,"Spiritchaser Staff","uncommon","two_hand","Staff",44,39,null,[75,113,2.8],{},null,0,0,0],
 [1677,"Drake-scale Vest","uncommon","chest","Mail",46,41,254,null,{"spirit":8,"strength":15},null,0,0,0],
@@ -114,7 +114,10 @@
 [226829,"Darkmantle Cap","epic","head","Leather",60,0,150,null,{"agility":25,"crit_rating":14,"spirit":10,"stamina":21},["rogue"],0,0,0],
 [226957,"Virtuous Cowl","epic","head","Cloth",60,0,75,null,{"crit_rating":14,"intellect":18,"spell_power":26,"spirit":12,"stamina":15},["priest"],0,0,0],
 [227021,"Face of The Five Thunders","epic","head","Mail",60,0,314,null,{"crit_rating":14,"intellect":17,"mp5":2,"spell_power":14,"stamina":17,"strength":16},["shaman"],0,0,0],
+[227085,"Knight-Captain's Chain Legplates","rare","legs","Mail",68,60,348,null,{"agility":10,"attack_power":20,"crit_rating":28,"stamina":20,"strength":9},["hunter"],0,0,0],
 [227149,"Lieutenant Commander's Lamellar Helmet","rare","head","Plate",71,60,598,null,{"healing":48,"intellect":18,"mp5":5,"stamina":29},["paladin"],0,0,0],
+[231565,"Warlord's Chain Pauldrons","epic","shoulder","Mail",74,60,403,null,{"agility":13,"attack_power":28,"hit_rating":10,"intellect":10,"stamina":31,"strength":13},["hunter"],0,0,0],
+[231693,"Field Marshal's Dragonhide Shoulders","epic","shoulder","Leather",74,60,215,null,{"agility":12,"crit_rating":14,"intellect":10,"stamina":30,"strength":14},["druid"],0,0,0],
 [239565,"Garb of Revelation","epic","chest","Cloth",98,60,146,null,{"crit_rating":28,"intellect":17,"shadow_spell_damage":76,"stamina":15},["priest"],0,0,0],
 [240077,"Waywatcher Waistguard","epic","waist","Leather",98,60,215,null,{"agility":12,"defense":14,"expertise_rating":10,"haste_rating":10,"stamina":30,"strength":13},["druid"],0,0,0],
 [240141,"Heretic Cowl","epic","head","Cloth",98,60,119,null,{"crit_rating":14,"haste_rating":20,"hit_rating":20,"intellect":13,"spell_power":62,"spirit":19,"stamina":13},["warlock"],0,0,0],
@@ -162,6 +165,8 @@
 [278477,"Sorlandris, Branch of a Thousand Shapes","epic","two_hand","Staff",70,60,null,[145,218,2.7],{"agility":25,"intellect":16,"stamina":19,"strength":17},null,0,0,0],
 [278541,"Vest of Unshackled Beasts","epic","chest","Cloth",68,60,105,null,{"intellect":23,"spell_penetration":5,"spell_power":30,"stamina":13},null,0,1,0],
 [278669,"Blackmaw Chopper","epic","two_hand","Axe",70,60,null,[177,266,3.3],{"agility":32,"hit_rating":15,"intellect":15,"stamina":23},null,0,0,0],
+[278925,"Skullforged Pauldrons","epic","shoulder","Mail",72,60,344,null,{"agility":22,"intellect":20,"stamina":11},null,0,1,0],
+[278989,"Worldbreaker Belt","epic","waist","Plate",72,60,458,null,{"crit_rating":7,"intellect":8,"spell_power":13,"stamina":8,"strength":27},null,0,0,0],
 [279885,"Ceremonial Mallet","rare","two_hand","Mace",42,1,null,[107,161,3.6],{"attack_power":22,"stamina":15},null,0,1,0],
 [280013,"Frostfang Mail Vest","rare","chest","Mail",63,58,370,null,{"healing":40,"mp5":8,"spell_damage":13,"stamina":17},null,0,0,0],
 [280077,"Fist of Revelation","rare","one_hand","Fist Weapon",57,52,null,null,{"hit_rating":6,"spirit":9,"stamina":6},null,1,0,1],
@@ -170,7 +175,8 @@
 [281293,"Weathered Deathstalker's Blade","uncommon","one_hand","Sword",25,0,null,[21,40,2.4],{"strength":4},null,0,0,0],
 [284173,"Impcaster's Staff","uncommon","two_hand","Staff",16,11,null,null,{"spirit":4},null,1,0,1],
 [286541,"Bael'dun Tankard","uncommon","held_in_off_hand",null,27,22,null,null,{"spirit":4,"stamina":3},null,0,0,0],
-[286989,"Violet Sorcerer's Wraps","rare","hands","Cloth",33,28,31,null,{"hit_rating":10,"intellect":9},null,0,0,0]
+[286989,"Violet Sorcerer's Wraps","rare","hands","Cloth",33,28,31,null,{"hit_rating":10,"intellect":9},null,0,0,0],
+[288845,"Girdle of Prophecy","epic","waist","Cloth",30,1,29,null,{"fire_resistance":3,"intellect":11,"mp5":2,"spell_power":5,"spirit":5,"stamina":5},["priest"],0,0,0]
 ],
 "facts":{
 "1613":{"bind":2,"buy":95699},
@@ -287,7 +293,10 @@
 "226829":{"bind":1,"buy":119575},
 "226957":{"bind":1,"buy":103523},
 "227021":{"bind":1,"buy":147087},
+"227085":{"bind":1,"buy":109575},
 "227149":{"bind":1,"buy":64132},
+"231565":{"bind":1,"buy":151709},
+"231693":{"bind":1,"buy":123156},
 "239565":{"bind":1,"buy":651451},
 "240077":{"bind":1,"buy":337406},
 "240141":{"bind":1,"buy":393383},
@@ -335,6 +344,8 @@
 "278477":{"bind":1,"buy":97751},
 "278541":{"bind":1,"buy":33340},
 "278669":{"bind":1,"buy":25312},
+"278925":{"bind":1,"buy":112518},
+"278989":{"bind":1,"buy":32324},
 "279885":{"bind":1},
 "280013":{"bind":1,"buy":154166},
 "280077":{"bind":1,"buy":242194},
@@ -343,5 +354,6 @@
 "281293":{"bind":1},
 "284173":{"bind":2,"buy":504},
 "286541":{"bind":2,"buy":12},
-"286989":{"bind":2}
+"286989":{"bind":2},
+"288845":{"bind":2,"buy":85296}
 }}

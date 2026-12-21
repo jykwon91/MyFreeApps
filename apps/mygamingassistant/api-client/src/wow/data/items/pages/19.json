@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":19,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":19,"shardCount":64,
 "items":[
 [1299,"Lesser Belt of the Spire","uncommon","waist","Cloth",22,17,20,null,{"spirit":3,"stamina":4},null,0,0,0],
 [1491,"Ring of Precision","rare","finger",null,27,22,null,null,{"agility":6,"spirit":3},null,0,0,0],
@@ -105,10 +105,12 @@
 [220883,"Stone Guard's Restored Leather Leggings","rare","legs","Leather",53,50,154,null,{"crit_rating":14,"healing":22,"intellect":10,"spirit":10,"stamina":10},["druid"],0,0,0],
 [226899,"Beastmaster's Shoulders","rare","shoulder","Mail",65,0,286,null,{"agility":12,"intellect":10,"stamina":18},["hunter"],0,0,0],
 [226963,"Virtuous Shoulders","rare","shoulder","Cloth",65,0,69,null,{"intellect":13,"spell_power":12,"spirit":12,"stamina":12},["priest"],0,0,0],
+[227091,"Lieutenant Commander's Dreadweave Spaulders","rare","shoulder","Cloth",71,60,75,null,{"crit_rating":14,"intellect":13,"spell_power":12,"stamina":26},["warlock"],0,0,0],
 [227155,"Champion's Mail Headguard","rare","head","Mail",71,60,337,null,{"crit_rating":14,"intellect":6,"stamina":36,"strength":23},["shaman"],0,0,0],
 [227859,"Shimmering Dawnbringer Shoulders","epic","shoulder","Plate",65,60,553,null,{"crit_rating":14,"healing":59,"intellect":10},null,0,0,0],
 [231571,"Warlord's Chain Helm","epic","head","Mail",74,60,432,null,{"agility":34,"crit_rating":14,"intellect":12,"stamina":42},["hunter"],0,0,0],
 [231635,"Warlord's Satin Hood","epic","head","Cloth",74,60,162,null,{"healing":41,"intellect":28,"spell_power":21,"spirit":9,"stamina":45},["priest"],0,0,0],
+[231699,"Field Marshal's Dragonhide Spaulders","epic","shoulder","Leather",74,60,215,null,{"crit_rating":14,"intellect":14,"spell_power":23,"stamina":30},["druid"],0,0,0],
 [234579,"Grand Marshal's Swiftblade","epic","one_hand","Sword",80,60,null,[89,134,1.8],{"attack_power":28,"crit_rating":14,"stamina":13},null,0,0,0],
 [240083,"Waywatcher Armor","epic","chest","Leather",98,60,375,null,{"agility":18,"defense":18,"expertise_rating":10,"haste_rating":10,"stamina":44,"strength":22},["druid"],0,0,0],
 [240147,"Heretic Handguards","epic","hands","Cloth",98,60,221,null,{"crit_rating":14,"defense":15,"spell_power":15,"spirit":10,"stamina":31},["warlock"],0,0,0],
@@ -160,7 +162,9 @@
 [282003,"Lost Chieftain's Greatsword","uncommon","two_hand","Sword",41,36,null,[82,123,3.4],{"stamina":9,"strength":13},null,0,0,0],
 [285331,"Mark of the Pack Leader","rare","neck",null,25,20,null,null,{"intellect":5,"strength":5},null,0,0,0],
 [286995,"Guardian's Emblem","rare","neck",null,33,28,null,null,{"spell_power":6,"stamina":8},null,0,0,0],
-[287059,"Footman's Pocketknife","uncommon","thrown","Thrown",10,1,null,[6,13,2.0],{"strength":1},null,0,0,0]
+[287059,"Footman's Pocketknife","uncommon","thrown","Thrown",10,1,null,[6,13,2.0],{"strength":1},null,0,0,0],
+[288851,"Nightslayer Boots","epic","feet","Leather",30,1,77,null,{"agility":13,"shadow_resistance":3,"stamina":9},["rogue"],0,0,0],
+[288915,"Azuresong Mageblade","epic","main_hand","Sword",30,1,null,null,{"crit_rating":7,"intellect":6,"stamina":3},null,1,0,1]
 ],
 "facts":{
 "1299":{"bind":2,"buy":1953},
@@ -268,10 +272,12 @@
 "220883":{"bind":1,"buy":84126},
 "226899":{"bind":1,"buy":250000},
 "226963":{"bind":1,"buy":250000},
+"227091":{"bind":1,"buy":62945},
 "227155":{"bind":1,"buy":97270},
 "227859":{"bind":1,"buy":213346},
 "231571":{"bind":1,"buy":149959},
 "231635":{"bind":1,"buy":102553},
+"231699":{"bind":1,"buy":123156},
 "234579":{"bind":1,"buy":864119},
 "240083":{"bind":1,"buy":802858},
 "240147":{"bind":1,"buy":265115},
@@ -323,5 +329,7 @@
 "282003":{"bind":2,"buy":8959},
 "285331":{"bind":1,"buy":19987},
 "286995":{"bind":2},
-"287059":{"bind":1,"buy":906}
+"287059":{"bind":1,"buy":906},
+"288851":{"bind":2,"buy":164214},
+"288915":{"bind":2,"buy":559117}
 }}

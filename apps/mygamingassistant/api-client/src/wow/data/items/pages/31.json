@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":31,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":31,"shardCount":64,
 "items":[
 [863,"Gloom Reaper","uncommon","one_hand","Axe",37,32,null,[37,69,2.7],{},null,0,0,0],
 [1951,"Blackwater Cutlass","rare","one_hand","Sword",19,14,null,[17,32,1.9],{"agility":4},null,0,0,0],
@@ -124,8 +124,11 @@
 [226975,"Soulforge Gauntlets","epic","hands","Plate",55,0,393,null,{"crit_rating":14,"intellect":10,"spell_power":9,"stamina":10,"strength":9},["paladin"],0,0,0],
 [227039,"Boots of The Five Thunders","epic","feet","Mail",60,0,266,null,{"intellect":12,"mp5":4,"spell_power":12,"spirit":10,"stamina":13,"strength":12},["shaman"],0,0,0],
 [227103,"Lieutenant Commander's Silk Cowl","rare","head","Cloth",71,60,141,null,{"crit_rating":14,"intellect":18,"spell_power":21,"spirit":6,"stamina":29},["mage"],0,0,0],
+[227167,"Legionnaire's Mail Pants","rare","legs","Mail",68,60,348,null,{"crit_rating":14,"healing":40,"intellect":17,"stamina":27},["shaman"],0,0,0],
 [227807,"Dense Timbermaw Belt","epic","waist","Mail",65,60,234,null,{"attack_power":64,"stamina":11},null,0,0,0],
 [227935,"Hammer of the Fallen Thane","rare","main_hand","Mace",59,0,null,null,{"intellect":10,"mp5":2,"stamina":5},null,1,0,1],
+[231583,"Field Marshal's Dreadweave Shoulders","epic","shoulder","Cloth",74,60,115,null,{"intellect":17,"spell_power":25,"stamina":36},["warlock"],0,0,0],
+[231647,"Marshal's Lamellar Leggings","epic","legs","Plate",71,60,703,null,{"crit_rating":14,"intellect":20,"spell_power":27,"stamina":30,"strength":20},["paladin"],0,0,0],
 [239519,"Lightbreaker Cuirass","epic","chest","Plate",98,60,1090,null,{"agility":12,"crit_rating":28,"expertise_rating":10,"haste_rating":20,"stamina":18,"strength":49},["warrior"],0,0,0],
 [239583,"Wrists of Revelation","epic","wrist","Cloth",98,60,64,null,{"crit_rating":14,"intellect":17,"shadow_spell_damage":34,"stamina":15},["priest"],0,0,0],
 [240031,"Inquisition Bracers","epic","wrist","Plate",98,60,477,null,{"block_value":7,"defense":11,"expertise_rating":10,"hit_rating":10,"stamina":23,"strength":14},["paladin"],0,0,0],
@@ -180,6 +183,7 @@
 [286751,"Ghostfang's Steps","uncommon","feet","Cloth",12,7,16,null,{"spirit":2},null,0,0,0],
 [287007,"Stretched Footpads","rare","feet","Cloth",44,39,44,null,{"healing":14,"mp5":4,"spell_damage":5,"stamina":13},null,0,0,0],
 [287071,"Goblin Switchblade","uncommon","thrown","Thrown",41,1,null,[21,41,1.5],{"agility":3},null,0,1,0],
+[288863,"Earthfury Boots","epic","feet","Leather",30,1,77,null,{"healing":9,"intellect":5,"shadow_resistance":3,"spirit":11,"stamina":8},["shaman"],0,0,0],
 [288927,"Quick Strike Ring","epic","finger",null,30,1,null,null,{"attack_power":14,"crit_rating":7,"stamina":4,"strength":2},null,0,0,0]
 ],
 "facts":{
@@ -307,8 +311,11 @@
 "226975":{"bind":1,"buy":91838},
 "227039":{"bind":1,"buy":500000},
 "227103":{"bind":1,"buy":64585},
+"227167":{"bind":1,"buy":111979},
 "227807":{"bind":1,"buy":129573},
 "227935":{"bind":1,"buy":60211},
+"231583":{"bind":1,"buy":98879},
+"231647":{"bind":1,"buy":118969},
 "239519":{"bind":1,"buy":644435},
 "239583":{"bind":1,"buy":255547},
 "240031":{"bind":1,"buy":253597},
@@ -363,5 +370,6 @@
 "286751":{"bind":2},
 "287007":{"bind":2},
 "287071":{"bind":1,"buy":44661},
+"288863":{"bind":2,"buy":192750},
 "288927":{"bind":2,"buy":256120}
 }}

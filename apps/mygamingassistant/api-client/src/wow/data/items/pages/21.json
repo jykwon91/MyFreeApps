@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":21,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":21,"shardCount":64,
 "items":[
 [789,"Stout Battlehammer","uncommon","main_hand","Mace",22,17,null,[17,33,2.3],{},null,0,0,0],
 [1493,"Heavy Marauder Scimitar","rare","main_hand","Sword",27,22,null,[28,54,2.4],{"stamina":3,"strength":4},null,0,0,0],
@@ -160,6 +160,7 @@
 [278229,"Soulrip Staff","epic","two_hand","Staff",70,60,null,null,{"crit_rating":28,"intellect":19,"stamina":28},null,1,0,1],
 [278421,"Spaulders of Lost Paths","epic","shoulder","Leather",65,60,148,null,{"agility":18,"hit_rating":10,"nature_resistance":8,"stamina":16},null,0,1,0],
 [278549,"Bracers of Royal Authority","epic","wrist","Plate",68,60,337,null,{"hit_rating":5,"stamina":10,"strength":23},null,0,0,0],
+[278613,"Pit Lord Pauldrons","epic","shoulder","Plate",72,60,610,null,{"defense":8,"expertise_rating":16,"stamina":16,"strength":22},null,0,0,0],
 [278933,"Riptide Pendant","epic","neck",null,68,60,null,null,{"crit_rating":14,"frost_resistance":7,"stamina":10,"strength":17},null,0,0,0],
 [279253,"Outlaw's Collar","epic","head","Leather",65,60,160,null,{"agility":21,"crit_rating":21,"stamina":31},null,0,0,0],
 [279829,"Naga Scale Spaulders","uncommon","shoulder","Mail",55,1,223,null,{"hit_rating":8,"spirit":3,"stamina":14},null,0,0,0],
@@ -173,7 +174,9 @@
 [285269,"Thendal Watcher's Boots","uncommon","feet","Mail",10,5,74,null,{"stamina":1},null,0,0,0],
 [286613,"King Mosh's Tooth","rare","one_hand","Dagger",62,57,null,[45,85,1.6],{"agility":11,"attack_power":13},null,0,1,0],
 [286997,"Depth-Risen Leggings","rare","legs","Cloth",40,35,51,null,{"spell_penetration":2,"spell_power":10,"spirit":17},null,0,0,0],
-[287061,"Cheese Knife","uncommon","thrown","Thrown",12,1,null,[7,14,1.9],{"stamina":1},null,0,0,0]
+[287061,"Cheese Knife","uncommon","thrown","Thrown",12,1,null,[7,14,1.9],{"stamina":1},null,0,0,0],
+[288853,"Nightslayer Gloves","epic","hands","Leather",30,1,70,null,{"agility":9,"fire_resistance":3,"hit_rating":5,"stamina":8,"strength":6},["rogue"],0,0,0],
+[288917,"Fire Runed Grimoire","epic","held_in_off_hand",null,30,1,null,null,{"intellect":10,"spell_power":5,"stamina":6},null,0,0,0]
 ],
 "facts":{
 "789":{"bind":2,"buy":9847},
@@ -336,6 +339,7 @@
 "278229":{"bind":1,"buy":256679},
 "278421":{"bind":1,"buy":10135},
 "278549":{"bind":1,"buy":32324},
+"278613":{"bind":1,"buy":81837},
 "278933":{"bind":1,"buy":90235},
 "279253":{"bind":2,"buy":107021,"crafted":[["leatherworking",300,1306527,"Outlaw's Collar",[[274030,3,"Malleable Essence of Nature"],[248824,2,"Fel Hide"],[248825,22,"Fel Leather"]],"item","Pattern: Outlaw's Collar"]]},
 "279829":{"bind":1},
@@ -349,5 +353,7 @@
 "285269":{"bind":2,"buy":721},
 "286613":{"bind":1,"buy":53},
 "286997":{"bind":2},
-"287061":{"bind":1,"buy":1473}
+"287061":{"bind":1,"buy":1473},
+"288853":{"bind":2,"buy":110287},
+"288917":{"bind":2,"buy":75615}
 }}

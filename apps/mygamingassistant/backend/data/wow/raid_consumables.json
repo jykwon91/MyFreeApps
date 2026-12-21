@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-16T15:40:41Z",
-  "client_build": "1.60.1.71427",
-  "attribution": "Item names sourced from WoW Forever client (build 1.60.1.71427) via wago.tools DB2 export. Game data © Blizzard Entertainment.",
+  "generated_at": "2026-12-21T15:40:21Z",
+  "client_build": "1.60.1.71542",
+  "attribution": "Item names sourced from WoW Forever client (build 1.60.1.71542) via wago.tools DB2 export. Game data © Blizzard Entertainment.",
   "raids": {
     "barrow_deeps": {
       "name": "Barrow Deeps",

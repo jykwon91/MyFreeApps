@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":53,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":53,"shardCount":64,
 "items":[
 [821,"Riverpaw Leather Vest","uncommon","chest","Leather",13,8,65,null,{"agility":1,"stamina":2},null,0,0,0],
 [885,"Black Metal Axe","uncommon","main_hand","Axe",24,19,null,[18,34,2.1],{"stamina":2,"strength":2},null,0,0,0],
@@ -105,8 +105,11 @@
 [226869,"Faceguard of Heroism","epic","head","Plate",60,0,556,null,{"defense":9,"stamina":33,"strength":18},["warrior"],0,0,0],
 [226933,"Sorcerer's Leggings","rare","legs","Cloth",66,0,81,null,{"hit_rating":10,"intellect":16,"spell_power":19,"spirit":11,"stamina":13},["mage"],0,0,0],
 [226997,"Soulforge Helm","epic","head","Plate",60,0,556,null,{"crit_rating":14,"intellect":17,"spell_power":14,"spirit":12,"stamina":17,"strength":16},["paladin"],0,0,0],
+[227061,"Knight-Captain's Leather Legguards","rare","legs","Leather",68,60,225,null,{"attack_power":34,"crit_rating":14,"hit_rating":10,"stamina":33},["rogue"],0,0,0],
+[227125,"Knight-Captain's Satin Legguards","rare","legs","Cloth",68,60,144,null,{"healing":40,"intellect":15,"spirit":14,"stamina":29},["priest"],0,0,0],
 [227189,"Legionnaire's Dragonhide Armor","rare","chest","Leather",68,60,188,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":8,"stamina":26},["druid"],0,0,0],
 [231541,"Marshal's Plate Gauntlets","epic","hands","Plate",71,60,532,null,{"crit_rating":14,"stamina":34,"strength":20},["warrior"],0,0,0],
+[231605,"Marshal's Silk Leggings","epic","legs","Cloth",71,60,155,null,{"crit_rating":14,"intellect":20,"spell_power":30,"spirit":10,"stamina":39},["mage"],0,0,0],
 [231669,"Warlord's Mail Skullcap","epic","head","Mail",74,60,382,null,{"crit_rating":14,"healing":29,"intellect":17,"spell_power":15,"stamina":54},["shaman"],0,0,0],
 [234549,"High Warlord's War Staff","epic","two_hand","Staff",80,60,null,null,{"crit_rating":28,"intellect":23,"spell_power":81,"stamina":51},null,1,0,0],
 [239541,"Dawnstalker Legguards","epic","legs","Mail",98,60,534,null,{"agility":47,"crit_rating":28,"haste_rating":10,"ranged_attack_power":41,"stamina":15},["hunter"],0,0,0],
@@ -154,7 +157,8 @@
 [281269,"Mogra's Friendship Bracelet","uncommon","wrist","Cloth",10,0,8,null,{"spirit":1},null,0,0,0],
 [283253,"Denmother's Hide","uncommon","back",null,37,32,24,null,{"spirit":5,"strength":5},null,0,0,0],
 [286645,"Reforged Atal'ai Spear","rare","two_hand","Polearm",50,45,null,[132,198,3.8],{"crit_rating":14,"stamina":14,"strength":19},null,0,0,0],
-[287029,"Nature Guardian's Legguards","rare","legs","Leather",57,52,142,null,{"intellect":22,"mp5":7,"nature_spell_damage":24},null,0,0,0]
+[287029,"Nature Guardian's Legguards","rare","legs","Leather",57,52,142,null,{"intellect":22,"mp5":7,"nature_spell_damage":24},null,0,0,0],
+[288885,"Lawbringer Boots","epic","feet","Mail",30,1,163,null,{"healing":9,"intellect":6,"mp5":1,"shadow_resistance":3,"spirit":5,"stamina":10,"strength":3},["paladin"],0,0,0]
 ],
 "facts":{
 "821":{"bind":2,"buy":1248},
@@ -262,8 +266,11 @@
 "226869":{"bind":1,"buy":171194},
 "226933":{"bind":1,"buy":136784},
 "226997":{"bind":1,"buy":1000000},
+"227061":{"bind":1,"buy":93334},
+"227125":{"bind":1,"buy":75483},
 "227189":{"bind":1,"buy":89935},
 "231541":{"bind":1,"buy":55679},
+"231605":{"bind":1,"buy":118901},
 "231669":{"bind":1,"buy":145586},
 "234549":{"bind":1,"buy":1080150},
 "239541":{"bind":1,"buy":797997},
@@ -311,5 +318,6 @@
 "281269":{"bind":1},
 "283253":{"bind":2,"buy":1463},
 "286645":{"bind":1,"buy":14},
-"287029":{"bind":2}
+"287029":{"bind":2},
+"288885":{"bind":2,"buy":128891}
 }}

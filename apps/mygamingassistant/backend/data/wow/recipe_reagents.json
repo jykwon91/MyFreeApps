@@ -1,10 +1,10 @@
 {
 "table": "SpellReagents",
 "branch": "wowf",
-"clientBuild": "1.60.1.71427",
+"clientBuild": "1.60.1.71542",
 "hotfixes": true,
-"url": "https://wago.tools/db2/SpellReagents/csv?branch=wowf&build=1.60.1.71427&useHotfixes=1",
-"fetchedAt": "2026-12-16T15:36:33+00:00",
+"url": "https://wago.tools/db2/SpellReagents/csv?branch=wowf&build=1.60.1.71542&useHotfixes=1",
+"fetchedAt": "2026-12-21T15:35:33+00:00",
 "attribution": "Game data © Blizzard Entertainment, via wago.tools.",
 "spells": {
 "130":[[17056,1]],

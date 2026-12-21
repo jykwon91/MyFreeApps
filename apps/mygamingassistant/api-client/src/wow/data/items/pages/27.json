@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":27,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":27,"shardCount":64,
 "items":[
 [2011,"Twisted Sabre","rare","main_hand","Sword",26,21,null,[21,39,1.8],{"spirit":5,"stamina":2},null,0,0,0],
 [2075,"Priest's Mace","uncommon","main_hand","Mace",12,7,null,[9,17,2.0],{},null,0,0,0],
@@ -121,6 +121,7 @@
 [227099,"Blood Guard's Dreadweave Handwraps","rare","hands","Cloth",66,60,58,null,{"intellect":4,"spell_power":21,"stamina":21},["warlock"],0,0,0],
 [227163,"Blood Guard's Mail Gauntlets","rare","hands","Mail",66,60,242,null,{"crit_rating":14,"intellect":9,"spell_power":13,"stamina":23},["shaman"],0,0,0],
 [227803,"Dire Warbear Harness","epic","chest","Leather",65,60,307,null,{"agility":10,"defense":14,"hit_rating":10,"stamina":30},null,0,0,0],
+[231579,"Marshal's Chain Greaves","epic","feet","Mail",71,60,361,null,{"agility":26,"hit_rating":10,"intellect":9,"stamina":30},["hunter"],0,0,0],
 [231643,"Marshal's Lamellar Gloves","epic","hands","Plate",71,60,502,null,{"crit_rating":14,"healing":17,"intellect":18,"spell_power":9,"stamina":25},["paladin"],0,0,0],
 [234587,"Grand Marshal's Hand Cannon","epic","ranged","Gun",80,60,null,[127,191,3.3],{"ranged_attack_power":36,"stamina":11},null,0,0,0],
 [239515,"Lightbreaker Greaves","epic","feet","Plate",98,60,749,null,{"agility":10,"crit_rating":14,"haste_rating":20,"hit_rating":10,"stamina":11,"strength":35},["warrior"],0,0,0],
@@ -176,7 +177,9 @@
 [286427,"Cloak of the Honored Guest","uncommon","back",null,15,0,14,null,{"attack_power":1,"spell_damage":1,"stamina":1},null,0,0,0],
 [286619,"Big Basher's Belt","uncommon","waist","Leather",54,49,80,null,{"strength":9},null,0,1,0],
 [287003,"Corroded Handguards","rare","hands","Mail",39,34,156,null,{"crit_rating":14,"stamina":5},null,0,0,0],
-[287067,"Dragonmaw Skinflayer","uncommon","thrown","Thrown",32,1,null,[18,35,1.8],{"spirit":3,"strength":3},null,0,0,0]
+[287067,"Dragonmaw Skinflayer","uncommon","thrown","Thrown",32,1,null,[18,35,1.8],{"spirit":3,"strength":3},null,0,0,0],
+[288859,"Cenarion Vestments","epic","chest","Leather",30,1,112,null,{"fire_resistance":5,"healing":11,"intellect":12,"mp5":1,"spirit":8,"stamina":11},["druid"],0,0,0],
+[288923,"Choker of Enlightenment","epic","neck",null,30,1,null,null,{"intellect":5,"spell_power":9,"spirit":5,"stamina":4},null,0,0,0]
 ],
 "facts":{
 "2011":{"bind":2,"buy":19200},
@@ -300,6 +303,7 @@
 "227099":{"bind":1,"buy":33616},
 "227163":{"bind":1,"buy":50789},
 "227803":{"bind":1,"buy":210749},
+"231579":{"bind":1,"buy":124912},
 "231643":{"bind":1,"buy":57148},
 "234587":{"bind":1,"buy":648090},
 "239515":{"bind":1,"buy":365865},
@@ -355,5 +359,7 @@
 "286427":{"bind":1,"buy":1067},
 "286619":{"bind":2,"buy":5343},
 "287003":{"bind":2},
-"287067":{"bind":1,"buy":20383}
+"287067":{"bind":1,"buy":20383},
+"288859":{"bind":2,"buy":232195},
+"288923":{"bind":2,"buy":134500}
 }}

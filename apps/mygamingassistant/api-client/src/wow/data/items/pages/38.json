@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":38,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":38,"shardCount":64,
 "items":[
 [870,"Fiery War Axe","epic","two_hand","Axe",40,35,null,[116,175,3.6],{"strength":15},null,0,0,0],
 [1190,"Overseer's Cloak","uncommon","back",null,20,15,17,null,{"stamina":3},null,0,0,0],
@@ -108,9 +108,11 @@
 [226790,"Feralheart Epaulets","rare","shoulder","Leather",65,0,136,null,{"agility":10,"crit_rating":7,"intellect":11,"stamina":11,"strength":10},["druid"],0,0,0],
 [226982,"Soulforge Fists","epic","hands","Plate",55,0,393,null,{"healing":24,"intellect":11,"spell_damage":8,"spirit":18,"stamina":10},["paladin"],0,0,0],
 [227046,"Knight-Captain's Plate Hauberk","rare","chest","Plate",68,60,706,null,{"crit_rating":14,"stamina":35,"strength":21},["warrior"],0,0,0],
+[227110,"Blood Guard's Silk Walkers","rare","feet","Cloth",66,60,104,null,{"intellect":10,"spell_power":21,"stamina":23},["mage"],0,0,0],
 [227174,"Champion's Dragonhide Headguard","rare","head","Leather",71,60,288,null,{"agility":16,"crit_rating":14,"intellect":12,"stamina":24,"strength":16},["druid"],0,0,0],
 [227814,"Radiant Girdle of the Dawn","epic","waist","Plate",65,60,415,null,{"crit_rating":14,"stamina":14,"strength":27},null,0,0,0],
 [231590,"Warlord's Dreadweave Hood","epic","head","Cloth",74,60,132,null,{"intellect":24,"spell_power":32,"stamina":45},["warlock"],0,0,0],
+[231654,"Warlord's Mail Pauldrons","epic","shoulder","Mail",74,60,353,null,{"crit_rating":14,"hit_rating":10,"intellect":10,"stamina":31,"strength":17},["shaman"],0,0,0],
 [234022,"Signet Ring of the Bronze Dragonflight","epic","finger",null,65,60,null,null,{"defense":5,"stamina":19,"strength":11},null,0,0,0],
 [239526,"Lightbreaker Legplates","epic","legs","Plate",98,60,954,null,{"agility":10,"block_value":15,"defense":18,"expertise_rating":10,"haste_rating":10,"stamina":45,"strength":32},["warrior"],0,0,0],
 [239590,"Belt of Revelation","epic","waist","Cloth",98,60,82,null,{"crit_rating":14,"healing":48,"intellect":17,"spell_power":25,"spirit":16,"stamina":15},["priest"],0,0,0],
@@ -150,13 +152,15 @@
 [279846,"Larcenist's Belt","uncommon","waist","Leather",36,1,58,null,{"agility":6,"stamina":8},null,0,0,0],
 [279910,"Beastslayer's Trident","rare","two_hand","Polearm",62,1,null,[140,210,3.3],{"agility":26,"hit_rating":16},null,0,1,0],
 [280934,"Justice Tunic","epic","chest","Plate",72,60,814,null,{"crit_rating":15,"healing":37,"intellect":22,"nature_resistance":10,"spell_damage":12,"stamina":21},["paladin"],0,0,0],
-[280998,"Grovekeeper Cowl","epic","head","Leather",68,60,167,null,{"hit_rating":10,"intellect":21,"nature_resistance":10,"spell_power":18,"spirit":13,"stamina":23},["druid"],0,0,0],
+[280998,"Grovekeeper Cowl","epic","head","Leather",70,60,171,null,{"hit_rating":10,"intellect":21,"nature_resistance":10,"spell_power":19,"spirit":14,"stamina":24},["druid"],0,0,0],
 [281254,"Invader's Mace","uncommon","one_hand","Mace",17,0,null,[14,27,2.4],{"spirit":1,"strength":2},null,0,0,0],
 [281318,"Bouquet of Auberdine Flowers","uncommon","held_in_off_hand",null,29,0,null,null,{"intellect":4,"stamina":4},null,0,0,0],
 [284070,"Dreadwhisper's Touch","uncommon","ranged","Wand",60,55,null,[59,111,1.6],{"stamina":11},null,0,0,0],
 [284262,"Howling Hide","uncommon","back",null,57,52,37,null,{"strength":12},null,0,0,0],
 [285350,"Alliance Outrunner Staff","rare","two_hand","Staff",26,21,null,null,{"spirit":9,"stamina":9},null,1,0,1],
-[287014,"Krol'dok Warplate Pauldrons","rare","shoulder","Plate",46,41,368,null,{"hit_rating":10,"stamina":14},null,0,0,0]
+[287014,"Krol'dok Warplate Pauldrons","rare","shoulder","Plate",46,41,368,null,{"hit_rating":10,"stamina":14},null,0,0,0],
+[288358,"Gnoll Greataxe","epic","two_hand","Axe",40,1,null,[87,131,2.7],{"crit_rating":18,"stamina":6,"strength":7},null,0,0,0],
+[288870,"Earthfury Epaulets","epic","shoulder","Leather",30,1,84,null,{"healing":9,"intellect":9,"mp5":2,"shadow_resistance":3,"spirit":5,"stamina":8},["shaman"],0,0,0]
 ],
 "facts":{
 "870":{"bind":2,"buy":107640},
@@ -267,9 +271,11 @@
 "226790":{"bind":1,"buy":114922},
 "226982":{"bind":1,"buy":87580},
 "227046":{"bind":1,"buy":74939},
+"227110":{"bind":1,"buy":49504},
 "227174":{"bind":1,"buy":77190},
 "227814":{"bind":1,"buy":152032},
 "231590":{"bind":1,"buy":95609},
+"231654":{"bind":1,"buy":147331},
 "234022":{"bind":1},
 "239526":{"bind":1,"buy":532102},
 "239590":{"bind":1,"buy":254585},
@@ -309,11 +315,13 @@
 "279846":{"bind":1},
 "279910":{"bind":1},
 "280934":{"bind":1,"buy":302778},
-"280998":{"bind":1,"buy":153198},
+"280998":{"bind":1,"buy":195526},
 "281254":{"bind":1},
 "281318":{"bind":1},
 "284070":{"bind":2,"buy":2216},
 "284262":{"bind":2,"buy":49079},
 "285350":{"bind":1,"buy":15},
-"287014":{"bind":2}
+"287014":{"bind":2},
+"288358":{"bind":1,"buy":483741},
+"288870":{"bind":2,"buy":197913}
 }}

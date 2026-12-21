@@ -1122,7 +1122,7 @@
 "249485":["Formula: Orb of Souls","enchanting",140,2,"Orb of Souls",[249395,"Orb of Souls"],[[10978,2],[11082,2],[11083,2]]],
 "249486":["Formula: Enchant Bracer - Lesser Agility","enchanting",140,2,"Enchant Bracer - Lesser Agility",null,[[11134,1]]],
 "249487":["Formula: Twisted Nether Wand","enchanting",185,2,"Twisted Nether Wand",[249144,"Twisted Nether Wand"],[[11174,1],[11176,1],[11291,1]]],
-"249488":["Formula: Enchant Bracer - Agility","enchanting",190,2,"Enchant Bracer - Agility",null,[[11137,1]]],
+"249488":["Formula: Enchant Bracer - Agility","enchanting",190,0,"Enchant Bracer - Agility",null,[[11137,1]]],
 "249489":["Formula: Enchant Bracer - Lesser Healing Power","enchanting",205,2,"Enchant Bracer - Lesser Healing Power",null,[[11134,2]]],
 "249493":["Formula: Talons of Wrath","enchanting",210,2,"Talons of Wrath",[249441,"Talons of Wrath"],[[11178,2],[11175,4],[11176,6],[249430,2],[249409,1],[11291,1]]],
 "249494":["Formula: Libram of Invocation","enchanting",210,2,"Libram of Invocation",[249442,"Libram of Invocation"],[[11178,2],[11175,3],[11176,4],[249430,2],[249409,1],[2289,4]]],
