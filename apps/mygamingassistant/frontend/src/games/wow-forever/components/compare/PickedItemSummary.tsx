@@ -3,6 +3,7 @@ import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink"
 import { QUALITY_LABELS, QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
 import { describeClientItem } from "@mygamingassistant/api-client/wow/lib/describeClientItem";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 
 interface PickedItemSummaryProps {
   record: ClientItem;
@@ -28,7 +29,7 @@ export default function PickedItemSummary({ record, onChange, changeButtonRef }:
         onClick={onChange}
         className="rounded-md border px-3 text-sm font-medium min-h-[44px] hover:bg-muted"
       >
-        Change item
+        {COMPARE_COPY.changeItem}
       </button>
     </div>
   );

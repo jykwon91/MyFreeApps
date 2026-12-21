@@ -1,3 +1,5 @@
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
+
 interface EditedMarkProps {
   /** The game-file value, as the player would read it. */
   gameFileValue: string;
@@ -7,7 +9,7 @@ interface EditedMarkProps {
 export default function EditedMark({ gameFileValue }: EditedMarkProps) {
   return (
     <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
-      Edited<span className="sr-only">, game files say {gameFileValue}</span>
+      {COMPARE_COPY.edited}<span className="sr-only">{COMPARE_COPY.editedWas(gameFileValue)}</span>
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/ra
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
+import { COMPARE_PAGE_PATH } from "./wowCompare";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
 import { FOOD_PAGE_PATH } from "./wowFood";
@@ -44,6 +45,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   SPELLBOOK_PATH,
   WRITS_PATH,
   CRATES_PATH,
+  COMPARE_PAGE_PATH,
   LEGACY_PAGE_PATH,
   LIBRARY_PAGE_PATH,
   RARES_PAGE_PATH,
@@ -81,6 +83,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [SPELLBOOK_PATH]: "Each class's spells: ranks, levels, costs, tooltips.",
   [WRITS_PATH]: "Each writ and its item, priced, cheapest first.",
   [CRATES_PATH]: "Each crate's cheapest fill and cost per reward.",
+  [COMPARE_PAGE_PATH]: "Score two or more items for your class and spec.",
   [LEGACY_PAGE_PATH]: "Plan Legacy talents, tick challenges, see rank rewards.",
   [LIBRARY_PAGE_PATH]: "Every library book, and the ones you've found.",
   [RARES_PAGE_PATH]: "Where rares spawn, their drops, a list to tick.",

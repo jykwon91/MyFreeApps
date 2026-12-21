@@ -1,10 +1,6 @@
-import { formatStatAmount, isStatKey } from "@mygamingassistant/api-client/wow/data/statKeys";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
+import { breakdownAmountText, isOverHitCap } from "@mygamingassistant/api-client/wow/lib/compare/breakdownText";
 import type { ScoreRow } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
-
-function amountText(row: ScoreRow): string {
-  if (isStatKey(row.key)) return formatStatAmount(row.key, row.amount);
-  return String(Number(row.amount.toFixed(1)));
-}
 
 export default function BreakdownCell({ row }: { row: ScoreRow | null }) {
   if (row === null) {
@@ -13,15 +9,14 @@ export default function BreakdownCell({ row }: { row: ScoreRow | null }) {
   if (row.points === null) {
     return (
       <td className="p-2">
-        {amountText(row)} <span className="text-xs text-muted-foreground">(not scored)</span>
+        {breakdownAmountText(row)} <span className="text-xs text-muted-foreground">{COMPARE_COPY.notScored}</span>
       </td>
     );
   }
-  const capped = row.countedAmount < row.amount;
   return (
     <td className="p-2">
-      {amountText(row)} <span className="text-xs text-muted-foreground">= {row.points.toFixed(1)} pts</span>
-      {capped ? <span className="block text-xs text-orange-700 dark:text-orange-300">partly over the hit cap</span> : null}
+      {breakdownAmountText(row)} <span className="text-xs text-muted-foreground">= {COMPARE_COPY.cellPoints(row.points)}</span>
+      {isOverHitCap(row) ? <span className="block text-xs text-orange-700 dark:text-orange-300">{COMPARE_COPY.overHitCap}</span> : null}
     </td>
   );
 }

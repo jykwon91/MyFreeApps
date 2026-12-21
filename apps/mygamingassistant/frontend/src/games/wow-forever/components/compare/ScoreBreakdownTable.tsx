@@ -1,5 +1,6 @@
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import BreakdownCell from "@/games/wow-forever/components/compare/BreakdownCell";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import type { BreakdownLine, RankedItem } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 
 interface ScoreBreakdownTableProps {
@@ -12,10 +13,10 @@ export default function ScoreBreakdownTable({ ranked, breakdown }: ScoreBreakdow
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="w-full text-sm">
-        <caption className="sr-only">Score breakdown by stat</caption>
+        <caption className="sr-only">{COMPARE_COPY.breakdownCaption}</caption>
         <thead>
           <tr className="border-b text-left">
-            <th scope="col" className="p-2 font-medium">Stat</th>
+            <th scope="col" className="p-2 font-medium">{COMPARE_COPY.breakdownStat}</th>
             {ranked.map(({ item }) => (
               <th key={item.id} scope="col" className="p-2 font-medium min-w-32">
                 {item.origin ? <ItemIcon itemId={item.origin.itemId} /> : null}
@@ -36,10 +37,10 @@ export default function ScoreBreakdownTable({ ranked, breakdown }: ScoreBreakdow
             </tr>
           ))}
           <tr className="font-semibold">
-            <th scope="row" className="p-2 text-left">Total</th>
+            <th scope="row" className="p-2 text-left">{COMPARE_COPY.breakdownTotal}</th>
             {ranked.map(({ item, score }) => (
               <td key={item.id} className="p-2">
-                {score.total.toFixed(1)} pts
+                {COMPARE_COPY.points(score.total)}
               </td>
             ))}
           </tr>

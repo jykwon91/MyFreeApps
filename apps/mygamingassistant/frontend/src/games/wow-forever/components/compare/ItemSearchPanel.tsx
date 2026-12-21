@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ItemSearchBox from "@/games/wow-forever/components/compare/ItemSearchBox";
 import ItemSearchLoadError from "@/games/wow-forever/components/compare/ItemSearchLoadError";
 import PickedItemSummary from "@/games/wow-forever/components/compare/PickedItemSummary";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import type { InputMode } from "@mygamingassistant/api-client/wow/data/itemInputModes";
 import type { WeightBracket } from "@mygamingassistant/api-client/wow/data/weights/statWeights";
@@ -52,7 +53,7 @@ export default function ItemSearchPanel({
   function pick(record: ClientItem, from: ClientItemList) {
     onPick(record, from.clientBuild);
     setChanging(false);
-    setAnnouncement(`Selected ${record.name}`);
+    setAnnouncement(COMPARE_COPY.selected(record.name));
     focusChange.current = true;
   }
 
@@ -77,7 +78,7 @@ export default function ItemSearchPanel({
           state={state}
           classId={classId}
           bracket={bracket}
-          placeholder={`Search the game files for ${itemLabel}`}
+          placeholder={COMPARE_COPY.searchPlaceholder(itemLabel)}
           onPick={pick}
           onQueryChange={setQuery}
           inputRef={inputRef}
@@ -92,7 +93,7 @@ export default function ItemSearchPanel({
           className="text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground min-h-[44px]"
           onClick={() => onEnterByHand(query.trim())}
         >
-          Can't find it? Enter it by hand
+          {COMPARE_COPY.enterByHand}
         </button>
       </div>
     </div>

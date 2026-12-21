@@ -69,8 +69,9 @@ routes:
   # One class - races, proficiencies and what Forever changed.
   /wow-forever/classes/:class:
     screen: (app)/wow-forever/classes/[class]
+  # Score two to six items for a class and spec: search the game files or paste a tooltip, fix any number, see which is the better pick and why.
   /wow-forever/compare:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/compare
   # Each Waylaid Crate with what it and its cheapest bundle cost on one auction house, from Blizzard's prices.
   /wow-forever/crates:
     screen: (app)/wow-forever/crates

@@ -8,6 +8,7 @@ import CompareSettingsBar from "@/games/wow-forever/components/compare/CompareSe
 import ItemCard from "@/games/wow-forever/components/compare/ItemCard";
 import LootAddonCard from "@/games/wow-forever/components/compare/LootAddonCard";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
+import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import { useCompareItems, MAX_COMPARE_ITEMS } from "@mygamingassistant/api-client/wow/hooks/useCompareItems";
 import { useCompareSettings } from "@mygamingassistant/api-client/wow/hooks/useCompareSettings";
 import { sameItemPositions } from "@mygamingassistant/api-client/wow/lib/sameItemPositions";
@@ -24,8 +25,8 @@ export default function WowComparePage() {
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-6xl">
       <WowPageHeader
-        title="Item Compare"
-        subtitle="Search, paste or screenshot two or more items to see which is better for your class and spec."
+        title={COMPARE_COPY.title}
+        subtitle={COMPARE_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
@@ -49,7 +50,7 @@ export default function WowComparePage() {
       {canAdd ? (
         <Button variant="secondary" onClick={addItem}>
           <Plus className="h-4 w-4 mr-1 inline" aria-hidden />
-          Add another item (up to {MAX_COMPARE_ITEMS})
+          {COMPARE_COPY.addItem(MAX_COMPARE_ITEMS)}
         </Button>
       ) : null}
       <CompareResultPanel result={result} weightsLabel={describeWeights(settings, result.weightSource)} />
