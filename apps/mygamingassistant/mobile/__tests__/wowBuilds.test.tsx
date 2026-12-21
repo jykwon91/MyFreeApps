@@ -1,3 +1,7 @@
+import { FRESHNESS_DAY_FORMAT } from "@mygamingassistant/api-client/wow/data/whatsNew/dataFreshnessConfig";
+import { DATA_FRESHNESS_COPY } from "@mygamingassistant/api-client/wow/data/whatsNew/dataFreshnessCopy";
+import { formatUtcDay } from "@mygamingassistant/api-client/wow/lib/formatUtcDay";
+import { ITEM_CHECK } from "@mygamingassistant/api-client/wow/lib/whatsNew/itemCheckRecord";
 import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
 import { PLAYSTYLES } from "@mygamingassistant/api-client/wow/data/builds/playstyles";
 import { WARLOCK_DAMAGE_GUIDE, WARLOCK_TALENT_BUILDS } from "@mygamingassistant/api-client/wow/data/builds/warlockTalentBuilds";
@@ -72,6 +76,7 @@ describe("opening Playstyle builds", () => {
     expect(screen.getByTestId(WOW_FOOTER_TEST_ID)).toBeTruthy();
     expect(screen.getByText(BUILDS_COPY.gearBySlotHeading)).toBeTruthy();
     expect(screen.getByText(BUILDS_COPY.suffixNote)).toBeTruthy();
+    expect(await screen.findByText(DATA_FRESHNESS_COPY.itemCheck(ITEM_CHECK, formatUtcDay(ITEM_CHECK.verifiedOn, FRESHNESS_DAY_FORMAT, "en-US")), HIDDEN)).toBeTruthy();
   });
 
   it("opens on the playstyle in the route, and remembers it for the next visit", async () => {
