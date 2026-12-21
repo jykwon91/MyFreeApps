@@ -88,6 +88,7 @@ import sentry_sdk
 from app.core.ai_quota_constants import MICRO_USD_PER_USD
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
+from app.repositories.discovery import discovery_prefilter_repository
 from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
@@ -175,6 +176,14 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     last_failure_code: str | None = None
 
     for attempt_index, job in enumerate(candidates):
+        if not await _is_still_scorable(user_id, job.id):
+            # Expired or triaged since the prefilter read: nothing to charge for.
+            logger.info(
+                "discovery score: skipping posting no longer scorable user=%s job=%s",
+                user_id, job.id,
+            )
+            continue
+
         if not await ai_quota_service.reserve_discovery_posting(
             user_id, user_cap_micro_usd=daily_cap_micro_usd,
         ):
@@ -248,6 +257,12 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
         "discovery score: complete user=%s scored=%d budget_hit=%s",
         user_id, scored, budget_hits,
     )
+
+
+async def _is_still_scorable(user_id: uuid.UUID, job_id: uuid.UUID) -> bool:
+    """Re-check the posting in its own short session, before its reservation."""
+    async with AsyncSessionLocal() as db:
+        return await discovery_prefilter_repository.is_still_scorable(db, user_id, job_id)
 
 
 def _emit_sentry_failure(

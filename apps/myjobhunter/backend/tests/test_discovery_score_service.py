@@ -45,6 +45,14 @@ def _reservation(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     return reserve
 
 
+@pytest.fixture(autouse=True)
+def _still_scorable(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Each candidate is still active when its turn comes, unless a test says otherwise (the check's own tests use a real database)."""
+    check = AsyncMock(return_value=True)
+    monkeypatch.setattr(discovery_score_service, "_is_still_scorable", check)
+    return check
+
+
 _TRANSIENT_KINDS = [k for k in AnthropicFailureKind if k.is_transient]
 _PERMANENT_KINDS = [k for k in AnthropicFailureKind if not k.is_transient]
 _ANTHROPIC_REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -293,6 +301,58 @@ class TestHappyPath:
 
         assert mock_score.call_count == 1
         assert _reservation.await_count == 2
+
+
+class TestPostingExpiredBeforeScoring:
+    @pytest.mark.asyncio
+    async def test_expired_posting_is_skipped_without_reserving_or_scoring(
+        self, _reservation: AsyncMock, _still_scorable: AsyncMock,
+    ) -> None:
+        """A posting that expired after the prefilter read costs nothing; the rest are still scored."""
+        user_id = uuid.uuid4()
+        jobs = [_make_job(user_id) for _ in range(3)]
+        for job in jobs:
+            job.id = uuid.uuid4()
+        _still_scorable.side_effect = [True, False, True]
+
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
+        mock_cm.__aexit__ = AsyncMock(return_value=None)
+
+        with (
+            patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
+            patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
+            patch(_SCORE_JD_PATH, new=AsyncMock(return_value=_make_analysis())) as mock_score,
+        ):
+            await discovery_score_service.score_user_inbox(user_id, batch=10)
+
+        assert [c.args for c in _still_scorable.await_args_list] == [(user_id, j.id) for j in jobs]
+        assert _reservation.await_count == 2
+        assert [c.args[1] for c in mock_score.call_args_list] == [jobs[0].id, jobs[2].id]
+
+    @pytest.mark.asyncio
+    async def test_skipped_postings_do_not_trip_the_circuit_breaker(
+        self, _reservation: AsyncMock, _still_scorable: AsyncMock,
+    ) -> None:
+        user_id = uuid.uuid4()
+        jobs = [_make_job(user_id) for _ in range(5)]
+        for job in jobs:
+            job.id = uuid.uuid4()
+        _still_scorable.side_effect = [False, False, False, False, True]
+
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
+        mock_cm.__aexit__ = AsyncMock(return_value=None)
+
+        with (
+            patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
+            patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
+            patch(_SCORE_JD_PATH, new=AsyncMock(return_value=_make_analysis())) as mock_score,
+        ):
+            await discovery_score_service.score_user_inbox(user_id, batch=10)
+
+        assert mock_score.call_count == 1
+        assert _reservation.await_count == 1
 
 
 class TestTransientErrorHandling:

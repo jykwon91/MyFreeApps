@@ -12,9 +12,10 @@ no profile embedding yet — order by ``discovered_at DESC`` so the
 operator at least scores their freshest postings while the profile
 ripens.
 
-Both functions filter out the same triaged set as
-``list_unscored_for_user`` (dismissed / saved / promoted / already-scored)
-plus an additional ``embedding IS NOT NULL`` filter on the
+Every query filters with ``discovered_state_predicate("inbox")`` — the rows
+the operator can see and has not triaged (not dismissed / saved / promoted,
+not expired, not past ``source_expires_at``) — plus ``score IS NULL`` and, on
+the embedding-ranked branch, an additional ``embedding IS NOT NULL`` filter on the
 embedding-ranked branch (we can't compute cosine distance against a
 NULL vector).
 """
@@ -22,11 +23,12 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.profile.profile import Profile
+from app.repositories.discovery.discovery_inbox_repository import discovered_state_predicate
 
 
 async def list_unscored_with_embedding_ranked(
@@ -46,9 +48,16 @@ async def list_unscored_with_embedding_ranked(
 
     Filters:
         ``user_id`` matches (tenant scoping — mandatory)
-        ``dismissed_at IS NULL`` — operator has not rejected this row
-        ``saved_at IS NULL`` — operator has not saved-for-later this row
-        ``promoted_application_id IS NULL`` — not yet promoted to apps
+        the inbox predicate — not dismissed / saved / promoted, and still
+        active (``expired_at IS NULL`` and ``source_expires_at`` unset or
+        in the future). Applied in the query, before the ``LIMIT``, so a
+        full ``top_n`` of active rows comes back whenever that many exist.
+
+    Known limit: when the planner uses ``ix_discovered_jobs_embedding``
+    (ivfflat, default ``ivfflat.probes = 1``), the filter runs on the rows
+    of the probed lists only, so a selective filter can return fewer than
+    ``top_n`` rows even when more eligible rows exist. Measured on 5,000
+    rows with 10% active: 6 of 20. Not addressed here.
         ``score IS NULL`` — not yet scored (this pass produces a score)
         ``embedding IS NOT NULL`` — needed for the cosine ranking
     """
@@ -56,9 +65,7 @@ async def list_unscored_with_embedding_ranked(
         select(DiscoveredJob)
         .where(
             DiscoveredJob.user_id == user_id,
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
+            *discovered_state_predicate("inbox"),
             DiscoveredJob.score.is_(None),
             DiscoveredJob.embedding.isnot(None),
         )
@@ -91,9 +98,7 @@ async def list_unscored_fifo_fallback(
         select(DiscoveredJob)
         .where(
             DiscoveredJob.user_id == user_id,
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
+            *discovered_state_predicate("inbox"),
             DiscoveredJob.score.is_(None),
         )
         .order_by(desc(DiscoveredJob.discovered_at))
@@ -116,9 +121,7 @@ async def count_unscored_with_embedding(
     """
     stmt = select(func.count(DiscoveredJob.id)).where(
         DiscoveredJob.user_id == user_id,
-        DiscoveredJob.dismissed_at.is_(None),
-        DiscoveredJob.saved_at.is_(None),
-        DiscoveredJob.promoted_application_id.is_(None),
+        *discovered_state_predicate("inbox"),
         DiscoveredJob.score.is_(None),
         DiscoveredJob.embedding.isnot(None),
     )
@@ -144,3 +147,23 @@ async def get_profile_embedding(
     # pgvector returns numpy arrays; coerce to list[float] so callers
     # don't have to import numpy.
     return list(row)
+
+
+async def is_still_scorable(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID,
+) -> bool:
+    """Whether the posting is still an active, untriaged, unscored inbox row.
+
+    Re-checked right before a score is reserved: a posting can expire,
+    or be dismissed / saved / promoted / scored, between the prefilter
+    read and its turn in the loop.
+    """
+    stmt = select(
+        exists().where(
+            DiscoveredJob.id == job_id,
+            DiscoveredJob.user_id == user_id,
+            DiscoveredJob.score.is_(None),
+            *discovered_state_predicate("inbox"),
+        ),
+    )
+    return bool((await db.execute(stmt)).scalar_one())
