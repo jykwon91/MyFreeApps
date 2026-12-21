@@ -32,7 +32,7 @@ export default function GearRankingView({ settings, state, page }: GearRankingVi
       />
     );
   }
-  if (state.status === "loading") return <GearSlotsSkeleton classId={settings.classId} label={GEAR_MESSAGES.loadingGear} />;
+  if (state.status === "loading") return <GearSlotsSkeleton classId={settings.classId} hasHeading label={GEAR_MESSAGES.loadingGear} />;
   if (level === null || !ranking) return <PlainNote testID={GEAR_TEST_IDS.empty} text={GEAR_COPY.enterLevel} />;
   return (
     <View style={{ gap: spacing.md }} testID={GEAR_TEST_IDS.results}>

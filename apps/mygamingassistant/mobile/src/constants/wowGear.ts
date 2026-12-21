@@ -1,4 +1,5 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
+import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import { GEAR_VIEW, GEAR_VIEWS } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
 import { RETRY_MESSAGES } from "./retry";
@@ -17,7 +18,19 @@ export const GEAR_TEST_IDS = {
   heading: "wow-gear-heading",
   results: "wow-gear-results",
   empty: "wow-gear-empty",
+  headingSkeleton: "wow-gear-heading-skeleton",
+  slotCard: "wow-gear-slot-card",
+  unknownEpics: "wow-gear-unknown-epics",
+  slotSkeleton: "wow-gear-slot-skeleton",
+  slotsSkeleton: "wow-gear-slots-skeleton",
+  itemRow: "wow-gear-item-row",
+  nextUpgrade: "wow-gear-next-upgrade",
+  sourceChip: "wow-gear-source-chip",
+  footnotes: "wow-gear-footnotes",
 } as const;
+
+export const GEAR_ICON_SIZE = 32 satisfies GameIconSize;
+export const GEAR_CHEVRON_SIZE = 20;
 
 /** How long the choices stay still before the result is read out, so a run of taps is read once. */
 export const GEAR_ANNOUNCE_DELAY_MS = 800;

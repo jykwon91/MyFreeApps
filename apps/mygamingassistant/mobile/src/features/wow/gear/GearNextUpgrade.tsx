@@ -5,7 +5,7 @@ import type { NextGearUpgrade } from "@mygamingassistant/api-client/wow/types/ne
 import { Chip, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { BUILDS_ICON_SIZE, BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
+import { GEAR_ICON_SIZE, GEAR_TEST_IDS } from "../../../constants/wowGear";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import GearSourceChip from "./GearSourceChip";
 
@@ -14,9 +14,9 @@ export default function GearNextUpgrade({ upgrade, extra }: { upgrade: NextGearU
   const { colors, spacing, fontSize } = useTheme();
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
-    <View style={{ gap: spacing.xs, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }} testID={BUILDS_TEST_IDS.nextUpgrade}>
+    <View style={{ gap: spacing.xs, borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.md }} testID={GEAR_TEST_IDS.nextUpgrade}>
       <Text style={small}>{GEAR_COPY.nextUpgradeLead(upgrade.availableFromEstimated, upgrade.availableFrom)}</Text>
-      <ItemNameWithIcon itemId={upgrade.item.id} name={upgrade.item.name} size={BUILDS_ICON_SIZE} />
+      <ItemNameWithIcon itemId={upgrade.item.id} name={upgrade.item.name} size={GEAR_ICON_SIZE} />
       {upgrade.pctOfBest !== null ? <Text style={small}>{GEAR_COPY.pctOfYourBest(upgrade.pctOfBest)}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
         <GearSourceChip kind={sourceChipKind(upgrade.sources)} />

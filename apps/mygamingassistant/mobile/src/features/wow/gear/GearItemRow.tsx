@@ -5,7 +5,7 @@ import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/ran
 import { Chip, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { BUILDS_ICON_SIZE, BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
+import { GEAR_ICON_SIZE, GEAR_TEST_IDS } from "../../../constants/wowGear";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import GearSourceChip from "./GearSourceChip";
 
@@ -25,8 +25,8 @@ export default function GearItemRow({ ranked, isTop, closeRuleApplied = false, e
   const { item, facts, sources } = ranked;
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
-    <View style={{ gap: spacing.xs }} testID={BUILDS_TEST_IDS.itemRow}>
-      <ItemNameWithIcon itemId={item.id} name={item.name} size={BUILDS_ICON_SIZE} />
+    <View style={{ gap: spacing.xs }} testID={GEAR_TEST_IDS.itemRow}>
+      <ItemNameWithIcon itemId={item.id} name={item.name} size={GEAR_ICON_SIZE} />
       <Text style={small}>{GEAR_COPY.scoreLine(pctLabel(ranked.pctOfBest, isTop, closeRuleApplied), ranked.score)}</Text>
       <Text style={small}>{gearLevelLabel(item.requiredLevel, ranked.availableFrom, ranked.availableFromEstimated)}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>

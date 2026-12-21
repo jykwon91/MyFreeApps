@@ -23,6 +23,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Linking } from "react-native";
 import { BUILDS_ANNOUNCE_DELAY_MS, BUILDS_MESSAGES, BUILDS_TEST_IDS } from "../src/constants/wowBuilds";
+import { GEAR_TEST_IDS } from "../src/constants/wowGear";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { renderApp } from "../test-support/renderApp";
 
@@ -59,7 +60,7 @@ function savePlayer(patch: object = {}) {
 /** Opens the screen and waits for the slot cards, the last thing that loads. */
 async function open(path = PAGE) {
   await renderApp(path);
-  await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+  await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
 }
 
 const choose = (label: string) => fireEvent.press(screen.getByRole("radio", { name: BUILDS_MESSAGES.playstyleChoice(label) }));
@@ -86,7 +87,7 @@ describe("opening Playstyle builds", () => {
   it("starts with the settings, the playstyles, the summary, the note, the talents, the gear and the footer", async () => {
     saveGear();
     await open();
-    for (const id of [BUILDS_TEST_IDS.settings, BUILDS_TEST_IDS.playstyles, BUILDS_TEST_IDS.summary, BUILDS_TEST_IDS.phase, BUILDS_TEST_IDS.talents, BUILDS_TEST_IDS.places, BUILDS_TEST_IDS.footnotes]) {
+    for (const id of [BUILDS_TEST_IDS.settings, BUILDS_TEST_IDS.playstyles, BUILDS_TEST_IDS.summary, BUILDS_TEST_IDS.phase, BUILDS_TEST_IDS.talents, BUILDS_TEST_IDS.places, GEAR_TEST_IDS.footnotes]) {
       expect(screen.getByTestId(id, HIDDEN)).toBeTruthy();
     }
     expect(screen.getByTestId(WOW_FOOTER_TEST_ID)).toBeTruthy();
@@ -120,25 +121,25 @@ describe("the gear", () => {
     await renderApp(PAGE);
     const usable = GEAR_SLOT_GROUPS.filter((group) => groupUsable(group, "warlock")).length;
     expect(screen.getByLabelText(BUILDS_MESSAGES.loadingGear, HIDDEN)).toBeTruthy();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.slotSkeleton, HIDDEN)).toHaveLength(usable);
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.slotSkeleton, HIDDEN)).toHaveLength(usable);
     release();
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
-    expect(screen.queryByTestId(BUILDS_TEST_IDS.slotsSkeleton, HIDDEN)).toBeNull();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)).toHaveLength(usable);
-    for (const card of screen.getAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)) {
-      expect(within(card).queryAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN).length).toBeLessThanOrEqual(TOP_ITEMS_PER_SLOT);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
+    expect(screen.queryByTestId(GEAR_TEST_IDS.slotsSkeleton, HIDDEN)).toBeNull();
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)).toHaveLength(usable);
+    for (const card of screen.getAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)) {
+      expect(within(card).queryAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN).length).toBeLessThanOrEqual(TOP_ITEMS_PER_SLOT);
     }
   });
 
   it("puts an icon, a score line, a level line and where it comes from on every item", async () => {
     saveGear();
     await open();
-    const rows = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    const rows = screen.getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(within(row).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
       expect(within(row).getByText(/ · score \d+\.\d$/, HIDDEN)).toBeTruthy();
-      expect(within(row).getByTestId(BUILDS_TEST_IDS.sourceChip, HIDDEN)).toBeTruthy();
+      expect(within(row).getByTestId(GEAR_TEST_IDS.sourceChip, HIDDEN)).toBeTruthy();
     }
     expect(screen.getAllByText(/^Top pick/, HIDDEN).length).toBeGreaterThan(0);
   });
@@ -147,11 +148,11 @@ describe("the gear", () => {
     saveGear({ level: null });
     await renderApp(PAGE);
     expect(await screen.findByText(BUILDS_COPY.enterLevel)).toBeTruthy();
-    expect(screen.queryByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)).toBeNull();
+    expect(screen.queryByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)).toBeNull();
     const field = screen.getByLabelText(new RegExp(`^${GEAR_COPY.levelLabel}`));
     await fireEvent.changeText(field, "40");
     await fireEvent(field, "blur");
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(BUILDS_COPY.enterLevel)).toBeNull();
     expect(JSON.parse(getWowPlatform().storage.read(GEAR_SETTINGS_STORAGE_KEY)!)).toMatchObject({ level: 40 });
   });
@@ -162,7 +163,7 @@ describe("the gear", () => {
     await renderApp(PAGE);
     expect(await screen.findByText(BUILDS_COPY.itemsLoadError)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: BUILDS_MESSAGES.retry }));
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(BUILDS_COPY.itemsLoadError)).toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
   });
@@ -170,7 +171,7 @@ describe("the gear", () => {
   it("opens every other way to get an item under it, in place, and closes it", async () => {
     saveGear();
     await open();
-    const [row] = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    const [row] = screen.getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN);
     const toggle = within(row).getByRole("button", { name: new RegExp(`^${BUILDS_COPY.whereToGet}, `) });
     expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
     await fireEvent.press(toggle);
@@ -233,7 +234,7 @@ describe("the playstyles", () => {
     await fireEvent.press(screen.getByRole("button", { name: /^Stat\b/ }));
     await fireEvent.press(screen.getByRole("radio", { name: "Armor" }));
     expect(screen.getByRole("button", { name: /^Stat\b.*Armor/ })).toBeTruthy();
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.getAllByTestId(BUILDS_TEST_IDS.gives, HIDDEN)[0]).toHaveTextContent(/Armor/);
   });
 });
@@ -304,7 +305,7 @@ describe("when a part fails to load", () => {
     saveGear();
     await open();
     await screen.findAllByTestId(BUILDS_TEST_IDS.placeGroup, HIDDEN);
-    const [row] = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    const [row] = screen.getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN);
     loadPage.mockRejectedValueOnce(new Error("offline"));
     await fireEvent.press(within(row).getByRole("button", { name: new RegExp(`^${BUILDS_COPY.whereToGet}, `) }));
     expect(await within(row).findByText(BUILDS_COPY.whereToGetLoadError)).toBeTruthy();
@@ -331,7 +332,7 @@ describe("the route and what is remembered", () => {
     await open();
     await choose("PvP");
     await renderApp(PAGE);
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.getByRole("radio", { name: BUILDS_MESSAGES.playstyleChoice("PvP"), ...HIDDEN }).props.accessibilityState).toMatchObject({ checked: true });
   });
 });
@@ -340,7 +341,7 @@ describe("leveling and level 60", () => {
   it("under level 60 shows the next upgrade in the slots and the leveling footnote", async () => {
     saveGear({ level: 45 });
     await open();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.nextUpgrade, HIDDEN).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.nextUpgrade, HIDDEN).length).toBeGreaterThan(0);
     await choose("My spec");
     expect(screen.getByText(new RegExp(`^${gearLevelingNote(true, 0).trim()}`), HIDDEN)).toBeTruthy();
   });
@@ -348,11 +349,11 @@ describe("leveling and level 60", () => {
   it("at level 60 keeps epics nothing says where to get behind a fold, and opens it", async () => {
     saveGear({ level: 60 });
     await open();
-    const [fold] = screen.getAllByTestId(BUILDS_TEST_IDS.unknownEpics, HIDDEN);
+    const [fold] = screen.getAllByTestId(GEAR_TEST_IDS.unknownEpics, HIDDEN);
     expect(fold).toBeTruthy();
-    expect(within(fold).queryAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN)).toHaveLength(0);
+    expect(within(fold).queryAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN)).toHaveLength(0);
     await fireEvent.press(within(fold).getByRole("button", { name: /unknown|source/i, ...HIDDEN }));
-    expect(within(fold).getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN).length).toBeGreaterThan(0);
+    expect(within(fold).getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN).length).toBeGreaterThan(0);
   });
 });
 

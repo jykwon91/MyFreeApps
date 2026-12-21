@@ -8,17 +8,19 @@ import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearS
 import { useCallback, useMemo, useState } from "react";
 import { changedGearSettings } from "../utils/changedGearSettings";
 
+const NO_FIRST_PICK: Partial<GearSettings> = {};
+
 /**
  * The gear pages' settings (the website's, remembered on the phone under its key) for the Best gear and Playstyle builds screens. They start from the
  * last ones used, or the saved player; a selected character's class, level and faction win until typed over, and `reset` goes back
- * to them. What was changed stays in this screen's state, as the website keeps it in the URL.
+ * to them. `firstPick` (what a link asked for) starts the screen on it (kept in this screen only, until something is changed). What was changed stays in this screen's state, as the website keeps it in the URL.
  */
-export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>) => void, CharacterDefaultState | null] {
+export function useGearSettings(firstPick: Partial<GearSettings> = NO_FIRST_PICK): [GearSettings, (patch: Partial<GearSettings>) => void, CharacterDefaultState | null] {
   const [player] = usePlayerSettings();
   const { name } = useSelectedCharacter();
   const following = player.characterSlug !== null;
   const base = useMemo(() => storedGearSettings(player), [player]);
-  const [changed, setChanged] = useState<Partial<GearSettings>>({});
+  const [changed, setChanged] = useState<Partial<GearSettings>>(firstPick);
   const settings = useMemo(() => parseGearSettings({ ...base, ...changed }, base), [base, changed]);
   const overridden = isOverridden(following, settings, base);
 

@@ -24,6 +24,7 @@ export const GEAR_COPY = {
   unknownEpicsNote: "These may drop in a raid, and this list leaves raid loot out. Percentages are against the top pick above.",
   sourceKeyLead: (clientBuild: string) =>
     `“Game files” = the Forever client (${clientBuild}). “Classic data” = where the item came from in Classic (cmangos, GPL). “No Forever source” = the same, where the client has no table for it: it has no boss loot table, so boss drops carry it, and most dungeon drops show as “Source unknown”. Blizzard's API hasn't been checked for either.`,
+  subtitle: "The top items per slot for your class, spec and level — the next upgrades while leveling, then a pre-raid list for level 60 — and lists of your own to share.",
   viewLabel: "Which list",
   loadingItems: "Loading the item list.",
   itemsLoadStatus: "Couldn't load the item list.",

@@ -8,6 +8,7 @@ import BisListFootnote from "@/games/wow-forever/components/gear/bisLists/BisLis
 import BisListPicker from "@/games/wow-forever/components/gear/bisLists/BisListPicker";
 import BisListSkeleton from "@/games/wow-forever/components/gear/bisLists/BisListSkeleton";
 import SharedBisListView from "@/games/wow-forever/components/gear/bisLists/SharedBisListView";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import { MAX_BIS_LISTS } from "@mygamingassistant/api-client/wow/data/bisLists/bisListConfig";
 import { DEFAULT_BIS_LIST_PHASE } from "@mygamingassistant/api-client/wow/data/bisLists/bisListPhases";
 import { BIS_LIST_START } from "@mygamingassistant/api-client/wow/data/bisLists/bisListStartOptions";
@@ -46,7 +47,7 @@ export default function BisListsView({ settings, state, shared, onFactionChange 
   const [creating, setCreating] = useState(false);
 
   if (state.status === "error") {
-    return <LoadErrorRetry message="Couldn't load the item list. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />;
+    return <LoadErrorRetry message={GEAR_COPY.itemsLoadError} onRetry={state.retry} retrying={state.retrying} />;
   }
   if (state.status === "loading") return <BisListSkeleton classId={settings.classId} />;
 

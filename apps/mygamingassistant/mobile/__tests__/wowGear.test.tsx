@@ -11,7 +11,6 @@ import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Linking } from "react-native";
-import { BUILDS_TEST_IDS } from "../src/constants/wowBuilds";
 import { GEAR_ANNOUNCE_DELAY_MS, GEAR_MESSAGES, GEAR_TEST_IDS } from "../src/constants/wowGear";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
@@ -40,7 +39,7 @@ function saveGear(patch: object = {}) {
 /** Opens the screen and waits for the slot cards, the last thing that loads. */
 async function open() {
   await renderApp(PAGE);
-  await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+  await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
 }
 
 const pick = (name: string) => fireEvent.press(screen.getByRole("radio", { name }));
@@ -66,12 +65,12 @@ describe("opening Best gear", () => {
   it("starts with the note, the settings, the two tables, the heading, a card per slot, the footnotes and the footer", async () => {
     saveGear();
     await open();
-    for (const id of [GEAR_TEST_IDS.phase, GEAR_TEST_IDS.settings, GEAR_TEST_IDS.views, GEAR_TEST_IDS.heading, BUILDS_TEST_IDS.footnotes]) {
+    for (const id of [GEAR_TEST_IDS.phase, GEAR_TEST_IDS.settings, GEAR_TEST_IDS.views, GEAR_TEST_IDS.heading, GEAR_TEST_IDS.footnotes]) {
       expect(screen.getByTestId(id, HIDDEN)).toBeTruthy();
     }
     expect(screen.getByTestId(WOW_FOOTER_TEST_ID)).toBeTruthy();
     expect(screen.getByTestId(GEAR_TEST_IDS.heading, HIDDEN)).toHaveTextContent("Best gear for a level 30 Warlock (Alliance).");
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)).toHaveLength(GEAR_SLOT_GROUPS.filter((group) => groupUsable(group, "warlock")).length);
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)).toHaveLength(GEAR_SLOT_GROUPS.filter((group) => groupUsable(group, "warlock")).length);
     expect(screen.getByRole("radio", { name: LEVELING }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.queryByRole("radio", { name: "My lists" })).toBeNull();
   });
@@ -79,19 +78,19 @@ describe("opening Best gear", () => {
   it("puts an icon, a score line, a level line and where it comes from on every item", async () => {
     saveGear();
     await open();
-    const rows = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    const rows = screen.getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(within(row).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
       expect(within(row).getByText(/ · score \d+\.\d$/, HIDDEN)).toBeTruthy();
-      expect(within(row).getByTestId(BUILDS_TEST_IDS.sourceChip, HIDDEN)).toBeTruthy();
+      expect(within(row).getByTestId(GEAR_TEST_IDS.sourceChip, HIDDEN)).toBeTruthy();
     }
   });
 
   it("opens an item's details from its name", async () => {
     saveGear();
     await open();
-    const [row] = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    const [row] = screen.getAllByTestId(GEAR_TEST_IDS.itemRow, HIDDEN);
     await fireEvent.press(within(row).getByTestId(ITEM_SHEET_TEST_IDS.link, HIDDEN));
     expect(await screen.findByTestId(ITEM_SHEET_TEST_IDS.sheet, HIDDEN)).toBeTruthy();
   });
@@ -101,12 +100,12 @@ describe("the two tables", () => {
   it("shows the next upgrade and the leveling note while leveling, then level 60's list without them", async () => {
     saveGear();
     await open();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.nextUpgrade, HIDDEN).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.nextUpgrade, HIDDEN).length).toBeGreaterThan(0);
     await pick(PRE_RAID);
     expect(screen.getByRole("radio", { name: PRE_RAID }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByTestId(GEAR_TEST_IDS.heading, HIDDEN)).toHaveTextContent("Best gear for a level 60 Demonology Warlock (Alliance).");
-    expect(screen.queryByTestId(BUILDS_TEST_IDS.nextUpgrade, HIDDEN)).toBeNull();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.unknownEpics, HIDDEN).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId(GEAR_TEST_IDS.nextUpgrade, HIDDEN)).toBeNull();
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.unknownEpics, HIDDEN).length).toBeGreaterThan(0);
     expect(JSON.parse(getWowPlatform().storage.read(GEAR_SETTINGS_STORAGE_KEY)!)).toMatchObject({ view: "preraid" });
   });
 
@@ -122,7 +121,7 @@ describe("the two tables", () => {
     await renderApp(PAGE);
     expect(await screen.findByText(GEAR_COPY.enterLevel)).toBeTruthy();
     await pick(PRE_RAID);
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(GEAR_COPY.enterLevel)).toBeNull();
     await pick(LEVELING);
     expect(await screen.findByText(GEAR_COPY.enterLevel)).toBeTruthy();
@@ -135,11 +134,11 @@ describe("the settings", () => {
     saveGear({ level: null });
     await renderApp(PAGE);
     expect(await screen.findByText(GEAR_COPY.enterLevel)).toBeTruthy();
-    expect(screen.queryByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)).toBeNull();
+    expect(screen.queryByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)).toBeNull();
     const field = screen.getByLabelText(new RegExp(`^${GEAR_COPY.levelLabel}`));
     await fireEvent.changeText(field, "40");
     await fireEvent(field, "blur");
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(GEAR_COPY.enterLevel)).toBeNull();
     expect(JSON.parse(getWowPlatform().storage.read(GEAR_SETTINGS_STORAGE_KEY)!)).toMatchObject({ level: 40 });
   });
@@ -163,6 +162,32 @@ describe("the settings", () => {
   });
 });
 
+describe("a link that names a table", () => {
+  const checked = (name: string) => screen.getByRole("radio", { name }).props.accessibilityState;
+
+  it("opens the pre-raid table whatever was used last, and remembers nothing until a choice is made", async () => {
+    saveGear({ level: 60, view: "leveling" });
+    await renderApp(`${PAGE}?view=preraid`);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
+    expect(checked("Level 60 (pre-raid)")).toMatchObject({ checked: true });
+    expect(JSON.parse(getWowPlatform().storage.read(GEAR_SETTINGS_STORAGE_KEY)!)).toMatchObject({ view: "leveling" });
+  });
+
+  it("opens the leveling table for view=leveling when the pre-raid one was used last", async () => {
+    saveGear({ view: "preraid" });
+    await renderApp(`${PAGE}?view=leveling`);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
+    expect(checked(LEVELING)).toMatchObject({ checked: true });
+  });
+
+  it.each(["mine", "nonsense", ""])("opens the table used last for view=%s", async (view) => {
+    saveGear({ view: "preraid" });
+    await renderApp(`${PAGE}?view=${view}`);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
+    expect(checked("Level 60 (pre-raid)")).toMatchObject({ checked: true });
+  });
+});
+
 describe("loading and failing", () => {
   it("draws one outline card per slot the class fills, with the rows each shows, then the same cards loaded", async () => {
     saveGear();
@@ -172,11 +197,12 @@ describe("loading and failing", () => {
     await renderApp(PAGE);
     const usable = GEAR_SLOT_GROUPS.filter((group) => groupUsable(group, "warlock")).length;
     expect(screen.getByLabelText(GEAR_MESSAGES.loadingGear, HIDDEN)).toBeTruthy();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.slotSkeleton, HIDDEN)).toHaveLength(usable);
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.slotSkeleton, HIDDEN)).toHaveLength(usable);
+    expect(screen.getByTestId(GEAR_TEST_IDS.headingSkeleton, HIDDEN)).toBeTruthy();
     release();
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
-    expect(screen.queryByTestId(BUILDS_TEST_IDS.slotsSkeleton, HIDDEN)).toBeNull();
-    expect(screen.getAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN)).toHaveLength(usable);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
+    expect(screen.queryByTestId(GEAR_TEST_IDS.slotsSkeleton, HIDDEN)).toBeNull();
+    expect(screen.getAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN)).toHaveLength(usable);
   });
 
   it("says the list didn't load and tries again in place", async () => {
@@ -185,7 +211,7 @@ describe("loading and failing", () => {
     await renderApp(PAGE);
     expect(await screen.findByText(GEAR_COPY.itemsLoadError)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: RETRY_MESSAGES.retry }));
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(GEAR_COPY.itemsLoadError)).toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
   });
@@ -239,7 +265,7 @@ describe("telling a screen reader", () => {
     await settle();
     expect(announce.mock.calls.filter(([message]) => message.includes("load"))).toHaveLength(1);
     await fireEvent.press(screen.getByRole("button", { name: RETRY_MESSAGES.retry }));
-    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await screen.findAllByTestId(GEAR_TEST_IDS.slotCard, HIDDEN);
     await settle();
     expect(announce).toHaveBeenLastCalledWith("Best gear for a level 30 Warlock (Alliance).", { queue: true });
   });
