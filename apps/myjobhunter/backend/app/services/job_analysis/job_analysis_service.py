@@ -157,7 +157,6 @@ async def analyze(
 
     ``before_url_claude`` is required: it is awaited only if reading ``url`` needs the Claude
     fallback (see ``extract_from_url``), so the caller checks access and charges that second call.
-    Pass a no-op only where the caller is already known to be allowed and metered.
 
     Returns the :class:`JobAnalysis` row, committed in its own ``unit_of_work``.
 

@@ -78,6 +78,7 @@ export const RESUME_MESSAGES = {
   why: "Why?",
   hideWhy: "Hide why",
   thinking: "Hmm, let me think. Working on a suggestion…",
+  noSuggestion: "No suggestion yet for this line.",
   forcePrompt: "Sure those details are right? Apply the held rewrite as-is.",
   force: "Use it anyway, it's accurate",
   factHint: "Is a fact wrong here (title, dates, employer)? I can't edit facts. Fix it on your Profile, then come back.",

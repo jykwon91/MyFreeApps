@@ -179,7 +179,7 @@ describe("ResumeUploadSection", () => {
   });
 
   it("says a stored-but-not-read upload was not read, with the stored reason, instead of 'queued'", async () => {
-    const reason = RESUME_PARSING_REFUSALS[1];
+    const reason = RESUME_PARSING_REFUSALS[1]; // the daily-cap text
     const uploadTrigger = vi.fn().mockReturnValue({
       unwrap: vi.fn().mockResolvedValue({ ...STUB_JOB, status: "failed", error_message: reason }),
     });

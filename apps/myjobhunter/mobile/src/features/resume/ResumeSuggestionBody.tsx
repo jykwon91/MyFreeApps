@@ -69,5 +69,9 @@ export default function ResumeSuggestionBody({ clarifyingQuestion, proposal, rat
     );
   }
 
-  return <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MESSAGES.thinking}</Text>;
+  return (
+    <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>
+      {isPending ? MESSAGES.thinking : MESSAGES.noSuggestion}
+    </Text>
+  );
 }

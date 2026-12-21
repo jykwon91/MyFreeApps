@@ -20,6 +20,7 @@ from app.core.ai_quota_messages import (
     AI_NOT_ENABLED_MESSAGE,
     AI_PARSING_DEFERRED_MESSAGE,
     AI_PARSING_NOT_ENABLED_MESSAGE,
+    AI_PARSING_SWITCHED_OFF_MESSAGE,
 )
 from app.core.config import Settings, settings
 from app.models.user.user import User
@@ -248,9 +249,12 @@ async def test_an_upload_for_a_user_without_ai_is_stored_and_never_parsed(
     assert storage.upload_file.call_count == 1
 
 
-@pytest.mark.parametrize("spent", ["user_cap", "kill_switch"])
+@pytest.mark.parametrize(
+    ("spent", "expected"),
+    [("user_cap", AI_PARSING_DEFERRED_MESSAGE), ("kill_switch", AI_PARSING_SWITCHED_OFF_MESSAGE)],
+)
 async def test_an_upload_over_the_cap_or_with_ai_switched_off_is_stored_not_429d(
-    spent: str, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+    spent: str, expected: str, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "ai_features_mode", "everyone")
     user = await user_factory()
@@ -268,7 +272,7 @@ async def test_an_upload_over_the_cap_or_with_ai_switched_off_is_stored_not_429d
         response = await _upload_a_pdf(authed, storage)
     assert response.status_code == 201
     assert response.json()["status"] == "failed"
-    assert response.json()["error_message"] == AI_PARSING_DEFERRED_MESSAGE
+    assert response.json()["error_message"] == expected
     assert storage.upload_file.call_count == 1
 
 
@@ -379,5 +383,5 @@ async def test_me_reports_ai_enabled_from_the_same_rule(
 
 def test_the_clients_copy_of_the_stored_upload_refusals_matches_the_backend() -> None:
     source = (Path(__file__).resolve().parents[2] / "api-client/src/constants/resumeParsingRefusals.ts").read_text()
-    for message in (AI_PARSING_NOT_ENABLED_MESSAGE, AI_PARSING_DEFERRED_MESSAGE):
+    for message in (AI_PARSING_NOT_ENABLED_MESSAGE, AI_PARSING_DEFERRED_MESSAGE, AI_PARSING_SWITCHED_OFF_MESSAGE):
         assert f'"{message}"' in source

@@ -128,7 +128,6 @@ export default function PendingProposalCard({
           canForce={session.guard_can_force}
           onForce={proposal.forceAccept}
           forceIsLoading={proposal.isForcing}
-          onRegenerate={proposal.regenerate}
         />
       </div>
 

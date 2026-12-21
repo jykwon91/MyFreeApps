@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import SuggestionBody from "../SuggestionBody";
 
 const base = { clarifyingQuestion: null, proposal: null, rationale: null };
@@ -11,12 +10,10 @@ describe("SuggestionBody with no proposal", () => {
     expect(screen.getByText(/working on a suggestion/i)).toBeInTheDocument();
   });
 
-  it("shows a 'no suggestion yet' state with Regenerate instead of a spinner line forever", async () => {
-    const onRegenerate = vi.fn();
-    render(<SuggestionBody {...base} isPending={false} onRegenerate={onRegenerate} />);
+  it("shows a 'no suggestion yet' line, not a spinner line forever, and no button of its own", () => {
+    render(<SuggestionBody {...base} isPending={false} />);
     expect(screen.queryByText(/working on a suggestion/i)).not.toBeInTheDocument();
     expect(screen.getByText(/no suggestion yet/i)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Regenerate" }));
-    expect(onRegenerate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
