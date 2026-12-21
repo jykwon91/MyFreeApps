@@ -74,7 +74,7 @@ class TestUnsafeUrlReply:
     async def test_extract_route_still_shows_our_scheme_wording(
         self, user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        async def refuse(url: str, *, user_id: uuid.UUID) -> None:
+        async def refuse(url: str, *, user_id: uuid.UUID, before_claude: object = None) -> None:
             validate_url("ftp://jobs.example.com/1")
 
         monkeypatch.setattr("app.api.applications.extract_from_url", refuse)

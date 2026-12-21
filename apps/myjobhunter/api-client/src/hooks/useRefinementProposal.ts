@@ -13,6 +13,7 @@ import type { RefinementProposalControls } from "../types/resume-refinement/refi
 import type { RefinementProposalOptions } from "../types/resume-refinement/refinement-proposal-options";
 import type { RefinementSession } from "../types/resume-refinement/refinement-session";
 import { SuggestionMode } from "../types/resume-refinement/suggestion-mode";
+import { sessionRefusalError } from "../utils/sessionRefusalError";
 
 /**
  * The suggestion card for the website and the phone: accept, accept what the fact guard held,
@@ -59,8 +60,11 @@ export function useRefinementProposal(
 
   async function run(action: () => Promise<unknown>, after: () => void): Promise<void> {
     try {
-      await action();
+      const answer = await action();
       after();
+      // The action is saved either way; a spent cap only means no next suggestion yet.
+      const refusal = sessionRefusalError(answer);
+      if (refusal) onError(refusal);
     } catch (error) {
       onError(error);
     }
@@ -119,7 +123,9 @@ export function useRefinementProposal(
       setComposerText("");
       setPendingEcho({ text, baselineTurnCount: session.turn_count });
       try {
-        await requestAlternative({ ...answer, hint: text }).unwrap();
+        const answered = await requestAlternative({ ...answer, hint: text }).unwrap();
+        const refusal = sessionRefusalError(answered);
+        if (refusal) onError(refusal);
       } catch (error) {
         setPendingEcho(null);
         setComposerText(text);

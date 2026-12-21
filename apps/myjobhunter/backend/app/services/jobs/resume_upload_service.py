@@ -36,8 +36,12 @@ async def create_upload(
     content_type: str,
     user_id: uuid.UUID,
     profile_id: uuid.UUID,
+    not_parsed_reason: str | None = None,
 ) -> ResumeUploadJob:
     """Validate, upload to MinIO, and queue a resume parse job.
+
+    With ``not_parsed_reason`` the file is stored and the job is recorded as failed with that
+    reason, so no worker calls Claude on it.
 
     The file is stored before the job row is written, in a transaction this
     function owns, so it can tell a failed write (the object is removed) from a
@@ -49,9 +53,11 @@ async def create_upload(
         content_type: Content-Type header from the multipart part.
         user_id: ID of the authenticated user.
         profile_id: ID of the user's profile (FK on resume_upload_jobs).
+        not_parsed_reason: why this file is stored but not parsed, shown on the job.
 
     Returns:
-        The newly created ``ResumeUploadJob`` row with ``status='queued'``.
+        The newly created ``ResumeUploadJob`` row: ``status='queued'``, or ``'failed'``
+        with ``not_parsed_reason`` as its error.
 
     Raises:
         ResumeRejected: on size or type validation failure (caller maps to 413/415).
@@ -82,7 +88,8 @@ async def create_upload(
                 file_filename=filename,
                 file_content_type=sniffed_type,
                 file_size_bytes=len(file_bytes),
-                status="queued",
+                status="queued" if not_parsed_reason is None else "failed",
+                error_message=not_parsed_reason,
             )
             guard.rows_written()
 

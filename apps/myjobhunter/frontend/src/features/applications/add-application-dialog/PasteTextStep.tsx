@@ -7,6 +7,8 @@
 import { JD_TEXT_MAX_LENGTH } from "@myjobhunter/api-client/constants/addApplicationForm";
 import { characterCounter } from "@platform/core/utils/characterCounter";
 import { AlertBox, FieldFeedback, fieldFeedbackAria, LoadingButton } from "@platform/ui";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import type { DialogInputMode } from "../useAddApplicationDialogState";
 
 interface PasteTextStepProps {
@@ -33,7 +35,8 @@ export default function PasteTextStep({
   onSetInputMode,
   notice,
 }: PasteTextStepProps) {
-  const canSubmit = textValue.trim().length > 0 && !problem;
+  const aiEnabled = useAiEnabled();
+  const canSubmit = aiEnabled && textValue.trim().length > 0 && !problem;
   const feedback = {
     id: "add-app-text",
     error: problem ?? undefined,
@@ -58,6 +61,7 @@ export default function PasteTextStep({
         className="w-full border rounded-md px-3 py-2 text-sm bg-background resize-y"
       />
       <FieldFeedback {...feedback} />
+      {!aiEnabled && <AiNotEnabledNotice />}
       <div className="flex justify-end">
         <LoadingButton
           type="button"

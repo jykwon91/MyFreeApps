@@ -7,6 +7,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AddApplicationDialog from "../AddApplicationDialog";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const parseMock = vi.fn();
 const createApplicationMock = vi.fn();
 const createCompanyMock = vi.fn();

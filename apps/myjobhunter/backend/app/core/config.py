@@ -9,7 +9,7 @@ limits) live here.
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from platform_shared.core.settings import BaseAppSettings
 
@@ -55,9 +55,11 @@ class Settings(BaseAppSettings):
     # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
     # call units (weights in app/core/ai_quota_constants.py); the global ceiling
     # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
-    # measured spend: the estimate must stay an upper bound on one unit's real
-    # Claude cost. Global ceiling 0 turns every interactive AI call off.
-    ai_user_daily_units: int = Field(default=400, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
+    # measured spend, so keep the unit cost at or above what one unit really costs.
+    # Global ceiling 0 turns every interactive AI call off. The default per-user
+    # cap (150 units, $7.50 estimated) stays well under the default $25 ceiling, so
+    # a few users cannot use it all up.
+    ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
     ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
     ai_estimated_cost_usd_per_unit: float = Field(default=0.05, ge=0.000001, le=10)
 
@@ -120,6 +122,18 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     max_resume_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
     max_document_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
+
+    @model_validator(mode="after")
+    def _global_ceiling_admits_the_largest_call(self) -> "Settings":
+        """A ceiling above 0 must fit the most expensive call, or that action is refused forever."""
+        largest = AI_MAX_CALL_WEIGHT * self.ai_estimated_cost_usd_per_unit
+        if 0 < self.ai_global_daily_spend_usd < largest:
+            raise ValueError(
+                f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) is below the estimated cost of "
+                f"the largest single AI call ({largest:.2f}): use 0 to switch interactive AI off, or at least "
+                f"{largest:.2f}.",
+            )
+        return self
 
 
 settings = Settings()

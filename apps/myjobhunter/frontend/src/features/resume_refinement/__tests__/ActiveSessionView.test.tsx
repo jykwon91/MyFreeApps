@@ -5,6 +5,8 @@ import ActiveSessionView from "../ActiveSessionView";
 import { makeRefinementSession } from "./makeRefinementSession";
 import { makeTarget } from "./makeTarget";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const createTargetFromLine = vi.fn(() => ({ unwrap: () => Promise.resolve() }));
 
 vi.mock("@myjobhunter/api-client/store/resumeRefinementApi", () => ({

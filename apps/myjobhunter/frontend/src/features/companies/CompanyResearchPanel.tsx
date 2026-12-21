@@ -11,6 +11,7 @@ import { useCompanyResearchRun } from "@myjobhunter/api-client/hooks/useCompanyR
 import { useGetCompanyResearchQuery } from "@myjobhunter/api-client/store/companiesApi";
 import { companyResearchMode } from "@myjobhunter/api-client/utils/companyResearchMode";
 import { canRetryResearch } from "@myjobhunter/api-client/utils/canRetryResearch";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import { researchErrorMessage } from "@myjobhunter/api-client/utils/researchErrorMessage";
 import { researchFirstLoading } from "@myjobhunter/api-client/utils/researchFirstLoading";
 import { researchLoadFailed } from "@myjobhunter/api-client/utils/researchLoadFailed";
@@ -49,6 +50,7 @@ export default function CompanyResearchPanel({ companyId }: CompanyResearchPanel
     isMutationError,
   });
 
+  const aiEnabled = useAiEnabled();
   const failureReason = mutationError ? researchRunFailure(mutationError).reason : null;
   const errorMessage = failureReason
     ? (researchErrorMessage(mutationError) ?? extractErrorMessage(mutationError))
@@ -74,7 +76,7 @@ export default function CompanyResearchPanel({ companyId }: CompanyResearchPanel
       <CompanyResearchPanelBody
         mode={mode}
         research={research}
-        onRunResearch={handleRunResearch}
+        onRunResearch={aiEnabled ? handleRunResearch : undefined}
         isRunning={isMutationLoading}
         errorMessage={errorMessage}
         canRetry={canRetry}

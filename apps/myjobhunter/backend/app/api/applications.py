@@ -32,9 +32,9 @@ from platform_shared.core.url_safety import UnsafeURLError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.ai_failure_http import ai_failure_http_exception
-from app.core.auth import current_active_user, released_active_user
-from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
+from app.api.ai_quota_guard import enforce_ai_quota, gate_url_fallback
 from app.core.ai_quota_constants import AiCallKind
+from app.core.auth import current_active_user, released_active_user
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -184,7 +184,10 @@ async def extract_from_url_endpoint(
       Glassdoor) or when the fetched page returned <500 visible bytes
       after stripping. The frontend prompts the user to paste the
       description text instead.
-    - 429 when the per-user rate limit is exceeded.
+    - 429 when the per-user rate limit is exceeded, or when the Claude
+      fallback is needed and the daily AI quota is used up.
+    - 403 ``ai_not_enabled`` when the Claude fallback is needed and AI is not
+      enabled for the caller (a page Tier 1 can read still succeeds).
     - 502 when the upstream returned non-2xx, the body could not be
       parsed, or the Claude fallback failed.
     - 504 when the upstream fetch timed out.
@@ -194,33 +197,33 @@ async def extract_from_url_endpoint(
     via its own session.
     """
     check_user_rate_limit(user.id, _JD_URL_EXTRACT_LIMITER)
-    charge = await enforce_ai_quota(user, AiCallKind.EXTRACT_FROM_URL)
 
     url_str = str(payload.url)
     try:
-        result = await extract_from_url(url_str, user_id=user.id)
+        # Tier 1 (schema.org) makes no Claude call, so access and the charge come
+        # only when the Claude fallback is about to run.
+        result = await extract_from_url(
+            url_str,
+            user_id=user.id,
+            before_claude=lambda: gate_url_fallback(user),
+        )
     except JDFetchAuthRequiredError as exc:
-        await refund_ai_quota(charge)
         # 422 with a stable ``detail`` literal so the frontend can route
         # on it deterministically without parsing the human-readable
         # message.
         raise HTTPException(status_code=422, detail="auth_required") from exc
     except JDFetchTimeoutError as exc:
-        await refund_ai_quota(charge)
         raise HTTPException(status_code=504, detail=f"Timed out fetching URL: {exc}") from exc
     except JDAiExtractionError as exc:
         raise ai_failure_http_exception(exc.kind) from exc
     except JDFetchError as exc:
-        await refund_ai_quota(charge)
         raise HTTPException(status_code=502, detail=f"Couldn't extract JD from URL: {exc}") from exc
     except UnsafeURLError as exc:
-        await refund_ai_quota(charge)
         raise unsafe_url_http_exception(exc) from exc
     except ValueError as exc:
         # Defensive — Pydantic AnyHttpUrl should reject malformed URLs at
         # the schema layer, but service-level _validate_url adds a second
         # check for things like ``ftp://`` that slip through ``AnyHttpUrl``.
-        await refund_ai_quota(charge)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return JdUrlExtractResponse(

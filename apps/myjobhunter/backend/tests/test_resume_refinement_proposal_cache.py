@@ -30,7 +30,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.services.resume_refinement import session_service
-from app.services.resume_refinement import session_turn_service
+from app.services.resume_refinement import session_helpers, session_turn_service
 
 from tests.refinement_session_rereads import mock_db, rereads
 
@@ -213,7 +213,7 @@ async def test_navigate_cache_miss_falls_through_to_generation() -> None:
             "set_target_index",
             new=fake_set_target_index,
         ),
-        patch.object(session_turn_service, "_generate_next_proposal", new=generate_mock),
+        patch.object(session_helpers, "_generate_next_proposal", new=generate_mock),
         patch.object(
             session_service.session_repo,
             "get_with_turns_for_user",

@@ -27,6 +27,7 @@ async def create(
     file_content_type: str,
     file_size_bytes: int,
     status: str = "queued",
+    error_message: str | None = None,
 ) -> ResumeUploadJob:
     """Insert a new resume upload job; the caller's transaction commits it."""
     job = ResumeUploadJob(
@@ -37,6 +38,7 @@ async def create(
         file_content_type=file_content_type,
         file_size_bytes=file_size_bytes,
         status=status,
+        error_message=error_message,
     )
     db.add(job)
     await db.flush()

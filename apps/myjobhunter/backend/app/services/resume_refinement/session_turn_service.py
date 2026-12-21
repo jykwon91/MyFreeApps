@@ -34,7 +34,6 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.repositories.resume_refinement import (
     session_repo,
@@ -51,7 +50,7 @@ from app.services.resume_refinement.seen_suggestion_check import (
 from app.services.resume_refinement.session_helpers import (
     _apply_rewrite,
     _current_target,
-    _generate_next_proposal,
+    _answer_turn,
     _load_active,
     _load_usable_cached_entry,
     _with_turns,
@@ -102,12 +101,9 @@ async def accept_pending(
     )
     session = await session_repo.commit_staged(db, session)
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 async def accept_flagged(
@@ -165,12 +161,9 @@ async def accept_flagged(
     )
     session = await session_repo.commit_staged(db, session)
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 async def accept_custom(
@@ -215,12 +208,9 @@ async def accept_custom(
     )
     session = await session_repo.commit_staged(db, session)
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 async def request_alternative(
@@ -276,12 +266,9 @@ async def request_alternative(
     # One commit for all of it, which releases the row lock before the Claude call.
     session = await session_repo.commit_staged(db, session)
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=hint, use_cache=False,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 async def skip_target(
@@ -318,12 +305,9 @@ async def skip_target(
     )
     session = await session_repo.commit_staged(db, session)
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 async def navigate(
@@ -383,14 +367,11 @@ async def navigate(
         if cached is not None:
             return await _with_turns(db, cached)
 
-    # Cache miss or stale entry: generate. ``_generate_next_proposal``
-    # writes the result back to the cache for future navigations.
-    session = await _generate_next_proposal(
+    # Cache miss or stale entry: generate. ``_generate_next_proposal`` (via
+    # ``_answer_turn``) writes the result back to the cache for future navigations.
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=False,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)
 
 
 # Markdown decoration stripped before comparing a clicked line against
@@ -444,12 +425,9 @@ async def create_target_from_line(
             )
             if cached is not None:
                 return await _with_turns(db, cached)
-        session = await _generate_next_proposal(
+        return await _answer_turn(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-            charge_quota=True,
         )
-        return await _with_turns(db, session)
 
     new_target = {
         "section": section.strip() or "Your selection",
@@ -476,9 +454,6 @@ async def create_target_from_line(
         db, session, target=new_target, insert_at=insert_at,
     )
 
-    session = await _generate_next_proposal(
+    return await _answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=False,
-        retry_policy=REQUEST_PATH_CLAUDE_RETRY,
-        charge_quota=True,
     )
-    return await _with_turns(db, session)

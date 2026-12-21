@@ -7,6 +7,8 @@ import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLim
 import SessionPreparingPanel from "../SessionPreparingPanel";
 import { makeRefinementSession } from "./makeRefinementSession";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const retryPreparation = vi.fn();
 
 vi.mock("@platform/ui", async (importOriginal) => ({

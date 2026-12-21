@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
+from contextlib import ExitStack
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -13,18 +14,20 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai_features import ai_features_enabled_for
-from app.core.ai_quota_constants import AI_NOT_ENABLED_CODE
+from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind
 from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE, AI_PARSING_NOT_ENABLED_MESSAGE
 from app.core.config import Settings, settings
 from app.models.user.user import User
 from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.discovery import discovery_score_service
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.jobs.resume_validator import ResumeRejected
 from app.services.resume_refinement import session_service
 from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
+from tests.test_ai_daily_quota import ROUTES, QuotaRoute, _post, _stub
 from tests.test_resume_refinement_advance_cache import _setup, _two_targets
 
 # Captured before conftest's autouse fixture swaps the scoring task for a no-op.
@@ -101,6 +104,74 @@ async def test_interactive_route_is_403_before_any_charge_or_claude_call(
         assert analyze.await_count == 0
 
 
+@pytest.mark.parametrize("route", [pytest.param(r, id=r.id) for r in ROUTES if r.refuses])
+async def test_every_charged_route_is_403_for_a_user_without_ai_before_any_charge(
+    route: QuotaRoute, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    reserve = AsyncMock()
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(ai_quota_service, "reserve", new=reserve))
+        paid = _stub(route, stack, error=route.spent_error or RuntimeError("must not run"))
+        async with await as_user(user) as authed:
+            response = await _post(authed, route)
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
+    assert reserve.await_count == 0
+    assert paid.await_count == 0
+
+
+_EXTRACT = "/applications/extract-from-url"
+_FETCH_HTML = "app.services.extraction.jd_url_extractor.fetch_html"
+_CLAUDE_FALLBACK = "app.services.extraction.jd_url_extractor.claude_fallback"
+_BODY = "<p>" + "Senior engineer role. " * 60 + "</p>"
+_SCHEMA_PAGE = (
+    '<html><head><script type="application/ld+json">'
+    '{"@context": "https://schema.org/", "@type": "JobPosting", "title": "Backend Engineer",'
+    ' "description": "<p>Build APIs.</p>", "hiringOrganization": {"@type": "Organization", "name": "Acme"}}'
+    f"</script></head><body>{_BODY}</body></html>"
+)
+
+
+async def test_url_extract_tier_one_still_works_for_a_user_without_ai(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    reserve = AsyncMock()
+    with (
+        patch.object(ai_quota_service, "reserve", new=reserve),
+        patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE)),
+        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
+    ):
+        async with await as_user(user) as authed:
+            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert response.status_code == 200
+    assert response.json()["title"] == "Backend Engineer"
+    assert reserve.await_count == 0
+    assert claude.await_count == 0
+
+
+async def test_url_extract_claude_fallback_is_403_for_a_user_without_ai_and_never_charges(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    reserve = AsyncMock()
+    with (
+        patch.object(ai_quota_service, "reserve", new=reserve),
+        patch(_FETCH_HTML, new=AsyncMock(return_value=f"<html><body>{_BODY}</body></html>")),
+        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
+    ):
+        async with await as_user(user) as authed:
+            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
+    assert reserve.await_count == 0
+    assert claude.await_count == 0
+
+
 async def test_a_refinement_turn_is_403_for_a_normal_user_before_the_service_runs(
     user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -144,6 +215,67 @@ async def test_a_resume_upload_is_still_accepted_without_a_charge_when_ai_is_not
     assert response.status_code == 415, "the upload itself is not refused"
     assert create.await_count == 1
     assert reserve.await_count == 0
+
+
+def _storage() -> MagicMock:
+    storage = MagicMock()
+    storage.generate_key.return_value = "resumes/k/resume.pdf"
+    storage.upload_file.return_value = "resumes/k/resume.pdf"
+    return storage
+
+
+async def _upload_a_pdf(authed: AsyncClient, storage: MagicMock) -> Any:
+    with patch("app.services.jobs.resume_upload_service.get_storage", return_value=storage):
+        return await authed.post("/resumes", files={"file": ("resume.pdf", b"%PDF-1.4 " + b"A" * 100, "application/pdf")})
+
+
+async def test_an_upload_for_a_user_without_ai_is_stored_and_never_parsed(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    storage = _storage()
+    async with await as_user(user) as authed:
+        response = await _upload_a_pdf(authed, storage)
+    assert response.status_code == 201
+    assert response.json()["status"] == "failed"
+    assert response.json()["error_message"] == AI_PARSING_NOT_ENABLED_MESSAGE
+    assert storage.upload_file.call_count == 1
+
+
+@pytest.mark.parametrize("spent", ["user_cap", "kill_switch"])
+async def test_an_upload_over_the_cap_or_with_ai_switched_off_is_stored_not_429d(
+    spent: str, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "everyone")
+    user = await user_factory()
+    if spent == "kill_switch":
+        monkeypatch.setattr(settings, "ai_global_daily_spend_usd", 0.0)
+    else:
+        monkeypatch.setattr(settings, "ai_user_daily_units", AI_MAX_CALL_WEIGHT)
+        while True:
+            try:
+                await ai_quota_service.reserve(uuid.UUID(user["id"]), AiCallKind.TURN)
+            except AiQuotaExceeded:
+                break
+    storage = _storage()
+    async with await as_user(user) as authed:
+        response = await _upload_a_pdf(authed, storage)
+    assert response.status_code == 201
+    assert response.json()["status"] == "failed"
+    assert response.json()["error_message"]
+    assert storage.upload_file.call_count == 1
+
+
+async def test_an_upload_within_quota_is_queued_for_parsing(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "everyone")
+    user = await user_factory()
+    async with await as_user(user) as authed:
+        response = await _upload_a_pdf(authed, _storage())
+    assert response.status_code == 201
+    assert response.json()["status"] == "queued"
 
 
 # --- background paths ------------------------------------------------------

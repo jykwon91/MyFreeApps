@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.resume_refinement.ai_refusal_read import AiRefusalRead
 from app.schemas.resume_refinement.seen_suggestion import SeenSuggestion
 
 
@@ -91,6 +92,9 @@ class SessionRead(BaseModel):
 
 class SessionWithTurnsRead(SessionRead):
     turns: list[TurnRead] = Field(default_factory=list)
+    # Set when the user's action was saved but the daily AI cap kept the next suggestion from being
+    # generated; the action itself succeeded (HTTP 200).
+    ai_refusal: AiRefusalRead | None = None
 
 
 class SessionStartRequest(BaseModel):

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 
 from bs4 import BeautifulSoup
 from platform_shared.core.loggable_url import loggable_url
@@ -56,13 +57,21 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-async def extract_from_url(url: str, *, user_id: uuid.UUID) -> ExtractedJD:
+async def extract_from_url(
+    url: str,
+    *,
+    user_id: uuid.UUID,
+    before_claude: Callable[[], Awaitable[None]] | None = None,
+) -> ExtractedJD:
     """Fetch ``url`` and extract structured JD fields.
 
     Args:
         url: Absolute http(s) URL of a job posting.
         user_id: Caller's user ID — propagated to ``claude_service`` for
             ``extraction_logs`` scoping on the Tier-2 fallback path.
+        before_claude: awaited once, only when the Tier-1 schema.org read found
+            nothing and Claude is about to be called. A caller that meters or
+            gates AI use raises from it, so a page Tier 1 can read stays free.
 
     Returns:
         A populated :class:`ExtractedJD`.  Field-level missingness is
@@ -105,4 +114,6 @@ async def extract_from_url(url: str, *, user_id: uuid.UUID) -> ExtractedJD:
             "Couldn't read enough text from this page — paste the description text instead.",
         )
 
+    if before_claude is not None:
+        await before_claude()
     return await claude_fallback(visible_text, source_url=url, user_id=user_id)

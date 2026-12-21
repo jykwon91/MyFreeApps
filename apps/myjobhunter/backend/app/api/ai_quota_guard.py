@@ -1,4 +1,6 @@
 """Route helpers: charge today's AI quota, hand it back, and answer 429 with the reset time."""
+import logging
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -7,10 +9,12 @@ from app.core.ai_quota_constants import AI_NOT_ENABLED_CODE, AiCallKind
 from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE
 from app.core.config import settings
 from app.models.user.user import User
-from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage import ai_quota_service
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
+
+logger = logging.getLogger(__name__)
 
 
 def require_ai_features(user: User) -> None:
@@ -28,9 +32,24 @@ async def enforce_ai_quota(user: User, kind: AiCallKind) -> AiQuotaCharge:
     return await ai_quota_service.reserve(user.id, kind)
 
 
+async def gate_url_fallback(user: User) -> None:
+    """Charge the Claude fallback of a job-posting URL read, right before it runs.
+
+    Passed as ``before_claude`` so a page the schema.org read handles stays free and open
+    to every user. Nothing refunds it: Claude is called right after.
+    """
+    await enforce_ai_quota(user, AiCallKind.EXTRACT_FROM_URL)
+
+
 async def refund_ai_quota(charge: AiQuotaCharge) -> None:
-    """Hand a charge back when the request is refused before Claude was called."""
-    await ai_quota_service.refund(charge)
+    """Hand a charge back when the request is refused before Claude was called.
+
+    A failed refund is logged and swallowed: it must not replace the error the caller is raising.
+    """
+    try:
+        await ai_quota_service.refund(charge)
+    except Exception:  # noqa: BLE001 - the original error matters more; the refund is best-effort
+        logger.exception("Could not refund an AI quota charge: user_id=%s kind=%s", charge.user_id, charge.kind.value)
 
 
 async def ai_quota_exceeded_handler(_request: Request, exc: AiQuotaExceeded) -> JSONResponse:

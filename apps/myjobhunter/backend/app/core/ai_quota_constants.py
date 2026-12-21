@@ -1,15 +1,19 @@
 """Interactive AI daily quota: bucket names, call weights and the 429 contract.
 
-One unit is an UPPER BOUND on the Claude cost of one ordinary request-path call:
-about 10k input + 1.5k output tokens on claude-sonnet-4-6 ($3 / $15 per million)
+One unit is the typical Claude cost of one ordinary request-path call: about 10k
+input + 1.5k output tokens on claude-sonnet-4-6 ($3 / $15 per million)
 = $0.03 + $0.0225 = ~$0.05. ``ai_estimated_cost_usd_per_unit`` defaults to that.
 The global ceiling charges ``weight x unit cost`` per call, so it measures
-ESTIMATED spend, not real spend; the daily reconciliation log line shows the drift.
+ESTIMATED spend, not real spend: a call that fills the model's 8192-token output
+limit costs about $0.12 on its own, and an unusually long input costs more, so the
+weights are not upper bounds. The daily reconciliation log line shows the drift.
 """
 from enum import Enum, unique
 
 GLOBAL_BUCKET = "mjh:ai:global"
 USER_BUCKET_PREFIX = "mjh:ai:user:"
+# One row per day, taken by whichever process logs that day's reconciliation first.
+RECONCILED_BUCKET = "mjh:ai:reconciled"
 
 # The global counter holds micro-dollars so a fractional-dollar estimate stays an
 # integer. The column is a 32-bit int: settings cap the ceiling at $2,000.
@@ -35,12 +39,17 @@ class AiCallKind(Enum):
     RESUME_UPLOAD = "resume_upload"
 
 
-# Units charged per call, each a worst-case estimate in $0.05 units:
-#   TURN 2             one rewrite with the resume draft and prior turns in context: up to ~$0.10.
-#   PREPARE 40         a critique plus a rewrite for EVERY target, ~20x a turn: up to ~$2.00.
-#   ANALYZE 3          a long job description plus the whole profile: worst case ~$0.15.
+# Units charged per call, in $0.05 units. These are conservative typical costs, not caps:
+#   TURN 2             one rewrite with the resume draft and prior turns in context: ~$0.10.
+#   PREPARE 40         a critique plus one rewrite for each of at most 15 targets (~$2.00). One
+#                      charge also covers the worker's retries (up to 5 attempts), and a retry
+#                      after a Claude failure that was billed re-spends part of it.
+#   ANALYZE 3          a long job description plus the whole profile: ~$0.15. A URL source whose
+#                      page has no schema.org data also makes the Claude fallback call, which is
+#                      charged as EXTRACT_FROM_URL on that path.
 #   PARSE_JD 2         one parse of pasted text, up to the length cap: ~$0.10.
-#   EXTRACT_FROM_URL 2 the Claude fallback over a fetched page's visible text: ~$0.10.
+#   EXTRACT_FROM_URL 2 the Claude fallback over a fetched page's visible text: ~$0.10, charged
+#                      only when it runs.
 #   COMPANY_RESEARCH 6 Tavily snippets synthesised into a record: ~$0.15 plus the search fee.
 #   OUTREACH_DRAFT 2   up to two short attempts (~$0.02 each), rounded up.
 #   RESUME_UPLOAD 4    parsing a whole resume into structured data in the background: ~$0.20.
@@ -59,8 +68,8 @@ AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
 AI_MAX_CALL_WEIGHT = max(AI_CALL_WEIGHTS.values())
 
 # extraction_logs.context_type values written by the charged actions, for the
-# daily reconciliation. job_analysis also covers background discovery scoring, so
-# real spend there can exceed what this quota charged.
+# daily reconciliation. Background work the quota does not charge (discovery
+# scoring logs as ``discovery_score``) is left out.
 AI_RECONCILED_CONTEXT_TYPES: tuple[str, ...] = (
     "resume_rewrite",
     "resume_critique",

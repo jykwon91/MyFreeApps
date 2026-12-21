@@ -16,19 +16,21 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.repositories.daily_quota_repo import get_daily_usage
+from platform_shared.repositories.daily_quota_repo import get_daily_usage, try_consume_daily_quota_amount
 
 from app.core.ai_quota_constants import (
     AI_CALL_WEIGHTS,
     AI_DISABLED_CODE,
     AI_GLOBAL_QUOTA_CODE,
     AI_MAX_CALL_WEIGHT,
+    AI_RECONCILED_CONTEXT_TYPES,
     AI_USER_QUOTA_CODE,
     GLOBAL_BUCKET,
     AiCallKind,
 )
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.config import Settings, settings
+from app.db.session import unit_of_work
 from app.models.user.user import User
 from app.services.ai_usage import ai_quota_service, ai_spend_reconciliation
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
@@ -36,6 +38,7 @@ from app.services.ai_usage.retry_after import format_duration, seconds_until_utc
 from app.services.application.jd_parsing_service import JdParseError
 from app.services.extraction.jd_ai_extraction_error import JDAiExtractionError
 from app.services.extraction.jd_url_fetcher import JDFetchError
+from app.services.extraction.jd_url_parser import ExtractedJD
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.job_analysis.job_analysis_invalid_url_error import JobAnalysisInvalidUrlError
 from app.services.jobs.resume_validator import ResumeRejected
@@ -46,6 +49,7 @@ from app.services.user import account_deletion_service
 from tests.test_resume_refinement_advance_cache import (
     _fresh_rewrite,
     _patch_rewrite,
+    _make_session,
     _setup,
     _two_targets,
 )
@@ -79,6 +83,13 @@ async def _user_used(db: AsyncSession, user_id: uuid.UUID, day: date = _DAY_ONE)
     return await get_daily_usage(db, bucket=ai_quota_service.user_bucket(user_id), today=day)
 
 
+async def _consume_units(user_id: uuid.UUID, units: int) -> None:
+    async with unit_of_work() as db:
+        assert await try_consume_daily_quota_amount(
+            db, bucket=ai_quota_service.user_bucket(user_id), cap=1_000_000, amount=units, day=_DAY_ONE,
+        )
+
+
 async def _global_used(db: AsyncSession, day: date = _DAY_ONE) -> int:
     return await get_daily_usage(db, bucket=GLOBAL_BUCKET, today=day)
 
@@ -109,11 +120,23 @@ def test_a_prepare_outweighs_a_turn_by_the_documented_factor() -> None:
         {"ai_estimated_cost_usd_per_unit": 0},
         {"ai_global_daily_spend_usd": -1},
         {"ai_global_daily_spend_usd": 2001},
+        # Below the estimated cost of the largest call, so that action could never run.
+        {"ai_global_daily_spend_usd": AI_MAX_CALL_WEIGHT * 0.05 - 0.01, "ai_estimated_cost_usd_per_unit": 0.05},
     ],
 )
 def test_out_of_range_quota_settings_stop_the_boot(bad: dict[str, float]) -> None:
     with pytest.raises(ValidationError):
         Settings(**{**settings.model_dump(), **bad})
+
+
+def test_a_global_ceiling_of_zero_is_a_valid_kill_switch() -> None:
+    assert Settings(**{**settings.model_dump(), "ai_global_daily_spend_usd": 0}).ai_global_daily_spend_usd == 0
+
+
+def test_the_default_per_user_cap_is_a_fraction_of_the_default_global_ceiling() -> None:
+    defaults = Settings.model_fields
+    per_user_usd = defaults["ai_user_daily_units"].default * defaults["ai_estimated_cost_usd_per_unit"].default
+    assert per_user_usd * 2 < defaults["ai_global_daily_spend_usd"].default
 
 
 # ---------------------------------------------------------------------------
@@ -262,9 +285,12 @@ def test_format_duration() -> None:
 async def test_reconciliation_logs_estimated_against_real_once_a_day(
     db: AsyncSession, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(ai_spend_reconciliation, "_reconciled_for", None)
+    monkeypatch.setattr(ai_spend_reconciliation, "_checked_for", None)
     with caplog.at_level(logging.INFO, logger=ai_spend_reconciliation.logger.name):
         await ai_spend_reconciliation.log_previous_day_once(_DAY_TWO)
+        await ai_spend_reconciliation.log_previous_day_once(_DAY_TWO)
+        # Another process (a second worker, a restart) on the same day finds the marker taken.
+        monkeypatch.setattr(ai_spend_reconciliation, "_checked_for", None)
         await ai_spend_reconciliation.log_previous_day_once(_DAY_TWO)
 
     lines = [r.getMessage() for r in caplog.records if "reconciliation" in r.getMessage()]
@@ -321,6 +347,28 @@ async def test_a_turn_over_quota_never_reaches_claude(db: AsyncSession, user_fac
 
 
 @pytest.mark.usefixtures("small_caps")
+async def test_a_saved_action_answers_200_with_the_refusal_when_the_next_turn_is_over_quota(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    user_id = uuid.UUID(user["id"])
+    session = await _make_session(db, user_id, _two_targets())
+    for _ in range(3):
+        await ai_quota_service.reserve(user_id, AiCallKind.TURN)
+    rewrite = AsyncMock(return_value=_fresh_rewrite())
+    with _patch_rewrite(rewrite):
+        async with await as_user(user) as authed:
+            response = await authed.post(f"/resume-refinement/sessions/{session.id}/skip", json={})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["target_index"] == 1, "the user's action must stay saved"
+    assert body["ai_refusal"]["code"] == AI_USER_QUOTA_CODE
+    assert body["ai_refusal"]["retry_after_seconds"] > 0
+    rewrite.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("small_caps")
 async def test_session_preparation_is_not_charged_per_call(db: AsyncSession, user_factory: UserFactory) -> None:
     user_id, session = await _setup(db, user_factory, _two_targets())
     rewrite = AsyncMock(return_value=_fresh_rewrite())
@@ -349,7 +397,11 @@ class QuotaRoute:
     json: dict[str, Any] | None = None
     files: bool = False
     before: tuple[tuple[str, Any], ...] = ()
+    # False for a route that is only storage: refused AI stores the file, never a 429 (see test_ai_features_mode).
+    refuses: bool = True
 
+
+PLAIN_PAGE_HTML = "<html><body><p>" + "Senior engineer role. " * 60 + "</p></body></html>"
 
 _SESSION = f"/resume-refinement/sessions/{uuid.uuid4()}"
 ROUTES: list[QuotaRoute] = [
@@ -364,8 +416,10 @@ ROUTES: list[QuotaRoute] = [
     ),
     QuotaRoute(
         "extract-from-url", AiCallKind.EXTRACT_FROM_URL, "/applications/extract-from-url",
-        "app.api.applications.extract_from_url", JDAiExtractionError("boom"),
+        "app.services.extraction.jd_url_extractor.claude_fallback", JDAiExtractionError("boom"),
         json={"url": "https://boards.example.com/jobs/1"},
+        # A page with no schema.org data and enough text, so the Claude fallback is reached.
+        before=(("app.services.extraction.jd_url_extractor.fetch_html", PLAIN_PAGE_HTML),),
     ),
     QuotaRoute(
         "company-research", AiCallKind.COMPANY_RESEARCH, f"/companies/{uuid.uuid4()}/research",
@@ -382,7 +436,7 @@ ROUTES: list[QuotaRoute] = [
     ),
     QuotaRoute(
         "resume-upload", AiCallKind.RESUME_UPLOAD, "/resumes",
-        "app.api.resumes.create_upload", None, files=True,
+        "app.api.resumes.create_upload", None, files=True, refuses=False,
     ),
     QuotaRoute(
         "refinement-start", AiCallKind.PREPARE, "/resume-refinement/sessions",
@@ -394,8 +448,8 @@ ROUTES: list[QuotaRoute] = [
         "app.services.resume_refinement.session_service.retry_preparation", None,
     ),
 ]
-_ROUTE_PARAMS = [pytest.param(r, id=r.id) for r in ROUTES]
-_SPENT_PARAMS = [pytest.param(r, id=r.id) for r in ROUTES if r.spent_error is not None]
+_ROUTE_PARAMS = [pytest.param(r, id=r.id) for r in ROUTES if r.refuses]
+_SPENT_PARAMS = [pytest.param(r, id=r.id) for r in ROUTES if r.spent_error is not None and r.refuses]
 _UPLOAD = {"file": ("resume.pdf", b"%PDF-1.4 stub", "application/pdf")}
 
 
@@ -494,7 +548,6 @@ class RefundCase:
 
 _REFUNDS = [
     RefundCase("analyze-invalid-url", "analyze", error=JobAnalysisInvalidUrlError("bad")),
-    RefundCase("extract-fetch-failed", "extract-from-url", error=JDFetchError("upstream 500")),
     RefundCase("outreach-person-missing", "outreach-draft", result=None),
     RefundCase("upload-rejected", "resume-upload", error=ResumeRejected("exceeds the size limit")),
     RefundCase("start-bad-source", "refinement-start", error=SourceJobNotFound("missing")),
@@ -516,6 +569,122 @@ async def test_a_request_refused_before_claude_hands_the_charge_back(
     assert await _global_used(db) == 0
 
 
+_EXTRACT = "/applications/extract-from-url"
+_FETCH_HTML = "app.services.extraction.jd_url_extractor.fetch_html"
+_CLAUDE_FALLBACK = "app.services.extraction.jd_url_extractor.claude_fallback"
+_SCHEMA_PAGE_HTML = (
+    '<html><head><script type="application/ld+json">'
+    '{"@context": "https://schema.org/", "@type": "JobPosting", "title": "Backend Engineer",'
+    ' "description": "<p>Build APIs.</p>", "hiringOrganization": {"@type": "Organization", "name": "Acme"}}'
+    "</script></head><body><p>" + "Senior engineer role. " * 60 + "</p></body></html>"
+)
+
+
+async def test_url_extract_reading_schema_org_costs_nothing_even_with_the_quota_spent(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_user_daily_units", AI_MAX_CALL_WEIGHT)
+    user = await user_factory()
+    user_id = uuid.UUID(user["id"])
+    while True:
+        try:
+            await ai_quota_service.reserve(user_id, AiCallKind.TURN)
+        except AiQuotaExceeded:
+            break
+    used_before = await _user_used(db, user_id)
+    with patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE_HTML)), patch(
+        _CLAUDE_FALLBACK, new=AsyncMock(),
+    ) as claude:
+        async with await as_user(user) as authed:
+            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert response.status_code == 200
+    assert response.json()["title"] == "Backend Engineer"
+    assert claude.await_count == 0
+    assert await _user_used(db, user_id) == used_before
+
+
+async def test_url_extract_charges_once_when_the_claude_fallback_runs(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    fallback = AsyncMock(side_effect=JDAiExtractionError("boom"))
+    with patch(_FETCH_HTML, new=AsyncMock(return_value=PLAIN_PAGE_HTML)), patch(_CLAUDE_FALLBACK, new=fallback):
+        async with await as_user(user) as authed:
+            await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert fallback.await_count == 1
+    assert await _user_used(db, uuid.UUID(user["id"])) == AI_CALL_WEIGHTS[AiCallKind.EXTRACT_FROM_URL]
+
+
+_ANALYZE = "/jobs/analyze"
+_ANALYZE_BODY = {"url": "https://boards.example.com/jobs/1"}
+_BUILD_ANALYSIS = "app.services.job_analysis.job_analysis_service._build_analysis"
+
+
+def _extracted() -> ExtractedJD:
+    return ExtractedJD(
+        title="Backend Engineer", company="Acme", company_website=None, company_logo_url=None,
+        location=None, description_html="<p>Build APIs.</p>", requirements_text=None, summary=None,
+        source_url="https://boards.example.com/jobs/1",
+    )
+
+
+async def test_analyzing_a_url_the_schema_read_handles_charges_only_the_analysis(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    with (
+        patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE_HTML)),
+        patch(_BUILD_ANALYSIS, new=AsyncMock(side_effect=JobAnalysisError("boom"))),
+    ):
+        async with await as_user(user) as authed:
+            await authed.post(_ANALYZE, json=_ANALYZE_BODY)
+    assert await _user_used(db, uuid.UUID(user["id"])) == AI_CALL_WEIGHTS[AiCallKind.ANALYZE]
+
+
+async def test_analyzing_a_url_that_needs_the_claude_fallback_charges_both_calls(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    with (
+        patch(_FETCH_HTML, new=AsyncMock(return_value=PLAIN_PAGE_HTML)),
+        patch(_CLAUDE_FALLBACK, new=AsyncMock(return_value=_extracted())),
+        patch(_BUILD_ANALYSIS, new=AsyncMock(side_effect=JobAnalysisError("boom"))),
+    ):
+        async with await as_user(user) as authed:
+            await authed.post(_ANALYZE, json=_ANALYZE_BODY)
+    expected = AI_CALL_WEIGHTS[AiCallKind.ANALYZE] + AI_CALL_WEIGHTS[AiCallKind.EXTRACT_FROM_URL]
+    assert await _user_used(db, uuid.UUID(user["id"])) == expected
+
+
+async def test_a_refused_url_fallback_hands_the_analysis_charge_back(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Room for the analysis but not the fallback call that follows it.
+    monkeypatch.setattr(settings, "ai_user_daily_units", AI_MAX_CALL_WEIGHT)
+    user = await user_factory()
+    user_id = uuid.UUID(user["id"])
+    spent = AI_MAX_CALL_WEIGHT - AI_CALL_WEIGHTS[AiCallKind.ANALYZE]
+    await _consume_units(user_id, spent)
+    fallback = AsyncMock(return_value=_extracted())
+    with patch(_FETCH_HTML, new=AsyncMock(return_value=PLAIN_PAGE_HTML)), patch(_CLAUDE_FALLBACK, new=fallback):
+        async with await as_user(user) as authed:
+            response = await authed.post(_ANALYZE, json=_ANALYZE_BODY)
+    assert response.status_code == 429
+    assert fallback.await_count == 0
+    assert await _user_used(db, user_id) == spent
+
+
+async def test_url_extract_that_fails_before_claude_charges_nothing(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    with patch(_FETCH_HTML, new=AsyncMock(side_effect=JDFetchError("upstream 500"))):
+        async with await as_user(user) as authed:
+            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert response.status_code == 502
+    assert await _user_used(db, uuid.UUID(user["id"])) == 0
+
+
 async def test_account_deletion_removes_only_that_users_counter(
     db: AsyncSession, user_factory: UserFactory, small_caps: None,
 ) -> None:
@@ -529,3 +698,8 @@ async def test_account_deletion_removes_only_that_users_counter(
 
     assert await _user_used(db, user.id) == 0
     assert await _user_used(db, other) == _TURN
+
+
+def test_reconciliation_leaves_out_the_background_scoring_the_quota_does_not_charge() -> None:
+    assert "discovery_score" not in AI_RECONCILED_CONTEXT_TYPES
+    assert "job_analysis" in AI_RECONCILED_CONTEXT_TYPES

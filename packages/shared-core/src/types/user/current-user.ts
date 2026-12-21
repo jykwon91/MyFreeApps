@@ -14,6 +14,4 @@ export interface CurrentUser {
   totp_enabled: boolean;
   is_verified: boolean;
   is_superuser: boolean;
-  /** Only for an app that gates AI features per user (MyJobHunter): false means hide its AI buttons. */
-  ai_enabled?: boolean;
 }

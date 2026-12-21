@@ -19,12 +19,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
 from app.core.ai_features import ai_features_enabled_for
 from app.core.ai_quota_constants import AiCallKind
+from app.core.ai_quota_messages import AI_PARSING_NOT_ENABLED_MESSAGE
 from app.core.auth import current_active_user
 from app.core.config import settings
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
 from app.schemas.jobs.resume_upload_job_response import ResumeUploadJobResponse
+from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.jobs.resume_upload_service import (
     create_upload,
     get_status,
@@ -62,15 +65,19 @@ async def upload_resume(
     )
     profile = await get_or_create_profile(user.id)
 
-    # The parse worker's Claude call is what this upload queues: charge it now,
-    # and give it back when no job was queued. A user outside private testing
-    # still gets the file stored; the worker marks the job "AI parsing is not
-    # enabled yet" instead of calling Claude.
-    charge = (
-        await enforce_ai_quota(user, AiCallKind.RESUME_UPLOAD)
-        if ai_features_enabled_for(user, settings)
-        else None
-    )
+    # The parse worker's Claude call is what this upload queues: charge it now, and give
+    # it back when no job was queued. The upload itself is only storage, so it is never
+    # refused for AI reasons: with AI off for this user, over the daily cap or switched
+    # off, the file is stored and its job is recorded as not parsed, with the reason.
+    charge: AiQuotaCharge | None = None
+    not_parsed_reason: str | None = None
+    if not ai_features_enabled_for(user, settings):
+        not_parsed_reason = AI_PARSING_NOT_ENABLED_MESSAGE
+    else:
+        try:
+            charge = await enforce_ai_quota(user, AiCallKind.RESUME_UPLOAD)
+        except AiQuotaExceeded as exc:
+            not_parsed_reason = exc.message
     try:
         job = await create_upload(
             file_bytes=content,
@@ -78,6 +85,7 @@ async def upload_resume(
             content_type=file.content_type or "",
             user_id=user.id,
             profile_id=profile.id,
+            not_parsed_reason=not_parsed_reason,
         )
     except ResumeRejected as exc:
         if charge is not None:

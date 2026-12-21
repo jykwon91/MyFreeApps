@@ -46,6 +46,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from platform_shared.core.loggable_url import loggable_url
@@ -139,6 +140,7 @@ async def analyze(
     *,
     url: str | None,
     jd_text: str | None,
+    before_url_claude: Callable[[], Awaitable[None]] | None = None,
 ) -> JobAnalysis:
     """Run a fit-analysis for ``user_id`` on the given JD.
 
@@ -150,6 +152,9 @@ async def analyze(
     For callers that already have JD text in hand (the discovery worker,
     the chrome extension), prefer :func:`score` directly — it skips URL
     resolution and accepts pre-extracted fields as a hint.
+
+    ``before_url_claude`` is awaited only if reading ``url`` needs the Claude fallback
+    (see ``extract_from_url``), so the caller can charge that second call.
 
     Returns the :class:`JobAnalysis` row, committed in its own ``unit_of_work``.
 
@@ -173,7 +178,9 @@ async def analyze(
         assert url is not None
         source_url = url.strip()
         try:
-            extracted = await extract_from_url(source_url, user_id=user_id)
+            extracted = await extract_from_url(
+                source_url, user_id=user_id, before_claude=before_url_claude,
+            )
         except JDFetchAuthRequiredError as exc:
             raise JobAnalysisFetchAuthRequiredError(str(exc)) from exc
         except JDFetchTimeoutError as exc:
@@ -274,6 +281,7 @@ async def score_discovered_job(
         extracted_hint=extracted_hint,
         retry_policy=WORKER_CLAUDE_RETRY,
         context_id=discovered_job_id,
+        context_type="discovery_score",
     )
     async with unit_of_work() as db:
         job = await discovery_repository.get_discovered(
@@ -300,6 +308,7 @@ async def _build_analysis(
     extracted_hint: dict | None,
     retry_policy: ClaudeRetryPolicy,
     context_id: uuid.UUID | None = None,
+    context_type: str = "job_analysis",
 ) -> JobAnalysis:
     """Run the Claude analysis and return the (unsaved) row, with no session open during the call."""
     cleaned_jd = jd_text.strip() if jd_text else ""
@@ -316,7 +325,7 @@ async def _build_analysis(
         meta = await claude_service.call_claude_with_meta(
             system_prompt=JOB_ANALYSIS_PROMPT,
             user_content=user_content,
-            context_type="job_analysis",
+            context_type=context_type,
             user_id=user_id,
             retry_policy=retry_policy,
             context_id=context_id,

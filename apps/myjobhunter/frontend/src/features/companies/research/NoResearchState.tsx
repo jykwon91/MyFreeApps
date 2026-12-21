@@ -1,7 +1,9 @@
 import { LoadingButton } from "@platform/ui";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
 
 interface NoResearchStateProps {
-  onRunResearch: () => void;
+  /** Undefined for a user outside private testing: the button gives way to a notice. */
+  onRunResearch: (() => void) | undefined;
   isRunning: boolean;
 }
 
@@ -12,9 +14,13 @@ export default function NoResearchState({ onRunResearch, isRunning }: NoResearch
         No research has been run yet. Click below to fetch reviews, compensation
         signals, and culture notes from the web.
       </p>
-      <LoadingButton isLoading={isRunning} onClick={onRunResearch} className="mt-1">
-        Run research
-      </LoadingButton>
+      {onRunResearch ? (
+        <LoadingButton isLoading={isRunning} onClick={onRunResearch} className="mt-1">
+          Run research
+        </LoadingButton>
+      ) : (
+        <AiNotEnabledNotice />
+      )}
     </div>
   );
 }
