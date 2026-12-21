@@ -1,4 +1,5 @@
-import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_SCRIPT_URL, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
+import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_SCRIPT_URL, TURNSTILE_SELF_RETRYING_ERROR_CODES, TURNSTILE_SELF_RETRYING_ERROR_PREFIXES, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
+import { isSelfRetryingTurnstileError } from "../utils/isSelfRetryingTurnstileError";
 import { parseTurnstileMessage } from "../utils/parseTurnstileMessage";
 import { scriptLiteral } from "../utils/scriptLiteral";
 import { turnstileHtml } from "../utils/turnstileHtml";
@@ -112,6 +113,8 @@ describe("the captcha page", () => {
         loadTimeoutMs: TURNSTILE_LOAD_TIMEOUT_MS,
         offlineCode: TURNSTILE_OFFLINE_ERROR_CODE,
         timeoutCode: TURNSTILE_TIMEOUT_ERROR_CODE,
+        selfRetryingCodes: TURNSTILE_SELF_RETRYING_ERROR_CODES,
+        selfRetryingPrefixes: TURNSTILE_SELF_RETRYING_ERROR_PREFIXES,
       }),
     );
     expect(TURNSTILE_SCRIPT_URL).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
@@ -126,6 +129,7 @@ interface PageHarness {
   widget: Record<string, (...args: unknown[]) => void>;
   loadScript: () => void;
   goOffline: () => void;
+  goOnline: () => void;
 }
 
 /** Runs the page's own script against stand-ins for the WebView's window, with the clock under the test's control. */
@@ -144,7 +148,7 @@ function runPage(onLine: boolean): PageHarness {
   };
   const document = { createElement: () => script, head: { appendChild: () => undefined } };
   new Function("window", "document", "navigator", "setTimeout", "clearTimeout", body)(window, document, { onLine }, setTimeout, clearTimeout);
-  return { posted, widget, loadScript: () => script.onload?.(), goOffline: () => listeners.offline?.() };
+  return { posted, widget, loadScript: () => script.onload?.(), goOffline: () => listeners.offline?.(), goOnline: () => listeners.online?.() };
 }
 
 describe("the captcha page's own report that the widget never came up", () => {
@@ -197,4 +201,47 @@ describe("the captcha page's own report that the widget never came up", () => {
     jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS * 2);
     expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: "110200" }]);
   });
+
+  it("takes its message back when the checkbox shows after it already said the widget didn't load", () => {
+    const page = runPage(true);
+    page.loadScript();
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS);
+    page.widget["before-interactive-callback"]();
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: TURNSTILE_TIMEOUT_ERROR_CODE }, { type: "ready" }]);
+  });
+
+  it("takes its message back when the connection returns, and waits for the widget again", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.goOffline();
+    page.goOnline();
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: TURNSTILE_OFFLINE_ERROR_CODE }, { type: "ready" }]);
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS);
+    expect(page.posted.at(-1)).toEqual({ type: "error", code: TURNSTILE_TIMEOUT_ERROR_CODE });
+  });
+
+  it("ignores the connection returning when it hadn't said offline", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.goOnline();
+    expect(page.posted).toEqual([{ type: "ready" }]);
+  });
+
+  it("starts no timer when the phone is already offline", () => {
+    const page = runPage(false);
+    page.loadScript();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it.each(["110600", "300030", "600010", "110200", "200500", "unknown"])(
+    "keeps waiting after error %s exactly when the widget gets past it on its own",
+    (code) => {
+      const page = runPage(true);
+      page.loadScript();
+      page.widget["error-callback"](code);
+      jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS);
+      const timedOut = page.posted.some((message) => JSON.stringify(message) === JSON.stringify({ type: "error", code: TURNSTILE_TIMEOUT_ERROR_CODE }));
+      expect(timedOut).toBe(isSelfRetryingTurnstileError(code));
+    },
+  );
 });

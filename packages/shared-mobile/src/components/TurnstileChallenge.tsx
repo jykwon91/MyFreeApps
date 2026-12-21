@@ -2,7 +2,8 @@ import { useCallback, useImperativeHandle, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import WebView, { type WebViewMessageEvent } from "react-native-webview";
 import type { ShouldStartLoadRequest, WebViewOpenWindowEvent } from "react-native-webview/lib/WebViewTypes";
-import { TURNSTILE_CLOCK_ERROR_CODE, TURNSTILE_COPY, TURNSTILE_FRAME_HEIGHT, TURNSTILE_FRAME_WIDTH } from "../constants/turnstile";
+import { TURNSTILE_CLOCK_ERROR_CODE, TURNSTILE_COPY, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_FRAME_HEIGHT, TURNSTILE_FRAME_WIDTH } from "../constants/turnstile";
+import { useAnnouncement } from "../hooks/useAnnouncement";
 import { useOpenLink } from "../hooks/useOpenLink";
 import { useTheme } from "../theme/useTheme";
 import type { TurnstileChallengeProps } from "../types/TurnstileChallengeProps";
@@ -10,6 +11,7 @@ import type { TurnstileStatus } from "../types/TurnstileStatus";
 import { isHttpsUrl } from "../utils/isHttpsUrl";
 import { isSelfRetryingTurnstileError } from "../utils/isSelfRetryingTurnstileError";
 import { parseTurnstileMessage } from "../utils/parseTurnstileMessage";
+import { turnstileAnnouncement } from "../utils/turnstileAnnouncement";
 import { turnstileHtml } from "../utils/turnstileHtml";
 import { turnstileNavigation } from "../utils/turnstileNavigation";
 import { webOrigin } from "../utils/webOrigin";
@@ -33,6 +35,8 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
   const [status, setStatus] = useState<TurnstileStatus>("loading");
   // A token is held, so the check may fold away. The widget stays mounted: it still reports the token expiring.
   const [solved, setSolved] = useState(false);
+  // A token that was held is gone again: said aloud, as the check folded away without a sound and opens the same way.
+  const [lapsed, setLapsed] = useState(false);
   const documentOrigin = useMemo(() => {
     const origin = webOrigin(baseUrl);
     if (!origin) throw new Error(`TurnstileChallenge needs the website's http(s) address as baseUrl, not ${JSON.stringify(baseUrl)}.`);
@@ -45,12 +49,18 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     setAttempt((current) => current + 1);
     setStatus("loading");
     setSolved(false);
+    setLapsed(true);
   }, []);
   useImperativeHandle(ref, () => ({ reset: restart }), [restart]);
 
+  function drop(): void {
+    setSolved(false);
+    setLapsed(true);
+  }
+
   function lose(next: TurnstileStatus): void {
     setStatus(next);
-    setSolved(false);
+    drop();
     onExpire();
   }
 
@@ -61,18 +71,22 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     if (message.type === "token") {
       setStatus("ready");
       setSolved(true);
+      setLapsed(false);
       onToken(message.token);
     }
     if (message.type === "expired") {
-      setSolved(false);
+      drop();
       onExpire();
     }
     if (message.type === "error") {
-      // The code is the only clue to why a check failed; Cloudflare documents each one.
-      reportClientError({ description: `Turnstile error ${message.code}`, code: message.code, tags: { provider: "turnstile" } });
+      // The code is the only clue to why a check failed (Cloudflare documents its own; the page adds two). A phone
+      // with no connection is its state, not a Turnstile fault, so that one isn't reported.
+      if (message.code !== TURNSTILE_OFFLINE_ERROR_CODE) {
+        reportClientError({ description: `Turnstile error ${message.code}`, code: message.code, tags: { provider: "turnstile" } });
+      }
       // The widget is still there and tries again, so only any earlier token is gone.
       if (isSelfRetryingTurnstileError(message.code)) {
-        setSolved(false);
+        drop();
         onExpire();
       }
       else lose(message.code === TURNSTILE_CLOCK_ERROR_CODE ? "clockWrong" : "failed");
@@ -90,17 +104,22 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     if (isHttpsUrl(nativeEvent.targetUrl)) void openLink(nativeEvent.targetUrl);
   }
 
+  const folded = collapseWhenDone && solved;
+  useAnnouncement(turnstileAnnouncement(collapseWhenDone, folded, lapsed), "polite");
+
   // After every hook, so a site key that arrives later doesn't change their order.
   if (!siteKey) return null;
-
-  const folded = collapseWhenDone && solved;
 
   return (
     <View style={{ gap: folded ? 0 : spacing.xs, paddingBottom: folded ? spacing.sm : 0 }}>
       <Text style={{ color: colors.foreground, fontSize: fontSize.xs, fontWeight: "500" }}>
         {folded ? TURNSTILE_COPY.done : TURNSTILE_COPY.label}
       </Text>
-      <View style={{ height: folded ? 0 : TURNSTILE_FRAME_HEIGHT, overflow: "hidden" }}>
+      <View
+        accessibilityElementsHidden={folded}
+        importantForAccessibility={folded ? "no-hide-descendants" : "auto"}
+        style={{ height: folded ? 0 : TURNSTILE_FRAME_HEIGHT, overflow: "hidden" }}
+      >
         <WebView
           allowsLinkPreview={false}
           bounces={false}

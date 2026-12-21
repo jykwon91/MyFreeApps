@@ -23,6 +23,7 @@ export const TURNSTILE_FRAME_WIDTH = 300;
 export const TURNSTILE_COPY = {
   label: "Security check",
   done: "Check done",
+  reopened: "The security check needs doing again.",
   loading: "Loading the security check",
   failed: "The security check couldn't load. Check your connection, then try again.",
   clockWrong: "The security check failed because this phone's date or time is off. Set them automatically in Settings, then try again.",

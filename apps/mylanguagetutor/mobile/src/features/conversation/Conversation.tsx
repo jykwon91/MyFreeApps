@@ -75,7 +75,7 @@ export default function Conversation({ language, scenario, level }: Conversation
   const privacyAck = useVoicePrivacy(privacy);
   const busy = session.busy;
   const block = session.block;
-  // A turn that never started (the check was refused) has no bubble, so its words go back in the field.
+  // A turn that failed before it had a bubble (check refused, connection down, session gone) puts its words back in the field.
   const refusedText = session.failure && session.failure.entryKey === null ? session.failure.text : undefined;
   const showCheck = session.sessionId === null && !block;
   const focusTypedAnswer = useCallback(() => input.current?.focus(), []);

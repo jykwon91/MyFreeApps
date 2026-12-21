@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
-import { Linking, StyleSheet } from "react-native";
+import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
 import TurnstileChallenge from "../components/TurnstileChallenge";
 import ToastProvider from "../components/ToastProvider";
-import { TURNSTILE_COPY, TURNSTILE_FRAME_HEIGHT } from "../constants/turnstile";
+import { TURNSTILE_COPY, TURNSTILE_FRAME_HEIGHT, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
 import { installErrorReporting, resetErrorReporting } from "../errorReporting/errorReporter";
 import type { TurnstileChallengeHandle } from "../types/TurnstileChallengeHandle";
 import { webViewMounts } from "../../test-support/mockWebView";
@@ -30,7 +30,7 @@ async function renderChallenge(siteKey = FAKE_SITE_KEY, error?: string, collapse
 }
 
 function webView() {
-  return screen.getByTestId("webview");
+  return screen.getByTestId("webview", { includeHiddenElements: true });
 }
 
 beforeEach(() => {
@@ -188,7 +188,68 @@ describe("TurnstileChallenge", () => {
     expect(screen.getByText(TURNSTILE_COPY.failed, SHOWN)).toBeTruthy();
   });
 
+  describe.each([["offline", TURNSTILE_OFFLINE_ERROR_CODE], ["a load timeout", TURNSTILE_TIMEOUT_ERROR_CODE]])("when the page reports %s", (_name, code) => {
+    it("explains it and offers a retry, as it isn't a check the widget gets past by itself", async () => {
+      jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { onExpire } = await renderChallenge();
+      await postFromChallenge({ type: "ready" });
+      await postFromChallenge({ type: "error", code });
+      expect(screen.getByText(TURNSTILE_COPY.failed, SHOWN)).toBeTruthy();
+      expect(onExpire).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByRole("button", { name: TURNSTILE_COPY.retry }));
+      expect(webViewMounts.count).toBe(2);
+    });
+
+    it("takes the message and retry away when the page then says the widget is up", async () => {
+      jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      await renderChallenge();
+      await postFromChallenge({ type: "error", code });
+      await postFromChallenge({ type: "ready" });
+      expect(screen.queryByText(TURNSTILE_COPY.failed, SHOWN)).toBeNull();
+      expect(screen.queryByRole("button", { name: TURNSTILE_COPY.retry })).toBeNull();
+    });
+  });
+
+  it("doesn't report being offline to the server, as it is the phone's state and not a Turnstile fault", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchMock = jest.fn(async () => new Response(null, { status: 204 }));
+    globalThis.fetch = fetchMock;
+    resetErrorReporting();
+    installErrorReporting({
+      baseUrl: `${WEBSITE}/api`,
+      session: {
+        tokenStore: { get: () => null, set: () => undefined, clear: () => undefined },
+        getState: () => ({ status: "signedOut", endedByServer: false, lastEmail: null }),
+        subscribe: () => () => undefined,
+      },
+    });
+    try {
+      await renderChallenge();
+      await postFromChallenge({ type: "error", code: TURNSTILE_OFFLINE_ERROR_CODE });
+      expect(fetchMock).not.toHaveBeenCalled();
+      await postFromChallenge({ type: "error", code: TURNSTILE_TIMEOUT_ERROR_CODE });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      resetErrorReporting();
+    }
+  });
+
   describe("collapseWhenDone", () => {
+    it("hides the folded widget from screen readers, and says the check is done and when it opens again", async () => {
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
+      await renderChallenge(FAKE_SITE_KEY, undefined, true);
+      const frame = () => webView().parent?.props ?? {};
+      expect(frame().importantForAccessibility).toBe("auto");
+      expect(frame().accessibilityElementsHidden).toBe(false);
+      await passChallenge("token-1");
+      expect(frame().importantForAccessibility).toBe("no-hide-descendants");
+      expect(frame().accessibilityElementsHidden).toBe(true);
+      expect(announce).toHaveBeenLastCalledWith(TURNSTILE_COPY.done, { queue: true });
+      await postFromChallenge({ type: "expired" });
+      expect(frame().importantForAccessibility).toBe("auto");
+      expect(announce).toHaveBeenLastCalledWith(TURNSTILE_COPY.reopened, { queue: true });
+    });
+
     function frameHeight(): number {
       return StyleSheet.flatten(webView().parent?.props.style).height;
     }

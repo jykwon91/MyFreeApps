@@ -115,4 +115,20 @@ describe("the check that gates starting a conversation", () => {
     await fireEvent.press(await screen.findByRole("button", { name: PRACTICE_COPY.dismiss }));
     expect(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel).props.value).toBe("Hola");
   });
+
+  it.each([["offline", "offline"], ["a load timeout", "load_timeout"]])(
+    "says the check couldn't load and offers a retry when the page reports %s, keeping Send off",
+    async (_name, code) => {
+      jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      serveConversation();
+      await renderApp(practicePath("cafe"));
+      expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+      await postFromChallenge({ type: "error", code });
+      expect(screen.getByText(TURNSTILE_COPY.failed)).toBeTruthy();
+      expect(screen.getByRole("button", { name: TURNSTILE_COPY.retry })).toBeTruthy();
+      expect(screen.getByText(PRACTICE_COPY.checkFirst)).toBeTruthy();
+      await fireEvent.changeText(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel), "Hola");
+      expect(screen.getByRole("button", { name: PRACTICE_COPY.send })).toBeDisabled();
+    },
+  );
 });

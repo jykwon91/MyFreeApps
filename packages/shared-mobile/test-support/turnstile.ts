@@ -6,7 +6,7 @@ export const FAKE_SITE_KEY = "0xFAKE_SITE_KEY";
 
 /** Posts `message` from the captcha page, as its Turnstile callbacks do. Needs mockWebView. */
 export async function postFromChallenge(message: TurnstileMessage): Promise<void> {
-  await fireEvent(screen.getByTestId("webview"), "message", { nativeEvent: { data: JSON.stringify(message) } });
+  await fireEvent(screen.getByTestId("webview", { includeHiddenElements: true }), "message", { nativeEvent: { data: JSON.stringify(message) } });
 }
 
 /** The person passes the captcha and Cloudflare hands back `token`. */
