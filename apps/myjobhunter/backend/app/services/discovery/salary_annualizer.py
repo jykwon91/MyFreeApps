@@ -15,9 +15,14 @@ PERIODS_PER_YEAR: dict[str, int] = {
 
 # A converted figure may fall just short of the floor only because the posting
 # rounded it: $8,333/month x 12 = $99,996 is a $100,000 job. Hourly and monthly
-# amounts are compared against the floor less this share (0.5%). Annual figures
-# are compared exactly.
-CONVERSION_ROUNDING_TOLERANCE = 0.005
+# amounts are compared against the floor x 0.995 (0.5% tolerance). Annual
+# figures are compared exactly.
+CONVERSION_FLOOR_FACTOR = 0.995
+
+
+def has_convertible_period(period: str | None) -> bool:
+    """Whether ``period`` is one ``annualize_salary`` can convert."""
+    return period in PERIODS_PER_YEAR
 
 
 def annualize_salary(amount: float | int | Decimal | None, period: str | None) -> float | None:
@@ -30,8 +35,13 @@ def annualize_salary(amount: float | int | Decimal | None, period: str | None) -
     if period is None or isinstance(amount, bool) or not isinstance(amount, (int, float, Decimal)):
         return None
     multiplier = PERIODS_PER_YEAR.get(period)
-    value = float(amount)
-    if multiplier is None or not math.isfinite(value) or value <= 0:
+    if multiplier is None:
+        return None
+    try:
+        value = float(amount)
+    except (ValueError, OverflowError):  # e.g. Decimal("sNaN"), an int too large for a float
+        return None
+    if not math.isfinite(value) or value <= 0:
         return None
     return value * multiplier
 
@@ -44,5 +54,5 @@ def is_below_annual_floor(
     if annual is None:
         return None
     if period != SalaryPeriod.ANNUAL:
-        floor *= 1 - CONVERSION_ROUNDING_TOLERANCE
+        floor *= CONVERSION_FLOOR_FACTOR
     return annual < floor

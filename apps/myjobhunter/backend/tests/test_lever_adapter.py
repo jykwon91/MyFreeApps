@@ -31,14 +31,7 @@ from app.services.discovery.sources.lever import (
     LeverTransientError,
     fetch_postings,
 )
-
-# Capture original AsyncClient before any patching.
-_OriginalAsyncClient = httpx.AsyncClient
-
-
-def _client_with_handler(handler):
-    transport = httpx.MockTransport(handler)
-    return _OriginalAsyncClient(transport=transport, timeout=30.0)
+from tests.http_support import client_with_handler
 
 
 def _realistic_posting(**overrides) -> dict:
@@ -75,7 +68,7 @@ async def test_fetch_postings_happy_path() -> None:
         assert request.headers["User-Agent"].startswith("MyJobHunter/")
         return httpx.Response(200, json=[_realistic_posting()])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert len(results) == 1
@@ -109,7 +102,7 @@ async def test_fetch_postings_prefers_plain_text_description() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["description"] == "Plain text description."
@@ -122,7 +115,7 @@ async def test_fetch_postings_falls_back_to_html_description_when_plain_missing(
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     desc = results[0]["description"]
@@ -136,7 +129,7 @@ async def test_fetch_postings_returns_empty_list_for_empty_array() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results == []
@@ -151,7 +144,7 @@ async def test_fetch_postings_skips_entries_missing_id() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[bad, good])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert len(results) == 1
@@ -165,7 +158,7 @@ async def test_fetch_postings_truncates_long_description() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     desc = results[0]["description"]
@@ -182,7 +175,7 @@ async def test_fetch_postings_epoch_ms_parsed_correctly() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["posted_at"] is not None
@@ -199,7 +192,7 @@ async def test_fetch_postings_humanizes_multi_word_slug() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[_realistic_posting()])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="acme-corp-ltd")
 
     assert results[0]["company_name"] == "Acme Corp Ltd"
@@ -215,7 +208,7 @@ async def test_fetch_postings_raises_invalid_slug_error_on_404() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, text="not found")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(LeverInvalidSlugError) as exc_info:
             await fetch_postings(company_slug="nonexistent-co")
 
@@ -239,7 +232,7 @@ async def test_fetch_postings_retries_on_429_then_propagates(monkeypatch) -> Non
         call_count["n"] += 1
         return httpx.Response(429, text="rate limited")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(LeverTransientError):
             await lever.fetch_postings(company_slug="stripe")
 
@@ -258,7 +251,7 @@ async def test_fetch_postings_retries_on_500(monkeypatch) -> None:
         call_count["n"] += 1
         return httpx.Response(500, text="internal server error")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(LeverTransientError):
             await lever.fetch_postings(company_slug="stripe")
 
@@ -279,7 +272,7 @@ async def test_fetch_postings_succeeds_after_one_transient(monkeypatch) -> None:
             return httpx.Response(429)
         return httpx.Response(200, json=[_realistic_posting()])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await lever.fetch_postings(company_slug="stripe")
 
     assert len(results) == 1
@@ -296,7 +289,7 @@ async def test_fetch_postings_raises_on_non_json_body() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="not json at all")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(LeverError):
             await fetch_postings(company_slug="stripe")
 
@@ -306,7 +299,7 @@ async def test_fetch_postings_raises_when_response_is_not_list() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"items": []})
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(LeverError):
             await fetch_postings(company_slug="stripe")
 
@@ -323,7 +316,7 @@ async def test_fetch_postings_remote_type_from_remote_location() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["remote_type"] == "remote"
@@ -336,7 +329,7 @@ async def test_fetch_postings_remote_type_hybrid() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["remote_type"] == "hybrid"
@@ -349,7 +342,7 @@ async def test_fetch_postings_remote_type_unknown_when_no_location() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=[p])
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["remote_type"] == "unknown"

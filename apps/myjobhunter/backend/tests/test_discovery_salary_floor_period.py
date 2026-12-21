@@ -17,11 +17,16 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 from app.core.enums import SalaryPeriod
-from app.services.discovery.salary_annualizer import PERIODS_PER_YEAR, annualize_salary
+from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
+from app.services.discovery.salary_annualizer import (
+    CONVERSION_FLOOR_FACTOR,
+    PERIODS_PER_YEAR,
+    annualize_salary,
+)
 from app.services.discovery.sources.jsearch import search
-from tests.jsearch_support import client_with_handler, ok_envelope, realistic_job
+from tests.http_support import client_with_handler
+from tests.jsearch_support import ok_envelope, realistic_job
 
 _FLOOR = 100_000
 
@@ -62,6 +67,12 @@ class TestAnnualizeSalary:
     @pytest.mark.parametrize("period", [None, "", "weekly", "daily", "YEAR", "Annual"])
     def test_unknown_or_missing_period_is_unknown(self, period: str | None) -> None:
         assert annualize_salary(50, period) is None
+
+    def test_a_decimal_signalling_nan_is_unknown_not_an_error(self) -> None:
+        assert annualize_salary(Decimal("sNaN"), SalaryPeriod.HOURLY) is None
+
+    def test_an_int_too_large_for_a_float_is_unknown_not_an_error(self) -> None:
+        assert annualize_salary(10**400, SalaryPeriod.HOURLY) is None
 
     @pytest.mark.parametrize(
         "amount",
@@ -148,9 +159,16 @@ class TestSalaryFloorByPeriod:
     def test_a_monthly_figure_clearly_below_the_floor_is_still_dropped(self) -> None:
         assert not _kept(salary_min=8_000, salary_period=SalaryPeriod.MONTHLY)  # 96,000 a year
 
-    def test_tolerance_edge_is_half_a_percent_of_the_floor(self) -> None:
-        assert _kept(salary_min=99_500 / 12 + 0.01, salary_period=SalaryPeriod.MONTHLY)
-        assert not _kept(salary_min=99_400 / 12, salary_period=SalaryPeriod.MONTHLY)
+    def test_tolerance_edge_is_the_floor_times_the_factor(self) -> None:
+        assert CONVERSION_FLOOR_FACTOR == 0.995
+        edge = _FLOOR * CONVERSION_FLOOR_FACTOR / 12
+        # Offsets, not the exact edge, so float rounding can't decide the outcome.
+        assert _kept(salary_min=edge + 0.01, salary_period=SalaryPeriod.MONTHLY)
+        assert not _kept(salary_min=edge - 0.01, salary_period=SalaryPeriod.MONTHLY)
+
+    def test_a_posting_that_breaks_the_float_conversion_is_kept(self) -> None:
+        assert _kept(salary_min=Decimal("sNaN"), salary_period=SalaryPeriod.HOURLY)
+        assert _kept(salary_min=10**400, salary_period=SalaryPeriod.HOURLY)
 
     def test_annual_figures_get_no_tolerance(self) -> None:
         assert not _kept(salary_min=99_996, salary_period=SalaryPeriod.ANNUAL)
@@ -217,6 +235,16 @@ class TestFailOpenIsVisible:
     def test_silent_when_every_period_is_usable(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.INFO, logger=self._LOGGER):
             apply_post_fetch_filters([_posting(salary_min=150_000)], {"min_salary_usd": _FLOOR})
+        assert caplog.records == []
+
+    @pytest.mark.parametrize("period", [SalaryPeriod.HOURLY, SalaryPeriod.MONTHLY, SalaryPeriod.ANNUAL])
+    @pytest.mark.parametrize("amount", [0, -1, math.nan, math.inf, True, Decimal("sNaN")])
+    def test_silent_when_the_amount_not_the_period_is_unusable(
+        self, caplog: pytest.LogCaptureFixture, period: str, amount: object,
+    ) -> None:
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            kept = apply_post_fetch_filters([_posting(salary_min=amount, salary_period=period)], {"min_salary_usd": _FLOOR})
+        assert len(kept) == 1
         assert caplog.records == []
 
     def test_silent_when_no_floor_is_configured(self, caplog: pytest.LogCaptureFixture) -> None:

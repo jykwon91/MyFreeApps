@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
-
 
 def ok_envelope(jobs: list[dict] | None = None) -> dict:
     if jobs is None:
@@ -47,13 +45,3 @@ def realistic_job(**overrides) -> dict:
     }
     base.update(overrides)
     return base
-
-
-# Capture original httpx.AsyncClient before any test patches it — otherwise
-# the patched class recurses into our test helper.
-original_async_client = httpx.AsyncClient
-
-
-def client_with_handler(handler):
-    transport = httpx.MockTransport(handler)
-    return original_async_client(transport=transport, timeout=30.0)

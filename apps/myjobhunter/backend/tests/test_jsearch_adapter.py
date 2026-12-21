@@ -27,8 +27,6 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from tests.jsearch_support import client_with_handler, ok_envelope, realistic_job
-
 from app.services.discovery.sources import jsearch
 from app.services.discovery.sources.jsearch import (
     JSearchAuthError,
@@ -37,7 +35,8 @@ from app.services.discovery.sources.jsearch import (
     JSearchTransientError,
     search,
 )
-
+from tests.http_support import client_with_handler
+from tests.jsearch_support import ok_envelope, realistic_job
 
 # ===========================================================================
 # Happy path

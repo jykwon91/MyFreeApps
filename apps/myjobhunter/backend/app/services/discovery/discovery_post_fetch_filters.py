@@ -6,7 +6,10 @@ import uuid
 from typing import Any
 
 from app.services.discovery.industry_denylists import expand_excluded_keywords
-from app.services.discovery.salary_annualizer import is_below_annual_floor
+from app.services.discovery.salary_annualizer import (
+    has_convertible_period,
+    is_below_annual_floor,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +73,11 @@ def apply_post_fetch_filters(
             below = is_below_annual_floor(p.get("salary_min"), p.get("salary_period"), min_salary)
             if below:
                 continue
-            if below is None and p.get("salary_min") is not None:
-                floor_skipped_periods.append(_period_label(p.get("salary_period")))
+            # Counted only when the PERIOD is why the floor was skipped, not a
+            # zero / non-finite amount on a convertible period.
+            period = p.get("salary_period")
+            if below is None and p.get("salary_min") is not None and not has_convertible_period(period):
+                floor_skipped_periods.append(_period_label(period))
 
         # Excluded keywords: substring match in any of the visible
         # text fields. A single match is enough to drop the posting.
