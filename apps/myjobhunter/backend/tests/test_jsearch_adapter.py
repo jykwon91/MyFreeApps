@@ -336,7 +336,7 @@ async def test_normalize_maps_remote_jobs_to_remote_type() -> None:
     ],
 )
 def test_normalize_salary_currency(overrides: dict, expected: str | None) -> None:
-    normalized = jsearch._normalize(_realistic_job(**overrides))
+    normalized = jsearch._normalize(realistic_job(**overrides))
 
     assert "salary_currency" in normalized
     assert normalized["salary_currency"] == expected
