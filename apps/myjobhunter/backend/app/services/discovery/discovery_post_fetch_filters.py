@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.discovery.industry_denylists import expand_excluded_keywords
+from app.services.discovery.salary_annualizer import annualize_salary
 
 
 def apply_post_fetch_filters(
@@ -15,9 +16,11 @@ def apply_post_fetch_filters(
     Two filters today, both stored on ``discovery_sources.config``:
 
     1. ``min_salary_usd`` (int, optional) — drop postings whose
-       ``salary_min`` is set AND below the floor. Postings with no
-       salary information pass through (the source didn't disclose;
-       we don't punish the listing for that).
+       ``salary_min``, converted to a yearly amount using
+       ``salary_period``, is below the floor. Postings with no salary,
+       or a salary whose period is missing or unrecognised, pass through
+       (we can't tell what it pays, and dropping a valid job is the
+       worse error).
 
     2. ``excluded_keywords`` (list[str], optional) — case-insensitive
        substring match against title + company_name + description +
@@ -48,11 +51,12 @@ def apply_post_fetch_filters(
 
     kept: list[dict] = []
     for p in postings:
-        # Salary floor: skip when the source disclosed a min and it's
-        # below the floor. None salary = unknown = pass-through.
+        # Salary floor: skip only when the min, as a yearly amount, is
+        # below the floor. Anything unknown (no min, no usable period)
+        # = pass-through.
         if min_salary is not None:
-            posting_min = p.get("salary_min")
-            if posting_min is not None and posting_min < min_salary:
+            annual_min = annualize_salary(p.get("salary_min"), p.get("salary_period"))
+            if annual_min is not None and annual_min < min_salary:
                 continue
 
         # Excluded keywords: substring match in any of the visible

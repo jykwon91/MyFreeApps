@@ -16,6 +16,7 @@ def _posting(**overrides):
         "description": "We're looking for a senior engineer.",
         "source_publisher": "LinkedIn",
         "salary_min": None,
+        "salary_period": "annual",
     }
     base.update(overrides)
     return base
