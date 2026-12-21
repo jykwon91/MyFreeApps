@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.mappers.posting_facts_mapper import discovered_job_to_posting_facts
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.services.discovery.sources.jsearch import _normalize
@@ -25,7 +26,6 @@ from app.services.job_analysis.analysis_prompt_input import (
     build_user_content,
     format_posting_facts,
 )
-from app.services.job_analysis.job_analysis_service import SCORING_TEMPERATURE
 from app.services.job_analysis.posting_facts import PostingFacts
 from app.services.job_analysis.profile_snapshot import (
     _profile_to_dict,

@@ -59,6 +59,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY, WORKER_CLAUDE_RETRY
 from app.core.claude_retry_policy import ClaudeRetryPolicy
+from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.db.session import unit_of_work
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.repositories.discovery import discovery_repository
@@ -95,10 +96,6 @@ from app.services.job_analysis.profile_snapshot import (
 )
 
 logger = logging.getLogger(__name__)
-
-# Scoring is a judgement that must repeat: the same posting and profile should
-# give the same verdict. Other Claude callers keep the provider default.
-SCORING_TEMPERATURE = 0.0
 
 # Re-export so callers that import ``apply_to_application`` from this
 # module keep working without change (the implementation moved to the
@@ -214,17 +211,13 @@ async def analyze(
         except ValueError as exc:
             raise JobAnalysisInvalidUrlError(str(exc)) from exc
         resolved_jd_text = join_extracted_text(extracted)
-        facts = PostingFacts(
-            title=extracted.title, company=extracted.company, location=extracted.location,
-        )
+        facts = PostingFacts(title=extracted.title, company=extracted.company, location=extracted.location)
     else:
         assert jd_text is not None
         source_url = None
         resolved_jd_text = jd_text.strip()
 
-    return await score(
-        user_id, jd_text=resolved_jd_text, source_url=source_url, facts=facts,
-    )
+    return await score(user_id, jd_text=resolved_jd_text, source_url=source_url, facts=facts)
 
 
 async def score(
@@ -255,8 +248,7 @@ async def score(
             knows (title, company, location...). Hint values override
             Claude's ``extracted`` block for the fields they provide, so we
             don't pay Claude to re-extract what the source API returned.
-        facts: The posting's structured fields, shown to Claude ahead of the
-            description. ``None`` means the source gave none (pasted text).
+        facts: Structured posting fields shown ahead of the description (``None``: none known).
 
     Raises:
         JobAnalysisError: Claude failed, returned malformed JSON, or

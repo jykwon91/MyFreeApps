@@ -32,11 +32,11 @@ from app.db.session import unit_of_work
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.services.job_analysis.job_analysis_service import (
-    SCORING_TEMPERATURE,
     JobAnalysisError,
     score,
     score_discovered_job,
 )
+from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.services.job_analysis.posting_facts import PostingFacts
 
 
