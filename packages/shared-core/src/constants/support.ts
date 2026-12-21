@@ -31,6 +31,6 @@ export const TRANSPARENCY_MESSAGES = {
  * prop to override.
  */
 export const SUPPORT_LINKS = {
-  kofiUrl: "",
+  kofiUrl: "https://ko-fi.com/jasonkwon",
   youtubeVideoId: "",
 } as const;
