@@ -18,6 +18,7 @@ function config(overrides: Partial<VoiceInputConfig> = {}): VoiceInputConfig {
     stopSpeaking: vi.fn(),
     requestPhase: "idle",
     block: null,
+    canStart: true,
     privacyAcked: true,
     ackPrivacy: vi.fn(),
     focusTypedAnswer: vi.fn(),
@@ -61,6 +62,28 @@ describe("useVoiceInput", () => {
     const settings = config({ privacyAcked: false });
     const { result } = renderHook(() => useVoiceInput(settings));
     expect(result.current.view).toBe("privacy");
+    act(() => result.current.acceptPrivacy());
+    expect(settings.ackPrivacy).toHaveBeenCalledTimes(1);
+    expect(settings.recognition.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on continuing the notice, nor on tapping, until the conversation can start", () => {
+    const notice = config({ privacyAcked: false, canStart: false });
+    const { result } = renderHook(() => useVoiceInput(notice));
+    act(() => result.current.acceptPrivacy());
+    act(() => result.current.startListening());
+    act(() => result.current.tryRetry());
+    expect(notice.ackPrivacy).not.toHaveBeenCalled();
+    expect(notice.recognition.start).not.toHaveBeenCalled();
+    expect(notice.stopSpeaking).not.toHaveBeenCalled();
+  });
+
+  it("listens on continuing the notice once the conversation can start", () => {
+    const settings = config({ privacyAcked: false, canStart: false });
+    const { result, rerender } = renderHook(({ canStart }) => useVoiceInput({ ...settings, canStart }), {
+      initialProps: { canStart: false },
+    });
+    rerender({ canStart: true });
     act(() => result.current.acceptPrivacy());
     expect(settings.ackPrivacy).toHaveBeenCalledTimes(1);
     expect(settings.recognition.start).toHaveBeenCalledTimes(1);

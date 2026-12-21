@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { createElement, type ReactNode } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SESSION_CAPTCHA_FAILED, SESSION_CAPTCHA_PENDING, SESSION_CREATE_FAILED } from "../constants/turnFailureCodes";
+import { SESSION_CAPTCHA_FAILED, SESSION_CAPTCHA_PENDING, SESSION_CREATE_FAILED, SESSION_NOT_FOUND } from "../constants/turnFailureCodes";
 import { TURN_ERROR_COPY } from "../constants/turnErrorCopy";
+import { TurnRequestError } from "../errors/TurnRequestError";
 import { usePracticeSession } from "../hooks/usePracticeSession";
 import type { StreamTurnFn } from "../types/stream/stream-turn-fn";
 import type { StreamTurnOptions } from "../types/stream/stream-turn-options";
@@ -80,15 +81,67 @@ describe("usePracticeSession session-start Turnstile", () => {
     expect(result.current.sessionId).toBe("s1");
   });
 
-  it("can't start until the check is done, and can once a conversation exists", async () => {
-    const waiting = setup({ token: "", isReady: false });
-    expect(waiting.result.current.canStart).toBe(false);
+  it("can't start until the check is done", () => {
+    expect(setup({ token: "", isReady: false }).result.current.canStart).toBe(false);
+    expect(setup({ token: "tok-1", isReady: true }).result.current.canStart).toBe(true);
+  });
 
-    const ready = setup({ token: "tok-1", isReady: true });
-    expect(ready.result.current.canStart).toBe(true);
-    act(() => ready.result.current.send("hola"));
-    await waitFor(() => expect(ready.result.current.sessionId).toBe("s1"));
-    expect(ready.result.current.canStart).toBe(true);
+  it("can keep going once a conversation exists, though the spent token is gone, and needs a new check if it's lost", async () => {
+    streamTurn.mockImplementationOnce(async () => {
+      throw new TurnRequestError(404, SESSION_NOT_FOUND);
+    });
+    // As the platforms' own check does: a spent token is dropped, and the check starts over.
+    const { result } = renderHook(
+      () => {
+        const [captcha, setCaptcha] = useState({ token: "tok-1", isReady: true });
+        return usePracticeSession({
+          languageCode: "es",
+          ttsLocale: "es-MX",
+          scenarioSlug: "cafe",
+          level: "beginner",
+          sessionCaptcha: { ...captcha, reset: () => setCaptcha({ token: "", isReady: false }) },
+          streamTurn,
+          speak: vi.fn(),
+          stopSpeaking: vi.fn(),
+          speakAll: vi.fn(),
+        });
+      },
+      { wrapper },
+    );
+    expect(result.current.canStart).toBe(true);
+
+    act(() => result.current.send("hola"));
+
+    // The session is created and its token spent; the server then no longer knows the session.
+    await waitFor(() => expect(result.current.failure?.code).toBe(SESSION_NOT_FOUND));
+    expect(createSession).toHaveBeenCalledTimes(1);
+    expect(result.current.sessionId).toBeNull();
+    expect(result.current.canStart).toBe(false);
+  });
+
+  it("stays startable while the conversation exists, whatever the check says", async () => {
+    const { result } = renderHook(
+      () => {
+        const [captcha, setCaptcha] = useState({ token: "tok-1", isReady: true });
+        return usePracticeSession({
+          languageCode: "es",
+          ttsLocale: "es-MX",
+          scenarioSlug: "cafe",
+          level: "beginner",
+          sessionCaptcha: { ...captcha, reset: () => setCaptcha({ token: "", isReady: false }) },
+          streamTurn,
+          speak: vi.fn(),
+          stopSpeaking: vi.fn(),
+          speakAll: vi.fn(),
+        });
+      },
+      { wrapper },
+    );
+
+    act(() => result.current.send("hola"));
+
+    await waitFor(() => expect(result.current.sessionId).toBe("s1"));
+    expect(result.current.canStart).toBe(true);
   });
 
   it("asks for the check first when it isn't done, without calling the server or spending anything", async () => {

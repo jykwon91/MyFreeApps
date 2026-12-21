@@ -79,7 +79,7 @@ export async function stubTutorApi(
     });
   }
 
-  await page.route(/\/api\/(languages|scenarios|privacy|profile|sessions|usage)(\/.*)?(\?.*)?$/, async (route) => {
+  await page.route(/\/api\/(languages|scenarios|data-retention|profile|sessions|usage)(\/.*)?(\?.*)?$/, async (route) => {
     const request = route.request();
     const method = request.method();
     const url = new URL(request.url());
@@ -101,7 +101,7 @@ export async function stubTutorApi(
       if (!language) return route.fulfill(json(MISSING_LANGUAGE_QUERY, 422));
       return route.fulfill(supported(language) ? json(scenarios) : unknownLanguage(language));
     }
-    if (method === "GET" && path === "/privacy") return route.fulfill(json({ transcript_retention_days: 90 }));
+    if (method === "GET" && path === "/data-retention") return route.fulfill(json({ transcript_retention_days: 90 }));
     if (method === "GET" && path === "/profile") return route.fulfill(json(profile));
     if (method === "GET" && path === "/usage/today") {
       const sessionId = url.searchParams.get("session_id");

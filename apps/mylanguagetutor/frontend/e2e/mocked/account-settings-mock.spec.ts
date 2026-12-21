@@ -44,7 +44,7 @@ test("Settings links to Security", async ({ page }) => {
 
 test("Security says what the phone says about 2FA, the export, how long transcripts are kept and deleting the account", async ({ page }) => {
   await stubSignedInShell(page);
-  await page.route(/\/api\/privacy$/, (route) => route.fulfill({ json: { transcript_retention_days: 90 } }));
+  await page.route(/\/api\/data-retention$/, (route) => route.fulfill({ json: { transcript_retention_days: 90 } }));
 
   await page.goto("/security");
   await expect(page.getByText(TWO_FACTOR_INTRO)).toBeVisible();

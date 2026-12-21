@@ -84,7 +84,7 @@ it("opens from Settings", async () => {
 
 describe("the data and privacy section", () => {
   it("says how long practice transcripts are kept, from what the backend reports", async () => {
-    securityRoutes(false, { "GET /privacy": () => ({ status: 200, data: { transcript_retention_days: 90 } }) });
+    securityRoutes(false, { "GET /data-retention": () => ({ status: 200, data: { transcript_retention_days: 90 } }) });
     await openSecurity();
 
     expect(await screen.findByText(/Practice transcripts are deleted after 90 days of inactivity\./)).toBeTruthy();

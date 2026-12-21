@@ -3,7 +3,7 @@
  * the imperative `reset()` handle, and widget cleanup on unmount.
  */
 import { createRef } from "react";
-import { render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TurnstileWidgetHandle } from "../types/turnstile-widget-handle";
 
@@ -93,5 +93,48 @@ describe("TurnstileWidget reset + lifecycle", () => {
     (options.callback as (token: string) => void)("tok-1");
     expect(second).toHaveBeenCalledWith("tok-1");
     expect(first).not.toHaveBeenCalled();
+  });
+});
+
+describe("TurnstileWidget failing to load", () => {
+  afterEach(() => {
+    delete window.turnstile;
+    document.head.querySelectorAll("script[src*='challenges.cloudflare.com']").forEach((node) => node.remove());
+  });
+
+  it("says so, drops the token, and offers a retry when Cloudflare reports an error", async () => {
+    const { default: TurnstileWidget } = await import("../components/ui/TurnstileWidget");
+    const renderMock = vi.fn(() => "widget-1");
+    window.turnstile = { render: renderMock, reset: vi.fn(), remove: vi.fn() };
+    const onExpire = vi.fn();
+    render(<TurnstileWidget onVerify={vi.fn()} onExpire={onExpire} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    const options = (renderMock.mock.calls[0] as unknown as [HTMLElement, Record<string, () => unknown>])[1];
+
+    act(() => {
+      expect(options["error-callback"]()).toBe(true);
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The check could not load. Check your connection.");
+    expect(onExpire).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(renderMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("says so when the script itself fails to load, and fetches it again on retry", async () => {
+    const { default: TurnstileWidget } = await import("../components/ui/TurnstileWidget");
+    render(<TurnstileWidget onVerify={vi.fn()} />);
+    const scripts = () => document.head.querySelectorAll("script[src*='challenges.cloudflare.com']");
+    expect(scripts()).toHaveLength(1);
+
+    act(() => {
+      (scripts()[0] as HTMLScriptElement).onerror?.(new Event("error"));
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The check could not load");
+    expect(scripts()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(scripts()).toHaveLength(1);
   });
 });

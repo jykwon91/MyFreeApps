@@ -1,4 +1,4 @@
-import { useGetPrivacyQuery } from "@mylanguagetutor/api-client/store/privacyApi";
+import { useGetDataRetentionQuery } from "@mylanguagetutor/api-client/store/dataRetentionApi";
 import { transcriptRetentionNotice } from "@mylanguagetutor/api-client/utils/transcriptRetentionNotice";
 import { SECURITY_MESSAGES, SecurityScreen, useRefocusSignal } from "@platform/mobile";
 import { router, Stack } from "expo-router";
@@ -17,14 +17,14 @@ import { session } from "../../../src/lib/session";
 export default function SecurityRoute() {
   // The screen has already loaded on first focus. After that, turning on may have changed it.
   const reloadSignal = useRefocusSignal();
-  const { data: privacy } = useGetPrivacyQuery();
+  const { data: dataRetention } = useGetDataRetentionQuery();
   // The export line gains how long transcripts are kept once the backend has said.
   const content = useMemo(
     () =>
-      privacy
-        ? { ...SECURITY_CONTENT, exportDescription: `${SECURITY_CONTENT.exportDescription} ${transcriptRetentionNotice(privacy.transcript_retention_days)}` }
+      dataRetention
+        ? { ...SECURITY_CONTENT, exportDescription: `${SECURITY_CONTENT.exportDescription} ${transcriptRetentionNotice(dataRetention.transcript_retention_days)}` }
         : SECURITY_CONTENT,
-    [privacy],
+    [dataRetention],
   );
 
   return (

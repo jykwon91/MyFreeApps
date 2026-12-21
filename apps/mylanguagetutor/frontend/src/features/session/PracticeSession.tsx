@@ -69,6 +69,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
     stopSpeaking: synthesis.cancel,
     requestPhase: session.requestPhase,
     block,
+    canStart: session.canStart,
     privacyAcked,
     ackPrivacy: () => {
       ackVoicePrivacy();
@@ -139,7 +140,11 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
         )}
         {voice.view === "denied" && <MicDeniedState rechecks={micRechecks} onTypeInstead={voice.switchToText} />}
         {voice.view === "privacy" && (
-          <PrivacyNotice onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} />
+          <PrivacyNotice
+            canContinue={session.canStart}
+            onContinue={voice.acceptPrivacy}
+            onTypeInstead={voice.switchToText}
+          />
         )}
         {voice.view === "voice" && (
           <VoiceComposer

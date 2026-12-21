@@ -10,6 +10,8 @@ export interface VoiceInputConfig {
   stopSpeaking: () => void;
   requestPhase: RequestPhase;
   block: SessionBlock | null;
+  /** ``usePracticeSession``'s ``canStart``: nothing listens, and the privacy notice can't be continued, until it is true. */
+  canStart: boolean;
   /** The learner has read the privacy notice. Each app keeps that in its own storage. */
   privacyAcked: boolean;
   /** Keeps that the learner has read it. */

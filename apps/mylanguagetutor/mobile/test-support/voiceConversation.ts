@@ -5,10 +5,12 @@ import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { storeSession } from "@platform/mobile/test-support/storedSession";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { store } from "../src/lib/store";
+import { practicePath } from "@mylanguagetutor/api-client/utils/practicePath";
 import { openCafe, serveConversation } from "./conversation";
 import { serveTurns, turnStream } from "./fakeExpoFetch";
 import { installVoices, resetSpeech, voice } from "./fakeSpeech";
 import { isListening, resetRecognizer } from "./fakeSpeechRecognition";
+import { renderApp } from "./renderApp";
 import type { FakeTurnRequest } from "./types/FakeTurnRequest";
 import type { FakeTurnStream } from "./types/FakeTurnStream";
 
@@ -53,4 +55,12 @@ export async function tapToSpeak(name: string = VOICE_COPY.micLabels.idle): Prom
 export async function continueToMicrophone(): Promise<void> {
   await fireEvent.press(screen.getByRole("button", { name: VOICE_COPY.privacyContinue }));
   await waitFor(() => expect(isListening()).toBe(true));
+}
+
+/** The cafe conversation as a first-time voice learner sees it, with the check that gates starting it not yet passed. */
+export async function openCafeBeforeCheck(): Promise<void> {
+  serveConversation();
+  serveTurns(() => ({ stream: turnStream() }));
+  await renderApp(practicePath("cafe"));
+  expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
 }

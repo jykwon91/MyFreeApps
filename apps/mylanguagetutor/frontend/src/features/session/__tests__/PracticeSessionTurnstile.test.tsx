@@ -11,6 +11,7 @@ import type { Scenario } from "@mylanguagetutor/api-client/types/catalog/scenari
 
 vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "test-site-key");
 
+const recognitionStart = vi.fn();
 let sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean };
 let config: PracticeSessionConfig;
 
@@ -26,7 +27,7 @@ vi.mock("@/features/speech/useSpeechRecognition", () => ({
     listening: false,
     interim: "",
     failure: null,
-    start: vi.fn(),
+    start: recognitionStart,
     stop: vi.fn(),
     abort: vi.fn(),
     clearFailure: vi.fn(),
@@ -53,6 +54,7 @@ describe("PracticeSession session-start Turnstile", () => {
   beforeEach(() => {
     localStorage.setItem("ltutor.voicePrivacyAck.v1", "1");
     renderMock.mockClear();
+    recognitionStart.mockClear();
     window.turnstile = { render: renderMock, reset: vi.fn(), remove: vi.fn() };
     sessionState = {
       sessionId: null,
@@ -113,6 +115,23 @@ describe("PracticeSession session-start Turnstile", () => {
 
     expect(screen.getByRole("button", { name: "Tap to speak" })).toBeEnabled();
     expect(screen.queryByText(PRACTICE_COPY.checkFirst)).not.toBeInTheDocument();
+  });
+
+  it("keeps the privacy notice from opening the microphone until the check is solved", () => {
+    localStorage.removeItem("ltutor.voicePrivacyAck.v1");
+    renderScreen();
+    const proceed = screen.getByRole("button", { name: "Continue to microphone" });
+
+    expect(proceed).toBeDisabled();
+    fireEvent.click(proceed);
+    expect(recognitionStart).not.toHaveBeenCalled();
+    expect(localStorage.getItem("ltutor.voicePrivacyAck.v1")).toBeNull();
+
+    const options = (renderMock.mock.calls[0] as unknown as [HTMLElement, { callback: (token: string) => void }])[1];
+    act(() => options.callback("solved-token"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue to microphone" }));
+
+    expect(recognitionStart).toHaveBeenCalledTimes(1);
   });
 
   it("disables typed Send until the check is solved", () => {

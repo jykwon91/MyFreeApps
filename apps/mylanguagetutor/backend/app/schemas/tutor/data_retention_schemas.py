@@ -1,10 +1,10 @@
-"""Pydantic schema for what the app tells learners about how long it keeps their data."""
+"""Pydantic schema for how long the app keeps learners' data."""
 from __future__ import annotations
 
 from pydantic import BaseModel
 
 
-class PrivacyResponse(BaseModel):
+class DataRetentionResponse(BaseModel):
     """Days a practice session may sit idle before its transcript is deleted
     (``LTUTOR_TRANSCRIPT_RETENTION_DAYS``)."""
 

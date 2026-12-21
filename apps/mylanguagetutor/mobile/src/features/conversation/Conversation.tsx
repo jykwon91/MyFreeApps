@@ -83,6 +83,7 @@ export default function Conversation({ language, scenario, level }: Conversation
     stopSpeaking: synthesis.cancel,
     requestPhase: session.requestPhase,
     block,
+    canStart: session.canStart,
     privacyAcked: privacyAck.acked === true,
     ackPrivacy: privacyAck.ack,
     focusTypedAnswer,

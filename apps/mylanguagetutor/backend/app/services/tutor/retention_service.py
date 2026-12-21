@@ -20,7 +20,7 @@ async def purge_expired_sessions(now: datetime | None = None) -> int:
     """Delete every session idle for ``ltutor_transcript_retention_days``, a batch per
     transaction so one long delete never holds locks. Returns how many sessions went."""
     moment = now or datetime.now(timezone.utc)
-    if moment.tzinfo is None:
+    if moment.utcoffset() is None:
         raise ValueError("purge_expired_sessions needs a timezone-aware 'now'")
     cutoff = moment - timedelta(days=settings.ltutor_transcript_retention_days)
     deleted = 0

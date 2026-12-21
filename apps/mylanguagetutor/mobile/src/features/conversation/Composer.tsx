@@ -24,7 +24,7 @@ export default function Composer({ voice, recognition, privacy, busy, ...typed }
       return <MicDeniedNotice onTypeInstead={voice.switchToText} />;
     case "privacy":
       if (!privacy) return <TypedComposer {...typed} busy={busy} label={typedAnswerLabel(recognition.supported)} />;
-      return <VoicePrivacyNotice onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} privacy={privacy} />;
+      return <VoicePrivacyNotice canContinue={typed.canSend} onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} privacy={privacy} />;
     case "voice":
       return (
         <VoiceComposer
