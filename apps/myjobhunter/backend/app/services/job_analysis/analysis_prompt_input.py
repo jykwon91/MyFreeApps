@@ -29,7 +29,7 @@ NO_STRUCTURED_FACTS = "No structured facts (pasted text): use the description."
 DESCRIPTION_TRUNCATED_NOTE = "\n\n[description truncated to fit the input limit]"
 # One fact value (a title, a location, a publisher name) never needs more than this.
 _MAX_FACT_CHARS = 300
-_PROMPT_TAG = re.compile(r"<(\s*/?\s*)(candidate_profile|posting_facts|job_description)(\s*)>", re.IGNORECASE)
+_PROMPT_TAG = re.compile(r"<\s*(?:/\s*)?(?:candidate_profile|posting_facts|job_description)\s*>", re.IGNORECASE)
 _PERIOD_WORDS = {"annual": "year", "monthly": "month", "hourly": "hour"}
 
 _FACTS_INTRO = (
@@ -45,7 +45,7 @@ def _utc_now() -> datetime:
 
 def _defang(text: str) -> str:
     """Break any of our tags (opening or closing, any case or spacing) inside untrusted text."""
-    return _PROMPT_TAG.sub(lambda m: f"<\\{m.group(1)}{m.group(2)}{m.group(3)}>", text)
+    return _PROMPT_TAG.sub(lambda m: "<\\" + m.group(0)[1:], text)
 
 
 def _text_or_missing(value: str | None) -> str:
