@@ -8,7 +8,6 @@ from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
