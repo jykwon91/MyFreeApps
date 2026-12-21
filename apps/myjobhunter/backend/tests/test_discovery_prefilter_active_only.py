@@ -7,10 +7,13 @@ afterwards it would return fewer than N rows whenever stale rows rank first.
 """
 from __future__ import annotations
 
+import math
+import random
 import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.application.application import Application
@@ -212,3 +215,97 @@ class TestIsStillScorable:
 
         assert await repo.is_still_scorable(db, uid, theirs.id) is False
         assert await repo.is_still_scorable(db, uid, uuid.uuid4()) is False
+
+
+# ---------------------------------------------------------------------------
+# A real-sized table, where the planner uses the ivfflat index
+# ---------------------------------------------------------------------------
+
+_BULK_ROWS = 5_000
+
+
+def _cosine_distance(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    return 1 - dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+
+async def _seed_bulk(
+    db: AsyncSession, user_id: uuid.UUID, *, active_every: int,
+) -> dict[str, list[float]]:
+    """5,000 random-vector rows of which every ``active_every``-th is active; returns title -> vector."""
+    rng = random.Random(7)
+    past = _now() - timedelta(days=1)
+    vectors: dict[str, list[float]] = {}
+    rows = []
+    for i in range(_BULK_ROWS):
+        vector = [rng.random() - 0.5 for _ in range(_DIMS)]
+        vectors[f"job-{i}"] = vector
+        rows.append(
+            {
+                "user_id": user_id,
+                "source": "jsearch",
+                "source_external_id": f"job-{i}",
+                "title": f"job-{i}",
+                "company_name": "Acme",
+                "remote_type": "remote",
+                "embedding": vector,
+                "expired_at": None if i % active_every == 0 else past,
+            },
+        )
+    await db.execute(insert(DiscoveredJob), rows)
+    await db.execute(text("ANALYZE discovered_jobs"))
+    return {title: vector for title, vector in vectors.items() if int(title[4:]) % active_every == 0}
+
+
+async def _ranked_for(db: AsyncSession, user_id: uuid.UUID, query: list[float], top_n: int) -> list[str]:
+    rows = await repo.list_unscored_with_embedding_ranked(
+        db, user_id, profile_embedding=query, top_n=top_n,
+    )
+    return [r.title for r in rows]
+
+
+@pytest.mark.asyncio
+async def test_ten_percent_active_still_returns_a_full_top_n(db: AsyncSession, user_factory) -> None:
+    """Without iterative scans the ivfflat index filtered only the probed lists: 6 of 20 came back."""
+    uid = uuid.UUID((await user_factory())["id"])
+    await _seed_bulk(db, uid, active_every=10)
+    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
+
+    assert len(await _ranked_for(db, uid, query, 20)) == 20
+
+
+@pytest.mark.asyncio
+async def test_a_handful_of_active_rows_are_all_returned(db: AsyncSession, user_factory) -> None:
+    """10 active rows in 5,000: probing one list found none of them."""
+    uid = uuid.UUID((await user_factory())["id"])
+    active = await _seed_bulk(db, uid, active_every=500)
+    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
+
+    assert sorted(await _ranked_for(db, uid, query, 20)) == sorted(active)
+
+
+@pytest.mark.asyncio
+async def test_results_are_ordered_by_distance_with_relaxed_order_scans(
+    db: AsyncSession, user_factory,
+) -> None:
+    uid = uuid.UUID((await user_factory())["id"])
+    active = await _seed_bulk(db, uid, active_every=10)
+    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
+
+    distances = [_cosine_distance(active[title], query) for title in await _ranked_for(db, uid, query, 20)]
+
+    assert distances == sorted(distances)
+
+
+@pytest.mark.asyncio
+async def test_iterative_settings_are_local_to_the_transaction(db: AsyncSession, user_factory) -> None:
+    uid = uuid.UUID((await user_factory())["id"])
+    await _job(db, uid, "one")
+    await repo.list_unscored_with_embedding_ranked(db, uid, profile_embedding=_PROFILE, top_n=5)
+    read = text("SELECT current_setting('ivfflat.iterative_scan', true)")
+    inside = (await db.execute(read)).scalar_one()
+    await db.rollback()
+    after = (await db.execute(read)).scalar_one()
+
+    assert inside == "relaxed_order"
+    assert after != "relaxed_order"

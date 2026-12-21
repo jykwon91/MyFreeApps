@@ -36,6 +36,7 @@ from app.services.discovery import discovery_embedding_service
 from app.services.discovery.discovery_fetch_reaper import reap_stale_running_fetches
 from app.services.storage.bucket_initializer import ensure_bucket
 from app.services.system.admin_user_service_factory import shared_admin_user_service
+from app.services.system.pgvector_guard import check_pgvector_version
 from app.services.user import account_deletion_service
 
 
@@ -56,6 +57,7 @@ async def _on_startup() -> None:
     ``app/workers/discovery_scheduler_worker.py``.
     """
     discovery_embedding_service.load_model_eager()
+    await check_pgvector_version()
 
     reaped = await reap_stale_running_fetches()
     if reaped > 0:

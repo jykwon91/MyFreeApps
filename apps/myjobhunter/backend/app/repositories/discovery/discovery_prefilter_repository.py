@@ -23,12 +23,33 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import desc, exists, func, select
+from sqlalchemy import desc, exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pgvector_constants import IVFFLAT_MAX_PROBES
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.profile.profile import Profile
 from app.repositories.discovery.discovery_inbox_repository import discovered_state_predicate
+
+
+async def _enable_iterative_ivfflat_scan(db: AsyncSession) -> None:
+    """Let this transaction's ivfflat scans keep probing until the filter is satisfied.
+
+    By default ivfflat applies a query's WHERE to the rows of the probed lists
+    only, so a selective filter returns fewer than ``LIMIT`` rows even when more
+    match. ``relaxed_order`` (pgvector >= 0.8.0, checked at boot by
+    ``check_pgvector_version``) scans further lists until enough rows match,
+    bounded by ``ivfflat.max_probes``; rows may then come out slightly out of
+    order, so callers re-sort. ``set_config(..., true)`` is ``SET LOCAL`` (reset
+    when the transaction ends) and, unlike ``SET``, takes bind parameters.
+    """
+    await db.execute(
+        text(
+            "SELECT set_config('ivfflat.iterative_scan', 'relaxed_order', true), "
+            "set_config('ivfflat.max_probes', :max_probes, true)",
+        ),
+        {"max_probes": str(IVFFLAT_MAX_PROBES)},
+    )
 
 
 async def list_unscored_with_embedding_ranked(
@@ -52,25 +73,35 @@ async def list_unscored_with_embedding_ranked(
         active (``expired_at IS NULL`` and ``source_expires_at`` unset or
         in the future). Applied in the query, before the ``LIMIT``, so a
         full ``top_n`` of active rows comes back whenever that many exist.
-
-    Known limit: when the planner uses ``ix_discovered_jobs_embedding``
-    (ivfflat, default ``ivfflat.probes = 1``), the filter runs on the rows
-    of the probed lists only, so a selective filter can return fewer than
-    ``top_n`` rows even when more eligible rows exist. Measured on 5,000
-    rows with 10% active: 6 of 20. Not addressed here.
         ``score IS NULL`` — not yet scored (this pass produces a score)
         ``embedding IS NOT NULL`` — needed for the cosine ranking
+
+    ``ix_discovered_jobs_embedding`` is ivfflat, which filters only the
+    probed lists (5,000 rows, 10% active: 6 of 20 returned at the default
+    ``probes = 1``); ``_enable_iterative_ivfflat_scan`` makes it keep probing,
+    and the result is re-sorted by distance.
     """
-    stmt = (
-        select(DiscoveredJob)
+    await _enable_iterative_ivfflat_scan(db)
+    distance = DiscoveredJob.embedding.cosine_distance(profile_embedding)
+    # Materialized so the planner can't fold the outer sort away: a relaxed-order
+    # scan may emit rows slightly out of order, and the final sort restores it.
+    nearest = (
+        select(DiscoveredJob.id.label("id"), distance.label("distance"))
         .where(
             DiscoveredJob.user_id == user_id,
             *discovered_state_predicate("inbox"),
             DiscoveredJob.score.is_(None),
             DiscoveredJob.embedding.isnot(None),
         )
-        .order_by(DiscoveredJob.embedding.cosine_distance(profile_embedding))
+        .order_by(distance)
         .limit(top_n)
+        .cte("nearest")
+        .prefix_with("MATERIALIZED")
+    )
+    stmt = (
+        select(DiscoveredJob)
+        .join(nearest, nearest.c.id == DiscoveredJob.id)
+        .order_by(nearest.c.distance, DiscoveredJob.id)
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
