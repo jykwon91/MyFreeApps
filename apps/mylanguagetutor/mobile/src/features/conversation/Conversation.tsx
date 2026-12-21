@@ -1,13 +1,16 @@
 import { usePracticeSession } from "@mylanguagetutor/api-client/hooks/usePracticeSession";
+import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import { useVoiceInput } from "@mylanguagetutor/api-client/hooks/useVoiceInput";
 import { startConversationPrompt } from "@mylanguagetutor/api-client/utils/startConversationPrompt";
 import { latestReply } from "@mylanguagetutor/api-client/utils/latestReply";
 import { phaseAnnouncement } from "@mylanguagetutor/api-client/utils/phaseAnnouncement";
 import { typedAnswerPlaceholder } from "@mylanguagetutor/api-client/utils/typedAnswerPlaceholder";
 import { HeaderKeyboardAvoidingView, PinnedBar, useAnnouncement, useTheme } from "@platform/mobile";
+import { TurnstileChallenge, useTurnstileChallenge } from "@platform/mobile/captcha";
 import { type ComponentRef, useCallback, useRef, useState } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Text, type TextInput } from "react-native";
 import { useAwakeUntilIdle } from "../../hooks/useAwakeUntilIdle";
+import { TURNSTILE_SITE_KEY, WEB_BASE_URL } from "../../constants/api";
 import { useOnBackground } from "../../hooks/useOnBackground";
 import { useOnDeviceRecognition } from "../../hooks/useOnDeviceRecognition";
 import { useCorrectionsAnnouncement } from "../../hooks/useCorrectionsAnnouncement";
@@ -45,11 +48,13 @@ import TurnErrorBanner from "./TurnErrorBanner";
 export default function Conversation({ language, scenario, level }: ConversationProps) {
   const { colors, spacing, fontSize } = useTheme();
   const synthesis = useTutorVoice(language.tts_locale);
+  const captcha = useTurnstileChallenge(TURNSTILE_SITE_KEY, WEB_BASE_URL);
   const session = usePracticeSession({
     languageCode: language.code,
     ttsLocale: language.tts_locale,
     scenarioSlug: scenario.slug,
     level,
+    sessionCaptcha: captcha,
     streamTurn,
     speak: synthesis.enqueue,
     stopSpeaking: synthesis.cancel,
@@ -70,6 +75,7 @@ export default function Conversation({ language, scenario, level }: Conversation
   const privacyAck = useVoicePrivacy(privacy);
   const busy = session.busy;
   const block = session.block;
+  const showCheck = session.sessionId === null && !block;
   const focusTypedAnswer = useCallback(() => input.current?.focus(), []);
   const voice = useVoiceInput({
     recognition,
@@ -77,6 +83,7 @@ export default function Conversation({ language, scenario, level }: Conversation
     stopSpeaking: synthesis.cancel,
     requestPhase: session.requestPhase,
     block,
+    canStart: session.canStart,
     privacyAcked: privacyAck.acked === true,
     ackPrivacy: privacyAck.ack,
     focusTypedAnswer,
@@ -129,11 +136,20 @@ export default function Conversation({ language, scenario, level }: Conversation
         {session.notice ? <PracticeNoticeBanner notice={session.notice} onDismiss={session.dismissNotice} /> : null}
       </ScrollView>
       <PinnedBar bottomSpacing={spacing.lg} style={{ padding: spacing.lg, borderTopWidth: 1, borderColor: colors.border }}>
+        {showCheck ? (
+          <>
+            <TurnstileChallenge {...captcha.challengeProps} />
+            {!session.canStart ? (
+              <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{PRACTICE_COPY.checkFirst}</Text>
+            ) : null}
+          </>
+        ) : null}
         {block ? (
           <SessionBlockNotice block={block} />
         ) : (
           <Composer
             busy={busy}
+            canSend={session.canStart}
             inputRef={input}
             onActivity={onActivity}
             onSend={send}

@@ -10,7 +10,7 @@ import type { TypedComposerProps } from "../../types/TypedComposerProps";
  * awake. The field stays editable while a reply streams, so the keyboard stays up
  * for the next answer; Send waits.
  */
-export default function TypedComposer({ label, placeholder, busy, onSend, onActivity, inputRef }: TypedComposerProps) {
+export default function TypedComposer({ label, placeholder, busy, canSend, onSend, onActivity, inputRef }: TypedComposerProps) {
   const { spacing } = useTheme();
   const [text, setText] = useState("");
   const trimmed = text.trim();
@@ -21,7 +21,7 @@ export default function TypedComposer({ label, placeholder, busy, onSend, onActi
   };
 
   const submit = () => {
-    if (!trimmed || busy) return;
+    if (!trimmed || busy || !canSend) return;
     onSend(trimmed);
     setText("");
   };
@@ -40,7 +40,7 @@ export default function TypedComposer({ label, placeholder, busy, onSend, onActi
         submitBehavior="submit"
         value={text}
       />
-      <LoadingButton disabled={!trimmed} isLoading={busy} loadingText={PRACTICE_COPY.sending} onPress={submit}>
+      <LoadingButton disabled={!trimmed || !canSend} isLoading={busy} loadingText={PRACTICE_COPY.sending} onPress={submit}>
         {PRACTICE_COPY.send}
       </LoadingButton>
     </View>

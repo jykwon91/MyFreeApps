@@ -6,7 +6,7 @@ export const API_BASE_URL =
 export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? "https://mylanguagetutor.myfreeapps.org";
 
 /**
- * The public Turnstile site key for sign-up and forgot-password, the one the website's bundle ships
+ * The public Turnstile site key for sign-up, forgot-password and starting a conversation, the one the website's bundle ships
  * (MYLANGUAGETUTOR_VITE_TURNSTILE_SITE_KEY). Set EXPO_PUBLIC_TURNSTILE_SITE_KEY to "" against a local backend
  * with no Turnstile secret, which skips the check.
  */

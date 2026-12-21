@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { TurnstileWidget, useTurnstileToken } from "@platform/ui";
 import { useSpeechSynthesis } from "@/features/speech/useSpeechSynthesis";
 import { useMicrophonePermission } from "@/features/speech/useMicrophonePermission";
 import { useSpeechRecognition } from "@/features/speech/useSpeechRecognition";
@@ -27,6 +28,7 @@ import {
 } from "@/constants/practiceLayout";
 import { TYPING_ONLY_NOTE } from "@/constants/typingOnlyCopy";
 import { practiceAnnouncements } from "@/utils/practiceAnnouncements";
+import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 import { startConversationPrompt } from "@mylanguagetutor/api-client/utils/startConversationPrompt";
 import { typedAnswerLabel } from "@mylanguagetutor/api-client/utils/typedAnswerLabel";
@@ -43,11 +45,13 @@ import type { PracticeSessionProps } from "@/types/session/practice-session-prop
  */
 export default function PracticeSession({ language, scenario, level }: PracticeSessionProps) {
   const synthesis = useSpeechSynthesis(language.tts_locale);
+  const turnstile = useTurnstileToken();
   const session = usePracticeSession({
     languageCode: language.code,
     ttsLocale: language.tts_locale,
     scenarioSlug: scenario.slug,
     level,
+    sessionCaptcha: turnstile,
     streamTurn,
     speak: synthesis.enqueue,
     stopSpeaking: synthesis.cancel,
@@ -65,6 +69,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
     stopSpeaking: synthesis.cancel,
     requestPhase: session.requestPhase,
     block,
+    canStart: session.canStart,
     privacyAcked,
     ackPrivacy: () => {
       ackVoicePrivacy();
@@ -73,6 +78,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
     focusTypedAnswer: () => textInput.current?.focus(),
   });
   const busy = session.busy;
+  const showCheck = session.sessionId === null && !block && turnstile.required;
   const showComplete = session.scenarioState.complete && !completeDismissed;
   const announcements = practiceAnnouncements({
     spoken: phaseAnnouncement(voice.phase, voice.view) ?? latestReply(session.entries),
@@ -124,16 +130,28 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
 
       <div className={PRACTICE_COMPOSER} data-testid={PRACTICE_SECTION_IDS.composer}>
         {block && <SessionBlockNotice block={block} />}
+        {showCheck && (
+          <div className="space-y-2" data-testid={PRACTICE_SECTION_IDS.check}>
+            <TurnstileWidget {...turnstile.widgetProps} />
+            {!session.canStart && (
+              <p className="text-center text-xs text-muted-foreground">{PRACTICE_COPY.checkFirst}</p>
+            )}
+          </div>
+        )}
         {voice.view === "denied" && <MicDeniedState rechecks={micRechecks} onTypeInstead={voice.switchToText} />}
         {voice.view === "privacy" && (
-          <PrivacyNotice onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} />
+          <PrivacyNotice
+            canContinue={session.canStart}
+            onContinue={voice.acceptPrivacy}
+            onTypeInstead={voice.switchToText}
+          />
         )}
         {voice.view === "voice" && (
           <VoiceComposer
             phase={voice.phase}
             interim={recognition.interim}
             failure={recognition.failure}
-            micDisabled={busy}
+            micDisabled={busy || !session.canStart}
             onStart={voice.startListening}
             onStop={recognition.stop}
             onTypeInstead={voice.switchToText}
@@ -145,6 +163,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
               label={typedAnswerLabel(recognition.supported)}
               placeholder={typedAnswerPlaceholder(language.display_name)}
               busy={busy}
+              canSend={session.canStart}
               onSend={session.send}
               inputRef={textInput}
             />

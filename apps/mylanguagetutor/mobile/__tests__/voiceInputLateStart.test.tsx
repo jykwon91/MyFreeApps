@@ -20,6 +20,7 @@ import {
   strayEnd,
 } from "../test-support/fakeSpeechRecognition";
 import { PRACTICE_HEADING } from "../test-support/onboardedLearner";
+import { passSessionCheck } from "../test-support/conversation";
 import { micButton, openCafeConversation, phone, resetVoiceConversation, tapToSpeak } from "../test-support/voiceConversation";
 
 // iOS runs start, stop and abort each on its own, in no fixed order: these drive the phone through
@@ -125,6 +126,7 @@ describe("the phone starting late", () => {
     expect(await screen.findByRole("header", { name: PRACTICE_HEADING })).toBeTruthy();
     await act(async () => router.push(practicePath("cafe")));
     expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+    await passSessionCheck();
     await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
     expect(micButton(VOICE_COPY.micLabels.listening)).toBeTruthy();
 
@@ -151,6 +153,7 @@ describe("the phone starting late", () => {
     expect(await screen.findByRole("header", { name: PRACTICE_HEADING })).toBeTruthy();
     await act(async () => router.push(practicePath("cafe")));
     expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+    await passSessionCheck();
     await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
 
     // The first attempt's abort lands only now: its aborted error and end are its own.
@@ -215,6 +218,7 @@ describe("the phone starting late", () => {
 
     await act(async () => router.push(practicePath("cafe")));
     expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+    await passSessionCheck();
     await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
     await waitFor(() => expect(started).toHaveLength(2));
     await phone(() => beginRecording());

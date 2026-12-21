@@ -18,6 +18,7 @@ export function useVoiceInput({
   stopSpeaking,
   requestPhase,
   block,
+  canStart,
   privacyAcked,
   ackPrivacy,
   focusTypedAnswer,
@@ -28,15 +29,17 @@ export function useVoiceInput({
   const { start, abort, clearFailure } = recognition;
 
   const startListening = useCallback(() => {
-    if (block || busy) return;
+    if (block || busy || !canStart) return;
     stopSpeaking();
     start();
-  }, [block, busy, start, stopSpeaking]);
+  }, [block, busy, canStart, start, stopSpeaking]);
 
   const acceptPrivacy = useCallback(() => {
+    // Not before the check that gates starting: the notice is kept for when the learner can go on.
+    if (!canStart) return;
     ackPrivacy();
     startListening();
-  }, [ackPrivacy, startListening]);
+  }, [ackPrivacy, canStart, startListening]);
 
   const switchToText = useCallback(() => {
     abort();

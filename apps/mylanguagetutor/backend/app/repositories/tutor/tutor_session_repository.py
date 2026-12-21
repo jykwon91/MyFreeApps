@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from platform_shared.repositories.audited_writes import lock_rows
+from platform_shared.repositories.audited_writes import delete_rows, lock_rows
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -108,3 +108,26 @@ async def mark_ended(
     await db.flush()
     await db.refresh(session)
     return session
+
+
+async def delete_idle_since(db: AsyncSession, cutoff: datetime, batch_size: int) -> int:
+    """Hard-delete up to ``batch_size`` sessions last updated before ``cutoff``, any user and
+    any status. Their turns go with them via FK ``ON DELETE CASCADE``. Returns how many went.
+
+    Deleted through the ORM so the audit listener records each session; the turns are removed
+    by the database, so no transcript text is copied into an audit row."""
+    ids = (
+        await db.execute(
+            select(TutorSession.id)
+            .where(TutorSession.updated_at < cutoff)
+            .order_by(TutorSession.updated_at, TutorSession.id)
+            .limit(batch_size)
+        )
+    ).scalars().all()
+    if not ids:
+        return 0
+    # The cutoff is re-checked under the row lock: a session touched since the read is kept.
+    deleted = await delete_rows(
+        db, TutorSession, TutorSession.id.in_(ids), TutorSession.updated_at < cutoff,
+    )
+    return len(deleted)

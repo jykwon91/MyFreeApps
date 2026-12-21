@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { AlertBox, useDismissable, DismissButton } from "@platform/ui";
 
+import { useGetDataRetentionQuery } from "@mylanguagetutor/api-client/store/dataRetentionApi";
+import { transcriptRetentionNotice } from "@mylanguagetutor/api-client/utils/transcriptRetentionNotice";
 import { ACCOUNT_COPY } from "@mylanguagetutor/api-client/constants/accountCopy";
 import TwoFactorSetup from "@platform/ui/components/auth/TwoFactorSetup";
 import SignedInDevices from "@platform/ui/components/auth/SignedInDevices";
@@ -24,6 +26,7 @@ export default function Security() {
     "app-security-info-dismissed",
   );
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const { data: dataRetention } = useGetDataRetentionQuery();
 
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-2xl">
@@ -57,6 +60,11 @@ export default function Security() {
             <p className="text-sm text-muted-foreground mt-0.5">
               {ACCOUNT_COPY.exportDescription}
             </p>
+            {dataRetention && (
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {transcriptRetentionNotice(dataRetention.transcript_retention_days)}
+              </p>
+            )}
           </div>
           <div className="shrink-0">
             <DataExportButton />

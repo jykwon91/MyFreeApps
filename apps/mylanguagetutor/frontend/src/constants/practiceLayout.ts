@@ -16,4 +16,6 @@ export const PRACTICE_SECTION_IDS = {
   header: "practice-header",
   transcript: "practice-transcript",
   composer: "practice-composer",
+  /** The check that gates starting the conversation, inside the composer. */
+  check: "practice-check",
 } as const;

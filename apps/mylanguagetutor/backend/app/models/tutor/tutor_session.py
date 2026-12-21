@@ -51,6 +51,8 @@ class TutorSession(Base):
         Index("ix_tutor_session_user_id", "user_id"),
         # Backs GET /sessions (current user's, newest first).
         Index("ix_tutor_session_user_created", "user_id", "created_at"),
+        # Backs the retention purge: WHERE updated_at < cutoff ORDER BY updated_at, id LIMIT n.
+        Index("ix_tutor_session_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

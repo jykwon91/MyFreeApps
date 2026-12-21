@@ -9,7 +9,7 @@ import { recognizerPrivacyCopy } from "../../utils/recognizerPrivacyCopy";
  * their voice and words go before allowing it. Shown again only if the phone would now send audio
  * where the notice they read said it wouldn't.
  */
-export default function VoicePrivacyNotice({ privacy, onContinue, onTypeInstead }: VoicePrivacyNoticeProps) {
+export default function VoicePrivacyNotice({ privacy, canContinue, onContinue, onTypeInstead }: VoicePrivacyNoticeProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const lines = [recognizerPrivacyCopy(privacy), VOICE_COPY.privacyTutor, VOICE_COPY.privacySaved];
   return (
@@ -23,7 +23,7 @@ export default function VoicePrivacyNotice({ privacy, onContinue, onTypeInstead 
         </Text>
       ))}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <LoadingButton onPress={onContinue}>{VOICE_COPY.privacyContinue}</LoadingButton>
+        <LoadingButton disabled={!canContinue} onPress={onContinue}>{VOICE_COPY.privacyContinue}</LoadingButton>
         <LoadingButton onPress={onTypeInstead} variant="secondary">
           {VOICE_COPY.typeInstead}
         </LoadingButton>

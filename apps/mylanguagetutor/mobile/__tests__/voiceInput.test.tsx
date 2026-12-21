@@ -6,7 +6,8 @@ import { router } from "expo-router";
 import { AccessibilityInfo, Linking, Platform } from "react-native";
 import { LISTENING_AUDIO_SESSION, PHONE_VOICE_COPY } from "../src/constants/voice";
 import { VOICE_PRIVACY_ACK_STORAGE_ITEM } from "@mylanguagetutor/api-client/constants/voicePrivacyAck";
-import { finish, moveApp, serverWrites } from "../test-support/conversation";
+import { passChallenge } from "@platform/mobile/test-support/turnstile";
+import { finish, moveApp, serverWrites, SESSION_TOKEN } from "../test-support/conversation";
 import { finishSpeaking, spoken } from "../test-support/fakeSpeech";
 import {
   allowInSettings,
@@ -23,7 +24,7 @@ import {
   started,
 } from "../test-support/fakeSpeechRecognition";
 import { PRACTICE_HEADING } from "../test-support/onboardedLearner";
-import { continueToMicrophone, micButton, openCafeConversation, phone, resetVoiceConversation, tapToSpeak } from "../test-support/voiceConversation";
+import { continueToMicrophone, micButton, openCafeBeforeCheck, openCafeConversation, phone, resetVoiceConversation, tapToSpeak } from "../test-support/voiceConversation";
 import type { FakeTurnStream } from "../test-support/types/FakeTurnStream";
 
 jest.mock("expo-secure-store", () => jest.requireActual("@platform/mobile/test-support/memorySecureStore"));
@@ -425,6 +426,26 @@ describe("speaking an answer", () => {
 
     expect(sent.map((request) => request.text)).toEqual(["Quiero un café"]);
     expect(screen.queryByText(VOICE_COPY.noSpeech)).toBeNull();
+  });
+});
+
+describe("the check that gates starting the conversation", () => {
+  it("keeps the privacy notice from opening the microphone until the check is passed", async () => {
+    installRecognizer();
+    await openCafeBeforeCheck();
+
+    const proceed = screen.getByRole("button", { name: VOICE_COPY.privacyContinue });
+    expect(proceed).toBeDisabled();
+    await fireEvent.press(proceed);
+    expect(started).toHaveLength(0);
+    expect(permissionRequests).toHaveLength(0);
+    expect(storedItems.get(VOICE_PRIVACY_ACK_STORAGE_ITEM)).toBeUndefined();
+
+    await passChallenge(SESSION_TOKEN);
+    await continueToMicrophone();
+
+    expect(permissionRequests).toHaveLength(1);
+    expect(started).toHaveLength(1);
   });
 });
 

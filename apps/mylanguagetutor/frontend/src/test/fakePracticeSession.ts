@@ -7,10 +7,11 @@ import type { PracticeSessionConfig } from "@mylanguagetutor/api-client/types/se
  * ``replay`` worked out as the real hook does, from that state and the speech the screen hands it.
  */
 export function fakePracticeSession(
-  state: Omit<PracticeSession, "busy" | "replay">,
+  state: Omit<PracticeSession, "busy" | "replay" | "canStart"> & { canStart?: boolean },
   config: PracticeSessionConfig,
 ): PracticeSession {
   return {
+    canStart: true,
     ...state,
     busy: state.requestPhase !== "idle",
     replay: (text, slow) => config.speakAll(text, replayRate(slow)),

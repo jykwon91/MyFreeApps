@@ -78,7 +78,16 @@ const COMPLETE_TURN: TurnStreamEvent[] = [
   { type: "done", status: "complete", remainingFraction: 0.9 },
 ];
 
-function setup() {
+interface CaptchaState {
+  token: string;
+  isReady: boolean;
+}
+
+/** No site key: the check is off, the token empty, and a session starts without one. */
+const CAPTCHA_OFF: CaptchaState = { token: "", isReady: true };
+
+function setup(captcha: CaptchaState = CAPTCHA_OFF) {
+  const resetCaptcha = vi.fn();
   const speak = vi.fn();
   const stopSpeaking = vi.fn();
   const speakAll = vi.fn();
@@ -89,6 +98,7 @@ function setup() {
         ttsLocale: "es-MX",
         scenarioSlug: "cafe",
         level: "beginner",
+        sessionCaptcha: { ...captcha, reset: resetCaptcha },
         streamTurn,
         speak,
         stopSpeaking,
@@ -96,7 +106,7 @@ function setup() {
       }),
     { wrapper },
   );
-  return { ...hook, speak, stopSpeaking, speakAll };
+  return { ...hook, speak, stopSpeaking, speakAll, resetCaptcha };
 }
 
 describe("usePracticeSession", () => {
@@ -138,7 +148,10 @@ describe("usePracticeSession", () => {
     act(() => result.current.send("  hola  "));
 
     await waitFor(() => expect(result.current.requestPhase).toBe("idle"));
-    expect(createSession).toHaveBeenCalledWith({ language_code: "es", scenario_slug: "cafe", level: "beginner" });
+    expect(createSession).toHaveBeenCalledWith({
+      body: { language_code: "es", scenario_slug: "cafe", level: "beginner" },
+      turnstileToken: "",
+    });
     expect(streamTurn.mock.calls[0][0]).toMatchObject({ sessionId: "s1", text: "hola" });
     expect(stopSpeaking).toHaveBeenCalled();
     const [entry] = result.current.entries;

@@ -4,6 +4,8 @@ import { BROWSER_SPEECH_PRIVACY } from "@/constants/privacyCopy";
 import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 
 interface PrivacyNoticeProps {
+  /** False while the check that gates starting the conversation is not done. */
+  canContinue: boolean;
   onContinue: () => void;
   onTypeInstead: () => void;
 }
@@ -12,7 +14,7 @@ interface PrivacyNoticeProps {
  * Shown once, before the browser's first microphone prompt, so the learner
  * knows where their voice and words go before granting access.
  */
-export default function PrivacyNotice({ onContinue, onTypeInstead }: PrivacyNoticeProps) {
+export default function PrivacyNotice({ canContinue, onContinue, onTypeInstead }: PrivacyNoticeProps) {
   return (
     <section className="rounded-lg border bg-card p-4 space-y-3" aria-labelledby="voice-privacy-heading">
       <div className="flex items-center gap-2">
@@ -27,7 +29,7 @@ export default function PrivacyNotice({ onContinue, onTypeInstead }: PrivacyNoti
         <li>{VOICE_COPY.privacySaved}</li>
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onContinue}>{VOICE_COPY.privacyContinue}</Button>
+        <Button onClick={onContinue} disabled={!canContinue}>{VOICE_COPY.privacyContinue}</Button>
         <Button variant="secondary" onClick={onTypeInstead}>
           {VOICE_COPY.typeInstead}
         </Button>

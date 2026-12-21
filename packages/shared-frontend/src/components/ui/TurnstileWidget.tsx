@@ -1,8 +1,10 @@
-import { useEffect, useImperativeHandle, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Ref } from "react";
+import { TURNSTILE_COPY } from "../../constants/turnstile-copy";
 import { turnstileSiteKey } from "../../lib/turnstile-site-key";
 import type { TurnstileAppearance } from "../../types/turnstile-appearance";
 import type { TurnstileWidgetHandle } from "../../types/turnstile-widget-handle";
+import Button from "./Button";
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
@@ -33,6 +35,9 @@ export default function TurnstileWidget({ onVerify, onExpire, action, appearance
   // a new callback identity never forces a re-render (and a fresh challenge).
   const onVerifyRef = useRef(onVerify);
   const onExpireRef = useRef(onExpire);
+  // The script or the widget failed: say so, with a way to try again, rather than leave the visitor waiting.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     onVerifyRef.current = onVerify;
@@ -55,6 +60,12 @@ export default function TurnstileWidget({ onVerify, onExpire, action, appearance
         sitekey: siteKey,
         callback: (token: string) => onVerifyRef.current(token),
         "expired-callback": () => onExpireRef.current?.(),
+        // Returning true tells Cloudflare the error is handled, so it doesn't also warn in the console.
+        "error-callback": () => {
+          setFailed(true);
+          onExpireRef.current?.();
+          return true;
+        },
         theme: "auto",
         ...(action ? { action } : {}),
         ...(appearance ? { appearance } : {}),
@@ -68,6 +79,12 @@ export default function TurnstileWidget({ onVerify, onExpire, action, appearance
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.onload = renderWidget;
+      script.onerror = () => {
+        // Removed, so a retry fetches it afresh.
+        script.remove();
+        setFailed(true);
+        onExpireRef.current?.();
+      };
       document.head.appendChild(script);
     }
 
@@ -78,9 +95,26 @@ export default function TurnstileWidget({ onVerify, onExpire, action, appearance
       }
       widgetIdRef.current = null;
     };
-  }, [siteKey, action, appearance]);
+  }, [siteKey, action, appearance, attempt]);
 
   if (!siteKey) return null;
 
-  return <div ref={containerRef} className="flex justify-center" />;
+  const retry = () => {
+    setFailed(false);
+    setAttempt((current) => current + 1);
+  };
+
+  return (
+    <>
+      <div ref={containerRef} className="flex justify-center" />
+      {failed && (
+        <div role="alert" className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+          <p>{TURNSTILE_COPY.failed}</p>
+          <Button type="button" variant="secondary" onClick={retry}>
+            {TURNSTILE_COPY.retry}
+          </Button>
+        </div>
+      )}
+    </>
+  );
 }

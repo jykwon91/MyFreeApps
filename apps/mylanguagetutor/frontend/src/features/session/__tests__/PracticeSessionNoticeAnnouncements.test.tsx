@@ -15,7 +15,7 @@ import { sessionBlockMessage } from "@mylanguagetutor/api-client/utils/sessionBl
 import { PRACTICE_NOTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceNoticeCopy";
 
 let recognition: SpeechRecognitionControls;
-let sessionState: Omit<PracticeSessionState, "busy" | "replay">;
+let sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean };
 
 vi.mock("@mylanguagetutor/api-client/hooks/usePracticeSession", () => ({
   usePracticeSession: (config: PracticeSessionConfig) => fakePracticeSession(sessionState, config),
