@@ -1,12 +1,16 @@
+import type { PreBisSection } from "@mygamingassistant/api-client/wow/types/preBis/preBisSection";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { preBisSlotCount } from "@mygamingassistant/api-client/wow/lib/preBis/preBisSlotCount";
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { PRE_BIS_MESSAGES, PRE_BIS_PICK_ICON_SIZE, PRE_BIS_TEST_IDS } from "../../../constants/wowPreBis";
+import { PRE_BIS_MESSAGES, PRE_BIS_SKELETON_CARDS, PRE_BIS_TEST_IDS } from "../../../constants/wowPreBis";
+import PreBisCardSkeleton from "./PreBisCardSkeleton";
+import PreBisSlotSkeleton from "./PreBisSlotSkeleton";
 
-/** The plan while it loads: the notice, the summary, the part picker and a card per slot, each drawn as tall as the loaded one. */
-export default function PreBisSkeleton({ classId }: { classId: WowClassId }) {
+/** The plan while it loads: the summary, the part picker and the chosen part's outline (a card per slot, or a few cards for the others), each drawn as tall as the loaded one. */
+export default function PreBisSkeleton({ classId, section }: { classId: WowClassId; section: PreBisSection }) {
   const { colors, spacing, radius, fontSize } = useTheme();
+  const cardCount = section === "slots" ? preBisSlotCount(classId) : PRE_BIS_SKELETON_CARDS[section];
   const box = { gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card } as const;
   return (
     <LoadingRegion label={PRE_BIS_MESSAGES.loading} style={{ gap: spacing.lg }} testID={PRE_BIS_TEST_IDS.skeleton}>
@@ -21,18 +25,7 @@ export default function PreBisSkeleton({ classId }: { classId: WowClassId }) {
       <Skeleton height={MIN_TOUCH_TARGET + 2 * spacing.xs} testID={PRE_BIS_TEST_IDS.sectionsSkeleton} width="100%" />
       <View style={{ gap: spacing.md }}>
         <Skeleton height={fontSize.lg} width="50%" />
-        {Array.from({ length: preBisSlotCount(classId) }, (_, index) => (
-          <View key={index} style={{ ...box, gap: spacing.sm }} testID={PRE_BIS_TEST_IDS.slotSkeleton}>
-            <Skeleton height={fontSize.lg} width="30%" />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-              <Skeleton height={PRE_BIS_PICK_ICON_SIZE} width={PRE_BIS_PICK_ICON_SIZE} />
-              <Skeleton height={fontSize.md} width="60%" />
-            </View>
-            <Skeleton height={fontSize.sm} width="50%" />
-            <Skeleton height={MIN_TOUCH_TARGET} width="40%" />
-            <Skeleton height={MIN_TOUCH_TARGET} width="35%" />
-          </View>
-        ))}
+        {Array.from({ length: cardCount }, (_, index) => (section === "slots" ? <PreBisSlotSkeleton key={index} /> : <PreBisCardSkeleton key={index} />))}
       </View>
     </LoadingRegion>
   );

@@ -15,7 +15,7 @@ const itemPageShards = ["items/pages", "items/pages/classic"].flatMap(jsonIn);
 const questShards = ["quests", "quests/classic"].flatMap(jsonIn);
 const talentFiles = ["talents", "talents/classic"].flatMap(jsonIn);
 const craftingFiles = ["professions/crafting", "professions/crafting/classic"].flatMap(jsonIn);
-const BIG = ["icons/wowIcons.json", "items/items.json", "gear/gearFacts.json", "gear/classic/gearSources.json", "food/foods.json", "food/classic/recipeSources.json", "preBis/foreverQuests.json", "worldMap/classic/classicQuests.json", "worldMap/mapMasks.json", "worldMap/areas.json", "worldMap/zones.json"];
+const BIG = ["icons/wowIcons.json", "items/items.json", "gear/gearFacts.json", "gear/classic/gearSources.json", "food/foods.json", "food/classic/recipeSources.json", "preBis/foreverQuests.json", "worldMap/classic/classicQuests.json", "worldMap/mapMasks.json", "worldMap/areas.json", "worldMap/zones.json", "worldMap/travel.json", "worldMap/classic/classicServices.json", "quests/questIndex.json", "dungeons/classic/dungeonQuests.json", "reputation/reputationRewards.json", "reputation/classic/reputationRewardSources.json"];
 for (const file of [...BIG, ...talentFiles, ...itemPageShards, ...questShards, ...craftingFiles]) {
   jest.doMock(`@mygamingassistant/api-client/wow/data/${file}`, () => {
     throw new Error(`${file} was loaded`);

@@ -1,13 +1,25 @@
 import { PRE_BIS_SECTIONS } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
+import type { PreBisSection } from "@mygamingassistant/api-client/wow/types/preBis/preBisSection";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import { RETRY_MESSAGES } from "./retry";
 
 export { PRE_BIS_PATH as PRE_BIS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 export const PRE_BIS_TITLE = PRE_BIS_COPY.title;
 
+/** The tabs' labels. "Dungeon runs" wraps in a four-tab control on a small phone, so its tab says "Dungeons" while its heading keeps the website's words. */
+export const PRE_BIS_TAB_LABELS: Record<PreBisSection, string> = {
+  slots: PRE_BIS_COPY.sections.slots.label,
+  runs: "Dungeons",
+  route: PRE_BIS_COPY.sections.route.label,
+  enchants: PRE_BIS_COPY.sections.enchants.label,
+};
+
 /** The tabs: the website scrolls through the four parts, the phone shows one at a time. */
-export const PRE_BIS_SEGMENTS = PRE_BIS_SECTIONS.map((id) => ({ value: id, label: PRE_BIS_COPY.sections[id].label }));
+export const PRE_BIS_SEGMENTS = PRE_BIS_SECTIONS.map((id) => ({ value: id, label: PRE_BIS_TAB_LABELS[id] }));
+
+/** How many outline cards each part draws while the plan loads, where the loaded count isn't known yet (the slots' is: `preBisSlotCount`). */
+export const PRE_BIS_SKELETON_CARDS = { runs: 3, route: 4, enchants: 4 } as const;
 
 export const PRE_BIS_TEST_IDS = {
   screen: "wow-pre-bis",
@@ -29,6 +41,7 @@ export const PRE_BIS_TEST_IDS = {
   summarySkeleton: "wow-pre-bis-summary-skeleton",
   sectionsSkeleton: "wow-pre-bis-sections-skeleton",
   slotSkeleton: "wow-pre-bis-slot-skeleton",
+  cardSkeleton: "wow-pre-bis-card-skeleton",
 } as const;
 
 export const PRE_BIS_PICK_ICON_SIZE = 32 satisfies GameIconSize;

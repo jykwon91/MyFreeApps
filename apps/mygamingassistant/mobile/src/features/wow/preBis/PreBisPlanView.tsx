@@ -48,6 +48,7 @@ export default function PreBisPlanView({ plan, faction, isWarlock, items, covere
       {section === "slots" ? <PreBisSlotsSection covered={covered} items={items} onToggle={toggle} plan={plan} progress={progress} /> : null}
       {section === "runs" ? <PreBisRunsSection clashes={plan.clashes} runs={progress.runs} /> : null}
       {section === "route" ? <PreBisRouteSection isWarlock={isWarlock} route={progress.route} start={PRE_BIS_ROUTE_START[faction].name} /> : null}
+      {/* The enchant tick announces itself (a CheckRow), so it skips `onInteract`, which would announce the plan a second time. */}
       {section === "enchants" ? <PreBisEnchantsSection have={progress.have} onToggle={progress.have.toggle} plan={plan} /> : null}
     </View>
   );

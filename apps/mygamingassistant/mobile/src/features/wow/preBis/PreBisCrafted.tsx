@@ -9,14 +9,13 @@ import type { CraftedBy } from "@mygamingassistant/api-client/wow/types/itemPage
 import { useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { PRE_BIS_ITEM_ICON_SIZE, PRE_BIS_MESSAGES } from "../../../constants/wowPreBis";
-import { PRICE_MESSAGES } from "../../../constants/wowPrices";
-import { auctionPriceText, materialsPriceText } from "../../../utils/preBisPrices";
+import { PRE_BIS_ITEM_ICON_SIZE, PRE_BIS_MESSAGES, PRE_BIS_TEST_IDS } from "../../../constants/wowPreBis";
+import { auctionPriceText, materialsPriceText } from "../../../utils/priceText";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import PreBisFact from "./PreBisFact";
 import PreBisMaterials from "./PreBisMaterials";
-import PreBisPriceRow from "./PreBisPriceRow";
+import PriceRow from "../shared/PriceRow";
 
 interface PreBisCraftedProps {
   craft: CraftedBy;
@@ -46,10 +45,10 @@ export default function PreBisCrafted({ craft, buyableId, pattern, patternSource
       {patternSources}
       {prices && cost ? (
         <View style={{ gap: spacing.xs }}>
-          {craft.reagents.length > 0 ? <PreBisPriceRow label={materialsLabel(1)} note={notCountedText(cost)} noPrice={PRICE_MESSAGES.noPrice} price={materialsPriceText(cost)} /> : null}
-          {buyableId !== null ? <PreBisPriceRow label={BUY_ONE_LABEL} noPrice={PRICE_MESSAGES.noPrice} price={auctionPriceText(buy)} /> : null}
+          {craft.reagents.length > 0 ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={materialsLabel(1)} note={notCountedText(cost)} price={materialsPriceText(cost)} /> : null}
+          {buyableId !== null ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={BUY_ONE_LABEL} price={auctionPriceText(buy)} /> : null}
           {verdict ? <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{verdict}</Text> : null}
-          {pattern ? <PreBisPriceRow label={PRE_BIS_MESSAGES.atAuction(pattern.name)} noPrice={PRICE_MESSAGES.noPrice} price={auctionPriceText(auctionCopper(prices, pattern.itemId))} /> : null}
+          {pattern ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={PRE_BIS_MESSAGES.atAuction(pattern.name)} price={auctionPriceText(auctionCopper(prices, pattern.itemId))} /> : null}
         </View>
       ) : null}
     </View>

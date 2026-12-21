@@ -12,14 +12,13 @@ import type { PreBisEnchant } from "@mygamingassistant/api-client/wow/types/preB
 import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/preBisPlan";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { PRE_BIS_ITEM_ICON_SIZE, PRE_BIS_MESSAGES } from "../../../constants/wowPreBis";
-import { PRICE_MESSAGES } from "../../../constants/wowPrices";
-import { auctionPriceText, materialsPriceText } from "../../../utils/preBisPrices";
+import { PRE_BIS_ITEM_ICON_SIZE, PRE_BIS_MESSAGES, PRE_BIS_TEST_IDS } from "../../../constants/wowPreBis";
+import { auctionPriceText, materialsPriceText } from "../../../utils/priceText";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import GameIcon from "../shared/GameIcon";
 import PreBisFact from "./PreBisFact";
 import PreBisMaterials from "./PreBisMaterials";
-import PreBisPriceRow from "./PreBisPriceRow";
+import PriceRow from "../shared/PriceRow";
 import PreBisWayLine from "./PreBisWayLine";
 
 /** An enchant or oil: what it does, who can do it, where the formula comes from, and what the materials cost. */
@@ -44,19 +43,19 @@ export default function PreBisEnchantView({ enchant, plan }: { enchant: PreBisEn
           <>
             <Text style={body}>{PRE_BIS_COPY.orBuy}</Text>
             <ItemNameWithIcon itemId={made.id} name={made.name} size={PRE_BIS_ITEM_ICON_SIZE} />
-            {prices ? <PreBisPriceRow label={PRE_BIS_MESSAGES.auctionRow} noPrice={PRICE_MESSAGES.noPrice} price={auctionPriceText(auctionCopper(prices, made.id))} /> : null}
+            {prices ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={PRE_BIS_MESSAGES.auctionRow} price={auctionPriceText(auctionCopper(prices, made.id))} /> : null}
           </>
         ) : null}
       </PreBisFact>
       <PreBisMaterials reagents={recipe.reagents} />
-      {cost ? <PreBisPriceRow label={materialsLabel(1)} note={notCountedText(cost)} noPrice={PRICE_MESSAGES.noPrice} price={materialsPriceText(cost)} /> : null}
+      {cost ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={materialsLabel(1)} note={notCountedText(cost)} price={materialsPriceText(cost)} /> : null}
       {formula ? (
         <View style={{ gap: spacing.sm }}>
           <PreBisFact tags={[PRE_BIS_PROOF.recipeSource]} text={PRE_BIS_COPY.taughtBy}>
             <ItemNameWithIcon itemId={formula.itemId} name={formula.name} size={PRE_BIS_ITEM_ICON_SIZE} />
             {formula.bindsOnPickup ? <Text style={body}>{PRE_BIS_COPY.formulaBound}</Text> : null}
           </PreBisFact>
-          {!formula.bindsOnPickup && prices ? <PreBisPriceRow label={PRE_BIS_COPY.formulaAuction} noPrice={PRICE_MESSAGES.noPrice} price={auctionPriceText(auctionCopper(prices, formula.itemId))} /> : null}
+          {!formula.bindsOnPickup && prices ? <PriceRow testID={PRE_BIS_TEST_IDS.price} label={PRE_BIS_COPY.formulaAuction} price={auctionPriceText(auctionCopper(prices, formula.itemId))} /> : null}
           {formulaWays.length === 0 ? <Text style={body}>{PRE_BIS_COPY.formulaUnknown}</Text> : null}
           {formulaWays.map((way, index) => (
             <PreBisWayLine buyable={!formula.bindsOnPickup} itemId={formula.itemId} key={`${way.kind}-${index}`} plan={plan} way={way} />

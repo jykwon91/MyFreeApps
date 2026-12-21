@@ -98,7 +98,6 @@ export const FOOD_MESSAGES = {
   buyAtAuction: (name: string) => `Buy ${name} at the auction house`,
   recipeCost: (recipe: string) => `The recipe (${recipe})`,
   notTheFullCost: (missing: readonly string[]) => `Not the full cost. Not counted, no auction price: ${missing.join(", ")}`,
-  atLeast: "at least",
   whatYouNeed: "What you need",
   whereToCook: "Where to cook it",
   factionNote: (faction: string) => `${faction} vendors and quests are listed first.`,

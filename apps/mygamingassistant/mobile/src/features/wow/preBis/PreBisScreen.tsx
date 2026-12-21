@@ -4,6 +4,7 @@ import { useCoveredPicks } from "@mygamingassistant/api-client/wow/hooks/useCove
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { useOwnedItems } from "@mygamingassistant/api-client/wow/hooks/useOwnedItems";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
+import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import { SectionError } from "@platform/mobile";
 import { useState } from "react";
@@ -36,11 +37,23 @@ export default function PreBisScreen() {
     interact();
     update(patch);
   };
+  // A plan that changes because the character's settings were restored is announced like one changed by hand.
+  const withInteraction = (state: CharacterDefaultState | null): CharacterDefaultState | null => {
+    const reset = state?.reset;
+    if (!state || !reset) return state;
+    return {
+      ...state,
+      reset: () => {
+        interact();
+        reset();
+      },
+    };
+  };
   return (
     <WowFormScroll testID={PRE_BIS_TEST_IDS.screen}>
-      <GearSettingsCard characterDefault={characterDefault} isPreRaid onChange={change} settings={settings} testID={PRE_BIS_TEST_IDS.settings} />
+      <GearSettingsCard characterDefault={withInteraction(characterDefault)} isPreRaid onChange={change} settings={settings} testID={PRE_BIS_TEST_IDS.settings} />
       <PlainNote testID={PRE_BIS_TEST_IDS.note} text={PRE_BIS_COPY.note} />
-      {state.status === "loading" ? <PreBisSkeleton classId={settings.classId} /> : null}
+      {state.status === "loading" ? <PreBisSkeleton classId={settings.classId} section={section} /> : null}
       {state.status === "error" ? (
         <SectionError isRetrying={state.retrying} message={PRE_BIS_COPY.loadError} onRetry={state.retry} retryLabel={PRE_BIS_MESSAGES.retry} retryingLabel={PRE_BIS_MESSAGES.retrying} />
       ) : null}
