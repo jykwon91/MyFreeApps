@@ -23,9 +23,9 @@ export default function GearScreen() {
   useGearAnnouncement(settings, state, page);
   return (
     <WowFormScroll testID={GEAR_TEST_IDS.screen}>
-      <GearPhaseNote />
       <GearSettingsCard characterDefault={characterDefault} onChange={update} settings={settings} testID={GEAR_TEST_IDS.settings} />
       <GearViewPicker onChange={(view) => update({ view })} value={settings.view} />
+      <GearPhaseNote />
       <GearRankingView page={page} settings={settings} state={state} />
     </WowFormScroll>
   );
