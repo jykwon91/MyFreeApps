@@ -1,5 +1,8 @@
 import { FACTION, type PlayerFaction } from "../../types/worldMap";
 
+/** The four parts of the plan, in the order the website lists them. */
+export const PRE_BIS_SECTIONS = ["slots", "runs", "route", "enchants"] as const;
+
 export const PRE_BIS_PATH = "/wow-forever/pre-bis";
 
 /** Ranked items looked at per slot, so a slot still has a next best when the first ones have no known way. */

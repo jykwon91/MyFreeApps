@@ -1,5 +1,6 @@
 import PreBisEnchantView from "@/games/wow-forever/components/preBis/PreBisEnchantView";
 import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
 import { PRE_BIS_NO_AUGMENT_NOTES } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 import { enchantHaveId } from "@mygamingassistant/api-client/wow/lib/preBis/preBisPlanView";
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
@@ -21,10 +22,10 @@ export default function PreBisEnchants({ plan, have }: { plan: PreBisPlan; have:
               />
             </div>
             <PreBisEnchantView enchant={best} plan={plan} />
-            {raidOnlyName ? <p className="text-xs text-muted-foreground">{raidOnlyName} is stronger, but its formula only comes from raids (Classic).</p> : null}
+            {raidOnlyName ? <p className="text-xs text-muted-foreground">{PRE_BIS_COPY.raidOnlyEnchant(raidOnlyName)}</p> : null}
             {cheaper ? (
               <section className="space-y-1 border-t pt-2">
-                <h4 className="text-xs font-semibold uppercase">Cheaper or easier</h4>
+                <h4 className="text-xs font-semibold uppercase">{PRE_BIS_COPY.cheaper}</h4>
                 <PreBisEnchantView enchant={cheaper} plan={plan} />
               </section>
             ) : null}
@@ -40,7 +41,7 @@ export default function PreBisEnchants({ plan, have }: { plan: PreBisPlan; have:
       </ul>
       {plan.oils.length > 0 ? (
         <section className="rounded-xl border bg-card p-3 space-y-3">
-          <h3 className="text-sm font-semibold">Weapon oils (consumables that wear off after 30 minutes, not enchants)</h3>
+          <h3 className="text-sm font-semibold">{PRE_BIS_COPY.oilsHeading}</h3>
           {plan.oils.map((oil) => (
             <PreBisEnchantView key={oil.recipe.spell} enchant={oil} plan={plan} />
           ))}

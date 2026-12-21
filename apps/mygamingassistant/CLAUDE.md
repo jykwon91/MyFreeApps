@@ -706,7 +706,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   "Level 60 (pre-raid)"); "My lists" (your own lists to edit and share) is not on the phone yet. The ranking
   (`useGearPageRanking`), the status line (`gearStatusMessage`) and the words (`GEAR_COPY`) are shared with the web page through
   `api-client`; the settings card and slot cards are the ones Playstyle builds uses, and `useGearSettings` keeps the settings
-  in the phone's own storage under the website's key. The note's Pre-raid BiS plan line is plain text until that page is built.
+  in the phone's own storage under the website's key. The note's Pre-raid BiS plan line links to that screen.
   Tests: `mobile/__tests__/wowGear.test.tsx`, `wowGearWithoutBigData.test.ts`, `wowGearStatus.test.ts` (api-client).
 
 #### Playstyle builds (`/wow-forever/builds`, `/wow-forever/builds/:style`)
@@ -1161,6 +1161,14 @@ route, for the chosen class, spec and faction. Logic in
   / `_SECRET`; part of the data refresh) rewrites `foreverQuests.json`. Tests:
   `tests/test_wow_prebis_check.py`, `src/__tests__/wowPreBis.test.ts`,
   `e2e/mocked/wow-forever-pre-bis.spec.ts`.
+- Phone: `mobile/src/features/wow/preBis/PreBisScreen.tsx` (route `pre-bis`): the settings are Best gear's card without the level and
+  PvP (`GearSettingsCard isPreRaid`), and the four parts the website scrolls through (slots, dungeon runs, route, enchants) are shown
+  one at a time under a tab control, the part kept when the class changes. The words (`PRE_BIS_COPY`), the sentence for each way to get an
+  item (`preBisWayText`, `preBisEnchantText`), a place's text and map link (`preBisSpotText`) and the progress (`usePreBisProgress`:
+  ticks, worn gear, covered picks, runs, route) are shared with the web page through `api-client`. A place is plain text until the phone
+  has the World Map (then it links through `WowLink`). Adding a Syndicator bags file isn't on the phone, so only what the character
+  wears (and a reading saved on the device) is ticked for you. Tests: `mobile/__tests__/wowPreBis.test.tsx`,
+  `wowPreBisWithoutBigData.test.ts`, `wowPreBisText.test.ts` (api-client).
 
 #### Library books (`/wow-forever/library`)
 

@@ -35,6 +35,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/gear",
     "/wow-forever/gear?view=leveling",
     "/wow-forever/gear?view=preraid",
+    "/wow-forever/pre-bis",
     "/wow-forever/builds",
     "/wow-forever/builds/drain",
     "/wow-forever/dungeons",
@@ -54,6 +55,7 @@ describe("where a website path opens in the app", () => {
   });
 
   it("drops an anchor, which the app's screens don't have", () => {
+    expect(wowPhoneHref("/wow-forever/pre-bis#enchants")).toBe("/wow-forever/pre-bis");
     expect(wowPhoneHref("/wow-forever/races/orc#orc-command")).toBe("/wow-forever/races/orc");
   });
 
