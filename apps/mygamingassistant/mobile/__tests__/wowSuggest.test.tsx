@@ -1,5 +1,6 @@
 import { BOARD_PAGE_SIZE, BOARD_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 import { SUBMIT_PROBLEM_HEADING, SUGGESTION_MAX_LENGTH, SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
+import { MY_IDEAS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestStorageKeys";
 import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { playersAskedLabel, storySentence } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
@@ -15,6 +16,7 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import { passChallenge } from "@platform/mobile/test-support/turnstile";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { AccessibilityInfo } from "react-native";
 import { SUGGEST_TEST_ID, SUGGEST_TEST_IDS } from "../src/constants/wowSuggest";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -47,7 +49,7 @@ async function writeAndSend(text = IDEA) {
 beforeEach(() => {
   getWowPlatform().storage.remove(PLAYER_SETTINGS_STORAGE_KEY);
   writeSuggestionDraft("");
-  getWowPlatform().storage.remove("mga.wowForever.suggest.myIdeas.v1");
+  getWowPlatform().storage.remove(MY_IDEAS_STORAGE_KEY);
   store.dispatch(baseApi.util.resetApiState());
   webViewMounts.count = 0;
 });
@@ -334,6 +336,21 @@ describe("sending an idea", () => {
     expect(answer.turnstileToken).toBe("token-2");
   });
 
+  it("keeps a question in place when Write an idea is tapped, and focuses its answer box", async () => {
+    serve({
+      [board({ statuses: ["open", "planned", "in_progress"] })]: () => ({ status: 200, data: boardPage([]) }),
+      [SUBMIT]: () => ({ status: 200, data: { verdict: "needs_clarification", submission_id: STORY_IDS.submission, question: "Which profession?" } }),
+    });
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    await open();
+    await writeAndSend();
+    expect(await screen.findByText(SUGGEST_COPY.clarifyHeading)).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(SUGGEST_COPY.clarifyHeading, expect.anything());
+    await fireEvent.press(await screen.findByRole("button", { name: SUGGEST_UI.writeIdea }));
+    expect(screen.getByText("Which profession?", HIDDEN)).toBeTruthy();
+    expect(screen.queryByText(SUGGEST_COPY.newHeading)).toBeNull();
+  });
+
   it("asks for a fresh human check after every send, since a token works once", async () => {
     serve({ ...quietBoard(), [SUBMIT]: () => ({ status: 503, data: { detail: "feature_requests_unavailable" } }) });
     await open();
@@ -354,6 +371,16 @@ describe("sending an idea", () => {
     await writeAndSend();
     expect(await screen.findByText(new RegExp(heading))).toBeTruthy();
     expect(screen.getByTestId(SUGGEST_TEST_IDS.idea).props.value).toBe(IDEA);
+  });
+
+  it("shows Retry disabled while the fresh check is pending, and enables it once the check passes", async () => {
+    serve({ ...quietBoard(), [SUBMIT]: () => ({ status: 500, data: { detail: "no" } }) });
+    await open();
+    await writeAndSend();
+    const retry = await screen.findByRole("button", { name: SUGGEST_UI.retry });
+    expect(retry.props.accessibilityState).toMatchObject({ disabled: true });
+    await passChallenge("token-2");
+    expect(screen.getByRole("button", { name: SUGGEST_UI.retry }).props.accessibilityState).toMatchObject({ disabled: false });
   });
 
   it("offers Retry for a server problem, with a fresh check", async () => {
@@ -406,7 +433,7 @@ describe("About you", () => {
     await fireEvent.press(toggle);
     await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${SUGGEST_UI.fieldClass}`) }));
     await fireEvent.press(await screen.findByRole("radio", { name: "Warlock" }));
-    await fireEvent.press(screen.getByRole("checkbox", { name: "Tailoring" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: /^Tailoring, / }));
     expect(within(screen.getByTestId(SUGGEST_TEST_IDS.aboutYouToggle)).getByText("Warlock, Tailoring · Change")).toBeTruthy();
     expect(screen.getByText(SUGGEST_UI.aboutYouSent)).toBeTruthy();
     await writeAndSend();

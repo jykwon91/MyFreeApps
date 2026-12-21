@@ -2358,13 +2358,13 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
         assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
 
 
-class TestPhoneSignInHasItsTurnstileSiteKey:
+class TestPhoneCaptchaAppHasItsTurnstileSiteKey:
     """The phone's sign-up and password reset (and any public form that shows the captcha) show Turnstile, and the backend's boot guard forces a secret on
     every app that signs in, so an empty site key means no captcha and a 400 in production. The scaffold
     ships an empty default on purpose (a new app has no key yet); an app that signs in must have set its own."""
 
     # Any phone app that shows the captcha, with or without sign-in: a public form (MGA's Suggest a feature) needs the key too.
-    _SIGN_IN_APPS = [
+    _CAPTCHA_APPS = [
         app
         for app in _PHONE_APPS
         if app in _PHONE_SIGN_IN_APPS
@@ -2372,9 +2372,9 @@ class TestPhoneSignInHasItsTurnstileSiteKey:
     ]
 
     def test_there_are_apps_to_check(self) -> None:
-        assert self._SIGN_IN_APPS
+        assert self._CAPTCHA_APPS
 
-    @pytest.mark.parametrize("app", _SIGN_IN_APPS)
+    @pytest.mark.parametrize("app", _CAPTCHA_APPS)
     def test_the_default_is_a_real_site_key(self, app: str) -> None:
         match = _TURNSTILE_DEFAULT.search(_read("apps", app, "mobile", "src", "constants", "api.ts"))
         assert match, f"apps/{app}/mobile/src/constants/api.ts has no `TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? \"0x...\"`."

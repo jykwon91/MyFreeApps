@@ -7,9 +7,9 @@ import type { SubmitStage } from "../../types/featureRequests/submitStage";
 /** The server's limits on the idea text and the answer to a clarifying question. */
 export const SUGGESTION_MIN_LENGTH = 10;
 export const SUGGESTION_MAX_LENGTH = 1000;
-/** The character counter shows from 80% of the limit. */
-export const SUGGESTION_COUNTER_FROM = 800;
 export const CLARIFY_ANSWER_MAX_LENGTH = 500;
+
+export const MS_PER_SECOND = 1000;
 
 /** Why a submit didn't come back with a story. */
 export const SUBMIT_PROBLEM = {

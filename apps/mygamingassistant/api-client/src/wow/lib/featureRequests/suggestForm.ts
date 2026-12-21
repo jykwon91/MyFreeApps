@@ -1,7 +1,5 @@
-import { SUGGESTION_MAX_LENGTH } from "../../data/featureRequests/suggestCopy";
+import { MS_PER_SECOND, SUGGESTION_MAX_LENGTH } from "../../data/featureRequests/suggestCopy";
 import type { TurnstileTokenState } from "../../types/turnstileTokenState";
-
-const MS_PER_SECOND = 1000;
 
 /** The human check hasn't handed over a token yet, so a send would be refused. */
 export function isWaitingForHumanCheck(turnstile: TurnstileTokenState, submitting: boolean): boolean {

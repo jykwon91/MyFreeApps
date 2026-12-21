@@ -56,5 +56,8 @@ export const STORY_SENTENCE_LINES = 3;
 /** The highlighted card's outline. */
 export const HIGHLIGHT_BORDER_WIDTH = 2;
 
+/** The board's status and area pickers, each with a label above (the skeleton draws them the same). */
+export const LABELLED_FIELDS = 2;
+
 /** The clarifying question's left rule. */
 export const QUESTION_RULE_WIDTH = 4;

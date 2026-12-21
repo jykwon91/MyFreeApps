@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import SuggestionCharacterCount from "@/games/wow-forever/components/featureRequests/SuggestionCharacterCount";
 import SuggestionNotice from "@/games/wow-forever/components/featureRequests/SuggestionNotice";
 import SuggestionSendButton from "@/games/wow-forever/components/featureRequests/SuggestionSendButton";
 import SuggestionStatusLine from "@/games/wow-forever/components/featureRequests/SuggestionStatusLine";
@@ -27,6 +28,7 @@ interface SuggestionClarifyProps {
 export default function SuggestionClarify({ submit, aboutYou, question, failure }: SuggestionClarifyProps) {
   const now = useNow(SUBMIT_TICK_MS);
   const answerId = useId();
+  const counterId = useId();
   const [reply, setReply] = useState("");
   const { turnstile } = submit;
   const submitting = submit.submittingSince !== null;
@@ -51,8 +53,10 @@ export default function SuggestionClarify({ submit, aboutYou, question, failure 
           readOnly={submitting}
           value={reply}
           onChange={(e) => setReply(e.target.value)}
+          aria-describedby={counterId}
           className="block w-full rounded-md border bg-background p-3 text-base read-only:opacity-70"
         />
+        <SuggestionCharacterCount id={counterId} length={reply.length} max={CLARIFY_ANSWER_MAX_LENGTH} />
       </div>
       {failure !== null ? (
         <SuggestionNotice

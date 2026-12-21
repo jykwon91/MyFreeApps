@@ -2,10 +2,7 @@ import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureReques
 import { BOARD_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { SUGGEST_TEST_IDS } from "../../../constants/wowSuggest";
-
-/** The status and area pickers, each with a label above. */
-const LABELLED_FIELDS = 2;
+import { LABELLED_FIELDS, SUGGEST_TEST_IDS } from "../../../constants/wowSuggest";
 
 /**
  * The board while it first loads: the filters and four cards with the same rows as a loaded card (chips, title, story,

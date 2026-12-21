@@ -29,7 +29,7 @@ export default function SuggestionCard({ submit, aboutYou, ideaRef, onEditIdea, 
       {view.view === "compose" ? (
         <SuggestionForm aboutYou={aboutYou} correcting={view.correcting} failure={view.failure} ideaRef={ideaRef} onEditIdea={onEditIdea} submit={submit} />
       ) : null}
-      {view.view === "clarify" ? <SuggestionClarify aboutYou={aboutYou} failure={view.failure} question={view.question} submit={submit} /> : null}
+      {view.view === "clarify" ? <SuggestionClarify aboutYou={aboutYou} failure={view.failure} question={view.question} answerRef={ideaRef} submit={submit} /> : null}
       {view.view === "new" ? <SuggestionNewResult onLooksRight={submit.startOver} onNotWhatIMeant={submit.correct} response={view.response} /> : null}
       {view.view === "duplicate" ? <SuggestionDuplicateResult onSendAnother={submit.startOver} onViewOnBoard={onViewOnBoard} response={view.response} /> : null}
     </View>

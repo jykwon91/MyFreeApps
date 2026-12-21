@@ -1,4 +1,3 @@
-import { BOARD_SECTION_ID } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 import { ideasCountLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
@@ -29,7 +28,7 @@ export default function FeatureBoard({ page, onWriteIdea }: FeatureBoardProps) {
   useAnnouncement(hasCount ? ideasCountLabel(board.total) : undefined, "polite", { onChangeOnly: true });
 
   return (
-    <View accessibilityLabel={SUGGEST_COPY.boardHeading} nativeID={BOARD_SECTION_ID} style={{ gap: spacing.md }} testID={SUGGEST_TEST_IDS.board}>
+    <View accessibilityLabel={SUGGEST_COPY.boardHeading} style={{ gap: spacing.md }} testID={SUGGEST_TEST_IDS.board}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm }}>
         <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
           {SUGGEST_COPY.boardHeading}

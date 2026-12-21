@@ -15,6 +15,8 @@ export interface FormFieldProps extends Omit<TextInputProps, "style"> {
    * so only the (unchanging) `error` is announced.
    */
   counter?: string;
+  /** Draws the counter as an error. Defaults to whether `error` is set; say `false` for an error that isn't about the length. */
+  isCounterOver?: boolean;
   required?: boolean;
   /** Sits at the end of the input, e.g. a button that shows a password. */
   trailing?: ReactNode;

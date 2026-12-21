@@ -23,9 +23,8 @@ export default function SuggestScreen() {
   const ideaRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   function writeIdea() {
-    // A question being answered keeps its place: the idea box is not on screen then, and starting over would drop it.
-    if (submit.view.view === "clarify") return;
-    if (submit.view.view !== "compose") submit.startOver();
+    // A question being answered keeps its place: the same ref is on the answer box then, and starting over would drop it.
+    if (submit.view.view !== "compose" && submit.view.view !== "clarify") submit.startOver();
     // After a result the box is drawn again on the next render.
     requestAnimationFrame(() => ideaRef.current?.focus());
   }

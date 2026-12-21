@@ -13,6 +13,7 @@ export default function FormField({
   error,
   hint,
   counter,
+  isCounterOver,
   required = false,
   trailing,
   style,
@@ -56,7 +57,7 @@ export default function FormField({
       ) : hint ? (
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{hint}</Text>
       ) : null}
-      {counter ? <CharacterCounter counter={counter} isOver={error !== undefined} /> : null}
+      {counter ? <CharacterCounter counter={counter} isOver={isCounterOver ?? error !== undefined} /> : null}
     </View>
   );
 }
