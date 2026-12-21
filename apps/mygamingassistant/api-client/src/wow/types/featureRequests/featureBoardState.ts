@@ -13,6 +13,8 @@ export interface FeatureBoardState {
   isLoading: boolean;
   /** The first load failed — "Couldn't load the board." with Retry. */
   isError: boolean;
+  /** A request for the board is in flight (the retry after a failed first load shows it). */
+  isFetching: boolean;
   /** The previous filters' list is still up while new ones load. */
   isStale: boolean;
   hasNextPage: boolean;

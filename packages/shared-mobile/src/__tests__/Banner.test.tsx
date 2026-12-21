@@ -24,6 +24,16 @@ describe("Banner", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a disabled action dimmed and ignores taps on it", async () => {
+    const onPress = jest.fn();
+    await render(<Banner actions={[{ label: "Retry", onPress, disabled: true }]} message="Could not send" />);
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(StyleSheet.flatten(retry.props.style).opacity).toBe(0.5);
+    await fireEvent.press(retry);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it("shows a spinner and ignores more taps while an action's promise is pending", async () => {
     let finish: () => void = () => undefined;
     const onPress = jest.fn(

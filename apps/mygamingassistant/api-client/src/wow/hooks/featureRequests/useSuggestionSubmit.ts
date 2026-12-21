@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { showSuccess } from "../../lib/platform/notify";
 import { invalidateFeatureRequests, submitFeatureRequest } from "../../api/wowFeatureRequestsApi";
-import { SUBMIT_PROBLEM, SUGGEST_COPY, SUGGESTION_MIN_LENGTH } from "../../data/featureRequests/suggestCopy";
+import { MS_PER_SECOND, SUBMIT_PROBLEM, SUGGEST_COPY, SUGGESTION_MIN_LENGTH } from "../../data/featureRequests/suggestCopy";
 import { answerBody, ideaBody } from "../../lib/featureRequests/submissionBody";
 import { submitFailureFrom } from "../../lib/featureRequests/submitFailure";
 import {
@@ -20,7 +20,6 @@ import type { SuggestionSubmitState } from "../../types/featureRequests/suggesti
 import type { SuggestionView } from "../../types/featureRequests/suggestionView";
 
 const COMPOSE: SuggestionView = { view: "compose", failure: null, correcting: false };
-const MS_PER_SECOND = 1000;
 
 /** The card after a failed send: the clarify step keeps its question; anything else is the form. */
 function withFailure(prev: SuggestionView, failure: SubmitFailure): SuggestionView {

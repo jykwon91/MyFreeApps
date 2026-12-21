@@ -8,6 +8,7 @@ import { BOARD_SECTION_ID } from "@mygamingassistant/api-client/wow/data/feature
 import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 import { isFilteredBoard } from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
 import { ideasCountLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 import type { BoardFilters } from "@mygamingassistant/api-client/wow/types/featureRequests/boardFilters";
 import type { FeatureBoardState } from "@mygamingassistant/api-client/wow/types/featureRequests/featureBoardState";
 import type { MeTooState } from "@mygamingassistant/api-client/wow/types/featureRequests/meTooState";
@@ -67,7 +68,7 @@ export default function FeatureRequestBoard({
               onClick={board.refetch}
               className="min-h-[44px] px-2 font-medium underline underline-offset-2"
             >
-              Retry
+              {SUGGEST_UI.retry}
             </button>
           </div>
         </AlertBox>
@@ -90,10 +91,10 @@ export default function FeatureRequestBoard({
               variant="secondary"
               className="w-full"
               isLoading={board.isFetchingNextPage}
-              loadingText="Loading more…"
+              loadingText={SUGGEST_UI.loadingMore}
               onClick={board.fetchNextPage}
             >
-              Show more
+              {SUGGEST_UI.showMore}
             </LoadingButton>
           ) : null}
         </div>

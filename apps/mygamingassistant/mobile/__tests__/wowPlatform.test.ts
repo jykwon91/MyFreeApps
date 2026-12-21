@@ -150,7 +150,7 @@ describe("the phone's WoW platform", () => {
   it("fails loudly on what no screen uses yet", () => {
     const platform = getWowPlatform();
     expect(() => platform.dataFiles.walkGraph(0)).toThrow("no walk graphs yet");
-    expect(() => platform.randomUuid()).toThrow("no random ids yet");
+    expect(() => platform.preloadImage("https://example.org/a.png")).toThrow("no picture preloading yet");
   });
 
   it("has no toast to send a message to until the bridge is mounted, and fails loudly", () => {

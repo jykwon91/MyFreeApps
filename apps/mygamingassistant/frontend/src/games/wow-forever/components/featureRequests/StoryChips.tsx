@@ -4,6 +4,7 @@ import { areaChipLabel } from "@mygamingassistant/api-client/wow/lib/featureRequ
 import type { FeatureArea } from "@mygamingassistant/api-client/wow/types/featureRequests/featureArea";
 import type { FeatureFeasibility } from "@mygamingassistant/api-client/wow/types/featureRequests/featureFeasibility";
 import type { PublicStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStoryStatus";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 
 interface StoryChipsProps {
   /** Null for a story that isn't public yet (the submit result). */
@@ -31,7 +32,7 @@ export default function StoryChips({ status, area, topic, feasibility, mine }: S
           {feasibilityChip}
         </span>
       ) : null}
-      {mine ? <span className={clsx(CHIP, "border-primary text-primary")}>You asked</span> : null}
+      {mine ? <span className={clsx(CHIP, "border-primary text-primary")}>{SUGGEST_UI.youAsked}</span> : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import type { ItemBrowserFilters } from "@mygamingassistant/api-client/wow/types
 import { ITEM_SORT_CHOICES } from "../src/constants/wowItems";
 import { clearSearchLabel } from "../src/utils/clearSearchLabel";
 import { itemBrowserFilterChips, withoutItemFilter } from "../src/utils/itemBrowserFilterChips";
-import { itemFacetOptions, toggledFacet } from "../src/utils/itemFacetOptions";
+import { itemFacetOptions } from "../src/utils/itemFacetOptions";
 import { itemSortChoiceFor, itemSortChoiceValue } from "../src/utils/itemSortChoice";
 
 const EVERYTHING: ItemBrowserFilters = {
@@ -61,13 +61,6 @@ describe("a group of filter chips", () => {
       { value: "epic", label: "epic 0", disabled: true },
       { value: "poor", label: "poor 0", disabled: false },
     ]);
-  });
-
-  it("switches a value on or off, in the options' order, and ignores a value that is no option", () => {
-    const options = ["a", "b", "c"] as const;
-    expect(toggledFacet(options, ["c"], "a")).toEqual(["a", "c"]);
-    expect(toggledFacet(options, ["a", "c"], "a")).toEqual(["c"]);
-    expect(toggledFacet(options, ["a"], "zzz")).toEqual(["a"]);
   });
 });
 

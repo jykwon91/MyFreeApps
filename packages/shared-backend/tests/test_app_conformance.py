@@ -2405,17 +2405,52 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
         assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
 
 
-class TestPhoneSignInHasItsTurnstileSiteKey:
-    """The phone's sign-up and password reset show Turnstile, and the backend's boot guard forces a secret on
-    every app that signs in, so an empty site key means no captcha and a 400 in production. The scaffold
-    ships an empty default on purpose (a new app has no key yet); an app that signs in must have set its own."""
+def _shows_captcha(mobile_root: Path) -> bool:
+    """True when any screen or component under mobile/src or mobile/app imports the shared captcha."""
+    return any(
+        "@platform/mobile/captcha" in path.read_text(encoding="utf-8")
+        for folder in ("src", "app")
+        for path in (mobile_root / folder).rglob("*.ts*")
+    )
 
-    _SIGN_IN_APPS = [app for app in _PHONE_APPS if app in _PHONE_SIGN_IN_APPS]
+
+class TestPhoneCaptchaAppHasItsTurnstileSiteKey:
+    """Any phone app that shows the Turnstile captcha (sign-up and password reset, or a public form such as MGA's
+    Suggest a feature) needs a real site key: an empty one sends no captcha token and the backend rejects the
+    request with a 400 in production. The scaffold ships an empty default on purpose (a new app has no key yet);
+    an app that shows the captcha must set its own."""
+
+    # Sign-in apps always show it; any other phone app is found by importing the shared captcha.
+    _CAPTCHA_APPS = [
+        app for app in _PHONE_APPS if app in _PHONE_SIGN_IN_APPS or _shows_captcha(_REPO_ROOT / "apps" / app / "mobile")
+    ]
+
+    @pytest.mark.parametrize("folder", ["src", "app"])
+    def test_a_captcha_under_either_folder_is_found(self, tmp_path: Path, folder: str) -> None:
+        for name in ("src", "app"):
+            (tmp_path / name).mkdir()
+        (tmp_path / folder / "Form.tsx").write_text('import { Turnstile } from "@platform/mobile/captcha"; // café', encoding="utf-8")
+        assert _shows_captcha(tmp_path)
+
+    def test_no_captcha_import_is_not_found(self, tmp_path: Path) -> None:
+        for name in ("src", "app"):
+            (tmp_path / name).mkdir()
+        (tmp_path / "app" / "Form.tsx").write_text("export const x = 1;", encoding="utf-8")
+        assert not _shows_captcha(tmp_path)
+
+    def test_an_app_with_the_captcha_only_under_app_and_an_empty_key_fails(self, tmp_path: Path) -> None:
+        (tmp_path / "src").mkdir()
+        (tmp_path / "app").mkdir()
+        (tmp_path / "app" / "Form.tsx").write_text('import { x } from "@platform/mobile/captcha";', encoding="utf-8")
+        api = 'export const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? "";'
+        match = _TURNSTILE_DEFAULT.search(api)
+        assert _shows_captcha(tmp_path)
+        assert match is None or not _TURNSTILE_SITE_KEY.fullmatch(match.group(1))
 
     def test_there_are_apps_to_check(self) -> None:
-        assert self._SIGN_IN_APPS
+        assert self._CAPTCHA_APPS
 
-    @pytest.mark.parametrize("app", _SIGN_IN_APPS)
+    @pytest.mark.parametrize("app", _CAPTCHA_APPS)
     def test_the_default_is_a_real_site_key(self, app: str) -> None:
         match = _TURNSTILE_DEFAULT.search(_read("apps", app, "mobile", "src", "constants", "api.ts"))
         assert match, f"apps/{app}/mobile/src/constants/api.ts has no `TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? \"0x...\"`."

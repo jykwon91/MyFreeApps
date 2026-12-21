@@ -2,10 +2,11 @@ import { useId, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import StoryChips from "@/games/wow-forever/components/featureRequests/StoryChips";
 import StoryCriteria from "@/games/wow-forever/components/featureRequests/StoryCriteria";
-import { FEASIBILITY_CHIP } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
 import { storySentence } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import type { PublicStoryStatus } from "@mygamingassistant/api-client/wow/types/featureRequests/publicStoryStatus";
 import type { StoryText } from "@mygamingassistant/api-client/wow/types/featureRequests/storyText";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
+import { showsFeasibilityNote, storyHasDetails } from "@mygamingassistant/api-client/wow/lib/featureRequests/storyCardText";
 
 interface StoryCardProps {
   story: StoryText;
@@ -26,8 +27,8 @@ interface StoryCardProps {
 export default function StoryCard({ story, status, mine, expanded, children, highlighted = false }: StoryCardProps) {
   const [open, setOpen] = useState(expanded);
   const detailsId = useId();
-  const hasDetails = story.acceptance_criteria.length > 0 || story.follow_ups.length > 0;
-  const showFeasibilityNote = FEASIBILITY_CHIP[story.feasibility] !== null && story.feasibility_note !== null;
+  const hasDetails = storyHasDetails(story);
+  const showFeasibilityNote = showsFeasibilityNote(story);
 
   return (
     <article
@@ -62,7 +63,7 @@ export default function StoryCard({ story, status, mine, expanded, children, hig
           onClick={() => setOpen((o) => !o)}
           className="min-h-[44px] text-sm text-primary underline underline-offset-2"
         >
-          {open ? "Show less" : "Show more"}
+          {open ? SUGGEST_UI.showLess : SUGGEST_UI.showMore}
         </button>
       ) : null}
       {children}

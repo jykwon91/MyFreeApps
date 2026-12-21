@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { DISABLED_OPACITY } from "../constants/loadingButton";
 import { usePendingPress } from "../hooks/usePendingPress";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
@@ -8,7 +9,7 @@ interface BannerActionButtonProps extends BannerAction {
   foreground: string;
 }
 
-export default function BannerActionButton({ label, accessibilityHint, onPress, foreground }: BannerActionButtonProps) {
+export default function BannerActionButton({ label, accessibilityHint, onPress, foreground, disabled = false }: BannerActionButtonProps) {
   const { spacing, fontSize } = useTheme();
   const { isPending, press } = usePendingPress(onPress);
 
@@ -16,8 +17,8 @@ export default function BannerActionButton({ label, accessibilityHint, onPress, 
     <Pressable
       accessibilityHint={accessibilityHint}
       accessibilityRole="button"
-      accessibilityState={{ disabled: isPending, busy: isPending }}
-      disabled={isPending}
+      accessibilityState={{ disabled: isPending || disabled, busy: isPending }}
+      disabled={isPending || disabled}
       onPress={press}
       style={{
         minHeight: MIN_TOUCH_TARGET,
@@ -25,6 +26,7 @@ export default function BannerActionButton({ label, accessibilityHint, onPress, 
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
+        opacity: disabled ? DISABLED_OPACITY : 1,
       }}
     >
       {isPending ? (

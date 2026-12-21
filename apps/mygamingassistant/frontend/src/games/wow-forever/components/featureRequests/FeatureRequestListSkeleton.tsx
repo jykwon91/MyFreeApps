@@ -1,3 +1,4 @@
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 import { BOARD_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 
 const BAR = "rounded-md bg-muted motion-safe:animate-pulse";
@@ -8,7 +9,7 @@ const BAR = "rounded-md bg-muted motion-safe:animate-pulse";
  */
 export default function FeatureRequestListSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading ideas" data-testid="feature-request-skeleton" className="space-y-4">
+    <div aria-busy="true" aria-label={SUGGEST_UI.loadingIdeas} data-testid="feature-request-skeleton" className="space-y-4">
       <div className="space-y-2" data-section="filters">
         <div className="flex gap-2 overflow-hidden">
           {[0, 1, 2, 3].map((i) => (

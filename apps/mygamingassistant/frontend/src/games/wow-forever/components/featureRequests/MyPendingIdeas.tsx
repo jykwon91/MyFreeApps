@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import type { PendingIdea } from "@mygamingassistant/api-client/wow/types/featureRequests/pendingIdea";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 
 interface MyPendingIdeasProps {
   ideas: readonly PendingIdea[];
@@ -11,7 +12,7 @@ export default function MyPendingIdeas({ ideas }: MyPendingIdeasProps) {
   return (
     <section aria-labelledby="my-pending-ideas-h" className="space-y-2 rounded-xl border bg-card p-4">
       <h2 id="my-pending-ideas-h" className="text-sm font-semibold">
-        Your ideas waiting for review
+        {SUGGEST_UI.pendingHeading}
       </h2>
       <ul className="space-y-1">
         {ideas.map((idea) => (
@@ -21,7 +22,7 @@ export default function MyPendingIdeas({ ideas }: MyPendingIdeasProps) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">They go on the board once I&apos;ve reviewed them.</p>
+      <p className="text-xs text-muted-foreground">{SUGGEST_UI.pendingNote}</p>
     </section>
   );
 }

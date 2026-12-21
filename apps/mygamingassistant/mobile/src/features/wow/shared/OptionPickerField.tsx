@@ -7,10 +7,11 @@ interface OptionPickerFieldProps<Value extends string> {
   options: readonly SheetOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;
+  disabled?: boolean;
 }
 
 /** A field that shows the choice in use and opens the others in a sheet. */
-export default function OptionPickerField<Value extends string>({ label, options, value, onChange }: OptionPickerFieldProps<Value>) {
+export default function OptionPickerField<Value extends string>({ label, options, value, onChange, disabled = false }: OptionPickerFieldProps<Value>) {
   const [isOpen, setIsOpen] = useState(false);
 
   function open() {
@@ -21,7 +22,7 @@ export default function OptionPickerField<Value extends string>({ label, options
 
   return (
     <>
-      <PickerField label={label} onPress={open} valueLabel={options.find((each) => each.value === value)?.label ?? ""} />
+      <PickerField disabled={disabled} label={label} onPress={open} valueLabel={options.find((each) => each.value === value)?.label ?? ""} />
       <OptionSheet
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}

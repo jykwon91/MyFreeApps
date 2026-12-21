@@ -4,6 +4,7 @@ import { RESULT_PRIMARY_ACTION, RESULT_SECONDARY_ACTION } from "@mygamingassista
 import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import type { DuplicateVerdictResponse } from "@mygamingassistant/api-client/wow/types/featureRequests/duplicateVerdictResponse";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 
 interface SuggestionDuplicateResultProps {
   response: DuplicateVerdictResponse;
@@ -24,16 +25,16 @@ export default function SuggestionDuplicateResult({ response, onViewOnBoard, onS
       </StoryCard>
       {nuanceNote !== null ? (
         <p className="text-sm">
-          <span className="font-medium">I also noted: </span>
+          <span className="font-medium">{SUGGEST_UI.alsoNoted}</span>
           {nuanceNote}
         </p>
       ) : null}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="button" onClick={() => onViewOnBoard(story.id)} className={RESULT_PRIMARY_ACTION}>
-          View on board
+          {SUGGEST_UI.viewOnBoard}
         </button>
         <button type="button" onClick={onSendAnother} className={RESULT_SECONDARY_ACTION}>
-          Send another idea
+          {SUGGEST_UI.sendAnother}
         </button>
       </div>
     </div>

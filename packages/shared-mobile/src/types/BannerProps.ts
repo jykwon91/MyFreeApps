@@ -7,6 +7,8 @@ export interface BannerAction {
   accessibilityHint?: string;
   /** Return the promise for work that takes a while: the action shows a spinner and ignores taps until it settles. */
   onPress: PressHandler;
+  /** Shown dimmed and ignoring taps, for an action that can't be used yet (for example, waiting on a check). */
+  disabled?: boolean;
 }
 
 export interface BannerProps {

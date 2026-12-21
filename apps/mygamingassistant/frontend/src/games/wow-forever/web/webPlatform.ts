@@ -15,6 +15,7 @@ import itemsUrl from "@mygamingassistant/api-client/wow/data/items/items.json?ur
 import { turnstileSiteKey } from "@/games/wow-forever/lib/humanCheckAvailability";
 import { NO_PRICE_ARCHIVE } from "@mygamingassistant/api-client/wow/lib/platform/noPriceArchive";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
+import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
 import { fetchJsonFile } from "@/games/wow-forever/web/fetchJsonFile";
 import { fetchWalkFile } from "@/games/wow-forever/web/fetchWalkFile";
 import { webPreloadImage } from "@/games/wow-forever/web/webPreloadImage";
@@ -52,4 +53,5 @@ export const webPlatform: WowPlatform = {
   reloadApp: () => window.location.reload(),
   report: ({ code, description, detail }) => console.warn(code, description, detail),
   useSearchParams: useLiveSearchParams,
+  useRefetchOnFocus,
 };

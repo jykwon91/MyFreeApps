@@ -26,4 +26,6 @@ export interface WowPlatform {
   report: (problem: WowProblem) => void;
   /** A React hook. */
   useSearchParams: () => WowSearchParams;
+  /** A React hook: calls `refetch` when the player comes back to the page (the tab, the app), while `enabled`. */
+  useRefetchOnFocus: (refetch: () => void, enabled: boolean) => void;
 }

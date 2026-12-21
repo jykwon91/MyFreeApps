@@ -8,6 +8,7 @@ import {
 } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
 import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { toggledChoice } from "@mygamingassistant/api-client/wow/lib/toggledChoice";
 import { slotFilterLabel } from "@mygamingassistant/api-client/wow/lib/itemBrowser/slotFilterLabel";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import type { ItemBrowserFilters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
@@ -18,7 +19,7 @@ import { useState } from "react";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
 import { FILTER_MESSAGES } from "../../../constants/filters";
 import { itemBrowserFilterChips } from "../../../utils/itemBrowserFilterChips";
-import { itemFacetOptions, toggledFacet } from "../../../utils/itemFacetOptions";
+import { itemFacetOptions } from "../../../utils/itemFacetOptions";
 import LevelRangeFields from "./LevelRangeFields";
 
 interface ItemFiltersSheetProps {
@@ -53,31 +54,31 @@ export default function ItemFiltersSheet({ isOpen, onClose, index, filters, coun
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }} keyboardDismissMode="on-drag">
         <FilterChipRow
           label={ITEM_BROWSER_COPY.qualityLegend}
-          onToggle={(value) => onChange({ qualities: toggledFacet(index.qualities, filters.qualities, value) })}
+          onToggle={(value) => onChange({ qualities: toggledChoice(index.qualities, filters.qualities, value) })}
           options={itemFacetOptions(index.qualities, (each) => QUALITY_LABELS[each], counts.quality, filters.qualities)}
           selected={filters.qualities}
         />
         <FilterChipRow
           label={ITEM_BROWSER_COPY.groupLegend}
-          onToggle={(value) => onChange({ groups: toggledFacet(index.groups, filters.groups, value) })}
+          onToggle={(value) => onChange({ groups: toggledChoice(index.groups, filters.groups, value) })}
           options={itemFacetOptions(index.groups, (each) => ITEM_CLASS_GROUP_LABELS[each], counts.group, filters.groups)}
           selected={filters.groups}
         />
         <FilterChipRow
           label={ITEM_BROWSER_COPY.slotLegend}
-          onToggle={(value) => onChange({ slots: toggledFacet(index.slots, filters.slots, value) })}
+          onToggle={(value) => onChange({ slots: toggledChoice(index.slots, filters.slots, value) })}
           options={itemFacetOptions(index.slots, slotFilterLabel, counts.slot, filters.slots)}
           selected={filters.slots}
         />
         <FilterChipRow
           label={ITEM_BROWSER_COPY.typeLegend}
-          onToggle={(value) => onChange({ types: toggledFacet(index.itemTypes, filters.types, value) })}
+          onToggle={(value) => onChange({ types: toggledChoice(index.itemTypes, filters.types, value) })}
           options={itemFacetOptions(index.itemTypes, (each) => each, counts.type, filters.types)}
           selected={filters.types}
         />
         <FilterChipRow
           label={ITEM_BROWSER_COPY.changeLegend}
-          onToggle={(value) => onChange({ changes: toggledFacet(ITEM_CHANGE_MARKS, filters.changes, value) })}
+          onToggle={(value) => onChange({ changes: toggledChoice(ITEM_CHANGE_MARKS, filters.changes, value) })}
           options={itemFacetOptions(ITEM_CHANGE_MARKS, (each) => ITEM_CHANGE_LABELS[each], counts.change, filters.changes)}
           selected={filters.changes}
         />

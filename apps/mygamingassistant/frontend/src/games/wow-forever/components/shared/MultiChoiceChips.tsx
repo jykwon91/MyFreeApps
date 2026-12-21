@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { toggledChoice } from "@mygamingassistant/api-client/wow/lib/toggledChoice";
 
 interface MultiChoiceChipsProps<T extends string> {
   legend: string;
@@ -11,8 +12,7 @@ interface MultiChoiceChipsProps<T extends string> {
 /** Pick any number of values: toggle chips (aria-pressed), 44px tall, wrapping on phones. */
 export default function MultiChoiceChips<T extends string>({ legend, options, labels, value, onChange }: MultiChoiceChipsProps<T>) {
   function toggle(option: T): void {
-    if (value.includes(option)) onChange(value.filter((v) => v !== option));
-    else onChange(options.filter((o) => o === option || value.includes(o)));
+    onChange(toggledChoice(options, value, option));
   }
 
   return (

@@ -20,13 +20,12 @@ import {
   CONTEXT_PROFESSION_LABEL,
 } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestLabels";
 import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 
 interface SuggestionAboutYouProps {
   aboutYou: AboutYouState;
   disabled: boolean;
 }
-
-const NOT_SAYING = "Rather not say";
 
 /**
  * "About you (optional)" — collapsed by default, with a one-line summary of what will be sent and a
@@ -49,65 +48,65 @@ export default function SuggestionAboutYou({ aboutYou, disabled }: SuggestionAbo
         className="flex w-full min-h-[44px] items-center justify-between gap-2 px-3 py-2 text-left disabled:opacity-50"
       >
         <span className="min-w-0">
-          <span className="block text-sm font-medium">About you (optional)</span>
+          <span className="block text-sm font-medium">{SUGGEST_UI.aboutYouTitle}</span>
           <span className="block text-xs text-muted-foreground truncate">
-            {hasAnswers ? `${summary} · Change` : "Helps me fit the idea to how you play · Add"}
+            {hasAnswers ? `${summary} · ${SUGGEST_UI.aboutYouChange}` : SUGGEST_UI.aboutYouEmpty}
           </span>
         </span>
         <ChevronDown className={clsx("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {hasAnswers ? (
-        <p className="px-3 pb-2 text-xs text-muted-foreground">These are sent with your idea.</p>
+        <p className="px-3 pb-2 text-xs text-muted-foreground">{SUGGEST_UI.aboutYouSent}</p>
       ) : null}
       {open ? (
         <div id={panelId} className="space-y-4 border-t p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ChoiceSelect
               id={`${panelId}-class`}
-              label="Class"
+              label={SUGGEST_UI.fieldClass}
               options={CONTEXT_CLASSES}
               labels={CONTEXT_CLASS_LABEL}
               value={context.class_id}
               onChange={(value) => update({ class_id: value })}
-              emptyLabel={NOT_SAYING}
+              emptyLabel={SUGGEST_UI.notSaying}
             />
             <ChoiceSelect
               id={`${panelId}-level`}
-              label="Level"
+              label={SUGGEST_UI.fieldLevel}
               options={CONTEXT_LEVEL_BANDS}
               labels={CONTEXT_LEVEL_BAND_LABEL}
               value={context.level_band}
               onChange={(value) => update({ level_band: value })}
-              emptyLabel={NOT_SAYING}
+              emptyLabel={SUGGEST_UI.notSaying}
             />
             <ChoiceSelect
               id={`${panelId}-experience`}
-              label="WoW experience"
+              label={SUGGEST_UI.fieldExperience}
               options={CONTEXT_EXPERIENCES}
               labels={CONTEXT_EXPERIENCE_LABEL}
               value={context.experience}
               onChange={(value) => update({ experience: value })}
-              emptyLabel={NOT_SAYING}
+              emptyLabel={SUGGEST_UI.notSaying}
             />
             <ChoiceSelect
               id={`${panelId}-faction`}
-              label="Faction"
+              label={SUGGEST_UI.fieldFaction}
               options={CONTEXT_FACTIONS}
               labels={CONTEXT_FACTION_LABEL}
               value={context.faction}
               onChange={(value) => update({ faction: value })}
-              emptyLabel={NOT_SAYING}
+              emptyLabel={SUGGEST_UI.notSaying}
             />
           </div>
           <MultiChoiceChips
-            legend="Professions"
+            legend={SUGGEST_UI.fieldProfessions}
             options={CONTEXT_PROFESSIONS}
             labels={CONTEXT_PROFESSION_LABEL}
             value={context.professions ?? []}
             onChange={(value) => update({ professions: value })}
           />
           <MultiChoiceChips
-            legend="What you mostly do"
+            legend={SUGGEST_UI.fieldActivities}
             options={CONTEXT_ACTIVITIES}
             labels={CONTEXT_ACTIVITY_LABEL}
             value={context.activities ?? []}
@@ -119,7 +118,7 @@ export default function SuggestionAboutYou({ aboutYou, disabled }: SuggestionAbo
               onClick={clear}
               className="min-h-[44px] text-sm text-muted-foreground underline underline-offset-2"
             >
-              Don't send any of this
+              {SUGGEST_UI.aboutYouClear}
             </button>
           ) : null}
         </div>

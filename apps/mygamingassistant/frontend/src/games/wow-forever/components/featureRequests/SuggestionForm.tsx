@@ -14,6 +14,7 @@ import {
 import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
 import type { SubmitFailure } from "@mygamingassistant/api-client/wow/types/featureRequests/submitFailure";
 import type { SuggestionSubmitState } from "@mygamingassistant/api-client/wow/types/featureRequests/suggestionSubmitState";
+import { isRateLimited, isWaitingForHumanCheck } from "@mygamingassistant/api-client/wow/lib/featureRequests/suggestForm";
 
 interface SuggestionFormProps {
   submit: SuggestionSubmitState;
@@ -32,8 +33,8 @@ export default function SuggestionForm({ submit, aboutYou, failure, correcting, 
   const counterId = useId();
   const { turnstile } = submit;
   const submitting = submit.submittingSince !== null;
-  const rateLimited = submit.blockedUntil !== null && submit.blockedUntil > now;
-  const waitingForCheck = turnstile.needsToken && turnstile.token === "" && !submitting;
+  const rateLimited = isRateLimited(submit.blockedUntil, now);
+  const waitingForCheck = isWaitingForHumanCheck(turnstile, submitting);
   const send = () => submit.send(aboutYou.context);
 
   return (
