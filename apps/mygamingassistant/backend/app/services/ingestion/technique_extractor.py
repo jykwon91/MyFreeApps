@@ -18,7 +18,7 @@ pr3-throw-technique-design.md):
     back the committed lineup / clip; the lineup stays fully usable without a
     technique.
   - Extracts its own frames over the same window rather than threading shared
-    frame bytes through PR2's shipped ``clip_generator`` / ``_process_chapter``
+    frame bytes through PR2's shipped ``clip_generator`` / the chapter post-processors
     (documented contract deviation: that refactor would add regression risk to
     well-tested shipped code to save one cheap *local* downscaled ffmpeg pass
     on a background path that already downloads whole videos — under the MGA

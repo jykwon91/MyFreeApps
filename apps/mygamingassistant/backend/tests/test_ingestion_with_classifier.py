@@ -166,13 +166,13 @@ def _grid_env(tmp_path: Path, fake_video_path: Path, *, classify_mock, clip_mock
         stack.enter_context(patch("app.services.ingestion.ingestion_orchestrator.extract_frames", new_callable=AsyncMock, return_value=[_FAKE_PNG] * 5))
         mock_storage_factory = stack.enter_context(patch("app.services.ingestion.ingestion_orchestrator.get_storage"))
         stack.enter_context(patch("app.services.ingestion.ingestion_orchestrator.classify_frames_for_lineup_decision", new=classify_mock))
-        # The media generators moved into ``chapter_media`` (extracted from the
+        # The media generators live in ``chapter_post_processors`` (extracted from the
         # orchestrator to satisfy the file-size guard) — patch them where they
         # are now looked up, not on the orchestrator module.
-        stack.enter_context(patch("app.services.ingestion.chapter_media.generate_clip_for_lineup", new=clip_mock))
-        stack.enter_context(patch("app.services.ingestion.chapter_media.generate_landing_clip_for_lineup", new=landing_mock))
-        stack.enter_context(patch("app.services.ingestion.chapter_media.generate_micro_clips_for_lineup", new=micro_mock))
-        stack.enter_context(patch("app.services.ingestion.chapter_media.generate_posters_for_lineup", new=poster_mock))
+        stack.enter_context(patch("app.services.ingestion.chapter_post_processors.generate_clip_for_lineup", new=clip_mock))
+        stack.enter_context(patch("app.services.ingestion.chapter_post_processors.generate_landing_clip_for_lineup", new=landing_mock))
+        stack.enter_context(patch("app.services.ingestion.chapter_post_processors.generate_micro_clips_for_lineup", new=micro_mock))
+        stack.enter_context(patch("app.services.ingestion.chapter_post_processors.generate_posters_for_lineup", new=poster_mock))
         mock_settings = stack.enter_context(patch.object(ingestion_orchestrator_module(), "settings"))
 
         mock_settings.ingestion_download_dir = str(tmp_path)
@@ -439,7 +439,7 @@ class TestIngestClipWiring:
             mock_settings.enable_classifier = True
             # Override the fixture's neutral poster no-op with an asserting mock.
             with patch(
-                "app.services.ingestion.chapter_media.generate_posters_for_lineup",
+                "app.services.ingestion.chapter_post_processors.generate_posters_for_lineup",
                 new=poster_mock,
             ):
                 await ingestion_orchestrator.sync_source(source.id, db)
@@ -467,7 +467,7 @@ class TestIngestClipWiring:
         ) as (mock_settings, _):
             mock_settings.enable_classifier = True
             with patch(
-                "app.services.ingestion.chapter_media.generate_posters_for_lineup",
+                "app.services.ingestion.chapter_post_processors.generate_posters_for_lineup",
                 new=poster_mock,
             ):
                 stats = await ingestion_orchestrator.sync_source(source.id, db)

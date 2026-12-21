@@ -139,7 +139,7 @@ def pending_stand_poster_key(video_id: str, chapter_start: int) -> str:
     """Deterministic MinIO key for a lineup's STAND poster still.
 
     Same ``pending/{video_id}/{chapter_start}-{slot}`` shape as the ingestion
-    screenshot keys (``_pending_screenshot_key`` in ingestion_orchestrator)
+    screenshot keys (``pending_screenshot_key`` in chapter_lineup_steps)
     and the micro-clip keys in :mod:`micro_clip_generator` — one key per
     (video, chapter start) keeps re-extraction idempotent (overwrites in
     place rather than orphaning a new object).

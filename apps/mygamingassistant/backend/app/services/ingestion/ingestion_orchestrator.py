@@ -30,8 +30,6 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,13 +38,23 @@ from app.core.config import settings
 from app.core.storage import get_storage
 from app.models.game.source import Source
 from app.repositories.game import lineup_repo, source_repo
-from app.repositories.game.lineup_repo import write_classifier_suggestions
-from app.schemas.game.lineup_schemas import LineupIngestCreate
+from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.grid_classifier import (
     classify_frames_for_lineup_decision,
 )
-from app.services.ingestion.chapter_media import generate_chapter_media
-from app.services.game import lineup_service
+from app.services.ingestion.chapter_lineup_steps import (
+    insert_lineup,
+    pending_screenshot_key,
+    pick_frame_indices,
+    should_skip_chapter,
+    upload_frame,
+)
+from app.services.ingestion.chapter_post_process_context import (
+    ChapterPostProcessContext,
+)
+from app.services.ingestion.chapter_post_processors import (
+    run_chapter_post_processors,
+)
 from app.services.ingestion.chapter_parser import (
     Chapter,
     filter_lineup_chapters,
@@ -84,11 +92,6 @@ _GRID_FRAME_COUNT = 5
 # lands on the exact boundary (deterministic fade-in / title-card / black).
 _GRID_EDGE_PADDING_SECONDS = 0.5
 
-# Chapters the classifier judged a lineup but with confidence at/below this are
-# treated as junk and skipped — a weak "maybe" is not worth a review-queue row.
-_MIN_LINEUP_CONFIDENCE = 0.15
-
-
 @dataclass
 class SyncStats:
     source_id: uuid.UUID
@@ -98,82 +101,14 @@ class SyncStats:
     errors: list[str] = field(default_factory=list)
 
 
-def _pending_screenshot_key(video_id: str, start_seconds: int, slot: str) -> str:
-    """MinIO key for a pending (unclassified) lineup screenshot.
-
-    Format: pending/{video_id}/{start_seconds}-{slot}.png
-    Slot: "stand" or "aim"
-    """
-    return f"pending/{video_id}/{start_seconds}-{slot}.png"
-
-
-def _upload_frame(storage, key: str, png_bytes: bytes) -> None:
-    """Upload PNG bytes to MinIO.
-
-    Uses the internal client directly since these are server-side uploads
-    (not presigned PUTs). The object is written with content-type image/png.
-    """
-    from minio.error import S3Error
-
-    client = storage._client if hasattr(storage, "_client") else storage
-    client.put_object(
-        storage.bucket,
-        key,
-        data=BytesIO(png_bytes),
-        length=len(png_bytes),
-        content_type="image/png",
-    )
-
-
-def _classifier_suggestion_fields(result) -> dict:
-    """Map a ClassificationResult onto the lineup writeback dict.
-
-    Same field set the legacy single-image path wrote via the repo, so the
-    review UI sees identical columns regardless of which path classified it.
-    """
-    return {
-        "aim_anchor_x": result.aim_anchor_x,
-        "aim_anchor_y": result.aim_anchor_y,
-        "suggested_game_id": result.suggested_game_id,
-        "suggested_map_id": result.suggested_map_id,
-        "suggested_target_zone_id": result.suggested_target_zone_id,
-        "suggested_stand_zone_id": result.suggested_stand_zone_id,
-        "suggested_side": result.suggested_side,
-        "suggested_utility_type_id": result.suggested_utility_type_id,
-        "classification_confidence": result.confidence,
-        "classification_reasoning": result.reasoning,
-    }
-
-
-async def _process_chapter(
+async def _extract_chapter_frames(
     video_meta: VideoMeta,
     chapter: Chapter,
-    download_dir: Path,
     video_path: Path,
-    db: AsyncSession,
     source: Source,
-) -> bool:
-    """Strategy A: grid-extract, let Claude detect+pick, then create the row.
-
-    Flow:
-      1. Extract ``_GRID_FRAME_COUNT`` evenly-spaced candidate frames strictly
-         inside the chapter.
-      2. Ask the classifier whether the chapter is a real lineup and which
-         frames best show the stand/aim (ONE cheap-model call, before any DB
-         write or MinIO upload).
-      3. If ``is_lineup`` is False (or confidence too low), skip the chapter
-         entirely — no pending row is created. This is the real "stop junk"
-         mechanism. Dedup is keyed by ``youtube_video_id`` (whole video), not
-         per-chapter, so skipping a chapter does not break re-sync dedup.
-      4. Upload only the two Claude-chosen frames, create the lineup row, and
-         write the classifier suggestions through the repo.
-
-    Returns True when the chapter was handled successfully (including a
-    deliberate "not a lineup" skip — that is a success, not an error). Returns
-    False only on an unexpected handled failure (ffmpeg / MinIO / DB / API).
-    """
+) -> list[bytes] | None:
+    """Grid of candidate frames strictly inside the chapter; None on failure."""
     start = chapter.start_seconds
-
     timestamps = grid_timestamps(
         float(start),
         float(chapter.end_seconds),
@@ -189,161 +124,136 @@ async def _process_chapter(
             source.id, video_meta.video_id, start, str(exc),
             exc_info=True,
         )
-        return False
+        return None
 
     if not frames:
         logger.error(
             "Frame grid empty: source_id=%s video_id=%s chapter_start=%d",
             source.id, video_meta.video_id, start,
         )
-        return False
+        return None
+    return frames
+
+
+async def _classify_chapter(
+    db: AsyncSession,
+    frames: list[bytes],
+    video_meta: VideoMeta,
+    chapter: Chapter,
+    source: Source,
+) -> ClassificationResult | None:
+    """Strategy A core: the classifier IS the lineup detector + frame picker.
+
+    Returns None when the classifier is disabled or raised: we cannot make the
+    is_lineup judgement, so the caller keeps the chapter and uses the first and
+    last grid frames as stand/aim (still strictly inside the chapter, never the
+    boundary). That keeps the classifier-disabled test/dev path working without
+    resurrecting the discredited +3s/+7s heuristic.
+    """
+    if not settings.enable_classifier:
+        return None
 
     cfg = source.config_json or {}
-    game_hint, map_hint = cfg.get("game_hint"), cfg.get("map_hint")
-    agent_hint = cfg.get("agent_hint")
+    try:
+        return await classify_frames_for_lineup_decision(
+            db,
+            frames=frames,
+            chapter_title=chapter.title,
+            attribution_author=video_meta.channel_name,
+            game_hint=cfg.get("game_hint"),
+            map_hint=cfg.get("map_hint"),
+            agent_hint=cfg.get("agent_hint"),
+        )
+    except Exception as exc:
+        logger.error(
+            "Grid classifier unexpected error (non-fatal): source_id=%s "
+            "video_id=%s chapter_start=%d error=%s",
+            source.id, video_meta.video_id, chapter.start_seconds, str(exc),
+            exc_info=True,
+        )
+        return None
 
-    # Strategy A core: the classifier IS the lineup detector + frame picker.
-    # When the classifier is disabled we cannot make the is_lineup judgement,
-    # so fall back to a defined behaviour: keep the chapter and use the first
-    # and last grid frames as stand/aim (still strictly inside the chapter,
-    # never the boundary). This keeps the classifier-disabled test/dev path
-    # working without resurrecting the discredited +3s/+7s heuristic.
-    classifier_ran = False
-    result = None
-    if settings.enable_classifier:
-        try:
-            result = await classify_frames_for_lineup_decision(
-                db,
-                frames=frames,
-                chapter_title=chapter.title,
-                attribution_author=video_meta.channel_name,
-                game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint,
-            )
-            classifier_ran = True
-        except Exception as exc:
-            logger.error(
-                "Grid classifier unexpected error (non-fatal): source_id=%s "
-                "video_id=%s chapter_start=%d error=%s",
-                source.id, video_meta.video_id, start, str(exc),
-                exc_info=True,
-            )
 
-    if classifier_ran and result is not None:
-        if not result.success:
-            logger.warning(
-                "Grid classifier call failed (non-fatal, skipping chapter): "
-                "source_id=%s video_id=%s chapter_start=%d error_codes=%s",
-                source.id, video_meta.video_id, start, result.error_codes,
-            )
-            # A failed classifier *call* (API/parse) — we cannot judge the
-            # chapter. Skip it rather than create an unjudged junk row; the
-            # whole point of Strategy A is to not ingest unverifiable frames.
-            return True
-
-        if not result.is_lineup or (
-            result.confidence is not None
-            and result.confidence <= _MIN_LINEUP_CONFIDENCE
-        ):
-            logger.info(
-                "Chapter judged NOT a lineup — skipping (no row created): "
-                "source_id=%s video_id=%s chapter_start=%d is_lineup=%s "
-                "confidence=%.2f title=%r",
-                source.id, video_meta.video_id, start, result.is_lineup,
-                result.confidence or 0.0, chapter.title,
-            )
-            return True
-
-        # Claude-selected best frames (1-based → 0-based). Fall back to
-        # first/last if the model omitted an index (validation already nulled
-        # out-of-range values).
-        stand_idx = (result.best_stand_index or 1) - 1
-        aim_idx = (result.best_aim_index or len(frames)) - 1
-        stand_idx = max(0, min(stand_idx, len(frames) - 1))
-        aim_idx = max(0, min(aim_idx, len(frames) - 1))
-    else:
-        # Classifier disabled or threw before returning — keep chapter, use
-        # first/last grid frame. No suggestions written.
-        stand_idx = 0
-        aim_idx = len(frames) - 1
-
-    stand_bytes = frames[stand_idx]
-    aim_bytes = frames[aim_idx]
-
-    stand_key = _pending_screenshot_key(video_meta.video_id, start, "stand")
-    aim_key = _pending_screenshot_key(video_meta.video_id, start, "aim")
-
+def _upload_chapter_frames(
+    video_meta: VideoMeta,
+    chapter: Chapter,
+    source: Source,
+    stand_bytes: bytes,
+    aim_bytes: bytes,
+) -> tuple[str, str] | None:
+    """Upload the two chosen frames; the (stand, aim) MinIO keys, None on failure."""
+    start = chapter.start_seconds
+    stand_key = pending_screenshot_key(video_meta.video_id, start, "stand")
+    aim_key = pending_screenshot_key(video_meta.video_id, start, "aim")
     try:
         storage = get_storage()
-        _upload_frame(storage, stand_key, stand_bytes)
-        _upload_frame(storage, aim_key, aim_bytes)
+        upload_frame(storage, stand_key, stand_bytes)
+        upload_frame(storage, aim_key, aim_bytes)
     except Exception as exc:
         logger.error(
             "MinIO upload failed: source_id=%s video_id=%s chapter_start=%d error=%s",
             source.id, video_meta.video_id, start, str(exc),
             exc_info=True,
         )
+        return None
+    return stand_key, aim_key
+
+
+async def _process_chapter(
+    video_meta: VideoMeta,
+    chapter: Chapter,
+    download_dir: Path,
+    video_path: Path,
+    db: AsyncSession,
+    source: Source,
+) -> bool:
+    """Strategy A: grid-extract, let Claude detect+pick, then create the row.
+
+    Returns True when the chapter was handled successfully (including a
+    deliberate "not a lineup" skip — that is a success, not an error). Returns
+    False only on an unexpected handled failure (ffmpeg / MinIO / DB).
+
+    A chapter judged not a lineup (or whose classifier call failed) is skipped
+    before any DB write or MinIO upload: no pending row is created. That is the
+    real "stop junk" mechanism.
+    """
+    frames = await _extract_chapter_frames(video_meta, chapter, video_path, source)
+    if frames is None:
         return False
 
-    payload = LineupIngestCreate(
-        source_id=source.id,
-        title=chapter.title,
-        youtube_video_id=video_meta.video_id,
-        chapter_start_seconds=start,
-        chapter_title=chapter.title,
-        stand_screenshot_url=stand_key,
-        aim_screenshot_url=aim_key,
-        attribution_url=video_meta.url,
-        attribution_author=video_meta.channel_name,
+    result = await _classify_chapter(db, frames, video_meta, chapter, source)
+    if result is not None and should_skip_chapter(result, video_meta, chapter, source):
+        return True
+
+    stand_idx, aim_idx = pick_frame_indices(result, len(frames))
+    keys = _upload_chapter_frames(
+        video_meta, chapter, source, frames[stand_idx], frames[aim_idx]
     )
-
-    try:
-        lineup = await lineup_service.create_from_ingestion(db, payload)
-        # If the classifier produced suggestions, write them through the repo
-        # before the single commit (status stays pending_review). The commit
-        # boundary (with rollback-on-failure) is owned by the repo layer per
-        # PR #687 — the orchestrator never calls db.commit()/db.rollback()
-        # directly.
-        if classifier_ran and result is not None and result.is_lineup:
-            await write_classifier_suggestions(
-                db, lineup, _classifier_suggestion_fields(result)
-            )
-        await lineup_repo.commit_classifier_run(db)
-    except Exception as exc:
-        # commit_classifier_run already rolled back on a commit failure;
-        # create_from_ingestion rolls back on its own failure. This catch is
-        # the structured-logging seam — the diagnostic context (source/video/
-        # chapter + exc_info) must survive, so keep it.
-        logger.error(
-            "DB insert failed: source_id=%s video_id=%s chapter_start=%d error=%s",
-            source.id, video_meta.video_id, start, str(exc),
-            exc_info=True,
-        )
+    if keys is None:
         return False
 
-    if classifier_ran and result is not None and result.is_lineup:
+    lineup = await insert_lineup(db, video_meta, chapter, source, *keys, result)
+    if lineup is None:
+        return False
+
+    if result is not None:
         logger.info(
             "Classifier success (grid): source_id=%s video_id=%s "
             "chapter_start=%d lineup_id=%s stand_idx=%d aim_idx=%d "
             "confidence=%.2f",
-            source.id, video_meta.video_id, start, lineup.id,
+            source.id, video_meta.video_id, chapter.start_seconds, lineup.id,
             stand_idx, aim_idx, result.confidence or 0.0,
         )
-
-        # Best-effort media tail: throw clip → landing clip → micro clips →
-        # STAND/LANDING posters → throw technique. Extracted to chapter_media
-        # so this orchestrator stays under the file-size guard; each step there
-        # is independently non-fatal and self-committing (a media failure never
-        # rolls back the already-committed lineup + classifier suggestions).
-        # Reuses the on-disk source video and the precomputed throw timings so
-        # ingest adds no extra Claude spend beyond the grid classifier.
-        await generate_chapter_media(
-            db,
-            lineup=lineup,
-            chapter=chapter,
-            source=source,
-            video_meta=video_meta,
-            result=result,
-            video_path=video_path,
+        await run_chapter_post_processors(
+            ChapterPostProcessContext(
+                db=db,
+                lineup=lineup,
+                chapter=chapter,
+                source=source,
+                video_meta=video_meta,
+                video_path=video_path,
+                result=result,
+            )
         )
 
     return True
