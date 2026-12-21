@@ -26,6 +26,7 @@ import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
 import { REPUTATION_TITLE } from "../../../src/constants/wowReputation";
+import { SUGGEST_TITLE } from "../../../src/constants/wowSuggest";
 import { TALENTS_TITLE } from "../../../src/constants/wowTalents";
 import { VENDORS_TITLE } from "../../../src/constants/wowVendors";
 import { TRAINERS_TITLE } from "../../../src/constants/wowTrainers";
@@ -75,6 +76,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="server-status" options={{ title: SERVER_STATUS_MESSAGES.title }} />
         <Stack.Screen name="spellbook/index" options={{ title: SPELLBOOK_COPY.title }} />
         <Stack.Screen name="spellbook/[class]" options={{ title: SPELLBOOK_COPY.title }} />
+        <Stack.Screen name="suggest" options={{ title: SUGGEST_TITLE }} />
         <Stack.Screen name="talents/index" options={{ title: TALENTS_TITLE }} />
         <Stack.Screen name="talents/[class]" options={{ title: TALENTS_TITLE }} />
         <Stack.Screen name="trainers/index" options={{ title: TRAINERS_TITLE }} />

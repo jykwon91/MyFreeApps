@@ -124,7 +124,11 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
   (races, Hunter pets, class changes, crafting data and the icon map retry in place with
   `hooks/useRetryableLoad.ts`; use that for any page the phone gets), `lib/platform/notify.ts` for toasts,
-  `dataFiles` for the big data files and walk graphs, and `randomUuid`, `turnstileSiteKey` and `preloadImage`.
+  `dataFiles` for the big data files and walk graphs, `randomUuid`, `turnstileSiteKey` and `preloadImage`, and
+  `useRefetchOnFocus` (a React hook, like `useSearchParams`: the tab or the app coming back to the front).
+  The Suggest a feature page's state is one hook, `hooks/featureRequests/useSuggestPage.ts`, for both apps;
+  the phone sends an idea behind the same Turnstile check (`@platform/mobile/captcha`, the site key in
+  `mobile/src/constants/api.ts`, `EXPO_PUBLIC_TURNSTILE_SITE_KEY=""` against a local backend).
   Data names a line icon (`types/wowSymbolName.ts`) and the website draws it (`web/wowSymbols.ts`). Data is
   loaded with plain `import("….json")`, which Vite and Metro both read; no `?raw`, `?url` or `import.meta`.
   `api-client`'s lint rule (`eslint/platformNeutral.js`), its `platformNeutral.test.ts` and its DOM-less

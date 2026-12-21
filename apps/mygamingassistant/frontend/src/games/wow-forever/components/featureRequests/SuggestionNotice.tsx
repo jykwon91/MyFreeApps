@@ -10,6 +10,8 @@ import {
 } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
 import { comeBackLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
 import type { SubmitFailure } from "@mygamingassistant/api-client/wow/types/featureRequests/submitFailure";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
+import { secondsUntilUnblocked } from "@mygamingassistant/api-client/wow/lib/featureRequests/suggestForm";
 
 interface SuggestionNoticeProps {
   failure: SubmitFailure;
@@ -22,12 +24,10 @@ interface SuggestionNoticeProps {
   onEdit: () => void;
 }
 
-const MS_PER_SECOND = 1000;
-
 /** Why the last send didn't come back with a story — one neutral message and what to do next. The draft is kept. */
 export default function SuggestionNotice({ failure, blockedUntil, onRetry, retryDisabled, onEdit }: SuggestionNoticeProps) {
   const now = useNow(SUBMIT_TICK_MS);
-  const secondsLeft = blockedUntil === null ? null : Math.ceil((blockedUntil - now) / MS_PER_SECOND);
+  const secondsLeft = secondsUntilUnblocked(blockedUntil, now);
   const isRateLimited = failure.kind === SUBMIT_PROBLEM.rateLimited;
   const canRetry = failure.kind === SUBMIT_PROBLEM.network || failure.kind === SUBMIT_PROBLEM.server;
 
@@ -41,7 +41,7 @@ export default function SuggestionNotice({ failure, blockedUntil, onRetry, retry
         </p>
         {failure.kind === SUBMIT_PROBLEM.rejected ? (
           <button type="button" onClick={onEdit} className="min-h-[44px] font-medium underline underline-offset-2">
-            Edit and try again
+            {SUGGEST_UI.editAndTryAgain}
           </button>
         ) : null}
         {canRetry && onRetry !== null ? (
@@ -51,7 +51,7 @@ export default function SuggestionNotice({ failure, blockedUntil, onRetry, retry
             disabled={retryDisabled}
             className="min-h-[44px] font-medium underline underline-offset-2 disabled:opacity-50"
           >
-            Retry
+            {SUGGEST_UI.retry}
           </button>
         ) : null}
       </div>

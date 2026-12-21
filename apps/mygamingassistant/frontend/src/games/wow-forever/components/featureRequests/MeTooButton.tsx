@@ -1,6 +1,6 @@
 import { Loader2, ThumbsUp } from "lucide-react";
 import clsx from "clsx";
-import { playersAskedLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/featureRequestFormat";
+import { meTooAccessibleLabel, meTooLabel } from "@mygamingassistant/api-client/wow/lib/featureRequests/storyCardText";
 
 interface MeTooButtonProps {
   title: string;
@@ -17,7 +17,7 @@ export default function MeTooButton({ title, count, voted, pending, onToggle }: 
       type="button"
       aria-pressed={voted}
       aria-busy={pending}
-      aria-label={`Me too, ${playersAskedLabel(count)}, ${title}`}
+      aria-label={meTooAccessibleLabel(title, count)}
       onClick={() => {
         if (!pending) onToggle();
       }}
@@ -32,7 +32,7 @@ export default function MeTooButton({ title, count, voted, pending, onToggle }: 
       ) : (
         <ThumbsUp className="h-4 w-4" aria-hidden />
       )}
-      {voted ? "You asked too" : "Me too"}
+      {meTooLabel(voted)}
     </button>
   );
 }

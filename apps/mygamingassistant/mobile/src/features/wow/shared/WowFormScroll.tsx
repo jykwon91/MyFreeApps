@@ -1,7 +1,9 @@
-import { KeyboardAwareScroll, useTheme } from "@platform/mobile";
-import type { ReactNode } from "react";
-import type { ScrollViewProps } from "react-native";
+import { KeyboardAwareScroll, type KeyboardAwareScrollRef, useTheme } from "@platform/mobile";
+import { useCallback, useRef, type ComponentRef, type ReactNode } from "react";
+import { View, type ScrollViewProps } from "react-native";
 import { WOW_FIELD_CLEARANCE } from "../../../constants/wowForm";
+import { scrollIntoView } from "../../../utils/scrollIntoView";
+import { ScrollBackContext } from "./ScrollBackContext";
 import WowScreenFooter from "./WowScreenFooter";
 
 interface WowFormScrollProps {
@@ -16,18 +18,28 @@ interface WowFormScrollProps {
 /** A WoW screen with fields to type in: it keeps the one being typed in above the keyboard, and ends with the footer. */
 export default function WowFormScroll({ testID, children, isShown = true, refreshControl }: WowFormScrollProps) {
   const { colors, spacing } = useTheme();
+  const scrollRef = useRef<KeyboardAwareScrollRef>(null);
+  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollBack = useCallback((target: ComponentRef<typeof View>) => {
+    if (scrollRef.current && contentRef.current) scrollIntoView(scrollRef.current, contentRef.current, target);
+  }, []);
   return (
     <KeyboardAwareScroll
       bottomOffset={WOW_FIELD_CLEARANCE}
-      contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+      contentContainerStyle={{ padding: spacing.lg }}
       keyboardDismissMode="on-drag"
+      ref={scrollRef}
       refreshControl={refreshControl}
       scrollsToTop={isShown}
       style={{ backgroundColor: colors.background }}
       testID={testID}
     >
-      {children}
-      <WowScreenFooter />
+      <ScrollBackContext.Provider value={scrollBack}>
+        <View collapsable={false} ref={contentRef} style={{ gap: spacing.lg }}>
+          {children}
+          <WowScreenFooter />
+        </View>
+      </ScrollBackContext.Provider>
     </KeyboardAwareScroll>
   );
 }

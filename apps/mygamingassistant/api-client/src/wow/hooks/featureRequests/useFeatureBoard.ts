@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { useGetFeatureRequestsInfiniteQuery } from "@mygamingassistant/api-client/wow/api/wowFeatureRequestsApi";
-import { listArgsFor } from "@mygamingassistant/api-client/wow/lib/featureRequests/boardParams";
-import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
-import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
-import type { BoardFilters } from "@mygamingassistant/api-client/wow/types/featureRequests/boardFilters";
-import type { FeatureBoardState } from "@mygamingassistant/api-client/wow/types/featureRequests/featureBoardState";
-import type { FeatureRequestListArgs } from "@mygamingassistant/api-client/wow/types/featureRequests/featureRequestListArgs";
+import { useGetFeatureRequestsInfiniteQuery } from "../../api/wowFeatureRequestsApi";
+import { listArgsFor } from "../../lib/featureRequests/boardParams";
+import { stableOrder } from "../../lib/featureRequests/stableOrder";
+import { getWowPlatform } from "../../lib/platform/wowPlatform";
+import type { BoardFilters } from "../../types/featureRequests/boardFilters";
+import type { FeatureBoardState } from "../../types/featureRequests/featureBoardState";
+import type { FeatureRequestListArgs } from "../../types/featureRequests/featureRequestListArgs";
 
 interface ShownOrder {
   key: string;
@@ -50,7 +50,7 @@ export function useFeatureBoard(filters: BoardFilters, clientId: string): Featur
   const refetchBoard = useCallback(() => {
     void refetch();
   }, [refetch]);
-  useRefetchOnFocus(refetchBoard, shown !== undefined);
+  getWowPlatform().useRefetchOnFocus(refetchBoard, shown !== undefined);
 
   return {
     listArgs: shownArgs,
@@ -59,6 +59,7 @@ export function useFeatureBoard(filters: BoardFilters, clientId: string): Featur
     serverVotedIds,
     isLoading: shown === undefined && !query.isError,
     isError: query.isError && current === undefined,
+    isFetching: query.isFetching,
     isStale: current === undefined && shown !== undefined && !query.isError,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,

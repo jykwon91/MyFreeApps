@@ -2359,11 +2359,17 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
 
 
 class TestPhoneSignInHasItsTurnstileSiteKey:
-    """The phone's sign-up and password reset show Turnstile, and the backend's boot guard forces a secret on
+    """The phone's sign-up and password reset (and any public form that shows the captcha) show Turnstile, and the backend's boot guard forces a secret on
     every app that signs in, so an empty site key means no captcha and a 400 in production. The scaffold
     ships an empty default on purpose (a new app has no key yet); an app that signs in must have set its own."""
 
-    _SIGN_IN_APPS = [app for app in _PHONE_APPS if app in _PHONE_SIGN_IN_APPS]
+    # Any phone app that shows the captcha, with or without sign-in: a public form (MGA's Suggest a feature) needs the key too.
+    _SIGN_IN_APPS = [
+        app
+        for app in _PHONE_APPS
+        if app in _PHONE_SIGN_IN_APPS
+        or any("@platform/mobile/captcha" in path.read_text() for path in (_REPO_ROOT / "apps" / app / "mobile" / "src").rglob("*.ts*"))
+    ]
 
     def test_there_are_apps_to_check(self) -> None:
         assert self._SIGN_IN_APPS

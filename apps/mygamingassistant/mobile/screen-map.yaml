@@ -164,8 +164,9 @@ routes:
     screen: (app)/wow-forever/spellbook/index
   /wow-forever/spellbook/:class:
     screen: (app)/wow-forever/spellbook/[class]
+  # Tell me what's missing: send an idea, see what players asked for, add a "Me too".
   /wow-forever/suggest:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/suggest
   # Pick a class to plan its talents.
   /wow-forever/talents:
     screen: (app)/wow-forever/talents/index

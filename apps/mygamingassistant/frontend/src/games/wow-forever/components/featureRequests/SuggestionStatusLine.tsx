@@ -1,3 +1,4 @@
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import {
   SUBMIT_CANCEL_AFTER_MS,
@@ -33,7 +34,7 @@ export default function SuggestionStatusLine({ since, onCancel }: SuggestionStat
           onClick={onCancel}
           className="min-h-[44px] px-2 text-sm text-primary underline underline-offset-2"
         >
-          Cancel
+          {SUGGEST_UI.cancel}
         </button>
       ) : null}
     </div>

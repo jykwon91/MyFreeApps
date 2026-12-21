@@ -1,39 +1,21 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import FeatureRequestBoard from "@/games/wow-forever/components/featureRequests/FeatureRequestBoard";
 import MyPendingIdeas from "@/games/wow-forever/components/featureRequests/MyPendingIdeas";
 import SuggestionPanel from "@/games/wow-forever/components/featureRequests/SuggestionPanel";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
-import { DEFAULT_BOARD_STATUS } from "@mygamingassistant/api-client/wow/data/featureRequests/featureRequestBoard";
 import { SUGGEST_COPY } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestCopy";
-import { useAboutYou } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useAboutYou";
-import { useBoardFilters } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useBoardFilters";
-import { useFeatureBoard } from "@/games/wow-forever/hooks/featureRequests/useFeatureBoard";
-import { useHighlightedStory } from "@/games/wow-forever/hooks/featureRequests/useHighlightedStory";
-import { useMeToo } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useMeToo";
-import { useMyIdeas } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useMyIdeas";
-import { useSuggestionSubmit } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useSuggestionSubmit";
-import { getVoterId } from "@mygamingassistant/api-client/wow/lib/featureRequests/voterId";
+import { useSuggestPage } from "@mygamingassistant/api-client/wow/hooks/featureRequests/useSuggestPage";
+import { useScrollToStory } from "@/games/wow-forever/hooks/featureRequests/useScrollToStory";
 
 /**
  * /wow-forever/suggest — tell me what's missing. The form comes first; the public board below shows what
  * others asked for (and takes a "Me too"), so a player can see whether their idea is already there.
  */
 export default function WowSuggestPage() {
-  const [clientId] = useState(getVoterId);
-  const [filters, updateFilters] = useBoardFilters();
-  const board = useFeatureBoard(filters, clientId);
-  const myIdeas = useMyIdeas(board.stories);
-  const submit = useSuggestionSubmit(clientId, myIdeas.add);
-  const aboutYou = useAboutYou();
-  const meToo = useMeToo(board, clientId);
+  const { filters, updateFilters, board, myIdeas, submit, aboutYou, meToo, pinned, scrollTarget, highlightStory, clearFilters } =
+    useSuggestPage();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const highlightStory = useCallback((storyId: string) => updateFilters({ highlight: storyId }), [updateFilters]);
-  const followMerge = useCallback(
-    (storyId: string) => updateFilters({ highlight: storyId }, { replace: true }),
-    [updateFilters],
-  );
-  const pinned = useHighlightedStory(filters.highlight, board.stories, !board.isLoading, followMerge);
+  useScrollToStory(scrollTarget);
 
   const writeIdea = useCallback(() => {
     if (submit.view.view !== "compose") submit.startOver();
@@ -55,7 +37,7 @@ export default function WowSuggestPage() {
         board={board}
         filters={filters}
         onFiltersChange={updateFilters}
-        onClearFilters={() => updateFilters({ status: DEFAULT_BOARD_STATUS, area: null })}
+        onClearFilters={clearFilters}
         meToo={meToo}
         mine={myIdeas.mine}
         pinned={pinned}

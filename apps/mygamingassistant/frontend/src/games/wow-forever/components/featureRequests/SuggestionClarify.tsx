@@ -13,6 +13,8 @@ import {
 import type { AboutYouState } from "@mygamingassistant/api-client/wow/types/featureRequests/aboutYouState";
 import type { SubmitFailure } from "@mygamingassistant/api-client/wow/types/featureRequests/submitFailure";
 import type { SuggestionSubmitState } from "@mygamingassistant/api-client/wow/types/featureRequests/suggestionSubmitState";
+import { SUGGEST_UI } from "@mygamingassistant/api-client/wow/data/featureRequests/suggestUiCopy";
+import { isRateLimited, isWaitingForHumanCheck } from "@mygamingassistant/api-client/wow/lib/featureRequests/suggestForm";
 
 interface SuggestionClarifyProps {
   submit: SuggestionSubmitState;
@@ -28,8 +30,8 @@ export default function SuggestionClarify({ submit, aboutYou, question, failure 
   const [reply, setReply] = useState("");
   const { turnstile } = submit;
   const submitting = submit.submittingSince !== null;
-  const rateLimited = submit.blockedUntil !== null && submit.blockedUntil > now;
-  const waitingForCheck = turnstile.needsToken && turnstile.token === "" && !submitting;
+  const rateLimited = isRateLimited(submit.blockedUntil, now);
+  const waitingForCheck = isWaitingForHumanCheck(turnstile, submitting);
   const send = () => submit.answer(reply.trim(), aboutYou.context);
 
   return (
@@ -70,7 +72,7 @@ export default function SuggestionClarify({ submit, aboutYou, question, failure 
       />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <SuggestionSendButton
-          label="Send"
+          label={SUGGEST_UI.send}
           submitting={submitting}
           waitingForCheck={waitingForCheck}
           blocked={rateLimited || reply.trim() === ""}
@@ -82,7 +84,7 @@ export default function SuggestionClarify({ submit, aboutYou, question, failure 
           disabled={submitting || waitingForCheck || rateLimited}
           className="min-h-[44px] px-2 text-sm text-primary underline underline-offset-2 disabled:opacity-50"
         >
-          Skip, submit as is
+          {SUGGEST_UI.skipClarify}
         </button>
       </div>
       {submit.submittingSince !== null ? (

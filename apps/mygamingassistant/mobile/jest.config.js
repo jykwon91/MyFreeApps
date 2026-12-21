@@ -23,6 +23,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",
     "<rootDir>/../../../packages/shared-mobile/jest/keyboardController.js",
     "<rootDir>/../../../packages/shared-mobile/jest/netinfo.js",
+    "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
   ],
   setupFilesAfterEnv: [

@@ -1,23 +1,24 @@
 import { reportClientError } from "@platform/mobile";
+import { randomUUID } from "expo-crypto";
 import type { ClientItemFile } from "@mygamingassistant/api-client/wow/types/clientItemFile";
 import type { GearFactsFile } from "@mygamingassistant/api-client/wow/types/gearFactsFile";
 import type { GearSourcesFile } from "@mygamingassistant/api-client/wow/types/gearSourcesFile";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
 import { WOW_STORAGE_FILE } from "../../constants/wowPlatform";
+import { TURNSTILE_SITE_KEY } from "../../constants/api";
 import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
 import { savedPrices } from "../savedPrices";
 import { createFileStorage } from "./createFileStorage";
+import { createMemoryStorage } from "./createMemoryStorage";
 import { phoneToasts } from "./phoneToastSink";
+import { useRefetchOnAppActive } from "./useRefetchOnAppActive";
 import { useRouteSearchParams } from "./useRouteSearchParams";
 
 /** What the shared WoW code gets from this app. Parts no built page uses throw when called. */
 export const phoneWowPlatform: WowPlatform = {
   storage: createFileStorage(WOW_STORAGE_FILE),
-  visitStorage: {
-    read: notOnPhoneYet("visit storage"),
-    write: notOnPhoneYet("visit storage"),
-    remove: notOnPhoneYet("visit storage"),
-  },
+  // A visit is a run of the app: what the pages keep for it is forgotten when the app is closed.
+  visitStorage: createMemoryStorage(),
   dataFiles: {
     items: async () => (await import("@mygamingassistant/api-client/wow/data/items/items.json")).default as unknown as ClientItemFile,
     // The Recipes screen files each recipe under its item category.
@@ -28,11 +29,12 @@ export const phoneWowPlatform: WowPlatform = {
   },
   toast: phoneToasts,
   priceArchive: savedPrices,
-  randomUuid: notOnPhoneYet("random ids"),
-  turnstileSiteKey: notOnPhoneYet("human check key"),
+  randomUuid: randomUUID,
+  turnstileSiteKey: () => TURNSTILE_SITE_KEY,
   preloadImage: notOnPhoneYet("picture preloading"),
   reloadApp: notOnPhoneYet("app restart"),
   report: ({ code, description, detail }) =>
     reportClientError({ description, error: detail === undefined ? undefined : new Error(detail), code }),
   useSearchParams: useRouteSearchParams,
+  useRefetchOnFocus: useRefetchOnAppActive,
 };

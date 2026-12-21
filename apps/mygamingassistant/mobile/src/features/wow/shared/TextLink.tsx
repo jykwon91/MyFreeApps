@@ -1,5 +1,6 @@
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text } from "react-native";
+import { PRESSED_OPACITY, UNAVAILABLE_OPACITY } from "../../../constants/wowFade";
 
 interface TextLinkProps {
   label: string;
@@ -12,18 +13,23 @@ interface TextLinkProps {
   isMuted?: boolean;
   /** For a link that opens something in place rather than going elsewhere: it reads as a button, open or shut. */
   isExpanded?: boolean;
+  /** Dimmed and ignoring taps, for one that can't be used right now. */
+  isDisabled?: boolean;
+  /** For one that does something in place (cancel, clear, skip) rather than going elsewhere: a screen reader says "button". */
+  isAction?: boolean;
 }
 
 /** A line of text that opens another screen, a full touch target tall. */
-export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false, isExpanded }: TextLinkProps) {
+export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false, isExpanded, isDisabled = false, isAction = false }: TextLinkProps) {
   const { colors, fontSize } = useTheme();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole={isExpanded === undefined ? "link" : "button"}
-      accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
+      accessibilityRole={isExpanded === undefined && !isAction ? "link" : "button"}
+      accessibilityState={isDisabled || isExpanded !== undefined ? { disabled: isDisabled || undefined, expanded: isExpanded } : undefined}
+      disabled={isDisabled}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: isDisabled ? UNAVAILABLE_OPACITY : pressed ? PRESSED_OPACITY : 1 })}
     >
       <Text style={{ fontSize: isSmall ? fontSize.sm : fontSize.md, color: isMuted ? colors.mutedForeground : colors.primary }}>{label}</Text>
     </Pressable>

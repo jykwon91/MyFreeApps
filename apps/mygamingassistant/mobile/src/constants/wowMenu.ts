@@ -15,6 +15,7 @@ import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
 import { FOOD_PAGE_PATH } from "./wowFood";
 import { GOLD_PAGE_PATH } from "./wowGold";
+import { SUGGEST_PAGE_PATH } from "./wowSuggest";
 import { LEGACY_PAGE_PATH } from "./wowLegacy";
 import { LIBRARY_PAGE_PATH } from "./wowLibrary";
 import { PROFESSIONS_PAGE_PATH } from "./wowProfessions";
@@ -50,6 +51,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   DUNGEONS_PAGE_PATH,
   FOOD_PAGE_PATH,
   GOLD_PAGE_PATH,
+  SUGGEST_PAGE_PATH,
   TALENTS_PATH,
   DROP_RECIPES_PATH,
   PROFESSIONS_PAGE_PATH,
@@ -86,6 +88,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [FOOD_PAGE_PATH]: "What to eat and drink, and the best food to cook.",
   [GOLD_PAGE_PATH]: "A plan for your level, where to farm, what to sell.",
+  [SUGGEST_PAGE_PATH]: "Tell me what's missing, and add your vote to ideas.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
   [PROFESSIONS_PAGE_PATH]: "Train each profession and level it to 300, priced.",
