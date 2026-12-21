@@ -20,7 +20,8 @@ export default function FarmPlayerCard({ fitsOnly, onFitsOnly }: FarmPlayerCardP
   const [{ level }] = usePlayerSettings();
   const characterDefault = useCharacterReset();
   const [changes, setChanges] = useState(0);
-  // The list under the switch changes without a word; it is read out once the taps stop, never when the screen opens.
+  // The list under the switch changes without a word; it is read out once the taps stop, never when the screen opens. A level edited while the switch is on changes
+  // the list too, so it is read out again with the new level (typing waits out the same delay).
   useAnnouncement(changes > 0 && level !== null ? (fitsOnly ? FARM_MESSAGES.fitsOn(level) : FARM_MESSAGES.fitsOff) : undefined, "polite", {
     delayMs: FARM_ANNOUNCE_DELAY_MS,
     repeatKey: changes,

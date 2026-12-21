@@ -25,7 +25,7 @@ export default function FarmRankedMobs({ material, drop, farm, faction, level, f
   const mobs = farmFitMobs(drop.mobs, level, fitsOnly);
   const [best] = mobs;
   if (!best) {
-    return <p className="text-sm text-muted-foreground">{farmNoneFitText(drop, level)}</p>;
+    return level === null ? null : <p className="text-sm text-muted-foreground">{farmNoneFitText(drop, level)}</p>;
   }
   const map = farmMapLink(material.id, mobs);
   const pinned = map?.pins === 1 ? "it" : `${map?.pins} of these`;

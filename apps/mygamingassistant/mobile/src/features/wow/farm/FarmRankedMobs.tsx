@@ -24,7 +24,7 @@ export default function FarmRankedMobs({ material, drop, farm, faction, level, f
   const mobs = farmFitMobs(drop.mobs, level, fitsOnly);
   const [best] = mobs;
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
-  if (!best) return <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{farmNoneFitText(drop, level)}</Text>;
+  if (!best) return level === null ? null : <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{farmNoneFitText(drop, level)}</Text>;
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={muted}>{farmRankedIntro(material.need, best)}</Text>

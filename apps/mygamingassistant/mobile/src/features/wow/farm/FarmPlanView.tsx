@@ -7,6 +7,7 @@ import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipe
 import { useTheme } from "@platform/mobile";
 import { useCallback, useContext, useMemo, useRef, type ComponentRef } from "react";
 import { Text, View } from "react-native";
+import { focusForScreenReader } from "../../../utils/screenReaderFocus";
 import { ScrollBackContext } from "../shared/ScrollBackContext";
 import FarmHeader from "./FarmHeader";
 import FarmMaterialCard from "./FarmMaterialCard";
@@ -29,10 +30,13 @@ export default function FarmPlanView({ entry, data, fitsOnly, onFitsOnly }: Farm
   const materials = useMemo(() => buildFarmPlan({ entry, data, faction }), [entry, data, faction]);
   const scrollBack = useContext(ScrollBackContext);
   const sections = useRef(new Map<number, ComponentRef<typeof View>>());
+  const headings = useRef(new Map<number, ComponentRef<typeof Text>>());
   const jump = useCallback(
     (itemId: number) => {
       const section = sections.current.get(itemId);
-      if (section) scrollBack(section);
+      if (!section) return;
+      scrollBack(section);
+      focusForScreenReader(headings.current.get(itemId));
     },
     [scrollBack],
   );
@@ -51,7 +55,20 @@ export default function FarmPlanView({ entry, data, fitsOnly, onFitsOnly }: Farm
             else sections.current.delete(material.id);
           }}
         >
-          <FarmMaterialCard faction={faction} farm={data.farm} fitsOnly={fitsOnly} icons={iconFile} level={level} material={material} onJump={jump} zoneId={zoneId} />
+          <FarmMaterialCard
+            faction={faction}
+            farm={data.farm}
+            fitsOnly={fitsOnly}
+            headingRef={(node) => {
+              if (node) headings.current.set(material.id, node);
+              else headings.current.delete(material.id);
+            }}
+            icons={iconFile}
+            level={level}
+            material={material}
+            onJump={jump}
+            zoneId={zoneId}
+          />
         </View>
       ))}
     </View>

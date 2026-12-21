@@ -1,6 +1,7 @@
 import { FARM_PARAMS } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { useFarmData } from "@mygamingassistant/api-client/wow/hooks/useFarmData";
+import { withFarmFits } from "@mygamingassistant/api-client/wow/lib/farm/withFarmFits";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 import { SectionError } from "@platform/mobile";
 import { useCallback } from "react";
@@ -23,16 +24,7 @@ export default function FarmScreen() {
   const key = params.get(FARM_PARAMS.recipe);
   const fitsOnly = params.get(FARM_PARAMS.fits) === "1";
   const setFitsOnly = useCallback(
-    (next: boolean) =>
-      setParams(
-        (current) => {
-          const updated = new URLSearchParams(current);
-          if (next) updated.set(FARM_PARAMS.fits, "1");
-          else updated.delete(FARM_PARAMS.fits);
-          return updated;
-        },
-        { replace: true },
-      ),
+    (next: boolean) => setParams((current) => withFarmFits(current, next), { replace: true }),
     [setParams],
   );
   const entry = state.status === LOAD_STATUS.ready ? (state.data.entries.find((each) => each.key === key) ?? null) : null;

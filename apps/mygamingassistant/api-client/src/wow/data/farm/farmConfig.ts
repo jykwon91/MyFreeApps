@@ -8,6 +8,15 @@ export const FARM_PAGE_PATH = `${RECIPES_PAGE_PATH}/farm`;
 /** The page's URL keys: the recipe's key, and "only mobs I can farm at my level". */
 export const FARM_PARAMS = { recipe: "r", fits: "fit" } as const;
 
+/** Beasts shown before more are asked for: the closest few, so the list stays short. */
+export const SKINNING_BEASTS_SHOWN = 4;
+
+export const SKINNING_TEXT = {
+  listLabel: "Where to skin it",
+  hint: "Where to skin it — the % is the chance per skin.",
+  showMore: (hidden: number) => `Show ${hidden} more places to skin`,
+} as const;
+
 /** Farm rows shown before "Show all". */
 export const SHOWN_FARM_MOBS = 5;
 

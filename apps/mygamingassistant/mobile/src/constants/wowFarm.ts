@@ -2,7 +2,6 @@ import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfi
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import { RETRY_MESSAGES } from "./retry";
 
-export { FARM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 export const FARM_TITLE = FARM_TEXT.title;
 
 export const FARM_TEST_IDS = {
@@ -28,7 +27,7 @@ export const FARM_MATERIAL_ICON_SIZE = 32 satisfies GameIconSize;
 export const FARM_CHIP_ICON_SIZE = 24 satisfies GameIconSize;
 
 /** What the loading outline draws: chips in the materials strip, material sections, and rows in each. */
-export const FARM_SKELETON = { chips: 4, sections: 3, rows: 3 } as const;
+export const FARM_SKELETON = { chips: 4, sections: 3, rows: 3, chipWidth: 150 } as const;
 
 /** A change to "only mobs I can farm" is read out once the taps stop for this long. */
 export const FARM_ANNOUNCE_DELAY_MS = 600;

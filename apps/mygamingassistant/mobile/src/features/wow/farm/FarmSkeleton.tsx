@@ -23,12 +23,13 @@ export default function FarmSkeleton() {
         <Skeleton height={MIN_TOUCH_TARGET} />
         <Skeleton height={MIN_TOUCH_TARGET} />
       </View>
+      <Skeleton height={fontSize.sm} width="45%" />
       <View style={{ gap: spacing.xs }}>
         <Skeleton height={fontSize.md} width="30%" />
         <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -spacing.lg }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}>
           {Array.from({ length: FARM_SKELETON.chips }, (_, index) => (
             <View key={index} testID={FARM_TEST_IDS.skeletonChip}>
-              <Skeleton height={MIN_TOUCH_TARGET} width={150} />
+              <Skeleton height={MIN_TOUCH_TARGET} width={FARM_SKELETON.chipWidth} />
             </View>
           ))}
         </ScrollView>

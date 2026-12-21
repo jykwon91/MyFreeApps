@@ -61,7 +61,7 @@ export function farmFitMobs(mobs: readonly FarmMob[], level: number | null, fits
 }
 
 /** What is said when no ranked mob is low enough: the level the first one opens up at. */
-export function farmNoneFitText(drop: Pick<FarmDrop, "mobs">, level: number | null): string {
+export function farmNoneFitText(drop: Pick<FarmDrop, "mobs">, level: number): string {
   const from = Math.min(...drop.mobs.map((m) => m.maxLevel)) - FARM_LEVELS_ABOVE;
   return `You can't farm any of these at level ${level} yet. The first one opens up at level ${from}.`;
 }

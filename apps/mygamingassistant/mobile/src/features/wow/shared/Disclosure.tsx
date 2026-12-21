@@ -1,9 +1,9 @@
 import { useTheme } from "@platform/mobile";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
-import TextLink from "../shared/TextLink";
+import TextLink from "./TextLink";
 
-interface FarmDisclosureProps {
+interface DisclosureProps {
   /** What the control says, shut or open. */
   label: string;
   /** Starts open. */
@@ -12,7 +12,7 @@ interface FarmDisclosureProps {
 }
 
 /** A line that opens what is under it in place and shuts it again; what is under it is made only once it is open. */
-export default function FarmDisclosure({ label, defaultOpen = false, children }: FarmDisclosureProps) {
+export default function Disclosure({ label, defaultOpen = false, children }: DisclosureProps) {
   const { spacing } = useTheme();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   return (

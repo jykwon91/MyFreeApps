@@ -1,5 +1,6 @@
 import { describeSkinning } from "@mygamingassistant/api-client/wow/crafting/matSources";
-import { SKINNING_BEASTS_SHOWN, SKINNING_TEXT, skinningBeastNote } from "@mygamingassistant/api-client/wow/crafting/skinningBeasts";
+import { SKINNING_BEASTS_SHOWN, SKINNING_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { skinningBeastNote } from "@mygamingassistant/api-client/wow/crafting/skinningBeasts";
 import { farmSpots, hostileGroundLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import type { SkinningSource } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";

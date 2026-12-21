@@ -9,6 +9,7 @@ import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePl
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
 import { farmChipLabel } from "@mygamingassistant/api-client/wow/lib/farm/farmText";
 import { buildFarmPlan } from "@mygamingassistant/api-client/wow/lib/farm/buildFarmPlan";
+import { withFarmFits } from "@mygamingassistant/api-client/wow/lib/farm/withFarmFits";
 import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
 import { farmMethod } from "@mygamingassistant/api-client/wow/lib/farm/farmVerdict";
 import type { FarmData } from "@mygamingassistant/api-client/wow/types/farm/farmData";
@@ -23,15 +24,7 @@ export default function FarmPlan({ entry, data }: { entry: RecipeEntry; data: Fa
   useScrollToHash(true);
 
   function setFitsOnly(next: boolean) {
-    setParams(
-      (current) => {
-        const updated = new URLSearchParams(current);
-        if (next) updated.set(FARM_PARAMS.fits, "1");
-        else updated.delete(FARM_PARAMS.fits);
-        return updated;
-      },
-      { replace: true },
-    );
+    setParams((current) => withFarmFits(current, next), { replace: true });
   }
 
   return (

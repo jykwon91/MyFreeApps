@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { skinningBeastNote, SKINNING_TEXT } from "../wow/crafting/skinningBeasts";
+import { withFarmFits } from "../wow/lib/farm/withFarmFits";
+import { skinningBeastNote } from "../wow/crafting/skinningBeasts";
+import { SKINNING_TEXT } from "../wow/data/farm/farmConfig";
 import { FARM_TEXT } from "../wow/data/farm/farmConfig";
 import { farmSectionLayout } from "../wow/lib/farm/farmSectionLayout";
 import {
@@ -110,7 +112,7 @@ describe("the mobs", () => {
 });
 
 describe("a material's section", () => {
-  it("lists the ranked mobs first for a drop, and puts them aside for a vendor's wares", () => {
+  it("lists the ranked mobs first for a drop", () => {
     const farmed = material({ drop: drop({ mobs: [mob({ chance: 30 })] }) });
     const layout = farmSectionLayout(farmed, FACTION.alliance);
     expect(layout).toMatchObject({ method: "drops", hasRanked: true, mobsFirst: true, mobsAside: false, othersOpen: false });
@@ -123,6 +125,15 @@ describe("a material's section", () => {
   it("folds the mobs of a crafted material away", () => {
     const made = material({ expanded: true, craft: { profession: "Alchemy", recipe: "", reagents: [], count: 1, own: false }, drop: drop({ mobs: [mob({})] }) });
     expect(farmSectionLayout(made, FACTION.alliance)).toMatchObject({ method: "make", mobsAside: true, mobsFirst: false });
+  });
+});
+
+describe("the fits switch in the address", () => {
+  it("sets and clears its key and leaves the others alone", () => {
+    const on = withFarmFits(new URLSearchParams("r=tailoring%3A1"), true);
+    expect(on.get("fit")).toBe("1");
+    expect(on.get("r")).toBe("tailoring:1");
+    expect(withFarmFits(on, false).toString()).toBe("r=tailoring%3A1");
   });
 });
 

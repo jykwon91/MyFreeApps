@@ -10,6 +10,7 @@ import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useTheme } from "@platform/mobile";
+import type { ComponentRef } from "react";
 import { Text, View } from "react-native";
 import { FARM_MATERIAL_ICON_SIZE, FARM_TEST_IDS } from "../../../constants/wowFarm";
 import GameIcon from "../shared/GameIcon";
@@ -17,7 +18,7 @@ import ProvenanceBadge from "../shared/ProvenanceBadge";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 import FarmCraftInfo from "./FarmCraftInfo";
-import FarmDisclosure from "./FarmDisclosure";
+import Disclosure from "../shared/Disclosure";
 import FarmOtherDrops from "./FarmOtherDrops";
 import FarmOtherSources from "./FarmOtherSources";
 import FarmRankedMobs from "./FarmRankedMobs";
@@ -31,10 +32,12 @@ interface FarmMaterialCardProps {
   fitsOnly: boolean;
   icons: WowIconFile | null;
   onJump: (itemId: number) => void;
+  /** Gets the name above the card, which a jump here hands the screen reader's focus to. */
+  headingRef: (node: ComponentRef<typeof Text> | null) => void;
 }
 
 /** One material: how many, the short answer, then every way to get it. */
-export default function FarmMaterialCard({ material, farm, faction, zoneId, level, fitsOnly, icons, onJump }: FarmMaterialCardProps) {
+export default function FarmMaterialCard({ material, farm, faction, zoneId, level, fitsOnly, icons, onJump, headingRef }: FarmMaterialCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { id, name, drop, craft, sources } = material;
   const { method, hasRanked, hasOtherSources, mobsFirst, mobsAside, othersOpen } = farmSectionLayout(material, faction);
@@ -51,7 +54,7 @@ export default function FarmMaterialCard({ material, farm, faction, zoneId, leve
       <View style={{ gap: spacing.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <GameIcon icon={icons ? itemIcon(id, icons) : null} kind="item" size={FARM_MATERIAL_ICON_SIZE} />
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
+          <Text accessibilityRole="header" ref={headingRef} style={{ flex: 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
             {name}
           </Text>
         </View>
@@ -74,7 +77,7 @@ export default function FarmMaterialCard({ material, farm, faction, zoneId, leve
       {mobsFirst ? ranked : null}
       {otherSources}
       {!mobsFirst && ranked && !mobsAside ? ranked : null}
-      {ranked && mobsAside ? <FarmDisclosure label={FARM_TEXT.vendorMobs}>{ranked}</FarmDisclosure> : null}
+      {ranked && mobsAside ? <Disclosure label={FARM_TEXT.vendorMobs}>{ranked}</Disclosure> : null}
       {drop ? <FarmOtherDrops defaultOpen={othersOpen} drop={drop} faction={faction} farm={farm} key={faction} level={level} /> : null}
     </View>
   );

@@ -6,7 +6,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { FARM_TEST_IDS } from "../../../constants/wowFarm";
-import FarmDisclosure from "./FarmDisclosure";
+import Disclosure from "../shared/Disclosure";
 import FarmLeftOutLists from "./FarmLeftOutLists";
 
 interface FarmOtherDropsProps {
@@ -26,9 +26,9 @@ export default function FarmOtherDrops({ drop, farm, faction, level, defaultOpen
   return (
     <View style={{ gap: spacing.sm }} testID={FARM_TEST_IDS.others}>
       {summary ? (
-        <FarmDisclosure defaultOpen={defaultOpen} label={`${FARM_TEXT.otherMobs}: ${summary}`}>
+        <Disclosure defaultOpen={defaultOpen} label={`${FARM_TEXT.otherMobs}: ${summary}`}>
           <FarmLeftOutLists drop={drop} farm={farm} faction={faction} level={level} />
-        </FarmDisclosure>
+        </Disclosure>
       ) : null}
       {drop.unplaced ? <Text style={muted}>{farmUnplacedText(drop.unplaced)}</Text> : null}
       {drop.world ? <Text style={muted}>{farmWorldText(drop.world)}</Text> : null}

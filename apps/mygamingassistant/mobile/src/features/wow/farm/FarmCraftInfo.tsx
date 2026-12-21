@@ -8,11 +8,12 @@ import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/p
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { Pressable, Text, View } from "react-native";
+import { PRESSED_OPACITY } from "../../../constants/wowFade";
 import { FARM_CHIP_ICON_SIZE, FARM_MESSAGES, FARM_TEST_IDS } from "../../../constants/wowFarm";
 import GameIcon from "../shared/GameIcon";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import RecipeReagents from "../recipes/RecipeReagents";
-import FarmDisclosure from "./FarmDisclosure";
+import Disclosure from "../shared/Disclosure";
 
 interface FarmCraftInfoProps {
   material: FarmMaterial;
@@ -50,7 +51,7 @@ export default function FarmCraftInfo({ material, craft, icons, onJump }: FarmCr
                 accessibilityRole="button"
                 key={reagent.id}
                 onPress={() => onJump(reagent.id)}
-                style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.inputBorder, backgroundColor: colors.card, opacity: pressed ? 0.6 : 1 })}
+                style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.inputBorder, backgroundColor: colors.card, opacity: pressed ? PRESSED_OPACITY : 1 })}
               >
                 <ArrowDown color={colors.primary} size={fontSize.md} />
                 <GameIcon icon={icons ? itemIcon(reagent.id, icons) : null} kind="item" size={FARM_CHIP_ICON_SIZE} />
@@ -60,7 +61,7 @@ export default function FarmCraftInfo({ material, craft, icons, onJump }: FarmCr
           </View>
         </>
       ) : (
-        <FarmDisclosure label={FARM_MESSAGES.whatGoesIn}>{how}</FarmDisclosure>
+        <Disclosure label={FARM_MESSAGES.whatGoesIn}>{how}</Disclosure>
       )}
       {material.loop ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{FARM_TEXT.loop}</Text> : null}
     </View>

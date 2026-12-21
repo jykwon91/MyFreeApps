@@ -12,7 +12,7 @@ import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { baseApi } from "@platform/core/store/baseApi";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import ReactNative, { AccessibilityInfo } from "react-native";
 import { FARM_ANNOUNCE_DELAY_MS, FARM_MESSAGES, FARM_TEST_IDS } from "../src/constants/wowFarm";
 import { RECIPES_TEST_ID, RECIPES_TEST_IDS } from "../src/constants/wowRecipes";
 import { phoneWowPlatform } from "../src/lib/wowPlatform/phoneWowPlatform";
@@ -147,14 +147,33 @@ describe("a recipe's materials", () => {
     const summary = farmLeftOutSummary(material.drop!);
     const card = within(cardOf(material.name));
     const name = `${FARM_TEXT.otherMobs}: ${summary}`;
+    const before = card.queryAllByTestId(FARM_TEST_IDS.mob).length;
     await fireEvent.press(card.getByRole("button", { name, expanded: false }));
     expect(card.getByRole("button", { name, expanded: true })).toBeTruthy();
-    expect(card.getAllByTestId(FARM_TEST_IDS.mob).length).toBeGreaterThan(material.drop!.mobs.slice(0, SHOWN_FARM_MOBS).length - 1);
+    expect(card.getAllByTestId(FARM_TEST_IDS.mob)).toHaveLength(before + material.drop!.others.length);
+    for (const other of material.drop!.others.slice(0, 3)) expect(card.getAllByText(new RegExp(`^${other.name} \\(`)).length).toBeGreaterThan(0);
   });
 
-  it("opens a crafted material's ingredients in place", async () => {
+  it("shows a crafted material's ingredients, each with a button down to its own section", async () => {
     await open(farmPage(ROBE));
-    expect(within(cardOf("Viridian Dye")).getByTestId(FARM_TEST_IDS.craft)).toBeTruthy();
+    const dye = materialOf(ROBE, "Viridian Dye");
+    expect(dye.expanded).toBe(true);
+    const craft = within(within(cardOf("Viridian Dye")).getByTestId(FARM_TEST_IDS.craft));
+    for (const reagent of dye.craft!.reagents) {
+      expect(craft.getByLabelText(`${reagent.count} ${reagent.name}`)).toBeTruthy();
+      expect(craft.getByRole("button", { name: FARM_MESSAGES.goToIngredient(reagent.name) })).toBeTruthy();
+    }
+  });
+
+  it("folds the ingredients of a material that is cheaper to buy behind 'What goes into it'", async () => {
+    const entry = data.entries.find((each) => planOf(each.key).some((m) => m.craft && !m.expanded))!;
+    const folded = planOf(entry.key).find((m) => m.craft && !m.expanded)!;
+    await open(farmPage(entry.key));
+    const craft = within(within(cardOf(folded.name)).getByTestId(FARM_TEST_IDS.craft));
+    expect(craft.queryByRole("button", { name: FARM_MESSAGES.goToIngredient(folded.craft!.reagents[0].name) })).toBeNull();
+    await fireEvent.press(craft.getByRole("button", { name: FARM_MESSAGES.whatGoesIn, expanded: false }));
+    expect(craft.getByRole("button", { name: FARM_MESSAGES.whatGoesIn, expanded: true })).toBeTruthy();
+    for (const reagent of folded.craft!.reagents) expect(craft.getByLabelText(`${reagent.count} ${reagent.name}`)).toBeTruthy();
   });
 
   it("never gives two rows the same key", async () => {
@@ -211,6 +230,32 @@ describe("a link that names no recipe", () => {
     expect(screen.getByText(FARM_TEXT.notFound)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: FARM_TEXT.search }));
     expect(await screen.findByTestId(RECIPES_TEST_ID)).toBeTruthy();
+  });
+});
+
+describe("jumping to a material", () => {
+  const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => undefined);
+  const HANDLE = 7;
+  // The test renderer has no native views to hand out a handle for.
+  beforeEach(() => {
+    focus.mockClear();
+    jest.spyOn(ReactNative, "findNodeHandle").mockReturnValue(HANDLE);
+  });
+  afterEach(() => jest.mocked(ReactNative.findNodeHandle).mockRestore());
+
+  it("scrolls to its card and moves the screen reader there, from a chip", async () => {
+    await open(farmPage(ROBE));
+    const [chip] = screen.getAllByTestId(FARM_TEST_IDS.navChip);
+    await fireEvent.press(chip);
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(focus.mock.calls).toEqual([[HANDLE]]);
+  });
+
+  it("does the same from an ingredient's button", async () => {
+    await open(farmPage(ROBE));
+    await fireEvent.press(within(cardOf("Viridian Dye")).getByRole("button", { name: FARM_MESSAGES.goToIngredient("Stranglevine") }));
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(focus.mock.calls).toEqual([[HANDLE]]);
   });
 });
 
