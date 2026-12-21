@@ -235,8 +235,8 @@ def test_a_new_unguarded_route_in_a_boundary_module_is_flagged() -> None:
         f"    assert require_ai_features(user) is None\n    return await {_CLAUDE_CALL}",
         f"    check = lambda: require_ai_features(user)\n    return await {_CLAUDE_CALL}",
         # the Claude call inside the guard's own argument
-        f"    await enforce_ai_quota(user, await {_CLAUDE_CALL})\n    return None",
-        f"    require_ai_features(await {_CLAUDE_CALL})\n    return None",
+        f"    await enforce_ai_quota(user, await {_CLAUDE_CALL})",
+        f"    require_ai_features(await {_CLAUDE_CALL})",
     ],
     ids=[
         "after-the-call", "in-if", "in-for", "in-while", "try-except-swallow", "in-except", "missing-await",
@@ -269,6 +269,40 @@ def test_depends_or_a_decorator_is_not_a_guard() -> None:
         f"    return await {_CLAUDE_CALL}\n"
     )
     assert _flagged(sources)
+
+
+@pytest.mark.parametrize(
+    "addition",
+    [
+        "async def rogue(db, user=Depends(session_service.request_alternative)):\n    pass\n",
+        '@router.post("/rogue", dependencies=[Depends(session_service.request_alternative)])\n'
+        "async def rogue(db):\n    pass\n",
+        "HANDLER = session_service.request_alternative\n",
+        "class Rogue:\n    handler = session_service.request_alternative\n",
+        "async def outer(db, user):\n"
+        "    async def inner(x=session_service.request_alternative):\n        return x\n    return inner\n",
+        "async def rogue(db) -> session_service.request_alternative:\n    pass\n",
+        "async def rogue(db, user):\n    try:\n        require_ai_features(user)\n"
+        "    except (session_service.request_alternative(),):\n        pass\n",
+    ],
+    ids=[
+        "depends-default", "decorator-dependencies", "module-alias", "class-attribute", "nested-default",
+        "return-annotation", "except-type-call",
+    ],
+)
+def test_a_claude_load_outside_a_guarded_function_body_is_flagged(addition: str) -> None:
+    sources = load_sources()
+    sources["app.api.resume_refinement"] += "\n\n" + addition
+    assert any(line.startswith("app.api.resume_refinement") and "request_alternative" in line for line in guards(sources))
+
+
+def test_naming_an_error_class_in_an_except_clause_is_not_a_claude_call() -> None:
+    sources = load_sources()
+    sources["app.api.resume_refinement"] += (
+        "\n\nasync def rogue(db, user):\n    try:\n        require_ai_features(user)\n"
+        "    except session_service.SessionNotFound:\n        pass\n"
+    )
+    assert not any(".rogue()" in line for line in guards(sources))
 
 
 @pytest.mark.parametrize(
@@ -353,7 +387,7 @@ def test_a_predicate_that_stops_the_function_clears_it() -> None:
     module = "app.workers.resume_parser_worker"
     sources[module] += (
         "\nasync def parse_again(text, user_id, job_id):\n"
-        "    if not await ai_access_service.ai_enabled_for_user_id(user_id):\n        return None\n"
+        "    if not await ai_access_service.ai_enabled_for_user_id(user_id):\n        return\n"
         "    return await extract_resume(text, user_id, job_id)\n"
     )
     assert not any(line.startswith(f"{module}.parse_again()") for line in guards(sources))

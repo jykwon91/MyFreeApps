@@ -44,10 +44,13 @@ class Settings(BaseAppSettings):
 
     # /discover scoring budget (Phase C). The per-user daily cap is the
     # smaller of these two values. ``discovery_daily_budget_usd`` is the
-    # default operator-friendly cap; ``..._hard_cap`` is the absolute
-    # ceiling no per-profile override may exceed.
-    discovery_daily_budget_usd: float = 0.30
-    discovery_daily_budget_usd_hard_cap: float = 2.00
+    # default operator-friendly cap ($0.60 is about 15 scored postings at the
+    # $0.04 each one reserves); ``..._hard_cap`` is the absolute ceiling no
+    # per-profile override may exceed. Both are counted in micro-dollars in an
+    # int4 counter, so each stops at the same $2000 as the global ceiling; a
+    # value that is negative, NaN or infinite stops the app at boot.
+    discovery_daily_budget_usd: float = Field(default=0.60, ge=0, le=2000, allow_inf_nan=False)
+    discovery_daily_budget_usd_hard_cap: float = Field(default=2.00, gt=0, le=2000, allow_inf_nan=False)
 
     # Who may use AI features (every Claude-backed route and background job).
     # Fails closed: ``superusers`` until the app is fully tested. ``off`` switches
@@ -64,8 +67,7 @@ class Settings(BaseAppSettings):
     # worker retries, preparation and scheduled discovery scoring (``ai_spend_allowed``).
     # Both it and ``ai_features_mode`` are read once at startup: a change needs the api
     # and worker containers recreated. Discovery scoring is charged to the same ceiling.
-    # The default per-user
-    # cap (150 units, $7.50 estimated) stays well under the default $25 ceiling, so
+    # The default per-user cap (150 units, $7.50 estimated) stays well under the default $25 ceiling, so
     # a few users cannot use it all up.
     ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
     ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)

@@ -18,6 +18,9 @@ Claude call or of a block enclosing it, on an earlier line:
 2. ``if not await predicate(...):`` whose body ends in ``return`` / ``raise`` / ``break`` /
    ``continue``, for a guard that answers (``ai_enabled_for_user_id``, ``reserve_discovery_posting``).
 
+Loads outside every function body (a decorator or a parameter default such as ``Depends(svc.fn)``,
+``@router.post(dependencies=[...])``, an annotation, a module-level alias, a class attribute) have no
+statement to dominate them and are flagged outright; so is a call inside an ``except (...)`` type.
 Anything else does not count: a guard in a ``try`` or ``except`` body that swallows its error, an
 un-awaited coroutine guard, a predicate whose answer is ignored, a guard inside a comprehension,
 ``assert``, ternary, short-circuit or lambda, or one whose argument contains the Claude call. A
@@ -196,6 +199,7 @@ def _unlisted_callers_of_caller_guarded(
 class Touchpoint:
     callee: str
     lineno: int
+    node_id: int
 
 
 def claude_names(tree: ast.AST, reach: set[str]) -> tuple[dict[str, str], set[str]]:
@@ -238,24 +242,30 @@ def _gated_by_keyword(call: ast.Call, guard: Guard) -> bool:
     )
 
 
-def _touchpoints(roots: list[ast.AST], functions: dict[str, str], modules: set[str], guard: Guard) -> list[Touchpoint]:
+def _touchpoints(
+    roots: list[ast.AST], functions: dict[str, str], modules: set[str], guard: Guard, *, calls_only: bool = False,
+) -> list[Touchpoint]:
+    """Every load of a Claude-reaching name under ``roots`` (``calls_only``: only those that are called)."""
     found: list[Touchpoint] = []
     for root in roots:
         nodes = list(ast.walk(root))
         gated = {id(n.func) for n in nodes if isinstance(n, ast.Call) and _gated_by_keyword(n, guard)}
+        called = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
         consumed: set[int] = set()
         for node in nodes:
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
                 consumed.add(id(node.value))
-                if id(node) not in gated:
-                    found.append(Touchpoint(node.attr, node.lineno))
+                if id(node) not in gated and (not calls_only or id(node) in called):
+                    found.append(Touchpoint(node.attr, node.lineno, id(node)))
         for node in nodes:
             if not isinstance(node, ast.Name) or not isinstance(node.ctx, ast.Load) or id(node) in consumed:
                 continue
+            if calls_only and id(node) not in called:
+                continue
             if node.id in functions and id(node) not in gated:
-                found.append(Touchpoint(functions[node.id], node.lineno))
-            elif node.id in modules:
-                found.append(Touchpoint("*", node.lineno))  # a bare module: aliased, passed around
+                found.append(Touchpoint(functions[node.id], node.lineno, id(node)))
+            elif node.id in modules and not calls_only:
+                found.append(Touchpoint("*", node.lineno, id(node)))  # a bare module: aliased, passed around
     return found
 
 
@@ -270,15 +280,34 @@ def _header_nodes(stmt: ast.stmt) -> list[ast.AST]:
         return [stmt.iter]
     if isinstance(stmt, (ast.With, ast.AsyncWith)):
         return [item.context_expr for item in stmt.items]
-    if isinstance(stmt, ast.Try):
-        return []  # ``except SomeError`` names a type; it calls nothing
     if isinstance(stmt, ast.Match):
         return [stmt.subject]
-    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        return []
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return _definition_time_nodes(stmt)
+    if isinstance(stmt, ast.ClassDef):
+        return [*stmt.decorator_list, *stmt.bases, *(k.value for k in stmt.keywords)]
+    if isinstance(stmt, ast.Try):
+        return []  # its handler types are read by ``_handler_type_nodes``
     if isinstance(stmt, ast.AnnAssign):
         return [n for n in (stmt.target, stmt.value) if n is not None]
     return [stmt]
+
+
+def _definition_time_nodes(func: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.AST]:
+    """What a ``def`` evaluates when it is defined: decorators, defaults and annotations."""
+    args = func.args
+    every_arg = [*args.posonlyargs, *args.args, *args.kwonlyargs, *(a for a in (args.vararg, args.kwarg) if a)]
+    annotations = [a.annotation for a in every_arg if a.annotation is not None]
+    returns = [func.returns] if func.returns is not None else []
+    defaults = [*args.defaults, *(d for d in args.kw_defaults if d is not None)]
+    return [*func.decorator_list, *defaults, *annotations, *returns]
+
+
+def _handler_type_nodes(stmt: ast.stmt) -> list[ast.AST]:
+    """The ``except (...)`` type expressions: naming a class loads nothing that runs, a call in one does."""
+    if isinstance(stmt, ast.Try):
+        return [h.type for h in stmt.handlers if h.type is not None]
+    return []
 
 
 def _sub_blocks(stmt: ast.stmt) -> list[list[ast.stmt]]:
@@ -290,6 +319,8 @@ def _sub_blocks(stmt: ast.stmt) -> list[list[ast.stmt]]:
         return [stmt.body, *(h.body for h in stmt.handlers), stmt.orelse, stmt.finalbody]
     if isinstance(stmt, ast.Match):
         return [case.body for case in stmt.cases]
+    if isinstance(stmt, ast.ClassDef):
+        return [stmt.body]
     return []
 
 
@@ -334,7 +365,9 @@ def _unguarded(
     found: list[Touchpoint] = []
     established = set(established)
     for stmt in block:
-        for point in _touchpoints(_header_nodes(stmt), functions, modules, guard):
+        points = _touchpoints(_header_nodes(stmt), functions, modules, guard)
+        points += _touchpoints(_handler_type_nodes(stmt), functions, modules, guard, calls_only=True)
+        for point in points:
             required = set(guard.required.get(point.callee, guard.calls))
             if point.callee not in allowed and not (established & required):
                 found.append(point)
@@ -365,9 +398,15 @@ def missing_guards(
                 missing.append(
                     f"{module} calls {callee}() without {keyword}=lambda: {URL_GATE}(user)",
                 )
-        for func in ast.walk(tree):
-            if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
+        functions_in_module = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        analysed = {id(n) for f in functions_in_module for stmt in f.body for n in ast.walk(stmt)}
+        for point in _touchpoints([tree], *claude, guard):
+            if point.node_id not in analysed:
+                missing.append(
+                    f"{module}: {point.callee} is loaded outside any function body on line {point.lineno} "
+                    "(a decorator, default, annotation, module-level alias or class attribute), where no guard can dominate it",
+                )
+        for func in functions_in_module:
             allowed = guard.exempt.get(func.name, ())
             for point in _unguarded(func.body, set(), claude, guard, allowed):
                 needs = " or ".join(guard.required.get(point.callee, guard.calls))

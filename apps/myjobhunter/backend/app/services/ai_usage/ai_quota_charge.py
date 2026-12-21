@@ -3,14 +3,16 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.core.ai_quota_constants import AiCallKind
+from app.services.ai_usage.claude_call_tracker import ClaudeCallTracker
 
 
 @dataclass(frozen=True)
 class AiQuotaCharge:
     """What one call reserved, kept so a refusal before Claude can hand it back.
 
-    ``claude_calls_at_reserve`` is how many Claude calls the request had made when the charge
-    was taken: a charge is spent, and never refunded, once the request has made another.
+    ``tracker`` is the request's Claude call tracker and ``claude_calls_at_reserve`` how many calls
+    it had recorded when the charge was taken: the charge is spent once a call that belongs to its
+    kind has been made since. A charge with no tracker (taken outside a request) is never refunded.
     """
 
     user_id: uuid.UUID
@@ -19,4 +21,5 @@ class AiQuotaCharge:
     user_bucket: str
     user_units: int
     global_amount: int
-    claude_calls_at_reserve: int = 0
+    tracker: ClaudeCallTracker | None
+    claude_calls_at_reserve: int

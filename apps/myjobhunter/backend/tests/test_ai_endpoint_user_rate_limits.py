@@ -119,6 +119,7 @@ ENDPOINTS: list[Endpoint] = [
         paid_error=ValueError("boom"),
         # The company lookup and in-flight claim come first (404 / 409 spend no quota).
         before_limit=(
+            ("app.services.company.company_research_precheck.precheck_run", True),
             ("app.services.company.company_research_service.claim_run", object()),
             ("app.services.company.company_research_service.release_run", None),
         ),

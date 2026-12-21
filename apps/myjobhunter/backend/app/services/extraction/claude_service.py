@@ -134,7 +134,7 @@ async def call_claude_with_meta(
     cost totals on the session row.
     """
     truncated = user_content[:_MAX_TEXT_CHARS]
-    claude_call_tracker.note_claude_call()
+    claude_call_tracker.note_claude_call(context_type)
     started_at = time.monotonic()
     message: anthropic.types.Message | None = None
 

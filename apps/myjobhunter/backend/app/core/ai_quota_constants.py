@@ -14,8 +14,13 @@ GLOBAL_BUCKET = "mjh:ai:global"
 USER_BUCKET_PREFIX = "mjh:ai:user:"
 # Background discovery scoring: one bucket per user, in micro-dollars, beside the global one.
 DISCOVERY_BUCKET_PREFIX = "mjh:ai:discovery:user:"
-# What one scored posting reserves: the top of the documented ~$0.005 to $0.01 per scoring call.
-DISCOVERY_SCORE_COST_MICRO_USD = 10_000
+# What one scored posting reserves: $0.04. Discovery scoring sends the same JOB_ANALYSIS_PROMPT as
+# an interactive analysis. Measured on production extraction_logs on 2026-12-21: 545 job_analysis
+# rows (535 of them discovery-like), average $0.0205, p95 $0.028, maximum $0.0315, so $0.04 sits
+# above the largest cost seen. (The interactive ANALYZE weight of 3 units, about $0.15, is a
+# deliberate worst case, not this measurement.) A flat amount, not scaled by
+# ``ai_estimated_cost_usd_per_unit``.
+DISCOVERY_SCORE_COST_MICRO_USD = 40_000
 # One row per day, taken by whichever process logs that day's reconciliation first.
 RECONCILED_BUCKET = "mjh:ai:reconciled"
 
@@ -69,6 +74,21 @@ AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
     AiCallKind.OUTREACH_DRAFT: 2,
     AiCallKind.RESUME_UPLOAD: 4,
 }
+
+# The extraction_logs context types a charge of each kind pays for. A Claude call of one of these
+# types, made after the charge was taken, spends it; a call of another listed type (the URL
+# fallback inside an analysis) belongs to its own charge. An unlisted type spends every charge.
+AI_KIND_CONTEXT_TYPES: dict[AiCallKind, frozenset[str]] = {
+    AiCallKind.TURN: frozenset({"resume_rewrite"}),
+    AiCallKind.PREPARE: frozenset({"resume_critique", "resume_rewrite"}),
+    AiCallKind.ANALYZE: frozenset({"job_analysis"}),
+    AiCallKind.PARSE_JD: frozenset({"jd_parse"}),
+    AiCallKind.EXTRACT_FROM_URL: frozenset({"jd_url_parse"}),
+    AiCallKind.COMPANY_RESEARCH: frozenset({"company_research"}),
+    AiCallKind.OUTREACH_DRAFT: frozenset({"outreach_draft"}),
+    AiCallKind.RESUME_UPLOAD: frozenset({"resume_parse"}),
+}
+KNOWN_CONTEXT_TYPES: frozenset[str] = frozenset().union(*AI_KIND_CONTEXT_TYPES.values())
 
 # The smallest per-user cap that still lets one of every action through.
 AI_MAX_CALL_WEIGHT = max(AI_CALL_WEIGHTS.values())

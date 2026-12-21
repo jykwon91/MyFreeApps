@@ -21,6 +21,7 @@ from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.api import account, admin, admin_invites, application_contacts_legacy, applications, applications_list, client_errors, companies, demo, discover, discover_company, documents, health, integrations, job_analysis, linkedin_connections, mobile_auth, people, profile, resume_refinement, resumes, totp
 from app.core.audit import AUDIT_CONFIG
+from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddleware
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
@@ -113,6 +114,9 @@ app.add_middleware(
 
 
 app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)
+
+# Counts the Claude calls each request makes, so a spent charge is never refunded.
+app.add_middleware(ClaudeCallTrackingMiddleware)
 
 
 # Auth routes — JWT login enforces email verification (returns

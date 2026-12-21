@@ -30,12 +30,14 @@ from platform_shared.repositories.daily_quota_repo import (
 from app.core.ai_features import ai_spend_allowed
 from app.core.ai_quota_constants import (
     AI_CALL_WEIGHTS,
+    AI_KIND_CONTEXT_TYPES,
     AI_DISABLED_CODE,
     AI_GLOBAL_QUOTA_CODE,
     AI_USER_QUOTA_CODE,
     DISCOVERY_BUCKET_PREFIX,
     DISCOVERY_SCORE_COST_MICRO_USD,
     GLOBAL_BUCKET,
+    KNOWN_CONTEXT_TYPES,
     MICRO_USD_PER_USD,
     USER_BUCKET_PREFIX,
     AiCallKind,
@@ -130,9 +132,11 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
             retry_after_seconds=retry_after,
         ) from None
     await ai_spend_reconciliation.log_previous_day_once(day)
+    tracker = claude_call_tracker.current()
     return AiQuotaCharge(
         user_id=user_id, kind=kind, day=day, user_bucket=user_bucket(user_id), user_units=units,
-        global_amount=global_amount, claude_calls_at_reserve=claude_call_tracker.start_tracking(),
+        global_amount=global_amount, tracker=tracker,
+        claude_calls_at_reserve=tracker.calls_so_far() if tracker is not None else 0,
     )
 
 
@@ -146,11 +150,12 @@ async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: i
     if not ai_spend_allowed(settings):
         _log_switched_off_once()
         return False
+    day = utc_today()
     try:
         await _consume_both(
             user_bucket_name=discovery_bucket(user_id), user_cap=user_cap_micro_usd,
             user_amount=DISCOVERY_SCORE_COST_MICRO_USD, global_cap=_global_cap_micro_usd(),
-            global_amount=DISCOVERY_SCORE_COST_MICRO_USD, day=utc_today(),
+            global_amount=DISCOVERY_SCORE_COST_MICRO_USD, day=day,
         )
     except _CapReached as reached:
         logger.info(
@@ -158,17 +163,30 @@ async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: i
             user_id, "global ceiling" if reached.global_cap else "user discovery budget",
         )
         return False
+    await ai_spend_reconciliation.log_previous_day_once(day)
     return True
+
+
+def _is_spent(charge: AiQuotaCharge) -> bool:
+    """True when a Claude call that belongs to this charge's kind ran since it was taken, or when unknown."""
+    if charge.tracker is None:
+        return True
+    covered = AI_KIND_CONTEXT_TYPES[charge.kind]
+    return any(
+        context_type in covered or context_type not in KNOWN_CONTEXT_TYPES
+        for context_type in charge.tracker.types_since(charge.claude_calls_at_reserve)
+    )
 
 
 async def refund(charge: AiQuotaCharge) -> None:
     """Give back a charge for a call refused before Claude ran, against the day it was charged.
 
-    A charge whose request has since called Claude is spent: it is logged and kept.
+    A charge is spent, and kept, once a call of its kind has run since it was taken, or when it
+    was taken outside a request (no tracker to say). Both are logged.
     """
-    if claude_call_tracker.calls_since(charge.claude_calls_at_reserve) > 0:
-        logger.warning(
-            "ai quota: refund refused, Claude already ran user_id=%s kind=%s", charge.user_id, charge.kind.value,
+    if _is_spent(charge):
+        logger.info(
+            "ai quota: refund refused, the charge is spent user_id=%s kind=%s", charge.user_id, charge.kind.value,
         )
         return
     async with unit_of_work() as db:

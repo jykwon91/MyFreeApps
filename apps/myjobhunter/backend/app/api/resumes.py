@@ -101,8 +101,8 @@ async def upload_resume(
         if "exceeds" in msg:
             raise HTTPException(status_code=413, detail=msg) from exc
         raise HTTPException(status_code=415, detail=msg) from exc
-    # Any other failure keeps the charge: a commit that raised may still have queued the job, and
-    # the worker would then call Claude on an uncharged upload.
+    # Not refunded on any other failure. This holds for commit failures only: a commit that raised
+    # may still have queued the job, and the worker would then call Claude on an uncharged upload.
 
     return ResumeUploadJobResponse.model_validate(job)
 

@@ -24,7 +24,8 @@ fit; the budget cap and circuit-breaker still apply on top.
 Cost guard
 ==========
 
-Each scoring call costs ~$0.005-$0.01 in Anthropic tokens. To bound
+Each scoring call reserves $0.04 (``DISCOVERY_SCORE_COST_MICRO_USD``: the analysis prompt measured at
+$0.02 on average and $0.0315 at most on 2026-12-21). To bound
 runaway cost we:
 
 1. Prefilter to top-N by cosine similarity (PR 4b).
@@ -89,16 +90,13 @@ from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.discovery import discovery_prefilter_service
-from app.services.job_analysis.job_analysis_service import (
-    JobAnalysisError,
-    score_discovered_job,
-)
+from app.services.job_analysis.job_analysis_error import JobAnalysisError
+from app.services.job_analysis.job_analysis_service import score_discovered_job
 
 logger = logging.getLogger(__name__)
 
 
 DEFAULT_SCORE_BATCH = 20
-DEFAULT_DAILY_BUDGET_USD = 0.30
 
 # Abort the scoring loop after this many consecutive failures so a
 # sustained Anthropic outage doesn't waste the full batch budget and
@@ -329,20 +327,8 @@ def _resolve_top_n(batch: int) -> int:
 
 
 def _resolve_daily_budget() -> float:
-    """Read the per-user daily budget cap.
+    """The per-user daily discovery budget in USD: the smaller of the setting and its hard cap.
 
-    For Phase C v1 we use a single env-driven cap for all users. Phase D
-    will read a per-profile override clamped to this hard ceiling.
+    Both settings are range-checked when the app boots (see ``Settings``).
     """
-    fallback = DEFAULT_DAILY_BUDGET_USD
-    raw = getattr(settings, "discovery_daily_budget_usd", None)
-    try:
-        value = float(raw) if raw is not None else fallback
-    except (TypeError, ValueError):
-        value = fallback
-    hard_cap_raw = getattr(settings, "discovery_daily_budget_usd_hard_cap", 2.0)
-    try:
-        hard_cap = float(hard_cap_raw)
-    except (TypeError, ValueError):
-        hard_cap = 2.0
-    return min(value, hard_cap)
+    return min(settings.discovery_daily_budget_usd, settings.discovery_daily_budget_usd_hard_cap)

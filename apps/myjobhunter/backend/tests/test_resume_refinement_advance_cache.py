@@ -15,7 +15,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,42 +23,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.repositories.resume_refinement import (
-    session_repo,
     session_target_repo,
     turn_repo,
 )
 from app.services.resume_refinement import session_helpers, session_service
+from tests.refinement_session_support import (
+    FIRST as _FIRST,
+    NESTED as _NESTED,
+    SECOND as _SECOND,
+    THIRD as _THIRD,
+    cache as _cache,
+    fresh_rewrite as _fresh_rewrite,
+    make_session as _make_session,
+    patch_rewrite as _patch_rewrite,
+    setup as _setup,
+    target as _target,
+    two_targets as _two_targets,
+)
 
-_FIRST = "Led a team. Built the billing API."
-_NESTED = "Built the billing API."  # a substring of _FIRST
-_SECOND = "Wrote docs."
-_THIRD = "Ran on-call."
-_DRAFT = f"## Experience\n- {_FIRST}\n- {_SECOND}\n- {_THIRD}"
-
-
-def _target(section: str, current_text: str) -> dict[str, Any]:
-    return {
-        "section": section,
-        "current_text": current_text,
-        "improvement_type": "tighten_phrasing",
-        "severity": "medium",
-        "notes": None,
-    }
-
-
-def _fresh_rewrite(**overrides: Any) -> dict[str, Any]:
-    """Same keys as the real ``rewrite_service.run_rewrite`` return."""
-    return {
-        "kind": "proposal",
-        "rewritten_text": "freshly generated",
-        "rationale": "fresh rationale",
-        "question": None,
-        "hallucination_flagged": [],
-        "input_tokens": 100,
-        "output_tokens": 50,
-        "cost_usd": Decimal("0.001"),
-        **overrides,
-    }
 
 
 def _flagged_rewrite() -> dict[str, Any]:
@@ -71,80 +53,8 @@ def _flagged_rewrite() -> dict[str, Any]:
     )
 
 
-async def _make_session(
-    db: AsyncSession,
-    user_id: uuid.UUID,
-    targets: list[dict[str, Any]],
-    *,
-    draft: str = _DRAFT,
-    pending: str = "pending for first target",
-) -> ResumeRefinementSession:
-    session = await session_repo.create(
-        db, user_id=user_id, source_resume_job_id=None, initial_draft=draft,
-    )
-    session.improvement_targets = targets
-    session.pending_target_section = targets[0]["section"]
-    session.pending_proposal = pending
-    await db.commit()
-    await db.refresh(session)
-    return session
-
-
-async def _cache(
-    db: AsyncSession,
-    session: ResumeRefinementSession,
-    index: int,
-    *,
-    proposal: str | None = "cached proposal",
-    clarifying_question: str | None = None,
-    guard_flagged: list[str] | None = None,
-    section: str | None = None,
-    context_marker: int = -1,
-) -> ResumeRefinementSession:
-    target = session.improvement_targets[index]
-    return await session_repo.cache_proposal(
-        db,
-        session,
-        target_index=index,
-        target_section=section or target["section"],
-        target_text=target["current_text"],
-        context_marker=context_marker,
-        proposal=proposal,
-        rationale="cached rationale" if proposal else None,
-        clarifying_question=clarifying_question,
-        guard_flagged=guard_flagged,
-        flagged_proposal="held proposal" if guard_flagged else None,
-    )
-
-
-async def _setup(
-    db: AsyncSession,
-    user_factory: Any,
-    targets: list[dict[str, Any]],
-    **cached: Any,
-) -> tuple[uuid.UUID, ResumeRefinementSession]:
-    """Session with ``targets``; every index in 1.. gets a cache entry
-    (``cached`` overrides apply to all of them)."""
-    user_id = uuid.UUID((await user_factory())["id"])
-    session = await _make_session(db, user_id, targets)
-    for index in range(1, len(targets)):
-        session = await _cache(db, session, index, **cached)
-    return user_id, session
-
-
-def _two_targets() -> list[dict[str, Any]]:
-    return [_target("exp", _FIRST), _target("docs", _SECOND)]
-
-
 def _three_targets() -> list[dict[str, Any]]:
     return [*_two_targets(), _target("oncall", _THIRD)]
-
-
-def _patch_rewrite(mock: AsyncMock) -> Any:
-    return patch(
-        "app.services.resume_refinement.session_helpers.rewrite_service.run_rewrite",
-        new=mock,
-    )
 
 
 async def _skip(db: AsyncSession, user_id: uuid.UUID, session: ResumeRefinementSession):

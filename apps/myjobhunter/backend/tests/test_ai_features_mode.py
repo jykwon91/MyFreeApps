@@ -35,8 +35,8 @@ from app.services.jobs.resume_validator import ResumeRejected
 from app.services.resume_refinement import session_service
 from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
-from tests.test_ai_daily_quota import ROUTES, QuotaRoute, _post, _stub
-from tests.test_resume_refinement_advance_cache import _setup, _two_targets
+from tests.ai_route_cases import ROUTES, QuotaRoute, post_to_route, stub_route
+from tests.refinement_session_support import setup, two_targets
 
 # Captured before conftest's autouse fixture swaps the scoring task for a no-op.
 _REAL_SCORE_USER_INBOX = discovery_score_service.score_user_inbox
@@ -121,9 +121,9 @@ async def test_every_charged_route_is_403_for_a_user_without_ai_before_any_charg
     reserve = AsyncMock()
     with ExitStack() as stack:
         stack.enter_context(patch.object(ai_quota_service, "reserve", new=reserve))
-        paid = _stub(route, stack, error=route.spent_error or RuntimeError("must not run"))
+        paid = stub_route(route, stack, error=route.spent_error or RuntimeError("must not run"))
         async with await as_user(user) as authed:
-            response = await _post(authed, route)
+            response = await post_to_route(authed, route)
     assert response.status_code == 403
     assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
     assert reserve.await_count == 0
@@ -356,7 +356,7 @@ async def test_refinement_preparation_calls_claude_only_for_an_allowed_user(
     monkeypatch.setattr(settings, "ai_features_mode", mode)
     user = await _make_user(db, user_factory, superuser=superuser)
     user_id = uuid.UUID(user["id"])
-    _, session = await _setup(db, user_factory, _two_targets())
+    _, session = await setup(db, user_factory, two_targets())
     session.improvement_targets = None  # the critique pass has not run yet
     await db.commit()
     critique = AsyncMock(side_effect=RuntimeError("stop after the Claude call"))

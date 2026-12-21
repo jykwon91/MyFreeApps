@@ -21,6 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ai_features import ai_spend_allowed
 from app.core.ai_quota_constants import (
     AI_CALL_WEIGHTS,
+    AI_KIND_CONTEXT_TYPES,
+    AI_MAX_CALL_WEIGHT,
+    AI_RECONCILED_CONTEXT_TYPES,
+    KNOWN_CONTEXT_TYPES,
     DISCOVERY_SCORE_COST_MICRO_USD,
     GLOBAL_BUCKET,
     MICRO_USD_PER_USD,
@@ -30,13 +34,15 @@ from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.config import settings
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.user.user import User
+from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddleware
 from app.services.ai_usage import ai_access_service, ai_quota_service, claude_call_tracker
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.discovery import discovery_score_service
+from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
 from app.services.extraction import claude_service
 from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
-from tests.test_ai_daily_quota import _REFUNDS, ROUTES, _post
+from tests.ai_route_cases import ROUTE_BY_ID, REFUND_CASES, RefundCase, post_to_route, stub_route
 
 UserFactory = Callable[[], Awaitable[dict[str, Any]]]
 AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
@@ -58,32 +64,35 @@ async def _used(db: AsyncSession, user_id: uuid.UUID) -> int:
     return await get_daily_usage(db, bucket=ai_quota_service.user_bucket(user_id), today=utc_today())
 
 
-# --- refunds only happen before Claude ----------------------------------------------------------
+# --- refunds only happen before the charge's own Claude call ------------------------------------
 
 
-@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in _REFUNDS])
-async def test_a_refusal_after_claude_ran_keeps_the_charge(
-    case: Any, user_factory: UserFactory, as_user: AsUser, db: AsyncSession,
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in REFUND_CASES])
+async def test_a_request_refused_before_claude_hands_the_charge_back(
+    case: RefundCase, user_factory: UserFactory, as_user: AsUser, db: AsyncSession,
 ) -> None:
-    """Every refund path, with Claude having run first: the same refusal no longer hands the charge back."""
-    route = next(r for r in ROUTES if r.id == case.route_id)
-
-    async def claude_ran_then_refused(*_a: object, **_k: object) -> Any:
-        claude_call_tracker.note_claude_call()
-        if case.error is not None:
-            raise case.error
-        return case.result
-
+    route = ROUTE_BY_ID[case.route_id]
     user = await user_factory()
     with ExitStack() as stack:
-        for target, value in route.before:
-            stack.enter_context(patch(target, new=AsyncMock(return_value=value)))
-        stack.enter_context(patch(route.paid_call, new=AsyncMock(side_effect=claude_ran_then_refused)))
+        stub_route(route, stack, error=case.error, result=case.result, claude_ran=False, before=case.before)
         async with await as_user(user) as authed:
-            await _post(authed, route)
-    # Nothing is refunded once Claude ran, so the charge stands whatever the status.
-    user_id = uuid.UUID(user["id"])
-    assert await _used(db, user_id) == AI_CALL_WEIGHTS[route.kind]
+            await post_to_route(authed, route)
+    assert await _used(db, uuid.UUID(user["id"])) == 0
+    assert await _global_used(db) == 0
+
+
+@pytest.mark.parametrize("case", [pytest.param(c, id=c.id) for c in REFUND_CASES if not c.before_claude_only])
+async def test_a_refusal_after_claude_ran_keeps_the_charge(
+    case: RefundCase, user_factory: UserFactory, as_user: AsUser, db: AsyncSession,
+) -> None:
+    """Every refund path, with the charge's Claude call made first: the same refusal no longer refunds."""
+    route = ROUTE_BY_ID[case.route_id]
+    user = await user_factory()
+    with ExitStack() as stack:
+        stub_route(route, stack, error=case.error, result=case.result, claude_ran=True, before=case.before)
+        async with await as_user(user) as authed:
+            await post_to_route(authed, route)
+    assert await _used(db, uuid.UUID(user["id"])) == AI_CALL_WEIGHTS[route.kind]
     assert await _global_used(db) > 0
 
 
@@ -92,51 +101,141 @@ async def test_deleting_the_person_while_a_draft_runs_does_not_refund_it(
 ) -> None:
     """Loop: create person, draft, delete while Claude runs. Each draft after Claude stays charged."""
     monkeypatch.setattr(settings, "ai_user_daily_units", 3 * AI_CALL_WEIGHTS[AiCallKind.OUTREACH_DRAFT])
-    route = next(r for r in ROUTES if r.id == "outreach-draft")
-
-    async def person_deleted_during_claude(*_a: object, **_k: object) -> None:
-        claude_call_tracker.note_claude_call()
-        return None  # draft_message's answer when the person is gone when Claude returns
-
+    route = ROUTE_BY_ID["outreach-draft"]
     user = await user_factory()
     statuses: list[int] = []
-    with patch(route.paid_call, new=AsyncMock(side_effect=person_deleted_during_claude)):
+    with ExitStack() as stack:
+        stub_route(route, stack, result=None)  # the person is gone when Claude returns
         async with await as_user(user) as authed:
             for _ in range(4):
-                statuses.append((await _post(authed, route)).status_code)
+                statuses.append((await post_to_route(authed, route)).status_code)
     assert statuses == [404, 404, 404, 429]
     assert await _used(db, uuid.UUID(user["id"])) == 3 * AI_CALL_WEIGHTS[AiCallKind.OUTREACH_DRAFT]
 
 
-async def test_a_second_charge_in_the_same_request_is_refundable_only_until_claude_runs() -> None:
-    first = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)
-    claude_call_tracker.note_claude_call()
-    second = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)
-    assert claude_call_tracker.calls_since(first.claude_calls_at_reserve) == 1
-    assert claude_call_tracker.calls_since(second.claude_calls_at_reserve) == 0
+async def test_the_url_fallbacks_own_claude_call_does_not_spend_the_analysis_charge(
+    user_factory: UserFactory, as_user: AsUser, db: AsyncSession,
+) -> None:
+    """The fallback (its own charge) ran, then the URL could not be read: the analysis charge goes back."""
+    route = ROUTE_BY_ID["analyze"]
+    user = await user_factory()
+
+    async def fallback_ran_then_unreadable(*_a: object, **_k: object) -> None:
+        claude_call_tracker.note_claude_call("jd_url_parse")
+        raise JobAnalysisUrlReadError("unreadable")
+
+    with patch(route.paid_call, new=AsyncMock(side_effect=fallback_ran_then_unreadable)):
+        async with await as_user(user) as authed:
+            await post_to_route(authed, route)
+    assert await _used(db, uuid.UUID(user["id"])) == 0
+
+
+async def test_an_unrelated_claude_call_does_not_spend_a_charge_but_its_own_does(db: AsyncSession) -> None:
+    with claude_call_tracker.track_request():
+        charge = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE)
+        claude_call_tracker.note_claude_call("jd_url_parse")
+        await ai_quota_service.refund(charge)
+        assert await _global_used(db) == 0
+        again = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE)
+        claude_call_tracker.note_claude_call("job_analysis")
+        await ai_quota_service.refund(again)
+        assert await _global_used(db) == again.global_amount
+
+
+async def test_an_unlisted_claude_call_type_spends_every_charge(db: AsyncSession) -> None:
+    with claude_call_tracker.track_request():
+        charge = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)
+        claude_call_tracker.note_claude_call("some_new_context")
+        await ai_quota_service.refund(charge)
+    assert await _global_used(db) == charge.global_amount
+
+
+async def test_a_charge_taken_outside_a_request_is_never_refunded(db: AsyncSession) -> None:
+    charge = await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE)
+    assert charge.tracker is None
+    await ai_quota_service.refund(charge)
+    assert await _global_used(db) == charge.global_amount
+
+
+async def test_a_charge_taken_in_a_child_task_is_refused_a_refund_once_claude_ran_in_the_parent(
+    db: AsyncSession,
+) -> None:
+    """The tracker is one object shared by every task of the request, so the outcome never depends on the task."""
+    with claude_call_tracker.track_request():
+        charge = await asyncio.create_task(ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE))
+        assert charge.tracker is claude_call_tracker.current()
+        claude_call_tracker.note_claude_call("job_analysis")
+        await ai_quota_service.refund(charge)
+    assert await _global_used(db) == charge.global_amount
+
+
+async def test_a_charge_taken_in_a_child_task_is_refunded_when_claude_did_not_run(db: AsyncSession) -> None:
+    with claude_call_tracker.track_request():
+        charge = await asyncio.create_task(ai_quota_service.reserve(uuid.uuid4(), AiCallKind.ANALYZE))
+        await ai_quota_service.refund(charge)
+    assert await _global_used(db) == 0
+
+
+async def test_the_middleware_gives_every_http_request_its_own_tracker() -> None:
+    seen: list[object] = []
+
+    async def inner(scope: Any, receive: Any, send: Any) -> None:
+        seen.append(claude_call_tracker.current())
+
+    middleware = ClaudeCallTrackingMiddleware(inner)
+    for _ in range(2):
+        await middleware({"type": "http"}, AsyncMock(), AsyncMock())
+    assert all(isinstance(t, claude_call_tracker.ClaudeCallTracker) for t in seen)
+    assert seen[0] is not seen[1]
+    assert claude_call_tracker.current() is None
 
 
 async def test_claude_service_notes_every_call_it_sends(monkeypatch: pytest.MonkeyPatch) -> None:
-    start = claude_call_tracker.start_tracking()
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     monkeypatch.setattr(
         claude_service, "create_with_backoff", AsyncMock(side_effect=anthropic.APIConnectionError(request=request)),
     )
     monkeypatch.setattr(claude_service, "_record_log", AsyncMock())
-    with pytest.raises(ExtractionError):
+    with claude_call_tracker.track_request() as tracker, pytest.raises(ExtractionError):
         await claude_service.call_claude(
             system_prompt="s", user_content="u", context_type="outreach_draft", user_id=uuid.uuid4(),
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
         )
-    assert claude_call_tracker.calls_since(start) == 1
+    assert tracker.context_types == ["outreach_draft"]
 
 
-async def test_a_refund_before_claude_still_goes_through(db: AsyncSession) -> None:
-    user_id = uuid.uuid4()
-    charge = await ai_quota_service.reserve(user_id, AiCallKind.ANALYZE)
-    await ai_quota_service.refund(charge)
-    assert await _used(db, user_id) == 0
-    assert await _global_used(db) == 0
+def test_every_charge_kind_names_the_context_types_it_pays_for() -> None:
+    assert set(AI_KIND_CONTEXT_TYPES) == set(AiCallKind)
+    assert KNOWN_CONTEXT_TYPES <= set(AI_RECONCILED_CONTEXT_TYPES)
+
+
+async def test_an_over_quota_user_asking_for_a_missing_company_gets_a_404_and_touches_no_quota(
+    user_factory: UserFactory, as_user: AsUser, db: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_user_daily_units", AI_MAX_CALL_WEIGHT)
+    user = await user_factory()
+    user_id = uuid.UUID(user["id"])
+    await ai_quota_service.reserve(user_id, AiCallKind.PREPARE)  # the user's whole day
+    used = await _used(db, user_id)
+    reserve = AsyncMock(wraps=ai_quota_service.reserve)
+    with patch.object(ai_quota_service, "reserve", new=reserve):
+        async with await as_user(user) as authed:
+            responses = [await authed.post(f"/companies/{uuid.uuid4()}/research") for _ in range(3)]
+    assert [r.status_code for r in responses] == [404, 404, 404]
+    assert reserve.await_count == 0
+    assert await _used(db, user_id) == used
+
+
+async def test_a_refused_charge_for_an_existing_company_is_429(
+    user_factory: UserFactory, as_user: AsUser, db: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_user_daily_units", AI_MAX_CALL_WEIGHT)
+    user = await user_factory()
+    await ai_quota_service.reserve(uuid.UUID(user["id"]), AiCallKind.PREPARE)
+    async with await as_user(user) as authed:
+        company = await authed.post("/companies", json={"name": "Acme", "primary_domain": "acme.example.com"})
+        response = await authed.post(f"/companies/{company.json()['id']}/research")
+    assert response.status_code == 429
 
 
 # --- one switch for every Claude path --------------------------------------------------------------
@@ -261,6 +360,15 @@ async def test_interactive_spend_and_discovery_share_the_ceiling(db: AsyncSessio
     monkeypatch.setattr(settings, "ai_global_daily_spend_usd", turn_micro / MICRO_USD_PER_USD)
     await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)
     assert await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6) is False
+
+
+async def test_a_discovery_reservation_logs_yesterdays_reconciliation_once_a_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reconcile = AsyncMock()
+    monkeypatch.setattr(ai_quota_service.ai_spend_reconciliation, "log_previous_day_once", reconcile)
+    await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6)
+    reconcile.assert_awaited_once_with(utc_today())
 
 
 async def test_a_refused_ceiling_of_zero_reserves_nothing(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
