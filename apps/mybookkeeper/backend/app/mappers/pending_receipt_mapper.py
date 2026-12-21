@@ -1,6 +1,7 @@
 """Map an open receipt's list row to the API item."""
 from __future__ import annotations
 
+from app.core.receipt_auto_send_constants import AUTO_SEND_MAX_ATTEMPTS
 from app.schemas.leases.pending_receipt_list_row import PendingReceiptListRow
 from app.schemas.leases.receipt_response import PendingReceiptResponse
 from app.schemas.leases.receipt_send_blocker import ReceiptSendBlocker
@@ -32,4 +33,5 @@ def to_pending_receipt_response(
         vendor=row.vendor,
         send_blocker=send_blocker,
         sent_from_other_gmail=sent_from_other_gmail,
+        auto_send_gave_up=row.auto_send_attempts >= AUTO_SEND_MAX_ATTEMPTS,
     )

@@ -119,6 +119,17 @@ class PendingRentReceipt(Base):
     sender_gmail_address: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
     key_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default="1")
 
+    # Sends that claimed this receipt on automatic sending's behalf, and when the last one did. A
+    # manual send never counts, and a blocker that stops a send before the claim (no tenant email,
+    # Gmail disconnected) isn't an attempt. Drives the backoff and the cap in
+    # ``receipt_auto_send_constants``.
+    auto_send_attempts: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0",
+    )
+    last_auto_send_attempt_at: Mapped[_dt.datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+
     created_at: Mapped[_dt.datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -145,6 +156,7 @@ class PendingRentReceipt(Base):
             "status <> 'sending' OR (send_message_id IS NOT NULL AND send_claimed_at IS NOT NULL)",
             name="chk_pending_rent_receipt_sending_claim",
         ),
+        CheckConstraint("auto_send_attempts >= 0", name="chk_pending_rent_receipt_auto_send_attempts"),
         # ``chk_pending_rent_receipt_sending_account`` (status <> 'sending' OR sender_gmail_address
         # IS NOT NULL) exists only in the database, added NOT VALID by migration
         # sendclaimacct261106: claims from before the address was recorded have

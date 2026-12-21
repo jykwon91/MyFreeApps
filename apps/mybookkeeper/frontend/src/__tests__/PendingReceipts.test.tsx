@@ -61,6 +61,7 @@ const pendingResponse: PendingReceiptListResponse = {
       vendor: "Chase Bank",
       send_blocker: null,
       sent_from_other_gmail: null,
+      auto_send_gave_up: false,
     },
   ],
   total: 1,
@@ -240,6 +241,24 @@ describe("PendingReceipts page", () => {
     const confirm = await screen.findByRole("dialog", { name: "Dismiss this receipt?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(dismiss).toHaveBeenCalledWith({ transaction_id: "txn-123" }));
+  });
+
+  it("says automatic sending gave up on a receipt and still lets me send it myself", () => {
+    mockList({
+      ...pendingResponse,
+      items: [{ ...pendingResponse.items[0], auto_send_gave_up: true }],
+    });
+
+    renderPage();
+    expect(screen.getByTestId("pending-receipt-auto-send-gave-up")).toHaveTextContent(/stopped/);
+    expect(screen.getByTestId("pending-receipt-send-btn")).toBeEnabled();
+  });
+
+  it("shows no gave-up note on a receipt automatic sending hasn't given up on", () => {
+    mockList(pendingResponse);
+
+    renderPage();
+    expect(screen.queryByTestId("pending-receipt-auto-send-gave-up")).not.toBeInTheDocument();
   });
 
   it("shows no confirming pill on a pending row", () => {

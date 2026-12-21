@@ -8,3 +8,17 @@ AUTO_SEND_MAX_AGE = _dt.timedelta(days=30)
 
 # Receipts one scheduler tick retries; the rest wait for the next tick.
 AUTO_SEND_SWEEP_BATCH_SIZE = 200
+
+# How long automatic sending waits after its Nth failed attempt before trying again: attempt N is
+# followed by ``AUTO_SEND_RETRY_DELAYS[N - 1]``. Every attempt that claims the receipt takes a receipt
+# number, so a receipt Gmail keeps rejecting must not be retried every sweep.
+AUTO_SEND_RETRY_DELAYS: tuple[_dt.timedelta, ...] = (
+    _dt.timedelta(hours=1),
+    _dt.timedelta(hours=2),
+    _dt.timedelta(hours=4),
+    _dt.timedelta(hours=8),
+    _dt.timedelta(hours=16),
+)
+
+# After this many attempts automatic sending gives up; the receipt stays queued for the host to send by hand.
+AUTO_SEND_MAX_ATTEMPTS = len(AUTO_SEND_RETRY_DELAYS) + 1

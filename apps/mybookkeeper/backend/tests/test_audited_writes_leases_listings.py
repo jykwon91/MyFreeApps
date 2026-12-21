@@ -179,7 +179,7 @@ CASES = [
         "pending_rent_receipt.claim_for_send", _owned(PendingRentReceipt, status="pending"),
         lambda db, row: pending_rent_receipt_repo.claim_for_send(
             db, transaction_id=row.transaction_id, organization_id=ORG, send_message_id="claim-1",
-            sender_gmail_address="host@example.com", claimed_at=NOW,
+            sender_gmail_address="host@example.com", claimed_at=NOW, automatic=False,
         ),
         "UPDATE", frozenset({"status", "send_message_id", "send_claimed_at"}),
     ),

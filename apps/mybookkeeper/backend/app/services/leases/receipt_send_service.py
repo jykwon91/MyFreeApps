@@ -27,7 +27,10 @@ can't be searched: the row stays ``sending`` and nothing is emailed
 dismiss the receipt (``receipt_claim_settlement``).
 
 A skipped receipt number (claim released after numbering) is accepted rather
-than risk two receipts sharing a number.
+than risk two receipts sharing a number. The number comes from a per-user, per-year
+counter that other receipts are drawing from at the same time, so handing a released
+number back could only be done by serialising every send behind it; instead automatic
+sending caps how many claims a failing receipt can burn (``receipt_auto_send_constants``).
 """
 from __future__ import annotations
 
@@ -206,8 +209,11 @@ async def send_receipt(
     period_end: _dt.date,
     payment_method: str | None,
     today: _dt.date,
+    automatic: bool = False,
 ) -> ReceiptSendResult:
     """Generate, file and email a rent receipt. Never emails the tenant twice.
+
+    ``automatic`` marks the scheduler's sends, whose claims count toward its retry cap.
 
     Raises the ``app.services.leases.exceptions`` errors; the route maps them
     to HTTP status codes.
@@ -243,6 +249,7 @@ async def send_receipt(
             send_message_id=send_message_id,
             sender_gmail_address=sender_address,
             claimed_at=_now(),
+            automatic=automatic,
         )
         if claimed is None:
             raise _refusal_for(

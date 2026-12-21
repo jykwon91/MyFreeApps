@@ -46,6 +46,7 @@ const mockReceipt: PendingReceipt = {
   vendor: "Chase Bank",
   send_blocker: null,
   sent_from_other_gmail: null,
+  auto_send_gave_up: false,
 };
 
 function renderDialog(onClose = vi.fn(), receipt: PendingReceipt = mockReceipt) {

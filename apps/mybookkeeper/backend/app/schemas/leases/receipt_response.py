@@ -37,6 +37,8 @@ class PendingReceiptResponse(BaseModel):
     # The Gmail account a stuck send went through, when it isn't connected any
     # more: sending can't check it, so the host can dismiss it instead.
     sent_from_other_gmail: str | None = None
+    # Automatic sending tried and gave up: the host needs to look. Sending by hand still works.
+    auto_send_gave_up: bool = False
 
 
 class PendingReceiptListResponse(BaseModel):

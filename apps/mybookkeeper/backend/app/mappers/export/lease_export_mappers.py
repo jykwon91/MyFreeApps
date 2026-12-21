@@ -143,6 +143,8 @@ PENDING_RENT_RECEIPTS_EXPORT: Final = TableExportMapper(
         "send_message_id",
         "sent_via_attachment_id",
         "sender_gmail_address",
+        "auto_send_attempts",
+        "last_auto_send_attempt_at",
         "created_at",
         "updated_at",
         "deleted_at",

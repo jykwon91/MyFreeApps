@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.receipt_auto_send_constants import AUTO_SEND_MAX_AGE
+from app.core.receipt_auto_send_constants import AUTO_SEND_MAX_AGE, AUTO_SEND_RETRY_DELAYS
 from app.db import post_commit
 from app.models.integrations.integration import Integration
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
@@ -362,7 +362,20 @@ async def test_an_unknown_outcome_is_settled_against_gmail_never_sent_again(
     assert (await _row(db, txn_id)).status == "sending"
     assert receipt_gmail_send.await_count == 1
 
-    # The claim is still fresh: the first attempt may be running, so the sweep leaves it be.
+    # The claim is fresh and the first attempt is inside its backoff: the sweep leaves it be.
+    assert await receipt_auto_send_service.send_waiting_receipts() == 0
+    assert receipt_gmail_send.await_count == 1
+    assert (await _row(db, txn_id)).status == "sending"
+
+    # Once the backoff has passed and the claim is stale, the sweep looks: a claim still within the
+    # stale window is left to the attempt that may be running.
+    stale_at = _dt.datetime.now(_dt.timezone.utc) - GMAIL_SEND_CLAIM_STALE_AFTER - _dt.timedelta(minutes=1)
+    await db.execute(
+        update(PendingRentReceipt)
+        .where(PendingRentReceipt.transaction_id == txn_id)
+        .values(last_auto_send_attempt_at=_dt.datetime.now(_dt.timezone.utc) - AUTO_SEND_RETRY_DELAYS[0] - _dt.timedelta(minutes=1))
+    )
+    await db.commit()
     assert await receipt_auto_send_service.send_waiting_receipts() == 1
     assert receipt_gmail_send.await_count == 1
     assert (await _row(db, txn_id)).status == "sending"
@@ -371,7 +384,10 @@ async def test_an_unknown_outcome_is_settled_against_gmail_never_sent_again(
     await db.execute(
         update(PendingRentReceipt)
         .where(PendingRentReceipt.transaction_id == txn_id)
-        .values(send_claimed_at=_dt.datetime.now(_dt.timezone.utc) - GMAIL_SEND_CLAIM_STALE_AFTER - _dt.timedelta(minutes=1))
+        .values(
+            send_claimed_at=stale_at,
+            last_auto_send_attempt_at=_dt.datetime.now(_dt.timezone.utc) - AUTO_SEND_RETRY_DELAYS[1] - _dt.timedelta(minutes=1),
+        )
     )
     await db.commit()
     monkeypatch.setattr(gmail_attachment_send_service, "find_sent_message_id", AsyncMock(return_value="gmail-found"))

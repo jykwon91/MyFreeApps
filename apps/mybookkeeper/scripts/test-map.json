@@ -1911,6 +1911,10 @@
         "backend/app/schemas/leases/auto_send_candidate.py",
         "backend/app/schemas/leases/receipt_auto_send_setting.py",
         "backend/alembic/versions/rcptauto261221_add_org_receipt_auto_send_since.py",
+        "backend/alembic/versions/rcptbackoff261221_add_receipt_auto_send_attempts.py",
+        "backend/app/mappers/export/lease_export_mappers.py",
+        "backend/app/test_helpers/gmail_seed.py",
+        "frontend/src/shared/lib/pending-receipt-messages.ts",
         "api-client/src/types/lease/receipt-auto-send-setting.ts"
       ],
       "backend_tests": [
@@ -1927,7 +1931,9 @@
         "test_receipt_period_resolver.py",
         "test_audited_writes_leases_listings.py",
         "test_receipt_auto_send.py",
+        "test_receipt_auto_send_backoff.py",
         "test_receipt_auto_send_routes.py",
+        "test_account_export_completeness.py",
         "test_scheduler_worker_gmail_task.py"
       ],
       "frontend_tests": [
