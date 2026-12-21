@@ -9,7 +9,11 @@ pointers into budget tables. The client works the tooltip out like this:
 * **Armor** = ``ItemArmorTotal[ItemLevel].<material> × ArmorLocation[InventoryType].<material>modifier
   × ItemArmorQuality[ItemLevel].Qualitymod_<quality>``, rounded half up (cloaks
   count as cloth, robes as chest); shields read ``ItemArmorShield``. Extra
-  armor (``QualityModifier``) is added on top, as the tooltip does.
+  armor is added on top, as the tooltip does: it is the item's extra-armor stat line
+  (client stat 50) priced like any other stat, ``budget × StatPercentEditor / 10000``.
+  ``QualityModifier`` is not read: an item with it but no stat line shows no extra
+  armor (Blizzard's item API agrees on every item the two clients share), and where
+  both exist the stat line is the amount.
 * **Weapon damage**: DPS = ``ItemDamage<kind>[ItemLevel].Quality_<quality>``,
   average hit = DPS × ``ItemDelay`` / 1000, min = ⌊avg × (1 − DmgVariance/2)⌋,
   max = avg × (1 + DmgVariance/2) rounded half up. Caster weapons and
@@ -113,15 +117,29 @@ def stat_values(sparse: Row, tables: BudgetTables) -> dict[int, int] | None:
     return values
 
 
+def bonus_armor(sparse: Row, tables: BudgetTables) -> int | None:
+    """Extra armor from the row's extra-armor stat line: 0 without one, None when the client has no budget to price it."""
+    percent = sum(p for stat_id, p in stat_lines(sparse) if stat_id == BONUS_ARMOR_STAT_ID)
+    if not percent:
+        return 0
+    budget = stat_budget(sparse, tables)
+    return None if budget is None else round_half_up(budget * percent / 10000)
+
+
 def armor_value(sparse: Row, item: Row, tables: BudgetTables) -> int | None:
-    """Total armor on the tooltip (base + extra armor); None for non-armor items."""
-    if _int(item["ClassID"]) != ITEM_CLASS_ARMOR:
+    """Total armor on the tooltip (base + extra armor); None for no armor, or when the extra armor can't be priced.
+
+    Only armor-class items have base armor, but any item can carry an extra-armor line (staves do).
+    """
+    bonus = bonus_armor(sparse, tables)
+    if bonus is None:
         return None
+    if _int(item["ClassID"]) != ITEM_CLASS_ARMOR:
+        return bonus or None
     level = _int(sparse["ItemLevel"])
     quality = _int(sparse["OverallQualityID"])
     inventory_type = _int(sparse["InventoryType"])
     subclass = _int(item["SubclassID"])
-    bonus = _int(sparse.get("QualityModifier"))
     if subclass == ARMOR_SUBCLASS_SHIELD:
         shield = tables.armor_shield.get(level)
         return None if shield is None else _int(shield[f"Quality_{quality}"]) + bonus

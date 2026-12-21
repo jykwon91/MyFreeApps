@@ -60,15 +60,9 @@ id	name	input	captured	client
 18348	Quel'Serrar	itemLevel	65	70
 18348	Quel'Serrar	stamina	11	13
 18348	Quel'Serrar	weapon	75-114/2	82-124/2
-18383	Force Imbued Gauntlets	armor	478	538
 20084	Hunting Net	subclass	Junk	
-20476	Sandstalker Bracers	armor	160	220
-20477	Sandstalker Gauntlets	armor	228	308
-20478	Sandstalker Breastplate	armor	365	485
 20534	Abyss Shard	classes		warlock
 21563	Don Rodrigo's Band	classes	mage,priest,warlock	
-22303	Ironweave Pants	armor	147	207
-226796	Feralheart Wristguards	armor	79	129
 270123	Ragnar's Favorite Hat	armor	128	117
 270123	Ragnar's Favorite Hat	healingPower	26	20
 270123	Ragnar's Favorite Hat	spellPower	26	20
@@ -335,8 +329,6 @@ id	name	input	captured	client
 272577	Premier General's Satin Leggings	itemLevel	65	70
 272577	Premier General's Satin Leggings	spellPower	18	19
 272577	Premier General's Satin Leggings	stamina	34	35
-272578	Premier Sergeant's Cloak	armor	43	83
-272589	Premier Sergeant's Cape	armor	110	113
 272591	Premier High Warlord's Shield Wall	armor	2468	2575
 272591	Premier High Warlord's Shield Wall	blockValue	44	47
 272591	Premier High Warlord's Shield Wall	itemLevel	65	68
@@ -403,22 +395,6 @@ id	name	input	captured	client
 272604	Premier High Warlord's Greatsword	stamina	35	36
 272604	Premier High Warlord's Greatsword	strength	23	19
 272604	Premier High Warlord's Greatsword	weapon	187-281/3.8	196-295/3.8
-272608	Premier Shadowhide Walkers	armor	146	156
-272619	Premier Silken Handwraps	armor	53	93
-272626	Premier Kodohide Chestpiece	armor	169	199
-272627	Premier Kodohide Leggings	armor	148	198
-272634	Premier Silken Tunic	armor	85	145
-272641	Premier Kodohide Headguard	armor	137	177
-272642	Premier Kodohide Shoulders	armor	127	187
-272649	Premier Silken Hood	armor	69	119
-272650	Premier Silken Mantle	armor	64	104
-272656	Premier Lunarhide Leggings	armor	148	198
-272663	Premier Silken Legguards	armor	75	135
-272669	Premier Lunarhide Headguard	armor	137	177
-272670	Premier Lunarhide Shoulders	armor	177	187
-272677	Premier Mooncloth Hood	armor	69	119
-272678	Premier Mooncloth Mantle	armor	64	104
-272680	Premier Magus Mantle	armor	64	124
 272684	Premier High Warlord's Quickblade	attackPower	24	21
 272684	Premier High Warlord's Quickblade	critRating	14	7
 272684	Premier High Warlord's Quickblade	itemLevel	65	68
@@ -442,7 +418,6 @@ id	name	input	captured	client
 272693	Premier Grand Marshal's Longsword	rangedAttackPower	24	21
 272693	Premier Grand Marshal's Longsword	stamina	2	14
 272693	Premier Grand Marshal's Longsword	weapon	109-165/2.9	115-173/2.9
-272699	Premier Sergeant's Cape	armor	110	113
 272746	Premier Knight-Champion's Silk Footwraps	armor	69	112
 272746	Premier Knight-Champion's Silk Footwraps	itemLevel	65	68
 272746	Premier Knight-Champion's Silk Footwraps	stamina	26	27
@@ -876,13 +851,6 @@ id	name	input	captured	client
 273351	Premier General's Ringmail Spaulders	healingPower	22	23
 273351	Premier General's Ringmail Spaulders	itemLevel	65	68
 273351	Premier General's Ringmail Spaulders	stamina	26	27
-273373	Premier Dreamhide Leggings	armor	148	198
-273374	Premier Dreamhide Headguard	armor	137	177
-273375	Premier Dreamhide Shoulders	armor	127	187
-273384	Premier Wyrmhide Chestpiece	armor	169	199
-273385	Premier Wyrmhide Leggings	armor	148	198
-273386	Premier Wyrmhide Headguard	armor	137	177
-273387	Premier Wyrmhide Shoulders	armor	177	187
 273389	Premier Knight-Captain's Lunarhide Bracers	armor	86	90
 273389	Premier Knight-Captain's Lunarhide Bracers	itemLevel	65	68
 273389	Premier Knight-Captain's Lunarhide Bracers	stamina	21	22

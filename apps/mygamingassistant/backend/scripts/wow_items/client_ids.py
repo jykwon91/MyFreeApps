@@ -50,8 +50,8 @@ STAT_KEY_BY_CLIENT_ID: dict[int, str] = {
     89: "arcane_spell_damage",
 }
 
-# Extra armor. Its amount is ItemSparse.QualityModifier, which the armor value
-# already includes, so it is never a separate stat.
+# Extra armor: a stat line priced from the item budget like any other. ``formula.armor_value``
+# adds it to the armor total, so it is never a separate stat.
 BONUS_ARMOR_STAT_ID = 50
 
 # InventoryType -> budget column of RandPropPoints (``<Quality>F_<n>``): the
