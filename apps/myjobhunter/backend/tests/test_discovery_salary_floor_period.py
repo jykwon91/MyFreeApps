@@ -64,8 +64,8 @@ class TestAnnualizeSalary:
     def test_covers_exactly_the_supported_periods(self) -> None:
         assert set(PERIODS_PER_YEAR) == set(SalaryPeriod.ALL)
 
-    @pytest.mark.parametrize("period", [None, "", "weekly", "daily", "YEAR", "Annual"])
-    def test_unknown_or_missing_period_is_unknown(self, period: str | None) -> None:
+    @pytest.mark.parametrize("period", [None, "", "weekly", "daily", "YEAR", "Annual", ["hourly"], {"a": 1}, 1])
+    def test_unknown_or_missing_period_is_unknown(self, period: object) -> None:
         assert annualize_salary(50, period) is None
 
     def test_a_decimal_signalling_nan_is_unknown_not_an_error(self) -> None:
@@ -117,6 +117,10 @@ class TestSalaryFloorByPeriod:
         self, period: str | None, amount: float,
     ) -> None:
         assert _kept(salary_min=amount, salary_period=period)
+
+    @pytest.mark.parametrize("period", [["hourly"], {"a": 1}, 1, 2.5])
+    def test_a_non_string_period_is_kept_without_raising(self, period: object) -> None:
+        assert _kept(salary_min=30, salary_period=period)
 
     def test_posting_without_a_period_key_is_kept(self) -> None:
         posting = _posting(salary_min=50)
@@ -237,15 +241,28 @@ class TestFailOpenIsVisible:
             apply_post_fetch_filters([_posting(salary_min=150_000)], {"min_salary_usd": _FLOOR})
         assert caplog.records == []
 
-    @pytest.mark.parametrize("period", [SalaryPeriod.HOURLY, SalaryPeriod.MONTHLY, SalaryPeriod.ANNUAL])
-    @pytest.mark.parametrize("amount", [0, -1, math.nan, math.inf, True, Decimal("sNaN")])
-    def test_silent_when_the_amount_not_the_period_is_unusable(
+    @pytest.mark.parametrize("period", [SalaryPeriod.HOURLY, SalaryPeriod.MONTHLY, SalaryPeriod.ANNUAL, None, "weekly", ["hourly"]])
+    @pytest.mark.parametrize("amount", [0, -1, math.nan, math.inf, True, "60", Decimal("sNaN")])
+    def test_silent_when_the_amount_is_unusable(
         self, caplog: pytest.LogCaptureFixture, period: str, amount: object,
     ) -> None:
         with caplog.at_level(logging.INFO, logger=self._LOGGER):
             kept = apply_post_fetch_filters([_posting(salary_min=amount, salary_period=period)], {"min_salary_usd": _FLOOR})
         assert len(kept) == 1
         assert caplog.records == []
+
+    @pytest.mark.parametrize(
+        ("period", "label"),
+        [(None, "missing"), ("weekly", "unrecognised"), (["hourly"], "unrecognised"), ({"a": 1}, "unrecognised")],
+    )
+    def test_counted_when_the_amount_is_valid_and_only_the_period_is_unusable(
+        self, caplog: pytest.LogCaptureFixture, period: object, label: str,
+    ) -> None:
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            kept = apply_post_fetch_filters([_posting(salary_min=60, salary_period=period)], {"min_salary_usd": _FLOOR})
+        assert len(kept) == 1
+        assert "skipped for 1 of 1 postings" in caplog.text
+        assert f"['{label}']" in caplog.text
 
     def test_silent_when_no_floor_is_configured(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.INFO, logger=self._LOGGER):

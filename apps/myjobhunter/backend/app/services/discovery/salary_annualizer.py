@@ -20,23 +20,28 @@ PERIODS_PER_YEAR: dict[str, int] = {
 CONVERSION_FLOOR_FACTOR = 0.995
 
 
-def has_convertible_period(period: str | None) -> bool:
-    """Whether ``period`` is one ``annualize_salary`` can convert."""
-    return period in PERIODS_PER_YEAR
+def has_convertible_period(period: object) -> bool:
+    """Whether ``period`` is one ``annualize_salary`` can convert (any non-string is not)."""
+    return isinstance(period, str) and period in PERIODS_PER_YEAR
 
 
-def annualize_salary(amount: float | int | Decimal | None, period: str | None) -> float | None:
+def has_usable_amount(amount: object) -> bool:
+    """Whether ``amount`` is a positive finite number, whatever its period."""
+    return annualize_salary(amount, SalaryPeriod.ANNUAL) is not None
+
+
+def annualize_salary(amount: float | int | Decimal | None | object, period: object) -> float | None:
     """Return ``amount`` per ``period`` as a yearly figure, or ``None`` if it can't be.
 
     ``None`` means "unknown": the amount is missing, not a positive finite
     number, or the period is missing or not one we convert. Callers keep such
     postings.
     """
-    if period is None or isinstance(amount, bool) or not isinstance(amount, (int, float, Decimal)):
+    if not has_convertible_period(period):
         return None
-    multiplier = PERIODS_PER_YEAR.get(period)
-    if multiplier is None:
+    if isinstance(amount, bool) or not isinstance(amount, (int, float, Decimal)):
         return None
+    multiplier = PERIODS_PER_YEAR[period]  # type: ignore[index]  # has_convertible_period made it a known str
     try:
         value = float(amount)
     except (ValueError, OverflowError):  # e.g. Decimal("sNaN"), an int too large for a float
@@ -47,7 +52,7 @@ def annualize_salary(amount: float | int | Decimal | None, period: str | None) -
 
 
 def is_below_annual_floor(
-    amount: float | int | Decimal | None, period: str | None, floor: float,
+    amount: float | int | Decimal | None | object, period: object, floor: float,
 ) -> bool | None:
     """Whether ``amount`` per ``period`` is below the yearly ``floor``; ``None`` if unknown."""
     annual = annualize_salary(amount, period)
