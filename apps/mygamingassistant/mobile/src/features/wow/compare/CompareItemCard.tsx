@@ -45,15 +45,17 @@ export default function CompareItemCard({ item, position, canRemove, settings, s
   const [mode, setMode] = useState<InputMode>(INPUT_MODE.SEARCH);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
-  useAnnouncement(announcement, "polite");
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
+  // The count makes the same words said again (pasting twice) heard again.
+  useAnnouncement(announcement.text, "polite", { repeatKey: announcement.count });
+  const announce = (text: string) => setAnnouncement((last) => ({ text, count: last.count + 1 }));
 
   function pick(record: ClientItem) {
     setIsSearchOpen(false);
     // Picking the same item again keeps whatever the player already changed.
     if (item.origin?.itemId === record.id || !ready) return;
     onChange(fromClientData(item.id, record, ready.clientBuild));
-    setAnnouncement(COMPARE_MESSAGES.pickedFor(itemLabel, record.name));
+    announce(COMPARE_COPY.selected(record.name));
   }
 
   function enterByHand() {
@@ -67,7 +69,7 @@ export default function CompareItemCard({ item, position, canRemove, settings, s
     onChange(next);
     // Nothing read leaves the numbers to type, so they are open for it.
     if (Object.keys(next.stats).length === 0) setIsDetailsOpen(true);
-    setAnnouncement(COMPARE_MESSAGES.readNotice(itemLabel));
+    announce(COMPARE_MESSAGES.readNotice(itemLabel));
   }
 
   return (

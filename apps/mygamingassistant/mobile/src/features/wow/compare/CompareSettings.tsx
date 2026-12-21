@@ -42,6 +42,7 @@ export default function CompareSettings({ settings, onChange }: CompareSettingsP
         />
       </View>
       {settings.bracket === "level60" ? (
+        // Held to one decimal and a comma point by NumberField, where the website takes any decimals through hitPctFromText: both stay within 0 to MAX_HIT_PCT.
         <NumberField
           decimals={COMPARE_LIMITS.hitPct.decimals}
           label={COMPARE_COPY.hitPctLabel}

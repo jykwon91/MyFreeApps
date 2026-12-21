@@ -22,6 +22,14 @@ function setup(value: string) {
 }
 
 describe("SearchField", () => {
+  it("takes focus when it shows only if asked to", async () => {
+    await render(<SearchField accessibilityLabel={LABEL} autoFocus onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="" />);
+    expect(screen.getByLabelText(LABEL).props.autoFocus).toBe(true);
+    await screen.unmount();
+    await render(<SearchField accessibilityLabel={LABEL} onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="" />);
+    expect(screen.getByLabelText(LABEL).props.autoFocus).toBe(false);
+  });
+
   it("reports typing and meets the minimum touch target", async () => {
     const { view, onChangeText } = setup("");
     await view;

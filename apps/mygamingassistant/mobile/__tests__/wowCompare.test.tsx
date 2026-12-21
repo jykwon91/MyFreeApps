@@ -128,7 +128,7 @@ describe("adding items", () => {
     expect(within(first).getByText(COMPARE_COPY.gameFilesMayDiffer)).toBeTruthy();
     expect(within(first).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
     expect(within(first).getByTestId(COMPARE_TEST_IDS.detailsSummary, HIDDEN)).toHaveTextContent(/^Head · \d+ stats?$/);
-    expect(announce).toHaveBeenCalledWith(COMPARE_MESSAGES.pickedFor("item 1", nameOf(LIONHEART)), expect.anything());
+    expect(announce).toHaveBeenCalledWith(COMPARE_COPY.selected(nameOf(LIONHEART)), expect.anything());
   });
 
   it("puts an icon on every result row and says how many match", async () => {
@@ -250,32 +250,43 @@ describe("editing an item's numbers", () => {
     await open();
     await pasteInto(1, "Odd Helm\n+10 Stamina");
     await fireEvent.press(within(card(1)).getByRole("button", { name: /^Details of item 1/ }));
+    await pasteInto(2, "Plain Helm\n+3 Stamina");
     await fireEvent.changeText(within(card(1)).getByLabelText(COMPARE_COPY.statAmountLabel("Stamina")), "-5");
     expect(within(card(1)).getByDisplayValue("-5")).toBeTruthy();
     expect(within(card(1)).queryByText(/^Enter a number/)).toBeNull();
+    // The minus reaches the score: the item with -5 Stamina scores below the one with +3.
+    const result = screen.getByTestId(COMPARE_TEST_IDS.result);
+    expect(within(result).getByRole("header", { name: "Plain Helm is the better pick" })).toBeTruthy();
+    const stamina = within(result).getAllByTestId(COMPARE_TEST_IDS.breakdownLine).find((line) => within(line).queryByRole("header", { name: "Stamina" }));
+    expect(within(stamina!).getByText(/^-5 = -\d+\.\d pts$/)).toBeTruthy();
   });
 });
 
 describe("the result", () => {
   it("names the better item, ranks both, shows a block per stat and announces the winner once it settles", async () => {
-    jest.useFakeTimers();
-    try {
-      await open();
-      await searchAndPick(1, "lionheart", LIONHEART);
-      await searchAndPick(2, "dark iron", DARK_IRON);
-      const headline = `${nameOf(LIONHEART)} is the better pick`;
-      const result = screen.getByTestId(COMPARE_TEST_IDS.result);
-      const winner = within(result).queryByRole("header", { name: headline });
-      const loser = within(result).queryByRole("header", { name: `${nameOf(DARK_IRON)} is the better pick` });
-      expect(winner ?? loser).toBeTruthy();
-      expect(within(result).getAllByTestId(COMPARE_TEST_IDS.rankedRow)).toHaveLength(2);
-      expect(within(result).getAllByTestId(COMPARE_TEST_IDS.breakdownLine).length).toBeGreaterThan(0);
-      expect(within(screen.getByTestId(COMPARE_TEST_IDS.resultBar)).getByRole("button", { name: COMPARE_MESSAGES.showResult })).toBeTruthy();
-      await act(async () => jest.advanceTimersByTime(COMPARE_ANNOUNCE_DELAY_MS));
-      expect(announce).toHaveBeenCalledWith(expect.stringMatching(/is the better pick$/), expect.anything());
-    } finally {
-      jest.useRealTimers();
-    }
+    await open();
+    await searchAndPick(1, "lionheart", LIONHEART);
+    await searchAndPick(2, "dark iron", DARK_IRON);
+    const headline = `${nameOf(LIONHEART)} is the better pick`;
+    const result = screen.getByTestId(COMPARE_TEST_IDS.result);
+    const heading = within(result).getByRole("header", { name: headline });
+    // The winner's icon is before its name, in the result and in the bar.
+    expect(within(heading.parent!).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
+    const barHeadline = within(screen.getByTestId(COMPARE_TEST_IDS.resultBar)).getByText(headline);
+    expect(within(barHeadline.parent!).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
+    expect(within(result).getAllByTestId(COMPARE_TEST_IDS.rankedRow)).toHaveLength(2);
+    expect(within(result).getAllByTestId(COMPARE_TEST_IDS.breakdownLine).length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId(COMPARE_TEST_IDS.resultBar)).getByRole("button", { name: COMPARE_MESSAGES.showResult })).toBeTruthy();
+    await act(async () => jest.advanceTimersByTimeAsync(COMPARE_ANNOUNCE_DELAY_MS + 5));
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/is the better pick$/), expect.anything());
+  });
+
+  it("says a repeated notice again, not only when its words change", async () => {
+    await open();
+    await pasteInto(1, "Strong Helm\n+20 Strength");
+    await pasteInto(1, "Strong Helm\n+20 Strength");
+    const notice = COMPARE_MESSAGES.readNotice("item 1");
+    expect(announce.mock.calls.filter(([said]) => said === notice)).toHaveLength(2);
   });
 
   it("scrolls the full result into view from the bar", async () => {

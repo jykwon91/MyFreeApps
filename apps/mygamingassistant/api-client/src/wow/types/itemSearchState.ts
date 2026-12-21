@@ -1,5 +1,5 @@
 import type { ItemSlot } from "../data/itemSlots";
-import type { ClientItem } from "../types/clientItem";
+import type { ClientItem } from "./clientItem";
 import type { ItemSearchResult } from "./itemSearchResult";
 
 export interface ItemSearchState {

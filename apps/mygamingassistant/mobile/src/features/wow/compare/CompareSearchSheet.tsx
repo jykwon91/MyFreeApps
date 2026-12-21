@@ -48,6 +48,7 @@ export default function CompareSearchSheet({ isOpen, onClose, itemLabel, classId
       <SheetHeader actions={[{ label: COMPARE_MESSAGES.searchClose, onPress: onClose }]} title={COMPARE_MESSAGES.searchSheetTitle(itemLabel)} />
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }} keyboardDismissMode="on-drag">
         <SearchField
+          autoFocus
           accessibilityLabel={COMPARE_COPY.searchNameLabel}
           onChangeText={search.setQuery}
           onClear={() => search.setQuery("")}

@@ -1,4 +1,3 @@
-import { compareHeadline } from "@mygamingassistant/api-client/wow/lib/compare/compareHeadline";
 import type { CompareResult } from "@mygamingassistant/api-client/wow/scoring/scoreTypes";
 import { LoadingButton, PinnedBar, useTheme } from "@platform/mobile";
 import { useContext, type ComponentRef, type RefObject } from "react";
@@ -6,6 +5,7 @@ import { Text, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { COMPARE_MESSAGES, COMPARE_TEST_IDS } from "../../../constants/wowCompare";
 import { ScrollBackContext } from "../shared/ScrollBackContext";
+import CompareHeadline from "./CompareHeadline";
 
 interface CompareResultBarProps {
   result: CompareResult;
@@ -21,7 +21,11 @@ export default function CompareResultBar({ result, resultRef }: CompareResultBar
   return (
     <PinnedBar bottomSpacing={spacing.md} style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
       <View style={{ gap: spacing.sm }} testID={COMPARE_TEST_IDS.resultBar}>
-        <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{result.ready ? compareHeadline(result) : COMPARE_MESSAGES.resultBarEmpty}</Text>
+        {result.ready ? (
+          <CompareHeadline result={result} size={fontSize.md} />
+        ) : (
+          <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{COMPARE_MESSAGES.resultBarEmpty}</Text>
+        )}
         {result.ready ? (
           <LoadingButton
             onPress={() => {

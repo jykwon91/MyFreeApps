@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import { useState } from "react";
 import NumberField from "../src/components/NumberField";
+import { NEGATIVE_NUMBER_KEYBOARD } from "../src/constants/numberField";
 
 const changed = jest.fn();
 
@@ -361,7 +362,7 @@ describe("a field whose range starts below zero", () => {
     await render(<Stat start={-5} />);
     expect(screen.getByDisplayValue("-5")).toBeTruthy();
     expect(screen.queryByText(/Enter a number/)).toBeNull();
-    expect(amount().props.keyboardType).not.toBe("decimal-pad");
+    expect(amount().props.keyboardType).toBe(NEGATIVE_NUMBER_KEYBOARD);
   });
 
   it("hands over a negative number as it is typed, and a lone minus is not yet an entry", async () => {
@@ -371,6 +372,16 @@ describe("a field whose range starts below zero", () => {
     expect(changed).not.toHaveBeenCalled();
     await fireEvent.changeText(amount(), "-2.5");
     expect(changed.mock.calls).toEqual([[-2.5]]);
+  });
+
+  it("takes a leading plus as a tooltip writes it, and a lone plus is not yet an entry", async () => {
+    await render(<Stat start={3} />);
+    await fireEvent.changeText(amount(), "+");
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
+    expect(changed).not.toHaveBeenCalled();
+    await fireEvent.changeText(amount(), "+20");
+    expect(changed.mock.calls).toEqual([[20]]);
+    expect(screen.queryByText(/Enter a number/)).toBeNull();
   });
 
   it("refuses a number below the range, and a minus in a range that has none", async () => {

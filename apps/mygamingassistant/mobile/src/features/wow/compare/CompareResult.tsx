@@ -7,6 +7,7 @@ import type { ComponentRef, Ref } from "react";
 import { Text, View } from "react-native";
 import { COMPARE_ANNOUNCE_DELAY_MS, COMPARE_HEADLINE_ICON_SIZE, COMPARE_TEST_IDS } from "../../../constants/wowCompare";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
+import CompareHeadline from "./CompareHeadline";
 import CompareBreakdownLine from "./CompareBreakdownLine";
 import CompareRankedRow from "./CompareRankedRow";
 
@@ -39,9 +40,7 @@ export default function CompareResult({ result, weightsLabel, resultRef }: Compa
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
         <Trophy color={colors.primary} size={COMPARE_HEADLINE_ICON_SIZE} />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-            {headline}
-          </Text>
+          <CompareHeadline isHeading result={result} size={fontSize.lg} />
           {result.why.map((line) => (
             <Text key={line} style={{ fontSize: fontSize.md, color: colors.foreground }}>
               {line}

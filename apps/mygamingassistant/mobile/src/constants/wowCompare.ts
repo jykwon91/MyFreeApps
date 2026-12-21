@@ -16,7 +16,6 @@ export const COMPARE_MESSAGES = {
   searchSheetTitle: (itemLabel: string) => `Find ${itemLabel}`,
   searchClose: "Done",
   pasteInstead: "Paste its text instead",
-  listLoading: "Loading the item list",
   detailsTitle: "Details",
   detailsActionLabel: (itemLabel: string) => `Details of ${itemLabel}, slot, armor and stats`,
   detailsSummary: (slot: string, statCount: number, editedCount: number) => {
@@ -25,8 +24,7 @@ export const COMPARE_MESSAGES = {
   },
   best: "Best",
   showResult: "Show result",
-  resultBarEmpty: COMPARE_COPY.resultEmpty,
-  pickedFor: (itemLabel: string, name: string) => `${name} chosen for ${itemLabel}`,
+  resultBarEmpty: "Add stats to two items",
   readNotice: (itemLabel: string) => `Read ${itemLabel} from pasted text`,
 } as const;
 
