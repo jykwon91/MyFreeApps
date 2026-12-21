@@ -7,6 +7,11 @@ import type { TurnFailure } from "./turn-failure";
 
 export interface PracticeSession {
   sessionId: string | null;
+  /**
+   * An answer can be sent: the conversation exists, or the check that gates starting it is done (or off).
+   * The screen disables Send and the microphone while this is false, and says why.
+   */
+  canStart: boolean;
   entries: TranscriptEntry[];
   requestPhase: RequestPhase;
   /** A turn is in flight: ``requestPhase`` isn't idle. */

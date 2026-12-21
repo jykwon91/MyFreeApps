@@ -9,7 +9,7 @@ import type { PracticeSessionConfig } from "@mylanguagetutor/api-client/types/se
 import type { Language } from "@mylanguagetutor/api-client/types/catalog/language";
 import type { Scenario } from "@mylanguagetutor/api-client/types/catalog/scenario";
 
-const sessionState: Omit<PracticeSessionState, "busy" | "replay"> = {
+const sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean } = {
   sessionId: null,
   entries: [],
   requestPhase: "idle",

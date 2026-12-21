@@ -82,6 +82,24 @@ it("opens from Settings", async () => {
   expect(screen).toHavePathname("/security");
 });
 
+describe("the data and privacy section", () => {
+  it("says how long practice transcripts are kept, from what the backend reports", async () => {
+    securityRoutes(false, { "GET /privacy": () => ({ status: 200, data: { transcript_retention_days: 90 } }) });
+    await openSecurity();
+
+    expect(await screen.findByText(/Practice transcripts are deleted after 90 days of inactivity\./)).toBeTruthy();
+    expect(screen.getByText(new RegExp(ACCOUNT_COPY.exportDescription))).toBeTruthy();
+  });
+
+  it("still describes the export when the retention window can't be read", async () => {
+    securityRoutes();
+    await openSecurity();
+
+    expect(await screen.findByText(ACCOUNT_COPY.exportDescription)).toBeTruthy();
+    expect(screen.queryByText(/Practice transcripts are deleted/)).toBeNull();
+  });
+});
+
 describe("the two-step intro", () => {
   it("goes when dismissed, and the phone keeps the dismissal", async () => {
     securityRoutes();

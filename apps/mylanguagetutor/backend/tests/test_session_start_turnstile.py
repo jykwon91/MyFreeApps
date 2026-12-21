@@ -10,6 +10,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from platform_shared.services.turnstile_service import TURNSTILE_PROVIDER_UNAVAILABLE_CODE
+
 from app.core.config import settings
 
 _BODY = {"language_code": "es", "scenario_slug": "cafe", "level": "beginner"}
@@ -41,6 +43,20 @@ class TestSessionStartTurnstile:
         assert resp.json()["detail"] == "Captcha token required"
 
     @pytest.mark.asyncio
+    async def test_empty_token_header_is_400_without_asking_cloudflare(
+        self, turnstile_on, user_factory, as_user,
+    ) -> None:
+        user = await user_factory()
+        verify = AsyncMock(return_value=(True, []))
+        async with await as_user(user) as authed:
+            turnstile_on()
+            with patch("app.core.rate_limit.verify_turnstile_token", new=verify):
+                resp = await authed.post("/sessions", json=_BODY, headers={"X-Turnstile-Token": ""})
+        assert resp.status_code == 400
+        assert resp.json()["detail"] == "Captcha token required"
+        verify.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_valid_token_starts_the_session(self, turnstile_on, user_factory, as_user) -> None:
         user = await user_factory()
         verify = AsyncMock(return_value=(True, []))
@@ -59,6 +75,7 @@ class TestSessionStartTurnstile:
             (["invalid-input-response"], 400, "captcha_verification_failed"),
             (["timeout-or-duplicate"], 400, "captcha_expired_please_retry"),
             (["invalid-input-secret"], 503, "captcha_service_misconfigured"),
+            ([TURNSTILE_PROVIDER_UNAVAILABLE_CODE], 503, "captcha_service_unavailable"),
         ],
     )
     async def test_rejected_token_routes_on_the_error_code(

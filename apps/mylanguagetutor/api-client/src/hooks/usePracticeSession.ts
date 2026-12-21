@@ -386,6 +386,7 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
 
   return {
     sessionId,
+    canStart: sessionId !== null || captchaReady,
     entries,
     requestPhase,
     busy: requestPhase !== "idle",

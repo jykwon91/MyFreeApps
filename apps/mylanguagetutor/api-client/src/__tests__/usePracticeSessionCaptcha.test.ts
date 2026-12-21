@@ -80,6 +80,17 @@ describe("usePracticeSession session-start Turnstile", () => {
     expect(result.current.sessionId).toBe("s1");
   });
 
+  it("can't start until the check is done, and can once a conversation exists", async () => {
+    const waiting = setup({ token: "", isReady: false });
+    expect(waiting.result.current.canStart).toBe(false);
+
+    const ready = setup({ token: "tok-1", isReady: true });
+    expect(ready.result.current.canStart).toBe(true);
+    act(() => ready.result.current.send("hola"));
+    await waitFor(() => expect(ready.result.current.sessionId).toBe("s1"));
+    expect(ready.result.current.canStart).toBe(true);
+  });
+
   it("asks for the check first when it isn't done, without calling the server or spending anything", async () => {
     const { result, reset } = setup({ token: "", isReady: false });
 

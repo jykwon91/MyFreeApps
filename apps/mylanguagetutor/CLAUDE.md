@@ -46,14 +46,19 @@ lifespan starts, running once at boot and then every
 `LTUTOR_RETENTION_PURGE_INTERVAL_SECONDS` (default 86400). Deletes go through the
 ORM so each session is audited; turns go by FK cascade, so no transcript text
 reaches `audit_logs`. A learner can also delete one session (`DELETE /sessions/{id}`)
-or the account at any time.
+or the account at any time. `GET /privacy` reports the window (the same setting) and
+the Security page, on the website and the phone, says it under the export line. The purge is
+backed by the `(updated_at, id)` index of migration 0011.
 
 **Turnstile on session start.** `POST /sessions` (not turns or reads) takes
 `require_turnstile` (token in `X-Turnstile-Token`), so a farm of verified accounts
 can't script sessions to exhaust the global cost cap. The website and the phone app
 show the check above the composer until the conversation exists, and
 `usePracticeSession` takes the token through its `sessionCaptcha` config (spent on
-every attempt, so it resets after each).
+every attempt, so it resets after each). It returns `canStart`; Send and the microphone stay off, with
+`PRACTICE_COPY.checkFirst` shown, until the check is done. `frontend/e2e/turnstile/` runs the real
+widget on Cloudflare's always-pass TEST site key through `playwright.turnstile.config.ts` (its own dev
+server, so the mocked suite never sees the check).
 
 API (router prefixes are resource names, never `/api`; all require a verified
 user at the router level): `GET /languages`, `GET /scenarios?language=es`,

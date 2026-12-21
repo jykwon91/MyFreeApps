@@ -1,5 +1,5 @@
 import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
-import { SESSION_CAPTCHA_FAILED, SESSION_CAPTCHA_PENDING } from "@mylanguagetutor/api-client/constants/turnFailureCodes";
+import { SESSION_CAPTCHA_FAILED } from "@mylanguagetutor/api-client/constants/turnFailureCodes";
 import { turnErrorCopy } from "@mylanguagetutor/api-client/utils/turnErrorCopy";
 import { baseApi } from "@platform/core/store/baseApi";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
@@ -47,16 +47,20 @@ describe("the check that gates starting a conversation", () => {
     expect(screen.queryByTestId("webview")).toBeNull();
   });
 
-  it("asks the learner to finish the check when they answer first, without starting anything", async () => {
+  it("keeps Send and the microphone off, and says why, until the check is passed", async () => {
     const sent = serveConversation();
     await renderApp(practicePath("cafe"));
     expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
 
-    await write("Hola");
-
-    expect(await screen.findByText(turnErrorCopy(SESSION_CAPTCHA_PENDING))).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel), "Hola");
+    expect(screen.getByText(PRACTICE_COPY.checkFirst)).toBeTruthy();
+    expect(screen.getByRole("button", { name: PRACTICE_COPY.send })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.send }));
     expect(sent.some(({ route }) => route === "POST /sessions")).toBe(false);
-    expect(screen.getByTestId("webview")).toBeTruthy();
+
+    await passChallenge(SESSION_TOKEN);
+    expect(screen.queryByText(PRACTICE_COPY.checkFirst)).toBeNull();
+    expect(screen.getByRole("button", { name: PRACTICE_COPY.send })).toBeEnabled();
   });
 
   it("says so when the server refuses the token, and sends a fresh one on trying again", async () => {

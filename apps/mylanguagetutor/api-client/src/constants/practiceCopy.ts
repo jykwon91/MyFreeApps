@@ -36,6 +36,8 @@ export const PRACTICE_COPY = {
   /** The typed answer's label where speech can't be recognised, so it isn't mistaken for speaking practice. */
   typingOnlyLabel: "Typing practice (not speaking)",
   typeYourAnswer: "Type your answer",
+  /** Under the check that gates starting a conversation, while Send and the microphone wait for it. */
+  checkFirst: "Finish the quick check above to start.",
   send: "Send",
   sending: "Sending",
   scenarioNotFound: "Scenario not found",

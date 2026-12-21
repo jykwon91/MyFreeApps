@@ -1,6 +1,7 @@
 import { MemoryRouter } from "react-router-dom";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import PracticeSession from "@/features/session/PracticeSession";
 import { fakePracticeSession } from "@/test/fakePracticeSession";
 import type { PracticeSession as PracticeSessionState } from "@mylanguagetutor/api-client/types/session/practice-session";
@@ -10,13 +11,13 @@ import type { Scenario } from "@mylanguagetutor/api-client/types/catalog/scenari
 
 vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "test-site-key");
 
-let sessionState: Omit<PracticeSessionState, "busy" | "replay">;
+let sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean };
 let config: PracticeSessionConfig;
 
 vi.mock("@mylanguagetutor/api-client/hooks/usePracticeSession", () => ({
   usePracticeSession: (given: PracticeSessionConfig) => {
     config = given;
-    return fakePracticeSession(sessionState, given);
+    return fakePracticeSession({ ...sessionState, canStart: given.sessionCaptcha.isReady }, given);
   },
 }));
 vi.mock("@/features/speech/useSpeechRecognition", () => ({
@@ -99,5 +100,32 @@ describe("PracticeSession session-start Turnstile", () => {
     act(() => options.callback("solved-token"));
 
     expect(config.sessionCaptcha).toMatchObject({ token: "solved-token", isReady: true });
+  });
+
+  it("disables the microphone and says why until the check is solved, then lets the learner start", () => {
+    renderScreen();
+
+    expect(screen.getByRole("button", { name: "Tap to speak" })).toBeDisabled();
+    expect(screen.getByText(PRACTICE_COPY.checkFirst)).toBeInTheDocument();
+
+    const options = (renderMock.mock.calls[0] as unknown as [HTMLElement, { callback: (token: string) => void }])[1];
+    act(() => options.callback("solved-token"));
+
+    expect(screen.getByRole("button", { name: "Tap to speak" })).toBeEnabled();
+    expect(screen.queryByText(PRACTICE_COPY.checkFirst)).not.toBeInTheDocument();
+  });
+
+  it("disables typed Send until the check is solved", () => {
+    localStorage.removeItem("ltutor.voicePrivacyAck.v1");
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Type instead" }));
+    fireEvent.change(screen.getByLabelText(/Type your answer|Typing practice/), { target: { value: "Hola" } });
+
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+
+    const options = (renderMock.mock.calls[0] as unknown as [HTMLElement, { callback: (token: string) => void }])[1];
+    act(() => options.callback("solved-token"));
+
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
   });
 });

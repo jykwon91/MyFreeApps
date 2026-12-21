@@ -125,6 +125,45 @@ class TestPurgeExpiredSessions:
         assert await _count(db, TutorTurn, active_owner) == 1
 
 
+class TestPurgeIndex:
+    @pytest.mark.asyncio
+    async def test_migrated_schema_indexes_the_purge_order(self, db: AsyncSession) -> None:
+        """CI runs ``alembic upgrade head`` first, so this reads what migration 0011 built."""
+        definition = (
+            await db.execute(
+                text("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_tutor_session_updated_at_id'"),
+            )
+        ).scalar_one()
+        assert "(updated_at, id)" in definition
+
+
+class TestPurgeNow:
+    @pytest.mark.asyncio
+    async def test_refuses_a_naive_now(self) -> None:
+        with pytest.raises(ValueError, match="timezone-aware"):
+            await retention_service.purge_expired_sessions(datetime(2026, 12, 20, 12, 0))
+
+    @pytest.mark.asyncio
+    async def test_default_now_is_timezone_aware(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        seen: list[datetime] = []
+
+        async def delete_idle_since(db, cutoff, batch_size) -> int:
+            seen.append(cutoff)
+            return 0
+
+        monkeypatch.setattr(retention_service.tutor_session_repository, "delete_idle_since", delete_idle_since)
+        monkeypatch.setattr(retention_service, "unit_of_work", _noop_uow)
+
+        await retention_service.purge_expired_sessions()
+
+        assert seen[0].tzinfo is not None
+
+
+@asynccontextmanager
+async def _noop_uow() -> AsyncIterator[None]:
+    yield None
+
+
 class TestRetentionLoop:
     @pytest.mark.asyncio
     async def test_runs_at_start_and_survives_a_failed_pass(self, monkeypatch: pytest.MonkeyPatch) -> None:

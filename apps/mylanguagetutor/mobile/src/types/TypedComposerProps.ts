@@ -6,6 +6,8 @@ export interface TypedComposerProps {
   placeholder: string;
   /** A turn is streaming: Send shows that and waits. */
   busy: boolean;
+  /** False while the check that gates starting the conversation is not done: Send and the microphone wait. */
+  canSend: boolean;
   onSend: (text: string) => void;
   /** The learner typed: keeps the screen awake. */
   onActivity: () => void;

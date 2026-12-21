@@ -30,7 +30,7 @@ export default function Composer({ voice, recognition, privacy, busy, ...typed }
         <VoiceComposer
           failure={recognition.failure}
           interim={recognition.interim}
-          micDisabled={busy}
+          micDisabled={busy || !typed.canSend}
           onStart={voice.startListening}
           onStop={recognition.stop}
           onTypeInstead={voice.switchToText}

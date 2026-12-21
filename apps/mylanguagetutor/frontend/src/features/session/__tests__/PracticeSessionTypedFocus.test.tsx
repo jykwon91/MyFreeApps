@@ -10,7 +10,7 @@ import type { Language } from "@mylanguagetutor/api-client/types/catalog/languag
 import type { Scenario } from "@mylanguagetutor/api-client/types/catalog/scenario";
 
 const send = vi.fn();
-let sessionState: Omit<PracticeSessionState, "busy" | "replay">;
+let sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean };
 
 const RECOGNITION: SpeechRecognitionControls = {
   supported: false,

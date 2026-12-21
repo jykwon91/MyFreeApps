@@ -18,7 +18,7 @@ const startRecognition = vi.fn();
 const cancelSpeech = vi.fn();
 const speakAll = vi.fn();
 let recognition: SpeechRecognitionControls;
-let sessionState: Omit<PracticeSessionState, "busy" | "replay">;
+let sessionState: Omit<PracticeSessionState, "busy" | "replay" | "canStart"> & { canStart?: boolean };
 
 vi.mock("@mylanguagetutor/api-client/hooks/usePracticeSession", () => ({
   usePracticeSession: (config: PracticeSessionConfig) => fakePracticeSession(sessionState, config),

@@ -28,6 +28,7 @@ import {
 } from "@/constants/practiceLayout";
 import { TYPING_ONLY_NOTE } from "@/constants/typingOnlyCopy";
 import { practiceAnnouncements } from "@/utils/practiceAnnouncements";
+import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 import { startConversationPrompt } from "@mylanguagetutor/api-client/utils/startConversationPrompt";
 import { typedAnswerLabel } from "@mylanguagetutor/api-client/utils/typedAnswerLabel";
@@ -76,6 +77,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
     focusTypedAnswer: () => textInput.current?.focus(),
   });
   const busy = session.busy;
+  const showCheck = session.sessionId === null && !block && turnstile.required;
   const showComplete = session.scenarioState.complete && !completeDismissed;
   const announcements = practiceAnnouncements({
     spoken: phaseAnnouncement(voice.phase, voice.view) ?? latestReply(session.entries),
@@ -127,7 +129,14 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
 
       <div className={PRACTICE_COMPOSER} data-testid={PRACTICE_SECTION_IDS.composer}>
         {block && <SessionBlockNotice block={block} />}
-        {session.sessionId === null && !block && turnstile.required && <TurnstileWidget {...turnstile.widgetProps} />}
+        {showCheck && (
+          <div className="space-y-2" data-testid={PRACTICE_SECTION_IDS.check}>
+            <TurnstileWidget {...turnstile.widgetProps} />
+            {!session.canStart && (
+              <p className="text-center text-xs text-muted-foreground">{PRACTICE_COPY.checkFirst}</p>
+            )}
+          </div>
+        )}
         {voice.view === "denied" && <MicDeniedState rechecks={micRechecks} onTypeInstead={voice.switchToText} />}
         {voice.view === "privacy" && (
           <PrivacyNotice onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} />
@@ -137,7 +146,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
             phase={voice.phase}
             interim={recognition.interim}
             failure={recognition.failure}
-            micDisabled={busy}
+            micDisabled={busy || !session.canStart}
             onStart={voice.startListening}
             onStop={recognition.stop}
             onTypeInstead={voice.switchToText}
@@ -149,6 +158,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
               label={typedAnswerLabel(recognition.supported)}
               placeholder={typedAnswerPlaceholder(language.display_name)}
               busy={busy}
+              canSend={session.canStart}
               onSend={session.send}
               inputRef={textInput}
             />

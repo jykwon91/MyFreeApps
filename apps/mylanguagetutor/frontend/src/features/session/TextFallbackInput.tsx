@@ -7,6 +7,8 @@ interface TextFallbackInputProps {
   label: string;
   placeholder: string;
   busy: boolean;
+  /** False while the check that gates starting the conversation is not done: Send waits. */
+  canSend: boolean;
   onSend: (text: string) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -19,6 +21,7 @@ export default function TextFallbackInput({
   label,
   placeholder,
   busy,
+  canSend,
   onSend,
   inputRef,
 }: TextFallbackInputProps) {
@@ -27,7 +30,7 @@ export default function TextFallbackInput({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!trimmed || busy) return;
+    if (!trimmed || busy || !canSend) return;
     onSend(trimmed);
     setText("");
   };
@@ -49,7 +52,7 @@ export default function TextFallbackInput({
           autoComplete="off"
           className="min-h-[44px] flex-1 rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
         />
-        <LoadingButton type="submit" isLoading={busy} loadingText={PRACTICE_COPY.sending} disabled={!trimmed}>
+        <LoadingButton type="submit" isLoading={busy} loadingText={PRACTICE_COPY.sending} disabled={!trimmed || !canSend}>
           {PRACTICE_COPY.send}
         </LoadingButton>
       </div>

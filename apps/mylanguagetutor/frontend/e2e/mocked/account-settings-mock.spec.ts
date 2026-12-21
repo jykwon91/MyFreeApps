@@ -42,12 +42,14 @@ test("Settings links to Security", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Security" })).toBeVisible();
 });
 
-test("Security says what the phone says about 2FA, the export and deleting the account", async ({ page }) => {
+test("Security says what the phone says about 2FA, the export, how long transcripts are kept and deleting the account", async ({ page }) => {
   await stubSignedInShell(page);
+  await page.route(/\/api\/privacy$/, (route) => route.fulfill({ json: { transcript_retention_days: 90 } }));
 
   await page.goto("/security");
   await expect(page.getByText(TWO_FACTOR_INTRO)).toBeVisible();
   await expect(page.getByText(EXPORT_DESCRIPTION)).toBeVisible();
+  await expect(page.getByText("Practice transcripts are deleted after 90 days of inactivity.")).toBeVisible();
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByRole("dialog", { name: "Delete account permanently" }).getByText(DELETE_WARNING)).toBeVisible();
 });

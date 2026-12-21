@@ -1,4 +1,5 @@
 import { usePracticeSession } from "@mylanguagetutor/api-client/hooks/usePracticeSession";
+import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import { useVoiceInput } from "@mylanguagetutor/api-client/hooks/useVoiceInput";
 import { startConversationPrompt } from "@mylanguagetutor/api-client/utils/startConversationPrompt";
 import { latestReply } from "@mylanguagetutor/api-client/utils/latestReply";
@@ -74,6 +75,7 @@ export default function Conversation({ language, scenario, level }: Conversation
   const privacyAck = useVoicePrivacy(privacy);
   const busy = session.busy;
   const block = session.block;
+  const showCheck = session.sessionId === null && !block;
   const focusTypedAnswer = useCallback(() => input.current?.focus(), []);
   const voice = useVoiceInput({
     recognition,
@@ -133,12 +135,20 @@ export default function Conversation({ language, scenario, level }: Conversation
         {session.notice ? <PracticeNoticeBanner notice={session.notice} onDismiss={session.dismissNotice} /> : null}
       </ScrollView>
       <PinnedBar bottomSpacing={spacing.lg} style={{ padding: spacing.lg, borderTopWidth: 1, borderColor: colors.border }}>
-        {session.sessionId === null && !block ? <TurnstileChallenge {...captcha.challengeProps} /> : null}
+        {showCheck ? (
+          <>
+            <TurnstileChallenge {...captcha.challengeProps} />
+            {!session.canStart ? (
+              <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{PRACTICE_COPY.checkFirst}</Text>
+            ) : null}
+          </>
+        ) : null}
         {block ? (
           <SessionBlockNotice block={block} />
         ) : (
           <Composer
             busy={busy}
+            canSend={session.canStart}
             inputRef={input}
             onActivity={onActivity}
             onSend={send}

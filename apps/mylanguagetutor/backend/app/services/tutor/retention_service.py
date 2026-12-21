@@ -9,18 +9,20 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
+from app.core.retention import PURGE_BATCH_SIZE
 from app.db.session import unit_of_work
 from app.repositories.tutor import tutor_session_repository
 
 logger = logging.getLogger(__name__)
 
-PURGE_BATCH_SIZE = 500
-
 
 async def purge_expired_sessions(now: datetime | None = None) -> int:
     """Delete every session idle for ``ltutor_transcript_retention_days``, a batch per
     transaction so one long delete never holds locks. Returns how many sessions went."""
-    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=settings.ltutor_transcript_retention_days)
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        raise ValueError("purge_expired_sessions needs a timezone-aware 'now'")
+    cutoff = moment - timedelta(days=settings.ltutor_transcript_retention_days)
     deleted = 0
     while True:
         async with unit_of_work() as db:
