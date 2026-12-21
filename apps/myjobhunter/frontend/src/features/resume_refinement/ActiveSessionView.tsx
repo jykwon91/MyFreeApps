@@ -1,6 +1,8 @@
 import { aiActionErrorMessage } from "@/lib/aiActionErrorMessage";
 import { useEffect, useRef, useState } from "react";
 import { showError } from "@platform/ui";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import CurrentDraftPanel from "@/features/resume_refinement/CurrentDraftPanel";
 import PendingProposalCard from "@/features/resume_refinement/PendingProposalCard";
 import CompletePanel from "@/features/resume_refinement/CompletePanel";
@@ -30,6 +32,8 @@ export default function ActiveSessionView({ session, onStartNew }: ActiveSession
     prevStatusRef.current = session.status;
   }, [session.status]);
 
+  // A session that pre-dates the deploy can still be open for a user the server now refuses.
+  const aiEnabled = useAiEnabled();
   const isPreparing = session.status === "preparing" || session.status === "failed";
   const showWorkSurface = session.status === "active" || session.status === "completed";
 
@@ -60,7 +64,7 @@ export default function ActiveSessionView({ session, onStartNew }: ActiveSession
     <CurrentDraftPanel
       markdown={session.current_draft}
       highlightText={highlightText}
-      onLineClick={session.status === "active" ? handleLineSelected : undefined}
+      onLineClick={session.status === "active" && aiEnabled ? handleLineSelected : undefined}
       clickDisabled={picker.isPicking}
     />
   );
@@ -89,7 +93,8 @@ export default function ActiveSessionView({ session, onStartNew }: ActiveSession
         className={`order-1 lg:order-2 shrink-0 ${justUnlocked ? "unlock-fade-in" : ""}`}
       >
         {isPreparing && <SessionPreparingPanel session={session} />}
-        {session.status === "active" && (
+        {session.status === "active" && !aiEnabled && <AiNotEnabledNotice />}
+        {session.status === "active" && aiEnabled && (
           <PendingProposalCard
             session={session}
             onPendingEchoChange={setPendingEcho}

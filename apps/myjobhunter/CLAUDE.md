@@ -38,7 +38,7 @@ apps/myjobhunter/
 └── docker-compose.dev.yml     (dev — hot reload)
 ```
 
-## Data Model (15 tables)
+## Data Model (16 tables)
 
 ### Profile domain
 - `profiles` — 1:1 with users; resume metadata, salary prefs, locations, TOTP fields, `timezone` (IANA; the web app fills it in from the browser while empty)
@@ -67,6 +67,7 @@ apps/myjobhunter/
 
 ### System domain
 - `extraction_logs` — token + cost accounting for Claude/Tavily calls
+- `daily_usage_counters` — shared `platform_shared` counter: per-user (`mjh:ai:user:<id>`) and global (`mjh:ai:global`, micro-USD) daily AI quota; see `app/services/ai_usage/`. Never pruned: one row per bucket per day; any pruning must keep the previous day, because the daily reconciliation log reads YESTERDAY's `mjh:ai:global` row. A third bucket, `mjh:ai:reconciled`, is the once-a-day marker that makes only one process log that reconciliation. Who may use AI at all: `AI_FEATURES_MODE` (`off|superusers|everyone`, default `superusers`), decided only by `app/core/ai_features.py`. Per-user discovery scoring uses `mjh:ai:discovery:user:<id>` (micro-USD) and the same global bucket. `AI_GLOBAL_DAILY_SPEND_USD=0` (or mode `off`) is the hard stop for every Claude path via `ai_spend_allowed`; both settings are read at startup, so recreate the api and worker containers. A charge is refunded only if no Claude call of its own kind (`AI_KIND_CONTEXT_TYPES`) ran since it was taken; the per-request `claude_call_tracker` is installed by `ClaudeCallTrackingMiddleware`, and a charge taken with no tracker is never refunded. Discovery scoring is charged a flat $0.04 per posting (`DISCOVERY_SCORE_COST_MICRO_USD`, measured p95 $0.028), default per-user budget $0.80/day (20 postings, one `discovery_score_top_n` batch). `tests/test_ai_claude_callers_guarded.py` (checker in `tests/ai_guard_checker.py`) fails a new Claude path without a dominating guard statement.
 
 ## Architecture Rules
 

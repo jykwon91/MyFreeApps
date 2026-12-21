@@ -28,6 +28,23 @@ from platform_shared.extraction import AnthropicFailureKind, extraction_error_fr
 from app.core.ai_failure_messages import AI_BUSY_MESSAGE, AI_UNAVAILABLE_MESSAGE
 from app.services.job_analysis.job_analysis_service import JobAnalysisError
 
+@pytest.fixture(autouse=True)
+def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    monkeypatch.setattr(
+        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
+        AsyncMock(return_value=True),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _reservation(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Each posting's reservation is granted unless a test says otherwise (its own tests use a real database)."""
+    reserve = AsyncMock(return_value=True)
+    monkeypatch.setattr(discovery_score_service.ai_quota_service, "reserve_discovery_posting", reserve)
+    return reserve
+
+
 _TRANSIENT_KINDS = [k for k in AnthropicFailureKind if k.is_transient]
 _PERMANENT_KINDS = [k for k in AnthropicFailureKind if not k.is_transient]
 _ANTHROPIC_REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -55,7 +72,6 @@ def _restore_real_score_user_inbox(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 _SCORE_JD_PATH = "app.services.discovery.discovery_score_service.score_discovered_job"
-_SPENT_TODAY_PATH = "app.services.discovery.discovery_score_service._spent_today"
 _SESSION_LOCAL_PATH = "app.services.discovery.discovery_score_service.AsyncSessionLocal"
 # PR 4b: the score loop now reads its candidate list from the prefilter
 # service rather than from ``discovery_repository.list_unscored_for_user``.
@@ -132,24 +148,25 @@ def _noop_scope_cm() -> MagicMock:
 
 class TestBudgetExhausted:
     @pytest.mark.asyncio
-    async def test_no_scoring_when_budget_already_spent(self) -> None:
-        """score_user_inbox exits immediately when daily spend exceeds cap."""
+    async def test_no_scoring_when_the_reservation_is_refused(self, _reservation: AsyncMock) -> None:
+        """A spent user budget or global ceiling (or AI switched off) refuses the reservation: no Claude call."""
         user_id = uuid.uuid4()
+        _reservation.return_value = False
 
-        mock_db = AsyncMock()
         mock_cm = AsyncMock()
-        mock_cm.__aenter__ = AsyncMock(return_value=mock_db)
+        mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
         mock_cm.__aexit__ = AsyncMock(return_value=None)
+        jobs = [_make_job(user_id) for _ in range(3)]
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=999.0)),
+            patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(_SCORE_JD_PATH, new=AsyncMock()) as mock_score,
         ):
-            from app.services.discovery import discovery_score_service
             await discovery_score_service.score_user_inbox(user_id)
 
         mock_score.assert_not_called()
+        assert _reservation.await_count == 1
 
     @pytest.mark.asyncio
     async def test_no_scoring_when_no_candidates(self) -> None:
@@ -163,7 +180,6 @@ class TestBudgetExhausted:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([]))),
             patch(_SCORE_JD_PATH, new=AsyncMock()) as mock_score,
         ):
@@ -189,7 +205,6 @@ class TestHappyPath:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(_SCORE_JD_PATH, new=AsyncMock(return_value=analysis)) as mock_score,
         ):
@@ -222,7 +237,6 @@ class TestHappyPath:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([job]))),
             patch(_SCORE_JD_PATH, new=AsyncMock(side_effect=_score)) as mock_score,
         ):
@@ -248,7 +262,6 @@ class TestHappyPath:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(_SCORE_JD_PATH, new=AsyncMock(return_value=None)) as mock_score,
             patch("app.services.discovery.discovery_score_service.sentry_sdk") as mock_sentry,
@@ -261,40 +274,25 @@ class TestHappyPath:
         mock_sentry.capture_exception.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_budget_stops_loop_mid_batch(self) -> None:
-        """Loop halts as soon as accumulated cost exceeds daily cap."""
+    async def test_budget_stops_loop_mid_batch(self, _reservation: AsyncMock) -> None:
+        """The loop halts at the first refused reservation, before that posting is scored."""
         user_id = uuid.uuid4()
         jobs = [_make_job(user_id) for _ in range(5)]
+        _reservation.side_effect = [True, False]
 
-        mock_db = AsyncMock()
         mock_cm = AsyncMock()
-        mock_cm.__aenter__ = AsyncMock(return_value=mock_db)
+        mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
         mock_cm.__aexit__ = AsyncMock(return_value=None)
-
-        # Each call costs $0.20; daily cap is $0.30 → allows 1 call
-        # (after 2nd call accumulated = $0.40 > cap).
-        analysis = _make_analysis(cost=0.20)
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.15)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
-            patch(_SCORE_JD_PATH, new=AsyncMock(return_value=analysis)) as mock_score,
-            patch.object(
-                __import__(
-                    "app.services.discovery.discovery_score_service",
-                    fromlist=["DEFAULT_DAILY_BUDGET_USD"],
-                ),
-                "DEFAULT_DAILY_BUDGET_USD",
-                0.30,
-            ),
+            patch(_SCORE_JD_PATH, new=AsyncMock(return_value=_make_analysis())) as mock_score,
         ):
-            from app.services.discovery import discovery_score_service
             await discovery_score_service.score_user_inbox(user_id, batch=10)
 
-        # Started at $0.15 spent; first score costs $0.20 → total $0.35 > $0.30 cap.
-        # Loop breaks BEFORE the second posting is scored.
         assert mock_score.call_count == 1
+        assert _reservation.await_count == 2
 
 
 class TestTransientErrorHandling:
@@ -321,7 +319,6 @@ class TestTransientErrorHandling:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(_SCORE_JD_PATH, new=mock_score),
             patch(_SENTRY_NEW_SCOPE_PATH, return_value=_noop_scope_cm()),
@@ -348,7 +345,6 @@ class TestTransientErrorHandling:
 
             with (
                 patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-                patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
                 patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([job]))),
                 patch(
                     _SCORE_JD_PATH,
@@ -382,7 +378,6 @@ class TestTransientErrorHandling:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([job]))),
             patch(_SCORE_JD_PATH, new=AsyncMock(side_effect=err)),
             patch(_SENTRY_NEW_SCOPE_PATH, return_value=scope_cm),
@@ -414,7 +409,6 @@ class TestCircuitBreaker:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(
                 _SCORE_JD_PATH,
@@ -468,7 +462,6 @@ class TestCircuitBreaker:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(_SCORE_JD_PATH, new=mock_score),
             patch(_SENTRY_NEW_SCOPE_PATH, return_value=_noop_scope_cm()),
@@ -498,7 +491,6 @@ class TestCircuitBreaker:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(
                 _SCORE_JD_PATH,
@@ -534,7 +526,6 @@ class TestPermanentErrors:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(
                 _SCORE_JD_PATH,
@@ -566,7 +557,6 @@ class TestPermanentErrors:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result(jobs))),
             patch(
                 _SCORE_JD_PATH,
@@ -598,7 +588,6 @@ class TestPermanentErrors:
 
             with (
                 patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-                patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
                 patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([job]))),
                 patch(
                     _SCORE_JD_PATH,
@@ -630,7 +619,6 @@ class TestPermanentErrors:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(_PREFILTER_PATH, new=AsyncMock(return_value=_prefilter_result([job]))),
             patch(_SCORE_JD_PATH, new=AsyncMock(side_effect=err)),
             patch(_SENTRY_NEW_SCOPE_PATH, return_value=_noop_scope_cm()),
@@ -663,7 +651,6 @@ class TestPrefilterIntegration:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(
                 _PREFILTER_PATH,
                 new=AsyncMock(return_value=_prefilter_result([job])),
@@ -704,7 +691,6 @@ class TestPrefilterIntegration:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(
                 _PREFILTER_PATH,
                 new=AsyncMock(return_value=_prefilter_result([job])),
@@ -744,7 +730,6 @@ class TestPrefilterIntegration:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(
                 _PREFILTER_PATH,
                 new=AsyncMock(return_value=_prefilter_result(prefilter_jobs)),
@@ -775,7 +760,6 @@ class TestPrefilterIntegration:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(
                 _PREFILTER_PATH,
                 new=AsyncMock(return_value=_prefilter_result([job], branch="fifo_fallback")),
@@ -805,7 +789,6 @@ class TestPrefilterIntegration:
 
         with (
             patch(_SESSION_LOCAL_PATH, return_value=mock_cm),
-            patch(_SPENT_TODAY_PATH, new=AsyncMock(return_value=0.0)),
             patch(
                 _PREFILTER_PATH,
                 new=AsyncMock(return_value=_prefilter_result([])),

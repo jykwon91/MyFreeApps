@@ -6,6 +6,8 @@ import { showError } from "@platform/ui";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import CompanyResearchPanel from "../CompanyResearchPanel";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const trigger = vi.fn();
 let mutationState: { isLoading: boolean; isUninitialized: boolean; isError: boolean; error: unknown; reset: () => void };
 

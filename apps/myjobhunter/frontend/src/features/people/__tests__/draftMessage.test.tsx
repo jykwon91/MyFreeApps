@@ -29,6 +29,9 @@ vi.mock("@platform/ui", async (importOriginal) => {
 import { showError } from "@platform/ui";
 import PersonDraftDialog from "../PersonDraftDialog";
 
+let aiEnabled = true;
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => aiEnabled }));
+
 const SAM: Person = {
   id: "p1",
   user_id: "u1",
@@ -67,6 +70,7 @@ const note = () => screen.getByRole("textbox", { name: MESSAGES.noteLabel });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  aiEnabled = true;
   update.mockResolvedValue(SAM);
 });
 
@@ -75,6 +79,15 @@ afterEach(() => {
 });
 
 describe("PersonDraftDialog", () => {
+  it("offers no Write or Regenerate to a user outside private testing, only the notice", () => {
+    aiEnabled = false;
+    open({ connection_note: "My own words" });
+    expect(screen.queryByRole("button", { name: MESSAGES.regenerate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: MESSAGES.write })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("AI features are in private testing.");
+    expect(note()).toHaveValue("My own words");
+  });
+
   it("shows the count before anything is written, then drafts for the person's application", async () => {
     draft.mockResolvedValue({ text: "Hi Sam", length: 6, limit: 200 });
     const { user } = open();

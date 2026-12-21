@@ -7,9 +7,17 @@ platform_shared.core.settings.BaseAppSettings. Only MJH-specific fields
 limits) live here.
 """
 
-from pydantic import Field
+from typing import Literal
+
+from pydantic import Field, model_validator
 
 from platform_shared.core.settings import BaseAppSettings
+
+from app.core.ai_quota_constants import (
+    AI_MAX_CALL_WEIGHT,
+    COUNTER_COLUMN_MAX,
+    MICRO_USD_PER_USD,
+)
 
 
 class Settings(BaseAppSettings):
@@ -35,10 +43,34 @@ class Settings(BaseAppSettings):
 
     # /discover scoring budget (Phase C). The per-user daily cap is the
     # smaller of these two values. ``discovery_daily_budget_usd`` is the
-    # default operator-friendly cap; ``..._hard_cap`` is the absolute
-    # ceiling no per-profile override may exceed.
-    discovery_daily_budget_usd: float = 0.30
-    discovery_daily_budget_usd_hard_cap: float = 2.00
+    # default operator-friendly cap ($0.80 is 20 scored postings at the
+    # $0.04 each one reserves, one full default batch of ``discovery_score_top_n``); ``..._hard_cap`` is the absolute ceiling no
+    # per-profile override may exceed. Both are counted in micro-dollars in an
+    # int4 counter, so each stops at the same $2000 as the global ceiling; a
+    # value that is negative, NaN or infinite stops the app at boot.
+    discovery_daily_budget_usd: float = Field(default=0.80, ge=0, le=2000, allow_inf_nan=False)
+    discovery_daily_budget_usd_hard_cap: float = Field(default=2.00, gt=0, le=2000, allow_inf_nan=False)
+
+    # Who may use AI features (every Claude-backed route and background job).
+    # Fails closed: ``superusers`` until the app is fully tested. ``off`` switches
+    # AI off for everyone, ``everyone`` opens it to every signed-in user. An
+    # unknown value stops the app at boot.
+    ai_features_mode: Literal["off", "superusers", "everyone"] = "superusers"
+
+    # Interactive AI daily quota (every user-triggered Claude route). Durable,
+    # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
+    # call units (weights in app/core/ai_quota_constants.py); the global ceiling
+    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
+    # measured spend, so keep the unit cost at or above what one unit really costs.
+    # Global ceiling 0 is the hard stop: it switches off every Claude call, interactive,
+    # worker retries, preparation and scheduled discovery scoring (``ai_spend_allowed``).
+    # Both it and ``ai_features_mode`` are read once at startup: a change needs the api
+    # and worker containers recreated. Discovery scoring is charged to the same ceiling.
+    # The default per-user cap (150 units, $7.50 estimated) stays well under the default $25 ceiling, so
+    # a few users cannot use it all up.
+    ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
+    ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
+    ai_estimated_cost_usd_per_unit: float = Field(default=0.05, ge=0.000001, le=10)
 
     # /discover scoring top-N (PR 4b). After the cosine-similarity
     # prefilter ranks unscored postings by relevance to the user's
@@ -99,6 +131,30 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     max_resume_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
     max_document_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
+
+    @model_validator(mode="after")
+    def _global_ceiling_admits_the_largest_call(self) -> "Settings":
+        """A ceiling above 0 must fit the most expensive call, and the counter's int column must hold it.
+
+        The shared counter column is a 32-bit int, and its guard computes ``count + amount`` before
+        comparing with the cap, so the cap plus one largest call must stay inside the column.
+        """
+        largest = AI_MAX_CALL_WEIGHT * self.ai_estimated_cost_usd_per_unit
+        ceiling_micro = round(self.ai_global_daily_spend_usd * MICRO_USD_PER_USD)
+        largest_micro = AI_MAX_CALL_WEIGHT * round(self.ai_estimated_cost_usd_per_unit * MICRO_USD_PER_USD)
+        if ceiling_micro + largest_micro > COUNTER_COLUMN_MAX:
+            raise ValueError(
+                "AI_GLOBAL_DAILY_SPEND_USD plus the estimated cost of the largest single call "
+                f"({largest:.2f}) does not fit the daily counter column: lower the ceiling or "
+                "AI_ESTIMATED_COST_USD_PER_UNIT.",
+            )
+        if 0 < self.ai_global_daily_spend_usd < largest:
+            raise ValueError(
+                f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) is below the estimated cost of "
+                f"the largest single AI call ({largest:.2f}): use 0 to switch interactive AI off, or at least "
+                f"{largest:.2f}.",
+            )
+        return self
 
 
 settings = Settings()

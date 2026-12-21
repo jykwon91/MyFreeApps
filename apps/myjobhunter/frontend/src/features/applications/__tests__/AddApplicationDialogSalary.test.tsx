@@ -11,6 +11,8 @@ import type { JdParseResponse } from "@myjobhunter/api-client/types/application/
 import type { Company } from "@myjobhunter/api-client/types/company";
 import AddApplicationDialog from "../AddApplicationDialog";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const ACME: Company = {
   id: "co-acme",
   user_id: "u1",

@@ -6,6 +6,7 @@ import { companyDeleteState } from "../utils/companyDeleteState";
 import { companyDomainUrl } from "../utils/companyDomainUrl";
 import { companyResearchMode } from "../utils/companyResearchMode";
 import { researchCompensationSignals } from "../utils/researchCompensationSignals";
+import { researchErrorMessage } from "../utils/researchErrorMessage";
 import { researchFailureFixedMessage } from "../utils/researchFailureFixedMessage";
 import { researchRunFailure } from "../utils/researchRunFailure";
 import { COMPANY_RESEARCH_ALREADY_RUNNING_MESSAGE } from "../constants/companyResearchMessages";
@@ -210,5 +211,21 @@ describe("companyFieldText", () => {
     expect(companyFieldText(company, "size_range")).toBe("51-200");
     expect(companyFieldText({ ...company, size_range: "  " }, "size_range")).toBeUndefined();
     expect(companyFieldText({ ...company, size_range: null }, "size_range")).toBeUndefined();
+  });
+});
+
+describe("researchErrorMessage", () => {
+  it("keeps the per-reason lines", () => {
+    expect(researchErrorMessage({ status: 429, data: { detail: "Too many attempts" } })).toBe(RATE_LIMITED_MESSAGES.companyResearch);
+    expect(researchErrorMessage({ status: 409 })).toBe(COMPANY_RESEARCH_ALREADY_RUNNING_MESSAGE);
+    expect(researchErrorMessage({ status: 502 })).toBeNull();
+  });
+
+  it("shows the server's words for a spent daily cap or AI not open to the user", () => {
+    const reason = "You've reached today's limit for AI features. It resets in 5h 12m (midnight UTC).";
+    const capped = { status: 429, data: { detail: { code: "ai_daily_limit_reached", reason } } };
+    const closed = { status: 403, data: { detail: { code: "ai_not_enabled", reason: "AI features are in private testing." } } };
+    expect(researchErrorMessage(capped)).toBe(reason);
+    expect(researchErrorMessage(closed)).toBe("AI features are in private testing.");
   });
 });

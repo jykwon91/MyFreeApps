@@ -30,6 +30,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.ai_gate_helpers import allowed
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.services.extraction.jd_url_extractor import JDFetchAuthRequiredError, JDFetchError
 from app.services.job_analysis import job_analysis_service
@@ -245,6 +246,7 @@ async def test_analyze_text_path_persists_row(
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         result = await analyze(
             user_id, url=None, jd_text="Senior Backend Engineer at Acme.",
+            before_url_claude=allowed,
         )
 
     assert isinstance(result, JobAnalysis)
@@ -265,9 +267,9 @@ async def test_analyze_rejects_both_or_neither(db: AsyncSession, user_factory) -
     user_id = uuid.UUID(user["id"])
 
     with pytest.raises(JobAnalysisError):
-        await analyze(user_id, url=None, jd_text=None)
+        await analyze(user_id, url=None, jd_text=None, before_url_claude=allowed)
     with pytest.raises(JobAnalysisError):
-        await analyze(user_id, url="https://x.com/a", jd_text="some text")
+        await analyze(user_id, url="https://x.com/a", jd_text="some text", before_url_claude=allowed)
 
 
 @pytest.mark.asyncio
@@ -281,7 +283,7 @@ async def test_analyze_propagates_malformed_claude_response(
 
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta(bad_envelope)):
         with pytest.raises(JobAnalysisError):
-            await analyze(user_id, url=None, jd_text="Some JD text.")
+            await analyze(user_id, url=None, jd_text="Some JD text.", before_url_claude=allowed)
 
 
 @pytest.mark.asyncio
@@ -299,6 +301,7 @@ async def test_analyze_url_auth_walled_translates_to_specific_error(
         with pytest.raises(JobAnalysisFetchAuthRequiredError):
             await analyze(
                 user_id, url="https://linkedin.com/jobs/123", jd_text=None,
+                before_url_claude=allowed,
             )
 
 
@@ -317,6 +320,7 @@ async def test_apply_creates_application_with_initial_event(
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
+            before_url_claude=allowed,
         )
 
     application = await apply_to_application(user_id, analysis.id)
@@ -340,6 +344,7 @@ async def test_apply_is_idempotent(db: AsyncSession, user_factory) -> None:
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
+            before_url_claude=allowed,
         )
 
     a1 = await apply_to_application(user_id, analysis.id)
@@ -365,6 +370,7 @@ async def test_apply_dates_application_now_not_analysis_created_at(
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
+            before_url_claude=allowed,
         )
     analysis.created_at = datetime.now(timezone.utc) - timedelta(days=5)
     await db.commit()
@@ -397,6 +403,7 @@ async def test_apply_locks_the_analysis_row(db: AsyncSession, user_factory) -> N
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
+            before_url_claude=allowed,
         )
 
     with patch.object(
@@ -418,6 +425,7 @@ async def test_apply_returns_none_for_cross_tenant(
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()):
         analysis = await analyze(
             uuid.UUID(user_a["id"]), url=None, jd_text="A JD.",
+            before_url_claude=allowed,
         )
 
     result = await apply_to_application(uuid.UUID(user_b["id"]), analysis.id)

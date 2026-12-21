@@ -69,6 +69,13 @@ describe("describeAnalyzeError", () => {
     expect(describeAnalyzeError(failed(429, "Too many attempts"), "text")).toBe(limited);
   });
 
+  it("shows the server's reset time when a daily AI cap is spent, for a link or pasted text", () => {
+    const reason = "You've reached today's limit for AI features. It resets in 5h 12m (midnight UTC).";
+    const capped = { status: 429, data: { detail: { code: "ai_daily_limit_reached", reason, retry_after_seconds: 18720 } } };
+    expect(describeAnalyzeError(capped, "url")).toBe(reason);
+    expect(describeAnalyzeError(capped, "text")).toBe(reason);
+  });
+
   it("never shows the AI provider's raw error for pasted text", () => {
     expect(describeAnalyzeError(failed(502), "text")).toBe(JOB_ANALYSIS_ERRORS.aiFailed);
     expect(describeAnalyzeError(failed(500), "text")).toBe(JOB_ANALYSIS_ERRORS.failed);

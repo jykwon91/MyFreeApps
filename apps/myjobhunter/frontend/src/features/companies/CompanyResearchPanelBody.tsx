@@ -14,7 +14,7 @@ import FailedState from "./research/FailedState";
 interface CompanyResearchPanelBodyProps {
   mode: CompanyResearchMode;
   research: CompanyResearch | undefined;
-  onRunResearch: () => void;
+  onRunResearch: (() => void) | undefined;
   isRunning: boolean;
   errorMessage: string | null;
   /** False when the last run failed in a way retrying can't fix. */

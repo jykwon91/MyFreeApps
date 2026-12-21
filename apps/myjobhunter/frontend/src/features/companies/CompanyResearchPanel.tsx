@@ -11,7 +11,8 @@ import { useCompanyResearchRun } from "@myjobhunter/api-client/hooks/useCompanyR
 import { useGetCompanyResearchQuery } from "@myjobhunter/api-client/store/companiesApi";
 import { companyResearchMode } from "@myjobhunter/api-client/utils/companyResearchMode";
 import { canRetryResearch } from "@myjobhunter/api-client/utils/canRetryResearch";
-import { researchFailureFixedMessage } from "@myjobhunter/api-client/utils/researchFailureFixedMessage";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
+import { researchErrorMessage } from "@myjobhunter/api-client/utils/researchErrorMessage";
 import { researchFirstLoading } from "@myjobhunter/api-client/utils/researchFirstLoading";
 import { researchLoadFailed } from "@myjobhunter/api-client/utils/researchLoadFailed";
 import { researchRunFailure } from "@myjobhunter/api-client/utils/researchRunFailure";
@@ -49,9 +50,10 @@ export default function CompanyResearchPanel({ companyId }: CompanyResearchPanel
     isMutationError,
   });
 
+  const aiEnabled = useAiEnabled();
   const failureReason = mutationError ? researchRunFailure(mutationError).reason : null;
   const errorMessage = failureReason
-    ? (researchFailureFixedMessage(failureReason) ?? extractErrorMessage(mutationError))
+    ? (researchErrorMessage(mutationError) ?? extractErrorMessage(mutationError))
     : null;
   const canRetry = failureReason === null || canRetryResearch(failureReason);
   // A failed read retries by reading again; only a failed run offers to run again (a run is a paid AI call).
@@ -63,7 +65,7 @@ export default function CompanyResearchPanel({ companyId }: CompanyResearchPanel
       await triggerResearch(companyId).unwrap();
       showSuccess(COMPANY_RESEARCH_READY_MESSAGE);
     } catch (err) {
-      showError(researchFailureFixedMessage(researchRunFailure(err).reason) ?? `Research failed: ${extractErrorMessage(err)}`);
+      showError(researchErrorMessage(err) ?? `Research failed: ${extractErrorMessage(err)}`);
     }
   }
 
@@ -74,7 +76,7 @@ export default function CompanyResearchPanel({ companyId }: CompanyResearchPanel
       <CompanyResearchPanelBody
         mode={mode}
         research={research}
-        onRunResearch={handleRunResearch}
+        onRunResearch={aiEnabled ? handleRunResearch : undefined}
         isRunning={isMutationLoading}
         errorMessage={errorMessage}
         canRetry={canRetry}

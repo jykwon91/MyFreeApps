@@ -151,13 +151,13 @@ async def test_click_on_active_target_is_a_noop():
         patch(f"{_SVC}.session_repo") as repo,
         patch(f"{_SVC}.session_target_repo") as target_repo,
     ):
-        result = await create_target_from_line(
+        result = (await create_target_from_line(
             db=AsyncMock(),
             user_id=_USER_ID,
             session_id=_SESSION_ID,
             current_text="**Led** the team",
             section="Experience",
-        )
+        )).session
     assert result is session
     with_turns.assert_awaited_once()
     repo.set_target_index.assert_not_called()
@@ -179,7 +179,10 @@ async def test_click_matching_existing_target_jumps_with_cache_hit():
             return_value={"proposal": "cached"},
         ),
         patch(
-            f"{_SVC}._generate_next_proposal", new_callable=AsyncMock,
+            "app.services.resume_refinement.session_helpers._with_turns", new_callable=AsyncMock, side_effect=lambda db, s: s,
+        ),
+        patch(
+            "app.services.resume_refinement.session_helpers._generate_next_proposal", new_callable=AsyncMock,
         ) as generate,
     ):
         repo.set_target_index = AsyncMock(return_value=session)
@@ -211,7 +214,10 @@ async def test_click_matching_existing_target_generates_on_cache_miss():
             return_value=None,
         ),
         patch(
-            f"{_SVC}._generate_next_proposal",
+            "app.services.resume_refinement.session_helpers._with_turns", new_callable=AsyncMock, side_effect=lambda db, s: s,
+        ),
+        patch(
+            "app.services.resume_refinement.session_helpers._generate_next_proposal",
             new_callable=AsyncMock,
             return_value=session,
         ) as generate,
@@ -243,7 +249,10 @@ async def test_new_line_inserts_user_target_after_cursor():
         patch(f"{_SVC}.turn_repo") as turns,
         patch(f"{_SVC}.session_target_repo") as target_repo,
         patch(
-            f"{_SVC}._generate_next_proposal",
+            "app.services.resume_refinement.session_helpers._with_turns", new_callable=AsyncMock, side_effect=lambda db, s: s,
+        ),
+        patch(
+            "app.services.resume_refinement.session_helpers._generate_next_proposal",
             new_callable=AsyncMock,
             return_value=session,
         ) as generate,
@@ -285,7 +294,10 @@ async def test_new_line_with_blank_section_falls_back():
         patch(f"{_SVC}.turn_repo") as turns,
         patch(f"{_SVC}.session_target_repo") as target_repo,
         patch(
-            f"{_SVC}._generate_next_proposal",
+            "app.services.resume_refinement.session_helpers._with_turns", new_callable=AsyncMock, side_effect=lambda db, s: s,
+        ),
+        patch(
+            "app.services.resume_refinement.session_helpers._generate_next_proposal",
             new_callable=AsyncMock,
             return_value=session,
         ),

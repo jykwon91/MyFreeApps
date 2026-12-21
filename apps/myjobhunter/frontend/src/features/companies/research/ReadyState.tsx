@@ -5,12 +5,14 @@ import type { CompanyResearch } from "@myjobhunter/api-client/types/company-rese
 import { researchCompensationSignals } from "@myjobhunter/api-client/utils/researchCompensationSignals";
 import { researchSentimentLabel, researchSentimentTone } from "@myjobhunter/api-client/utils/researchSentiment";
 import { STATUS_TONE_BADGE_COLORS } from "@/constants/statusToneBadgeColors";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
 import FlagsSection from "./FlagsSection";
 import SourcesList from "./SourcesList";
 
 interface ReadyStateProps {
   research: CompanyResearch;
-  onRunResearch: () => void;
+  /** Undefined for a user outside private testing: Re-run gives way to a notice. */
+  onRunResearch: (() => void) | undefined;
   isRunning: boolean;
 }
 
@@ -31,13 +33,17 @@ export default function ReadyState({ research, onRunResearch, isRunning }: Ready
             <span className="text-xs text-muted-foreground">Last run {lastRun}</span>
           ) : null}
         </div>
-        <LoadingButton
-          isLoading={isRunning}
-          onClick={onRunResearch}
-          className="text-xs py-1 px-3 h-auto"
-        >
-          Re-run
-        </LoadingButton>
+        {onRunResearch ? (
+          <LoadingButton
+            isLoading={isRunning}
+            onClick={onRunResearch}
+            className="text-xs py-1 px-3 h-auto"
+          >
+            Re-run
+          </LoadingButton>
+        ) : (
+          <AiNotEnabledNotice />
+        )}
       </div>
 
       {/* What the company does */}

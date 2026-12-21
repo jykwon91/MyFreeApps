@@ -1,5 +1,6 @@
 import { RESUME_UPLOAD_MIME_TYPES } from "@myjobhunter/api-client/constants/resumeUploadLimits";
 import { useUploadResumeMutation } from "@myjobhunter/api-client/store/resumesApi";
+import { resumeParsingRefusal } from "@myjobhunter/api-client/utils/resumeParsingRefusal";
 import { resumeUploadProblem } from "@myjobhunter/api-client/utils/resumeUploadProblem";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
@@ -101,7 +102,10 @@ export function useResumeUpload(): ResumeUploadControls {
       const job = await uploadResume(form).unwrap();
       finishWith(file);
       setUploadedId(job.id);
-      showToast(MESSAGES.uploaded(file.name));
+      // Stored but not read (AI off for this user, or today's cap spent): say so, not "reading it now".
+      const refusal = resumeParsingRefusal(job);
+      if (refusal) showToast(MESSAGES.savedNotRead(file.name, refusal), "error");
+      else showToast(MESSAGES.uploaded(file.name));
     } catch (error) {
       // Only a file that may not have gone through is kept, and only while there's a screen to retry it from:
       // a refusal means sending it again won't change it.

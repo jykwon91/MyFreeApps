@@ -12,6 +12,9 @@ import {
 } from "@myjobhunter/api-client/constants/addApplicationForm";
 import AddApplicationDialog from "../AddApplicationDialog";
 
+let aiEnabled = true;
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => aiEnabled }));
+
 const extractMock = vi.fn();
 const parseMock = vi.fn();
 
@@ -39,6 +42,7 @@ const LONG_LINK = `https://jobs.example.com/${"a".repeat(JOB_URL_MAX_LENGTH)}`;
 describe("AddApplicationDialog — input length", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    aiEnabled = true;
   });
 
   it("says a too-long link is too long, with a counter, and doesn't read it on Auto-fill or on paste", async () => {
@@ -71,6 +75,19 @@ describe("AddApplicationDialog — input length", () => {
     expect(field).toHaveValue(tooLong);
     expect(screen.getByRole("alert")).toHaveTextContent(PROBLEMS.jdTextTooLong);
     expect(screen.getByRole("button", { name: /parse with ai/i })).toBeDisabled();
+    expect(parseMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps Parse with AI off for a user outside private testing and says why", async () => {
+    aiEnabled = false;
+    const user = userEvent.setup();
+    render(<AddApplicationDialog open onOpenChange={vi.fn()} />);
+    await user.click(screen.getByText(/no url\? paste the description text instead/i));
+
+    fireEvent.change(screen.getByLabelText(/job description text/i), { target: { value: "Senior engineer at Acme" } });
+
+    expect(screen.getByRole("button", { name: /parse with ai/i })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("AI features are in private testing.");
     expect(parseMock).not.toHaveBeenCalled();
   });
 });

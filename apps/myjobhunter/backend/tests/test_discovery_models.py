@@ -269,7 +269,7 @@ async def test_extraction_log_accepts_job_analysis_context(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "context_type",
-    ["resume_critique", "resume_rewrite", "jd_url_parse"],
+    ["resume_critique", "resume_rewrite", "jd_url_parse", "discovery_score"],
 )
 async def test_extraction_log_accepts_resume_refinement_contexts(
     db: AsyncSession, user_factory, context_type: str,

@@ -119,3 +119,20 @@ async def test_run_critique_drops_targets_missing_required_fields():
         )
     assert len(result["targets"]) == 1
     assert result["targets"][0]["section"] == "Valid"
+
+
+@pytest.mark.asyncio
+async def test_run_critique_keeps_only_the_first_max_targets():
+    """Each target costs a rewrite call in a preparation charged as one unit, so the list is capped."""
+    many = [
+        {"section": f"bullet {i}", "current_text": f"Did thing {i}", "severity": "medium"}
+        for i in range(critique_service.MAX_CRITIQUE_TARGETS + 5)
+    ]
+    with patch.object(
+        critique_service, "call_claude_with_meta", new=AsyncMock(return_value=_claude_response(many)),
+    ):
+        result = await critique_service.run_critique(
+            resume_markdown="# Resume", user_id=_FAKE_USER_ID, session_id=_FAKE_SESSION_ID,
+        )
+    assert len(result["targets"]) == critique_service.MAX_CRITIQUE_TARGETS
+    assert result["targets"][0]["section"] == "bullet 0"

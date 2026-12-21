@@ -53,6 +53,8 @@ jobs:
           EMAIL_BACKEND=console
           ENVIRONMENT=test
           MYJOBHUNTER_ENABLE_TEST_HELPERS=1
+          # Full-stack specs register ordinary users; AI is private-testing-only by default.
+          AI_FEATURES_MODE=everyone
           # MinIO is part of the shared infra stack on the VPS; in CI we
           # don't run it. The boot guard would otherwise fail with
           # StorageNotConfiguredError. Skip the bucket-existence check

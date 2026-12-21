@@ -13,6 +13,7 @@ import pytest
 from bs4 import BeautifulSoup
 from platform_shared.core.url_safety_messages import UNSAFE_URL_DETAIL
 
+from tests.ai_gate_helpers import allowed
 from app.services.extraction.jd_url_fetcher import validate_url
 from app.services.extraction.jd_url_parser import find_jobposting_schema
 from app.services.job_analysis import job_analysis_service
@@ -74,7 +75,7 @@ class TestUnsafeUrlReply:
     async def test_extract_route_still_shows_our_scheme_wording(
         self, user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        async def refuse(url: str, *, user_id: uuid.UUID) -> None:
+        async def refuse(url: str, *, user_id: uuid.UUID, before_claude: object = None) -> None:
             validate_url("ftp://jobs.example.com/1")
 
         monkeypatch.setattr("app.api.applications.extract_from_url", refuse)
@@ -92,5 +93,6 @@ class TestUnsafeUrlReply:
         with pytest.raises(JobAnalysisInvalidUrlError) as exc_info:
             await job_analysis_service.analyze(
                 uuid.uuid4(), url=f"http://{_INTERNAL_HOST}/job", jd_text=None,
+                before_url_claude=allowed,
             )
         assert str(exc_info.value) == UNSAFE_URL_DETAIL

@@ -37,6 +37,15 @@ from app.services.resume_refinement.errors import (
 from tests.refinement_session_rereads import mock_db, rereads
 
 
+@pytest.fixture(autouse=True)
+def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    monkeypatch.setattr(
+        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
+        AsyncMock(return_value=True),
+    )
+
+
 def _fake_session(
     *,
     status: str = "preparing",

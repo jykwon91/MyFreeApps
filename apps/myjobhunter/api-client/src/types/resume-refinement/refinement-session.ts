@@ -1,3 +1,4 @@
+import type { AiRefusal } from "./ai-refusal";
 import type { ImprovementTarget } from "./improvement-target";
 import type { RefinementSessionStatus } from "./refinement-session-status";
 import type { RefinementTurn } from "./refinement-turn";
@@ -25,4 +26,6 @@ export interface RefinementSession {
   created_at: string;
   updated_at: string;
   turns: RefinementTurn[];
+  /** Set on the answer to an action that was saved but whose next suggestion the daily cap held back. */
+  ai_refusal?: AiRefusal | null;
 }

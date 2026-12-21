@@ -1,6 +1,6 @@
 import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import { JOB_ANALYSIS_NO_CONNECTION } from "../constants/jobAnalysis";
-import { RATE_LIMITED_MESSAGES } from "../constants/rateLimitedMessages";
+import { rateLimitedMessage } from "./rateLimitedMessage";
 
 /**
  * What to say when reading a job-posting link failed for a reason other than a sign-in wall.
@@ -9,11 +9,12 @@ import { RATE_LIMITED_MESSAGES } from "../constants/rateLimitedMessages";
  */
 export function describeExtractError(err: unknown): string {
   if (isNoResponse(err)) return JOB_ANALYSIS_NO_CONNECTION;
+  const rateLimited = rateLimitedMessage(err, "jobPosting");
+  if (rateLimited) return rateLimited;
   if (typeof err === "object" && err !== null) {
     const { status } = err as { status?: unknown };
     if (status === 504) return "The page took too long to load. Try again or paste the description text.";
     if (status === 502) return "Couldn't extract the job description from that page. Paste the description text instead.";
-    if (status === 429) return RATE_LIMITED_MESSAGES.jobPosting;
     if (status === 400) return "That URL doesn't look right. Make sure it starts with http:// or https://.";
   }
   return "Couldn't fetch that URL. Paste the description text instead.";

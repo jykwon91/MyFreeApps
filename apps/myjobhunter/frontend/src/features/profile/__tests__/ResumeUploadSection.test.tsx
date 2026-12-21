@@ -16,6 +16,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DOCUMENT_DOWNLOAD_MESSAGES } from "@/constants/document-download-messages";
+import { RESUME_PARSING_REFUSALS } from "@myjobhunter/api-client/constants/resumeParsingRefusals";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import type { ResumeUploadJob } from "@myjobhunter/api-client/types/resume-upload-job/resume-upload-job";
 
@@ -175,6 +176,23 @@ describe("ResumeUploadSection", () => {
     expect(mockResumeJobRow.mock.calls[0][0]).toEqual(
       expect.objectContaining({ job: STUB_JOB }),
     );
+  });
+
+  it("says a stored-but-not-read upload was not read, with the stored reason, instead of 'queued'", async () => {
+    const reason = RESUME_PARSING_REFUSALS[1]; // the daily-cap text
+    const uploadTrigger = vi.fn().mockReturnValue({
+      unwrap: vi.fn().mockResolvedValue({ ...STUB_JOB, status: "failed", error_message: reason }),
+    });
+    setupDefaultMocks();
+    mockUseUploadResume.mockReturnValue(
+      [uploadTrigger, { isLoading: false }] as unknown as ReturnType<typeof useUploadResumeMutation>,
+    );
+
+    render(<ResumeUploadSection profileId="profile-1" />);
+    await userEvent.upload(screen.getByTestId("file-input"), new File(["%PDF-1.4 test"], "resume.pdf", { type: "application/pdf" }));
+
+    await waitFor(() => expect(mockShowError).toHaveBeenCalledWith(expect.stringContaining(reason)));
+    expect(mockShowSuccess).not.toHaveBeenCalled();
   });
 
   it("calls the upload mutation with FormData when a file is selected", async () => {

@@ -111,8 +111,8 @@ async def rank_unscored_for_user(
     Args:
         db: An open AsyncSession. The caller owns the session lifecycle.
         user_id: Tenant-scoping identifier; every read is filtered by it.
-        top_n: Maximum rows to return. Defaults to 20 — the cost-tuned
-            sweet spot for a ~$0.30/day budget at ~$0.005/score.
+        top_n: Maximum rows to return. Defaults to 20: one day's default
+            per-user budget ($0.80) at the $0.04 each scored posting reserves.
 
     Returns:
         A ``PrefilterResult`` describing the chosen rows + branch metadata.

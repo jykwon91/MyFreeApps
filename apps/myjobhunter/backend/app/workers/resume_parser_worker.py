@@ -55,6 +55,7 @@ from platform_shared.workers.heartbeat_beater import keep_heartbeat_fresh
 from platform_shared.workers.wait_or_stop import wait_or_stop
 
 from app.core.ai_failure_messages import AI_RETRY_SCHEDULED_MESSAGE
+from app.core.ai_quota_messages import AI_PARSING_NOT_ENABLED_MESSAGE
 from app.core.job_failure_messages import RESUME_PARSE_FAILED_MESSAGE
 from app.core.observability import init_sentry
 from app.core.resume_parse_constants import (
@@ -69,6 +70,8 @@ from app.db.session import AsyncSessionLocal, engine
 from app.mappers.resume_mapper import map_education, map_skills, map_work_history
 from app.repositories.jobs import resume_upload_job_repo
 from app.repositories.profile import skill_repository
+from app.services.ai_usage import ai_access_service
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.discovery import discovery_embedding_service
 from app.services.extraction.ai_failure import user_failure_message
 from app.services.extraction.claude_service import MAX_TEXT_CHARS, extract_resume
@@ -92,6 +95,8 @@ def _failure_message(exc: Exception) -> str:
     """What the job row (and so the UI) says about a failure — never raw
     exception text, except a text-extraction failure, which is already
     written for the user ("the PDF may be image-only or scanned")."""
+    if isinstance(exc, AiFeaturesNotEnabled):
+        return AI_PARSING_NOT_ENABLED_MESSAGE
     if isinstance(exc, ResumeTextExtractionFailed):
         return str(exc)[:1000]
     return user_failure_message(exc, fallback=RESUME_PARSE_FAILED_MESSAGE)
@@ -192,7 +197,10 @@ async def _run_extraction(
     text, char_count = await extract_text(file_bytes, content_type)
     logger.debug("Extracted %d chars from job %s", char_count, job_id)
 
-    # 3. Call Claude.
+    # 3. Call Claude, only for a user allowed to use AI features: the file is
+    # stored either way, the job just ends "AI parsing is not enabled yet".
+    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+        raise AiFeaturesNotEnabled
     claude_response = await extract_resume(text, user_id, job_id)
     logger.debug("Claude returned %d work_history, %d education, %d skills for job %s",
                  len(claude_response.get("work_history", [])),

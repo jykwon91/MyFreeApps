@@ -68,6 +68,25 @@ describe("useRefinementProposal", () => {
     expect(onSuccess).toHaveBeenCalledWith(REFINEMENT_TOASTS.applied);
   });
 
+  it("keeps the saved action but reports a held-back next suggestion as a refusal", async () => {
+    const refusal = { code: "ai_daily_limit_reached", reason: "Daily limit reached.", retry_after_seconds: 60 };
+    api.accept.trigger.mockReturnValue({ unwrap: () => Promise.resolve({ ai_refusal: refusal }) });
+    const { result, onSuccess, onError } = setup();
+    await act(() => result.current.accept());
+    expect(onSuccess).toHaveBeenCalledWith(REFINEMENT_TOASTS.applied);
+    expect(onError).toHaveBeenCalledWith({ status: 200, data: { detail: { code: refusal.code, reason: refusal.reason } } });
+  });
+
+  it("reports a refusal on a chat message without putting the text back", async () => {
+    const refusal = { code: "ai_capacity_reached", reason: "At capacity.", retry_after_seconds: 60 };
+    api.alternative.trigger.mockReturnValue({ unwrap: () => Promise.resolve({ ai_refusal: refusal }) });
+    const { result, onError } = setup();
+    act(() => result.current.setComposerText("shorter"));
+    await act(() => result.current.send());
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.composerText).toBe("");
+  });
+
   it("submits a trimmed custom rewrite, then closes and empties the editor", async () => {
     const { result, onSuccess } = setup();
     act(() => {

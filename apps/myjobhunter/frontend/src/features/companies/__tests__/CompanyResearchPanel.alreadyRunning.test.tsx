@@ -11,6 +11,8 @@ import { COMPANY_RESEARCH_ALREADY_RUNNING_MESSAGE } from "@myjobhunter/api-clien
 import { companyResearchRunKey } from "@myjobhunter/api-client/utils/companyResearchRunKey";
 import CompanyResearchPanel from "../CompanyResearchPanel";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const trigger = vi.fn();
 const useTrigger = vi.fn();
 let mutationState: { isLoading: boolean; isUninitialized: boolean; isError: boolean; error: unknown; reset: () => void };

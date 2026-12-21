@@ -1,3 +1,5 @@
+const ANOTHER_TAKE = "Try another take";
+
 /** Copy for the Resume screen: the website's /resume page, in the phone's voice. */
 export const RESUME_MESSAGES = {
   screenTitle: "Resume",
@@ -25,6 +27,7 @@ export const RESUME_MESSAGES = {
   uploadHint: "PDF, DOCX, or plain text, up to 25 MB",
   uploadsLabel: "Uploads not ready to refine",
   uploaded: (name: string) => `"${name}" uploaded. I'm reading it now.`,
+  savedNotRead: (name: string, reason: string) => `"${name}" was saved but not read. ${reason}`,
   readFailed: "I couldn't read this one. Try uploading it again.",
   // An upload's details
   showParsed: "Show parsed results",
@@ -77,6 +80,7 @@ export const RESUME_MESSAGES = {
   why: "Why?",
   hideWhy: "Hide why",
   thinking: "Hmm, let me think. Working on a suggestion…",
+  noSuggestion: `No suggestion yet for this line. Tap "${ANOTHER_TAKE}" below to ask again.`,
   forcePrompt: "Sure those details are right? Apply the held rewrite as-is.",
   force: "Use it anyway, it's accurate",
   factHint: "Is a fact wrong here (title, dates, employer)? I can't edit facts. Fix it on your Profile, then come back.",
@@ -96,7 +100,7 @@ export const RESUME_MESSAGES = {
   send: "Send",
   sendingButton: "Sending…",
   askingButton: "Asking…",
-  anotherTake: "Try another take",
+  anotherTake: ANOTHER_TAKE,
   // Write my own
   customTitle: "Write my own",
   customLabel: "Your rewrite of this line",

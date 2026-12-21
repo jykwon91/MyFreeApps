@@ -1,6 +1,7 @@
 """ExtractionLog repository — Phase 1 stub."""
 import uuid
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,14 +23,16 @@ async def list_by_user(db: AsyncSession, user_id: uuid.UUID) -> list[ExtractionL
     return list(result.scalars().all())
 
 
-async def sum_cost_since(
-    db: AsyncSession, user_id: uuid.UUID, *, since: datetime,
+async def sum_cost_for_day(
+    db: AsyncSession, *, context_types: Sequence[str], day: date,
 ) -> float:
-    """Total ``cost_usd`` of the user's extraction logs created at or after ``since``."""
+    """Total ``cost_usd`` of every user's logs of ``context_types`` created on UTC ``day``."""
+    start = datetime.combine(day, time.min, tzinfo=timezone.utc)
     result = await db.execute(
         select(func.coalesce(func.sum(ExtractionLog.cost_usd), 0)).where(
-            ExtractionLog.user_id == user_id,
-            ExtractionLog.created_at >= since,
+            ExtractionLog.context_type.in_(context_types),
+            ExtractionLog.created_at >= start,
+            ExtractionLog.created_at < start + timedelta(days=1),
         )
     )
     return float(result.scalar_one() or 0)

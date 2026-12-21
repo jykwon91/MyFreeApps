@@ -179,6 +179,7 @@ NOT_STORED_FILE_COLUMNS: dict[str, str] = {
     "linkedin_connections.profile_url": "Link to a LinkedIn profile",
     "linkedin_connections.company_key": "Normalised company name, for matching",
     "applications.url": "Link to the job posting",
+    "daily_usage_counters.bucket": "Name of a quota counter (mjh:ai:user:<id>), not a file; prepare_deletion removes the user's",
     "companies.logo_url": "External logo link",
     "discovered_jobs.source_url": "Link to the job posting",
     "documents.filename": "Original upload name; the stored key is file_path",

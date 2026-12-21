@@ -111,7 +111,8 @@ async def test_clarify_answer_records_confirmed_facts() -> None:
     invalidate = AsyncMock(return_value=session)
     with (
         patch.object(session_turn_service, "_load_active", new=AsyncMock(return_value=session)),
-        patch.object(session_turn_service, "_generate_next_proposal", new=fake_generate),
+        patch.object(session_helpers, "_generate_next_proposal", new=fake_generate),
+        patch.object(session_helpers, "_with_turns", new=AsyncMock(side_effect=lambda _db, sess: sess)),
         patch.object(session_turn_service, "_with_turns", new=AsyncMock(return_value=session)),
         patch.object(session_service.session_repo, "add_confirmed_facts", new=fake_add_confirmed_facts),
         patch.object(session_service.session_repo, "invalidate_cached_proposal", new=invalidate),
@@ -145,7 +146,8 @@ async def test_plain_reroll_does_not_confirm_facts() -> None:
 
     with (
         patch.object(session_turn_service, "_load_active", new=AsyncMock(return_value=session)),
-        patch.object(session_turn_service, "_generate_next_proposal", new=AsyncMock(return_value=session)),
+        patch.object(session_helpers, "_generate_next_proposal", new=AsyncMock(return_value=session)),
+        patch.object(session_helpers, "_with_turns", new=AsyncMock(side_effect=lambda _db, sess: sess)),
         patch.object(session_turn_service, "_with_turns", new=AsyncMock(return_value=session)),
         patch.object(session_service.session_repo, "add_confirmed_facts", new=add_mock),
         patch.object(session_service.session_repo, "invalidate_cached_proposal", new=AsyncMock(return_value=session)),
@@ -171,7 +173,8 @@ async def test_answer_without_guard_flags_does_not_confirm() -> None:
 
     with (
         patch.object(session_turn_service, "_load_active", new=AsyncMock(return_value=session)),
-        patch.object(session_turn_service, "_generate_next_proposal", new=AsyncMock(return_value=session)),
+        patch.object(session_helpers, "_generate_next_proposal", new=AsyncMock(return_value=session)),
+        patch.object(session_helpers, "_with_turns", new=AsyncMock(side_effect=lambda _db, sess: sess)),
         patch.object(session_turn_service, "_with_turns", new=AsyncMock(return_value=session)),
         patch.object(session_service.session_repo, "add_confirmed_facts", new=add_mock),
         patch.object(session_service.session_repo, "invalidate_cached_proposal", new=AsyncMock(return_value=session)),
@@ -229,7 +232,8 @@ async def test_accept_flagged_applies_held_proposal_and_confirms() -> None:
 
     with (
         patch.object(session_turn_service, "_load_active", new=AsyncMock(return_value=session)),
-        patch.object(session_turn_service, "_generate_next_proposal", new=fake_generate),
+        patch.object(session_helpers, "_generate_next_proposal", new=fake_generate),
+        patch.object(session_helpers, "_with_turns", new=AsyncMock(side_effect=lambda _db, sess: sess)),
         patch.object(session_turn_service, "_with_turns", new=AsyncMock(return_value=session)),
         patch.object(session_service.session_repo, "add_confirmed_facts", new=fake_add_confirmed_facts),
         patch.object(session_service.session_repo, "apply_user_resolution", new=fake_apply_user_resolution),
@@ -330,7 +334,7 @@ async def test_generation_persists_guard_state_and_increments_count() -> None:
     ):
         await session_helpers._generate_next_proposal(
             db, session, user_id=session.user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
         )
 
     # The rewrite saw the allowlist and the pre-existing flag count.

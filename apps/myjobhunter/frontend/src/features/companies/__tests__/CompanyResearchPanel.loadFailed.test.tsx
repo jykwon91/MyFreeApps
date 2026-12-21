@@ -9,6 +9,8 @@ import { showSuccess } from "@platform/ui";
 import { COMPANY_RESEARCH_READY_MESSAGE } from "@myjobhunter/api-client/constants/companyResearchMessages";
 import CompanyResearchPanel from "../CompanyResearchPanel";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const trigger = vi.fn();
 const refetch = vi.fn();
 let query: Record<string, unknown>;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LoadingButton, Skeleton } from "@platform/ui";
+import { ANOTHER_TAKE_LABEL } from "./suggestionComposerLabels";
 
 interface SuggestionBodyProps {
   clarifyingQuestion: string | null;
@@ -110,9 +111,15 @@ export default function SuggestionBody({
     );
   }
 
-  return (
-    <p className="text-sm text-muted-foreground">
-      Hmm, let me think. Working on a suggestion…
-    </p>
-  );
+  if (isPending) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Hmm, let me think. Working on a suggestion…
+      </p>
+    );
+  }
+
+  // Nothing on its way and nothing to show: say so, never a spinner line forever. The composer
+  // below carries the one Regenerate button.
+  return <p className="text-sm text-muted-foreground">No suggestion yet for this line. Press the refresh button below (&ldquo;{ANOTHER_TAKE_LABEL}&rdquo;) to try again.</p>;
 }

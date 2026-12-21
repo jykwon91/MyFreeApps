@@ -18,6 +18,10 @@ from app.services.extraction.prompts.resume_critique_prompt import (
 )
 from app.services.resume_refinement.errors import CritiqueRetryExceeded
 
+# The prompt asks for 5-15 targets; the cap holds if Claude returns more, since each
+# target costs a rewrite call in the preparation that this session was charged for.
+MAX_CRITIQUE_TARGETS = 15
+
 logger = logging.getLogger(__name__)
 
 
@@ -55,7 +59,7 @@ async def run_critique(
     raw_targets = parsed.get("targets") or []
 
     cleaned = [_normalize_target(t) for t in raw_targets if isinstance(t, dict)]
-    cleaned = [t for t in cleaned if t is not None]
+    cleaned = [t for t in cleaned if t is not None][:MAX_CRITIQUE_TARGETS]
 
     if not cleaned:
         logger.warning(

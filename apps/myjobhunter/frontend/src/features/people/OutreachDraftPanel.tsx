@@ -4,11 +4,12 @@ import { textLength } from "@platform/core/utils/textLength";
 import { LoadingButton } from "@platform/ui";
 import { CONNECTION_NOTE_MAX_LENGTH, FOLLOW_UP_TARGET_LENGTH } from "@myjobhunter/api-client/constants/outreachDraftLimits";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
 import type { OutreachDraftPanelProps } from "@/types/people/outreach-draft-panel-props";
 
 /** One message: the text, how much of its length is used, and the ways to get it out of the app. */
 export default function OutreachDraftPanel({
-  kind, text, isTooLong, isWriting, isBusy, isSaving, profileUrl, onChange, onBlur, onWrite, onCopy,
+  kind, text, isTooLong, isWriting, isBusy, isSaving, canWrite, profileUrl, onChange, onBlur, onWrite, onCopy,
 }: OutreachDraftPanelProps) {
   const id = useId();
   const isNote = kind === "connection_note";
@@ -43,20 +44,24 @@ export default function OutreachDraftPanel({
         </span>
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <LoadingButton
-          type="button"
-          variant="secondary"
-          isLoading={isWriting}
-          loadingText={MESSAGES.writing}
-          disabled={isBusy}
-          onClick={onWrite}
-          className="min-h-[44px] mr-auto"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={14} aria-hidden="true" />
-            {text === "" ? MESSAGES.write : MESSAGES.regenerate}
-          </span>
-        </LoadingButton>
+        {canWrite ? (
+          <LoadingButton
+            type="button"
+            variant="secondary"
+            isLoading={isWriting}
+            loadingText={MESSAGES.writing}
+            disabled={isBusy}
+            onClick={onWrite}
+            className="min-h-[44px] mr-auto"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles size={14} aria-hidden="true" />
+              {text === "" ? MESSAGES.write : MESSAGES.regenerate}
+            </span>
+          </LoadingButton>
+        ) : (
+          <span className="mr-auto self-center"><AiNotEnabledNotice /></span>
+        )}
         <LoadingButton type="button" variant="secondary" isLoading={false} disabled={cannotCopy} onClick={() => onCopy(false)} className="min-h-[44px]">
           <span className="inline-flex items-center gap-1.5">
             <Copy size={14} aria-hidden="true" />

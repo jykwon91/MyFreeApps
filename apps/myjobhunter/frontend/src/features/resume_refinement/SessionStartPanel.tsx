@@ -15,6 +15,8 @@ import { useStartRefinementSessionMutation } from "@myjobhunter/api-client/store
 import { completedResumeJobs } from "@myjobhunter/api-client/utils/completedResumeJobs";
 import { resumeJobsInFlight } from "@myjobhunter/api-client/utils/resumeJobsInFlight";
 import ResumeJobOption from "@/features/resume_refinement/ResumeJobOption";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 
 interface SessionStartPanelProps {
   onSessionStarted: (sessionId: string) => void;
@@ -22,6 +24,7 @@ interface SessionStartPanelProps {
 
 export default function SessionStartPanel({ onSessionStarted }: SessionStartPanelProps) {
   const navigate = useNavigate();
+  const aiEnabled = useAiEnabled();
   const cached = resumesApi.endpoints.listResumeJobs.useQueryState().data;
   // Poll only while an upload is still being read, so it appears here once it finishes.
   const isReading = resumeJobsInFlight(cached ?? []).length > 0;
@@ -108,11 +111,12 @@ export default function SessionStartPanel({ onSessionStarted }: SessionStartPane
           />
         ))}
       </div>
+      {!aiEnabled && <AiNotEnabledNotice />}
       <div className="flex justify-end">
         <LoadingButton
           isLoading={isStarting}
           loadingText="Starting…"
-          disabled={!picked}
+          disabled={!picked || !aiEnabled}
           onClick={handleStart}
         >
           Start refinement

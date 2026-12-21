@@ -24,13 +24,17 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.repositories.daily_quota_repo import get_daily_usage, utc_today
+
 from app.api import companies
+from app.core.ai_quota_constants import AI_CALL_WEIGHTS, AiCallKind
 from app.core.company_research_constants import COMPANY_RESEARCH_CLAIM_LEASE
 from app.core.rate_limit import RateLimiter
 from app.db.session import engine as app_engine
 from app.db.session import unit_of_work
 from app.models.company.company import Company
 from app.models.company.company_research import CompanyResearch
+from app.services.ai_usage import ai_quota_service, claude_call_tracker
 from app.services.company import company_research_service
 from app.services.company.research_already_running_error import ResearchAlreadyRunningError
 from app.services.company.research_run_claim import ResearchRunClaim
@@ -70,7 +74,12 @@ def one_run_budget(monkeypatch: pytest.MonkeyPatch) -> None:
 def _paid_calls() -> Iterator[tuple[AsyncMock, AsyncMock]]:
     """Mock the search and the AI call, yielding them so a test can check whether they were spent."""
     search = AsyncMock(return_value=_TAVILY_RESULTS)
-    claude = AsyncMock(return_value=_CLAUDE_RESPONSE)
+
+    async def _claude_reply(**_: object) -> dict:
+        claude_call_tracker.note_claude_call("company_research")  # the real call notes itself above this mock
+        return _CLAUDE_RESPONSE
+
+    claude = AsyncMock(side_effect=_claude_reply)
     with (
         patch(f"{_SERVICE}.search_company", new=search),
         patch(f"{_SERVICE}.search_company_overview", new=AsyncMock(return_value=_TAVILY_RESULTS)),
@@ -361,6 +370,32 @@ async def _research_row_exists(company_id: str) -> bool:
         return (await session.execute(
             select(CompanyResearch.id).where(CompanyResearch.company_id == uuid.UUID(company_id)),
         )).first() is not None
+
+
+class TestTheQuotaAcrossTheRun:
+    @pytest.mark.asyncio
+    async def test_a_run_taken_over_during_the_ai_call_stays_charged(
+        self, user_factory, as_user, db: AsyncSession,
+    ) -> None:
+        """409 from the save, after Claude ran: the charge is kept, not refunded."""
+        user = await user_factory()
+        company_id = await _create_company(as_user, user)
+
+        async def _claude_while_taken_over(**_: object) -> dict:
+            claude_call_tracker.note_claude_call("company_research")
+            await _take_over(company_id)
+            return _CLAUDE_RESPONSE
+
+        with _paid_calls() as (_search, claude):
+            claude.side_effect = _claude_while_taken_over
+            async with await as_user(user) as authed:
+                resp = await authed.post(f"/companies/{company_id}/research")
+
+        assert resp.status_code == 409
+        used = await get_daily_usage(
+            db, bucket=ai_quota_service.user_bucket(uuid.UUID(user["id"])), today=utc_today(),
+        )
+        assert used == AI_CALL_WEIGHTS[AiCallKind.COMPANY_RESEARCH]
 
 
 class TestTheClaimAcrossTheRun:

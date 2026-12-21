@@ -3,6 +3,7 @@
  * pasted-text form.
  */
 import AnalyzeJdInput, { type AnalyzeInputMode } from "@/features/analyze/AnalyzeJdInput";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 
 interface AnalyzeInputViewProps {
   mode: AnalyzeInputMode;
@@ -18,6 +19,7 @@ interface AnalyzeInputViewProps {
 }
 
 export default function AnalyzeInputView(props: AnalyzeInputViewProps) {
+  const aiEnabled = useAiEnabled();
   return (
     <>
       <header className="space-y-1 max-w-2xl">
@@ -31,7 +33,7 @@ export default function AnalyzeInputView(props: AnalyzeInputViewProps) {
       </header>
       <div className="max-w-2xl rounded-lg border bg-card p-4 sm:p-6">
         {/* Submitting swaps this view for the processing one, so it's never shown mid-submit. */}
-        <AnalyzeJdInput {...props} isSubmitting={false} />
+        <AnalyzeJdInput {...props} isSubmitting={false} aiEnabled={aiEnabled} />
       </div>
     </>
   );

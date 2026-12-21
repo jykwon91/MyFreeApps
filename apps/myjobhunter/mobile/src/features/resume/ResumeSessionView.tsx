@@ -2,6 +2,7 @@ import { useDraftLinePicker } from "@myjobhunter/api-client/hooks/useDraftLinePi
 import { useRefinementProposal } from "@myjobhunter/api-client/hooks/useRefinementProposal";
 import type { PickedDraftLine } from "@myjobhunter/api-client/types/resume-refinement/picked-draft-line";
 import { SuggestionMode } from "@myjobhunter/api-client/types/resume-refinement/suggestion-mode";
+import { isHeldBackAnswer } from "@myjobhunter/api-client/utils/isHeldBackAnswer";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
 import { type KeyboardAwareScrollRef, SegmentedControl, StaleDataBanner, useToast, useMotion } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
@@ -44,7 +45,8 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
     onError: (error) => {
       const message = repeatableWriteFailure(error, refinementFailure);
       if (!message) return;
-      if (isCustomOpen.current) setCustomFailure(message);
+      // An answer that only held the next suggestion back saved the rewrite and is closing the sheet.
+      if (isCustomOpen.current && !isHeldBackAnswer(error)) setCustomFailure(message);
       else showToast(message, "error");
     },
     externalPending: picker.isPicking,

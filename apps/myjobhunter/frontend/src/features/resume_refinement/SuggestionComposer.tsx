@@ -1,6 +1,7 @@
 import { type KeyboardEvent } from "react";
 import { RefreshCw, SendHorizontal } from "lucide-react";
 import { Button } from "@platform/ui";
+import { ANOTHER_TAKE_LABEL } from "./suggestionComposerLabels";
 
 interface SuggestionComposerProps {
   value: string;
@@ -63,7 +64,7 @@ export default function SuggestionComposer({
             size="sm"
             onClick={onRegenerate}
             disabled={isBusy}
-            aria-label="Try another take without a note"
+            aria-label={ANOTHER_TAKE_LABEL}
           >
             <RefreshCw size={14} />
           </Button>

@@ -228,6 +228,56 @@ describe("acting on a suggestion", () => {
     expect(await screen.findByRole("button", { name: MESSAGES.accept })).toBeEnabled();
   });
 
+  const REFUSALS = [
+    { code: "ai_daily_limit_reached", reason: "You've used today's AI limit. It resets at midnight UTC." },
+    { code: "ai_capacity_reached", reason: "AI is at capacity for today." },
+    { code: "ai_disabled", reason: "AI features are switched off right now." },
+    { code: "ai_not_enabled", reason: "AI features are in private testing." },
+  ] as const;
+  const ACTIONS: { name: string; route: string; run: () => Promise<void> }[] = [
+    { name: "try another take", route: "alternative", run: async () => fireEvent.press(screen.getByRole("button", { name: MESSAGES.anotherTake })) },
+    { name: "accept", route: "accept", run: async () => fireEvent.press(screen.getByRole("button", { name: MESSAGES.accept })) },
+    { name: "skip", route: "skip", run: async () => fireEvent.press(screen.getByRole("button", { name: MESSAGES.skip })) },
+    {
+      name: "send",
+      route: "alternative",
+      run: async () => {
+        await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
+        await fireEvent.press(screen.getByRole("button", { name: MESSAGES.send }));
+      },
+    },
+    {
+      name: "write my own",
+      route: "custom",
+      run: async () => {
+        await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+        await fireEvent.changeText(await screen.findByLabelText(MESSAGES.customLabel), "Shipped 12 APIs");
+        await fireEvent.press(screen.getByRole("button", { name: MESSAGES.useMine }));
+      },
+    },
+  ];
+
+  describe.each(REFUSALS)("when the server answers 200 with $code", ({ code, reason }) => {
+    it.each(ACTIONS)("says why after $name, not that the answer was lost", async ({ route, run }) => {
+      const refused = refinementSessionRecord({ ai_refusal: { code, reason, retry_after_seconds: 60 } });
+      await openOnSession(refinementSessionRecord(), { [`POST ${SESSION}/${route}`]: (): FakeReply => ({ status: 200, data: refused }) });
+
+      await run();
+
+      // Once, as a toast: never also as the failure line of a sheet that is closing.
+      expect(await screen.findAllByText(reason)).toHaveLength(1);
+      expect(screen.queryByText(unsureRepeatableMessage("that went through"))).toBeNull();
+    });
+  });
+
+  it.each(ACTIONS)("still says a lost answer may have gone through after $name", async ({ route, run }) => {
+    await openOnSession(refinementSessionRecord(), { [`POST ${SESSION}/${route}`]: LOST });
+
+    await run();
+
+    expect((await screen.findAllByText(unsureRepeatableMessage("that went through"))).length).toBeGreaterThan(0);
+  });
+
   it("says a skip on a session deleted elsewhere is gone", async () => {
     await openOnSession(refinementSessionRecord(), { [`POST ${SESSION}/skip`]: fail(404, "Not found") });
 

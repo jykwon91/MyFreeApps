@@ -11,6 +11,7 @@ import { personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
 import type { PersonDraftDialogProps } from "@/types/people/person-draft-dialog-props";
 import OutreachDraftPanel from "./OutreachDraftPanel";
 import OutreachSentPrompt from "./OutreachSentPrompt";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import { useOutreachDrafts } from "./useOutreachDrafts";
 
 const TABS: ReadonlyArray<{ value: OutreachDraftKind; label: string }> = [
@@ -33,6 +34,7 @@ export default function PersonDraftDialog({ person, onClose }: PersonDraftDialog
   const [kind, setKind] = useState<OutreachDraftKind>(() => defaultOutreachDraftKind(person.status));
   const [copied, setCopied] = useState<OutreachDraftKind | null>(null);
   const { texts, setText, isTooLong, save, write, writing, isSaving } = useOutreachDrafts(person);
+  const aiEnabled = useAiEnabled();
   const idPrefix = useId();
   const profileUrl = person.linkedin_url ? personProfileUrl(person.linkedin_url) : null;
   const sentStatus = copied === kind ? outreachSentStatus(kind, person.status) : null;
@@ -96,6 +98,7 @@ export default function PersonDraftDialog({ person, onClose }: PersonDraftDialog
               isWriting={writing === kind}
               isBusy={writing !== null}
               isSaving={isSaving}
+              canWrite={aiEnabled}
               profileUrl={profileUrl}
               onChange={(text) => setText(kind, text)}
               onBlur={() => save(kind)}

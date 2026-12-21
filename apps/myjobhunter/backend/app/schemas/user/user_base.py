@@ -2,13 +2,24 @@
 import uuid
 
 from fastapi_users import schemas
+from pydantic import computed_field
 from platform_shared.schemas.display_name import DisplayName
 from platform_shared.schemas.self_service_user_update import SelfServiceUserUpdate
+
+from app.core.ai_features import ai_features_enabled_for
+from app.core.config import settings
 
 
 class UserRead(schemas.BaseUser[uuid.UUID]):
     display_name: str = ""
     totp_enabled: bool = False
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def ai_enabled(self) -> bool:
+        """Whether this user may use AI features; the SPA hides the AI buttons when False."""
+        return ai_features_enabled_for(self, settings)
+
     # NOTE: ``is_demo`` is intentionally NOT exposed on this schema.
     # Demo-cleanup admin tooling reads it directly from the DB via
     # ``demo_repo`` — there is no need to leak demo-status to every

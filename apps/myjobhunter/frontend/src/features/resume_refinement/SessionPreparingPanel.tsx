@@ -2,6 +2,8 @@ import { aiActionErrorMessage } from "@/lib/aiActionErrorMessage";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { LoadingButton, showError } from "@platform/ui";
 import { useRetryPreparationMutation } from "@myjobhunter/api-client/store/resumeRefinementApi";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import SuggestionProgressBar from "@/features/resume_refinement/SuggestionProgressBar";
 import { SEVERITY_BADGE_CLASS } from "@/features/resume_refinement/improvement-target-labels";
 import { IMPROVEMENT_SEVERITY_LABELS } from "@myjobhunter/api-client/constants/improvementSeverityLabels";
@@ -20,6 +22,7 @@ interface SessionPreparingPanelProps {
 // unknown.
 export default function SessionPreparingPanel({ session }: SessionPreparingPanelProps) {
   const [retryPreparation, retry] = useRetryPreparationMutation();
+  const aiEnabled = useAiEnabled();
   const preparation = refinementPreparation(session);
 
   async function handleRetry() {
@@ -44,13 +47,17 @@ export default function SessionPreparingPanel({ session }: SessionPreparingPanel
           lost — try again.
         </p>
         <div className="flex justify-end">
-          <LoadingButton
-            isLoading={retry.isLoading}
-            loadingText="Retrying…"
-            onClick={handleRetry}
-          >
-            Try again
-          </LoadingButton>
+          {aiEnabled ? (
+            <LoadingButton
+              isLoading={retry.isLoading}
+              loadingText="Retrying…"
+              onClick={handleRetry}
+            >
+              Try again
+            </LoadingButton>
+          ) : (
+            <AiNotEnabledNotice />
+          )}
         </div>
       </section>
     );

@@ -6,6 +6,9 @@
  *  1. Panel renders "Run research" button before research is run (no-research state).
  *  2. Error toast shown when research fails (Tavily not configured in test env).
  *
+ * Needs a backend running with AI_FEATURES_MODE=everyone (the integration workflow sets it): the
+ * test user is not a superuser, and under the default mode Run research gives way to a notice.
+ *
  * NOTE: We do not test the "ready" state end-to-end because it requires a real
  * Tavily API key + Claude API key, which are not available in the CI test environment.
  * The ready-state rendering is covered by unit tests (CompanyResearchPanel.test.tsx).

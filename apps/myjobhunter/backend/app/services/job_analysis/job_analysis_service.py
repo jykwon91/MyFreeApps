@@ -46,6 +46,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from platform_shared.core.loggable_url import loggable_url
@@ -79,6 +80,7 @@ from app.services.job_analysis.analysis_reply_fields import (
 )
 from app.services.job_analysis.extracted_jd_text import join_extracted_text
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
+from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
 from app.services.job_analysis.job_analysis_fetch_auth_required_error import (
     JobAnalysisFetchAuthRequiredError,
 )
@@ -113,6 +115,7 @@ __all__ = [
     "apply_to_application",
     # Public error types
     "JobAnalysisError",
+    "JobAnalysisUrlReadError",
     "JobAnalysisFetchAuthRequiredError",
     "JobAnalysisFetchTimeoutError",
     "JobAnalysisInvalidUrlError",
@@ -139,6 +142,7 @@ async def analyze(
     *,
     url: str | None,
     jd_text: str | None,
+    before_url_claude: Callable[[], Awaitable[None]],
 ) -> JobAnalysis:
     """Run a fit-analysis for ``user_id`` on the given JD.
 
@@ -151,12 +155,16 @@ async def analyze(
     the chrome extension), prefer :func:`score` directly — it skips URL
     resolution and accepts pre-extracted fields as a hint.
 
+    ``before_url_claude`` is required: it is awaited only if reading ``url`` needs the Claude
+    fallback (see ``extract_from_url``), so the caller checks access and charges that second call.
+
     Returns the :class:`JobAnalysis` row, committed in its own ``unit_of_work``.
 
     Raises:
         JobAnalysisInvalidUrlError: URL malformed.
         JobAnalysisFetchAuthRequiredError: URL auth-walled or empty body.
         JobAnalysisFetchTimeoutError: URL fetch timed out.
+        JobAnalysisUrlReadError: the URL could not be fetched or read, so nothing was analysed.
         JobAnalysisError: Claude failed, returned malformed JSON, or
             returned an envelope that didn't pass validation.
     """
@@ -173,20 +181,22 @@ async def analyze(
         assert url is not None
         source_url = url.strip()
         try:
-            extracted = await extract_from_url(source_url, user_id=user_id)
+            extracted = await extract_from_url(
+                source_url, user_id=user_id, before_claude=before_url_claude,
+            )
         except JDFetchAuthRequiredError as exc:
             raise JobAnalysisFetchAuthRequiredError(str(exc)) from exc
         except JDFetchTimeoutError as exc:
             raise JobAnalysisFetchTimeoutError(str(exc)) from exc
         except JDAiExtractionError as exc:
-            raise JobAnalysisError.from_ai_failure(exc.kind) from exc
+            raise JobAnalysisUrlReadError.from_ai_failure(exc.kind) from exc
         except JDFetchError as exc:
             # The fetcher's messages already name the URL without its query.
             logger.warning(
                 "Job posting fetch failed: user_id=%s url=%s err=%s",
                 user_id, loggable_url(source_url), exc,
             )
-            raise JobAnalysisError(str(exc)) from exc
+            raise JobAnalysisUrlReadError(str(exc)) from exc
         except UnsafeURLError as exc:
             # The guard's reason names the host and the address it resolved
             # to, which maps the server's network: logged, not sent.
@@ -274,6 +284,7 @@ async def score_discovered_job(
         extracted_hint=extracted_hint,
         retry_policy=WORKER_CLAUDE_RETRY,
         context_id=discovered_job_id,
+        context_type="discovery_score",
     )
     async with unit_of_work() as db:
         job = await discovery_repository.get_discovered(
@@ -300,6 +311,7 @@ async def _build_analysis(
     extracted_hint: dict | None,
     retry_policy: ClaudeRetryPolicy,
     context_id: uuid.UUID | None = None,
+    context_type: str = "job_analysis",
 ) -> JobAnalysis:
     """Run the Claude analysis and return the (unsaved) row, with no session open during the call."""
     cleaned_jd = jd_text.strip() if jd_text else ""
@@ -316,7 +328,7 @@ async def _build_analysis(
         meta = await claude_service.call_claude_with_meta(
             system_prompt=JOB_ANALYSIS_PROMPT,
             user_content=user_content,
-            context_type="job_analysis",
+            context_type=context_type,
             user_id=user_id,
             retry_policy=retry_policy,
             context_id=context_id,

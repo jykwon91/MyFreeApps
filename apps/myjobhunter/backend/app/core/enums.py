@@ -294,18 +294,6 @@ class JobStatus:
     ALL = ("queued", "processing", "complete", "failed", "cancelled")
 
 
-class ExtractionContextType:
-    RESUME_PARSE = "resume_parse"
-    JD_PARSE = "jd_parse"
-    COMPANY_RESEARCH = "company_research"
-    COVER_LETTER = "cover_letter"
-    RESUME_TAILOR = "resume_tailor"
-    EMAIL_CLASSIFY = "email_classify"
-    OTHER = "other"
-
-    ALL = ("resume_parse", "jd_parse", "company_research", "cover_letter", "resume_tailor", "email_classify", "other")
-
-
 class ExtractionStatus:
     SUCCESS = "success"
     ERROR = "error"

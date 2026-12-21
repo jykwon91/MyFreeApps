@@ -7,6 +7,8 @@ import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLim
 import ActiveSessionView from "../ActiveSessionView";
 import { makeRefinementSession } from "./makeRefinementSession";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const createTargetFromLine = vi.fn();
 
 vi.mock("@platform/ui", async (importOriginal) => ({

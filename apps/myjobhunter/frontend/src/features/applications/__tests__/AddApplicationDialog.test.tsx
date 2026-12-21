@@ -116,6 +116,8 @@ import {
   useParseJobDescriptionMutation,
 } from "@myjobhunter/api-client/store/applicationsApi";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 const mockUseListCompaniesQuery = vi.mocked(useListCompaniesQuery);
 const mockUseCreateCompanyMutation = vi.mocked(useCreateCompanyMutation);
 const mockUseCreateApplicationMutation = vi.mocked(useCreateApplicationMutation);
