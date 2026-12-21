@@ -50,11 +50,11 @@ from app.services.resume_refinement.seen_suggestion_check import (
 from app.services.resume_refinement.session_helpers import (
     _apply_rewrite,
     _current_target,
-    _answer_turn,
     _load_active,
     _load_usable_cached_entry,
     _with_turns,
 )
+from app.services.resume_refinement.session_turn_answer import answer_turn
 
 
 async def accept_pending(
@@ -101,7 +101,7 @@ async def accept_pending(
     )
     session = await session_repo.commit_staged(db, session)
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
     )
 
@@ -161,7 +161,7 @@ async def accept_flagged(
     )
     session = await session_repo.commit_staged(db, session)
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
     )
 
@@ -208,7 +208,7 @@ async def accept_custom(
     )
     session = await session_repo.commit_staged(db, session)
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
     )
 
@@ -266,7 +266,7 @@ async def request_alternative(
     # One commit for all of it, which releases the row lock before the Claude call.
     session = await session_repo.commit_staged(db, session)
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=hint, use_cache=False,
     )
 
@@ -305,7 +305,7 @@ async def skip_target(
     )
     session = await session_repo.commit_staged(db, session)
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=True,
     )
 
@@ -368,8 +368,8 @@ async def navigate(
             return await _with_turns(db, cached)
 
     # Cache miss or stale entry: generate. ``_generate_next_proposal`` (via
-    # ``_answer_turn``) writes the result back to the cache for future navigations.
-    return await _answer_turn(
+    # ``answer_turn``) writes the result back to the cache for future navigations.
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=False,
     )
 
@@ -425,7 +425,7 @@ async def create_target_from_line(
             )
             if cached is not None:
                 return await _with_turns(db, cached)
-        return await _answer_turn(
+        return await answer_turn(
             db, session, user_id=user_id, hint=None, use_cache=False,
         )
 
@@ -454,6 +454,6 @@ async def create_target_from_line(
         db, session, target=new_target, insert_at=insert_at,
     )
 
-    return await _answer_turn(
+    return await answer_turn(
         db, session, user_id=user_id, hint=None, use_cache=False,
     )
