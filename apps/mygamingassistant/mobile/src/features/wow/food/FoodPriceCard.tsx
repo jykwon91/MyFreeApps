@@ -7,10 +7,10 @@ import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { FOOD_MESSAGES, FOOD_TEST_IDS } from "../../../constants/wowFood";
-import { auctionPriceText, ingredientsText } from "../../../utils/foodPriceText";
+import { auctionPriceText, materialsPriceText } from "../../../utils/priceText";
 import PriceStatusLine from "../prices/PriceStatusLine";
+import PriceRow from "../shared/PriceRow";
 import SectionCard from "../shared/SectionCard";
-import FoodPriceRow from "./FoodPriceRow";
 
 /**
  * Buy or cook: the food's own auction price beside its ingredients', and the recipe's when a recipe item teaches it. Nothing to type,
@@ -31,13 +31,13 @@ export default function FoodPriceCard({ food }: { food: FoodRecord }) {
         <PriceStatusLine withoutPrices={FOOD_MESSAGES.withoutPrices} />
         {hasRows ? (
           <View style={{ gap: spacing.sm }}>
-            {food.reagents.length > 0 ? <FoodPriceRow isLoading={isLoading} label={FOOD_MESSAGES.ingredientsCost} price={ingredients ? ingredientsText(ingredients) : auctionPriceText(undefined)} /> : null}
-            <FoodPriceRow isLoading={isLoading} label={FOOD_MESSAGES.buyAtAuction(food.name)} price={auctionPriceText(buy)} />
+            {food.reagents.length > 0 ? <PriceRow isLoading={isLoading} label={FOOD_MESSAGES.ingredientsCost} price={ingredients ? materialsPriceText(ingredients) : auctionPriceText(undefined)} /> : null}
+            <PriceRow isLoading={isLoading} label={FOOD_MESSAGES.buyAtAuction(food.name)} price={auctionPriceText(buy)} />
             {ingredients && ingredients.missing.length > 0 && ingredients.missing.length < ingredients.materials ? (
               <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{FOOD_MESSAGES.notTheFullCost(ingredients.missing)}</Text>
             ) : null}
             {verdict ? <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{verdict}</Text> : null}
-            {recipeItem !== null && recipe && prices ? <FoodPriceRow isLoading={false} label={FOOD_MESSAGES.recipeCost(recipe)} price={auctionPriceText(auctionCopper(prices, recipeItem))} /> : null}
+            {recipeItem !== null && recipe && prices ? <PriceRow isLoading={false} label={FOOD_MESSAGES.recipeCost(recipe)} price={auctionPriceText(auctionCopper(prices, recipeItem))} /> : null}
           </View>
         ) : null}
       </SectionCard>

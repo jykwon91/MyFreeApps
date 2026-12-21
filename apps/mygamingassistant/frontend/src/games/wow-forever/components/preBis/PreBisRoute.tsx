@@ -1,5 +1,6 @@
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import PreBisMapLink from "@/games/wow-forever/components/preBis/PreBisMapLink";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
 import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import type { PreBisItinerary } from "@mygamingassistant/api-client/wow/types/preBis/preBisItinerary";
 
@@ -14,13 +15,11 @@ export default function PreBisRoute({ route, start, warlock }: PreBisRouteProps)
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted-foreground">
-        Starts in {start} (set your hearthstone there). Ordered by straight-line distance, one continent first: a sensible order, not a
-        proven shortest one. Every place below is from Classic data and may have moved in Forever. Flight paths aren&apos;t planned: take
-        the ones you&apos;ve discovered.
+        {PRE_BIS_COPY.routeIntro(start)}
       </p>
       {warlock ? (
         <p className="text-muted-foreground">
-          Ritual of Summoning (level 20, you and 2 party members) can save a group member the trip.{" "}
+          {PRE_BIS_COPY.ritual}{" "}
           <ProvenanceBadge {...PRE_BIS_PROOF.ritual} />
         </p>
       ) : null}
@@ -32,7 +31,7 @@ export default function PreBisRoute({ route, start, warlock }: PreBisRouteProps)
           <ol className="list-decimal pl-5 space-y-1">
             {leg.stops.map((stop) => (
               <li key={stop.key}>
-                {stop.crossesSea ? <strong>Cross the sea (boat or zeppelin). </strong> : null}
+                {stop.crossesSea ? <strong>{PRE_BIS_COPY.crossSea} </strong> : null}
                 {stop.label}: <PreBisMapLink spot={stop.spot} /> <ProvenanceBadge {...PRE_BIS_PROOF.route} />
               </li>
             ))}

@@ -218,13 +218,16 @@ describe("loading and failing", () => {
 });
 
 describe("the note on top", () => {
-  it("names the pre-raid BiS plan as plain text, since the app doesn't have that page", async () => {
+  it("links the pre-raid BiS plan to its screen in the app, and Back from it returns to the list", async () => {
     saveGear();
     await open();
     const note = screen.getByTestId(GEAR_TEST_IDS.phase, HIDDEN);
-    expect(within(note).getByText(GEAR_COPY.preBisLink)).toBeTruthy();
-    expect(within(note).queryByRole("link", { name: GEAR_COPY.preBisLink })).toBeNull();
     expect(within(note).getByText(`${GEAR_COPY.phaseTitle} ${GEAR_COPY.phaseBody}`)).toBeTruthy();
+    await fireEvent.press(within(note).getByRole("link", { name: GEAR_COPY.preBisLink }));
+    expect(await screen.findByTestId("wow-pre-bis", HIDDEN)).toBeTruthy();
+    expect(screen).toHavePathname("/wow-forever/pre-bis");
+    await act(async () => router.back());
+    expect(screen.getByTestId(GEAR_TEST_IDS.screen, HIDDEN)).toBeTruthy();
   });
 
   it("opens the published list outside the app, its check date in the link's name", async () => {

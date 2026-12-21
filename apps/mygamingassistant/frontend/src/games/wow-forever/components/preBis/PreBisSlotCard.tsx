@@ -3,6 +3,7 @@ import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink"
 import PreBisChoiceView from "@/games/wow-forever/components/preBis/PreBisChoiceView";
 import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
 import ExpandToggle from "@/games/wow-forever/components/shared/ExpandToggle";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
 import { leftOutReason } from "@mygamingassistant/api-client/wow/lib/preBis/itemWays";
 import { preBisWaySummary } from "@mygamingassistant/api-client/wow/lib/preBis/preBisWaySummary";
 import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
@@ -36,29 +37,29 @@ export default function PreBisSlotCard({ slot, plan, checked, status, coveredBy,
           <span className="text-muted-foreground"> · {preBisWaySummary(pick.ways)}</span>
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Nothing for this slot has a known pre-raid way yet.</p>
+        <p className="text-sm text-muted-foreground">{PRE_BIS_COPY.noWayForSlot}</p>
       )}
       {coveredBy ? (
         <p className="text-sm" data-testid="pre-bis-covered">
-          No need to get this: your {coveredBy} scores as high or higher on stats. Use and proc effects aren&apos;t counted.
+          {PRE_BIS_COPY.coveredNote(coveredBy)}
         </p>
       ) : null}
       {pick && plan.clashes.has(pick.ranked.item.id) ? (
-        <p className="text-sm">Same quest as {plan.clashes.get(pick.ranked.item.id)?.join(" and ")}: you can only choose one reward.</p>
+        <p className="text-sm">{PRE_BIS_COPY.clash(plan.clashes.get(pick.ranked.item.id) ?? [])}</p>
       ) : null}
-      <ExpandToggle expanded={open} controlsId={panel} collapsedLabel="How to get it" expandedLabel="Hide" onToggle={() => setOpen((v) => !v)} />
+      <ExpandToggle expanded={open} controlsId={panel} collapsedLabel={PRE_BIS_COPY.howToGet} expandedLabel={PRE_BIS_COPY.hide} onToggle={() => setOpen((v) => !v)} />
       {open ? (
         <div id={panel} className="space-y-4">
           {pick ? <PreBisChoiceView choice={pick} plan={plan} /> : null}
           {fallback ? (
             <section className="space-y-1">
-              <h4 className="text-xs font-semibold uppercase">Next best</h4>
+              <h4 className="text-xs font-semibold uppercase">{PRE_BIS_COPY.nextBest}</h4>
               <PreBisChoiceView choice={fallback} plan={plan} />
             </section>
           ) : null}
           {skipped.length > 0 ? (
             <section className="space-y-1 text-sm text-muted-foreground">
-              <h4 className="text-xs font-semibold uppercase">Scores higher, but left out</h4>
+              <h4 className="text-xs font-semibold uppercase">{PRE_BIS_COPY.leftOut}</h4>
               <ul>
                 {skipped.map((c) => (
                   <li key={c.ranked.item.id}>

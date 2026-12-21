@@ -1,5 +1,5 @@
 import type { InstanceInfo } from "../itemPages/instanceInfo";
-import type { WorldMapData } from "../worldMap";
+import type { PreBisWorld } from "./preBisWorld";
 import type { PreBisEnchantSlot } from "./preBisEnchantSlot";
 import type { PreBisEnchant } from "./preBisEnchant";
 import type { PreBisQuestStep } from "./preBisQuestStep";
@@ -18,5 +18,6 @@ export interface PreBisPlan {
   /** Pick item id -> the other picks that are choices of the same quest reward. */
   clashes: ReadonlyMap<number, readonly string[]>;
   instances: ReadonlyMap<number, InstanceInfo>;
-  world: WorldMapData;
+  /** Only what the plan reads: zone continents and names, and where quest givers stand. */
+  world: PreBisWorld;
 }

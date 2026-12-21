@@ -1,6 +1,6 @@
 import { PRE_BIS_DOUBLE_SLOTS } from "../../data/preBis/preBisConfig";
 import { loadCraftingData } from "../../crafting/loadCraftingData";
-import { loadWorldMap } from "../../worldMap/loadWorldMap";
+import { loadPreBisWorld } from "../../worldMap/loadPreBisWorld";
 import { loadItemPage } from "../itemPages/itemPageLoader";
 import { loadQuestDetail } from "../quests/loadQuestDetail";
 import { loadReputation } from "../reputation/loadReputation";
@@ -35,7 +35,7 @@ export async function loadPreBisSlots(ranking: GearRanking, settings: GearSettin
   const seeker = { faction: settings.faction, classId: settings.classId, level: PRE_RAID_LEVEL };
   const [reputation, world, dungeons, seen, dungeonSeen, api] = await Promise.all([
     loadReputation(),
-    loadWorldMap(),
+    loadPreBisWorld(),
     import("../../data/worldMap/classic/classicDungeons.json"),
     loadQuestSeen(),
     import("../../data/dungeons/dungeonQuestsSeen.json"),
