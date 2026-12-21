@@ -56,6 +56,11 @@ export default function PendingReceiptRow({ receipt, canSend }: PendingReceiptRo
               {RECEIPT_SEND_BLOCKER_MESSAGES[blocker]}
             </p>
           )}
+          {receipt.auto_send_gave_up && (
+            <p data-testid="pending-receipt-auto-send-gave-up" className="text-xs text-amber-700 mt-1">
+              {PENDING_RECEIPT_MESSAGES.autoSendGaveUp}
+            </p>
+          )}
           {isConfirming && (
             <span
               data-testid="pending-receipt-confirming"

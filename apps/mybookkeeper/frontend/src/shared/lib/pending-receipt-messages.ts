@@ -15,5 +15,7 @@ export const PENDING_RECEIPT_MESSAGES = {
   autoSendFailed: "Couldn't update the setting",
   autoSendLoadFailed: "I couldn't load the automatic-sending setting.",
   autoSendSubtitle: "Receipts I couldn't send automatically, or that were waiting before you turned auto-send on.",
+  autoSendGaveUp:
+    "I tried to email this receipt several times and it didn't go through, so I've stopped. Send it yourself when you are ready.",
   autoSendEmpty: "Nothing waiting. New receipts go out automatically.",
 } as const;

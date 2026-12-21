@@ -22,4 +22,6 @@ export interface PendingReceipt {
   send_blocker: ReceiptSendBlocker | null;
   /** The Gmail account a stuck send went through, once it isn't connected: sending can't check it, so it can be dismissed. */
   sent_from_other_gmail: string | null;
+  /** Automatic sending tried and gave up on this receipt; sending it by hand still works. */
+  auto_send_gave_up: boolean;
 }

@@ -18,9 +18,8 @@ from app.models.applicants.applicant import Applicant
 from app.models.inquiries.inquiry import Inquiry
 from app.models.leases.pending_rent_receipt import OPEN_RECEIPT_STATUSES, PendingRentReceipt
 from app.models.leases.signed_lease import SignedLease
-from app.models.organization.organization import Organization
 from app.models.transactions.transaction import Transaction
-from app.schemas.leases.auto_send_candidate import AutoSendCandidate
+from app.repositories.leases import pending_rent_receipt_auto_send_repo as auto_send_repo
 from app.schemas.leases.pending_receipt_list_row import PendingReceiptListRow
 
 
@@ -87,6 +86,7 @@ def _open_rows(organization_id: uuid.UUID, user_id: uuid.UUID) -> Select[tuple[A
             PendingRentReceipt.sent_at.label("sent_at"),
             PendingRentReceipt.sent_via_attachment_id.label("sent_via_attachment_id"),
             PendingRentReceipt.created_at.label("created_at"),
+            PendingRentReceipt.auto_send_attempts.label("auto_send_attempts"),
             Transaction.amount.label("amount"),
             Transaction.transaction_date.label("transaction_date"),
             Transaction.payer_name.label("payer_name"),
@@ -234,27 +234,40 @@ async def claim_for_send(
     send_message_id: str,
     sender_gmail_address: str,
     claimed_at: _dt.datetime,
+    automatic: bool,
 ) -> PendingRentReceipt | None:
     """Move a ``pending`` row to ``sending``; return it, or None if not pending.
 
     The row is claimed under its row lock, so of two concurrent claims exactly one matches.
+    ``automatic`` claims are counted (``auto_send_attempts``) for the backoff; a host's own send isn't.
     """
-    changed = await update_rows(
-        db,
-        PendingRentReceipt,
+    criteria = (
         PendingRentReceipt.transaction_id == transaction_id,
         PendingRentReceipt.organization_id == organization_id,
         PendingRentReceipt.status == "pending",
         PendingRentReceipt.deleted_at.is_(None),
-        values={
-            "status": "sending",
-            "send_message_id": send_message_id,
-            "send_claimed_at": claimed_at,
-            "sender_gmail_address": sender_gmail_address,
-            "sent_via_attachment_id": None,
-            "updated_at": claimed_at,
-        },
     )
+    values: dict[str, object] = {
+        "status": "sending",
+        "send_message_id": send_message_id,
+        "send_claimed_at": claimed_at,
+        "sender_gmail_address": sender_gmail_address,
+        "sent_via_attachment_id": None,
+        "updated_at": claimed_at,
+    }
+    if automatic:
+        # The sweep chose this receipt from a list it read earlier: a send that ran meanwhile may have
+        # used an attempt, so the cap and the backoff are checked again here, under the row lock.
+        criteria = (*criteria, auto_send_repo.retry_due(claimed_at))
+        # Read under the lock the claim then takes, so the count can't be bumped twice for one claim.
+        attempts = (await db.execute(
+            select(PendingRentReceipt.auto_send_attempts).where(*criteria).with_for_update()
+        )).scalar_one_or_none()
+        if attempts is None:
+            return None
+        values["auto_send_attempts"] = attempts + 1
+        values["last_auto_send_attempt_at"] = claimed_at
+    changed = await update_rows(db, PendingRentReceipt, *criteria, values=values)
     return changed[0] if changed else None
 
 
@@ -426,61 +439,3 @@ async def move_to_transaction(
         values={"transaction_id": to_transaction_id},
     )
     return len(changed) == 1
-
-
-def _auto_sendable(*, oldest_created_at: _dt.datetime) -> Select[tuple[Any, ...]]:
-    """Open receipts of organizations with automatic sending on, queued since it was switched on.
-
-    A receipt queued before that moment is never matched, so switching it on can't send the
-    backlog; ``oldest_created_at`` leaves out receipts too old to send without the host seeing them.
-    """
-    return (
-        select(
-            PendingRentReceipt.transaction_id,
-            PendingRentReceipt.organization_id,
-            PendingRentReceipt.user_id,
-            PendingRentReceipt.applicant_id,
-            PendingRentReceipt.period_start_date,
-            PendingRentReceipt.period_end_date,
-        )
-        .join(Organization, Organization.id == PendingRentReceipt.organization_id)
-        .where(
-            Organization.receipt_auto_send_since.is_not(None),
-            PendingRentReceipt.created_at >= Organization.receipt_auto_send_since,
-            PendingRentReceipt.created_at >= oldest_created_at,
-            PendingRentReceipt.status.in_(OPEN_RECEIPT_STATUSES),
-            PendingRentReceipt.deleted_at.is_(None),
-        )
-    )
-
-
-async def get_auto_sendable(
-    db: AsyncSession,
-    *,
-    transaction_id: uuid.UUID,
-    organization_id: uuid.UUID,
-    oldest_created_at: _dt.datetime,
-) -> AutoSendCandidate | None:
-    result = await db.execute(
-        _auto_sendable(oldest_created_at=oldest_created_at).where(
-            PendingRentReceipt.transaction_id == transaction_id,
-            PendingRentReceipt.organization_id == organization_id,
-        )
-    )
-    row = result.one_or_none()
-    if row is None:
-        return None
-    return AutoSendCandidate.model_validate(row, from_attributes=True)
-
-
-async def list_auto_sendable(
-    db: AsyncSession, *, oldest_created_at: _dt.datetime, limit: int,
-) -> list[AutoSendCandidate]:
-    """Newest first: a receipt that stays blocked (a tenant with no email) is retried every sweep,
-    so it must not crowd the ones just queued out of the batch."""
-    result = await db.execute(
-        _auto_sendable(oldest_created_at=oldest_created_at)
-        .order_by(PendingRentReceipt.created_at.desc(), PendingRentReceipt.id)
-        .limit(limit)
-    )
-    return [AutoSendCandidate.model_validate(row, from_attributes=True) for row in result.all()]

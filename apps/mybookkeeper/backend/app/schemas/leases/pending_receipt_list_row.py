@@ -25,6 +25,7 @@ class PendingReceiptListRow(BaseModel):
     sent_at: _dt.datetime | None = None
     sent_via_attachment_id: uuid.UUID | None = None
     created_at: _dt.datetime
+    auto_send_attempts: int
 
     amount: Decimal
     transaction_date: _dt.date

@@ -92,6 +92,7 @@ async def seed_receipt_stuck_send(
             send_message_id=f"<e2e-{uuid.uuid4()}@mybookkeeper>",
             sender_gmail_address=payload.sender_gmail_address,
             claimed_at=claimed_at,
+            automatic=False,
         )
     if claimed is None:
         raise HTTPException(status_code=404, detail="No pending receipt for that transaction")

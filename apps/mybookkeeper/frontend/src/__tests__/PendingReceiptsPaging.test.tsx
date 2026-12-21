@@ -45,6 +45,7 @@ function receipt(index: number): PendingReceipt {
     vendor: null,
     send_blocker: null,
     sent_from_other_gmail: null,
+    auto_send_gave_up: false,
   };
 }
 

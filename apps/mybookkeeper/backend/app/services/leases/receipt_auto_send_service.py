@@ -10,7 +10,11 @@ by searching Gmail, never sent again blindly.
 A receipt that can't be sent stays ``pending`` in the queue, which already shows
 its blocker (no tenant email, no lease, Gmail not ready); the sweep tries again
 each tick, so a fixed blocker or a reconnected Gmail gets the email without the
-host doing anything. Only receipts queued after the setting was turned on are
+host doing anything. Those blockers stop a send before it claims the receipt, so they
+cost nothing. A send that does claim it takes a receipt number, so each such attempt
+is counted: the retries back off (``AUTO_SEND_RETRY_DELAYS``) and stop after
+``AUTO_SEND_MAX_ATTEMPTS``, leaving the receipt queued flagged for the host, whose own
+send is never limited by the count. Only receipts queued after the setting was turned on are
 ever sent (see ``receipt_auto_send_settings_service``), and none older than
 ``AUTO_SEND_MAX_AGE``.
 
@@ -33,7 +37,7 @@ from app.core.rent_reminder_constants import DEFAULT_REMINDER_TIMEZONE
 from app.db.post_commit import run_after_commit
 from app.db.session import AsyncSessionLocal
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
-from app.repositories.leases import pending_rent_receipt_repo
+from app.repositories.leases import pending_rent_receipt_auto_send_repo
 from app.repositories.organization import organization_repo
 from app.repositories.rent import rent_reminder_plan_repo
 from app.schemas.leases.auto_send_candidate import AutoSendCandidate
@@ -104,12 +108,14 @@ async def queue_for_auto_send(db: AsyncSession, receipt: PendingRentReceipt) -> 
 
 async def send_queued_receipt(*, transaction_id: uuid.UUID, organization_id: uuid.UUID) -> None:
     """Send one receipt right after its attribution committed. Never raises for a send problem."""
+    now = _now()
     async with AsyncSessionLocal() as db:
-        candidate = await pending_rent_receipt_repo.get_auto_sendable(
+        candidate = await pending_rent_receipt_auto_send_repo.get_auto_sendable(
             db,
             transaction_id=transaction_id,
             organization_id=organization_id,
-            oldest_created_at=_now() - AUTO_SEND_MAX_AGE,
+            oldest_created_at=now - AUTO_SEND_MAX_AGE,
+            now=now,
         )
     if candidate is None:
         return  # switched off, dismissed or sent meanwhile
@@ -121,10 +127,12 @@ async def send_waiting_receipts() -> int:
 
     A receipt's failure is logged and never stops the rest.
     """
+    now = _now()
     async with AsyncSessionLocal() as db:
-        candidates = await pending_rent_receipt_repo.list_auto_sendable(
+        candidates = await pending_rent_receipt_auto_send_repo.list_auto_sendable(
             db,
-            oldest_created_at=_now() - AUTO_SEND_MAX_AGE,
+            oldest_created_at=now - AUTO_SEND_MAX_AGE,
+            now=now,
             limit=AUTO_SEND_SWEEP_BATCH_SIZE,
         )
     for candidate in candidates:
@@ -158,6 +166,7 @@ async def _attempt(candidate: AutoSendCandidate) -> None:
                 period_end=candidate.period_end_date,
                 payment_method=None,
                 today=today,
+                automatic=True,
             )
     except _NOTHING_TO_DO as exc:
         logger.info("Automatic receipt send skipped: %s", exc, extra=context)

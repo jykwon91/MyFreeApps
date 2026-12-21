@@ -174,11 +174,13 @@ async def test_two_claims_only_one_wins(db: AsyncSession, ids) -> None:
         db, transaction_id=txn_id, organization_id=org.id,
         send_message_id="<a@x>", sender_gmail_address="host@gmail.com",
         claimed_at=now,
+        automatic=False,
     )
     second = await pending_rent_receipt_repo.claim_for_send(
         db, transaction_id=txn_id, organization_id=org.id,
         send_message_id="<b@x>", sender_gmail_address="host@gmail.com",
         claimed_at=now,
+        automatic=False,
     )
     assert first is not None
     assert second is None
@@ -192,6 +194,7 @@ async def test_claim_is_scoped_to_the_organization(db: AsyncSession, ids) -> Non
         db, transaction_id=txn_id, organization_id=uuid.uuid4(),
         send_message_id="<a@x>", sender_gmail_address="host@gmail.com",
         claimed_at=_dt.datetime.now(_dt.timezone.utc),
+        automatic=False,
     )
     assert claimed is None
     assert (await _row(db, txn_id)).status == "pending"
@@ -331,6 +334,7 @@ async def test_release_with_an_old_message_id_changes_nothing(db: AsyncSession, 
         db, transaction_id=txn_id, organization_id=org.id,
         send_message_id="<new@x>", sender_gmail_address="host@gmail.com",
         claimed_at=_dt.datetime.now(_dt.timezone.utc),
+        automatic=False,
     )
     assert claimed is not None
     released = await pending_rent_receipt_repo.release_claim(

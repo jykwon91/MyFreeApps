@@ -35,6 +35,7 @@ export function aReceipt(overrides: Partial<PendingReceipt> = {}): PendingReceip
     vendor: "Zelle",
     send_blocker: null,
     sent_from_other_gmail: null,
+    auto_send_gave_up: false,
     ...overrides,
   };
 }

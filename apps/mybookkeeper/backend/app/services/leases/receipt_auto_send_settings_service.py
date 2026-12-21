@@ -1,7 +1,7 @@
 """The organization's "send rent receipts automatically" setting, off until a host turns it on.
 
 Turning it on records the moment. Only receipts queued at or after that moment are
-sent automatically (``pending_rent_receipt_repo.list_auto_sendable``), so switching
+sent automatically (``pending_rent_receipt_auto_send_repo.list_auto_sendable``), so switching
 it on never mass-sends the receipts already waiting, and switching it off and on
 again does not either: the moment moves to the latest switch-on only when it was off.
 """

@@ -1,6 +1,6 @@
 """An open rent receipt that automatic sending may send, with what the send needs.
 
-Returned by ``pending_rent_receipt_repo.get_auto_sendable`` and ``list_auto_sendable``.
+Returned by ``pending_rent_receipt_auto_send_repo.get_auto_sendable`` and ``list_auto_sendable``.
 """
 from __future__ import annotations
 
