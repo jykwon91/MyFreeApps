@@ -14,6 +14,11 @@ export interface TurnstileChallengeProps {
   onExpire: () => void;
   /** Why the last submit didn't get past the check, shown under it until it's done again. */
   error?: string;
+  /**
+   * Fold the check into one "Check done" line while a token is held, and open it again when the token expires,
+   * errors or is reset. For a screen where the check sits beside something that needs the room, such as a keyboard.
+   */
+  collapseWhenDone?: boolean;
   /** Exposes `reset()`. `useTurnstileChallenge` wires this for you. */
   ref?: Ref<TurnstileChallengeHandle>;
 }

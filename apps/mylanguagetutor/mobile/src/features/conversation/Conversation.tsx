@@ -8,7 +8,7 @@ import { typedAnswerPlaceholder } from "@mylanguagetutor/api-client/utils/typedA
 import { HeaderKeyboardAvoidingView, PinnedBar, useAnnouncement, useTheme } from "@platform/mobile";
 import { TurnstileChallenge, useTurnstileChallenge } from "@platform/mobile/captcha";
 import { type ComponentRef, useCallback, useRef, useState } from "react";
-import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Text, type TextInput } from "react-native";
+import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Text, type TextInput, View } from "react-native";
 import { useAwakeUntilIdle } from "../../hooks/useAwakeUntilIdle";
 import { TURNSTILE_SITE_KEY, WEB_BASE_URL } from "../../constants/api";
 import { useOnBackground } from "../../hooks/useOnBackground";
@@ -75,6 +75,8 @@ export default function Conversation({ language, scenario, level }: Conversation
   const privacyAck = useVoicePrivacy(privacy);
   const busy = session.busy;
   const block = session.block;
+  // A turn that failed before it had a bubble (check refused, connection down, session gone) puts its words back in the field.
+  const refusedText = session.failure && session.failure.entryKey === null ? session.failure.text : undefined;
   const showCheck = session.sessionId === null && !block;
   const focusTypedAnswer = useCallback(() => input.current?.focus(), []);
   const voice = useVoiceInput({
@@ -137,12 +139,12 @@ export default function Conversation({ language, scenario, level }: Conversation
       </ScrollView>
       <PinnedBar bottomSpacing={spacing.lg} style={{ padding: spacing.lg, borderTopWidth: 1, borderColor: colors.border }}>
         {showCheck ? (
-          <>
-            <TurnstileChallenge {...captcha.challengeProps} />
+          <View style={{ gap: spacing.sm, paddingBottom: session.canStart ? 0 : spacing.sm }}>
+            <TurnstileChallenge {...captcha.challengeProps} collapseWhenDone />
             {!session.canStart ? (
               <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{PRACTICE_COPY.checkFirst}</Text>
             ) : null}
-          </>
+          </View>
         ) : null}
         {block ? (
           <SessionBlockNotice block={block} />
@@ -155,6 +157,7 @@ export default function Conversation({ language, scenario, level }: Conversation
             onSend={send}
             placeholder={typedAnswerPlaceholder(language.display_name)}
             privacy={privacyAck.acked === null ? null : privacy}
+            restore={refusedText}
             recognition={recognition}
             voice={voice}
           />

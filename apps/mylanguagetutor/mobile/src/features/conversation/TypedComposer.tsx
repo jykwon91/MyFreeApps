@@ -10,10 +10,19 @@ import type { TypedComposerProps } from "../../types/TypedComposerProps";
  * awake. The field stays editable while a reply streams, so the keyboard stays up
  * for the next answer; Send waits.
  */
-export default function TypedComposer({ label, placeholder, busy, canSend, onSend, onActivity, inputRef }: TypedComposerProps) {
+export default function TypedComposer({ label, placeholder, busy, canSend, onSend, onActivity, inputRef, restore }: TypedComposerProps) {
   const { spacing } = useTheme();
   const [text, setText] = useState("");
   const trimmed = text.trim();
+  const [seenRestore, setSeenRestore] = useState<string>();
+
+  // Adjusted while rendering, as the words to put back only ever change with the props.
+  if (restore !== seenRestore) {
+    setSeenRestore(restore);
+    if (restore) setText((current) => current || restore);
+    // "Try again" sent them, so they're no longer waiting to be sent.
+    else if (busy && seenRestore) setText((current) => (current === seenRestore ? "" : current));
+  }
 
   const edit = (value: string) => {
     setText(value);

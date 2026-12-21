@@ -8,6 +8,7 @@
 export { default as ForgotPasswordScreen } from "./src/components/ForgotPasswordScreen";
 export { default as RegisterScreen } from "./src/components/RegisterScreen";
 export { default as TurnstileChallenge } from "./src/components/TurnstileChallenge";
+export { TURNSTILE_COPY } from "./src/constants/turnstile";
 export { useTurnstileChallenge } from "./src/hooks/useTurnstileChallenge";
 
 export type { ForgotPasswordScreenProps } from "./src/types/ForgotPasswordScreenProps";
