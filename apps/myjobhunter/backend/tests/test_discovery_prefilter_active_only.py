@@ -14,8 +14,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import insert, text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pgvector_constants import IVFFLAT_LISTS
 from app.models.application.application import Application
 from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
@@ -218,7 +220,7 @@ class TestIsStillScorable:
 
 
 # ---------------------------------------------------------------------------
-# A real-sized table, where the planner uses the ivfflat index
+# A real-sized table (5,000 rows) with the ivfflat index in place
 # ---------------------------------------------------------------------------
 
 _BULK_ROWS = 5_000
@@ -264,48 +266,86 @@ async def _ranked_for(db: AsyncSession, user_id: uuid.UUID, query: list[float], 
     return [r.title for r in rows]
 
 
+_QUERY_SEEDS = (11, 12, 13)
+
+
+def _query_vector(seed: int) -> list[float]:
+    rng = random.Random(seed)
+    return [rng.random() - 0.5 for _ in range(_DIMS)]
+
+
+def _exact_top(active: dict[str, list[float]], query: list[float], top_n: int) -> list[str]:
+    """Brute-force oracle: every active row's distance, nearest first."""
+    return sorted(active, key=lambda title: _cosine_distance(active[title], query))[:top_n]
+
+
+async def _plan(db: AsyncSession, uid: uuid.UUID, query: list[float]) -> str:
+    """EXPLAIN of the real ranked statement, with the same session settings the repository applies."""
+    await db.execute(text("SELECT set_config('ivfflat.probes', :p, true)"), {"p": str(IVFFLAT_LISTS)})
+    statement = repo.ranked_unscored_statement(uid, query, 20)
+    compiled = statement.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    rows = (await db.execute(text(f"EXPLAIN {compiled}"))).scalars().all()
+    return "\n".join(rows)
+
+
 @pytest.mark.asyncio
-async def test_ten_percent_active_still_returns_a_full_top_n(db: AsyncSession, user_factory) -> None:
-    """Without iterative scans the ivfflat index filtered only the probed lists: 6 of 20 came back."""
-    uid = uuid.UUID((await user_factory())["id"])
-    await _seed_bulk(db, uid, active_every=10)
-    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
-
-    assert len(await _ranked_for(db, uid, query, 20)) == 20
-
-
-@pytest.mark.asyncio
-async def test_a_handful_of_active_rows_are_all_returned(db: AsyncSession, user_factory) -> None:
-    """10 active rows in 5,000: probing one list found none of them."""
-    uid = uuid.UUID((await user_factory())["id"])
-    active = await _seed_bulk(db, uid, active_every=500)
-    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
-
-    assert sorted(await _ranked_for(db, uid, query, 20)) == sorted(active)
-
-
-@pytest.mark.asyncio
-async def test_results_are_ordered_by_distance_with_relaxed_order_scans(
-    db: AsyncSession, user_factory,
+@pytest.mark.parametrize("seed", _QUERY_SEEDS)
+async def test_ten_percent_active_returns_the_exact_top_n(
+    db: AsyncSession, user_factory, seed: int,
 ) -> None:
+    """At the default ``probes = 1`` the ivfflat index returned 6 of 20, and not the nearest ones."""
     uid = uuid.UUID((await user_factory())["id"])
     active = await _seed_bulk(db, uid, active_every=10)
-    query = [random.Random(11).random() - 0.5 for _ in range(_DIMS)]
+    query = _query_vector(seed)
 
-    distances = [_cosine_distance(active[title], query) for title in await _ranked_for(db, uid, query, 20)]
+    returned = await _ranked_for(db, uid, query, 20)
 
+    assert returned == _exact_top(active, query, 20)
+    distances = [_cosine_distance(active[title], query) for title in returned]
     assert distances == sorted(distances)
 
 
 @pytest.mark.asyncio
-async def test_iterative_settings_are_local_to_the_transaction(db: AsyncSession, user_factory) -> None:
+async def test_a_handful_of_active_rows_are_all_returned_nearest_first(
+    db: AsyncSession, user_factory,
+) -> None:
+    """10 active rows in 5,000: probing one list found none of them."""
+    uid = uuid.UUID((await user_factory())["id"])
+    active = await _seed_bulk(db, uid, active_every=500)
+    query = _query_vector(11)
+
+    assert len(active) == 10
+    assert await _ranked_for(db, uid, query, 20) == _exact_top(active, query, 20)
+
+
+@pytest.mark.asyncio
+async def test_exact_top_n_when_the_planner_is_made_to_use_the_vector_index(
+    db: AsyncSession, user_factory,
+) -> None:
+    """With every list probed the planner prices the ivfflat scan above a user_id scan plus a sort,
+    so it normally skips the vector index (exact anyway). Forcing the ordered index scan (no sort
+    allowed) covers the plan a bigger table would take, where only ``ivfflat.probes`` keeps it exact."""
+    uid = uuid.UUID((await user_factory())["id"])
+    active = await _seed_bulk(db, uid, active_every=10)
+    query = _query_vector(11)
+    await db.execute(text("SET LOCAL enable_sort = off"))
+
+    plan = await _plan(db, uid, query)
+    returned = await _ranked_for(db, uid, query, 20)
+
+    assert "ix_discovered_jobs_embedding" in plan, plan
+    assert returned == _exact_top(active, query, 20)
+
+
+@pytest.mark.asyncio
+async def test_probes_setting_is_local_to_the_transaction(db: AsyncSession, user_factory) -> None:
     uid = uuid.UUID((await user_factory())["id"])
     await _job(db, uid, "one")
     await repo.list_unscored_with_embedding_ranked(db, uid, profile_embedding=_PROFILE, top_n=5)
-    read = text("SELECT current_setting('ivfflat.iterative_scan', true)")
+    read = text("SELECT current_setting('ivfflat.probes', true)")
     inside = (await db.execute(read)).scalar_one()
     await db.rollback()
     after = (await db.execute(read)).scalar_one()
 
-    assert inside == "relaxed_order"
-    assert after != "relaxed_order"
+    assert inside == str(IVFFLAT_LISTS)
+    assert after != str(IVFFLAT_LISTS)

@@ -23,32 +23,50 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import desc, exists, func, select, text
+from sqlalchemy import Select, desc, exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.pgvector_constants import IVFFLAT_MAX_PROBES
+from app.core.pgvector_constants import IVFFLAT_LISTS
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.profile.profile import Profile
 from app.repositories.discovery.discovery_inbox_repository import discovered_state_predicate
 
 
-async def _enable_iterative_ivfflat_scan(db: AsyncSession) -> None:
-    """Let this transaction's ivfflat scans keep probing until the filter is satisfied.
+async def _probe_every_ivfflat_list(db: AsyncSession) -> None:
+    """Make this transaction's ivfflat searches exact.
 
-    By default ivfflat applies a query's WHERE to the rows of the probed lists
-    only, so a selective filter returns fewer than ``LIMIT`` rows even when more
-    match. ``relaxed_order`` (pgvector >= 0.8.0, checked at boot by
-    ``check_pgvector_version``) scans further lists until enough rows match,
-    bounded by ``ivfflat.max_probes``; rows may then come out slightly out of
-    order, so callers re-sort. ``set_config(..., true)`` is ``SET LOCAL`` (reset
-    when the transaction ends) and, unlike ``SET``, takes bind parameters.
+    ivfflat is approximate: by default (``ivfflat.probes = 1``) it searches one
+    list and applies the WHERE to that list's rows only, so a filtered query
+    returns neither the true nearest rows nor a full ``LIMIT`` (6 of 20 on 5,000
+    rows with 10% active). Probing all lists makes the result exact; at the
+    table sizes here (hundreds to a few thousand rows per user) that is cheap.
+    ``set_config(..., true)`` is ``SET LOCAL`` (reset when the transaction ends)
+    and, unlike ``SET``, takes a bind parameter.
     """
     await db.execute(
-        text(
-            "SELECT set_config('ivfflat.iterative_scan', 'relaxed_order', true), "
-            "set_config('ivfflat.max_probes', :max_probes, true)",
-        ),
-        {"max_probes": str(IVFFLAT_MAX_PROBES)},
+        text("SELECT set_config('ivfflat.probes', :probes, true)"),
+        {"probes": str(IVFFLAT_LISTS)},
+    )
+
+
+def ranked_unscored_statement(
+    user_id: uuid.UUID, profile_embedding: list[float], top_n: int,
+) -> Select[tuple[DiscoveredJob]]:
+    """The ranked prefilter query (public so tests can EXPLAIN the real statement).
+
+    Ordered by distance alone: a second sort key (an ``id`` tiebreak) cannot be
+    served by the vector index, so the planner would stop using it.
+    """
+    return (
+        select(DiscoveredJob)
+        .where(
+            DiscoveredJob.user_id == user_id,
+            *discovered_state_predicate("inbox"),
+            DiscoveredJob.score.is_(None),
+            DiscoveredJob.embedding.isnot(None),
+        )
+        .order_by(DiscoveredJob.embedding.cosine_distance(profile_embedding))
+        .limit(top_n)
     )
 
 
@@ -75,34 +93,9 @@ async def list_unscored_with_embedding_ranked(
         full ``top_n`` of active rows comes back whenever that many exist.
         ``score IS NULL`` — not yet scored (this pass produces a score)
         ``embedding IS NOT NULL`` — needed for the cosine ranking
-
-    ``ix_discovered_jobs_embedding`` is ivfflat, which filters only the
-    probed lists (5,000 rows, 10% active: 6 of 20 returned at the default
-    ``probes = 1``); ``_enable_iterative_ivfflat_scan`` makes it keep probing,
-    and the result is re-sorted by distance.
     """
-    await _enable_iterative_ivfflat_scan(db)
-    distance = DiscoveredJob.embedding.cosine_distance(profile_embedding)
-    # Materialized so the planner can't fold the outer sort away: a relaxed-order
-    # scan may emit rows slightly out of order, and the final sort restores it.
-    nearest = (
-        select(DiscoveredJob.id.label("id"), distance.label("distance"))
-        .where(
-            DiscoveredJob.user_id == user_id,
-            *discovered_state_predicate("inbox"),
-            DiscoveredJob.score.is_(None),
-            DiscoveredJob.embedding.isnot(None),
-        )
-        .order_by(distance)
-        .limit(top_n)
-        .cte("nearest")
-        .prefix_with("MATERIALIZED")
-    )
-    stmt = (
-        select(DiscoveredJob)
-        .join(nearest, nearest.c.id == DiscoveredJob.id)
-        .order_by(nearest.c.distance, DiscoveredJob.id)
-    )
+    await _probe_every_ivfflat_list(db)
+    stmt = ranked_unscored_statement(user_id, profile_embedding, top_n)
     result = await db.execute(stmt)
     return list(result.scalars().all())
 

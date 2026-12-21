@@ -50,7 +50,6 @@ from app.services.discovery import (
     discovery_embedding_service,
     discovery_scheduler_service,
 )
-from app.services.system.pgvector_guard import check_pgvector_version
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +70,6 @@ async def run_scheduler(stop: asyncio.Event) -> None:
     clear_heartbeat(HEARTBEAT_PATH)
     init_sentry()
     discovery_embedding_service.load_model_eager()
-    await check_pgvector_version()
     jobstore = build_scheduler_jobstore(settings.database_url_sync)
     discovery_scheduler_service.start_scheduler(jobstore)
     try:
