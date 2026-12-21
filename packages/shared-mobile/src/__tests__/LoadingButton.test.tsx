@@ -167,6 +167,16 @@ describe("LoadingButton", () => {
     expect(drawn()).toEqual({ background: lightColors.primary, border: "transparent", width: 1, opacity: 1, label: lightColors.primaryForeground });
   });
 
+  it("keeps the same border width enabled and disabled, so the outline never resizes it", async () => {
+    const borderWidth = () => StyleSheet.flatten(screen.getByRole("button").props.style).borderWidth;
+    const { rerender } = await render(<LoadingButton onPress={jest.fn()} variant="ghost">Save</LoadingButton>);
+    const enabled = borderWidth();
+
+    await rerender(<LoadingButton disabled onPress={jest.fn()} variant="ghost">Save</LoadingButton>);
+
+    expect(borderWidth()).toBe(enabled);
+  });
+
   it("recovers after the work rejects and doesn't swallow the rejection", async () => {
     const failure = new Error("boom");
     const realFinally = Promise.prototype.finally;
