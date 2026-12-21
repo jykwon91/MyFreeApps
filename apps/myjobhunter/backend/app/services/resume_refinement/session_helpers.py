@@ -14,10 +14,12 @@ from typing import Any
 from platform_shared.db.session import release_connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import AiCallKind
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.repositories.resume_refinement import session_repo, turn_repo
+from app.services.ai_usage import ai_quota_service
 from app.services.resume_refinement import rewrite_service
 from app.services.resume_refinement.cached_proposal import is_cached_proposal_usable
 from app.services.resume_refinement.errors import (
@@ -182,6 +184,7 @@ async def _generate_next_proposal(
     hint: str | None,
     use_cache: bool,
     retry_policy: ClaudeRetryPolicy,
+    charge_quota: bool = False,
 ) -> ResumeRefinementSession:
     """If a target remains, produce a proposal. Otherwise mark complete-ready.
 
@@ -195,6 +198,10 @@ async def _generate_next_proposal(
     a miss or stale entry generates as usual. Pass ``use_cache=False``
     when the caller wants a fresh generation regardless
     (``request_alternative``) or has already ruled the cache out.
+
+    ``charge_quota``: a user's turn charges the daily AI quota here, only when a
+    Claude call is really about to run (never for a cache hit); session
+    preparation was charged up front as a whole. Raises ``AiQuotaExceeded``.
 
     ``retry_policy``: ``REQUEST_PATH_CLAUDE_RETRY`` from a user's turn,
     ``WORKER_CLAUDE_RETRY`` from session preparation.
@@ -216,6 +223,8 @@ async def _generate_next_proposal(
     prior_context = _build_prior_context(prior_turns)
     position = SessionPosition.of(session)
     await release_connection(db)
+    if charge_quota:
+        await ai_quota_service.reserve(user_id, AiCallKind.TURN)
 
     try:
         rewrite = await rewrite_service.run_rewrite(

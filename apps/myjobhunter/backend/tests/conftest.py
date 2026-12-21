@@ -97,6 +97,15 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
 
 
 @pytest.fixture(autouse=True)
+def _ai_features_open_to_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Production defaults to ``superusers``; tests of AI routes use ordinary users.
+
+    ``tests/test_ai_features_mode.py`` sets the mode itself.
+    """
+    monkeypatch.setattr(settings, "ai_features_mode", "everyone")
+
+
+@pytest.fixture(autouse=True)
 def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "hibp_enabled", False)
     monkeypatch.setattr(settings, "turnstile_secret_key", "")

@@ -20,6 +20,7 @@
  */
 import { useEffect, useRef } from "react";
 import { AlertBox, LoadingButton } from "@platform/ui";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
 
 const URL_REGEX = /^https?:\/\/\S+$/i;
 
@@ -30,6 +31,8 @@ export interface AnalyzeJdInputProps {
   urlValue: string;
   textValue: string;
   isSubmitting: boolean;
+  /** False for a user outside private testing: the Analyze buttons stay off and say why. */
+  aiEnabled?: boolean;
   onChangeMode: (mode: AnalyzeInputMode) => void;
   onChangeUrl: (next: string) => void;
   onChangeText: (next: string) => void;
@@ -55,6 +58,7 @@ export default function AnalyzeJdInput(props: AnalyzeJdInputProps) {
 function UrlPanel({
   urlValue,
   isSubmitting,
+  aiEnabled = true,
   onChangeMode,
   onChangeUrl,
   onSubmitUrl,
@@ -65,7 +69,7 @@ function UrlPanel({
     inputRef.current?.focus();
   }, []);
 
-  const canSubmit = !isSubmitting && urlValue.trim().length > 0;
+  const canSubmit = aiEnabled && !isSubmitting && urlValue.trim().length > 0;
 
   function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
     const pasted = e.clipboardData.getData("text").trim();
@@ -98,6 +102,7 @@ function UrlPanel({
         disabled={isSubmitting}
         className="w-full border rounded-md px-3 py-2 text-sm bg-background"
       />
+      {!aiEnabled && <AiNotEnabledNotice />}
       <div className="flex justify-end">
         <LoadingButton
           type="button"
@@ -125,12 +130,13 @@ function UrlPanel({
 function TextPanel({
   textValue,
   isSubmitting,
+  aiEnabled = true,
   onChangeMode,
   onChangeText,
   onSubmitText,
   notice,
 }: AnalyzeJdInputProps) {
-  const canSubmit = !isSubmitting && textValue.trim().length > 0;
+  const canSubmit = aiEnabled && !isSubmitting && textValue.trim().length > 0;
   return (
     <div className="space-y-3">
       {notice && <AlertBox variant="warning" role="status">{notice}</AlertBox>}
@@ -148,6 +154,7 @@ function TextPanel({
         disabled={isSubmitting}
         className="w-full border rounded-md px-3 py-2 text-sm bg-background resize-y"
       />
+      {!aiEnabled && <AiNotEnabledNotice />}
       <div className="flex justify-end">
         <LoadingButton
           type="button"

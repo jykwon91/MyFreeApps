@@ -16,6 +16,9 @@ from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
+from app.api.ai_quota_guard import ai_features_not_enabled_handler, ai_quota_exceeded_handler
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.api import account, admin, admin_invites, application_contacts_legacy, applications, applications_list, client_errors, companies, demo, discover, discover_company, documents, health, integrations, job_analysis, linkedin_connections, mobile_auth, people, profile, resume_refinement, resumes, totp
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
@@ -93,6 +96,9 @@ app = FastAPI(
     root_path=settings.backend_root_path,
     **docs_kwargs(settings.environment),
 )
+
+app.add_exception_handler(AiQuotaExceeded, ai_quota_exceeded_handler)
+app.add_exception_handler(AiFeaturesNotEnabled, ai_features_not_enabled_handler)
 
 # Innermost, so its 413 still gets CORS headers and an access-log line.
 app.add_middleware(JsonBodySurrogateMiddleware)

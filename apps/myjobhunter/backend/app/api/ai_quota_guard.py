@@ -1,25 +1,51 @@
-"""Route helper: charge today's AI quota or answer 429 with the reset time."""
-import uuid
+"""Route helpers: charge today's AI quota, hand it back, and answer 429 with the reset time."""
+from fastapi import Request
+from fastapi.responses import JSONResponse
 
-from fastapi import HTTPException
-
-from app.core.ai_quota_constants import AiCallKind
+from app.core.ai_features import ai_features_enabled_for
+from app.core.ai_quota_constants import AI_NOT_ENABLED_CODE, AiCallKind
+from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE
+from app.core.config import settings
+from app.models.user.user import User
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage import ai_quota_service
+from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 
 
-async def enforce_ai_quota(user_id: uuid.UUID, kind: AiCallKind) -> None:
-    """Call after auth and cheap validation, BEFORE any Claude call."""
-    try:
-        await ai_quota_service.reserve(user_id, kind)
-    except AiQuotaExceeded as exc:
-        # {code, reason} is the detail shape the web client already reads.
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "code": exc.code,
-                "reason": exc.message,
-                "retry_after_seconds": exc.retry_after_seconds,
-            },
-            headers={"Retry-After": str(exc.retry_after_seconds)},
-        ) from exc
+def require_ai_features(user: User) -> None:
+    """Raises AiFeaturesNotEnabled (a 403) for a user who may not use AI. Writes nothing."""
+    if not ai_features_enabled_for(user, settings):
+        raise AiFeaturesNotEnabled
+
+
+async def enforce_ai_quota(user: User, kind: AiCallKind) -> AiQuotaCharge:
+    """Call after auth and validation, BEFORE any Claude call.
+
+    Raises AiFeaturesNotEnabled (403) before any quota write, then AiQuotaExceeded (429).
+    """
+    require_ai_features(user)
+    return await ai_quota_service.reserve(user.id, kind)
+
+
+async def refund_ai_quota(charge: AiQuotaCharge) -> None:
+    """Hand a charge back when the request is refused before Claude was called."""
+    await ai_quota_service.refund(charge)
+
+
+async def ai_quota_exceeded_handler(_request: Request, exc: AiQuotaExceeded) -> JSONResponse:
+    """The 429 for a spent cap; ``{code, reason}`` is the detail shape the web client reads."""
+    detail: dict[str, object] = {"code": exc.code, "reason": exc.message}
+    headers: dict[str, str] = {}
+    if exc.retry_after_seconds is not None:
+        detail["retry_after_seconds"] = exc.retry_after_seconds
+        headers["Retry-After"] = str(exc.retry_after_seconds)
+    return JSONResponse(status_code=429, content={"detail": detail}, headers=headers)
+
+
+async def ai_features_not_enabled_handler(_request: Request, _exc: AiFeaturesNotEnabled) -> JSONResponse:
+    """The 403 for a user outside private testing; ``{code, reason}`` is the shape the web client reads."""
+    return JSONResponse(
+        status_code=403,
+        content={"detail": {"code": AI_NOT_ENABLED_CODE, "reason": AI_NOT_ENABLED_MESSAGE}},
+    )

@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.ai_failure_http import ai_failure_http_exception
 from app.core.auth import current_active_user, released_active_user
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
+from app.core.ai_quota_constants import AiCallKind
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -122,13 +124,16 @@ async def draft_message(
 ) -> OutreachDraftResponse:
     """Draft a connection note or follow-up and save it on the person. Sends nothing."""
     check_user_rate_limit(user.id, _DRAFT_LIMITER)
+    charge = await enforce_ai_quota(user, AiCallKind.OUTREACH_DRAFT)
     try:
         draft = await outreach_draft_service.draft_message(user.id, person_id, payload)
     except InvalidPersonFieldError as exc:
+        await refund_ai_quota(charge)
         raise _invalid(exc) from exc
     except OutreachDraftError as exc:
         raise ai_failure_http_exception(exc.kind) from exc
     if draft is None:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
     return draft
 

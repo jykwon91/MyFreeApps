@@ -1,5 +1,12 @@
-"""Interactive AI daily quota: bucket names, call weights and the 429 contract."""
-from enum import Enum
+"""Interactive AI daily quota: bucket names, call weights and the 429 contract.
+
+One unit is an UPPER BOUND on the Claude cost of one ordinary request-path call:
+about 10k input + 1.5k output tokens on claude-sonnet-4-6 ($3 / $15 per million)
+= $0.03 + $0.0225 = ~$0.05. ``ai_estimated_cost_usd_per_unit`` defaults to that.
+The global ceiling charges ``weight x unit cost`` per call, so it measures
+ESTIMATED spend, not real spend; the daily reconciliation log line shows the drift.
+"""
+from enum import Enum, unique
 
 GLOBAL_BUCKET = "mjh:ai:global"
 USER_BUCKET_PREFIX = "mjh:ai:user:"
@@ -10,13 +17,57 @@ MICRO_USD_PER_USD = 1_000_000
 
 AI_USER_QUOTA_CODE = "ai_daily_limit_reached"
 AI_GLOBAL_QUOTA_CODE = "ai_capacity_reached"
+AI_DISABLED_CODE = "ai_disabled"
+AI_NOT_ENABLED_CODE = "ai_not_enabled"
 
 
+@unique
 class AiCallKind(Enum):
-    """An interactive AI action and how many call units one costs a user."""
+    """A user-triggered AI action. Distinct members; the cost lives in AI_CALL_WEIGHTS."""
 
-    ANALYZE = 1
-    TURN = 1
-    # Starting or retrying a refinement session queues a critique plus a rewrite
-    # for every target: about 20x the Claude cost of one turn.
-    PREPARE = 10
+    TURN = "turn"
+    PREPARE = "prepare"
+    ANALYZE = "analyze"
+    PARSE_JD = "parse_jd"
+    EXTRACT_FROM_URL = "extract_from_url"
+    COMPANY_RESEARCH = "company_research"
+    OUTREACH_DRAFT = "outreach_draft"
+    RESUME_UPLOAD = "resume_upload"
+
+
+# Units charged per call, each a worst-case estimate in $0.05 units:
+#   TURN 2             one rewrite with the resume draft and prior turns in context: up to ~$0.10.
+#   PREPARE 40         a critique plus a rewrite for EVERY target, ~20x a turn: up to ~$2.00.
+#   ANALYZE 3          a long job description plus the whole profile: worst case ~$0.15.
+#   PARSE_JD 2         one parse of pasted text, up to the length cap: ~$0.10.
+#   EXTRACT_FROM_URL 2 the Claude fallback over a fetched page's visible text: ~$0.10.
+#   COMPANY_RESEARCH 6 Tavily snippets synthesised into a record: ~$0.15 plus the search fee.
+#   OUTREACH_DRAFT 2   up to two short attempts (~$0.02 each), rounded up.
+#   RESUME_UPLOAD 4    parsing a whole resume into structured data in the background: ~$0.20.
+AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
+    AiCallKind.TURN: 2,
+    AiCallKind.PREPARE: 40,
+    AiCallKind.ANALYZE: 3,
+    AiCallKind.PARSE_JD: 2,
+    AiCallKind.EXTRACT_FROM_URL: 2,
+    AiCallKind.COMPANY_RESEARCH: 6,
+    AiCallKind.OUTREACH_DRAFT: 2,
+    AiCallKind.RESUME_UPLOAD: 4,
+}
+
+# The smallest per-user cap that still lets one of every action through.
+AI_MAX_CALL_WEIGHT = max(AI_CALL_WEIGHTS.values())
+
+# extraction_logs.context_type values written by the charged actions, for the
+# daily reconciliation. job_analysis also covers background discovery scoring, so
+# real spend there can exceed what this quota charged.
+AI_RECONCILED_CONTEXT_TYPES: tuple[str, ...] = (
+    "resume_rewrite",
+    "resume_critique",
+    "job_analysis",
+    "jd_parse",
+    "jd_url_parse",
+    "company_research",
+    "outreach_draft",
+    "resume_parse",
+)

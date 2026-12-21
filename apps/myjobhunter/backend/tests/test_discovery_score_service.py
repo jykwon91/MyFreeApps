@@ -28,6 +28,15 @@ from platform_shared.extraction import AnthropicFailureKind, extraction_error_fr
 from app.core.ai_failure_messages import AI_BUSY_MESSAGE, AI_UNAVAILABLE_MESSAGE
 from app.services.job_analysis.job_analysis_service import JobAnalysisError
 
+@pytest.fixture(autouse=True)
+def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    monkeypatch.setattr(
+        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
+        AsyncMock(return_value=True),
+    )
+
+
 _TRANSIENT_KINDS = [k for k in AnthropicFailureKind if k.is_transient]
 _PERMANENT_KINDS = [k for k in AnthropicFailureKind if not k.is_transient]
 _ANTHROPIC_REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")

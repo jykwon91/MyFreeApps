@@ -7,9 +7,13 @@ platform_shared.core.settings.BaseAppSettings. Only MJH-specific fields
 limits) live here.
 """
 
+from typing import Literal
+
 from pydantic import Field
 
 from platform_shared.core.settings import BaseAppSettings
+
+from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT
 
 
 class Settings(BaseAppSettings):
@@ -41,15 +45,21 @@ class Settings(BaseAppSettings):
     discovery_daily_budget_usd: float = 0.30
     discovery_daily_budget_usd_hard_cap: float = 2.00
 
-    # Interactive AI daily quota (resume refinement + job analysis). Durable,
+    # Who may use AI features (every Claude-backed route and background job).
+    # Fails closed: ``superusers`` until the app is fully tested. ``off`` switches
+    # AI off for everyone, ``everyone`` opens it to every signed-in user. An
+    # unknown value stops the app at boot.
+    ai_features_mode: Literal["off", "superusers", "everyone"] = "superusers"
+
+    # Interactive AI daily quota (every user-triggered Claude route). Durable,
     # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
     # call units (weights in app/core/ai_quota_constants.py); the global ceiling
-    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), so
-    # the estimate must stay an upper bound on one unit's real Claude cost.
-    # Global ceiling 0 turns every interactive AI call off (kill switch).
-    ai_user_daily_units: int = Field(default=300, ge=0)
+    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
+    # measured spend: the estimate must stay an upper bound on one unit's real
+    # Claude cost. Global ceiling 0 turns every interactive AI call off.
+    ai_user_daily_units: int = Field(default=400, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
     ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
-    ai_estimated_cost_usd_per_unit: float = Field(default=0.02, gt=0, le=10)
+    ai_estimated_cost_usd_per_unit: float = Field(default=0.05, ge=0.000001, le=10)
 
     # /discover scoring top-N (PR 4b). After the cosine-similarity
     # prefilter ranks unscored postings by relevance to the user's

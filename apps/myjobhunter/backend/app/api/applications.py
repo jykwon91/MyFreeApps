@@ -33,6 +33,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.ai_failure_http import ai_failure_http_exception
 from app.core.auth import current_active_user, released_active_user
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
+from app.core.ai_quota_constants import AiCallKind
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -146,6 +148,7 @@ async def parse_job_description(
     written inside ``claude_service._record_log`` via its own session.
     """
     check_user_rate_limit(user.id, _JD_PARSE_LIMITER)
+    await enforce_ai_quota(user, AiCallKind.PARSE_JD)
     try:
         result = await parse_jd(payload.jd_text, user.id)
     except JdParseError as exc:
@@ -191,27 +194,33 @@ async def extract_from_url_endpoint(
     via its own session.
     """
     check_user_rate_limit(user.id, _JD_URL_EXTRACT_LIMITER)
+    charge = await enforce_ai_quota(user, AiCallKind.EXTRACT_FROM_URL)
 
     url_str = str(payload.url)
     try:
         result = await extract_from_url(url_str, user_id=user.id)
     except JDFetchAuthRequiredError as exc:
+        await refund_ai_quota(charge)
         # 422 with a stable ``detail`` literal so the frontend can route
         # on it deterministically without parsing the human-readable
         # message.
         raise HTTPException(status_code=422, detail="auth_required") from exc
     except JDFetchTimeoutError as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=504, detail=f"Timed out fetching URL: {exc}") from exc
     except JDAiExtractionError as exc:
         raise ai_failure_http_exception(exc.kind) from exc
     except JDFetchError as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=502, detail=f"Couldn't extract JD from URL: {exc}") from exc
     except UnsafeURLError as exc:
+        await refund_ai_quota(charge)
         raise unsafe_url_http_exception(exc) from exc
     except ValueError as exc:
         # Defensive — Pydantic AnyHttpUrl should reject malformed URLs at
         # the schema layer, but service-level _validate_url adds a second
         # check for things like ``ftp://`` that slip through ``AnyHttpUrl``.
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return JdUrlExtractResponse(

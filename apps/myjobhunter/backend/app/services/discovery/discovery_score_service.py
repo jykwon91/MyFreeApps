@@ -87,6 +87,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
+from app.services.ai_usage import ai_access_service
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_service import (
     JobAnalysisError,
@@ -130,6 +131,11 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     returns. No-op when there are no eligible postings or the budget
     is already spent.
     """
+    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+        # Listings stay unscored for a user outside private testing; no Claude call.
+        logger.info("Discovery scoring skipped: AI features not enabled for user_id=%s", user_id)
+        return
+
     daily_cap = _resolve_daily_budget()
     top_n = _resolve_top_n(batch)
 

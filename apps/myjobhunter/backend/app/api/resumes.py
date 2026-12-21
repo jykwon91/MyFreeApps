@@ -16,6 +16,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from platform_shared.core.capped_upload import read_upload_or_reject
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
+from app.core.ai_features import ai_features_enabled_for
+from app.core.ai_quota_constants import AiCallKind
 from app.core.auth import current_active_user
 from app.core.config import settings
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
@@ -59,6 +62,15 @@ async def upload_resume(
     )
     profile = await get_or_create_profile(user.id)
 
+    # The parse worker's Claude call is what this upload queues: charge it now,
+    # and give it back when no job was queued. A user outside private testing
+    # still gets the file stored; the worker marks the job "AI parsing is not
+    # enabled yet" instead of calling Claude.
+    charge = (
+        await enforce_ai_quota(user, AiCallKind.RESUME_UPLOAD)
+        if ai_features_enabled_for(user, settings)
+        else None
+    )
     try:
         job = await create_upload(
             file_bytes=content,
@@ -68,10 +80,16 @@ async def upload_resume(
             profile_id=profile.id,
         )
     except ResumeRejected as exc:
+        if charge is not None:
+            await refund_ai_quota(charge)
         msg = str(exc)
         if "exceeds" in msg:
             raise HTTPException(status_code=413, detail=msg) from exc
         raise HTTPException(status_code=415, detail=msg) from exc
+    except Exception:
+        if charge is not None:
+            await refund_ai_quota(charge)
+        raise
 
     return ResumeUploadJobResponse.model_validate(job)
 

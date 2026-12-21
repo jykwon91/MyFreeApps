@@ -31,6 +31,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.ai_failure_http import ai_failure_http_exception
 from app.core.auth import current_active_user, released_active_user
 from app.core.company_research_messages import TAVILY_NOT_CONFIGURED_DETAIL
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota, require_ai_features
+from app.core.ai_quota_constants import AiCallKind
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -39,6 +41,9 @@ from app.schemas.company.company_research_request import CompanyResearchRequest
 from app.schemas.company.company_research_response import CompanyResearchResponse
 from app.schemas.company.company_response import CompanyResponse
 from app.schemas.company.company_update_request import CompanyUpdateRequest
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
+from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.company import company_service
 from app.services.company import company_research_service
 from app.services.company.company_service import (
@@ -260,6 +265,8 @@ async def trigger_company_research(
     with Retry-After when the failure is temporary).
     Returns 200 with the populated research record on success.
     """
+    require_ai_features(user)
+    charge: AiQuotaCharge | None = None
     try:
         claim = await company_research_service.claim_run(
             company_id=company_id, user_id=user.id,
@@ -270,17 +277,21 @@ async def trigger_company_research(
             check_user_rate_limit(
                 user.id, _RESEARCH_LIMITER_PER_5_MIN, _RESEARCH_LIMITER_PER_HOUR,
             )
-        except HTTPException:
+            charge = await enforce_ai_quota(user, AiCallKind.COMPANY_RESEARCH)
+        except (HTTPException, AiQuotaExceeded, AiFeaturesNotEnabled):
             await company_research_service.release_run(claim)
             raise
         research = await company_research_service.run_claimed_research(claim)
         if research is None:
             raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-    except HTTPException:
+    except (HTTPException, AiQuotaExceeded, AiFeaturesNotEnabled):
         raise
     except ResearchAlreadyRunningError as exc:
         raise HTTPException(status_code=409, detail=_RESEARCH_ALREADY_RUNNING_DETAIL) from exc
     except TavilyNotConfiguredError as exc:
+        # Refused before any search or Claude call.
+        if charge is not None:
+            await refund_ai_quota(charge)
         logger.error("Company research failed: %s company_id=%s", exc, company_id)
         raise HTTPException(status_code=503, detail=TAVILY_NOT_CONFIGURED_DETAIL) from exc
     except ExtractionError as exc:
@@ -296,6 +307,8 @@ async def trigger_company_research(
         )
         raise ai_failure_http_exception(None) from exc
     except httpx.HTTPStatusError as exc:
+        if charge is not None:
+            await refund_ai_quota(charge)
         logger.exception(
             "Company research failed: Tavily HTTP %s company_id=%s",
             exc.response.status_code,
@@ -309,6 +322,8 @@ async def trigger_company_research(
         # Covers ConnectError, ReadTimeout, WriteTimeout, ConnectTimeout, etc.
         # (parent of HTTPStatusError so this handler MUST come after the
         # HTTPStatusError handler above.)
+        if charge is not None:
+            await refund_ai_quota(charge)
         logger.exception(
             "Company research failed: Tavily network error company_id=%s",
             company_id,

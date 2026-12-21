@@ -9,6 +9,8 @@ const { listQuery, refetch } = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 vi.mock("@myjobhunter/api-client/store/resumesApi", () => ({
   useListResumeJobsQuery: () => ({ ...listQuery.value, refetch }),
   resumesApi: { endpoints: { listResumeJobs: { useQueryState: () => ({ data: undefined }) } } },

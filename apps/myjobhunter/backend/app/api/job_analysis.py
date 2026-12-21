@@ -26,10 +26,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.ai_failure_http import ai_failure_http_exception
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
+from app.core.ai_quota_constants import AiCallKind
 from app.core.auth import current_active_user, released_active_user
 from app.core.job_failure_messages import JOB_ANALYSIS_FAILED_MESSAGE
-from app.api.ai_quota_guard import enforce_ai_quota
-from app.core.ai_quota_constants import AiCallKind
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -82,7 +82,7 @@ async def analyze_job(
     - 504 — upstream URL fetch timed out
     """
     check_user_rate_limit(user.id, _ANALYZE_LIMITER)
-    await enforce_ai_quota(user.id, AiCallKind.ANALYZE)
+    charge = await enforce_ai_quota(user, AiCallKind.ANALYZE)
 
     url = str(payload.url) if payload.url is not None else None
     jd_text = payload.jd_text
@@ -92,13 +92,16 @@ async def analyze_job(
             user.id, url=url, jd_text=jd_text,
         )
     except JobAnalysisInvalidUrlError as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except JobAnalysisFetchAuthRequiredError as exc:
+        await refund_ai_quota(charge)
         # 422 with a stable detail literal so the SPA can route on it
         # deterministically (matches the auth_required convention used
         # by /applications/extract-from-url).
         raise HTTPException(status_code=422, detail="auth_required") from exc
     except JobAnalysisFetchTimeoutError as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(
             status_code=504,
             detail=f"Timed out fetching URL: {exc}",

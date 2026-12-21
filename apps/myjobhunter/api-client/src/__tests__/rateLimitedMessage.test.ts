@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { AI_REFUSAL_CODES } from "../constants/aiRefusalCodes";
+import { AI_REFUSAL_MESSAGES } from "../constants/aiRefusalMessages";
 import { RATE_LIMITED_MESSAGES } from "../constants/rateLimitedMessages";
 import type { RateLimitedAction } from "../types/rate-limited-action";
 import { rateLimitedMessage } from "../utils/rateLimitedMessage";
@@ -39,10 +41,22 @@ describe("rateLimitedMessage", () => {
     }
   });
 
-  it("falls back to the per-action line for a 429 with an unknown code or no reason", () => {
+  it("says AI is off, or in private testing, in the server's words whatever the status", () => {
+    const off = { status: 429, data: { detail: { code: "ai_disabled", reason: "AI features are temporarily off." } } };
+    const closed = { status: 403, data: { detail: { code: "ai_not_enabled", reason: "AI features are in private testing." } } };
+    expect(rateLimitedMessage(off, "jobPosting")).toBe("AI features are temporarily off.");
+    expect(rateLimitedMessage(closed, "resumeRefinement")).toBe("AI features are in private testing.");
+  });
+
+  it("falls back to our fixed line for a refusal with no reason, and to the per-action line for an unknown code", () => {
+    const noReason = { status: 403, data: { detail: { code: "ai_not_enabled" } } };
+    expect(rateLimitedMessage(noReason, "jobPosting")).toBe(AI_REFUSAL_MESSAGES.ai_not_enabled);
     const unknown = { status: 429, data: { detail: { code: "other", reason: "x" } } };
-    const noReason = { status: 429, data: { detail: { code: "ai_daily_limit_reached" } } };
     expect(rateLimitedMessage(unknown, "jobPosting")).toBe(RATE_LIMITED_MESSAGES.jobPosting);
-    expect(rateLimitedMessage(noReason, "jobPosting")).toBe(RATE_LIMITED_MESSAGES.jobPosting);
+    expect(rateLimitedMessage({ status: 403, data: { detail: { code: "other" } } }, "jobPosting")).toBeNull();
+  });
+
+  it("has a message for every refusal code", () => {
+    for (const code of AI_REFUSAL_CODES) expect(AI_REFUSAL_MESSAGES[code]).toBeTruthy();
   });
 });

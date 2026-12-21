@@ -1,13 +1,15 @@
 import { httpStatus } from "@platform/core/utils/httpStatus";
-import { aiQuotaMessage } from "./aiQuotaMessage";
+import { aiRefusalMessage } from "./aiRefusalMessage";
 import { RATE_LIMITED_MESSAGES } from "../constants/rateLimitedMessages";
 import type { RateLimitedAction } from "../types/rate-limited-action";
 
 /**
- * The message for a 429 on `action`, or null when the error is anything else. A daily AI cap says so
- * in the server's words (with the reset time); a short-window limit gets the plain per-action line.
+ * The message for a refused paid AI action, or null when the error is anything else. A daily cap, AI
+ * switched off or AI not open to the user says so in the server's words (a cap names its reset time);
+ * a short-window 429 gets the plain per-action line.
  */
 export function rateLimitedMessage(error: unknown, action: RateLimitedAction): string | null {
-  if (httpStatus(error) !== 429) return null;
-  return aiQuotaMessage(error) ?? RATE_LIMITED_MESSAGES[action];
+  const refusal = aiRefusalMessage(error);
+  if (refusal) return refusal;
+  return httpStatus(error) === 429 ? RATE_LIMITED_MESSAGES[action] : null;
 }

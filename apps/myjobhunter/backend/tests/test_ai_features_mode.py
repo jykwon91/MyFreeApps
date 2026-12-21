@@ -1,0 +1,240 @@
+"""AI_FEATURES_MODE: who may use AI, across the interactive routes, the background jobs and /users/me."""
+from __future__ import annotations
+
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from httpx import AsyncClient
+from pydantic import ValidationError
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.ai_features import ai_features_enabled_for
+from app.core.ai_quota_constants import AI_NOT_ENABLED_CODE
+from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE, AI_PARSING_NOT_ENABLED_MESSAGE
+from app.core.config import Settings, settings
+from app.models.user.user import User
+from app.services.ai_usage import ai_access_service, ai_quota_service
+from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
+from app.services.discovery import discovery_score_service
+from app.services.job_analysis.job_analysis_error import JobAnalysisError
+from app.services.jobs.resume_validator import ResumeRejected
+from app.services.resume_refinement import session_service
+from app.services.resume_refinement.errors import PreparationFailed
+from app.workers import resume_parser_worker
+from tests.test_resume_refinement_advance_cache import _setup, _two_targets
+
+# Captured before conftest's autouse fixture swaps the scoring task for a no-op.
+_REAL_SCORE_USER_INBOX = discovery_score_service.score_user_inbox
+
+UserFactory = Callable[[], Awaitable[dict[str, Any]]]
+AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
+
+# (mode, is_superuser, allowed)
+MATRIX = [
+    ("off", True, False),
+    ("off", False, False),
+    ("superusers", True, True),
+    ("superusers", False, False),
+    ("everyone", True, True),
+    ("everyone", False, True),
+]
+_MATRIX_PARAMS = [pytest.param(m, s, a, id=f"{m}-{'superuser' if s else 'normal'}") for m, s, a in MATRIX]
+
+
+async def _make_user(db: AsyncSession, user_factory: UserFactory, *, superuser: bool) -> dict[str, Any]:
+    user = await user_factory()
+    await db.execute(update(User).where(User.id == uuid.UUID(user["id"])).values(is_superuser=superuser))
+    await db.commit()
+    return user
+
+
+def test_default_mode_is_superusers_and_fails_closed() -> None:
+    assert Settings.model_fields["ai_features_mode"].default == "superusers"
+
+
+def test_an_unknown_mode_stops_the_boot() -> None:
+    with pytest.raises(ValidationError):
+        Settings(**{**settings.model_dump(), "ai_features_mode": "owner_only"})
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+def test_one_function_decides_by_mode_and_role(
+    mode: str, superuser: bool, allowed: bool, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+
+    class _User:
+        is_superuser = superuser
+
+    assert ai_features_enabled_for(_User(), settings) is allowed
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_interactive_route_is_403_before_any_charge_or_claude_call(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    reserve = AsyncMock(wraps=ai_quota_service.reserve)
+    with (
+        patch.object(ai_quota_service, "reserve", new=reserve),
+        patch(
+            "app.services.job_analysis.job_analysis_service.analyze",
+            new=AsyncMock(side_effect=JobAnalysisError("boom")),
+        ) as analyze,
+    ):
+        async with await as_user(user) as authed:
+            response = await authed.post("/jobs/analyze", json={"jd_text": "Senior engineer. " * 10})
+
+    if allowed:
+        assert response.status_code == 502
+        assert analyze.await_count == 1
+    else:
+        assert response.status_code == 403
+        assert response.json()["detail"] == {"code": AI_NOT_ENABLED_CODE, "reason": AI_NOT_ENABLED_MESSAGE}
+        assert reserve.await_count == 0, "a refused user must not touch the quota"
+        assert analyze.await_count == 0
+
+
+async def test_a_refinement_turn_is_403_for_a_normal_user_before_the_service_runs(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    with patch("app.services.resume_refinement.session_service.accept_pending", new=AsyncMock()) as accept:
+        async with await as_user(user) as authed:
+            response = await authed.post(f"/resume-refinement/sessions/{uuid.uuid4()}/accept")
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
+    assert accept.await_count == 0
+
+
+async def test_company_research_releases_nothing_it_never_claimed(
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
+    user = await user_factory()
+    with patch("app.services.company.company_research_service.claim_run", new=AsyncMock()) as claim:
+        async with await as_user(user) as authed:
+            response = await authed.post(f"/companies/{uuid.uuid4()}/research")
+    assert response.status_code == 403
+    assert claim.await_count == 0
+
+
+@pytest.mark.parametrize("mode", ["off", "superusers"])
+async def test_a_resume_upload_is_still_accepted_without_a_charge_when_ai_is_not_enabled(
+    mode: str, user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await user_factory()
+    reserve = AsyncMock()
+    with (
+        patch.object(ai_quota_service, "reserve", new=reserve),
+        patch("app.api.resumes.create_upload", new=AsyncMock(side_effect=ResumeRejected("not a resume"))) as create,
+    ):
+        async with await as_user(user) as authed:
+            response = await authed.post(
+                "/resumes", files={"file": ("resume.pdf", b"%PDF-1.4 stub", "application/pdf")},
+            )
+    assert response.status_code == 415, "the upload itself is not refused"
+    assert create.await_count == 1
+    assert reserve.await_count == 0
+
+
+# --- background paths ------------------------------------------------------
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_background_access_check_follows_the_same_rule(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    assert await ai_access_service.ai_enabled_for_user_id(uuid.UUID(user["id"])) is allowed
+
+
+async def test_background_access_check_is_false_for_a_deleted_user() -> None:
+    assert await ai_access_service.ai_enabled_for_user_id(uuid.uuid4()) is False
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_resume_parse_calls_claude_only_for_an_allowed_user(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    extract = AsyncMock(side_effect=RuntimeError("stop after the Claude call"))
+    with (
+        patch.object(resume_parser_worker, "get_storage"),
+        patch.object(resume_parser_worker.async_storage, "download_file", new=AsyncMock(return_value=b"x")),
+        patch.object(resume_parser_worker, "extract_text", new=AsyncMock(return_value=("text", 4))),
+        patch.object(resume_parser_worker, "extract_resume", new=extract),
+    ):
+        expected = RuntimeError if allowed else AiFeaturesNotEnabled
+        with pytest.raises(expected):
+            await resume_parser_worker._run_extraction(
+                job_id=uuid.uuid4(), user_id=uuid.UUID(user["id"]), profile_id=uuid.uuid4(),
+                file_path="k", content_type="application/pdf", claimed_at=None,
+            )
+    assert extract.await_count == (1 if allowed else 0)
+
+
+def test_the_parse_job_of_a_blocked_user_says_ai_parsing_is_not_enabled() -> None:
+    assert resume_parser_worker._failure_message(AiFeaturesNotEnabled()) == AI_PARSING_NOT_ENABLED_MESSAGE
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_discovery_scoring_skips_a_blocked_user_and_leaves_listings_unscored(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    with patch(
+        "app.services.discovery.discovery_prefilter_service.rank_unscored_for_user",
+        new=AsyncMock(return_value=MagicMock(rows=[])),
+    ) as rank:
+        await _REAL_SCORE_USER_INBOX(uuid.UUID(user["id"]))
+    assert rank.await_count == (1 if allowed else 0)
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_refinement_preparation_calls_claude_only_for_an_allowed_user(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    user_id = uuid.UUID(user["id"])
+    _, session = await _setup(db, user_factory, _two_targets())
+    session.improvement_targets = None  # the critique pass has not run yet
+    await db.commit()
+    critique = AsyncMock(side_effect=RuntimeError("stop after the Claude call"))
+    with patch("app.services.resume_refinement.session_lifecycle_service.critique_service.run_critique", new=critique):
+        expected = RuntimeError if allowed else PreparationFailed
+        with pytest.raises(expected):
+            await session_service.prepare_session(db=db, session=session, user_id=user_id)
+    assert critique.await_count == (1 if allowed else 0)
+
+
+# --- /users/me -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+async def test_me_reports_ai_enabled_from_the_same_rule(
+    mode: str, superuser: bool, allowed: bool, db: AsyncSession,
+    user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    async with await as_user(user) as authed:
+        response = await authed.get("/users/me")
+    assert response.status_code == 200
+    assert response.json()["ai_enabled"] is allowed

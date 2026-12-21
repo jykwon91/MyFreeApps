@@ -105,6 +105,7 @@ async def accept_pending(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=True,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -167,6 +168,7 @@ async def accept_flagged(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=True,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -216,6 +218,7 @@ async def accept_custom(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=True,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -276,6 +279,7 @@ async def request_alternative(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=hint, use_cache=False,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -317,6 +321,7 @@ async def skip_target(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=True,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -383,6 +388,7 @@ async def navigate(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=False,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)
 
@@ -441,6 +447,7 @@ async def create_target_from_line(
         session = await _generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            charge_quota=True,
         )
         return await _with_turns(db, session)
 
@@ -472,5 +479,6 @@ async def create_target_from_line(
     session = await _generate_next_proposal(
         db, session, user_id=user_id, hint=None, use_cache=False,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        charge_quota=True,
     )
     return await _with_turns(db, session)

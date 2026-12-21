@@ -33,14 +33,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import current_active_user
+from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota, require_ai_features
+from app.core.ai_quota_constants import AiCallKind
+from app.core.auth import current_active_user, released_active_user
+from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.core.resume_refinement_conflicts import (
     SUGGESTION_CHANGED_CODE,
     SUGGESTION_CHANGED_MESSAGE,
 )
-from app.api.ai_quota_guard import enforce_ai_quota
-from app.core.ai_quota_constants import AiCallKind
-from app.core.rate_limit import RateLimiter, check_user_rate_limit
 from app.core.resume_export_messages import RESUME_EXPORT_FAILED_MESSAGE
 from app.db.session import get_db
 from app.models.user.user import User
@@ -107,7 +107,7 @@ def _suggestion_changed() -> HTTPException:
 async def start_session(
     body: SessionStartRequest,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
     """Start a new refinement session from a completed resume upload.
 
@@ -116,7 +116,7 @@ async def start_session(
     GET /sessions/{id} for the unlock (``status="active"``).
     """
     check_user_rate_limit(user.id, _PREPARE_LIMITER)
-    await enforce_ai_quota(user.id, AiCallKind.PREPARE)
+    charge = await enforce_ai_quota(user, AiCallKind.PREPARE)
     try:
         session = await session_service.start_session(
             db=db,
@@ -124,8 +124,10 @@ async def start_session(
             source_resume_job_id=body.source_resume_job_id,
         )
     except SourceJobNotFound as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SourceJobNotReady as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return SessionWithTurnsRead.model_validate(session)
 
@@ -137,18 +139,20 @@ async def start_session(
 async def retry_preparation(
     session_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
     """Re-queue a failed background preparation ("Try again")."""
     check_user_rate_limit(user.id, _PREPARE_LIMITER)
-    await enforce_ai_quota(user.id, AiCallKind.PREPARE)
+    charge = await enforce_ai_quota(user, AiCallKind.PREPARE)
     try:
         session = await session_service.retry_preparation(
             db=db, user_id=user.id, session_id=session_id,
         )
     except SessionNotFound as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=404, detail="Session not found") from exc
     except SessionNotActive as exc:
+        await refund_ai_quota(charge)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return SessionWithTurnsRead.model_validate(session)
 
@@ -173,12 +177,12 @@ async def accept_pending(
     session_id: uuid.UUID,
     body: TurnAcceptRequest | None = None,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnAcceptRequest()
     try:
         session = await session_service.accept_pending(
@@ -204,7 +208,7 @@ async def accept_flagged(
     session_id: uuid.UUID,
     body: TurnAcceptRequest | None = None,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
     """Apply a guard-held proposal after explicit user confirmation.
 
@@ -212,10 +216,10 @@ async def accept_flagged(
     guard never re-flags them; the held proposal is applied to the
     draft exactly like a normal accept.
     """
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnAcceptRequest()
     try:
         session = await session_service.accept_flagged(
@@ -241,12 +245,12 @@ async def supply_custom(
     session_id: uuid.UUID,
     body: TurnCustomRequest,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.accept_custom(
             db=db,
@@ -272,12 +276,12 @@ async def request_alternative(
     session_id: uuid.UUID,
     body: TurnAlternativeRequest,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.request_alternative(
             db=db,
@@ -303,12 +307,12 @@ async def skip_target(
     session_id: uuid.UUID,
     body: TurnSkipRequest | None = None,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     seen = body or TurnSkipRequest()
     try:
         session = await session_service.skip_target(
@@ -332,7 +336,7 @@ async def navigate(
     session_id: uuid.UUID,
     body: NavigateRequest,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
     """Browse suggestions without acting on them.
 
@@ -340,10 +344,10 @@ async def navigate(
     pending AI proposal for the new target. The current_draft is
     untouched. 400 when the move would step out of bounds.
     """
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.navigate(
             db=db,
@@ -370,7 +374,7 @@ async def create_target_from_line(
     session_id: uuid.UUID,
     body: TargetFromLineRequest,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(current_active_user),
+    user: User = Depends(released_active_user),
 ) -> SessionWithTurnsRead:
     """User clicked a draft line to get a suggestion for it.
 
@@ -378,10 +382,10 @@ async def create_target_from_line(
     (deduplicated server-side); otherwise inserts a user-origin target
     after the cursor and generates a proposal on-demand.
     """
+    require_ai_features(user)
     check_user_rate_limit(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
-    await enforce_ai_quota(user.id, AiCallKind.TURN)
     try:
         session = await session_service.create_target_from_line(
             db=db,

@@ -9,6 +9,8 @@ import SessionStartPanel from "../SessionStartPanel";
 
 const startSession = vi.fn();
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 vi.mock("@platform/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@platform/ui")>()),
   showError: vi.fn(),

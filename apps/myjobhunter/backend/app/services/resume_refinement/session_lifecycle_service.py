@@ -27,6 +27,7 @@ from typing import Any
 from platform_shared.db.session import release_connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
@@ -41,6 +42,7 @@ from app.repositories.profile import (
     work_history_repository,
 )
 from app.repositories.resume_refinement import session_repo, turn_repo
+from app.services.ai_usage import ai_access_service
 from app.services.resume_refinement import critique_service
 from app.services.resume_refinement.errors import (
     PreparationFailed,
@@ -143,6 +145,8 @@ async def prepare_session(
     Raises on failure — the worker decides transient (release the claim,
     poll retries) vs permanent (status ``failed`` + error_message).
     """
+    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+        raise PreparationFailed(AI_NOT_ENABLED_MESSAGE)
     claimed_at = session.preparation_started_at
     if session.improvement_targets is None:
         position = SessionPosition.of(session)

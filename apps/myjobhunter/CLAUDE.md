@@ -67,7 +67,7 @@ apps/myjobhunter/
 
 ### System domain
 - `extraction_logs` — token + cost accounting for Claude/Tavily calls
-- `daily_usage_counters` — shared `platform_shared` counter: per-user (`mjh:ai:user:<id>`) and global (`mjh:ai:global`, micro-USD) daily AI quota; see `app/services/ai_usage/`
+- `daily_usage_counters` — shared `platform_shared` counter: per-user (`mjh:ai:user:<id>`) and global (`mjh:ai:global`, micro-USD) daily AI quota; see `app/services/ai_usage/`. Never pruned: one row per bucket per day. Who may use AI at all: `AI_FEATURES_MODE` (`off|superusers|everyone`, default `superusers`), decided only by `app/core/ai_features.py`
 
 ## Architecture Rules
 
