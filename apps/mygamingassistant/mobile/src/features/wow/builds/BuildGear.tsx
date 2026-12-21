@@ -39,7 +39,7 @@ export default function BuildGear({ settings, state, playstyle, stat }: BuildGea
       />
     );
   }
-  if (!ranking || state.status !== "ready") return <GearSlotsSkeleton classId={settings.classId} />;
+  if (!ranking || state.status !== "ready") return <GearSlotsSkeleton classId={settings.classId} label={BUILDS_MESSAGES.loadingGear} />;
   if (!ranking.slots.some((slot) => slot.top.length > 0 || slot.nextUpgrade || slot.unknownEpics.length > 0)) {
     return <PlainNote testID={BUILDS_TEST_IDS.empty} text={BUILDS_COPY.noItems} />;
   }

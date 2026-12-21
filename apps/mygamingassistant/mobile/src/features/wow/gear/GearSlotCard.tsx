@@ -6,7 +6,7 @@ import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/ran
 import { useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
+import { GEAR_TEST_IDS } from "../../../constants/wowGear";
 import GearItemRow from "./GearItemRow";
 import GearNextUpgrade from "./GearNextUpgrade";
 import GearUnknownEpics from "./GearUnknownEpics";
@@ -21,7 +21,7 @@ export default function GearSlotCard({ result, itemExtra }: GearSlotCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { group, top, nextUpgrade, unknownEpics } = result;
   return (
-    <View style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={BUILDS_TEST_IDS.slotCard}>
+    <View style={{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={GEAR_TEST_IDS.slotCard}>
       <View style={{ gap: spacing.xs }}>
         <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
           {group.label}

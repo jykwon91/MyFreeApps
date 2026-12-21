@@ -94,8 +94,9 @@ routes:
     screen: (app)/wow-forever/food/index
   /wow-forever/food/:foodId:
     screen: (app)/wow-forever/food/[foodId]
+  # The top items per slot for your class, spec and level: while leveling, then the level 60 pre-raid list. "My lists" (your own to share) is still on the web.
   /wow-forever/gear:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/gear
   # How to make gold while leveling: a plan for your level, where to farm, your class, herbs to sell, what to keep.
   /wow-forever/gold:
     screen: (app)/wow-forever/gold

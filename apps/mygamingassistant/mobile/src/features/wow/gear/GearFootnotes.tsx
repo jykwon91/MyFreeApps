@@ -5,7 +5,7 @@ import { dataFreshness, dataFreshnessLines } from "@mygamingassistant/api-client
 import type { DataRefreshRecord } from "@mygamingassistant/api-client/wow/types/whatsNew/dataRefreshRecord";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
+import { GEAR_TEST_IDS } from "../../../constants/wowGear";
 import { useItemCheck } from "../../../hooks/useItemCheck";
 
 const COMMITTED_REFRESH: DataRefreshRecord = dataRefresh;
@@ -25,7 +25,7 @@ export default function GearFootnotes({ leveling, unknownLevelCount, clientBuild
   const itemCheck = useItemCheck();
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
-    <View style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={BUILDS_TEST_IDS.footnotes}>
+    <View style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={GEAR_TEST_IDS.footnotes}>
       <Text style={note}>{GEAR_COPY.sourceKeyLead(clientBuild)}</Text>
       {dataFreshnessLines(dataFreshness(COMMITTED_REFRESH, itemCheck)).map((line) => (
         <Text key={line.id} style={note}>

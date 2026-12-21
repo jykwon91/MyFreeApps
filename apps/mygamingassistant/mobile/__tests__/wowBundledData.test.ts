@@ -62,6 +62,8 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  * - Playstyle builds: only verification/items.json (43,129 B) is new, read for the six numbers in the footnote's "item facts checked against" line
  *   (`useItemCheck`); the ranking reads the gear and item files Best gear already needs. 13,943,221 B measured with every screen (13,900,092 B
  *   before it; 13,980,000 B was the ceiling then); the ceiling is that plus about 80 KB.
+ * - Best gear: no new file (the item list, gearFacts.json, gearSources.json and the footnote's verification/items.json were all already read by
+ *   Vendors, Compare and Playstyle builds); the total is still 13,943,221 B and the ceiling is unchanged.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
 const DATA_CEILING_BYTES = 14_024_000;

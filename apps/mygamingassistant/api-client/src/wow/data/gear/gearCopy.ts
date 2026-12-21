@@ -1,7 +1,8 @@
-import { CLOSE_SCORE_PCT } from "./gearPageConfig";
+import { CLOSE_SCORE_PCT, RAIDS_OPEN_LABEL } from "./gearPageConfig";
 
 /** The words on a gear list's slot cards, item rows and footnotes: the website's and the phone's. */
 export const GEAR_COPY = {
+  title: "Best gear",
   classLabel: "Class",
   specLabel: "Spec",
   levelLabel: "Your level",
@@ -23,6 +24,19 @@ export const GEAR_COPY = {
   unknownEpicsNote: "These may drop in a raid, and this list leaves raid loot out. Percentages are against the top pick above.",
   sourceKeyLead: (clientBuild: string) =>
     `“Game files” = the Forever client (${clientBuild}). “Classic data” = where the item came from in Classic (cmangos, GPL). “No Forever source” = the same, where the client has no table for it: it has no boss loot table, so boss drops carry it, and most dungeon drops show as “Source unknown”. Blizzard's API hasn't been checked for either.`,
+  subtitle: "The top items per slot for your class, spec and level — the next upgrades while leveling, then a pre-raid list for level 60 — and lists of your own to share.",
+  viewLabel: "Which list",
+  loadingItems: "Loading the item list.",
+  itemsLoadStatus: "Couldn't load the item list.",
+  itemsLoadError: "Couldn't load the item list. Check your connection and try again.",
+  enterLevelStatus: "Enter your level to see gear you can wear now.",
+  enterLevel: "Enter your level to see the best gear you can wear now, and the next upgrade for each slot.",
+  phaseTitle: "Pre-raid phase.",
+  phaseBody: `Raids opened on ${RAIDS_OPEN_LABEL}; this list leaves raid loot out. Scores use Classic's Pawn stat weights: Forever hasn't published its stat values or hit cap, so the ranking is approximate. Drop rates and set bonuses aren't shown.`,
+  preBisLink: "Pre-raid BiS plan: how to get each item, dungeon runs and route",
+  comparePrefix: "Compare with a published list:",
+  publishedLink: (name: string) => `${name}'s WoW Forever BiS lists`,
+  publishedChecked: (checked: string) => `(checked ${checked}).`,
   closeRule: `An item with a known source ranks above one with none unless the unknown one scores more than ${CLOSE_SCORE_PCT}% higher — the weights can't tell items that close apart.`,
   levelingWeights: "While leveling, every spec of a class uses one rule-of-thumb weighting. ",
   unknownLevelLeftOut: (count: number) => `${count} items are left out because nothing says what level you can get them at.`,

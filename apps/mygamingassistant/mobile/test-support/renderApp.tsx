@@ -19,6 +19,7 @@ import WowCharacter from "../app/(app)/wow-forever/character/[slug]";
 import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
 import WowAuctionHouse from "../app/(app)/wow-forever/auction-house";
+import WowGear from "../app/(app)/wow-forever/gear";
 import WowBuilds from "../app/(app)/wow-forever/builds/index";
 import WowBuild from "../app/(app)/wow-forever/builds/[style]";
 import WowChanges from "../app/(app)/wow-forever/changes";
@@ -74,6 +75,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/server-status": WowServerStatus,
   "(app)/wow-forever/auction-house": WowAuctionHouse,
   "(app)/wow-forever/changes": WowChanges,
+  "(app)/wow-forever/gear": WowGear,
   "(app)/wow-forever/builds/index": WowBuilds,
   "(app)/wow-forever/builds/[style]": WowBuild,
   "(app)/wow-forever/downrank": WowDownrank,

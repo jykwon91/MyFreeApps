@@ -7,7 +7,7 @@ import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 describe("where a website path opens in the app", () => {
   it.each([
     "/wow-forever/character",
-    "/wow-forever/character/jason-kwon",
+    "/wow-forever/character/test-character",
     "/wow-forever/classes",
     "/wow-forever/classes/mage",
     "/wow-forever/races?faction=horde",
@@ -32,6 +32,9 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/quests?zone=1429&side=H&min=10&max=20&new=1&seen=1&q=wolf",
     "/wow-forever/quests/192",
     "/wow-forever/compare",
+    "/wow-forever/gear",
+    "/wow-forever/gear?view=leveling",
+    "/wow-forever/gear?view=preraid",
     "/wow-forever/builds",
     "/wow-forever/builds/drain",
     "/wow-forever/dungeons",
@@ -62,6 +65,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/classesx",
     "/wow-forever/hunter-pets/cat",
     "/wow-forever/quests/192/chain",
+    "/wow-forever/gear?view=mine",
+    "/wow-forever/gear?class=mage&view=mine",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();

@@ -12,6 +12,7 @@ import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook
 import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { BUILDS_PAGE_PATH } from "./wowBuilds";
+import { GEAR_PAGE_PATH } from "./wowGear";
 import { COMPARE_PAGE_PATH } from "./wowCompare";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
@@ -54,6 +55,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   QUESTS_PATH,
   DUNGEONS_PAGE_PATH,
   FOOD_PAGE_PATH,
+  GEAR_PAGE_PATH,
   GOLD_PAGE_PATH,
   SUGGEST_PAGE_PATH,
   TALENTS_PATH,
@@ -93,6 +95,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [FOOD_PAGE_PATH]: "What to eat and drink, and the best food to cook.",
+  [GEAR_PAGE_PATH]: "The top items per slot for your class and level.",
   [GOLD_PAGE_PATH]: "A plan for your level, where to farm, what to sell.",
   [SUGGEST_PAGE_PATH]: "Tell me what's missing, and add your vote to ideas.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",

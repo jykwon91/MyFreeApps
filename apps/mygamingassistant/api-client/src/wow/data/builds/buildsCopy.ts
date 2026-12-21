@@ -1,3 +1,4 @@
+import { GEAR_COPY } from "../gear/gearCopy";
 import { RAIDS_OPEN_LABEL } from "../gear/gearPageConfig";
 
 /** The words on the Playstyle builds page: the website's and the phone's. */
@@ -33,7 +34,7 @@ export const BUILDS_COPY = {
   suffixNote:
     "Items with random \"of the …\" suffixes aren't ranked, because their stats vary. Look for \"of the Bear\" or \"of the Whale\" ones on the auction house for extra Stamina.",
   enterLevel: "Enter your level to see the gear you can wear and where to get it.",
-  itemsLoadError: "Couldn't load the item list. Check your connection and try again.",
+  itemsLoadError: GEAR_COPY.itemsLoadError,
   noItems: "No item you can wear has this yet. Try another stat or a higher level.",
   whereToGet: "Where to get it",
   hideWhereToGet: "Hide where to get it",

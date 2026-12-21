@@ -702,6 +702,12 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Bump the version (and keep decoding v1) for any format change. Tests:
   `wowBisLists.test.ts`, `wowBisListsView.test.tsx`,
   `e2e/mocked/wow-forever-gear-lists.spec.ts`.
+- Phone: `mobile/src/features/wow/gear/GearScreen.tsx` (route `gear`) with the two tables only ("While leveling",
+  "Level 60 (pre-raid)"); "My lists" (your own lists to edit and share) is not on the phone yet. The ranking
+  (`useGearPageRanking`), the status line (`gearStatusMessage`) and the words (`GEAR_COPY`) are shared with the web page through
+  `api-client`; the settings card and slot cards are the ones Playstyle builds uses, and `useGearSettings` keeps the settings
+  in the phone's own storage under the website's key. The note's Pre-raid BiS plan line is plain text until that page is built.
+  Tests: `mobile/__tests__/wowGear.test.tsx`, `wowGearWithoutBigData.test.ts`, `wowGearStatus.test.ts` (api-client).
 
 #### Playstyle builds (`/wow-forever/builds`, `/wow-forever/builds/:style`)
 
@@ -723,7 +729,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
 - Tests: `wowBuildsScoring.test.ts`, `wowBuildsTalentPlan.test.ts`,
   `e2e/mocked/wow-forever-builds.spec.ts`.
 - Phone: `mobile/src/features/wow/builds/` (`BuildsScreen`, both routes re-export it) with the gear cards in
-  `features/wow/gear/` (reusable for the unbuilt Gear screen). Copy, hooks and logic are shared with the web page
+  `features/wow/gear/` (the Best gear screen uses them too). Copy, hooks and logic are shared with the web page
   through `api-client` (`BUILDS_COPY`, `GEAR_COPY`, `useBuildRanking`, `useBuildTalents`, `gearSettingsBase`). The route's
   `:style` only sets the first pick: a phone has no address to share, so choosing another playstyle does not rewrite
   the route, and the choice is remembered (`rememberPlaystyle`). Its menu icon is set in `PHONE_WOW_ICON_NAMES` (Shield, as Trainers do),
