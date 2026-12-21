@@ -2,7 +2,7 @@ import type { AdvisorBags } from "../advisor/advisorBags";
 
 /** What `buildOwnedItems` works from. */
 export interface OwnedInput {
-  /** "Jason Kwon"; null with nobody selected. */
+  /** "Test Character"; null with nobody selected. */
   character: string | null;
   /** False when the page plans for a class other than the selected character's. */
   sameClass: boolean;

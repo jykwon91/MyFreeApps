@@ -84,9 +84,9 @@ function worn(slot: string, id: number, name: string): CharacterItem {
 }
 
 const CHARACTER = {
-  slug: "jason-kwon",
-  name: "Jason",
-  surname: "Kwon",
+  slug: "test-character",
+  name: "Test",
+  surname: "Character",
   level: 37,
   class_name: "Warlock",
   items: [worn("FINGER_1", WORN_RING_ID, "Plain Band"), worn("FINGER_2", BAND_ID, "Twin Ring")],
@@ -95,7 +95,7 @@ const CHARACTER = {
 function saveCharacter(): void {
   window.localStorage.setItem(
     PLAYER_SETTINGS_STORAGE_KEY,
-    JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "jason-kwon" }),
+    JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "test-character" }),
   );
 }
 
@@ -143,13 +143,13 @@ describe("Auction house item tooltip", () => {
     hover();
     const tooltip = screen.getByTestId("item-compare-tooltip");
     expect(within(tooltip).getByTestId("item-stats")).toHaveTextContent("Ring of the Eagle");
-    expect(within(tooltip).getByText("Compared with Jason Kwon's gear")).toBeInTheDocument();
+    expect(within(tooltip).getByText("Compared with Test Character's gear")).toBeInTheDocument();
     const [plain, twin] = within(tooltip).getAllByTestId("item-compare-block");
     expect(within(plain).getByText("Plain Band")).toBeInTheDocument();
     expect(within(plain).getByText("+3 Stamina")).toHaveAttribute("data-gain", "true");
     expect(within(plain).getByText("−3 Intellect")).toHaveAttribute("data-gain", "false");
     expect(within(twin).getByText("No stat changes")).toBeInTheDocument();
-    expect(characterQuery).toHaveBeenCalledWith("jason-kwon");
+    expect(characterQuery).toHaveBeenCalledWith("test-character");
   });
 
   it("says whether it is better or worse than each worn item, scored with the class's leveling weights below 60", () => {

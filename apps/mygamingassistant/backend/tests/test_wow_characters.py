@@ -47,8 +47,8 @@ from app.services.wow.character.character_talents_mapper import to_character_tal
 RENDER_URL = "https://render.worldofwarcraft.com/forever-us/character/101/6299749-main-raw.png"
 PROFILE: dict[str, Any] = {
     "id": 6299749,
-    "name": "Jason",
-    "surname": "Kwon",
+    "name": "Test",
+    "surname": "Character",
     "level": 37,
     "race": {"name": "Gnome", "id": 7},
     "character_class": {"name": "Warlock", "id": 9},
@@ -193,7 +193,7 @@ REPUTATIONS = {
     ],
 }
 
-PVP_SUMMARY = {"honorable_kills": 21, "pvp_rank": 0, "character": {"name": "Jason", "surname": "Kwon"}}
+PVP_SUMMARY = {"honorable_kills": 21, "pvp_rank": 0, "character": {"name": "Test", "surname": "Character"}}
 
 # Shaped like Blizzard's (categories → sub_categories → statistics; quantities are floats).
 ACHIEVEMENT_STATISTICS = {
@@ -220,7 +220,7 @@ ACHIEVEMENT_STATISTICS = {
     ],
 }
 
-# Shaped like Blizzard's (the live answers for jason-kwon, links trimmed).
+# Shaped like Blizzard's (the live answers for test-character, links trimmed).
 MOUNTS = {"mounts": [
     {"mount": {"name": "Veteran Adventurer's Loyal Companion", "id": 3130}, "is_useable": True},
     {"mount": {"name": "Cerulean Prideclaw", "id": 3111}, "is_useable": True},
@@ -254,17 +254,17 @@ def _blizzard(
     seen: list[httpx.Request] | None = None,
 ) -> Handler:
     routes = {
-        "/profile/wow/character/jason-kwon": _json(PROFILE),
-        "/profile/wow/character/jason-kwon/character-media": _json(MEDIA),
-        "/profile/wow/character/jason-kwon/equipment": _json(EQUIPMENT),
-        "/profile/wow/character/jason-kwon/statistics": _json(STATISTICS),
-        "/profile/wow/character/jason-kwon/specializations": _json(SPECIALIZATIONS),
-        "/profile/wow/character/jason-kwon/professions": _json(PROFESSIONS),
-        "/profile/wow/character/jason-kwon/reputations": _json(REPUTATIONS),
-        "/profile/wow/character/jason-kwon/pvp-summary": _json(PVP_SUMMARY),
-        "/profile/wow/character/jason-kwon/achievements/statistics": _json(ACHIEVEMENT_STATISTICS),
-        "/profile/wow/character/jason-kwon/collections/mounts": _json(MOUNTS),
-        "/profile/wow/character/jason-kwon/collections/pets": _json(PETS),
+        "/profile/wow/character/test-character": _json(PROFILE),
+        "/profile/wow/character/test-character/character-media": _json(MEDIA),
+        "/profile/wow/character/test-character/equipment": _json(EQUIPMENT),
+        "/profile/wow/character/test-character/statistics": _json(STATISTICS),
+        "/profile/wow/character/test-character/specializations": _json(SPECIALIZATIONS),
+        "/profile/wow/character/test-character/professions": _json(PROFESSIONS),
+        "/profile/wow/character/test-character/reputations": _json(REPUTATIONS),
+        "/profile/wow/character/test-character/pvp-summary": _json(PVP_SUMMARY),
+        "/profile/wow/character/test-character/achievements/statistics": _json(ACHIEVEMENT_STATISTICS),
+        "/profile/wow/character/test-character/collections/mounts": _json(MOUNTS),
+        "/profile/wow/character/test-character/collections/pets": _json(PETS),
         **(answers or {}),
     }
 
@@ -299,14 +299,14 @@ def _clean_caches() -> None:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("jason-kwon", "jason-kwon"),
-        (" Jason-Kwon ", "jason-kwon"),
+        ("test-character", "test-character"),
+        (" Test-Character ", "test-character"),
         ("zoë-ashford", "zoë-ashford"),
-        ("jason", None),
-        ("jason-kwon-extra", None),
-        ("jason-kw0n", None),
-        ("j-kwon", None),
-        ("jason_kwon", None),
+        ("test", None),
+        ("test-character-extra", None),
+        ("test-kw0n", None),
+        ("t-character", None),
+        ("test_character", None),
         ("../admin-x", None),
     ],
 )
@@ -321,23 +321,23 @@ async def test_one_token_serves_every_lookup_until_it_expires() -> None:
     seen: list[httpx.Request] = []
     tokens = BlizzardTokenCache()
     async with _client(_blizzard(seen=seen), tokens) as client:
-        await client.profile("jason-kwon")
-        await client.equipment("jason-kwon")
+        await client.profile("test-character")
+        await client.equipment("test-character")
     async with _client(_blizzard(seen=seen), tokens) as client:
-        await client.media("jason-kwon")
+        await client.media("test-character")
     assert [r.url.host for r in seen].count("oauth.battle.net") == 1
 
 
 async def test_a_dropped_token_is_forgotten_so_the_next_lookup_asks_again() -> None:
     tokens = BlizzardTokenCache()
-    denied = _blizzard({"/profile/wow/character/jason-kwon": _json({"code": 401, "type": "BLZWEBAPI00000401"}, 401)})
+    denied = _blizzard({"/profile/wow/character/test-character": _json({"code": 401, "type": "BLZWEBAPI00000401"}, 401)})
     async with _client(denied, tokens) as client:
         with pytest.raises(CharacterLookupError) as caught:
-            await client.profile("jason-kwon")
+            await client.profile("test-character")
     assert caught.value.status_code == 401
     seen: list[httpx.Request] = []
     async with _client(_blizzard(seen=seen), tokens) as client:
-        await client.profile("jason-kwon")
+        await client.profile("test-character")
     assert seen[0].url.host == "oauth.battle.net"
 
 
@@ -351,12 +351,12 @@ async def test_no_character_by_that_name_is_a_404_with_blizzards_code() -> None:
 
 async def test_a_character_without_a_render_or_gear_yet_is_not_an_error() -> None:
     missing = {
-        "/profile/wow/character/jason-kwon/character-media": _json({"code": 404}, 404),
-        "/profile/wow/character/jason-kwon/equipment": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/character-media": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/equipment": _json({"code": 404}, 404),
     }
     async with _client(_blizzard(missing)) as client:
-        assert await client.media("jason-kwon") is None
-        assert await client.equipment("jason-kwon") is None
+        assert await client.media("test-character") is None
+        assert await client.equipment("test-character") is None
 
 
 @pytest.mark.parametrize(
@@ -382,8 +382,8 @@ def test_missing_credentials_fail_before_any_request() -> None:
 
 
 def test_the_sheet_keeps_the_games_own_tooltip_lines() -> None:
-    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=MEDIA, equipment=EQUIPMENT, statistics=STATISTICS, specializations=SPECIALIZATIONS, professions=PROFESSIONS, reputations=REPUTATIONS, pvp_summary=PVP_SUMMARY, achievement_statistics=ACHIEVEMENT_STATISTICS, mounts=MOUNTS, pets=PETS))
-    assert (sheet.name, sheet.surname, sheet.level, sheet.race, sheet.class_name) == ("Jason", "Kwon", 37, "Gnome", "Warlock")
+    sheet = to_character_response("test-character", CharacterProfile(profile=PROFILE, media=MEDIA, equipment=EQUIPMENT, statistics=STATISTICS, specializations=SPECIALIZATIONS, professions=PROFESSIONS, reputations=REPUTATIONS, pvp_summary=PVP_SUMMARY, achievement_statistics=ACHIEVEMENT_STATISTICS, mounts=MOUNTS, pets=PETS))
+    assert (sheet.name, sheet.surname, sheet.level, sheet.race, sheet.class_name) == ("Test", "Character", 37, "Gnome", "Warlock")
     assert (sheet.faction, sheet.guild, sheet.ruleset, sheet.has_render) == ("alliance", "Tinker Town", "PvP", True)
     assert sheet.last_login is not None and sheet.last_login.year == 2026
     hat, trinket, wand = sheet.items  # the malformed neck is left out
@@ -400,7 +400,7 @@ def test_the_sheet_keeps_the_games_own_tooltip_lines() -> None:
 
 
 def test_a_character_without_media_or_gear_has_an_empty_sheet() -> None:
-    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=None, equipment=None, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
+    sheet = to_character_response("test-character", CharacterProfile(profile=PROFILE, media=None, equipment=None, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
     assert sheet.has_render is False
     assert sheet.items == []
 
@@ -467,21 +467,21 @@ async def test_a_render_the_render_host_doesnt_have_is_no_picture(monkeypatch: p
         return base(request)
 
     monkeypatch.setattr(character_service, "new_client", lambda: _client(handle))
-    assert await character_service.get_character_render("jason-kwon") is None
+    assert await character_service.get_character_render("test-character") is None
 
 
 async def test_a_statistics_failure_still_shows_the_sheet_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/statistics": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/statistics": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.stats is None
     assert len(sheet.items) > 0
     assert "Character statistics unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 2
 
 
@@ -489,10 +489,10 @@ async def test_the_sheet_and_render_ask_blizzard_once(monkeypatch: pytest.Monkey
     seen: list[httpx.Request] = []
     tokens = BlizzardTokenCache()
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(seen=seen), tokens))
-    (await character_service.fetch_character("jason-kwon")).response
-    (await character_service.fetch_character("jason-kwon")).response
-    render = await character_service.get_character_render("jason-kwon")
-    await character_service.get_character_render("jason-kwon")
+    (await character_service.fetch_character("test-character")).response
+    (await character_service.fetch_character("test-character")).response
+    render = await character_service.get_character_render("test-character")
+    await character_service.get_character_render("test-character")
     assert render is not None and Image.open(BytesIO(render)).size[0] < 400
     api_calls = [r.url.path for r in seen if r.url.host == "us.api.blizzard.com"]
     # profile, media, equipment, statistics, specializations, professions, reputations, pvp-summary,
@@ -502,11 +502,11 @@ async def test_the_sheet_and_render_ask_blizzard_once(monkeypatch: pytest.Monkey
 
 
 async def test_route_returns_the_sheet(client: AsyncClient) -> None:
-    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=MEDIA, equipment=EQUIPMENT, statistics=STATISTICS, specializations=SPECIALIZATIONS, professions=PROFESSIONS, reputations=REPUTATIONS, pvp_summary=PVP_SUMMARY, achievement_statistics=ACHIEVEMENT_STATISTICS, mounts=MOUNTS, pets=PETS))
+    sheet = to_character_response("test-character", CharacterProfile(profile=PROFILE, media=MEDIA, equipment=EQUIPMENT, statistics=STATISTICS, specializations=SPECIALIZATIONS, professions=PROFESSIONS, reputations=REPUTATIONS, pvp_summary=PVP_SUMMARY, achievement_statistics=ACHIEVEMENT_STATISTICS, mounts=MOUNTS, pets=PETS))
     with patch.object(character_lookup_service, "get_character", AsyncMock(return_value=sheet)) as get:
-        resp = await client.get("/wow/characters/Jason-Kwon")
+        resp = await client.get("/wow/characters/Test-Character")
     assert resp.status_code == 200
-    get.assert_awaited_once_with("jason-kwon")
+    get.assert_awaited_once_with("test-character")
     assert resp.json()["items"][0]["name"] == "Dread Mage Hat"
     assert "max-age" in resp.headers["Cache-Control"]
 
@@ -523,14 +523,14 @@ async def test_route_maps_blizzard_failures(
     client: AsyncClient, error: CharacterLookupError, status: int, detail: str,
 ) -> None:
     with patch.object(character_lookup_service, "get_character", AsyncMock(side_effect=error)):
-        resp = await client.get("/wow/characters/jason-kwon")
+        resp = await client.get("/wow/characters/test-character")
     assert resp.status_code == status
     assert resp.json()["detail"] == detail
 
 
 async def test_route_refuses_a_name_that_isnt_two_names(client: AsyncClient) -> None:
     with patch.object(character_lookup_service, "get_character", AsyncMock()) as get:
-        resp = await client.get("/wow/characters/jason")
+        resp = await client.get("/wow/characters/test")
     assert resp.status_code == 400
     get.assert_not_awaited()
 
@@ -538,12 +538,12 @@ async def test_route_refuses_a_name_that_isnt_two_names(client: AsyncClient) -> 
 async def test_render_route_serves_the_png_or_404s(client: AsyncClient) -> None:
     png = _png(10, 10, (2, 2, 8, 8))
     with patch.object(character_lookup_service, "get_character_render", AsyncMock(return_value=png)):
-        resp = await client.get("/wow/characters/jason-kwon/render.png")
+        resp = await client.get("/wow/characters/test-character/render.png")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/png"
     assert resp.content == png
     with patch.object(character_lookup_service, "get_character_render", AsyncMock(return_value=None)):
-        resp = await client.get("/wow/characters/jason-kwon/render.png")
+        resp = await client.get("/wow/characters/test-character/render.png")
     assert resp.status_code == 404
     assert resp.json()["detail"] == "character_render_not_found"
 
@@ -551,8 +551,8 @@ async def test_render_route_serves_the_png_or_404s(client: AsyncClient) -> None:
 async def test_render_route_has_its_own_per_ip_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wow_characters, "character_render_limiter", RateLimiter(max_attempts=1, window_seconds=60))
     with patch.object(character_lookup_service, "get_character_render", AsyncMock(return_value=None)) as get:
-        first = await client.get("/wow/characters/jason-kwon/render.png")
-        second = await client.get("/wow/characters/jason-kwon/render.png")
+        first = await client.get("/wow/characters/test-character/render.png")
+        second = await client.get("/wow/characters/test-character/render.png")
     assert (first.status_code, second.status_code) == (404, 429)
     get.assert_awaited_once()
 
@@ -575,7 +575,7 @@ def test_only_a_permanent_enchant_counts_as_one() -> None:
         "slot": {"type": "BACK"}, "item": {"id": 1}, "name": "Cloak",
         "enchantments": [{"display_string": "Enchanted: +5 Agility", "enchantment_slot": {"id": 0, "type": "PERMANENT"}}],
     }
-    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [weapon, cloak]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
+    sheet = to_character_response("test-character", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [weapon, cloak]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
     assert [i.permanently_enchanted for i in sheet.items] == [False, True]
     assert sheet.items[0].enchantments == ["Spellstone 3"]
 
@@ -589,7 +589,7 @@ def test_an_item_set_keeps_its_pieces_and_bonuses() -> None:
             "effects": [{"display_string": "(2) Set: +8 All Resistances.", "required_count": 2, "is_active": True}],
         },
     }
-    sheet = to_character_response("jason-kwon", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [robe]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
+    sheet = to_character_response("test-character", CharacterProfile(profile=PROFILE, media=None, equipment={"equipped_items": [robe]}, statistics=None, specializations=None, professions=None, reputations=None, pvp_summary=None, achievement_statistics=None, mounts=None, pets=None))
     item_set = sheet.items[0].item_set
     assert item_set is not None and item_set.pieces == [22074, 22075]
     assert [(b.needs, b.active) for b in item_set.bonuses] == [(2, True)]
@@ -598,19 +598,19 @@ def test_an_item_set_keeps_its_pieces_and_bonuses() -> None:
 async def test_quest_log_route(client: AsyncClient) -> None:
     quests = CharacterQuestsInProgress(quests=[CharacterQuest(id=7631, name="Dreadsteed of Xoroth")])
     with patch.object(character_lookup_service, "get_quests_in_progress", AsyncMock(return_value=quests)) as get:
-        resp = await client.get("/wow/characters/Jason-Kwon/quests/in-progress")
+        resp = await client.get("/wow/characters/Test-Character/quests/in-progress")
     assert resp.status_code == 200
-    get.assert_awaited_once_with("jason-kwon")
+    get.assert_awaited_once_with("test-character")
     assert resp.json() == {"quests": [{"id": 7631, "name": "Dreadsteed of Xoroth"}]}
 
 
 async def test_quest_log_asks_blizzard_once_while_cached(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[httpx.Request] = []
-    answers = {"/profile/wow/character/jason-kwon/quests": _json({"in_progress": [{"id": 1, "name": "A"}]})}
+    answers = {"/profile/wow/character/test-character/quests": _json({"in_progress": [{"id": 1, "name": "A"}]})}
     tokens = BlizzardTokenCache()
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(answers, seen=seen), tokens))
-    await character_service.fetch_quests_in_progress("jason-kwon")
-    again = await character_service.fetch_quests_in_progress("jason-kwon")
+    await character_service.fetch_quests_in_progress("test-character")
+    again = await character_service.fetch_quests_in_progress("test-character")
     assert [q.id for q in again.quests] == [1]
     assert len([r for r in seen if r.url.path.endswith("/quests")]) == 1
 
@@ -635,15 +635,15 @@ def test_completed_quests_are_sorted_unique_ids_and_none_yet_is_empty() -> None:
 
 async def test_completed_quests_ask_blizzard_once_while_cached(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[httpx.Request] = []
-    answers = {"/profile/wow/character/jason-kwon/quests/completed": _json(COMPLETED_QUESTS)}
+    answers = {"/profile/wow/character/test-character/quests/completed": _json(COMPLETED_QUESTS)}
     tokens = BlizzardTokenCache()
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(answers, seen=seen), tokens))
-    first = await character_service.fetch_completed_quests("jason-kwon")
-    second = await character_service.fetch_completed_quests("jason-kwon")
+    first = await character_service.fetch_completed_quests("test-character")
+    second = await character_service.fetch_completed_quests("test-character")
     assert first.quest_ids == second.quest_ids == [233, 1795]
     assert [r.url.path for r in seen if r.url.host == "us.api.blizzard.com"] == [
-        "/profile/wow/character/jason-kwon",
-        "/profile/wow/character/jason-kwon/quests/completed",
+        "/profile/wow/character/test-character",
+        "/profile/wow/character/test-character/quests/completed",
     ]
 
 
@@ -655,34 +655,34 @@ async def test_completed_quests_of_no_such_character_is_a_404_not_an_empty_list(
 
 
 async def test_completed_quests_failure_is_an_error_and_not_cached(monkeypatch: pytest.MonkeyPatch) -> None:
-    answers = {"/profile/wow/character/jason-kwon/quests/completed": _json({"code": 503}, 503)}
+    answers = {"/profile/wow/character/test-character/quests/completed": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(answers)))
     with pytest.raises(CharacterLookupError):
-        await character_service.fetch_completed_quests("jason-kwon")
+        await character_service.fetch_completed_quests("test-character")
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard()))
-    assert (await character_service.fetch_completed_quests("jason-kwon")).quest_ids == []
+    assert (await character_service.fetch_completed_quests("test-character")).quest_ids == []
 
 
 async def test_completed_quests_route(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     quests = CharacterCompletedQuests(quest_ids=[233, 1795])
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(return_value=quests)) as get:
-        resp = await client.get("/wow/characters/Jason-Kwon/quests/completed")
+        resp = await client.get("/wow/characters/Test-Character/quests/completed")
     assert resp.status_code == 200
-    get.assert_awaited_once_with("jason-kwon")
+    get.assert_awaited_once_with("test-character")
     assert resp.json() == {"quest_ids": [233, 1795]}
     assert "max-age" in resp.headers["Cache-Control"]
     error = CharacterLookupError("Service Unavailable", status_code=503)
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(side_effect=error)):
-        resp = await client.get("/wow/characters/jason-kwon/quests/completed")
+        resp = await client.get("/wow/characters/test-character/quests/completed")
     assert (resp.status_code, resp.json()["detail"]) == (502, "character_upstream_failed")
     missing = CharacterLookupError("Not Found", status_code=404)
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(side_effect=missing)):
-        resp = await client.get("/wow/characters/jason-kwon/quests/completed")
+        resp = await client.get("/wow/characters/test-character/quests/completed")
     assert (resp.status_code, resp.json()["detail"]) == (404, "character_not_found")
-    assert (await client.get("/wow/characters/jason/quests/completed")).status_code == 400
+    assert (await client.get("/wow/characters/test/quests/completed")).status_code == 400
     monkeypatch.setattr(wow_characters, "character_quests_limiter", RateLimiter(max_attempts=1, window_seconds=60))
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(return_value=quests)):
-        codes = [(await client.get("/wow/characters/jason-kwon/quests/completed")).status_code for _ in range(2)]
+        codes = [(await client.get("/wow/characters/test-character/quests/completed")).status_code for _ in range(2)]
     assert codes == [200, 429]
 
 
@@ -710,13 +710,13 @@ def test_no_talents_is_an_empty_list_and_a_failure_is_none() -> None:
 
 
 async def test_a_character_blizzard_has_no_talents_for_has_none_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    missing = {"/profile/wow/character/jason-kwon/specializations": _json({"code": 404}, 404)}
+    missing = {"/profile/wow/character/test-character/specializations": _json({"code": 404}, 404)}
     seen: list[httpx.Request] = []
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(missing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.talents is not None and sheet.talents.groups == []
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 1  # an answer, so it's cached
 
 
@@ -724,14 +724,14 @@ async def test_a_talents_failure_still_shows_the_sheet_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/specializations": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/specializations": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.talents is None
     assert sheet.stats is not None and len(sheet.items) > 0
     assert "Character talents unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 2
 
 
@@ -764,13 +764,13 @@ def test_no_professions_is_two_empty_lists_and_a_failure_is_none() -> None:
 
 
 async def test_a_character_with_no_professions_has_none_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    missing = {"/profile/wow/character/jason-kwon/professions": _json({"code": 404}, 404)}
+    missing = {"/profile/wow/character/test-character/professions": _json({"code": 404}, 404)}
     seen: list[httpx.Request] = []
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(missing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.professions is not None and sheet.professions.primaries == []
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 1  # an answer, so it's cached
 
 
@@ -778,14 +778,14 @@ async def test_a_professions_failure_still_shows_the_sheet_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/professions": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/professions": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.professions is None
     assert sheet.talents is not None and len(sheet.items) > 0
     assert "Character professions unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 2
 
 
@@ -804,13 +804,13 @@ def test_no_reputations_is_an_empty_list_and_a_failure_is_none() -> None:
 
 
 async def test_a_character_with_no_reputations_has_an_empty_list_and_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
-    missing = {"/profile/wow/character/jason-kwon/reputations": _json({"code": 404}, 404)}
+    missing = {"/profile/wow/character/test-character/reputations": _json({"code": 404}, 404)}
     seen: list[httpx.Request] = []
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(missing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.reputations == []
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 1
 
 
@@ -818,14 +818,14 @@ async def test_a_reputations_failure_still_shows_the_sheet_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/reputations": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/reputations": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.reputations is None
     assert sheet.professions is not None and len(sheet.items) > 0
     assert "Character reputations unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 2
 
 
@@ -853,23 +853,23 @@ async def test_a_pvp_failure_still_shows_the_sheet_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/pvp-summary": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/pvp-summary": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.pvp is None
     assert sheet.reputations is not None and len(sheet.items) > 0
     assert "Character PvP summary unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 2
 
 
 async def test_a_statistics_pane_failure_keeps_the_pvp_kills_without_deaths(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
-    failing = {"/profile/wow/character/jason-kwon/achievements/statistics": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/achievements/statistics": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.pvp is not None
     assert sheet.pvp.honorable_kills == 21 and sheet.pvp.deaths_from_players is None
     assert "Character achievement statistics unavailable" in caplog.text
@@ -877,16 +877,16 @@ async def test_a_statistics_pane_failure_keeps_the_pvp_kills_without_deaths(
 
 async def test_a_character_blizzard_has_no_pvp_summary_for_has_zeros_and_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
     missing = {
-        "/profile/wow/character/jason-kwon/pvp-summary": _json({"code": 404}, 404),
-        "/profile/wow/character/jason-kwon/achievements/statistics": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/pvp-summary": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/achievements/statistics": _json({"code": 404}, 404),
     }
     seen: list[httpx.Request] = []
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(missing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.pvp is not None
     assert (sheet.pvp.rank, sheet.pvp.honorable_kills, sheet.pvp.deaths_from_players) == (0, 0, 0)
-    (await character_service.fetch_character("jason-kwon")).response
-    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]
+    (await character_service.fetch_character("test-character")).response
+    profile_calls = [r for r in seen if r.url.path == "/profile/wow/character/test-character"]
     assert len(profile_calls) == 1
 
 
@@ -903,23 +903,23 @@ async def test_a_pets_failure_keeps_the_mounts_and_is_not_cached(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen: list[httpx.Request] = []
-    failing = {"/profile/wow/character/jason-kwon/collections/pets": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/collections/pets": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing, seen=seen)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.collections.pets is None
     assert sheet.collections.mounts is not None and len(sheet.collections.mounts) == 2
     assert "Character pets unavailable" in caplog.text
-    (await character_service.fetch_character("jason-kwon")).response
-    assert len([r for r in seen if r.url.path == "/profile/wow/character/jason-kwon"]) == 2
+    (await character_service.fetch_character("test-character")).response
+    assert len([r for r in seen if r.url.path == "/profile/wow/character/test-character"]) == 2
 
 
 async def test_a_character_with_no_collections_has_empty_lists(monkeypatch: pytest.MonkeyPatch) -> None:
     missing = {
-        "/profile/wow/character/jason-kwon/collections/mounts": _json({"code": 404}, 404),
-        "/profile/wow/character/jason-kwon/collections/pets": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/collections/mounts": _json({"code": 404}, 404),
+        "/profile/wow/character/test-character/collections/pets": _json({"code": 404}, 404),
     }
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(missing)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.collections.mounts == [] and sheet.collections.pets == []
 
 
@@ -954,8 +954,8 @@ def test_dungeons_are_unknown_not_all_undone_when_statistics_fail() -> None:
 
 
 async def test_a_statistics_failure_keeps_the_sheet_without_dungeons(monkeypatch: pytest.MonkeyPatch) -> None:
-    failing = {"/profile/wow/character/jason-kwon/achievements/statistics": _json({"code": 503}, 503)}
+    failing = {"/profile/wow/character/test-character/achievements/statistics": _json({"code": 503}, 503)}
     monkeypatch.setattr(character_service, "new_client", lambda: _client(_blizzard(failing)))
-    sheet = (await character_service.fetch_character("jason-kwon")).response
+    sheet = (await character_service.fetch_character("test-character")).response
     assert sheet.dungeons is None
     assert sheet.collections.mounts is not None

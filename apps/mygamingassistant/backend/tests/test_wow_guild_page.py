@@ -39,8 +39,8 @@ async def test_the_page_lists_stored_members_with_level_class_item_level_and_ran
     await character_store_service.record(make_fetch("away-guy", 3, guild=OTHER_GUILD), now=NOW)
     guild = await _guild(db)
     await guild_repo.record_roster(db, guild.id, 52, NOW, entries=None)
-    jason = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "jason-kwon"))).scalar_one()
-    jason.guild_rank = 0
+    test = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "test-character"))).scalar_one()
+    test.guild_rank = 0
     await db.flush()
 
     response = await client.get("/wow/guilds/TopDeadCenter")
@@ -53,7 +53,7 @@ async def test_the_page_lists_stored_members_with_level_class_item_level_and_ran
     assert body["refresh_failed"] is False and body["gone"] is False
     assert body["gains_window_days"] == 7
     assert [(m["slug"], m["class_name"], m["level"], m["rank"]) for m in body["members"]] == [
-        ("jason-kwon", "Warlock", 30, 0),
+        ("test-character", "Warlock", 30, 0),
         ("tiny-john", "Warlock", 30, None),
     ]
 
@@ -67,10 +67,10 @@ async def test_level_and_item_level_come_from_the_newest_day_and_are_null_withou
 ) -> None:
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
     await character_store_service.record(make_fetch("tiny-john", 2), now=NOW)
-    jason = await _character(db, "jason-kwon")
+    test = await _character(db, "test-character")
     db.add_all([
-        WowCharacterDailyMetric(character_id=jason.id, day=(NOW - timedelta(days=30)).date(), level=12, item_level=9),
-        WowCharacterDailyMetric(character_id=jason.id, day=(NOW + timedelta(days=1)).date(), level=31, item_level=33),
+        WowCharacterDailyMetric(character_id=test.id, day=(NOW - timedelta(days=30)).date(), level=12, item_level=9),
+        WowCharacterDailyMetric(character_id=test.id, day=(NOW + timedelta(days=1)).date(), level=31, item_level=33),
     ])
     tiny = await _character(db, "tiny-john")
     await db.execute(delete(WowCharacterDailyMetric).where(WowCharacterDailyMetric.character_id == tiny.id))
@@ -78,15 +78,15 @@ async def test_level_and_item_level_come_from_the_newest_day_and_are_null_withou
 
     members = {m["slug"]: m for m in (await client.get("/wow/guilds/topdeadcenter")).json()["members"]}
 
-    assert (members["jason-kwon"]["level"], members["jason-kwon"]["item_level"]) == (31, 33)
+    assert (members["test-character"]["level"], members["test-character"]["item_level"]) == (31, 33)
     assert (members["tiny-john"]["level"], members["tiny-john"]["item_level"]) == (None, None)
 
 
 async def test_each_member_carries_its_newest_days_leaderboard_numbers(client: AsyncClient, db: AsyncSession) -> None:
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
-    jason = await _character(db, "jason-kwon")
+    test = await _character(db, "test-character")
     db.add(WowCharacterDailyMetric(
-        character_id=jason.id, day=(NOW + timedelta(days=1)).date(), level=40, honorable_kills=12, killing_blows=7,
+        character_id=test.id, day=(NOW + timedelta(days=1)).date(), level=40, honorable_kills=12, killing_blows=7,
         deaths_from_players=3, total_kills=900, total_deaths=0, dungeons_done=4, dungeon_kills=11, top_boss_kills=7,
         top_boss_dungeon="The Deadmines", exalted_reputations=1,
     ))
@@ -114,7 +114,7 @@ async def test_talents_come_from_the_stored_character_row(client: AsyncClient, d
 
     members = {m["slug"]: m for m in (await client.get("/wow/guilds/topdeadcenter")).json()["members"]}
 
-    assert members["jason-kwon"]["talents"] == [
+    assert members["test-character"]["talents"] == [
         {"tree_id": 355, "points": 23},
         {"tree_id": 354, "points": 8},
     ]
@@ -124,14 +124,14 @@ async def test_talents_come_from_the_stored_character_row(client: AsyncClient, d
 async def test_professions_come_from_the_newest_day_that_has_them(client: AsyncClient, db: AsyncSession) -> None:
     await character_store_service.record(make_fetch(professions=professions_json()), now=NOW, viewed=True)
     await character_store_service.record(make_fetch("tiny-john", 2), now=NOW)
-    jason = await _character(db, "jason-kwon")
+    test = await _character(db, "test-character")
     # A later day whose professions call failed: no skills, so yesterday's stand.
-    db.add(WowCharacterDailyMetric(character_id=jason.id, day=(NOW + timedelta(days=1)).date(), level=31))
+    db.add(WowCharacterDailyMetric(character_id=test.id, day=(NOW + timedelta(days=1)).date(), level=31))
     await db.flush()
 
     members = {m["slug"]: m for m in (await client.get("/wow/guilds/topdeadcenter")).json()["members"]}
 
-    assert members["jason-kwon"]["professions"] == [{"id": 197, "skill": 148, "max_skill": 225}]
+    assert members["test-character"]["professions"] == [{"id": 197, "skill": 148, "max_skill": 225}]
     assert members["tiny-john"]["professions"] == []
 
 
@@ -143,7 +143,7 @@ async def test_a_gone_character_still_pointing_at_the_guild_is_left_out(client: 
 
     body = (await client.get("/wow/guilds/topdeadcenter")).json()
 
-    assert [m["slug"] for m in body["members"]] == ["jason-kwon"]
+    assert [m["slug"] for m in body["members"]] == ["test-character"]
 
 
 async def test_the_live_guild_wins_over_a_gone_one_with_the_same_slug(client: AsyncClient, db: AsyncSession) -> None:
@@ -158,7 +158,7 @@ async def test_the_live_guild_wins_over_a_gone_one_with_the_same_slug(client: As
 
     body = (await client.get("/wow/guilds/topdeadcenter")).json()
 
-    assert (body["gone"], body["faction"], [m["slug"] for m in body["members"]]) == (False, "alliance", ["jason-kwon"])
+    assert (body["gone"], body["faction"], [m["slug"] for m in body["members"]]) == (False, "alliance", ["test-character"])
 
 
 async def test_any_guild_but_the_operators_is_a_404_even_when_stored(client: AsyncClient) -> None:
@@ -197,8 +197,8 @@ async def test_the_page_has_its_own_per_ip_limit(client: AsyncClient, monkeypatc
 
 def test_the_character_sheet_carries_its_guilds_slug() -> None:
     fetch = make_fetch()
-    assert to_character_response("jason-kwon", fetch.profile).guild_slug == "topdeadcenter"
-    assert to_character_response("jason-kwon", make_fetch(guild=None).profile).guild_slug is None
+    assert to_character_response("test-character", fetch.profile).guild_slug == "topdeadcenter"
+    assert to_character_response("test-character", make_fetch(guild=None).profile).guild_slug is None
 
 
 async def _days(db: AsyncSession, slug: str, *days_ago_and_hk: tuple[int, int]) -> None:
@@ -218,9 +218,9 @@ async def _days(db: AsyncSession, slug: str, *days_ago_and_hk: tuple[int, int]) 
 async def test_the_gains_baseline_is_the_newest_day_a_week_old_else_the_earliest(
     client: AsyncClient, db: AsyncSession,
 ) -> None:
-    for i, slug in enumerate(("jason-kwon", "tiny-john", "lone-day", "went-quiet"), start=1):
+    for i, slug in enumerate(("test-character", "tiny-john", "lone-day", "went-quiet"), start=1):
         await character_store_service.record(make_fetch(slug, i), now=NOW, viewed=i == 1)
-    await _days(db, "jason-kwon", (30, 1), (8, 5), (3, 9), (0, 12))
+    await _days(db, "test-character", (30, 1), (8, 5), (3, 9), (0, 12))
     await _days(db, "tiny-john", (4, 2), (2, 3), (0, 7))
     await _days(db, "lone-day", (0, 4))
     await _days(db, "went-quiet", (20, 1), (9, 6))
@@ -228,8 +228,8 @@ async def test_the_gains_baseline_is_the_newest_day_a_week_old_else_the_earliest
     members = {m["slug"]: m for m in (await client.get("/wow/guilds/topdeadcenter")).json()["members"]}
 
     today = datetime.now(timezone.utc).date()
-    jason = members["jason-kwon"]["baseline"]
-    assert (jason["day"], jason["honorable_kills"], jason["level"]) == (str(today - timedelta(days=8)), 5, 25)
+    test = members["test-character"]["baseline"]
+    assert (test["day"], test["honorable_kills"], test["level"]) == (str(today - timedelta(days=8)), 5, 25)
     tiny = members["tiny-john"]["baseline"]
     assert (tiny["day"], tiny["honorable_kills"]) == (str(today - timedelta(days=4)), 2)
     # One stored day: nothing to count from. Nobody looked them up this week: no gain seen.
@@ -243,18 +243,18 @@ async def test_the_page_lists_roster_entries_it_has_no_member_for_with_what_bliz
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
     guild = await _guild(db)
     entries = [
-        GuildRosterEntry(1, "Jason", 30, 0),
+        GuildRosterEntry(1, "Test", 30, 0),
         GuildRosterEntry(5, "Newbie", 4, 6),
         GuildRosterEntry(None, None, None, None),
     ]
     await guild_repo.record_roster(db, guild.id, 3, NOW, entries=entries_to_json(entries, NOW))
-    jason = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "jason-kwon"))).scalar_one()
-    jason.guild_rank = 0
+    test = (await db.execute(select(WowCharacter).where(WowCharacter.slug == "test-character"))).scalar_one()
+    test.guild_rank = 0
     await db.flush()
 
     body = (await client.get("/wow/guilds/topdeadcenter")).json()
 
-    assert [m["slug"] for m in body["members"]] == ["jason-kwon"]
+    assert [m["slug"] for m in body["members"]] == ["test-character"]
     assert body["unlisted_members"] == [
         {"name": "Newbie", "level": 4, "rank": 6, "reason": "no_profile"},
         {"name": None, "level": None, "rank": None, "reason": "unreadable"},

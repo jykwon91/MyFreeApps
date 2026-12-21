@@ -91,7 +91,7 @@ def test_a_short_token_refuses_to_boot() -> None:
 async def test_it_exports_each_level_60_members_sim_inputs(
     client: AsyncClient, db: AsyncSession, token: str,
 ) -> None:
-    row = await _member(db, "jason-kwon", 1)
+    row = await _member(db, "test-character", 1)
     row.talent_points = [{"tree_id": 302, "points": 7}]
     await db.flush()
     await _member(db, "tiny-john", 2, level=59)
@@ -106,7 +106,7 @@ async def test_it_exports_each_level_60_members_sim_inputs(
     [member] = body["members"]
     assert len(member.pop("sheet_hash")) == 64
     assert member == {
-        "slug": "jason-kwon", "class_id": 9, "race": "Gnome", "level": 60,
+        "slug": "test-character", "class_id": 9, "race": "Gnome", "level": 60,
         "spec": [{"tree_id": 302, "points": 7}],
         "talents": [{"id": 10, "rank": 5}, {"id": 20, "rank": 2}],
         "items": [{
@@ -119,19 +119,19 @@ async def test_it_exports_each_level_60_members_sim_inputs(
 
 
 async def test_unknown_talents_are_null_not_empty(client: AsyncClient, db: AsyncSession, token: str) -> None:
-    await _member(db, "jason-kwon", 1, talents=None)
+    await _member(db, "test-character", 1, talents=None)
     await _member(db, "tiny-john", 2, talents={"groups": []})
 
     members = {m["slug"]: m for m in (await _get(client)).json()["members"]}
 
-    assert members["jason-kwon"]["talents"] is None
+    assert members["test-character"]["talents"] is None
     assert members["tiny-john"]["talents"] == []
 
 
 async def test_the_hash_follows_the_sim_inputs_and_nothing_else(
     client: AsyncClient, db: AsyncSession, token: str,
 ) -> None:
-    row = await _member(db, "jason-kwon", 1)
+    row = await _member(db, "test-character", 1)
     stored = await db.scalar(select(WowCharacter.sheet).where(WowCharacter.id == row.id))
 
     async def hash_with(**changes: Any) -> str:
@@ -152,7 +152,7 @@ async def test_the_hash_follows_the_sim_inputs_and_nothing_else(
 async def test_a_sheet_it_cannot_read_is_reported_not_skipped(
     client: AsyncClient, db: AsyncSession, token: str,
 ) -> None:
-    old = await _member(db, "jason-kwon", 1)
+    old = await _member(db, "test-character", 1)
     old.sheet_version = 0
     await db.flush()
 
@@ -160,20 +160,20 @@ async def test_a_sheet_it_cannot_read_is_reported_not_skipped(
 
     assert body == {
         "guild_slug": "topdeadcenter", "members": [],
-        "unavailable": [{"slug": "jason-kwon", "reason": "sheet_unreadable"}],
+        "unavailable": [{"slug": "test-character", "reason": "sheet_unreadable"}],
     }
 
 
 async def test_only_live_members_of_the_operators_guild_are_exported(
     client: AsyncClient, db: AsyncSession, token: str,
 ) -> None:
-    await _member(db, "jason-kwon", 1)
+    await _member(db, "test-character", 1)
     gone = await _member(db, "tiny-john", 2)
     gone.gone_at = datetime.now(NOW.tzinfo)
     await db.flush()
     await _member(db, "away-guy", 3, guild=OTHER_GUILD)
 
-    assert [m["slug"] for m in (await _get(client)).json()["members"]] == ["jason-kwon"]
+    assert [m["slug"] for m in (await _get(client)).json()["members"]] == ["test-character"]
 
     guild = (await db.execute(select(WowGuild).where(WowGuild.blizzard_guild_id == GUILD["id"]))).scalar_one()
     guild.gone_at = NOW

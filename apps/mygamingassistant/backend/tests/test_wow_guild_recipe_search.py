@@ -48,10 +48,10 @@ async def test_finds_recipes_by_part_of_the_name_with_who_knows_them(client: Asy
     bolt = body["recipes"][0]
     assert (bolt["id"], bolt["profession_id"]) == (BOLT[0], 197)
     assert [(c["slug"], c["class_name"], c["skill"], c["max_skill"]) for c in bolt["crafters"]] == [
-        ("jason-kwon", "Warlock", 148, 225),
+        ("test-character", "Warlock", 148, 225),
         ("tiny-john", "Warlock", 148, 225),
     ]
-    assert [c["slug"] for c in body["recipes"][2]["crafters"]] == ["jason-kwon"]
+    assert [c["slug"] for c in body["recipes"][2]["crafters"]] == ["test-character"]
 
 
 async def test_crafters_are_ordered_by_skill_then_name(client: AsyncClient, db: AsyncSession) -> None:
@@ -62,7 +62,7 @@ async def test_crafters_are_ordered_by_skill_then_name(client: AsyncClient, db: 
 
     crafters = (await _search(client, "bolt"))["recipes"][0]["crafters"]
 
-    assert [(c["slug"], c["skill"]) for c in crafters] == [("jason-kwon", 148), ("aaron-low", 60)]
+    assert [(c["slug"], c["skill"]) for c in crafters] == [("test-character", 148), ("aaron-low", 60)]
 
 
 async def test_only_live_members_of_this_guild_count(client: AsyncClient, db: AsyncSession) -> None:
@@ -77,15 +77,15 @@ async def test_only_live_members_of_this_guild_count(client: AsyncClient, db: As
     body = await _search(client, "linen")
 
     assert [(r["name"], [c["slug"] for c in r["crafters"]]) for r in body["recipes"]] == [
-        (BOLT[1], ["jason-kwon"]),
+        (BOLT[1], ["test-character"]),
     ]
 
 
 async def test_gathering_professions_are_never_searched(client: AsyncClient, db: AsyncSession) -> None:
     await character_store_service.record(make_fetch(professions=professions_json(BOLT)), now=NOW)
-    jason = await _character(db, "jason-kwon")
+    test = await _character(db, "test-character")
     await recipe_repo.upsert_recipes(db, [(BOLT[0], 197, BOLT[1]), (1, MINING, "Linen Mining")])
-    await recipe_repo.replace_character_recipes(db, jason.id, [BOLT[0], 1])
+    await recipe_repo.replace_character_recipes(db, test.id, [BOLT[0], 1])
 
     assert [r["name"] for r in (await _search(client, "linen"))["recipes"]] == [BOLT[1]]
 

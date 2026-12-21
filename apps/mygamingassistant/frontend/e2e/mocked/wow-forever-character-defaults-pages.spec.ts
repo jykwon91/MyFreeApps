@@ -15,12 +15,12 @@ import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 import { stubEmptyPrices } from "./fixtures/emptyPrices";
 
 const SHEET_PATTERN = (url: URL) => /\/wow\/characters\/[^/]+$/.test(url.pathname);
-const SAVED_PLAYER = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "jason-kwon" };
-const RESET = { name: "Use Jason Kwon's" };
+const SAVED_PLAYER = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "test-character" };
+const RESET = { name: "Use Test Character's" };
 
 function character() {
   return {
-    slug: "jason-kwon", name: "Jason", surname: "Kwon", level: 59, race: "Gnome", class_id: 9, class_name: "Warlock",
+    slug: "test-character", name: "Test", surname: "Character", level: 59, race: "Gnome", class_id: 9, class_name: "Warlock",
     gender: "Female", faction: "alliance", guild: null, guild_slug: null, ruleset: "PvP", equipped_item_level: 50,
     last_login: new Date().toISOString(), has_render: false, items: [], stats: null, talents: null,
     professions: {

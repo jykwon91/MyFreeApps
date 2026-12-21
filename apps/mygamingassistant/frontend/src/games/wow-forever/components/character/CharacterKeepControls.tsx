@@ -8,7 +8,7 @@ import KeepAction from "@/games/wow-forever/components/character/KeepAction";
 
 interface CharacterKeepControlsProps {
   slug: string;
-  /** "Jason Kwon". */
+  /** "Test Character". */
   name: string;
 }
 

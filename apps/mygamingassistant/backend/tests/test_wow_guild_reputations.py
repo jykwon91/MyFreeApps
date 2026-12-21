@@ -114,7 +114,7 @@ async def test_factions_are_listed_most_members_first_and_the_top_one_is_the_def
     ]
     assert body["faction_id"] == IRONFORGE
     assert sorted((s["slug"], s["tier"], s["value"], s["max"]) for s in body["standings"]) == [
-        ("aaron-alt", 5, 9000, 12000), ("jason-kwon", 5, 6550, 12000), ("tiny-john", 6, 20, 21000),
+        ("aaron-alt", 5, 9000, 12000), ("test-character", 5, 6550, 12000), ("tiny-john", 6, 20, 21000),
     ]
 
 
@@ -124,7 +124,7 @@ async def test_a_chosen_faction_lists_only_the_members_who_have_met_it(client: A
     body = await _board(client, faction=STORMWIND)
 
     assert body["faction_id"] == STORMWIND
-    assert sorted(s["slug"] for s in body["standings"]) == ["aaron-alt", "jason-kwon"]
+    assert sorted(s["slug"] for s in body["standings"]) == ["aaron-alt", "test-character"]
 
 
 async def test_an_unknown_faction_falls_back_to_the_default(client: AsyncClient) -> None:
@@ -147,7 +147,7 @@ async def test_the_newest_day_with_standings_counts(client: AsyncClient) -> None
 
     body = await _board(client)
 
-    assert [(s["slug"], s["tier"]) for s in body["standings"]] == [("jason-kwon", 5)]
+    assert [(s["slug"], s["tier"]) for s in body["standings"]] == [("test-character", 5)]
 
 
 async def test_only_live_members_of_this_guild_count(client: AsyncClient, db: AsyncSession) -> None:
@@ -162,7 +162,7 @@ async def test_only_live_members_of_this_guild_count(client: AsyncClient, db: As
     body = await _board(client)
 
     assert [(f["id"], f["members"]) for f in body["factions"]] == [(IRONFORGE, 2), (STORMWIND, 2)]
-    assert sorted(s["slug"] for s in body["standings"]) == ["aaron-alt", "jason-kwon"]
+    assert sorted(s["slug"] for s in body["standings"]) == ["aaron-alt", "test-character"]
 
 
 async def test_nobody_with_standings_is_an_empty_board(client: AsyncClient) -> None:

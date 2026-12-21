@@ -13,7 +13,7 @@ import { STANDING_BAR_TONE } from "../src/constants/wowStandingBars";
 import { store } from "../src/lib/store";
 import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 import { renderApp } from "../test-support/renderApp";
-import { jasonKwon, jasonKwonSections } from "../test-support/wowCharacterFixtures";
+import { testCharacter, testCharacterSections } from "../test-support/wowCharacterFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -27,12 +27,12 @@ jest.mock("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass", () =>
   loadTalentClass: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass").loadTalentClass),
 }));
 
-const SHEET = "/wow-forever/character/jason-kwon";
-const ASK = "GET /wow/characters/jason-kwon";
+const SHEET = "/wow-forever/character/test-character";
+const ASK = "GET /wow/characters/test-character";
 const HIDDEN = { includeHiddenElements: true };
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const ok = (data: unknown) => () => ({ status: 200, data });
-const full = (patch: Parameters<typeof jasonKwon>[0] = {}) => jasonKwon({ ...jasonKwonSections(), ...patch });
+const full = (patch: Parameters<typeof testCharacter>[0] = {}) => testCharacter({ ...testCharacterSections(), ...patch });
 
 function api(character = full(), routes: Record<string, FakeRoute> = {}) {
   return serve({ [ASK]: ok(character), ...routes });
@@ -42,7 +42,7 @@ function api(character = full(), routes: Record<string, FakeRoute> = {}) {
 async function openSheet(character = full(), routes: Record<string, FakeRoute> = {}) {
   api(character, routes);
   await renderApp(SHEET);
-  await screen.findByRole("header", { name: "Jason Kwon" });
+  await screen.findByRole("header", { name: "Test Character" });
 }
 
 const header = (title: string) => screen.getByRole("button", { name: new RegExp(`^${title}, `) });
@@ -87,7 +87,7 @@ describe("the sheet's sections", () => {
   });
 
   it("says in each section why there is nothing, when Blizzard didn't send it", async () => {
-    await openSheet(jasonKwon());
+    await openSheet(testCharacter());
     for (const title of ["Professions", "Reputation", "Talents", "Dungeons", "PvP", "Collections"]) {
       // The dungeons are open already.
       if (title !== "Dungeons") await open(title);
@@ -304,7 +304,7 @@ describe("the talents", () => {
     let sent = 0;
     api(full(), { [ASK]: () => ({ status: 200, data: full({ talents: ++sent === 1 ? two : { groups: [two.groups[0]] } }) }) });
     await renderApp(SHEET);
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     await open("Talents");
     await fireEvent.press(await screen.findByRole("tab", { name: "Other saved talents" }));
     await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet).props.refreshControl.props.onRefresh());
@@ -317,7 +317,7 @@ describe("the talents", () => {
     const build = (picks: { id: number; rank: number }[]) => full({ talents: { groups: [{ active: true, picks }] } });
     api(full(), { [ASK]: () => ({ status: 200, data: ++sent === 1 ? build([{ id: 135420, rank: 5 }]) : build([{ id: 135420, rank: 5 }, { id: 135412, rank: 2 }]) }) });
     await renderApp(SHEET);
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     await open("Talents");
     await fireEvent.press(await screen.findByRole("tab", { name: "Demonology" }));
     expect(screen.getByRole("tab", { name: "Demonology" })).toBeSelected();
@@ -449,7 +449,7 @@ describe("the links to pages the app doesn't have yet", () => {
     const picks = [{ id: 135420, rank: 5 }, { id: 135412, rank: 2 }, { id: 135456, rank: 1 }];
     const same = trees.map((tree) => tree.talents.map((talent) => picks.find(({ id }) => id === talent.id)?.rank ?? 0));
     expect(same.flat().reduce((sum, rank) => sum + rank, 0)).toBe(8);
-    expect(screen).toHaveSearchParams({ class: "warlock", b: writeTalentBuild(new URLSearchParams(), same, 60, null).get("b") ?? "", lvl: expect.any(String), slug: "jason-kwon" });
+    expect(screen).toHaveSearchParams({ class: "warlock", b: writeTalentBuild(new URLSearchParams(), same, 60, null).get("b") ?? "", lvl: expect.any(String), slug: "test-character" });
     await act(async () => router.back());
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.talentSet)).toBeTruthy();
   });

@@ -10,7 +10,7 @@ export const CHARACTER_COPY = {
   title: "Your character",
   lookupPrompt: "Type your character's first name and surname to see them in their gear.",
   lookupLabel: "Character name (first name and surname)",
-  lookupPlaceholder: "Jason Kwon",
+  lookupPlaceholder: "Test Character",
   lookUp: "Look up",
   lookingUp: "Looking up…",
   recent: "Looked up before",

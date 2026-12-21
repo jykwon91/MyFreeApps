@@ -11,8 +11,8 @@ import {
 import { characterSkillIn } from "@mygamingassistant/api-client/wow/lib/character/characterSkill";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
-const SAVED = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "jason-kwon" };
-const NOW_59 = { faction: "A", classId: "warlock", level: 59, characterSlug: "jason-kwon" } as const;
+const SAVED = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "test-character" };
+const NOW_59 = { faction: "A", classId: "warlock", level: 59, characterSlug: "test-character" } as const;
 
 function mount() {
   return renderHook(() => ({ player: usePlayerSettings(), overrides: usePlayerOverrides() }));

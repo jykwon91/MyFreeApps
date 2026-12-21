@@ -346,7 +346,7 @@ def roster_data(
     Seat holders and the queue carry their order number (`12`); the queue is
     struck through.  Tentative, bench and absence follow, one per line.  A
     name two sign-ups go by is followed by the Discord name of whoever plays
-    a character of that name ("Thrall / Jason").  *back* adds [Back] to the
+    a character of that name ("Thrall / Test").  *back* adds [Back] to the
     My sign-up card it was opened from.
     """
     summary = compute_roster_summary(signups, size_cap=event.size_cap)
@@ -380,7 +380,7 @@ def roster_data(
 
 
 def _list_line(player: WowRaidSignup, twins: frozenset[str], emojis: EmojiSet) -> str:
-    """'{spec icon} Alice' in a status list; 'Thrall / Jason' for a shared name."""
+    """'{spec icon} Alice' in a status list; 'Thrall / Test' for a shared name."""
     return f"{signup_icon(player, emojis)} {escape_name(shown_name(player))}{told_apart(player, twins)}".strip()
 
 

@@ -208,7 +208,7 @@ describe("your level", () => {
   });
 
   it("marks the level as typed over the selected character's own, for the 'Use <name>'s' reset", async () => {
-    setLevel(37, "jason-kwon");
+    setLevel(37, "test-character");
     await open();
     await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
     const field = await screen.findByLabelText(RARES_MESSAGES.yourLevel);

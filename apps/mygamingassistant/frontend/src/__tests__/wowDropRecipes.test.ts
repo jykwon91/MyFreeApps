@@ -150,7 +150,7 @@ describe("drop recipe text and params", () => {
   });
 
   it("round-trips the URL, leaving defaults out", () => {
-    const filters = { profession: "tailoring", source: DROP_RECIPE_SOURCE.dungeon, sort: DROP_RECIPE_SORT.odds, trade: DROP_RECIPE_TRADE.bindOnPickup, character: "jason-kwon" } as const;
+    const filters = { profession: "tailoring", source: DROP_RECIPE_SOURCE.dungeon, sort: DROP_RECIPE_SORT.odds, trade: DROP_RECIPE_TRADE.bindOnPickup, character: "test-character" } as const;
     expect(dropRecipeFiltersFromParams(dropRecipeParams(filters))).toEqual(filters);
     const plain = dropRecipeFiltersFromParams(new URLSearchParams("p=nope&source=nope&sort=nope&trade=nope"));
     expect(plain).toEqual({ profession: DEFAULT_DROP_RECIPE_PROFESSION, source: null, sort: DROP_RECIPE_SORT.skill, trade: null, character: null });
@@ -158,18 +158,18 @@ describe("drop recipe text and params", () => {
   });
 
   it("reads ?who= as a character slug, dropping a name Blizzard can't have", () => {
-    expect(dropRecipeFiltersFromParams(new URLSearchParams("who=Jason Kwon")).character).toBe("jason-kwon");
+    expect(dropRecipeFiltersFromParams(new URLSearchParams("who=Test Character")).character).toBe("test-character");
     expect(dropRecipeFiltersFromParams(new URLSearchParams("who=x1")).character).toBeNull();
   });
 
   it("says what the picked character did to the list", () => {
-    const mine = { characterName: "Jason Kwon", skill: 225, maxSkill: 300, knownSpells: new Set<number>() };
+    const mine = { characterName: "Test Character", skill: 225, maxSkill: 300, knownSpells: new Set<number>() };
     expect(knownNoteMessage({ kind: "none" }, "Enchanting")).toBeNull();
     expect(knownNoteMessage({ kind: "error", retry: () => undefined, retrying: false }, "Enchanting")).toBeNull();
-    expect(knownNoteMessage({ kind: "loading", characterName: "Jason Kwon" }, "Enchanting")).toBe("Reading Jason Kwon's recipes from Blizzard…");
-    expect(knownNoteMessage({ kind: "not-found", characterName: "Jason Kwon" }, "Enchanting")).toMatch(/^Blizzard doesn't know a character named Jason Kwon/);
-    expect(knownNoteMessage({ kind: "ready", mine }, "Enchanting")).toBe("Crossed out: what Jason Kwon knows (Enchanting 225 / 300).");
-    expect(knownNoteMessage({ kind: "not-learned", characterName: "Jason Kwon" }, "Enchanting")).toBe("Jason Kwon hasn't learned Enchanting, so nothing is crossed out.");
-    expect(DROP_RECIPES_TEXT.countKnown(58, 1, "Jason Kwon")).toBe("58 recipes · Jason Kwon knows 1");
+    expect(knownNoteMessage({ kind: "loading", characterName: "Test Character" }, "Enchanting")).toBe("Reading Test Character's recipes from Blizzard…");
+    expect(knownNoteMessage({ kind: "not-found", characterName: "Test Character" }, "Enchanting")).toMatch(/^Blizzard doesn't know a character named Test Character/);
+    expect(knownNoteMessage({ kind: "ready", mine }, "Enchanting")).toBe("Crossed out: what Test Character knows (Enchanting 225 / 300).");
+    expect(knownNoteMessage({ kind: "not-learned", characterName: "Test Character" }, "Enchanting")).toBe("Test Character hasn't learned Enchanting, so nothing is crossed out.");
+    expect(DROP_RECIPES_TEXT.countKnown(58, 1, "Test Character")).toBe("58 recipes · Test Character knows 1");
   });
 });

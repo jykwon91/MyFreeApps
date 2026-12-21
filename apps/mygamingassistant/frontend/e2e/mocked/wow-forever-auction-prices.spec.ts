@@ -685,9 +685,9 @@ function wornRing(slot: string, id: number, name: string) {
 }
 
 const WARLOCK_CHARACTER = {
-  slug: "jason-kwon",
-  name: "Jason",
-  surname: "Kwon",
+  slug: "test-character",
+  name: "Test",
+  surname: "Character",
   level: 37,
   class_name: "Warlock",
   items: [
@@ -699,7 +699,7 @@ const WARLOCK_CHARACTER = {
 async function saveUpgradeCharacter(page: Page): Promise<void> {
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "jason-kwon" })],
+    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "test-character" })],
   );
 }
 

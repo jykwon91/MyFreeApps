@@ -20,7 +20,7 @@ from wow_guild_fixtures import make_fetch, professions_json
 
 def _row(
     *,
-    slug: str = "jason-kwon",
+    slug: str = "test-character",
     version: int = CHARACTER_SHEET_VERSION,
     professions: dict | None = None,
     specializations: dict | None = None,
@@ -55,9 +55,9 @@ def test_help_member_from_row_maps_identity_fields() -> None:
     row = _row()
     member = help_member_from_row(row)
     assert member is not None
-    assert member.slug == "jason-kwon"
-    assert member.name == "Jason"
-    assert member.surname == "Kwon"
+    assert member.slug == "test-character"
+    assert member.name == "Test"
+    assert member.surname == "Character"
     assert member.level == 30
     assert member.class_name == "Warlock"
 

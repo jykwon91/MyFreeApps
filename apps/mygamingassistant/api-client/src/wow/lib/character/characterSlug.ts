@@ -1,4 +1,4 @@
-/** "Jason Kwon" (or "jason-kwon") → "jason-kwon": Blizzard's address for a Forever character. */
+/** "Test Character" (or "test-character") → "test-character": Blizzard's address for a Forever character. */
 const NAME_PART = /^\p{L}{2,24}$/u;
 
 export function characterSlugFromName(input: string): string | null {
@@ -7,7 +7,7 @@ export function characterSlugFromName(input: string): string | null {
   return parts.join("-");
 }
 
-/** "jason-kwon" → "Jason Kwon", for a remembered name shown before its sheet loads. */
+/** "test-character" → "Test Character", for a remembered name shown before its sheet loads. */
 export function characterNameFromSlug(slug: string): string {
   return slug
     .split("-")

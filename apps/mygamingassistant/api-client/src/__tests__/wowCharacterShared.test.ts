@@ -16,9 +16,9 @@ describe("the character render's address", () => {
   it("is the website's API unless the app gives its own", () => {
     expect(CHARACTER_API_PATH).toBe("/wow/characters");
     expect(CHARACTER_API_BASE).toBe("/api/wow/characters");
-    expect(characterRenderUrl("jason-kwon")).toBe("/api/wow/characters/jason-kwon/render.png");
-    expect(characterRenderUrl("jason-kwon", `https://example.test/api${CHARACTER_API_PATH}`)).toBe(
-      "https://example.test/api/wow/characters/jason-kwon/render.png",
+    expect(characterRenderUrl("test-character")).toBe("/api/wow/characters/test-character/render.png");
+    expect(characterRenderUrl("test-character", `https://example.test/api${CHARACTER_API_PATH}`)).toBe(
+      "https://example.test/api/wow/characters/test-character/render.png",
     );
   });
 });
