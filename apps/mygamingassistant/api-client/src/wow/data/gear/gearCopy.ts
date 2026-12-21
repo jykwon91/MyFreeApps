@@ -2,6 +2,7 @@ import { CLOSE_SCORE_PCT, RAIDS_OPEN_LABEL } from "./gearPageConfig";
 
 /** The words on a gear list's slot cards, item rows and footnotes: the website's and the phone's. */
 export const GEAR_COPY = {
+  title: "Best gear",
   classLabel: "Class",
   specLabel: "Spec",
   levelLabel: "Your level",

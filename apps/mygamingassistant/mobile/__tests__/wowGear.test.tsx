@@ -117,13 +117,16 @@ describe("the two tables", () => {
     expect(screen.getByTestId(GEAR_TEST_IDS.heading, HIDDEN)).toHaveTextContent(/level 60/);
   });
 
-  it("lists the pre-raid table at 60 whatever level is set, and keeps that level for the leveling one", async () => {
+  it("lists the pre-raid table at 60 with no level set, and keeps that empty level for the leveling one", async () => {
     saveGear({ level: null });
     await renderApp(PAGE);
     expect(await screen.findByText(GEAR_COPY.enterLevel)).toBeTruthy();
     await pick(PRE_RAID);
     await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
     expect(screen.queryByText(GEAR_COPY.enterLevel)).toBeNull();
+    await pick(LEVELING);
+    expect(await screen.findByText(GEAR_COPY.enterLevel)).toBeTruthy();
+    expect(JSON.parse(getWowPlatform().storage.read(GEAR_SETTINGS_STORAGE_KEY)!)).toMatchObject({ level: null, view: "leveling" });
   });
 });
 
@@ -228,12 +231,16 @@ describe("telling a screen reader", () => {
     expect(announce).toHaveBeenLastCalledWith("Best gear for a level 60 Demonology Warlock (Alliance).", { queue: true });
   });
 
-  it("says the list couldn't load", async () => {
+  it("leaves a list that couldn't load to the retry panel, which says so once, and reads the heading after the retry", async () => {
     saveGear();
     load.mockRejectedValueOnce(new Error("offline"));
     await renderApp(PAGE);
     await screen.findByText(GEAR_COPY.itemsLoadError);
     await settle();
-    expect(announce).toHaveBeenLastCalledWith(GEAR_COPY.itemsLoadStatus, { queue: true });
+    expect(announce.mock.calls.filter(([message]) => message.includes("load"))).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: RETRY_MESSAGES.retry }));
+    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    await settle();
+    expect(announce).toHaveBeenLastCalledWith("Best gear for a level 30 Warlock (Alliance).", { queue: true });
   });
 });

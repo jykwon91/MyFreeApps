@@ -6,8 +6,8 @@ import { useAnnouncement } from "@platform/mobile";
 import { GEAR_ANNOUNCE_DELAY_MS } from "../constants/wowGear";
 import { gearRankingKey } from "../utils/gearRankingKey";
 
-/** Says what the Best gear tables show once the choices stop moving (the heading, or that the items couldn't load); nothing while they load. A changed list under an unchanged heading is read again. */
+/** Says the heading of the Best gear table once the choices stop moving; nothing while the items load or when they couldn't (the retry panel says so itself). A changed list under an unchanged heading is read again. */
 export function useGearAnnouncement(settings: GearSettings, state: GearDataState, page: GearPageRanking): void {
-  const message = state.status === "loading" ? undefined : gearStatusMessage(settings, state, page);
-  useAnnouncement(message, "polite", { onChangeOnly: true, delayMs: GEAR_ANNOUNCE_DELAY_MS, repeatKey: gearRankingKey(page.ranking) });
+  const message = state.status === "ready" ? gearStatusMessage(settings, state, page) : undefined;
+  useAnnouncement(message, "polite", { delayMs: GEAR_ANNOUNCE_DELAY_MS, repeatKey: gearRankingKey(page.ranking) });
 }

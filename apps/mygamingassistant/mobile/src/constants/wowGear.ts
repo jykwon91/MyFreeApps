@@ -1,9 +1,10 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import { GEAR_VIEW, GEAR_VIEWS } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
 import { RETRY_MESSAGES } from "./retry";
 
 export const GEAR_PAGE_PATH = "/wow-forever/gear" satisfies GameFeature["path"];
-export const GEAR_TITLE = "Best gear";
+export const GEAR_TITLE = GEAR_COPY.title;
 
 /** The tables the phone has: the website's "My lists" (lists of your own, to edit and share) isn't built here yet. */
 export const PHONE_GEAR_VIEWS = GEAR_VIEWS.filter((view) => view.id !== GEAR_VIEW.mine).map((view) => ({ value: view.id, label: view.label }));

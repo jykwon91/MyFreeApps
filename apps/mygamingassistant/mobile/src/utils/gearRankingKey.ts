@@ -7,6 +7,7 @@ export function gearRankingKey(ranking: GearRanking | null): number {
   for (const slot of ranking.slots) {
     for (const ranked of slot.top) key = (key * 31 + ranked.item.id) % 2_147_483_647;
     key = (key * 31 + (slot.nextUpgrade?.item.id ?? 0)) % 2_147_483_647;
+    for (const ranked of slot.unknownEpics) key = (key * 31 + ranked.item.id) % 2_147_483_647;
   }
   return key;
 }

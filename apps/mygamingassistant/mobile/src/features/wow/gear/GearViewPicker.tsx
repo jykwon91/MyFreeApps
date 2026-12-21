@@ -1,6 +1,6 @@
 import type { GearView } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
 import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
-import { SegmentedControl, useTheme } from "@platform/mobile";
+import { SEGMENT_ROLE, SegmentedControl, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { GEAR_TEST_IDS, PHONE_GEAR_VIEWS } from "../../../constants/wowGear";
 
@@ -17,7 +17,7 @@ export default function GearViewPicker({ value, onChange }: GearViewPickerProps)
       <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>
         {GEAR_COPY.viewLabel}
       </Text>
-      <SegmentedControl accessibilityLabel={GEAR_COPY.viewLabel} onChange={onChange} role="radio" segments={PHONE_GEAR_VIEWS} value={value} />
+      <SegmentedControl accessibilityLabel={GEAR_COPY.viewLabel} onChange={onChange} role={SEGMENT_ROLE.radio} segments={PHONE_GEAR_VIEWS} value={value} />
     </View>
   );
 }

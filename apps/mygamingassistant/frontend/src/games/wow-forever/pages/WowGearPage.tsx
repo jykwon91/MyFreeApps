@@ -22,7 +22,7 @@ export default function WowGearPage() {
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
       <WowPageHeader
-        title="Best gear"
+        title={GEAR_COPY.title}
         subtitle="The top items per slot for your class, spec and level — the next upgrades while leveling, then a pre-raid list for level 60 — and lists of your own to share."
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"

@@ -26,7 +26,7 @@ export default function GearPhaseNote() {
         label={GEAR_COPY.publishedLink(PUBLISHED_LIST.name)}
         onPress={() => void openLink(PUBLISHED_LIST.url)}
       />
-      <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GEAR_COPY.publishedChecked(PUBLISHED_LIST.checked)}</Text>
+      <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GEAR_COPY.publishedChecked(PUBLISHED_LIST.checked)}</Text>
     </View>
   );
 }
