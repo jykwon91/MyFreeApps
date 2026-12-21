@@ -260,8 +260,8 @@ def make_check_login_ip_limit(
     to the account-lockout body, so a caller cannot infer which gate
     fired.
 
-    A plain ``RateLimiter`` is charged per network only. Every app but
-    mygamingassistant passes a ``ClientNetworkLimiter``.
+    A plain ``RateLimiter`` is charged per network only; apps pass a
+    ``ClientNetworkLimiter`` so the /48 around it is capped too.
     """
 
     def _charge(request: Request) -> None:

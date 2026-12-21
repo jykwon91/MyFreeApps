@@ -3741,11 +3741,6 @@ class TestEnvExampleSmtpHost:
         )
 
 
-# Apps whose limiters may still key on the raw client IP, with the reason.
-# - mygamingassistant: its WoW endpoints key on the raw IP and it keeps its own
-#   copy of network_of; excluded from the IPv6 /64 change (a pending migration).
-_RAW_IP_LIMITER_EXEMPT_APPS = {"mygamingassistant"}
-
 _CORE_LIMITS = "app.core.rate_limit"
 # Sign-in, sign-up, password reset and anonymous public limits, as (module, name):
 # each must be a ClientNetworkLimiter so it caps the IPv6 /48 as well as the /64.
@@ -3768,6 +3763,7 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "totp_limiter"),
         ("app.api.admin_invites", "_INVITE_INFO_LIMITER"),
     }),
+    "mygamingassistant": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
@@ -3800,7 +3796,7 @@ class TestRateLimitsKeyOnClientNetwork:
         [
             ("packages", "shared-backend", "platform_shared"),
             ("infra", "templates", "scaffold", "backend", "app"),
-            *(("apps", app, "backend", "app") for app in _ALL_APPS if app not in _RAW_IP_LIMITER_EXEMPT_APPS),
+            *(("apps", app, "backend", "app") for app in _ALL_APPS),
         ],
         ids="/".join,
     )
@@ -3813,14 +3809,8 @@ class TestRateLimitsKeyOnClientNetwork:
             + "\n".join(offenders)
         )
 
-    @pytest.mark.parametrize("app", sorted(_RAW_IP_LIMITER_EXEMPT_APPS))
-    def test_an_exempt_app_still_needs_its_exemption(self, app: str) -> None:
-        assert raw_ip_limiters_under(_REPO_ROOT / "apps" / app / "backend" / "app", _REPO_ROOT), (
-            f"{app} no longer keys a limiter on the raw client IP: remove it from _RAW_IP_LIMITER_EXEMPT_APPS."
-        )
-
     def test_every_app_lists_its_two_tier_limiters(self) -> None:
-        assert set(_TWO_TIER_LIMITERS) == {"scaffold"} | (set(_ALL_APPS) - _RAW_IP_LIMITER_EXEMPT_APPS)
+        assert set(_TWO_TIER_LIMITERS) == {"scaffold"} | set(_ALL_APPS)
 
     @pytest.mark.parametrize("app", sorted(_TWO_TIER_LIMITERS))
     def test_sign_in_and_public_limits_also_cap_the_ipv6_48(self, app: str) -> None:

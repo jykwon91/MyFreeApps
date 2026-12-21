@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from app.core.client_network import network_of
+from platform_shared.core.client_network import network_of
 from app.core.wow_chat_limits import TICKET_TTL_SECONDS
 from app.schemas.wow.chat.chat_message import ChatMessage
 from app.services.wow.chat.chat_errors import ChatTicketExpiredError, ChatTicketInvalidError

@@ -11,7 +11,7 @@ the link reads what everyone in the raid's channel already sees.
 
 * Unknown or a draft → 404 ``raid_not_found``; not a UUID → 422.  The page
   says "not found" for both.
-* A per-IP limit of 120 a minute (``wow-raid-page:<ip>``), as on the item
+* A per-network limit of 120 a minute (``wow-raid-page:<network>``), as on the item
   reader.
 * ``Cache-Control: no-store`` (the roster changes by the minute) and
   ``X-Robots-Tag: noindex``.
@@ -29,7 +29,7 @@ The group planner (``GET`` / ``PUT /wow/raids/{web_id}/plan``, page
   or ``raid_over`` (cancelled or completed), 422 ``invalid_plan``.  A save
   that shares or hides the groups re-renders the post in the background:
   [Groups] comes or goes.
-* A per-IP limit of 60 a minute (``wow-raid-plan:<ip>``); the same headers.
+* A per-network limit of 60 a minute (``wow-raid-plan:<network>``); the same headers.
 
 Mounted with the bot (``discord_enabled``, ``app/api/discord_public.py``):
 its data only exists through the bot.
@@ -41,7 +41,7 @@ from datetime import datetime, timezone
 from typing import Final
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.client_network import client_network_key
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rate_limit import RateLimiter
@@ -72,11 +72,11 @@ router = APIRouter(tags=["wow-raids"])
 
 
 async def check_raid_page_ip_limit(request: Request) -> None:
-    raid_page_limiter.check(f"wow-raid-page:{get_client_ip(request)}")
+    raid_page_limiter.check(f"wow-raid-page:{client_network_key(request)}")
 
 
 async def check_raid_plan_ip_limit(request: Request) -> None:
-    raid_plan_limiter.check(f"wow-raid-plan:{get_client_ip(request)}")
+    raid_plan_limiter.check(f"wow-raid-plan:{client_network_key(request)}")
 
 
 @router.get("/wow/raids/{web_id}", response_model=RaidPage, dependencies=[Depends(check_raid_page_ip_limit)])
