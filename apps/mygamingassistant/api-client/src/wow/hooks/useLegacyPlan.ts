@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { readLegacyPlan, writeLegacyPlan } from "../lib/legacy/legacyPlanParams";
-import { addRank, emptyPlan, removeRank } from "../lib/legacy/legacyRules";
+import { addBlock, emptyPlan, removeBlock, totalSpent, withRank } from "../lib/legacy/legacyRules";
+import type { LegacyChangeResult } from "../types/legacy/legacyChangeResult";
 import type { LegacyData } from "../types/legacy/legacyData";
 import type { LegacyPlan } from "../types/legacy/legacyPlan";
 import type { LegacyPlanState } from "../types/legacy/legacyPlanState";
@@ -22,14 +23,28 @@ export function useLegacyPlan(data: LegacyData): LegacyPlanState {
     [setParams, data],
   );
 
-  const add = useCallback(
-    (tree: number, node: number) => change((p) => addRank(data.trees, p, data.cap, tree, node)),
+  /** Runs one point's change against the newest query, and says what it did (the setter calls `update` once, before it returns). */
+  const changePoint = useCallback(
+    (tree: number, node: number, delta: 1 | -1): LegacyChangeResult => {
+      const outcome: { result?: LegacyChangeResult } = {};
+      change((read) => {
+        const block = (delta === 1 ? addBlock : removeBlock)(data.trees, read, data.cap, tree, node);
+        if (block) {
+          outcome.result = { ok: false, block };
+          return read;
+        }
+        const next = withRank(read, tree, node, delta);
+        outcome.result = { ok: true, rank: next[tree][node], pointsLeft: data.cap - totalSpent(next) };
+        return next;
+      });
+      if (!outcome.result) throw new Error("The search params setter didn't run the update");
+      return outcome.result;
+    },
     [change, data],
   );
-  const remove = useCallback(
-    (tree: number, node: number) => change((p) => removeRank(data.trees, p, data.cap, tree, node)),
-    [change, data],
-  );
+
+  const add = useCallback((tree: number, node: number) => changePoint(tree, node, 1), [changePoint]);
+  const remove = useCallback((tree: number, node: number) => changePoint(tree, node, -1), [changePoint]);
   const reset = useCallback(() => change(() => emptyPlan(data.trees)), [change, data]);
   const restore = useCallback((previous: LegacyPlan) => change(() => previous), [change]);
 

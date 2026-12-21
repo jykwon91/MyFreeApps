@@ -107,8 +107,9 @@ routes:
   # One item - its tooltip and how to get it.
   /wow-forever/items/:id:
     screen: (app)/wow-forever/items/[id]
+  # Plan a character's Legacy talents (tap to spend, long-press to take out), tick the challenges that earn points, see the rank rewards.
   /wow-forever/legacy:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/legacy
   # The library books, the reward for turning them in, and which you've found.
   /wow-forever/library:
     screen: (app)/wow-forever/library

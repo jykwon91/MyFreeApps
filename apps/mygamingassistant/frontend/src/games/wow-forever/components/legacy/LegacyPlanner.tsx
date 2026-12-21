@@ -6,6 +6,7 @@ import LegacyTreeView from "@/games/wow-forever/components/legacy/LegacyTreeView
 import TalentShareBar from "@/games/wow-forever/components/talents/TalentShareBar";
 import { LEGACY_COPY } from "@mygamingassistant/api-client/wow/data/legacy/legacyCopy";
 import { useUndoToast } from "@/games/wow-forever/hooks/useUndoToast";
+import { legacyGridSize } from "@mygamingassistant/api-client/wow/lib/legacy/legacyGridSize";
 import { legacyPlanHref } from "@mygamingassistant/api-client/wow/lib/legacy/legacyPlanParams";
 import { addBlock, removeBlock, totalSpent } from "@mygamingassistant/api-client/wow/lib/legacy/legacyRules";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
@@ -27,9 +28,7 @@ export default function LegacyPlanner({ data, planState }: LegacyPlannerProps) {
   const [activeTree, setActiveTree] = useState(0);
   const showUndo = useUndoToast();
   const [picked, setPicked] = useState<Picked | null>(null);
-  const nodes = data.trees.flatMap((tree) => tree.nodes);
-  const cols = Math.max(...nodes.map((n) => n.col)) + 1;
-  const rows = Math.max(...nodes.map((n) => n.row)) + 1;
+  const { cols, rows } = legacyGridSize(data.trees);
 
   function addTo(tree: number, node: number) {
     setPicked({ tree, node });

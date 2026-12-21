@@ -19,6 +19,7 @@ import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
 import { FOOD_DETAIL_TITLE, FOOD_TITLE } from "../../../src/constants/wowFood";
 import { GOLD_TITLE } from "../../../src/constants/wowGold";
+import { LEGACY_TITLE } from "../../../src/constants/wowLegacy";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { PROFESSIONS_TITLE } from "../../../src/constants/wowProfessions";
 import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
@@ -67,6 +68,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
         <Stack.Screen name="items/[id]" options={{ title: ITEM_MESSAGES.itemTitle }} />
+        <Stack.Screen name="legacy" options={{ title: LEGACY_TITLE }} />
         <Stack.Screen name="macros" options={{ title: MACROS_COPY.title }} />
         <Stack.Screen name="races/index" options={{ title: RACES_COPY.title }} />
         <Stack.Screen name="races/[race]" options={{ title: RACES_COPY.title }} />

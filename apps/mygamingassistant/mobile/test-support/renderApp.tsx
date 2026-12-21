@@ -26,6 +26,7 @@ import WowDungeon from "../app/(app)/wow-forever/dungeons/[slug]";
 import WowFoods from "../app/(app)/wow-forever/food/index";
 import WowFood from "../app/(app)/wow-forever/food/[foodId]";
 import WowGold from "../app/(app)/wow-forever/gold";
+import WowLegacy from "../app/(app)/wow-forever/legacy";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowItems from "../app/(app)/wow-forever/items/index";
 import WowItem from "../app/(app)/wow-forever/items/[id]";
@@ -75,6 +76,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/food/index": WowFoods,
   "(app)/wow-forever/food/[foodId]": WowFood,
   "(app)/wow-forever/gold": WowGold,
+  "(app)/wow-forever/legacy": WowLegacy,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/items/index": WowItems,
   "(app)/wow-forever/items/[id]": WowItem,

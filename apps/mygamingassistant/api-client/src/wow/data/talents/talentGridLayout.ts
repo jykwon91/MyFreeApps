@@ -7,7 +7,11 @@ import { TALENT_COLUMNS, TALENT_TIERS } from "./talentConfig";
  */
 export const TALENT_CELL_PX = 52;
 export const TALENT_GAP_PX = 16;
-export const TALENT_GRID_WIDTH_PX = TALENT_COLUMNS * TALENT_CELL_PX + (TALENT_COLUMNS - 1) * TALENT_GAP_PX;
-export const TALENT_GRID_HEIGHT_PX = TALENT_TIERS * TALENT_CELL_PX + (TALENT_TIERS - 1) * TALENT_GAP_PX;
+/** The length of `count` cells and the gaps between them. */
+export function gridSpanPx(count: number): number {
+  return count * TALENT_CELL_PX + (count - 1) * TALENT_GAP_PX;
+}
+export const TALENT_GRID_WIDTH_PX = gridSpanPx(TALENT_COLUMNS);
+export const TALENT_GRID_HEIGHT_PX = gridSpanPx(TALENT_TIERS);
 /** The arrowhead's length and half-width. */
 export const TALENT_ARROW_HEAD_PX = 7;

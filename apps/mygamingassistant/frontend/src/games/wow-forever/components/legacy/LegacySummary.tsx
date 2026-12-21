@@ -34,13 +34,13 @@ export default function LegacySummary({ cap, spent, earned, pointIcon, firstRewa
             {LEGACY_COPY.summary.earned(earned)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {earned > 0 ? LEGACY_COPY.summary.earnedSpend(Math.min(earned, cap)) : LEGACY_COPY.summary.earnedNone}
+            {LEGACY_COPY.summary.earnedNote(earned, cap)}
           </p>
         </div>
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{LEGACY_COPY.summary.rank}</p>
           <p className="text-lg font-semibold">
-            {firstRewardRank !== null ? LEGACY_COPY.summary.firstReward(firstRewardRank) : LEGACY_COPY.summary.noRewards}
+            {LEGACY_COPY.summary.firstRewardLine(firstRewardRank)}
           </p>
           <p className="text-sm text-muted-foreground">{LEGACY_COPY.summary.howRankGoesUp}</p>
         </div>

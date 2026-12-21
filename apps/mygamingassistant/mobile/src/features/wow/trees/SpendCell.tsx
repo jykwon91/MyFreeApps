@@ -15,6 +15,8 @@ interface SpendCellProps {
   /** The rank, as the value of a slider. */
   value: SpendCellValue;
   state: TreeCellState;
+  /** What the corner badge says in place of "rank/max". */
+  counterText?: string;
   /** The cell the bar is showing. */
   isPicked: boolean;
   /** Said after the label and value, or null. */
@@ -33,6 +35,8 @@ interface SpendCellProps {
   detailsLabel: string;
 }
 
+/** A closed cell is dashed (with a padlock); a placeholder, which no rank can open, is dotted and has none. */
+const BORDER_STYLES: Readonly<Record<TreeCellState, "solid" | "dashed" | "dotted">> = { maxed: "solid", partial: "solid", open: "solid", locked: "dashed", placeholder: "dotted" };
 const ACTIONS = { add: "increment", remove: "decrement", details: "showDetails" } as const;
 
 /**
@@ -40,7 +44,7 @@ const ACTIONS = { add: "increment", remove: "decrement", details: "showDetails" 
  * A screen reader gets a slider (swipe up or down adjusts it) with the same two moves and "what it does" as actions.
  * It shows pressing by a ring outside the cell and never by opacity, which would sink its rank counter's contrast.
  */
-export default function SpendCell({ label, value, state, isPicked, hint, size, left, top, testID, onAdd, onRemove, onShowDetails, children, addLabel, removeLabel, detailsLabel }: SpendCellProps) {
+export default function SpendCell({ label, value, state, counterText, isPicked, hint, size, left, top, testID, onAdd, onRemove, onShowDetails, children, addLabel, removeLabel, detailsLabel }: SpendCellProps) {
   const { colors } = useTheme();
   const { cells } = useTreeCellColors();
 
@@ -77,7 +81,7 @@ export default function SpendCell({ label, value, state, isPicked, hint, size, l
         alignItems: "center",
         justifyContent: "center",
         borderWidth: TREE_CELL_BORDER_PX,
-        borderStyle: state === "locked" ? "dashed" : "solid",
+        borderStyle: BORDER_STYLES[state],
         borderColor: cells[state].border,
         borderRadius: TREE_CELL_RADIUS_PX,
         backgroundColor: colors.card,
@@ -92,7 +96,7 @@ export default function SpendCell({ label, value, state, isPicked, hint, size, l
           <Lock color={cells.locked.counter} size={TREE_CELL_LOCK_PX} />
         </View>
       ) : null}
-      <RankCounter max={value.max} rank={value.now} state={state} />
+      <RankCounter max={value.max} rank={value.now} state={state} text={counterText} />
     </Pressable>
   );
 }

@@ -1,5 +1,6 @@
 import type { GameFeature } from "@mygamingassistant/api-client/types/gameFeature";
 import Activity from "lucide-react-native/icons/activity";
+import Award from "lucide-react-native/icons/award";
 import Backpack from "lucide-react-native/icons/backpack";
 import BookOpen from "lucide-react-native/icons/book-open";
 import Castle from "lucide-react-native/icons/castle";
@@ -28,4 +29,4 @@ import Users from "lucide-react-native/icons/users";
 import type { LucideIcon } from "lucide-react-native";
 
 /** The phone's picture for a page, by the registry's `iconName`. Only pages the phone has need one. */
-export const WOW_FEATURE_ICONS: Readonly<Partial<Record<GameFeature["iconName"], LucideIcon>>> = { Activity, Backpack, BookOpen, Castle, Coins, Crosshair, Flag, Gauge, GitCompare, GraduationCap, Hammer, Library, Medal, NotebookText, Package, PawPrint, ScrollText, Skull, Sparkles, Store, Swords, Terminal, TrendingUp, UserRound, Users, Utensils };
+export const WOW_FEATURE_ICONS: Readonly<Partial<Record<GameFeature["iconName"], LucideIcon>>> = { Activity, Award, Backpack, BookOpen, Castle, Coins, Crosshair, Flag, Gauge, GitCompare, GraduationCap, Hammer, Library, Medal, NotebookText, Package, PawPrint, ScrollText, Skull, Sparkles, Store, Swords, Terminal, TrendingUp, UserRound, Users, Utensils };

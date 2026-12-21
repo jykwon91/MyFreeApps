@@ -28,6 +28,7 @@ export const lightTreeCellColors: Readonly<Record<TreeCellState, TreeCellColors>
   partial: { border: LIGHT_GREEN, counter: lightWowToneColors.success },
   open: { border: lightColors.inputBorder, counter: lightColors.foreground },
   locked: { border: lightColors.inputBorder, counter: lightColors.mutedForeground },
+  placeholder: { border: lightColors.inputBorder, counter: lightColors.mutedForeground },
 };
 
 export const darkTreeCellColors: Readonly<Record<TreeCellState, TreeCellColors>> = {
@@ -35,9 +36,12 @@ export const darkTreeCellColors: Readonly<Record<TreeCellState, TreeCellColors>>
   partial: { border: DARK_GREEN, counter: darkWowToneColors.success },
   open: { border: darkColors.inputBorder, counter: darkColors.foreground },
   locked: { border: darkColors.inputBorder, counter: darkColors.mutedForeground },
+  placeholder: { border: darkColors.inputBorder, counter: darkColors.mutedForeground },
 };
 
 /** A prerequisite arrow once its talent has the ranks it needs, and before. */
 export const lightTreeArrowColors = { met: LIGHT_GREEN, unmet: lightColors.inputBorder } as const;
 export const darkTreeArrowColors = { met: DARK_GREEN, unmet: darkColors.inputBorder } as const;
 export const TREE_ARROW_STROKE_PX = 3;
+/** A dashed link (one to something not in the game yet): dash and gap, in px. */
+export const TREE_ARROW_DASH = "6 6";
