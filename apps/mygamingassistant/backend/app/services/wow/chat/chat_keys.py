@@ -13,7 +13,7 @@ import hmac
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from app.core.client_network import network_of
+from platform_shared.core.client_network import network_of
 from app.core.config import settings
 from app.core.wow_chat_limits import IPV6_NETWORK_PREFIX
 

@@ -26,6 +26,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from platform_shared.core.client_network import client_network_key
 from platform_shared.core.request_utils import get_client_ip
 
 from app.core.config import settings
@@ -101,13 +102,13 @@ async def require_feature_requests_available() -> None:
 
 
 async def check_submit_ip_limits(request: Request) -> None:
-    ip = get_client_ip(request)
+    ip = client_network_key(request)
     check_with_retry_after(submit_hourly_limiter, f"wow-feature-submit-hour:{ip}")
     check_with_retry_after(submit_daily_limiter, f"wow-feature-submit-day:{ip}")
 
 
 async def check_vote_ip_limit(request: Request) -> None:
-    check_with_retry_after(vote_limiter, f"wow-feature-vote:{get_client_ip(request)}")
+    check_with_retry_after(vote_limiter, f"wow-feature-vote:{client_network_key(request)}")
 
 
 # (status, detail). ``None`` = the service's own message (input errors).

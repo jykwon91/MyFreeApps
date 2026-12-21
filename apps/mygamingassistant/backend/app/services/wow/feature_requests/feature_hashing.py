@@ -17,7 +17,7 @@ import hashlib
 import hmac
 import uuid
 
-from app.core.client_network import network_of
+from platform_shared.core.client_network import network_of
 from app.core.config import settings
 from app.core.wow_feature_request_limits import IPV6_VOTE_PREFIX
 

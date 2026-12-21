@@ -41,7 +41,7 @@ from datetime import datetime, timezone
 from typing import Final
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.client_network import client_network_key
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rate_limit import RateLimiter
@@ -72,11 +72,11 @@ router = APIRouter(tags=["wow-raids"])
 
 
 async def check_raid_page_ip_limit(request: Request) -> None:
-    raid_page_limiter.check(f"wow-raid-page:{get_client_ip(request)}")
+    raid_page_limiter.check(f"wow-raid-page:{client_network_key(request)}")
 
 
 async def check_raid_plan_ip_limit(request: Request) -> None:
-    raid_plan_limiter.check(f"wow-raid-plan:{get_client_ip(request)}")
+    raid_plan_limiter.check(f"wow-raid-plan:{client_network_key(request)}")
 
 
 @router.get("/wow/raids/{web_id}", response_model=RaidPage, dependencies=[Depends(check_raid_page_ip_limit)])

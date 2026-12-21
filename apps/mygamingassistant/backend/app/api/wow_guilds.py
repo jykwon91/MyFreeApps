@@ -30,7 +30,7 @@ Errors:
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.client_network import client_network_key
 
 from app.core.guild_preview import CACHE_CONTROL, FALLBACK_IMAGE_PATH
 from app.core.rate_limit import RateLimiter, check_with_retry_after
@@ -73,7 +73,7 @@ RECIPE_QUERY_INVALID = "recipe_query_invalid"
 
 def _checked_slug(slug: str, request: Request) -> str:
     """The per-IP limit, then the slug lowercased; any guild but the operator's is a 404."""
-    check_with_retry_after(guild_limiter, f"wow-guild:{get_client_ip(request)}")
+    check_with_retry_after(guild_limiter, f"wow-guild:{client_network_key(request)}")
     slug = slug.lower()
     if slug != GUILD_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
@@ -158,7 +158,7 @@ async def refresh_guild(
     slug: str, request: Request, response: Response, background: BackgroundTasks,
 ) -> GuildRefreshResponse:
     checked = _checked_slug(slug, request)
-    check_with_retry_after(guild_refresh_limiter, f"wow-guild-refresh:{get_client_ip(request)}")
+    check_with_retry_after(guild_refresh_limiter, f"wow-guild-refresh:{client_network_key(request)}")
     claim = await guild_refresh_service.claim(checked)
     if claim is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)

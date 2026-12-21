@@ -25,7 +25,7 @@ import logging
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 
-from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.client_network import client_network_key
 
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
@@ -67,7 +67,7 @@ async def require_item_reader_available() -> None:
 
 
 async def check_item_reader_ip_limit(request: Request) -> None:
-    item_extract_limiter.check(f"wow-item-extract:{get_client_ip(request)}")
+    item_extract_limiter.check(f"wow-item-extract:{client_network_key(request)}")
 
 
 router = APIRouter(
