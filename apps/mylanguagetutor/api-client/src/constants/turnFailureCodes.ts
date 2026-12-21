@@ -13,3 +13,7 @@ export const SESSION_NOT_FOUND = "session_not_found";
 export const NO_STREAM = "no_stream";
 /** The request never got an HTTP answer (offline, DNS, dropped connection). */
 export const NETWORK_ERROR = "network_error";
+/** The Turnstile check hasn't been done yet, so no conversation was started. */
+export const SESSION_CAPTCHA_PENDING = "session_captcha_pending";
+/** ``POST /sessions`` refused the Turnstile token (expired, used or failed). */
+export const SESSION_CAPTCHA_FAILED = "session_captcha_failed";

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { TurnstileWidget, useTurnstileToken } from "@platform/ui";
 import { useSpeechSynthesis } from "@/features/speech/useSpeechSynthesis";
 import { useMicrophonePermission } from "@/features/speech/useMicrophonePermission";
 import { useSpeechRecognition } from "@/features/speech/useSpeechRecognition";
@@ -43,11 +44,13 @@ import type { PracticeSessionProps } from "@/types/session/practice-session-prop
  */
 export default function PracticeSession({ language, scenario, level }: PracticeSessionProps) {
   const synthesis = useSpeechSynthesis(language.tts_locale);
+  const turnstile = useTurnstileToken();
   const session = usePracticeSession({
     languageCode: language.code,
     ttsLocale: language.tts_locale,
     scenarioSlug: scenario.slug,
     level,
+    sessionCaptcha: turnstile,
     streamTurn,
     speak: synthesis.enqueue,
     stopSpeaking: synthesis.cancel,
@@ -124,6 +127,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
 
       <div className={PRACTICE_COMPOSER} data-testid={PRACTICE_SECTION_IDS.composer}>
         {block && <SessionBlockNotice block={block} />}
+        {session.sessionId === null && !block && turnstile.required && <TurnstileWidget {...turnstile.widgetProps} />}
         {voice.view === "denied" && <MicDeniedState rechecks={micRechecks} onTypeInstead={voice.switchToText} />}
         {voice.view === "privacy" && (
           <PrivacyNotice onContinue={voice.acceptPrivacy} onTypeInstead={voice.switchToText} />

@@ -5,9 +5,11 @@ import { latestReply } from "@mylanguagetutor/api-client/utils/latestReply";
 import { phaseAnnouncement } from "@mylanguagetutor/api-client/utils/phaseAnnouncement";
 import { typedAnswerPlaceholder } from "@mylanguagetutor/api-client/utils/typedAnswerPlaceholder";
 import { HeaderKeyboardAvoidingView, PinnedBar, useAnnouncement, useTheme } from "@platform/mobile";
+import { TurnstileChallenge, useTurnstileChallenge } from "@platform/mobile/captcha";
 import { type ComponentRef, useCallback, useRef, useState } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, Text, type TextInput } from "react-native";
 import { useAwakeUntilIdle } from "../../hooks/useAwakeUntilIdle";
+import { TURNSTILE_SITE_KEY, WEB_BASE_URL } from "../../constants/api";
 import { useOnBackground } from "../../hooks/useOnBackground";
 import { useOnDeviceRecognition } from "../../hooks/useOnDeviceRecognition";
 import { useCorrectionsAnnouncement } from "../../hooks/useCorrectionsAnnouncement";
@@ -45,11 +47,13 @@ import TurnErrorBanner from "./TurnErrorBanner";
 export default function Conversation({ language, scenario, level }: ConversationProps) {
   const { colors, spacing, fontSize } = useTheme();
   const synthesis = useTutorVoice(language.tts_locale);
+  const captcha = useTurnstileChallenge(TURNSTILE_SITE_KEY, WEB_BASE_URL);
   const session = usePracticeSession({
     languageCode: language.code,
     ttsLocale: language.tts_locale,
     scenarioSlug: scenario.slug,
     level,
+    sessionCaptcha: captcha,
     streamTurn,
     speak: synthesis.enqueue,
     stopSpeaking: synthesis.cancel,
@@ -129,6 +133,7 @@ export default function Conversation({ language, scenario, level }: Conversation
         {session.notice ? <PracticeNoticeBanner notice={session.notice} onDismiss={session.dismissNotice} /> : null}
       </ScrollView>
       <PinnedBar bottomSpacing={spacing.lg} style={{ padding: spacing.lg, borderTopWidth: 1, borderColor: colors.border }}>
+        {session.sessionId === null && !block ? <TurnstileChallenge {...captcha.challengeProps} /> : null}
         {block ? (
           <SessionBlockNotice block={block} />
         ) : (

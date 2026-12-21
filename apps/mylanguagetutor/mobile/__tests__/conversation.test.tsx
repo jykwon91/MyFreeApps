@@ -13,7 +13,7 @@ import { router } from "expo-router";
 import { AccessibilityInfo, ScrollView } from "react-native";
 import { KEEP_AWAKE_IDLE_MS, SCENARIO_COMPLETE_MESSAGE } from "../src/constants/conversation";
 import { store } from "../src/lib/store";
-import { finish, finishAfterReply, moveApp, openCafe, refreshCount, serveConversation, serverWrites, write } from "../test-support/conversation";
+import { finish, finishAfterReply, moveApp, openCafe, passSessionCheck, refreshCount, serveConversation, serverWrites, write } from "../test-support/conversation";
 import { serveTurns, turnStream } from "../test-support/fakeExpoFetch";
 import { resetSpeech } from "../test-support/fakeSpeech";
 import { PRACTICE_HEADING } from "../test-support/onboardedLearner";
@@ -479,6 +479,7 @@ describe("a typed conversation", () => {
 
     await write("Hola");
     expect(await screen.findByText(turnErrorCopy(SESSION_NOT_FOUND))).toBeTruthy();
+    await passSessionCheck();
     await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.tryAgain }));
     await serverWrites(() => stream.emit("reply.delta", { text: "¡Hola!" }));
     await finish(stream);

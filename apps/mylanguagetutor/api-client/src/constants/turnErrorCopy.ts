@@ -1,4 +1,11 @@
-import { CONNECTION_LOST, NETWORK_ERROR, SESSION_CREATE_FAILED, SESSION_NOT_FOUND } from "./turnFailureCodes";
+import {
+  CONNECTION_LOST,
+  NETWORK_ERROR,
+  SESSION_CAPTCHA_FAILED,
+  SESSION_CAPTCHA_PENDING,
+  SESSION_CREATE_FAILED,
+  SESSION_NOT_FOUND,
+} from "./turnFailureCodes";
 
 /**
  * Learner-facing copy for turn failures. Keys are backend refusal ``detail``
@@ -16,6 +23,8 @@ export const TURN_ERROR_COPY: Readonly<Record<string, string>> = {
   [NETWORK_ERROR]: "Couldn't reach the tutor. Check your connection and try again.",
   [CONNECTION_LOST]: "The connection dropped before the tutor finished. Try again.",
   [SESSION_CREATE_FAILED]: "Couldn't start the conversation. Try again.",
+  [SESSION_CAPTCHA_PENDING]: "Finish the quick check first, then try again.",
+  [SESSION_CAPTCHA_FAILED]: "The quick check didn't go through. Do it again, then try again.",
   [SESSION_NOT_FOUND]: "This conversation is no longer available. Try again to start a new one.",
 };
 

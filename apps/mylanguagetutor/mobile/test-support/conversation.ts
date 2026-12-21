@@ -3,6 +3,7 @@ import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCop
 import { practicePath } from "@mylanguagetutor/api-client/utils/practicePath";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { tokens } from "@platform/mobile/test-support/storedSession";
+import { passChallenge } from "@platform/mobile/test-support/turnstile";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
 import { act, fireEvent, screen } from "@testing-library/react-native";
@@ -12,6 +13,9 @@ import { ONBOARDED_LEARNER_ROUTES } from "./onboardedLearner";
 import { renderApp } from "./renderApp";
 import { CORRECTION, TUTOR_SESSION } from "./tutorRecords";
 import type { FakeTurnStream } from "./types/FakeTurnStream";
+
+/** The token the learner's passed check hands the conversation. */
+export const SESSION_TOKEN = "session-token";
 
 let refreshes = 0;
 
@@ -41,9 +45,16 @@ export async function moveApp(state: AppStateStatus): Promise<void> {
   await act(async () => listeners.forEach((listener) => listener(state)));
 }
 
+/** Opens the cafe conversation and passes the check that gates starting it, as the learner does before the first answer. */
 export async function openCafe(): Promise<void> {
   await renderApp(practicePath("cafe"));
   expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+  await passSessionCheck();
+}
+
+/** The learner passes the check that gates starting a conversation. A screen blocked up front shows none. */
+export async function passSessionCheck(): Promise<void> {
+  if (screen.queryByTestId("webview")) await passChallenge(SESSION_TOKEN);
 }
 
 export async function write(text: string): Promise<void> {

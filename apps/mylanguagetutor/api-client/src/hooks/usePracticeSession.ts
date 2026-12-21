@@ -14,9 +14,13 @@ import { RESUMED_TURN_SILENCE_MS } from "../constants/turnRequest";
 import {
   CONNECTION_LOST,
   NETWORK_ERROR,
+  SESSION_CAPTCHA_FAILED,
+  SESSION_CAPTCHA_PENDING,
   SESSION_CREATE_FAILED,
   SESSION_NOT_FOUND,
 } from "../constants/turnFailureCodes";
+import { SessionStartError } from "../errors/SessionStartError";
+import { isCaptchaRefusal } from "../utils/isCaptchaRefusal";
 import { useCreateSessionMutation } from "../store/sessionsApi";
 import { useGetUsageTodayQuery, usageApiUtil } from "../store/usageApi";
 import { useAtDailyReset } from "./useAtDailyReset";
@@ -65,7 +69,8 @@ function newEntry(key: string, text: string): TranscriptEntry {
  * Shared by web and the phone: each passes its own ``streamTurn``.
  */
 export function usePracticeSession(config: PracticeSessionConfig): PracticeSession {
-  const { languageCode, ttsLocale, scenarioSlug, level, streamTurn, speak, stopSpeaking, speakAll } = config;
+  const { languageCode, ttsLocale, scenarioSlug, level, sessionCaptcha, streamTurn, speak, stopSpeaking, speakAll } = config;
+  const { token: captchaToken, isReady: captchaReady, reset: resetCaptcha } = sessionCaptcha;
   const dispatch = useDispatch();
   const [createSession] = useCreateSessionMutation();
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -160,11 +165,19 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
 
   const ensureSession = useCallback(async (): Promise<string> => {
     if (sessionRef.current) return sessionRef.current;
-    const session = await createSession({
-      language_code: languageCode,
-      scenario_slug: scenarioSlug,
-      level,
-    }).unwrap();
+    if (!captchaReady) throw new SessionStartError(SESSION_CAPTCHA_PENDING);
+    let session;
+    try {
+      session = await createSession({
+        body: { language_code: languageCode, scenario_slug: scenarioSlug, level },
+        turnstileToken: captchaToken,
+      }).unwrap();
+    } catch (err) {
+      throw new SessionStartError(isCaptchaRefusal(err) ? SESSION_CAPTCHA_FAILED : SESSION_CREATE_FAILED);
+    } finally {
+      // The server spends the token even when it refuses the request; a later session needs a fresh one.
+      resetCaptcha();
+    }
     sessionRef.current = session.id;
     setSessionId(session.id);
     if (sessionLost.current) {
@@ -174,7 +187,7 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
       setNotice("restarted");
     }
     return session.id;
-  }, [createSession, languageCode, scenarioSlug, level]);
+  }, [createSession, languageCode, scenarioSlug, level, captchaReady, captchaToken, resetCaptcha]);
 
   const handleRefusal = useCallback((err: unknown, text: string, key: string) => {
     const refusal = err instanceof TurnRequestError ? err : null;
@@ -235,9 +248,10 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
         let id: string;
         try {
           id = await ensureSession();
-        } catch {
+        } catch (err) {
           removeEntry(key);
-          setFailure({ code: SESSION_CREATE_FAILED, text, retryable: true, entryKey: null });
+          const code = err instanceof SessionStartError ? err.code : SESSION_CREATE_FAILED;
+          setFailure({ code, text, retryable: true, entryKey: null });
           return;
         }
 

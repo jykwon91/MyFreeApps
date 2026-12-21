@@ -43,6 +43,7 @@ from app.db.session import unit_of_work
 from app.models.user.user import User
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
 from app.services.storage.bucket_initializer import ensure_bucket
+from app.services.tutor.retention_loop import start_retention_loop, stop_retention_loop
 from app.services.system.admin_user_service_factory import shared_admin_user_service
 from app.services.user import account_deletion_service
 
@@ -79,6 +80,8 @@ lifespan = create_app_lifespan(
         user_model=User,
         required=True,
     ),
+    on_startup=start_retention_loop,
+    on_shutdown=stop_retention_loop,
 )
 
 

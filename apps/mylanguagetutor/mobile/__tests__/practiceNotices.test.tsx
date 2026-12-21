@@ -9,7 +9,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
 import { Platform } from "react-native";
 import { store } from "../src/lib/store";
-import { finish, openCafe, serveConversation, serverWrites, write } from "../test-support/conversation";
+import { finish, openCafe, passSessionCheck, serveConversation, serverWrites, write } from "../test-support/conversation";
 import { serveTurns, turnStream } from "../test-support/fakeExpoFetch";
 import { resetSpeech } from "../test-support/fakeSpeech";
 import { installRecognizer, resetRecognizer } from "../test-support/fakeSpeechRecognition";
@@ -59,7 +59,9 @@ describe("notices on the conversation screen", () => {
     await openCafe();
 
     await write("Hola");
-    await fireEvent.press(await screen.findByRole("button", { name: PRACTICE_COPY.tryAgain }));
+    await screen.findByRole("button", { name: PRACTICE_COPY.tryAgain });
+    await passSessionCheck();
+    await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.tryAgain }));
     await serverWrites(() => streams[0].emit("reply.delta", { text: "¡Hola!" }));
     await finish(streams[0]);
 

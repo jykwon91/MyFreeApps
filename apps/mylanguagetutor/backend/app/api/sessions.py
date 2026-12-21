@@ -1,6 +1,6 @@
 """Tutor session routes.
 
-    POST   /sessions              start a session -> 201
+    POST   /sessions              start a session -> 201 (Turnstile: X-Turnstile-Token)
     GET    /sessions              the caller's sessions, newest first (paginated)
     GET    /sessions/{id}         one session with its turns (ordered by seq)
     POST   /sessions/{id}/end     mark ended (idempotent)
@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import current_active_user
+from app.core.rate_limit import require_turnstile
 from app.db.session import get_db
 from app.models.user.user import User
 from app.schemas.tutor.session_schemas import (
@@ -40,7 +41,15 @@ _DEFAULT_PAGE_SIZE = 20
 _MAX_PAGE_SIZE = 100
 
 
-@router.post("", response_model=SessionSummary, status_code=201)
+# Turnstile guards session start only (not each turn): a farm of verified accounts
+# could otherwise script sessions and burn the global daily cost cap. Token in the
+# X-Turnstile-Token header; a no-op when TURNSTILE_SECRET_KEY is empty (dev/CI).
+@router.post(
+    "",
+    response_model=SessionSummary,
+    status_code=201,
+    dependencies=[Depends(require_turnstile)],
+)
 async def create_session(
     payload: SessionCreateRequest,
     user: User = Depends(current_active_user),

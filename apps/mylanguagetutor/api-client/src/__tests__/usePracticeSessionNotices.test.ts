@@ -58,6 +58,7 @@ function setup() {
         ttsLocale: "es-MX",
         scenarioSlug: "cafe",
         level: "beginner",
+        sessionCaptcha: { token: "", isReady: true, reset: vi.fn() },
         streamTurn,
         speak: vi.fn(),
         stopSpeaking: vi.fn(),

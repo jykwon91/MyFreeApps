@@ -12,6 +12,7 @@ lockout, HIBP, Turnstile, audit) is inherited from platform_shared.
 """
 
 from platform_shared.core.settings import BaseAppSettings
+from pydantic import Field
 
 
 class Settings(BaseAppSettings):
@@ -106,6 +107,16 @@ class Settings(BaseAppSettings):
     ltutor_reply_unit_weight: float = 1.0
     ltutor_corrections_unit_weight: float = 2.0
     ltutor_translation_unit_weight: float = 1.0
+
+    # ------------------------------------------------------------------
+    # Transcript retention. A session untouched for this many days (its
+    # ``updated_at``: ended, or abandoned while active) is hard-deleted with
+    # its encrypted turns by the purge loop. Learners can also delete a
+    # session at any time (DELETE /sessions/{id}) or the whole account.
+    # ------------------------------------------------------------------
+    ltutor_transcript_retention_days: int = Field(default=90, ge=1)
+    # How often the purge loop runs; it also runs once at startup.
+    ltutor_retention_purge_interval_seconds: int = Field(default=86_400, ge=60)
 
 
 settings = Settings()
