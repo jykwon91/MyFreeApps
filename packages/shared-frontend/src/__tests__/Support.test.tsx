@@ -3,6 +3,15 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Support from "../pages/Support";
 
+const mocks = vi.hoisted(() => ({
+  links: { kofiUrl: "", youtubeVideoId: "" },
+}));
+
+vi.mock("@platform/core/constants/support", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@platform/core/constants/support")>()),
+  SUPPORT_LINKS: mocks.links,
+}));
+
 // Stub the transparency widget with a sentinel so we can assert whether the
 // page renders it (default) or omits it (showTransparency={false}). The widget's
 // own fetch/render behaviour is covered by TransparencyWidget's tests.
@@ -19,6 +28,19 @@ function renderSupport(props: Partial<Parameters<typeof Support>[0]> = {}) {
 }
 
 describe("Support page", () => {
+  it("uses the shared Ko-fi page and video when the app passes none", () => {
+    mocks.links.kofiUrl = "https://ko-fi.com/shared";
+    mocks.links.youtubeVideoId = "sharedvideo";
+    try {
+      const { container } = renderSupport();
+      expect(screen.getByRole("link", { name: /support on ko-fi/i })).toHaveAttribute("href", "https://ko-fi.com/shared");
+      expect(container.querySelector("iframe")?.getAttribute("src")).toContain("/embed/sharedvideo");
+    } finally {
+      mocks.links.kofiUrl = "";
+      mocks.links.youtubeVideoId = "";
+    }
+  });
+
   it("renders the heading and a back link to the host app", () => {
     renderSupport();
     expect(screen.getByRole("heading", { level: 1, name: /please support myfreeapps/i })).toBeInTheDocument();
