@@ -11,7 +11,7 @@ first paint —
 Both are derived purely from the already-uploaded clip objects — this module
 never reads the source video, makes no Claude call, and needs no download beyond
 two small clip objects. That makes it identical work whether it runs at ingest
-(``chapter_media.generate_chapter_media``, right after the micro-clip step) or in
+(``chapter_post_processors`` (the poster entry), right after the micro-clip step) or in
 a standalone backfill (``poster_backfill.backfill_posters`` /
 ``python -m app.cli backfill-posters``) — one function, two callers, mirroring
 the clip/landing/micro generator+backfill pairs.

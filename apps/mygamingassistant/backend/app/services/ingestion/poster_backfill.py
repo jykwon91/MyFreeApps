@@ -1,7 +1,7 @@
 """Backfill STAND + LANDING poster stills for accepted lineups missing them.
 
 Companion to :mod:`poster_generator` (the shared per-lineup primitive) on the
-standalone side — the ingest side is ``chapter_media.generate_chapter_media``.
+standalone side — the ingest side is ``chapter_post_processors`` (the poster entry).
 #984 shipped the poster columns + extractor and populated the then-existing 797
 video-ingested lineups via the exported pack; this is the durable operator
 command (``python -m app.cli backfill-posters``) that repopulates any lineup a
