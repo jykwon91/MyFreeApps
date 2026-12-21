@@ -33,10 +33,11 @@ from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.services.job_analysis.job_analysis_service import (
     JobAnalysisError,
+    analyze,
     score,
     score_discovered_job,
 )
-from app.core.scoring_constants import SCORING_TEMPERATURE
+from app.services.extraction.jd_url_parser import ExtractedJD
 from app.services.job_analysis.posting_facts import PostingFacts
 
 
@@ -409,6 +410,27 @@ async def test_score_sends_facts_and_runs_at_scoring_temperature(
         await score(uuid.UUID(user["id"]), jd_text="Python role.", facts=facts)
 
     kwargs = claude.call_args.kwargs
-    assert kwargs["temperature"] == SCORING_TEMPERATURE
-    assert "- Salary: at least 150,000 (USD, per annual)" in kwargs["user_content"]
-    assert kwargs["user_content"].endswith("Python role.")
+    assert kwargs["temperature"] == 0.0
+    assert "- Salary: at least 150,000 (currency: USD, per: year)" in kwargs["user_content"]
+    assert kwargs["user_content"].endswith("Python role.\n</job_description>")
+
+
+@pytest.mark.asyncio
+async def test_analyze_by_url_passes_the_extracted_facts_to_score() -> None:
+    extracted = ExtractedJD(
+        title="Backend Engineer", company="Acme", company_website=None, company_logo_url=None,
+        location="Austin, TX", description_html="<p>Python</p>", requirements_text=None,
+        summary=None, source_url="https://example.com/jobs/1",
+    )
+    service = "app.services.job_analysis.job_analysis_service"
+    with (
+        patch(f"{service}.extract_from_url", new_callable=AsyncMock, return_value=extracted),
+        patch(f"{service}.score", new_callable=AsyncMock) as scored,
+    ):
+        await analyze(
+            uuid.uuid4(), url="https://example.com/jobs/1", jd_text=None, before_url_claude=AsyncMock(),
+        )
+
+    assert scored.call_args.kwargs["facts"] == PostingFacts(
+        title="Backend Engineer", company="Acme", location="Austin, TX",
+    )

@@ -1,5 +1,5 @@
 """Constants for the fit-scoring Claude calls."""
 
-# Scoring is a judgement that must repeat: the same posting and profile should
-# give the same verdict. Other Claude callers keep the provider default.
+# Temperature 0 makes the same posting and profile give a more stable verdict
+# (not a guaranteed identical one). Other Claude callers keep the provider default.
 SCORING_TEMPERATURE = 0.0

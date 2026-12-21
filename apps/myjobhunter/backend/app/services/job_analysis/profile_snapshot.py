@@ -152,13 +152,17 @@ def discovery_preferences(defaults: dict | None) -> dict[str, list[str]]:
 
     Only the three documented keys are read; anything else in the blob (search
     form defaults) is not a fit signal. Non-list or non-string values are
-    dropped, never guessed at.
+    dropped, never guessed at. An item in both ``preferred_stack`` and
+    ``rejected_stack`` is kept only as rejected.
     """
     source = defaults or {}
-    return {
-        key: _clean_string_list(source.get(key))
-        for key in _PREFERENCE_KEYS
-    }
+    preferences = {key: _clean_string_list(source.get(key)) for key in _PREFERENCE_KEYS}
+    rejected = {item.casefold() for item in preferences["rejected_stack"]}
+    # An item in both lists is rejected: the stricter signal wins.
+    preferences["preferred_stack"] = [
+        item for item in preferences["preferred_stack"] if item.casefold() not in rejected
+    ]
+    return preferences
 
 
 def _clean_string_list(value: Any) -> list[str]:

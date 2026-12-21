@@ -23,5 +23,7 @@ class PostingFacts:
     salary_currency: str | None = None
     salary_period: str | None = None
     posted_at: datetime | None = None
+    # For sources that give only a last-modified time (Greenhouse), never a posted date.
+    last_updated_at: datetime | None = None
     first_seen_at: datetime | None = None
     publisher: str | None = None

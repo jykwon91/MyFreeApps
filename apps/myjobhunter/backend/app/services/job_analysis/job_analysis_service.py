@@ -74,6 +74,7 @@ from app.services.extraction.jd_url_extractor import (
 )
 from app.services.extraction.prompts.job_analysis_prompt import JOB_ANALYSIS_PROMPT
 from app.services.job_analysis._job_analysis_utils import _str_or_none
+from app.services.job_analysis.analysis_prompt_input import build_user_content
 from app.services.job_analysis.analysis_reply_fields import (
     flag_list,
     validate_dimensions,
@@ -87,10 +88,8 @@ from app.services.job_analysis.job_analysis_fetch_auth_required_error import (
 )
 from app.services.job_analysis.job_analysis_fetch_timeout_error import JobAnalysisFetchTimeoutError
 from app.services.job_analysis.job_analysis_invalid_url_error import JobAnalysisInvalidUrlError
-# Profile-snapshot construction lives in a sibling module (no-growth split).
-# Aliased to the prior underscore names so the call sites below are unchanged.
-from app.services.job_analysis.analysis_prompt_input import build_user_content
 from app.services.job_analysis.posting_facts import PostingFacts
+# Profile-snapshot construction lives in a sibling module (no-growth split).
 from app.services.job_analysis.profile_snapshot import (
     load_profile_snapshot as _load_profile_snapshot,
 )

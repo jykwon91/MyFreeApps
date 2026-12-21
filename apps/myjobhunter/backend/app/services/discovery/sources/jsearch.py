@@ -83,6 +83,10 @@ _PERIOD_MAP: dict[str, str] = {
     "HOUR": "hourly",
 }
 
+# Currency for a posting whose payload names none, by the posting's country.
+# Only the countries a search can target; anything else stays unknown (None).
+_COUNTRY_CURRENCY: dict[str, str] = {"US": "USD", "CA": "CAD", "GB": "GBP", "AU": "AUD"}
+
 # Cap the description body to keep DB rows + Claude prompts predictable.
 # JSearch typically returns 500-7000 chars; we keep up to 12k for headroom
 # but truncate beyond that.
@@ -420,12 +424,24 @@ def _normalize(raw: dict[str, Any]) -> dict:
         ),
         "salary_min": _safe_float(raw.get("job_min_salary")),
         "salary_max": _safe_float(raw.get("job_max_salary")),
-        "salary_currency": "USD",
+        "salary_currency": _salary_currency(raw),
         "salary_period": _PERIOD_MAP.get(
             _str_or_none(raw.get("job_salary_period")) or "",
         ),
         "raw_payload": raw,
     }
+
+
+def _salary_currency(raw: dict[str, Any]) -> str | None:
+    """The payload's own currency code, else the country's, else ``None``.
+
+    ``None`` is stored as NULL (the adapter sets the key explicitly), never the
+    column's 'USD' default: a GBP salary must not be shown as dollars.
+    """
+    declared = (_str_or_none(raw.get("job_salary_currency")) or "").upper()
+    if len(declared) == 3 and declared.isalpha():
+        return declared
+    return _COUNTRY_CURRENCY.get((_str_or_none(raw.get("job_country")) or "").upper())
 
 
 def _compose_location(raw: dict[str, Any]) -> str | None:
