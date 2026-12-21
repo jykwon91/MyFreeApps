@@ -281,7 +281,7 @@ def _exact_top(active: dict[str, list[float]], query: list[float], top_n: int) -
 
 async def _plan(db: AsyncSession, uid: uuid.UUID, query: list[float]) -> str:
     """EXPLAIN of the real ranked statement, with the same session settings the repository applies."""
-    await db.execute(text("SELECT set_config('ivfflat.probes', :p, true)"), {"p": str(IVFFLAT_LISTS)})
+    await repo.probe_every_ivfflat_list(db)
     statement = repo.ranked_unscored_statement(uid, query, 20)
     compiled = statement.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
     rows = (await db.execute(text(f"EXPLAIN {compiled}"))).scalars().all()
@@ -335,6 +335,18 @@ async def test_exact_top_n_when_the_planner_is_made_to_use_the_vector_index(
 
     assert "ix_discovered_jobs_embedding" in plan, plan
     assert returned == _exact_top(active, query, 20)
+
+
+@pytest.mark.asyncio
+async def test_ivfflat_lists_constant_matches_the_live_index(db: AsyncSession) -> None:
+    """Probing IVFFLAT_LISTS lists is exact only while it equals the index's ``lists``."""
+    options = (
+        await db.execute(
+            text("SELECT reloptions FROM pg_class WHERE relname = 'ix_discovered_jobs_embedding'"),
+        )
+    ).scalar_one()
+
+    assert f"lists={IVFFLAT_LISTS}" in options
 
 
 @pytest.mark.asyncio

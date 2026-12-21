@@ -6,8 +6,10 @@ ORM rows. ``discovery_prefilter_service`` orchestrates the
 embedding-vs-FIFO branch; this module owns the SQL.
 
 The ``embedding`` branch uses pgvector's cosine-distance operator
-``<=>``. The ``ix_discovered_jobs_embedding`` ivfflat index (added in
-PR 4a) covers this query. The FIFO branch is used when the user has
+``<=>`` and sets ``ivfflat.probes`` to every list of
+``ix_discovered_jobs_embedding`` (added in PR 4a), so its result is exact
+whichever plan the planner picks. With every list probed it normally prefers
+``ix_discovered_user_id`` plus a Sort over the vector index. The FIFO branch is used when the user has
 no profile embedding yet — order by ``discovered_at DESC`` so the
 operator at least scores their freshest postings while the profile
 ripens.
@@ -15,9 +17,8 @@ ripens.
 Every query filters with ``discovered_state_predicate("inbox")`` — the rows
 the operator can see and has not triaged (not dismissed / saved / promoted,
 not expired, not past ``source_expires_at``) — plus ``score IS NULL`` and, on
-the embedding-ranked branch, an additional ``embedding IS NOT NULL`` filter on the
-embedding-ranked branch (we can't compute cosine distance against a
-NULL vector).
+the embedding-ranked branch, an additional ``embedding IS NOT NULL`` filter
+(we can't compute cosine distance against a NULL vector).
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ from app.models.profile.profile import Profile
 from app.repositories.discovery.discovery_inbox_repository import discovered_state_predicate
 
 
-async def _probe_every_ivfflat_list(db: AsyncSession) -> None:
+async def probe_every_ivfflat_list(db: AsyncSession) -> None:
     """Make this transaction's ivfflat searches exact.
 
     ivfflat is approximate: by default (``ivfflat.probes = 1``) it searches one
@@ -94,7 +95,7 @@ async def list_unscored_with_embedding_ranked(
         ``score IS NULL`` — not yet scored (this pass produces a score)
         ``embedding IS NOT NULL`` — needed for the cosine ranking
     """
-    await _probe_every_ivfflat_list(db)
+    await probe_every_ivfflat_list(db)
     stmt = ranked_unscored_statement(user_id, profile_embedding, top_n)
     result = await db.execute(stmt)
     return list(result.scalars().all())
