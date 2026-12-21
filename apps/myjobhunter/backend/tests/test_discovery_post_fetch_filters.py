@@ -6,6 +6,7 @@ postings before they're upserted into ``discovered_jobs``.
 """
 from __future__ import annotations
 
+from app.core.enums import SalaryPeriod
 from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
 
 
@@ -16,6 +17,7 @@ def _posting(**overrides):
         "description": "We're looking for a senior engineer.",
         "source_publisher": "LinkedIn",
         "salary_min": None,
+        "salary_period": SalaryPeriod.ANNUAL,
     }
     base.update(overrides)
     return base

@@ -38,14 +38,7 @@ from app.services.discovery.sources.greenhouse import (
     GreenhouseTransientError,
     fetch_board,
 )
-
-# Capture original AsyncClient before any patching.
-_OriginalAsyncClient = httpx.AsyncClient
-
-
-def _client_with_handler(handler):
-    transport = httpx.MockTransport(handler)
-    return _OriginalAsyncClient(transport=transport, timeout=30.0)
+from tests.http_support import client_with_handler
 
 
 def _realistic_job(**overrides) -> dict:
@@ -98,7 +91,7 @@ class _TwoCallHandler:
 async def test_fetch_board_happy_path() -> None:
     handler = _TwoCallHandler(_company_response(), _board_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, resolved_name = await fetch_board(board_token="stripe")
 
     assert len(results) == 1
@@ -129,7 +122,7 @@ async def test_fetch_board_strips_html_from_description() -> None:
     )
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     desc = results[0]["description"]
@@ -145,7 +138,7 @@ async def test_fetch_board_strips_html_from_description() -> None:
 async def test_fetch_board_returns_empty_list_for_empty_jobs() -> None:
     handler = _TwoCallHandler(_company_response(), {"jobs": []})
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     assert results == []
@@ -158,7 +151,7 @@ async def test_fetch_board_skips_jobs_missing_id() -> None:
     good_job = _realistic_job(id=9999)
     handler = _TwoCallHandler(_company_response(), _board_response([bad_job, good_job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     assert len(results) == 1
@@ -170,7 +163,7 @@ async def test_fetch_board_truncates_long_description() -> None:
     job = _realistic_job(content="x" * 50000)
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     desc = results[0]["description"]
@@ -194,7 +187,7 @@ async def test_fetch_board_raises_invalid_board_error_on_404() -> None:
             return httpx.Response(404, text="not found")
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(GreenhouseInvalidBoardError) as exc_info:
             await fetch_board(board_token="nonexistent-board")
 
@@ -220,7 +213,7 @@ async def test_fetch_board_retries_on_429_then_propagates(monkeypatch) -> None:
             return httpx.Response(429, text="rate limited")
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(GreenhouseTransientError):
             await greenhouse.fetch_board(board_token="stripe")
 
@@ -241,7 +234,7 @@ async def test_fetch_board_retries_on_500(monkeypatch) -> None:
             return httpx.Response(500, text="internal server error")
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(GreenhouseTransientError):
             await greenhouse.fetch_board(board_token="stripe")
 
@@ -264,7 +257,7 @@ async def test_fetch_board_succeeds_after_one_transient(monkeypatch) -> None:
             return httpx.Response(200, json=_board_response())
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await greenhouse.fetch_board(board_token="stripe")
 
     assert len(results) == 1
@@ -283,7 +276,7 @@ async def test_fetch_board_raises_on_non_json_body() -> None:
             return httpx.Response(200, text="not json")
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(GreenhouseError):
             await fetch_board(board_token="stripe")
 
@@ -295,7 +288,7 @@ async def test_fetch_board_raises_when_jobs_not_list() -> None:
             return httpx.Response(200, json={"jobs": "not-a-list"})
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(GreenhouseError):
             await fetch_board(board_token="stripe")
 
@@ -310,7 +303,7 @@ async def test_fetch_board_remote_type_from_location_remote() -> None:
     job = _realistic_job(location={"name": "Remote"})
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     assert results[0]["remote_type"] == "remote"
@@ -321,7 +314,7 @@ async def test_fetch_board_remote_type_hybrid() -> None:
     job = _realistic_job(location={"name": "New York / Hybrid"})
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     assert results[0]["remote_type"] == "hybrid"
@@ -332,7 +325,7 @@ async def test_fetch_board_remote_type_unknown_when_no_location() -> None:
     job = _realistic_job(location=None)
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, _ = await fetch_board(board_token="stripe")
 
     assert results[0]["remote_type"] == "unknown"
@@ -352,7 +345,7 @@ async def test_fetch_board_falls_back_to_board_token_when_company_fetch_fails() 
         # Company metadata endpoint fails
         return httpx.Response(500, text="server error")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, resolved_name = await fetch_board(board_token="stripe")
 
     assert results[0]["company_name"] == "stripe"
@@ -383,7 +376,7 @@ async def test_fetch_board_uses_cached_name_and_skips_metadata_call() -> None:
         resolved_company_name="Stripe (cached)",
     )
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, resolved_name = await fetch_board(board_token="stripe", config=config)
 
     # Cached name used; metadata endpoint never called.
@@ -398,7 +391,7 @@ async def test_fetch_board_returns_resolved_name_for_caller_to_cache() -> None:
     """On first fetch (no cached name), resolved_company_name is returned."""
     handler = _TwoCallHandler(_company_response(), _board_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results, resolved_name = await fetch_board(board_token="stripe")
 
     # The metadata endpoint returned "Stripe"; caller should cache it.
@@ -417,7 +410,7 @@ async def test_fetch_board_metadata_call_count_without_cache() -> None:
             return httpx.Response(200, json=_board_response())
         return httpx.Response(200, json=_company_response())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(tracking_handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(tracking_handler)):
         await fetch_board(board_token="stripe")
 
     metadata_calls = [p for p in calls if "jobs" not in p]

@@ -1,23 +1,41 @@
 """The operator's preferences, applied to a fetch's postings before they're saved."""
 from __future__ import annotations
 
+import logging
+import uuid
 from typing import Any
 
 from app.services.discovery.industry_denylists import expand_excluded_keywords
+from app.services.discovery.salary_annualizer import (
+    has_convertible_period,
+    has_usable_amount,
+    is_below_annual_floor,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _period_label(period: object) -> str:
+    """A fixed label for a period that can't be converted, so the log never echoes posting data."""
+    return "missing" if period is None else "unrecognised"
 
 
 def apply_post_fetch_filters(
     postings: list[dict],
     config: dict[str, Any],
+    *,
+    source_id: uuid.UUID | None = None,
 ) -> list[dict]:
     """Drop postings that match operator-configured exclusions.
 
     Two filters today, both stored on ``discovery_sources.config``:
 
     1. ``min_salary_usd`` (int, optional) — drop postings whose
-       ``salary_min`` is set AND below the floor. Postings with no
-       salary information pass through (the source didn't disclose;
-       we don't punish the listing for that).
+       ``salary_min``, converted to a yearly amount using
+       ``salary_period``, is below the floor. Postings with no salary,
+       or a salary whose period is missing or unrecognised, pass through
+       (we can't tell what it pays, and dropping a valid job is the
+       worse error).
 
     2. ``excluded_keywords`` (list[str], optional) — case-insensitive
        substring match against title + company_name + description +
@@ -47,13 +65,20 @@ def apply_post_fetch_filters(
         return postings
 
     kept: list[dict] = []
+    floor_skipped_periods: list[str] = []
     for p in postings:
-        # Salary floor: skip when the source disclosed a min and it's
-        # below the floor. None salary = unknown = pass-through.
+        # Salary floor: skip only when the min, as a yearly amount, is
+        # below the floor. Anything unknown (no min, no usable period)
+        # = pass-through.
         if min_salary is not None:
-            posting_min = p.get("salary_min")
-            if posting_min is not None and posting_min < min_salary:
+            below = is_below_annual_floor(p.get("salary_min"), p.get("salary_period"), min_salary)
+            if below:
                 continue
+            # Counted only when the PERIOD alone is why the floor was skipped:
+            # the amount is usable, the period is not.
+            period = p.get("salary_period")
+            if below is None and has_usable_amount(p.get("salary_min")) and not has_convertible_period(period):
+                floor_skipped_periods.append(_period_label(period))
 
         # Excluded keywords: substring match in any of the visible
         # text fields. A single match is enough to drop the posting.
@@ -66,5 +91,14 @@ def apply_post_fetch_filters(
                 continue
 
         kept.append(p)
+
+    if floor_skipped_periods:
+        logger.info(
+            "salary floor skipped for %d of %d postings (unknown period) source=%s periods=%s",
+            len(floor_skipped_periods),
+            len(postings),
+            source_id,
+            sorted(set(floor_skipped_periods)),
+        )
 
     return kept

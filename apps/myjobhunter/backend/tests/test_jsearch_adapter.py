@@ -22,7 +22,6 @@ RapidAPI calls happen. Verifies:
 """
 from __future__ import annotations
 
-from typing import Any
 from unittest.mock import patch
 
 import httpx
@@ -36,60 +35,8 @@ from app.services.discovery.sources.jsearch import (
     JSearchTransientError,
     search,
 )
-
-
-def _ok_envelope(jobs: list[dict] | None = None) -> dict:
-    if jobs is None:
-        jobs = [_realistic_job()]
-    return {
-        "status": "OK",
-        "request_id": "test-request-id",
-        "parameters": {"query": "test"},
-        "data": {"jobs": jobs},
-    }
-
-
-def _realistic_job(**overrides) -> dict:
-    """One realistic JSearch result, keyed off the LinkedIn sample we
-    saw during verification."""
-    base: dict[str, Any] = {
-        "job_id": "OPXeD-VFdi4f47z2AAAAAA==",
-        "job_title": "NodeJS Fullstack Developer - Node & React",
-        "employer_name": "Jobs via Dice",
-        "employer_logo": "https://example.com/logo.png",
-        "employer_website": None,
-        "job_publisher": "LinkedIn",
-        "job_employment_type": "Full-time",
-        "job_apply_link": "https://www.linkedin.com/jobs/view/123",
-        "job_apply_is_direct": False,
-        "apply_options": [],
-        "job_description": "Looking for a senior fullstack developer with 8+ years of experience.",
-        "job_is_remote": False,
-        "job_posted_at": "22 hours ago",
-        "job_posted_at_timestamp": 1778094000,
-        "job_posted_at_datetime_utc": "2026-05-06T19:00:00.000Z",
-        "job_location": "Chicago, IL",
-        "job_city": "Chicago",
-        "job_state": "Illinois",
-        "job_country": "US",
-        "job_min_salary": None,
-        "job_max_salary": None,
-        "job_salary_period": None,
-        "job_benefits": None,
-    }
-    base.update(overrides)
-    return base
-
-
-# Capture original httpx.AsyncClient before any test patches it — otherwise
-# the patched class recurses into our test helper.
-_OriginalAsyncClient = httpx.AsyncClient
-
-
-def _client_with_handler(handler):
-    transport = httpx.MockTransport(handler)
-    return _OriginalAsyncClient(transport=transport, timeout=30.0)
-
+from tests.http_support import client_with_handler
+from tests.jsearch_support import ok_envelope, realistic_job
 
 # ===========================================================================
 # Happy path
@@ -98,7 +45,7 @@ def _client_with_handler(handler):
 
 @pytest.mark.asyncio
 async def test_search_happy_path() -> None:
-    expected = _ok_envelope([_realistic_job()])
+    expected = ok_envelope([realistic_job()])
 
     def handler(request: httpx.Request) -> httpx.Response:
         # Verify request shape — headers + URL + auth.
@@ -110,7 +57,7 @@ async def test_search_happy_path() -> None:
         assert request.url.params["query"] == "senior backend"
         return httpx.Response(200, json=expected)
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="senior backend", api_key="test-key")
 
     assert len(results) == 1
@@ -132,9 +79,9 @@ async def test_search_happy_path() -> None:
 @pytest.mark.asyncio
 async def test_search_returns_empty_list_when_jobs_array_empty() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope(jobs=[]))
+        return httpx.Response(200, json=ok_envelope(jobs=[]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert results == []
@@ -142,14 +89,14 @@ async def test_search_returns_empty_list_when_jobs_array_empty() -> None:
 
 @pytest.mark.asyncio
 async def test_search_skips_results_missing_job_id() -> None:
-    bad = _realistic_job()
+    bad = realistic_job()
     del bad["job_id"]
-    good = _realistic_job(job_id="other-id")
+    good = realistic_job(job_id="other-id")
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([bad, good]))
+        return httpx.Response(200, json=ok_envelope([bad, good]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert len(results) == 1
@@ -172,7 +119,7 @@ async def test_search_raises_auth_error_on_401() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(401, text="unauthorized")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchAuthError):
             await search(query="x", api_key="bad-key")
 
@@ -182,7 +129,7 @@ async def test_search_raises_auth_error_on_403() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(403, text="forbidden")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchAuthError):
             await search(query="x", api_key="bad-key")
 
@@ -201,7 +148,7 @@ async def test_search_retries_on_502(monkeypatch) -> None:
         call_count["n"] += 1
         return httpx.Response(502, text="bad gateway")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchTransientError):
             await jsearch.search(query="x", api_key="test-key")
 
@@ -232,7 +179,7 @@ async def test_search_honors_short_retry_after_and_retries(monkeypatch) -> None:
         call_count["n"] += 1
         return httpx.Response(429, headers={"Retry-After": "2"}, text="slow down")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchTransientError):
             await jsearch.search(query="x", api_key="test-key")
 
@@ -257,9 +204,9 @@ async def test_search_succeeds_after_one_throttled_429_then_200(monkeypatch) -> 
         call_count["n"] += 1
         if call_count["n"] == 1:
             return httpx.Response(429, headers={"Retry-After": "1"})
-        return httpx.Response(200, json=_ok_envelope())
+        return httpx.Response(200, json=ok_envelope())
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await jsearch.search(query="x", api_key="test-key")
 
     assert call_count["n"] == 2
@@ -278,7 +225,7 @@ async def test_search_headerless_429_is_quota_error_not_retried(monkeypatch) -> 
         call_count["n"] += 1
         return httpx.Response(429, text="exceeded the MONTHLY quota")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchQuotaError) as exc_info:
             await jsearch.search(query="x", api_key="test-key")
 
@@ -298,7 +245,7 @@ async def test_search_long_retry_after_is_quota_error(monkeypatch) -> None:
         # 3600s is far beyond _MAX_RETRY_AFTER_SECONDS (30s).
         return httpx.Response(429, headers={"Retry-After": "3600"})
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchQuotaError):
             await jsearch.search(query="x", api_key="test-key")
 
@@ -327,7 +274,7 @@ async def test_search_raises_on_non_json_body() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="not json at all")
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchInvalidResponseError):
             await search(query="x", api_key="test-key")
 
@@ -339,7 +286,7 @@ async def test_search_raises_when_envelope_status_not_ok() -> None:
             200, json={"status": "ERROR", "data": {"jobs": []}},
         )
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchInvalidResponseError):
             await search(query="x", api_key="test-key")
 
@@ -351,7 +298,7 @@ async def test_search_raises_when_jobs_not_a_list() -> None:
             200, json={"status": "OK", "data": {"jobs": "not-a-list"}},
         )
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         with pytest.raises(JSearchInvalidResponseError):
             await search(query="x", api_key="test-key")
 
@@ -363,12 +310,12 @@ async def test_search_raises_when_jobs_not_a_list() -> None:
 
 @pytest.mark.asyncio
 async def test_normalize_maps_remote_jobs_to_remote_type() -> None:
-    job = _realistic_job(job_is_remote=True)
+    job = realistic_job(job_is_remote=True)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert results[0]["remote_type"] == "remote"
@@ -376,16 +323,16 @@ async def test_normalize_maps_remote_jobs_to_remote_type() -> None:
 
 @pytest.mark.asyncio
 async def test_normalize_maps_salary_period() -> None:
-    job = _realistic_job(
+    job = realistic_job(
         job_min_salary=120000,
         job_max_salary=150000,
         job_salary_period="YEAR",
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert results[0]["salary_min"] == 120000.0
@@ -396,12 +343,12 @@ async def test_normalize_maps_salary_period() -> None:
 @pytest.mark.asyncio
 async def test_normalize_truncates_huge_descriptions() -> None:
     huge = "x" * 50000
-    job = _realistic_job(job_description=huge)
+    job = realistic_job(job_description=huge)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     desc = results[0]["description"]
@@ -411,12 +358,12 @@ async def test_normalize_truncates_huge_descriptions() -> None:
 
 @pytest.mark.asyncio
 async def test_normalize_falls_back_to_city_state_country_for_location() -> None:
-    job = _realistic_job(job_location=None)
+    job = realistic_job(job_location=None)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert results[0]["location"] == "Chicago, Illinois, US"
@@ -425,14 +372,14 @@ async def test_normalize_falls_back_to_city_state_country_for_location() -> None
 @pytest.mark.asyncio
 async def test_normalize_captures_source_expires_at() -> None:
     """job_offer_expiration_datetime_utc → source_expires_at (parsed UTC)."""
-    job = _realistic_job(
+    job = realistic_job(
         job_offer_expiration_datetime_utc="2026-06-15T23:59:00.000Z",
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     expires = results[0]["source_expires_at"]
@@ -446,13 +393,13 @@ async def test_normalize_captures_source_expires_at() -> None:
 @pytest.mark.asyncio
 async def test_normalize_source_expires_at_none_when_absent() -> None:
     """No expiration field in the feed → source_expires_at is None, not a crash."""
-    job = _realistic_job()  # _realistic_job omits the expiration field
+    job = realistic_job()  # realistic_job omits the expiration field
     assert "job_offer_expiration_datetime_utc" not in job
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope([job]))
+        return httpx.Response(200, json=ok_envelope([job]))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         results = await search(query="x", api_key="test-key")
 
     assert results[0]["source_expires_at"] is None
