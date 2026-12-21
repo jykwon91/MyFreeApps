@@ -4,7 +4,7 @@ import { usePendingPress } from "../hooks/usePendingPress";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { LoadingButtonProps } from "../types/LoadingButtonProps";
-import { buttonBackground, buttonForeground } from "../utils/buttonColors";
+import { buttonBackground, buttonBorder, buttonForeground } from "../utils/buttonColors";
 import { loadingAccessibilityLabel } from "../utils/loadingAccessibilityLabel";
 
 export default function LoadingButton({
@@ -46,8 +46,8 @@ export default function LoadingButton({
           paddingHorizontal: spacing.lg,
           borderRadius: radius.md,
           backgroundColor: buttonBackground(variant, colors, showsDisabled),
-          borderWidth: variant === "secondary" ? 1 : 0,
-          borderColor: colors.inputBorder,
+          borderWidth: 1,
+          borderColor: buttonBorder(variant, colors, showsDisabled),
           opacity: !isDisabled && pressed ? PRESSED_OPACITY : 1,
         },
         style,

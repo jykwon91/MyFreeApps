@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { DISABLED_OPACITY } from "../constants/loadingButton";
+import { DISABLED_OPACITY } from "../constants/disabledOpacity";
 import { usePendingPress } from "../hooks/usePendingPress";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";

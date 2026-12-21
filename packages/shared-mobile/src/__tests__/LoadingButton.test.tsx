@@ -149,7 +149,7 @@ describe("LoadingButton", () => {
     const drawn = () => {
       const style = StyleSheet.flatten(screen.getByRole("button").props.style);
       const label = StyleSheet.flatten(screen.getByText("Save").props.style);
-      return { background: style.backgroundColor, opacity: style.opacity, label: label.color };
+      return { background: style.backgroundColor, border: style.borderColor, width: style.borderWidth, opacity: style.opacity, label: label.color };
     };
 
     const { rerender } = await render(
@@ -157,14 +157,14 @@ describe("LoadingButton", () => {
         Save
       </LoadingButton>,
     );
-    expect(drawn()).toEqual({ background: lightColors.muted, opacity: 1, label: lightColors.mutedForeground });
+    expect(drawn()).toEqual({ background: lightColors.muted, border: lightColors.inputBorder, width: 1, opacity: 1, label: lightColors.mutedForeground });
 
     await rerender(
       <LoadingButton disabled isLoading onPress={jest.fn()}>
         Save
       </LoadingButton>,
     );
-    expect(drawn()).toEqual({ background: lightColors.primary, opacity: 1, label: lightColors.primaryForeground });
+    expect(drawn()).toEqual({ background: lightColors.primary, border: "transparent", width: 1, opacity: 1, label: lightColors.primaryForeground });
   });
 
   it("recovers after the work rejects and doesn't swallow the rejection", async () => {
