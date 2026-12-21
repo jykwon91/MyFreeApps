@@ -46,11 +46,10 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     # Claude (the tutor). Every conversation turn is a Claude call, so the
     # lifespan fails loud in production when the key is missing
-    # (platform_shared.core.boot_guards.check_extraction_configured).
+    # (``anthropic_required=True`` in create_app_lifespan).
     # Model ids live here -- never hardcoded in services -- so the operator
     # can swap them with LTUTOR_*_MODEL env vars without a deploy of code.
     # ------------------------------------------------------------------
-    anthropic_api_key: str = ""
     # Spoken reply: streamed plain text, latency-critical -> small fast model.
     ltutor_reply_model: str = "claude-haiku-4-5"
     # Corrections + scenario progress: structured JSON, off the critical path.

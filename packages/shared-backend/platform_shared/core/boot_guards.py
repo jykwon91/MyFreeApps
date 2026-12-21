@@ -386,10 +386,8 @@ def check_extraction_configured(
 ) -> None:
     """Fail loud at boot if an app whose core feature calls Claude has no API key.
 
-    Only apps whose PRIMARY feature is a Claude call invoke this (e.g.
-    MyLanguageTutor — every conversation turn is a Claude call). Apps where
-    Claude is an optional add-on keep degrading to a 503 on that one feature
-    instead. The runtime ``ExtractionService`` error message points here.
+    ``create_app_lifespan`` runs this for every app that passes
+    ``anthropic_required=True``; apps that don't call Claude pass False. The runtime ``ExtractionService`` error message points here.
 
     Dev / test pass with an empty key (tests mock the client; local dev may
     run without AI).

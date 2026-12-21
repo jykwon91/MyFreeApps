@@ -17,7 +17,6 @@ Inheritance shape:
     from platform_shared.core.settings import BaseAppSettings
 
     class Settings(BaseAppSettings):
-        anthropic_api_key: str = ""        # MJH-app-specific
         gmail_poll_interval_minutes: int = 15   # MBK-app-specific
         ...
 
@@ -200,6 +199,9 @@ class BaseAppSettings(BaseSettings):
     #     operator creates the bucket once and grants every app access.
     # ------------------------------------------------------------------
     kofi_verification_token: str = ""
+    # Claude API key. Read by every app that calls Claude; those apps pass
+    # create_app_lifespan(anthropic_required=...) to fail boot without it.
+    anthropic_api_key: str = ""
     anthropic_admin_api_key: str = ""
     vps_monthly_cost_cents: int = 0
     domain_monthly_cost_cents: int = 0

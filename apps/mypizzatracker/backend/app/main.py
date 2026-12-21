@@ -101,6 +101,8 @@ lifespan = create_app_lifespan(
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
     sms_required=True,
+    # Never calls Claude.
+    anthropic_required=False,
     on_startup=_on_startup,
 )
 
