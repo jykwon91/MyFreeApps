@@ -1932,7 +1932,6 @@
       ],
       "frontend_tests": [
         "SendReceiptDialog.test.tsx",
-        "receiptAutoSendApi.test.ts",
         "PendingReceipts.test.tsx",
         "PendingReceiptsPaging.test.tsx",
         "list-load-mode.test.ts"
