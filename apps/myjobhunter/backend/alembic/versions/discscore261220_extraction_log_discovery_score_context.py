@@ -28,7 +28,15 @@ _OLD_CONTEXTS = (
 )
 
 
+def _give_up_rather_than_queue() -> None:
+    """The constraint swap takes a lock on extraction_logs; fail the deploy rather than queue behind an
+    open transaction and hold up every AI log insert behind it."""
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute("SET LOCAL lock_timeout = '5s'")
+
+
 def upgrade() -> None:
+    _give_up_rather_than_queue()
     op.drop_constraint(_CHECK, "extraction_logs", type_="check")
     op.create_check_constraint(
         _CHECK, "extraction_logs", f"context_type IN ({_OLD_CONTEXTS},'discovery_score')",
@@ -36,6 +44,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    _give_up_rather_than_queue()
     op.drop_constraint(_CHECK, "extraction_logs", type_="check")
     op.create_check_constraint(
         _CHECK, "extraction_logs", f"context_type IN ({_OLD_CONTEXTS})", postgresql_not_valid=True,

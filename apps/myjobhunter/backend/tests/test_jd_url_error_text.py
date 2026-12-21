@@ -13,6 +13,7 @@ import pytest
 from bs4 import BeautifulSoup
 from platform_shared.core.url_safety_messages import UNSAFE_URL_DETAIL
 
+from tests.ai_gate_helpers import allowed
 from app.services.extraction.jd_url_fetcher import validate_url
 from app.services.extraction.jd_url_parser import find_jobposting_schema
 from app.services.job_analysis import job_analysis_service
@@ -92,5 +93,6 @@ class TestUnsafeUrlReply:
         with pytest.raises(JobAnalysisInvalidUrlError) as exc_info:
             await job_analysis_service.analyze(
                 uuid.uuid4(), url=f"http://{_INTERNAL_HOST}/job", jd_text=None,
+                before_url_claude=allowed,
             )
         assert str(exc_info.value) == UNSAFE_URL_DETAIL

@@ -39,6 +39,7 @@ from platform_shared.core.url_safety import UnsafeURLError
 from platform_shared.extraction import AnthropicFailureKind, ExtractionError
 from platform_shared.testing.streamed_response import streamed_response
 
+from tests.ai_gate_helpers import allowed
 from app.core.ai_failure_messages import AI_UNAVAILABLE_MESSAGE, AI_UNREADABLE_REPLY_MESSAGE
 from app.services.extraction.jd_url_extractor import (
     ExtractedJD,
@@ -357,6 +358,7 @@ class TestExtractFromUrlSchema:
             result = await extract_from_url(
                 "https://jobs.example.com/posting/abc",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert isinstance(result, ExtractedJD)
@@ -396,6 +398,7 @@ class TestExtractFromUrlSchema:
             result = await extract_from_url(
                 "https://example.com/posting",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert result.company == "Pivotal Health"
@@ -426,6 +429,7 @@ class TestExtractFromUrlSchema:
             result = await extract_from_url(
                 "https://example.com/posting",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert result.company_logo_url == "https://cdn.example.com/acme-logo.svg"
@@ -444,6 +448,7 @@ class TestExtractFromUrlSchema:
             result = await extract_from_url(
                 "https://example.com/posting",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert result.description_html is not None
@@ -460,6 +465,7 @@ class TestExtractFromUrlSchema:
             result = await extract_from_url(
                 "https://example.com/posting",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert result.title == "Engineer"
@@ -482,6 +488,7 @@ class TestExtractFromUrlSchema:
             await extract_from_url(
                 "https://example.com/posting",
                 user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         mock_call.assert_not_called()
@@ -535,6 +542,7 @@ class TestExtractFromUrlHtmlFallback:
             result = await extract_from_url(
                 "https://example.com/posting",
                 user_id=user_id,
+                before_claude=allowed,
             )
 
         # Claude was called with the stripped visible text + the JD-parsing prompt.
@@ -578,6 +586,7 @@ class TestExtractFromUrlHtmlFallback:
                 await extract_from_url(
                     "https://example.com/posting",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
         assert isinstance(exc_info.value, JDFetchError)
@@ -598,6 +607,7 @@ class TestExtractFromUrlHtmlFallback:
                 await extract_from_url(
                     "https://example.com/posting",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
         assert exc_info.value.kind is None
@@ -627,7 +637,7 @@ class TestAuthWalledShortCircuit:
             sentinel,
         ):
             with pytest.raises(JDFetchAuthRequiredError):
-                await extract_from_url(url, user_id=uuid.uuid4())
+                await extract_from_url(url, user_id=uuid.uuid4(), before_claude=allowed)
         sentinel.assert_not_called()
 
     @pytest.mark.asyncio
@@ -641,6 +651,7 @@ class TestAuthWalledShortCircuit:
                 await extract_from_url(
                     "https://acme.example.com/login",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
     @pytest.mark.asyncio
@@ -653,6 +664,7 @@ class TestAuthWalledShortCircuit:
                 await extract_from_url(
                     "https://acme.example.com/protected",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
     @pytest.mark.asyncio
@@ -665,6 +677,7 @@ class TestAuthWalledShortCircuit:
                 await extract_from_url(
                     "https://acme.example.com/protected",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
 
@@ -681,6 +694,7 @@ class TestUrlsAreLoggedWithoutQuery:
         with _patch_httpx(fake_client), caplog.at_level(logging.INFO, logger="app.services.extraction"):
             await extract_from_url(
                 f"https://jobs.example.com/posting/abc?{self._SECRET}", user_id=uuid.uuid4(),
+                before_claude=allowed,
             )
 
         assert self._SECRET not in caplog.text
@@ -694,10 +708,12 @@ class TestUrlsAreLoggedWithoutQuery:
             with pytest.raises(JDFetchAuthRequiredError):
                 await extract_from_url(
                     f"https://www.linkedin.com/jobs/view/1?{self._SECRET}", user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
             with _patch_httpx(tiny), pytest.raises(JDFetchAuthRequiredError):
                 await extract_from_url(
                     f"https://acme.example.com/login?{self._SECRET}", user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
         assert self._SECRET not in caplog.text
@@ -721,6 +737,7 @@ class TestFetchErrors:
                 await extract_from_url(
                     "https://slow.example.com/job",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
     @pytest.mark.asyncio
@@ -733,6 +750,7 @@ class TestFetchErrors:
                 await extract_from_url(
                     "https://broken.example.com/job",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
     @pytest.mark.asyncio
@@ -743,7 +761,7 @@ class TestFetchErrors:
         with _patch_httpx(client):
             with pytest.raises(JDFetchError, match="exceeds"):
                 await asyncio.wait_for(
-                    extract_from_url("https://huge.example.com/job", user_id=uuid.uuid4()),
+                    extract_from_url("https://huge.example.com/job", user_id=uuid.uuid4(), before_claude=allowed),
                     timeout=10,
                 )
 
@@ -758,7 +776,7 @@ class TestFetchErrors:
         with _patch_httpx(client):
             with pytest.raises(JDFetchTimeoutError):
                 await asyncio.wait_for(
-                    extract_from_url("https://slow.example.com/job", user_id=uuid.uuid4()),
+                    extract_from_url("https://slow.example.com/job", user_id=uuid.uuid4(), before_claude=allowed),
                     timeout=5,
                 )
 
@@ -773,12 +791,13 @@ class TestFetchErrors:
             with pytest.raises(JDFetchError, match="HTTP 302"):
                 await extract_from_url(
                     "https://moved.example.com/job", user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
 
     @pytest.mark.asyncio
     async def test_invalid_url_raises_value_error(self) -> None:
         with pytest.raises(ValueError):
-            await extract_from_url("not-a-url", user_id=uuid.uuid4())
+            await extract_from_url("not-a-url", user_id=uuid.uuid4(), before_claude=allowed)
 
 
 # ---------------------------------------------------------------------------
@@ -945,7 +964,7 @@ class TestSsrfGuard:
         )
         with _patch_httpx(fake_client):
             with pytest.raises(UnsafeURLError):
-                await extract_from_url(url, user_id=uuid.uuid4())
+                await extract_from_url(url, user_id=uuid.uuid4(), before_claude=allowed)
         assert fake_client.last_url is None
 
     @pytest.mark.asyncio
@@ -961,6 +980,7 @@ class TestSsrfGuard:
                 await extract_from_url(
                     "https://jobs.example.com/job",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
         # Exactly one egress occurred, to the public origin — never to the
         # internal redirect target.
@@ -978,6 +998,7 @@ class TestSsrfGuard:
                 await extract_from_url(
                     "http://internal-api.example.com:8000/secrets",
                     user_id=uuid.uuid4(),
+                    before_claude=allowed,
                 )
         assert fake_client.last_url is None
 
@@ -1009,4 +1030,5 @@ class TestSsrfGuard:
                 uuid.uuid4(),
                 url="http://127.0.0.1/",
                 jd_text=None,
+                before_url_claude=allowed,
             )

@@ -16,8 +16,10 @@ USER_BUCKET_PREFIX = "mjh:ai:user:"
 RECONCILED_BUCKET = "mjh:ai:reconciled"
 
 # The global counter holds micro-dollars so a fractional-dollar estimate stays an
-# integer. The column is a 32-bit int: settings cap the ceiling at $2,000.
+# integer. The shared column is a 32-bit int, so settings keep the ceiling plus one
+# largest call inside COUNTER_COLUMN_MAX (about $2,147 in total).
 MICRO_USD_PER_USD = 1_000_000
+COUNTER_COLUMN_MAX = 2**31 - 1
 
 AI_USER_QUOTA_CODE = "ai_daily_limit_reached"
 AI_GLOBAL_QUOTA_CODE = "ai_capacity_reached"

@@ -168,12 +168,12 @@ async def test_navigate_cache_hit_skips_claude_call() -> None:
         ),
         patch.object(session_service.rewrite_service, "run_rewrite", new=rewrite_mock),
     ):
-        result = await session_service.navigate(
+        result = (await session_service.navigate(
             db=db,
             user_id=cached_session.user_id,
             session_id=cached_session.id,
             direction="next",
-        )
+        )).session
 
     assert result is cached_session
     assert result.target_index == 1

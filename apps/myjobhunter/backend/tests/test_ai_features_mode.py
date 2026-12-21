@@ -4,6 +4,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -15,7 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai_features import ai_features_enabled_for
 from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind
-from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE, AI_PARSING_NOT_ENABLED_MESSAGE
+from app.core.ai_quota_messages import (
+    AI_NOT_ENABLED_MESSAGE,
+    AI_PARSING_DEFERRED_MESSAGE,
+    AI_PARSING_NOT_ENABLED_MESSAGE,
+)
 from app.core.config import Settings, settings
 from app.models.user.user import User
 from app.services.ai_usage import ai_access_service, ai_quota_service
@@ -263,7 +268,7 @@ async def test_an_upload_over_the_cap_or_with_ai_switched_off_is_stored_not_429d
         response = await _upload_a_pdf(authed, storage)
     assert response.status_code == 201
     assert response.json()["status"] == "failed"
-    assert response.json()["error_message"]
+    assert response.json()["error_message"] == AI_PARSING_DEFERRED_MESSAGE
     assert storage.upload_file.call_count == 1
 
 
@@ -370,3 +375,9 @@ async def test_me_reports_ai_enabled_from_the_same_rule(
         response = await authed.get("/users/me")
     assert response.status_code == 200
     assert response.json()["ai_enabled"] is allowed
+
+
+def test_the_clients_copy_of_the_stored_upload_refusals_matches_the_backend() -> None:
+    source = (Path(__file__).resolve().parents[2] / "api-client/src/constants/resumeParsingRefusals.ts").read_text()
+    for message in (AI_PARSING_NOT_ENABLED_MESSAGE, AI_PARSING_DEFERRED_MESSAGE):
+        assert f'"{message}"' in source

@@ -176,7 +176,7 @@ class TestServiceRefusesAStaleAnswer:
         rewrite = _rewrite()
         with _patch_rewrite(rewrite):
             # The first answer lands and the session moves to the next suggestion.
-            moved = await session_service.skip_target(db=db, user_id=user_id, session_id=session.id)
+            moved = (await session_service.skip_target(db=db, user_id=user_id, session_id=session.id)).session
             draft, index, turns = moved.current_draft, moved.target_index, moved.turn_count
 
             # The client is a step behind: it answers what it was still showing.
@@ -202,7 +202,7 @@ class TestServiceRefusesAStaleAnswer:
                 db=db, user_id=user_id, session_id=session.id,
                 seen_target_index=session.target_index, seen_turn_count=session.turn_count,
             )
-        assert result.target_index == 1
+        assert result.session.target_index == 1
 
     @pytest.mark.asyncio
     async def test_a_clarify_reply_to_the_suggestion_on_screen_confirms_its_facts(
@@ -216,8 +216,8 @@ class TestServiceRefusesAStaleAnswer:
                 db=db, user_id=user_id, session_id=session.id,
                 seen_target_index=0, seen_turn_count=session.turn_count,
             )
-        assert result.target_index == 0
-        assert result.confirmed_facts == ["five engineers"]
+        assert result.session.target_index == 0
+        assert result.session.confirmed_facts == ["five engineers"]
 
     @pytest.mark.asyncio
     async def test_a_stale_clarify_reply_confirms_nothing(

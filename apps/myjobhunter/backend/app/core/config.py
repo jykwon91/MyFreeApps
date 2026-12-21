@@ -13,7 +13,11 @@ from pydantic import Field, model_validator
 
 from platform_shared.core.settings import BaseAppSettings
 
-from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT
+from app.core.ai_quota_constants import (
+    AI_MAX_CALL_WEIGHT,
+    COUNTER_COLUMN_MAX,
+    MICRO_USD_PER_USD,
+)
 
 
 class Settings(BaseAppSettings):
@@ -125,8 +129,20 @@ class Settings(BaseAppSettings):
 
     @model_validator(mode="after")
     def _global_ceiling_admits_the_largest_call(self) -> "Settings":
-        """A ceiling above 0 must fit the most expensive call, or that action is refused forever."""
+        """A ceiling above 0 must fit the most expensive call, and the counter's int column must hold it.
+
+        The shared counter column is a 32-bit int, and its guard computes ``count + amount`` before
+        comparing with the cap, so the cap plus one largest call must stay inside the column.
+        """
         largest = AI_MAX_CALL_WEIGHT * self.ai_estimated_cost_usd_per_unit
+        ceiling_micro = round(self.ai_global_daily_spend_usd * MICRO_USD_PER_USD)
+        largest_micro = AI_MAX_CALL_WEIGHT * round(self.ai_estimated_cost_usd_per_unit * MICRO_USD_PER_USD)
+        if ceiling_micro + largest_micro > COUNTER_COLUMN_MAX:
+            raise ValueError(
+                "AI_GLOBAL_DAILY_SPEND_USD plus the estimated cost of the largest single call "
+                f"({largest:.2f}) does not fit the daily counter column: lower the ceiling or "
+                "AI_ESTIMATED_COST_USD_PER_UNIT.",
+            )
         if 0 < self.ai_global_daily_spend_usd < largest:
             raise ValueError(
                 f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) is below the estimated cost of "

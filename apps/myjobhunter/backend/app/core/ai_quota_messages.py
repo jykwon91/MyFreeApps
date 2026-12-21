@@ -12,3 +12,8 @@ def ai_capacity_message(reset_in: str) -> str:
 
 AI_NOT_ENABLED_MESSAGE = "AI features are in private testing."
 AI_PARSING_NOT_ENABLED_MESSAGE = "AI parsing is not enabled yet."
+# Stored on the job, so it names no relative time that would be wrong an hour later.
+AI_PARSING_DEFERRED_MESSAGE = (
+    "Your file is saved but not read: today's AI limit is used up. "
+    "Upload it again after the daily reset (midnight UTC)."
+)

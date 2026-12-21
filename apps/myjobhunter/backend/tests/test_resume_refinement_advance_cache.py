@@ -148,9 +148,9 @@ def _patch_rewrite(mock: AsyncMock) -> Any:
 
 
 async def _skip(db: AsyncSession, user_id: uuid.UUID, session: ResumeRefinementSession):
-    return await session_service.skip_target(
+    return (await session_service.skip_target(
         db=db, user_id=user_id, session_id=session.id,
-    )
+    )).session
 
 
 class TestAdvanceUsesCachedProposal:
@@ -185,9 +185,9 @@ class TestAdvanceUsesCachedProposal:
         rewrite = AsyncMock()
 
         with _patch_rewrite(rewrite):
-            result = await session_service.accept_pending(
+            result = (await session_service.accept_pending(
                 db=db, user_id=user_id, session_id=session.id,
-            )
+            )).session
 
         rewrite.assert_not_awaited()
         assert result.pending_proposal == "cached proposal"
@@ -204,9 +204,9 @@ class TestAdvanceUsesCachedProposal:
         rewrite = AsyncMock()
 
         with _patch_rewrite(rewrite):
-            result = await session_service.accept_flagged(
+            result = (await session_service.accept_flagged(
                 db=db, user_id=user_id, session_id=session.id,
-            )
+            )).session
 
         rewrite.assert_not_awaited()
         assert result.confirmed_facts == ["40%"]
@@ -262,9 +262,9 @@ class TestAdvanceUsesCachedProposal:
             await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="next",
             )  # target 2's entry predates the clarify turn: regenerated once
-            back = await session_service.navigate(
+            back = (await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="prev",
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert back.pending_clarifying_question == "Which docs?"
@@ -283,10 +283,10 @@ class TestStaleCacheEntryIsNotUsed:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.accept_custom(
+            result = (await session_service.accept_custom(
                 db=db, user_id=user_id, session_id=session.id,
                 user_text="Shipped billing.",
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert result.pending_proposal == "freshly generated"
@@ -304,9 +304,9 @@ class TestStaleCacheEntryIsNotUsed:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.accept_pending(
+            result = (await session_service.accept_pending(
                 db=db, user_id=user_id, session_id=session.id,
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert result.pending_proposal == "freshly generated"
@@ -340,10 +340,10 @@ class TestStaleCacheEntryIsNotUsed:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.accept_custom(
+            result = (await session_service.accept_custom(
                 db=db, user_id=user_id, session_id=session.id,
                 user_text="Shipped billing.",
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         prior_context = rewrite.await_args.kwargs["prior_context"]
@@ -416,9 +416,9 @@ class TestAnotherOptionNeverUsesCache:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.request_alternative(
+            result = (await session_service.request_alternative(
                 db=db, user_id=user_id, session_id=session.id, hint=hint,
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert result.pending_proposal == "freshly generated"
@@ -491,9 +491,9 @@ class TestNavigateAndJumpHonourValidity:
         rewrite = AsyncMock()
 
         with _patch_rewrite(rewrite):
-            result = await session_service.navigate(
+            result = (await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="next",
-            )
+            )).session
 
         rewrite.assert_not_awaited()
         assert result.pending_proposal == "cached proposal"
@@ -513,9 +513,9 @@ class TestNavigateAndJumpHonourValidity:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.navigate(
+            result = (await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="next",
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert result.pending_proposal == "freshly generated"
@@ -528,10 +528,10 @@ class TestNavigateAndJumpHonourValidity:
         rewrite = AsyncMock()
 
         with _patch_rewrite(rewrite):
-            result = await session_service.create_target_from_line(
+            result = (await session_service.create_target_from_line(
                 db=db, user_id=user_id, session_id=session.id,
                 current_text=_SECOND, section="docs",
-            )
+            )).session
 
         rewrite.assert_not_awaited()
         assert result.pending_proposal == "cached proposal"
@@ -546,10 +546,10 @@ class TestNavigateAndJumpHonourValidity:
         rewrite = AsyncMock(return_value=_fresh_rewrite())
 
         with _patch_rewrite(rewrite):
-            result = await session_service.create_target_from_line(
+            result = (await session_service.create_target_from_line(
                 db=db, user_id=user_id, session_id=session.id,
                 current_text=_SECOND, section="docs",
-            )
+            )).session
 
         rewrite.assert_awaited_once()
         assert result.pending_proposal == "freshly generated"
@@ -586,16 +586,16 @@ class TestGuardFlagCountOnlyCountsShownFlags:
                 db, session, user_id=user_id,
             )
             rewrite.reset_mock()
-            first = await session_service.navigate(
+            first = (await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="next",
-            )
+            )).session
             assert first.guard_flag_counts == {"1": 1}
             await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="next",
             )
-            again = await session_service.navigate(
+            again = (await session_service.navigate(
                 db=db, user_id=user_id, session_id=session.id, direction="prev",
-            )
+            )).session
 
         rewrite.assert_not_awaited()
         assert again.guard_flag_counts == {"1": 1, "2": 1}  # revisits never add
@@ -614,9 +614,9 @@ class TestGuardFlagCountOnlyCountsShownFlags:
             )
             await _skip(db, user_id, session)  # shows the flag: count 1
             rewrite.reset_mock()
-            result = await session_service.request_alternative(
+            result = (await session_service.request_alternative(
                 db=db, user_id=user_id, session_id=session.id, hint="it is accurate",
-            )
+            )).session
 
         assert rewrite.await_args.kwargs["prior_flag_count"] == 1
         assert result.guard_flag_counts == {"1": 2}

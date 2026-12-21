@@ -26,6 +26,7 @@ import pytest
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.ai_gate_helpers import allowed
 from app.db.session import engine as app_engine
 from app.db.session import unit_of_work
 from app.models.discovery.discovered_job import DiscoveredJob
@@ -286,6 +287,7 @@ async def test_analyze_text_path_still_works_after_refactor(
             user_id,
             url=None,
             jd_text="Senior Backend Engineer at Acme.",
+            before_url_claude=allowed,
         )
 
     assert isinstance(result, JobAnalysis)

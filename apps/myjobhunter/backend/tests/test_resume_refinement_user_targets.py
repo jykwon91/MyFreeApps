@@ -151,13 +151,13 @@ async def test_click_on_active_target_is_a_noop():
         patch(f"{_SVC}.session_repo") as repo,
         patch(f"{_SVC}.session_target_repo") as target_repo,
     ):
-        result = await create_target_from_line(
+        result = (await create_target_from_line(
             db=AsyncMock(),
             user_id=_USER_ID,
             session_id=_SESSION_ID,
             current_text="**Led** the team",
             section="Experience",
-        )
+        )).session
     assert result is session
     with_turns.assert_awaited_once()
     repo.set_target_index.assert_not_called()

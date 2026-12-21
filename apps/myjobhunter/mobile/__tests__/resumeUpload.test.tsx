@@ -2,6 +2,7 @@ import "@platform/mobile/test-support/reactNativeFormData";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import { RESUME_JOB_RETRY_NOTE } from "@myjobhunter/api-client/constants/resumeJobRetryNote";
 import { RESUME_JOBS_POLL_INTERVAL_MS } from "@myjobhunter/api-client/constants/resumeJobsPolling";
+import { RESUME_PARSING_REFUSALS } from "@myjobhunter/api-client/constants/resumeParsingRefusals";
 import { RESUME_UPLOAD_MAX_BYTES, RESUME_UPLOAD_MIME_TYPES } from "@myjobhunter/api-client/constants/resumeUploadLimits";
 import type { ResumeUploadJob } from "@myjobhunter/api-client/types/resume-upload-job/resume-upload-job";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -200,6 +201,27 @@ describe("uploading a resume on Resume", () => {
     await waitFor(() => expect(fetched("GET /skills")).toBeGreaterThan(before.skills));
     expect(fetched("GET /work-history")).toBeGreaterThan(before.workHistory);
     expect(fetched("GET /education")).toBeGreaterThan(before.education);
+  });
+
+  it("says a file the server stored but did not read was not read, with the stored reason", async () => {
+    const reason = RESUME_PARSING_REFUSALS[1];
+    const refused = { ...QUEUED, status: "failed" as const, error_message: reason };
+    const { jobs } = serveUploads([resumeJobRecord()], {
+      "POST /resumes": (): FakeReply => {
+        jobs.current = [refused, resumeJobRecord()];
+        return { status: 201, data: refused };
+      },
+    });
+    await openResume();
+
+    pick({ name: "ada-2026.pdf", mimeType: PDF, size: 2048 });
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.uploadAnother }));
+
+    expect(await screen.findByText(MESSAGES.savedNotRead("ada-2026.pdf", reason))).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.uploaded("ada-2026.pdf"))).toBeNull();
+    const row = within(screen.getByLabelText(MESSAGES.uploadsLabel)).getByTestId("resume-upload-status");
+    expect(within(row).getByText(reason)).toBeTruthy();
+    expect(within(row).queryByText(MESSAGES.readFailed)).toBeNull();
   });
 
   it("uploads another next to the parsed ones, and says when it couldn't be read", async () => {

@@ -34,7 +34,6 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.resume_refinement.session import ResumeRefinementSession
 from app.repositories.resume_refinement import (
     session_repo,
     session_target_repo,
@@ -55,6 +54,7 @@ from app.services.resume_refinement.session_helpers import (
     _with_turns,
 )
 from app.services.resume_refinement.session_turn_answer import answer_turn
+from app.services.resume_refinement.turn_answer import TurnAnswer
 
 
 async def accept_pending(
@@ -64,7 +64,7 @@ async def accept_pending(
     session_id: uuid.UUID,
     seen_target_index: int | None = None,
     seen_turn_count: int | None = None,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Apply ``pending_proposal`` to the draft, advance, and queue the next."""
     session = await _load_active(db, session_id, user_id, for_update=True)
     ensure_seen_suggestion_is_current(
@@ -113,7 +113,7 @@ async def accept_flagged(
     session_id: uuid.UUID,
     seen_target_index: int | None = None,
     seen_turn_count: int | None = None,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Apply a guard-held proposal after explicit user confirmation.
 
     The "Use it anyway — I confirm this is accurate" escape from the
@@ -174,7 +174,7 @@ async def accept_custom(
     user_text: str,
     seen_target_index: int | None = None,
     seen_turn_count: int | None = None,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Apply user-supplied text instead of the pending AI proposal."""
     session = await _load_active(db, session_id, user_id, for_update=True)
     ensure_seen_suggestion_is_current(
@@ -221,7 +221,7 @@ async def request_alternative(
     hint: str | None,
     seen_target_index: int | None = None,
     seen_turn_count: int | None = None,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Regenerate the proposal for the same target without advancing."""
     session = await _load_active(db, session_id, user_id, for_update=True)
     ensure_seen_suggestion_is_current(
@@ -278,7 +278,7 @@ async def skip_target(
     session_id: uuid.UUID,
     seen_target_index: int | None = None,
     seen_turn_count: int | None = None,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Skip the current target without modifying the draft."""
     session = await _load_active(db, session_id, user_id, for_update=True)
     ensure_seen_suggestion_is_current(
@@ -316,7 +316,7 @@ async def navigate(
     user_id: uuid.UUID,
     session_id: uuid.UUID,
     direction: str,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Move the iteration cursor without consuming the active proposal.
 
     Lets the operator browse suggestions before committing to act on
@@ -365,7 +365,7 @@ async def navigate(
             db, session, target_index=new_index,
         )
         if cached is not None:
-            return await _with_turns(db, cached)
+            return TurnAnswer(await _with_turns(db, cached))
 
     # Cache miss or stale entry: generate. ``_generate_next_proposal`` (via
     # ``answer_turn``) writes the result back to the cache for future navigations.
@@ -390,7 +390,7 @@ async def create_target_from_line(
     session_id: uuid.UUID,
     current_text: str,
     section: str,
-) -> ResumeRefinementSession:
+) -> TurnAnswer:
     """Create (or jump to) an improvement target from a clicked draft line.
 
     Dedup first: if the line matches an existing target's ``current_text``
@@ -417,14 +417,14 @@ async def create_target_from_line(
             continue
         if idx == session.target_index:
             # Already the active target — nothing to do.
-            return await _with_turns(db, session)
+            return TurnAnswer(await _with_turns(db, session))
         session = await session_repo.set_target_index(db, session, new_index=idx)
         if await _load_usable_cached_entry(db, session) is not None:
             cached = await session_repo.hydrate_pending_from_cache(
                 db, session, target_index=idx,
             )
             if cached is not None:
-                return await _with_turns(db, cached)
+                return TurnAnswer(await _with_turns(db, cached))
         return await answer_turn(
             db, session, user_id=user_id, hint=None, use_cache=False,
         )

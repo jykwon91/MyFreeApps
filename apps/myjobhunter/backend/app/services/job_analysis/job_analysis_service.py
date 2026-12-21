@@ -80,6 +80,7 @@ from app.services.job_analysis.analysis_reply_fields import (
 )
 from app.services.job_analysis.extracted_jd_text import join_extracted_text
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
+from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
 from app.services.job_analysis.job_analysis_fetch_auth_required_error import (
     JobAnalysisFetchAuthRequiredError,
 )
@@ -114,6 +115,7 @@ __all__ = [
     "apply_to_application",
     # Public error types
     "JobAnalysisError",
+    "JobAnalysisUrlReadError",
     "JobAnalysisFetchAuthRequiredError",
     "JobAnalysisFetchTimeoutError",
     "JobAnalysisInvalidUrlError",
@@ -140,7 +142,7 @@ async def analyze(
     *,
     url: str | None,
     jd_text: str | None,
-    before_url_claude: Callable[[], Awaitable[None]] | None = None,
+    before_url_claude: Callable[[], Awaitable[None]],
 ) -> JobAnalysis:
     """Run a fit-analysis for ``user_id`` on the given JD.
 
@@ -153,8 +155,9 @@ async def analyze(
     the chrome extension), prefer :func:`score` directly — it skips URL
     resolution and accepts pre-extracted fields as a hint.
 
-    ``before_url_claude`` is awaited only if reading ``url`` needs the Claude fallback
-    (see ``extract_from_url``), so the caller can charge that second call.
+    ``before_url_claude`` is required: it is awaited only if reading ``url`` needs the Claude
+    fallback (see ``extract_from_url``), so the caller checks access and charges that second call.
+    Pass a no-op only where the caller is already known to be allowed and metered.
 
     Returns the :class:`JobAnalysis` row, committed in its own ``unit_of_work``.
 
@@ -162,6 +165,7 @@ async def analyze(
         JobAnalysisInvalidUrlError: URL malformed.
         JobAnalysisFetchAuthRequiredError: URL auth-walled or empty body.
         JobAnalysisFetchTimeoutError: URL fetch timed out.
+        JobAnalysisUrlReadError: the URL could not be fetched or read, so nothing was analysed.
         JobAnalysisError: Claude failed, returned malformed JSON, or
             returned an envelope that didn't pass validation.
     """
@@ -186,14 +190,14 @@ async def analyze(
         except JDFetchTimeoutError as exc:
             raise JobAnalysisFetchTimeoutError(str(exc)) from exc
         except JDAiExtractionError as exc:
-            raise JobAnalysisError.from_ai_failure(exc.kind) from exc
+            raise JobAnalysisUrlReadError.from_ai_failure(exc.kind) from exc
         except JDFetchError as exc:
             # The fetcher's messages already name the URL without its query.
             logger.warning(
                 "Job posting fetch failed: user_id=%s url=%s err=%s",
                 user_id, loggable_url(source_url), exc,
             )
-            raise JobAnalysisError(str(exc)) from exc
+            raise JobAnalysisUrlReadError(str(exc)) from exc
         except UnsafeURLError as exc:
             # The guard's reason names the host and the address it resolved
             # to, which maps the server's network: logged, not sent.

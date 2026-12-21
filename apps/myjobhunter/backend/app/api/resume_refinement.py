@@ -43,6 +43,7 @@ from app.core.resume_refinement_conflicts import (
 )
 from app.core.resume_export_messages import RESUME_EXPORT_FAILED_MESSAGE
 from app.db.session import get_db
+from app.mappers.refinement_turn_mapper import turn_answer_to_read
 from app.models.user.user import User
 from app.schemas.resume_refinement.session import (
     NavigateRequest,
@@ -185,7 +186,7 @@ async def accept_pending(
     )
     seen = body or TurnAcceptRequest()
     try:
-        session = await session_service.accept_pending(
+        answer = await session_service.accept_pending(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -200,7 +201,7 @@ async def accept_pending(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NoPendingProposal as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/accept-flagged", response_model=SessionWithTurnsRead)
@@ -222,7 +223,7 @@ async def accept_flagged(
     )
     seen = body or TurnAcceptRequest()
     try:
-        session = await session_service.accept_flagged(
+        answer = await session_service.accept_flagged(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -237,7 +238,7 @@ async def accept_flagged(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NoPendingProposal as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/custom", response_model=SessionWithTurnsRead)
@@ -252,7 +253,7 @@ async def supply_custom(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
     try:
-        session = await session_service.accept_custom(
+        answer = await session_service.accept_custom(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -268,7 +269,7 @@ async def supply_custom(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NoMoreTargets as exc:
         raise HTTPException(status_code=409, detail="No remaining targets to rewrite") from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/alternative", response_model=SessionWithTurnsRead)
@@ -283,7 +284,7 @@ async def request_alternative(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
     try:
-        session = await session_service.request_alternative(
+        answer = await session_service.request_alternative(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -299,7 +300,7 @@ async def request_alternative(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NoMoreTargets as exc:
         raise HTTPException(status_code=409, detail="No remaining targets to rewrite") from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/skip", response_model=SessionWithTurnsRead)
@@ -315,7 +316,7 @@ async def skip_target(
     )
     seen = body or TurnSkipRequest()
     try:
-        session = await session_service.skip_target(
+        answer = await session_service.skip_target(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -328,7 +329,7 @@ async def skip_target(
         raise HTTPException(status_code=404, detail="Session not found") from exc
     except SessionNotActive as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/navigate", response_model=SessionWithTurnsRead)
@@ -349,7 +350,7 @@ async def navigate(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
     try:
-        session = await session_service.navigate(
+        answer = await session_service.navigate(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -363,7 +364,7 @@ async def navigate(
         raise HTTPException(status_code=409, detail="No improvement targets to navigate") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post(
@@ -387,7 +388,7 @@ async def create_target_from_line(
         user.id, _TURN_LIMITER_PER_5_MIN, _TURN_LIMITER_PER_HOUR,
     )
     try:
-        session = await session_service.create_target_from_line(
+        answer = await session_service.create_target_from_line(
             db=db,
             user_id=user.id,
             session_id=session_id,
@@ -400,7 +401,7 @@ async def create_target_from_line(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return SessionWithTurnsRead.model_validate(session)
+    return turn_answer_to_read(answer)
 
 
 @router.post("/sessions/{session_id}/complete", response_model=SessionWithTurnsRead)

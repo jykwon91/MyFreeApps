@@ -58,6 +58,18 @@ describe("useDraftLinePicker", () => {
     expect(result.current.highlightText).toBe("Built APIs");
   });
 
+  it("keeps the saved target but reports a refusal when the cap held back the suggestion", async () => {
+    const refusal = { code: "ai_daily_limit_reached", reason: "Daily limit reached.", retry_after_seconds: 60 };
+    api.trigger.mockReturnValue({ unwrap: () => Promise.resolve({ ai_refusal: refusal }) });
+    const { result, onError } = setup();
+    let picked = false;
+    await act(async () => {
+      picked = await result.current.pick({ text: "Led a team", section: "Experience" });
+    });
+    expect(picked).toBe(true);
+    expect(onError).toHaveBeenCalledWith({ data: { detail: { code: refusal.code, reason: refusal.reason } } });
+  });
+
   it("ignores a second pick while one is running", async () => {
     api.state.isLoading = true;
     const { result } = setup();

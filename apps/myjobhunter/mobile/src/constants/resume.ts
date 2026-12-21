@@ -25,6 +25,7 @@ export const RESUME_MESSAGES = {
   uploadHint: "PDF, DOCX, or plain text, up to 25 MB",
   uploadsLabel: "Uploads not ready to refine",
   uploaded: (name: string) => `"${name}" uploaded. I'm reading it now.`,
+  savedNotRead: (name: string, reason: string) => `"${name}" was saved but not read. ${reason}`,
   readFailed: "I couldn't read this one. Try uploading it again.",
   // An upload's details
   showParsed: "Show parsed results",

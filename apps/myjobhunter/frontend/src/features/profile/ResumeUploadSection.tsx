@@ -3,6 +3,7 @@ import { FileUploadDropzone, showError, showSuccess } from "@platform/ui";
 import { aiActionErrorMessage } from "@/lib/aiActionErrorMessage";
 import { useFileDownload } from "@/hooks/useFileDownload";
 import ResumeJobRow from "@/features/profile/ResumeJobRow";
+import { resumeParsingRefusal } from "@myjobhunter/api-client/utils/resumeParsingRefusal";
 import ResumeUploadSectionSkeleton from "@/features/profile/ResumeUploadSectionSkeleton";
 import {
   useUploadResumeMutation,
@@ -52,8 +53,11 @@ export default function ResumeUploadSection({ profileId: _profileId }: ResumeUpl
     formData.append("file", file);
 
     try {
-      await uploadResume(formData).unwrap();
-      showSuccess(`"${file.name}" uploaded and queued for processing`);
+      const job = await uploadResume(formData).unwrap();
+      // Stored but not read (AI off for this user, or today's cap spent): say so, not "queued".
+      const refusal = resumeParsingRefusal(job);
+      if (refusal) showError(`"${file.name}" was saved but not read. ${refusal}`);
+      else showSuccess(`"${file.name}" uploaded and queued for processing`);
     } catch (err) {
       if (isCancelledRequest(err)) return;
       // The file may have been stored before the answer was lost or the proxy failed; the list below, read again, shows it if so.

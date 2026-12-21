@@ -12,6 +12,8 @@ interface SuggestionBodyProps {
   canForce?: boolean;
   onForce?: () => void;
   forceIsLoading?: boolean;
+  /** Another try at a suggestion, offered when none is on its way (a held-back one, say after the daily cap). */
+  onRegenerate?: () => void;
 }
 
 // Three-way render of the suggestion area: clarification banner (the
@@ -28,6 +30,7 @@ export default function SuggestionBody({
   canForce = false,
   onForce,
   forceIsLoading = false,
+  onRegenerate,
 }: SuggestionBodyProps) {
   const [showRationale, setShowRationale] = useState(false);
 
@@ -110,9 +113,23 @@ export default function SuggestionBody({
     );
   }
 
+  if (isPending) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Hmm, let me think. Working on a suggestion…
+      </p>
+    );
+  }
+
+  // Nothing on its way and nothing to show: say so and offer another try, never a spinner line forever.
   return (
-    <p className="text-sm text-muted-foreground">
-      Hmm, let me think. Working on a suggestion…
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm text-muted-foreground">No suggestion yet for this line.</p>
+      {onRegenerate && (
+        <LoadingButton variant="secondary" size="sm" isLoading={false} onClick={onRegenerate}>
+          Regenerate
+        </LoadingButton>
+      )}
+    </div>
   );
 }

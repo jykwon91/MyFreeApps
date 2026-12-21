@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.ai_quota_guard import enforce_ai_quota, refund_ai_quota
 from app.core.ai_features import ai_features_enabled_for
 from app.core.ai_quota_constants import AiCallKind
-from app.core.ai_quota_messages import AI_PARSING_NOT_ENABLED_MESSAGE
+from app.core.ai_quota_messages import AI_PARSING_DEFERRED_MESSAGE, AI_PARSING_NOT_ENABLED_MESSAGE
 from app.core.auth import current_active_user
 from app.core.config import settings
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
@@ -76,8 +76,8 @@ async def upload_resume(
     else:
         try:
             charge = await enforce_ai_quota(user, AiCallKind.RESUME_UPLOAD)
-        except AiQuotaExceeded as exc:
-            not_parsed_reason = exc.message
+        except AiQuotaExceeded:
+            not_parsed_reason = AI_PARSING_DEFERRED_MESSAGE
     try:
         job = await create_upload(
             file_bytes=content,

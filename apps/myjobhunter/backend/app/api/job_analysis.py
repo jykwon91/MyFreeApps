@@ -43,6 +43,7 @@ from app.services.job_analysis.job_analysis_service import (
     JobAnalysisFetchAuthRequiredError,
     JobAnalysisFetchTimeoutError,
     JobAnalysisInvalidUrlError,
+    JobAnalysisUrlReadError,
 )
 
 router = APIRouter()
@@ -97,6 +98,12 @@ async def analyze_job(
         # The URL's Claude fallback was refused: nothing ran, so the analysis charge goes back.
         await refund_ai_quota(charge)
         raise
+    except JobAnalysisUrlReadError as exc:
+        # The posting could not be read, so no analysis ran: the analysis charge goes back.
+        await refund_ai_quota(charge)
+        if exc.kind is not None:
+            raise ai_failure_http_exception(exc.kind) from exc
+        raise HTTPException(status_code=502, detail=JOB_ANALYSIS_FAILED_MESSAGE) from exc
     except JobAnalysisInvalidUrlError as exc:
         await refund_ai_quota(charge)
         raise HTTPException(status_code=400, detail=str(exc)) from exc

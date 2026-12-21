@@ -129,6 +129,15 @@ def test_out_of_range_quota_settings_stop_the_boot(bad: dict[str, float]) -> Non
         Settings(**{**settings.model_dump(), **bad})
 
 
+def test_the_ceiling_plus_one_largest_call_must_fit_the_counter_column() -> None:
+    # unit cost $10: the largest call is 40 x 10 = $400, so the ceiling can be at most 2147.483647 - 400.
+    unit = {"ai_estimated_cost_usd_per_unit": 10.0}
+    fits = Settings(**{**settings.model_dump(), **unit, "ai_global_daily_spend_usd": 1747.0})
+    assert fits.ai_global_daily_spend_usd == 1747.0
+    with pytest.raises(ValidationError, match="daily counter column"):
+        Settings(**{**settings.model_dump(), **unit, "ai_global_daily_spend_usd": 1748.0})
+
+
 def test_a_global_ceiling_of_zero_is_a_valid_kill_switch() -> None:
     assert Settings(**{**settings.model_dump(), "ai_global_daily_spend_usd": 0}).ai_global_daily_spend_usd == 0
 
@@ -654,6 +663,35 @@ async def test_analyzing_a_url_that_needs_the_claude_fallback_charges_both_calls
             await authed.post(_ANALYZE, json=_ANALYZE_BODY)
     expected = AI_CALL_WEIGHTS[AiCallKind.ANALYZE] + AI_CALL_WEIGHTS[AiCallKind.EXTRACT_FROM_URL]
     assert await _user_used(db, uuid.UUID(user["id"])) == expected
+
+
+async def test_analyzing_a_url_that_cannot_be_fetched_charges_nothing(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    with patch(_FETCH_HTML, new=AsyncMock(side_effect=JDFetchError("upstream 500"))):
+        async with await as_user(user) as authed:
+            response = await authed.post(_ANALYZE, json=_ANALYZE_BODY)
+    assert response.status_code == 502
+    assert await _user_used(db, uuid.UUID(user["id"])) == 0
+
+
+async def test_analyzing_a_url_whose_claude_fallback_fails_keeps_only_the_fallback_charge(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    user = await user_factory()
+    scoring = AsyncMock()
+    with (
+        patch(_FETCH_HTML, new=AsyncMock(return_value=PLAIN_PAGE_HTML)),
+        patch(_CLAUDE_FALLBACK, new=AsyncMock(side_effect=JDAiExtractionError("boom"))),
+        patch(_BUILD_ANALYSIS, new=scoring),
+    ):
+        async with await as_user(user) as authed:
+            response = await authed.post(_ANALYZE, json=_ANALYZE_BODY)
+    assert response.status_code == 502
+    scoring.assert_not_awaited()
+    # Claude ran once (the fallback), so that call stays charged; the analysis never started.
+    assert await _user_used(db, uuid.UUID(user["id"])) == AI_CALL_WEIGHTS[AiCallKind.EXTRACT_FROM_URL]
 
 
 async def test_a_refused_url_fallback_hands_the_analysis_charge_back(

@@ -4,6 +4,7 @@ import type { DraftLinePicker } from "../types/resume-refinement/draft-line-pick
 import type { RefinementSession } from "../types/resume-refinement/refinement-session";
 import { activeRefinementTarget } from "../utils/activeRefinementTarget";
 import { plainDraftText } from "../utils/plainDraftText";
+import { sessionRefusalError } from "../utils/sessionRefusalError";
 
 /**
  * Click-to-target: the picked line is highlighted at once, before the 2-10s generation settles, and
@@ -30,7 +31,10 @@ export function useDraftLinePicker(
       if (isPicking) return false;
       setPendingLine(text);
       try {
-        await createTargetFromLine({ id: session.id, current_text: text, section }).unwrap();
+        const answer = await createTargetFromLine({ id: session.id, current_text: text, section }).unwrap();
+        // The target is saved either way; a spent cap only means no suggestion was generated for it.
+        const refusal = sessionRefusalError(answer);
+        if (refusal) onError(refusal);
         return true;
       } catch (error) {
         setPendingLine(null);
