@@ -160,6 +160,18 @@ async def get_agent_by_slug(
     return result.scalar_one_or_none()
 
 
+async def list_agent_ids_by_slugs(
+    db: AsyncSession, game_id: uuid.UUID, slugs: Sequence[str]
+) -> list[uuid.UUID]:
+    """Ids of the game's agents whose slug is in ``slugs`` (unknown slugs drop out)."""
+    if not slugs:
+        return []
+    result = await db.execute(
+        select(Agent.id).where(Agent.game_id == game_id, Agent.slug.in_(slugs))
+    )
+    return list(result.scalars().all())
+
+
 async def upsert_agent(
     db: AsyncSession,
     *,
@@ -238,6 +250,15 @@ async def get_map_by_slug(
 ) -> Map | None:
     result = await db.execute(
         select(Map).where(Map.game_id == game_id, Map.slug == slug)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_zone_by_slug(
+    db: AsyncSession, map_id: uuid.UUID, slug: str
+) -> MapZone | None:
+    result = await db.execute(
+        select(MapZone).where(MapZone.map_id == map_id, MapZone.slug == slug)
     )
     return result.scalar_one_or_none()
 
@@ -357,6 +378,20 @@ async def get_utility_type_by_slug(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def list_utility_type_ids_by_slugs(
+    db: AsyncSession, game_id: uuid.UUID, slugs: Sequence[str]
+) -> list[uuid.UUID]:
+    """Ids of the game's utility types whose slug is in ``slugs`` (unknown slugs drop out)."""
+    if not slugs:
+        return []
+    result = await db.execute(
+        select(UtilityType.id).where(
+            UtilityType.game_id == game_id, UtilityType.slug.in_(slugs)
+        )
+    )
+    return list(result.scalars().all())
 
 
 async def update_zone_polygons_bulk(

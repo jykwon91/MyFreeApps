@@ -35,19 +35,12 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api._query_helpers import resolve_slugs_to_ids
 from app.core.auth import current_active_user
 from app.db.session import get_db
-from app.models.game.agent import Agent
-from app.models.game.game import Game
-from app.models.game.map import Map
-from app.models.game.map_zone import MapZone
-from app.models.game.utility_type import UtilityType
 from app.models.user.user import User
-from app.repositories.game.lineup_repo import LineupFilters, get_lineup as get_lineup_orm
+from app.repositories.game.lineup_repo import get_lineup as get_lineup_orm
 from app.schemas.game.lineup_schemas import (
     BulkAcceptBody,
     BulkAcceptResult,
@@ -69,12 +62,15 @@ from app.schemas.game.pane_upload_schemas import (
     PaneUploadUrlResponse,
 )
 from app.services.game import (
+    lineup_query_service,
     lineup_service,
     pane_shift_window_service,
     pane_trim_service,
     pane_upload_service,
     pane_widen_source_service,
 )
+from app.services.game.invalid_side_filter_error import InvalidSideFilterError
+from app.services.game.lineup_scope_not_found_error import LineupScopeNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -88,30 +84,6 @@ auth_router = APIRouter(
     tags=["lineups"],
     dependencies=[Depends(current_active_user)],
 )
-
-
-# ---------------------------------------------------------------------------
-# Helper: resolve map by (game_slug, map_slug) — raises 404 on miss
-# ---------------------------------------------------------------------------
-
-async def _resolve_map(
-    game_slug: str,
-    map_slug: str,
-    db: AsyncSession,
-) -> tuple[Game, Map]:
-    game_result = await db.execute(select(Game).where(Game.slug == game_slug))
-    game = game_result.scalar_one_or_none()
-    if game is None:
-        raise HTTPException(status_code=404, detail="Game not found")
-
-    map_result = await db.execute(
-        select(Map).where(Map.game_id == game.id, Map.slug == map_slug)
-    )
-    map_obj = map_result.scalar_one_or_none()
-    if map_obj is None:
-        raise HTTPException(status_code=404, detail="Map not found")
-
-    return game, map_obj
 
 
 # ===========================================================================
@@ -142,60 +114,18 @@ async def list_lineups(
     Filter by target_zone_slug to show lineups for a specific zone.
     side filter uses 'any' semantics: side_a matches side_a and any lineups.
     """
-    game_id: Optional[uuid.UUID] = None
-    map_id: Optional[uuid.UUID] = None
-    target_zone_id: Optional[uuid.UUID] = None
-
-    if game_slug:
-        game_result = await db.execute(select(Game).where(Game.slug == game_slug))
-        game = game_result.scalar_one_or_none()
-        if game is None:
-            return []
-        game_id = game.id
-
-        if map_slug:
-            map_result = await db.execute(
-                select(Map).where(Map.game_id == game_id, Map.slug == map_slug)
-            )
-            map_obj = map_result.scalar_one_or_none()
-            if map_obj is None:
-                return []
-            map_id = map_obj.id
-
-            if target_zone_slug:
-                zone_result = await db.execute(
-                    select(MapZone).where(
-                        MapZone.map_id == map_id, MapZone.slug == target_zone_slug
-                    )
-                )
-                zone = zone_result.scalar_one_or_none()
-                if zone is None:
-                    return []
-                target_zone_id = zone.id
-
-    # Resolve the slug-CSV filters to game-scoped ids (empty when unset / no
-    # match → no filter). utility_type_slugs and agent_slugs share one helper.
-    utility_type_ids = await resolve_slugs_to_ids(db, UtilityType, utility_type_slugs, game_id)
-    agent_ids = await resolve_slugs_to_ids(db, Agent, agent_slugs, game_id)
-
-    # Validate side value
-    if side and side not in ("side_a", "side_b", "any"):
-        raise HTTPException(status_code=422, detail="side must be side_a, side_b, or any")
-
-    # None for side means no filter; "any" in URL means "don't filter by side"
-    side_filter = None if (side is None or side == "any") else side
-
-    filters = LineupFilters(
-        game_id=game_id,
-        map_id=map_id,
-        target_zone_id=target_zone_id,
-        side=side_filter,
-        utility_type_ids=utility_type_ids,
-        agent_ids=agent_ids,
-        # Public route forces accepted — pending/hidden are operator-only.
-        status="accepted",
-    )
-    return await lineup_service.list_by_filters(db, filters)
+    try:
+        return await lineup_query_service.list_accepted(
+            db,
+            game_slug=game_slug,
+            map_slug=map_slug,
+            target_zone_slug=target_zone_slug,
+            side=side,
+            utility_type_slugs=utility_type_slugs,
+            agent_slugs=agent_slugs,
+        )
+    except InvalidSideFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @public_router.get("/lineups/{lineup_id}", response_model=LineupRead)
@@ -241,28 +171,18 @@ async def get_zone_density(
     dict {} for zones with zero lineups (client should treat missing zones
     as count=0).
     """
-    _game, map_obj = await _resolve_map(game_slug, map_slug, db)
-
-    # Validate side
-    if side and side not in ("side_a", "side_b", "any"):
-        raise HTTPException(status_code=422, detail="side must be side_a, side_b, or any")
-    side_filter = None if (side is None or side == "any") else side
-
-    utility_type_ids: list[uuid.UUID] = []
-    if util:
-        slugs = [s.strip() for s in util.split(",") if s.strip()]
-        if slugs:
-            ut_result = await db.execute(
-                select(UtilityType).where(
-                    UtilityType.game_id == map_obj.game_id,
-                    UtilityType.slug.in_(slugs),
-                )
-            )
-            utility_type_ids = [ut.id for ut in ut_result.scalars().all()]
-
-    return await lineup_service.get_zone_density(
-        db, map_obj.id, side_filter, utility_type_ids
-    )
+    try:
+        return await lineup_query_service.zone_density(
+            db,
+            game_slug=game_slug,
+            map_slug=map_slug,
+            side=side,
+            utility_type_slugs=util,
+        )
+    except LineupScopeNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InvalidSideFilterError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # ===========================================================================
@@ -292,20 +212,13 @@ async def list_pending_lineups(
     Operator-only. Sorted newest first. Includes classifier suggestions +
     signed screenshot URLs.
     """
-    game_id: Optional[uuid.UUID] = None
-    if game_slug:
-        game_result = await db.execute(select(Game).where(Game.slug == game_slug))
-        game = game_result.scalar_one_or_none()
-        if game is not None:
-            game_id = game.id
-
-    return await lineup_service.get_pending(
+    return await lineup_query_service.list_pending(
         db,
         limit=limit,
         offset=offset,
         source_id=source_id,
         confidence_max=confidence_max,
-        game_id=game_id,
+        game_slug=game_slug,
     )
 
 

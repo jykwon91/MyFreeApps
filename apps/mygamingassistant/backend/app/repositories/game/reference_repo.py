@@ -28,6 +28,7 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
+from app.repositories.game import game_repo
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 
 
@@ -214,7 +215,7 @@ async def resolve_slugs(
 
     game_id: Optional[uuid.UUID] = None
     if game_slug:
-        row = (await db.execute(select(Game).where(Game.slug == game_slug))).scalar_one_or_none()
+        row = await game_repo.get_game_by_slug(db, game_slug)
         if row:
             game_id = row.id
         else:
@@ -223,11 +224,7 @@ async def resolve_slugs(
 
     map_id: Optional[uuid.UUID] = None
     if map_slug and game_id:
-        row = (
-            await db.execute(
-                select(Map).where(Map.game_id == game_id, Map.slug == map_slug)
-            )
-        ).scalar_one_or_none()
+        row = await game_repo.get_map_by_slug(db, game_id, map_slug)
         if row:
             map_id = row.id
         else:
@@ -239,13 +236,7 @@ async def resolve_slugs(
 
     target_zone_id: Optional[uuid.UUID] = None
     if target_zone_slug and map_id:
-        row = (
-            await db.execute(
-                select(MapZone).where(
-                    MapZone.map_id == map_id, MapZone.slug == target_zone_slug
-                )
-            )
-        ).scalar_one_or_none()
+        row = await game_repo.get_zone_by_slug(db, map_id, target_zone_slug)
         if row:
             target_zone_id = row.id
         else:
@@ -261,13 +252,7 @@ async def resolve_slugs(
 
     stand_zone_id: Optional[uuid.UUID] = None
     if stand_zone_slug and map_id:
-        row = (
-            await db.execute(
-                select(MapZone).where(
-                    MapZone.map_id == map_id, MapZone.slug == stand_zone_slug
-                )
-            )
-        ).scalar_one_or_none()
+        row = await game_repo.get_zone_by_slug(db, map_id, stand_zone_slug)
         if row:
             stand_zone_id = row.id
         else:
@@ -283,14 +268,7 @@ async def resolve_slugs(
 
     utility_type_id: Optional[uuid.UUID] = None
     if utility_type_slug and game_id:
-        row = (
-            await db.execute(
-                select(UtilityType).where(
-                    UtilityType.game_id == game_id,
-                    UtilityType.slug == utility_type_slug,
-                )
-            )
-        ).scalar_one_or_none()
+        row = await game_repo.get_utility_type_by_slug(db, game_id, utility_type_slug)
         if row:
             utility_type_id = row.id
         else:
