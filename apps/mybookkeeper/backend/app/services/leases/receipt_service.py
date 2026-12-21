@@ -29,6 +29,7 @@ from app.services.leases.exceptions import (
     ReceiptSendInProgressError,
     ReceiptTransactionNotAttributedError,
 )
+from app.services.leases import receipt_auto_send_service
 from app.services.leases.receipt_address_resolver import resolve_property_address
 from app.services.leases.receipt_other_gmail import sent_from_other_gmail
 from app.services.leases.receipt_formatting import (
@@ -64,7 +65,8 @@ async def create_pending_receipt_in_session(
 
     Idempotent on ``transaction_id`` — safe to call multiple times.
     The caller owns the commit; the receipt insert is part of the same
-    transaction as the attribution that produced it. Used by
+    transaction as the attribution that produced it. When the organization sends
+    receipts automatically, the send starts after that commit, never inside it. Used by
     ``attribution_service`` so the receipt and the applicant_id mutation
     land atomically.
     """
@@ -82,7 +84,7 @@ async def create_pending_receipt_in_session(
         period_end_date=period_end_date,
     )
 
-    await pending_rent_receipt_repo.create_idempotent(
+    receipt = await pending_rent_receipt_repo.create_idempotent(
         db,
         user_id=user_id,
         organization_id=organization_id,
@@ -92,6 +94,7 @@ async def create_pending_receipt_in_session(
         period_start_date=start,
         period_end_date=end,
     )
+    await receipt_auto_send_service.queue_for_auto_send(db, receipt)
 
 
 async def create_pending_receipt_from_attribution(

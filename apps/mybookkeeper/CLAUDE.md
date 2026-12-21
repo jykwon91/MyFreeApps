@@ -107,7 +107,7 @@
 | Backend | FastAPI, Python, SQLAlchemy 2.0 (async), PostgreSQL, Alembic, Pydantic 2 |
 | Auth | fastapi-users, JWT (Bearer token) |
 | AI | Anthropic Claude SDK (`backend/app/services/extraction/claude_service.py`) |
-| Background jobs | Two worker containers: `upload-processor` (document extraction) and `scheduler` (Gmail sync every `GMAIL_POLL_INTERVAL_MINUTES`, default daily; hourly rent reminders; transparency cost sync; daily Plaid bank sync). Both heartbeat-healthchecked; the deploy waits for them |
+| Background jobs | Two worker containers: `upload-processor` (document extraction) and `scheduler` (Gmail sync every `GMAIL_POLL_INTERVAL_MINUTES`, default daily; hourly rent reminders; hourly automatic rent-receipt sweep (only for orgs that switched on `receipt_auto_send_since`; receipts queued before that moment or more than 30 days ago are never auto-sent); transparency cost sync; daily Plaid bank sync). Both heartbeat-healthchecked; the deploy waits for them |
 | File parsing | pypdf (PDF), mammoth (DOCX), openpyxl (XLSX/CSV) |
 
 ## Directory Map

@@ -36,6 +36,7 @@ ORGANIZATIONS_EXPORT: Final = TableExportMapper(
         "created_by",
         "is_demo",
         "demo_tag",
+        "receipt_auto_send_since",
         "created_at",
         "updated_at",
     ),

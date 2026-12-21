@@ -9,19 +9,21 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from app.core.context import RequestContext
-from app.core.permissions import current_org_member, require_write_access
+from app.core.permissions import current_org_member, require_org_role, require_write_access
+from app.models.organization.organization_member import OrgRole
 from app.schemas.dates.client_local_date import ClientLocalDate
 from app.schemas.leases.receipt_period_rules import (
     RECEIPT_PERIOD_ORDER_MESSAGE,
     receipt_period_in_order,
 )
 from app.schemas.leases.pending_receipt_lookup_response import PendingReceiptLookupResponse
+from app.schemas.leases.receipt_auto_send_setting import ReceiptAutoSendSetting
 from app.schemas.leases.receipt_request import SendReceiptRequest
 from app.schemas.leases.receipt_response import (
     PendingReceiptListResponse,
     SendReceiptResponse,
 )
-from app.services.leases import receipt_send_service, receipt_service
+from app.services.leases import receipt_auto_send_settings_service, receipt_send_service, receipt_service
 from app.services.leases.exceptions import (
     ReceiptAlreadySentError,
     ReceiptDismissedError,
@@ -81,6 +83,38 @@ async def get_pending_receipt(
         transaction_id=transaction_id,
         organization_id=ctx.organization_id,
         user_id=ctx.user_id,
+    )
+
+
+@router.get(
+    "/rent-receipts/auto-send",
+    response_model=ReceiptAutoSendSetting,
+)
+async def get_receipt_auto_send(
+    ctx: RequestContext = Depends(current_org_member),
+) -> ReceiptAutoSendSetting:
+    return ReceiptAutoSendSetting(
+        enabled=await receipt_auto_send_settings_service.is_enabled(ctx.organization_id),
+    )
+
+
+@router.put(
+    "/rent-receipts/auto-send",
+    response_model=ReceiptAutoSendSetting,
+)
+async def set_receipt_auto_send(
+    body: ReceiptAutoSendSetting,
+    ctx: RequestContext = Depends(require_org_role(OrgRole.OWNER, OrgRole.ADMIN)),
+) -> ReceiptAutoSendSetting:
+    """Turn automatic receipt sending on or off for the organization.
+
+    Turning it on sends receipts for payments attributed from then on; the receipts
+    already waiting stay for the host to send.
+    """
+    return ReceiptAutoSendSetting(
+        enabled=await receipt_auto_send_settings_service.set_enabled(
+            organization_id=ctx.organization_id, enabled=body.enabled,
+        ),
     )
 
 

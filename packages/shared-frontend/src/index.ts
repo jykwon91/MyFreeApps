@@ -113,6 +113,8 @@ export type { TabPanelProps } from "./components/ui/TabPanel";
 export type { TabOption } from "./types/tab-option";
 export { tabDomId, tabPanelDomId } from "./utils/tab-dom-ids";
 export { default as ThemeToggle } from "./components/ui/ThemeToggle";
+export { default as Switch } from "./components/ui/Switch";
+export type { SwitchProps } from "./components/ui/Switch";
 
 // Layout components
 export { default as AppShell } from "./components/layout/AppShell";

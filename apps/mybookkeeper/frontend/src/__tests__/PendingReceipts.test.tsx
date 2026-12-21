@@ -9,7 +9,11 @@ import type { PendingReceiptListResponse } from "@mybookkeeper/api-client/types/
 vi.mock("@mybookkeeper/api-client/store/rentReceiptsApi", () => ({
   useListPendingReceiptPagesInfiniteQuery: vi.fn(),
   useDismissReceiptMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
+  useGetReceiptAutoSendQuery: vi.fn(),
+  useSetReceiptAutoSendMutation: vi.fn(),
 }));
+
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useIsOrgAdmin: vi.fn(() => true) }));
 
 vi.mock("@/app/features/receipts/SendReceiptDialog", () => ({
   default: ({ onClose }: { onClose: () => void }) => (
@@ -25,7 +29,14 @@ vi.mock("@platform/ui", async (importOriginal) => ({
   showError: vi.fn(),
 }));
 
-import { useDismissReceiptMutation, useListPendingReceiptPagesInfiniteQuery } from "@mybookkeeper/api-client/store/rentReceiptsApi";
+import {
+  useDismissReceiptMutation,
+  useGetReceiptAutoSendQuery,
+  useListPendingReceiptPagesInfiniteQuery,
+  useSetReceiptAutoSendMutation,
+} from "@mybookkeeper/api-client/store/rentReceiptsApi";
+import { useIsOrgAdmin } from "@/shared/hooks/useOrgRole";
+import { showError, showSuccess } from "@platform/ui";
 import { infiniteQueryData } from "@/test/rtk-infinite-query-data";
 import { queryStatus } from "@/test/rtk-query-status";
 
@@ -80,6 +91,24 @@ function mockList(data: PendingReceiptListResponse) {
   mockQuery({ data });
 }
 
+function mockAutoSend(
+  state: { enabled?: boolean; isLoading?: boolean; failed?: boolean; refetch?: ReturnType<typeof vi.fn>; save?: ReturnType<typeof vi.fn> } = {},
+) {
+  const { enabled = false, isLoading = false, failed = false, refetch = vi.fn(), save = vi.fn(() => ({ unwrap: () => Promise.resolve({ enabled: !enabled }) })) } = state;
+  vi.mocked(useGetReceiptAutoSendQuery).mockReturnValue({
+    data: isLoading || failed ? undefined : { enabled },
+    isLoading,
+    isError: failed,
+    isFetching: false,
+    refetch,
+  } as unknown as ReturnType<typeof useGetReceiptAutoSendQuery>);
+  vi.mocked(useSetReceiptAutoSendMutation).mockReturnValue([
+    save,
+    { isLoading: false },
+  ] as unknown as ReturnType<typeof useSetReceiptAutoSendMutation>);
+  return save;
+}
+
 function renderPage() {
   return render(
     <Provider store={store}>
@@ -93,6 +122,8 @@ function renderPage() {
 describe("PendingReceipts page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useIsOrgAdmin).mockReturnValue(true);
+    mockAutoSend();
   });
 
   it("shows skeleton while loading", () => {
@@ -100,6 +131,15 @@ describe("PendingReceipts page", () => {
 
     renderPage();
     expect(screen.getAllByTestId("pending-receipt-row-skeleton").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the skeleton, with the auto-send card's place, until the setting has loaded too", () => {
+    mockList(pendingResponse);
+    mockAutoSend({ isLoading: true });
+
+    renderPage();
+    expect(screen.getByTestId("receipt-auto-send-card-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("receipt-auto-send-card")).not.toBeInTheDocument();
   });
 
   it("shows empty state when no pending receipts", () => {
@@ -241,5 +281,96 @@ describe("PendingReceipts page", () => {
 
     renderPage();
     expect(screen.getByText("1 receipt waiting to send")).toBeInTheDocument();
+  });
+
+  describe("automatic sending", () => {
+    it("says so, with a Retry, when the setting can't be loaded, and still shows the list", () => {
+      const refetch = vi.fn();
+      mockAutoSend({ failed: true, refetch });
+      mockList(pendingResponse);
+
+      renderPage();
+      expect(screen.getByText("I couldn't load the automatic-sending setting.")).toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+      expect(screen.getByTestId("pending-receipt-row")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+      expect(refetch).toHaveBeenCalled();
+    });
+
+    it("is off to start with, and the switch turns it on with a toast", async () => {
+      const save = mockAutoSend({ enabled: false });
+      mockList(pendingResponse);
+
+      renderPage();
+      const control = screen.getByRole("switch", { name: "Send receipts automatically" });
+      expect(control).toHaveAttribute("aria-checked", "false");
+      expect(control).toHaveAccessibleDescription(/only covers payments attributed after you turn it on/i);
+
+      fireEvent.click(control);
+
+      await waitFor(() => expect(save).toHaveBeenCalledWith({ enabled: true }));
+      await waitFor(() => expect(showSuccess).toHaveBeenCalledWith(expect.stringMatching(/send receipts automatically/i)));
+    });
+
+    it("turns it off with a toast that says new receipts will wait", async () => {
+      const save = mockAutoSend({ enabled: true });
+      mockList(pendingResponse);
+
+      renderPage();
+      fireEvent.click(screen.getByRole("switch", { name: "Send receipts automatically" }));
+
+      await waitFor(() => expect(save).toHaveBeenCalledWith({ enabled: false }));
+      await waitFor(() => expect(showSuccess).toHaveBeenCalledWith(expect.stringMatching(/will wait here/i)));
+    });
+
+    it("says so, and the switch stays where it was, when saving fails", async () => {
+      const save = vi.fn(() => ({ unwrap: () => Promise.reject(new Error("boom")) }));
+      mockAutoSend({ enabled: false, save });
+      mockList(pendingResponse);
+
+      renderPage();
+      fireEvent.click(screen.getByRole("switch"));
+
+      await waitFor(() => expect(showError).toHaveBeenCalledWith(expect.stringMatching(/couldn't update the setting/i)));
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("lets a member who isn't an owner or admin read it but not change it", () => {
+      vi.mocked(useIsOrgAdmin).mockReturnValue(false);
+      const save = mockAutoSend({ enabled: true });
+      mockList(pendingResponse);
+
+      renderPage();
+      const control = screen.getByRole("switch");
+      expect(control).toHaveAttribute("aria-disabled", "true");
+      expect(control).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByTestId("receipt-auto-send-admin-only")).toHaveTextContent(/only owners and admins/i);
+      fireEvent.click(control);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it("tells the host the receipts will wait when Gmail can't send, only while it is on", () => {
+      mockAutoSend({ enabled: true });
+      mockList({ ...pendingResponse, gmail_state: "needs_reconnect" });
+      const { unmount } = renderPage();
+      expect(screen.getByTestId("receipt-auto-send-gmail-note")).toHaveTextContent(/retry every hour/i);
+      unmount();
+
+      mockAutoSend({ enabled: false });
+      renderPage();
+      expect(screen.queryByTestId("receipt-auto-send-gmail-note")).not.toBeInTheDocument();
+    });
+
+    it("explains the queue's remaining receipts and its empty state while it is on", () => {
+      mockAutoSend({ enabled: true });
+      mockList(pendingResponse);
+      const { unmount } = renderPage();
+      expect(screen.getByText(/waiting before you turned auto-send on/i)).toBeInTheDocument();
+      unmount();
+
+      mockList({ items: [], total: 0, has_more: false, pending_count: 0, gmail_state: "ready" });
+      renderPage();
+      expect(screen.getByText("Nothing waiting. New receipts go out automatically.")).toBeInTheDocument();
+    });
   });
 });
