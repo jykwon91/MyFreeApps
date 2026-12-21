@@ -69,7 +69,7 @@ async def test_a_new_posting_is_audited_as_an_insert(db: AsyncSession) -> None:
         assert await _upsert(db, fetch, _posting("Backend Engineer")) == (1, 0, 0)
 
     job = await _job(db)
-    assert (job.title, job.remote_type, job.salary_currency) == ("Backend Engineer", "unknown", "USD")
+    assert (job.title, job.remote_type, job.salary_currency) == ("Backend Engineer", "unknown", None)
     await assert_row_audited(
         db, job, operation="INSERT", actor=fetch.user_id,
         fields=frozenset({"user_id", "source", "source_external_id", "title", "fetch_id"}),

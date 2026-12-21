@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.services.stored_file_removal import remove_stored_files
 
+from app.core.discovery_placeholders import PLACEHOLDER_COMPANY
 from app.core.storage import get_storage
 from app.db.session import unit_of_work
 from app.db.violated_constraint import violated_constraint_name
@@ -38,7 +39,7 @@ from app.schemas.company.company_update_request import CompanyUpdateRequest
 
 APPLICATIONS_COMPANY_FK_NAME = "applications_company_id_fkey"
 COMPANY_USER_DOMAIN_UNIQUE_NAME = "uq_company_user_domain"
-UNKNOWN_COMPANY_NAME = "Unknown company"
+UNKNOWN_COMPANY_NAME = PLACEHOLDER_COMPANY
 MAX_COMPANY_NAME_LEN = 200
 
 

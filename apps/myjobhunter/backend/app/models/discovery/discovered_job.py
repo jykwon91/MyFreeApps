@@ -146,9 +146,9 @@ class DiscoveredJob(Base):
 
     salary_min: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     salary_max: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
-    salary_currency: Mapped[str | None] = mapped_column(
-        String(3), nullable=True, server_default="USD",
-    )
+    # No default: NULL means the source did not say (or the adapter could not
+    # tell), and the fit scorer is shown it as such rather than as dollars.
+    salary_currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
     salary_period: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     score: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)

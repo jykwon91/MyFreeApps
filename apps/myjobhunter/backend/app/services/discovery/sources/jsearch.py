@@ -38,10 +38,16 @@ from tenacity import (
 )
 
 from app.core.config import settings
+from app.core.discovery_placeholders import (
+    PLACEHOLDER_COMPANY,
+    PLACEHOLDER_TITLE,
+    UNKNOWN_REMOTE_TYPE,
+)
 from app.core.discovery_source_failure_messages import (
     JSEARCH_MONTHLY_QUOTA_MESSAGE,
     JSEARCH_THROTTLED_MESSAGE_TEMPLATE,
 )
+from app.services.discovery.sources.jsearch_currency import salary_currency
 
 logger = logging.getLogger(__name__)
 
@@ -403,9 +409,9 @@ def _normalize(raw: dict[str, Any]) -> dict:
         "source_external_id": str(raw["job_id"]),
         "source_publisher": _str_or_none(raw.get("job_publisher")),
         "source_url": _str_or_none(raw.get("job_apply_link")),
-        "title": (_str_or_none(raw.get("job_title")) or "Untitled role")[:300],
+        "title": (_str_or_none(raw.get("job_title")) or PLACEHOLDER_TITLE)[:300],
         "company_name": (
-            _str_or_none(raw.get("employer_name")) or "Unknown company"
+            _str_or_none(raw.get("employer_name")) or PLACEHOLDER_COMPANY
         )[:300],
         "location": _compose_location(raw),
         "remote_type": _remote_type(raw),
@@ -420,7 +426,7 @@ def _normalize(raw: dict[str, Any]) -> dict:
         ),
         "salary_min": _safe_float(raw.get("job_min_salary")),
         "salary_max": _safe_float(raw.get("job_max_salary")),
-        "salary_currency": "USD",
+        "salary_currency": salary_currency(raw),
         "salary_period": _PERIOD_MAP.get(
             _str_or_none(raw.get("job_salary_period")) or "",
         ),
@@ -452,7 +458,7 @@ def _remote_type(raw: dict[str, Any]) -> str:
         return "hybrid" if "hybrid" in location_str else "remote"
     if raw.get("job_city") or raw.get("job_country"):
         return "onsite"
-    return "unknown"
+    return UNKNOWN_REMOTE_TYPE
 
 
 def _parse_datetime(value: object) -> datetime | None:

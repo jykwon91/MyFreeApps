@@ -321,6 +321,27 @@ async def test_normalize_maps_remote_jobs_to_remote_type() -> None:
     assert results[0]["remote_type"] == "remote"
 
 
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        ({"job_salary_currency": "gbp", "job_country": "US"}, "GBP"),
+        ({"job_country": "GB"}, "GBP"),
+        ({"job_country": "uk"}, "GBP"),
+        ({"job_country": "us"}, "USD"),
+        ({"job_country": "CA"}, "CAD"),
+        ({"job_country": "AU"}, "AUD"),
+        ({"job_country": "DE"}, None),
+        ({"job_country": None}, None),
+        ({"job_salary_currency": "pounds", "job_country": "GB"}, "GBP"),
+    ],
+)
+def test_normalize_salary_currency(overrides: dict, expected: str | None) -> None:
+    normalized = jsearch._normalize(realistic_job(**overrides))
+
+    assert "salary_currency" in normalized
+    assert normalized["salary_currency"] == expected
+
+
 @pytest.mark.asyncio
 async def test_normalize_maps_salary_period() -> None:
     job = realistic_job(

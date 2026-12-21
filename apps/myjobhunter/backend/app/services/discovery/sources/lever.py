@@ -45,6 +45,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TYPE
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
 
 logger = logging.getLogger(__name__)
@@ -243,7 +244,7 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         "source_external_id": str(raw["id"]),
         "source_publisher": "Lever",
         "source_url": _str_or_none(raw.get("hostedUrl")),
-        "title": (_str_or_none(raw.get("text")) or "Untitled role")[:300],
+        "title": (_str_or_none(raw.get("text")) or PLACEHOLDER_TITLE)[:300],
         "company_name": company_name,
         "location": location_name,
         "remote_type": remote_type,
@@ -290,7 +291,7 @@ def _strip_html(html: str) -> str:
 
 def _infer_remote_type(location: str | None) -> str:
     if not location:
-        return "unknown"
+        return UNKNOWN_REMOTE_TYPE
     loc_lower = location.lower()
     if "hybrid" in loc_lower:
         return "hybrid"

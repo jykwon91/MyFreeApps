@@ -120,8 +120,13 @@ async def call_claude_with_meta(
     user_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
     context_id: uuid.UUID | None = None,
+    temperature: float | None = None,
 ) -> dict:
     """Same as ``call_claude`` but returns parsed + token + cost meta.
+
+    ``temperature`` is sent only when given; ``None`` (the default) leaves the
+    provider default in place, which is what every non-scoring caller relies
+    on. Scoring passes ``SCORING_TEMPERATURE`` so verdicts repeat run to run.
 
     Returns a dict with keys:
         - ``parsed``: dict — the parsed JSON response.
@@ -134,6 +139,7 @@ async def call_claude_with_meta(
     cost totals on the session row.
     """
     truncated = user_content[:_MAX_TEXT_CHARS]
+    sampling = {} if temperature is None else {"temperature": temperature}
     claude_call_tracker.note_claude_call(context_type)
     started_at = time.monotonic()
     message: anthropic.types.Message | None = None
@@ -155,6 +161,7 @@ async def call_claude_with_meta(
                     "role": "user",
                     "content": truncated,
                 }],
+                **sampling,
             )
         except anthropic.APIError as exc:
             raise extraction_error_from_anthropic(
