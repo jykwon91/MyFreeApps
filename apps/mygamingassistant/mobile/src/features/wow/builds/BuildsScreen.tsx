@@ -1,8 +1,10 @@
+import { useBuildTalents } from "@mygamingassistant/api-client/wow/hooks/useBuildTalents";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { playstylesFor } from "@mygamingassistant/api-client/wow/lib/builds/playstyleFor";
 import { useLocalSearchParams } from "expo-router";
 import { BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
+import { useBuildsAnnouncement } from "../../../hooks/useBuildsAnnouncement";
 import { useBuildsPlaystyle } from "../../../hooks/useBuildsPlaystyle";
 import { useBuildsSettings } from "../../../hooks/useBuildsSettings";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
@@ -25,6 +27,8 @@ export default function BuildsScreen() {
   const [settings, update, characterDefault] = useBuildsSettings();
   const { playstyle, stat, setPlaystyle, setStat } = useBuildsPlaystyle(settings.classId, style, routeStat);
   const state = useGearData();
+  const talents = useBuildTalents(settings.classId, playstyle.id);
+  useBuildsAnnouncement(playstyle, talents, state, settings.level);
   return (
     <WowFormScroll testID={BUILDS_TEST_IDS.screen}>
       <BuildsSettings characterDefault={characterDefault} onChange={update} settings={settings} />
@@ -32,7 +36,7 @@ export default function BuildsScreen() {
       {playstyle.id === "stat" ? <BuildStatField onChange={setStat} value={stat} /> : null}
       <PlaystyleSummary playstyle={playstyle} />
       <BuildPhaseNote />
-      <BuildTalents classId={settings.classId} level={settings.level} playstyle={playstyle.id} />
+      <BuildTalents classId={settings.classId} level={settings.level} playstyle={playstyle.id} state={talents} />
       <BuildGear playstyle={playstyle.id} settings={settings} state={state} stat={stat} />
     </WowFormScroll>
   );

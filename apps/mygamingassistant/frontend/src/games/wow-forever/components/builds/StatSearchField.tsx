@@ -1,6 +1,6 @@
 import { Select } from "@platform/ui";
 import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
-import { SEARCH_STAT_OPTIONS } from "@mygamingassistant/api-client/wow/lib/builds/searchStatOptions";
+import { SEARCH_STAT_OPTIONS } from "@mygamingassistant/api-client/wow/data/builds/searchStatOptions";
 import type { SearchStat } from "@mygamingassistant/api-client/wow/lib/builds/statSearchWeights";
 import { parseSearchStat } from "@mygamingassistant/api-client/wow/lib/builds/parseSearchStat";
 

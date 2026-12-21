@@ -15,7 +15,7 @@ export const BUILDS_COPY = {
   talentsLoadError: "Couldn't load the talents.",
   noTalentBuild: "We don't have a talent build for this yet.",
   guideLead: "For damage talents, see",
-  guideChecked: (checked: string) => `(checked ${checked})`,
+  guideChecked: (checked: string) => `(checked ${checked}).`,
   openCalculator: "Open the talent calculator",
   suggestionNote: "Our suggestion from Forever's talent text, not tested in game.",
   firstPoints: "First points",

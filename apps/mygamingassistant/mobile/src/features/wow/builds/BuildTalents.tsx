@@ -1,6 +1,6 @@
 import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
-import { useBuildTalents } from "@mygamingassistant/api-client/wow/hooks/useBuildTalents";
+import type { BuildTalentsState } from "@mygamingassistant/api-client/wow/types/builds/buildTalentsState";
 import type { PlaystyleId } from "@mygamingassistant/api-client/wow/types/builds/playstyleId";
 import { SectionError, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -13,12 +13,12 @@ interface BuildTalentsProps {
   classId: WowClassId;
   playstyle: PlaystyleId;
   level: number | null;
+  state: BuildTalentsState;
 }
 
 /** The talents that go with the playstyle. */
-export default function BuildTalents({ classId, playstyle, level }: BuildTalentsProps) {
+export default function BuildTalents({ classId, playstyle, level, state }: BuildTalentsProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const state = useBuildTalents(classId, playstyle);
 
   function body() {
     switch (state.status) {

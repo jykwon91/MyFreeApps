@@ -13,13 +13,16 @@ import { loadGearData } from "@mygamingassistant/api-client/wow/gear/gearDataLoa
 import { GEAR_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/gear/gearSettings";
 import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { BUILDS_STYLE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/builds/playstyles";
+import { loadItemPage } from "@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader";
+import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
+import { gearLevelingNote } from "@mygamingassistant/api-client/wow/lib/gear/gearItemText";
 import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Linking } from "react-native";
-import { BUILDS_MESSAGES, BUILDS_TEST_IDS } from "../src/constants/wowBuilds";
+import { AccessibilityInfo, Linking } from "react-native";
+import { BUILDS_ANNOUNCE_DELAY_MS, BUILDS_MESSAGES, BUILDS_TEST_IDS } from "../src/constants/wowBuilds";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { renderApp } from "../test-support/renderApp";
 
@@ -30,9 +33,19 @@ jest.mock("@mygamingassistant/api-client/wow/gear/gearDataLoader", () => ({
   loadGearData: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/gear/gearDataLoader").loadGearData),
 }));
 
+jest.mock("@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader", () => ({
+  loadItemPage: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/itemPages/itemPageLoader").loadItemPage),
+}));
+jest.mock("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass", () => ({
+  loadTalentClass: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass").loadTalentClass),
+}));
+
 const PAGE = "/wow-forever/builds";
 const HIDDEN = { includeHiddenElements: true };
 const load = jest.mocked(loadGearData);
+const loadPage = jest.mocked(loadItemPage);
+const loadTalents = jest.mocked(loadTalentClass);
+const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 
 function saveGear(patch: object = {}) {
@@ -55,6 +68,9 @@ beforeEach(() => {
   for (const key of [GEAR_SETTINGS_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY, BUILDS_STYLE_STORAGE_KEY]) getWowPlatform().storage.remove(key);
   load.mockClear();
   openURL.mockClear();
+  loadPage.mockClear();
+  loadTalents.mockClear();
+  announce.mockClear();
 });
 
 describe("opening Playstyle builds", () => {
@@ -258,7 +274,99 @@ describe("the talents", () => {
     await open();
     await choose("My spec");
     await fireEvent.press(await screen.findByRole("link", { name: WARLOCK_DAMAGE_GUIDE.title }));
-    expect(screen.getByText(BUILDS_COPY.guideChecked(WARLOCK_DAMAGE_GUIDE.checked))).toBeTruthy();
+    expect(openURL).toHaveBeenCalledWith(WARLOCK_DAMAGE_GUIDE.url);
+    expect(screen.getByText(new RegExp(`${BUILDS_COPY.guideChecked(WARLOCK_DAMAGE_GUIDE.checked).replace(/[()]/g, "\\$&")}$`))).toBeTruthy();
+  });
+});
+
+describe("when a part fails to load", () => {
+  it("says the talents didn't load and tries again in place", async () => {
+    saveGear();
+    loadTalents.mockRejectedValueOnce(new Error("offline"));
+    await open();
+    expect(await screen.findByText(BUILDS_COPY.talentsLoadError)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: BUILDS_MESSAGES.retry }));
+    expect(await screen.findByTestId(BUILDS_TEST_IDS.talentPlan, HIDDEN)).toBeTruthy();
+    expect(screen.queryByText(BUILDS_COPY.talentsLoadError)).toBeNull();
+  });
+
+  it("says where to go didn't load and tries again in place", async () => {
+    saveGear();
+    loadPage.mockRejectedValueOnce(new Error("offline"));
+    await open();
+    expect(await screen.findByText(BUILDS_COPY.whereToGoLoadError)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: BUILDS_MESSAGES.retry }));
+    expect((await screen.findAllByTestId(BUILDS_TEST_IDS.placeGroup, HIDDEN)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(BUILDS_COPY.whereToGoLoadError)).toBeNull();
+  });
+
+  it("says an item's ways to get it didn't load and tries again inside its row", async () => {
+    saveGear();
+    await open();
+    await screen.findAllByTestId(BUILDS_TEST_IDS.placeGroup, HIDDEN);
+    const [row] = screen.getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN);
+    loadPage.mockRejectedValueOnce(new Error("offline"));
+    await fireEvent.press(within(row).getByRole("button", { name: new RegExp(`^${BUILDS_COPY.whereToGet}, `) }));
+    expect(await within(row).findByText(BUILDS_COPY.whereToGetLoadError)).toBeTruthy();
+    await fireEvent.press(within(row).getByRole("button", { name: BUILDS_MESSAGES.retry }));
+    expect(await within(row).findByText("How to get it")).toBeTruthy();
+  });
+});
+
+describe("the route and what is remembered", () => {
+  it("opens By stat on the stat in the link", async () => {
+    saveGear();
+    await open(`${PAGE}/stat?stat=armor`);
+    expect(screen.getByRole("button", { name: /^Stat\b.*Armor/ })).toBeTruthy();
+  });
+
+  it("falls back to Stamina for a stat it doesn't know", async () => {
+    saveGear();
+    await open(`${PAGE}/stat?stat=nonsense`);
+    expect(screen.getByRole("button", { name: /^Stat\b.*Stamina/ })).toBeTruthy();
+  });
+
+  it("opens the bare page on the playstyle used last time", async () => {
+    saveGear();
+    await open();
+    await choose("PvP");
+    await renderApp(PAGE);
+    await screen.findAllByTestId(BUILDS_TEST_IDS.slotCard, HIDDEN);
+    expect(screen.getByRole("radio", { name: BUILDS_MESSAGES.playstyleChoice("PvP"), ...HIDDEN }).props.accessibilityState).toMatchObject({ checked: true });
+  });
+});
+
+describe("leveling and level 60", () => {
+  it("under level 60 shows the next upgrade in the slots and the leveling footnote", async () => {
+    saveGear({ level: 45 });
+    await open();
+    expect(screen.getAllByTestId(BUILDS_TEST_IDS.nextUpgrade, HIDDEN).length).toBeGreaterThan(0);
+    await choose("My spec");
+    expect(screen.getByText(new RegExp(`^${gearLevelingNote(true, 0).trim()}`), HIDDEN)).toBeTruthy();
+  });
+
+  it("at level 60 keeps epics nothing says where to get behind a fold, and opens it", async () => {
+    saveGear({ level: 60 });
+    await open();
+    const [fold] = screen.getAllByTestId(BUILDS_TEST_IDS.unknownEpics, HIDDEN);
+    expect(fold).toBeTruthy();
+    expect(within(fold).queryAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN)).toHaveLength(0);
+    await fireEvent.press(within(fold).getByRole("button", { name: /unknown|source/i, ...HIDDEN }));
+    expect(within(fold).getAllByTestId(BUILDS_TEST_IDS.itemRow, HIDDEN).length).toBeGreaterThan(0);
+  });
+});
+
+describe("telling a screen reader", () => {
+  it("reads out the result once the choices settle, and again for another playstyle", async () => {
+    saveGear({ level: 45 });
+    await open();
+    await act(async () => jest.advanceTimersByTimeAsync(BUILDS_ANNOUNCE_DELAY_MS));
+    const survive = BUILDS_MESSAGES.buildAnnounced("Tankiest", BUILDS_MESSAGES.talentsAnnounced(WARLOCK_TALENT_BUILDS.find((b) => b.playstyleId === "survive")!.title), BUILDS_MESSAGES.gearAnnounced(45));
+    expect(announce).toHaveBeenLastCalledWith(survive, { queue: true });
+    await choose("Drain tank");
+    await act(async () => jest.advanceTimersByTimeAsync(BUILDS_ANNOUNCE_DELAY_MS));
+    const drain = BUILDS_MESSAGES.buildAnnounced("Drain tank", BUILDS_MESSAGES.talentsAnnounced(WARLOCK_TALENT_BUILDS.find((b) => b.playstyleId === "drain")!.title), BUILDS_MESSAGES.gearAnnounced(45));
+    expect(announce).toHaveBeenLastCalledWith(drain, { queue: true });
   });
 });
 

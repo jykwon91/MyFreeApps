@@ -41,3 +41,13 @@ export function patchGearSettings(current: GearSettings, patch: Partial<GearSett
   if (patch.classId && patch.classId !== current.classId && patch.specId === undefined) next.specId = firstSpec(patch.classId);
   return next;
 }
+
+/** True when a followed character's class, level or faction has been typed over. */
+export function isOverridden(following: boolean, settings: GearSettings, base: GearSettings): boolean {
+  return following && (settings.classId !== base.classId || settings.level !== base.level || settings.faction !== base.faction);
+}
+
+/** The settings with the followed character's class, spec, level and faction put back. */
+export function characterReset(settings: GearSettings, base: GearSettings): GearSettings {
+  return { ...settings, classId: base.classId, specId: base.specId, level: base.level, faction: base.faction };
+}

@@ -1,23 +1,31 @@
 import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
-import { useTheme } from "@platform/mobile";
-import type { ReactNode } from "react";
-import { View } from "react-native";
-import { BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
-import FoldingSection from "../shared/FoldingSection";
+import { CollapsibleHeader, useTheme } from "@platform/mobile";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronUp from "lucide-react-native/icons/chevron-up";
+import { useState, type ReactNode } from "react";
+import { Text, View } from "react-native";
+import { BUILDS_CHEVRON_SIZE, BUILDS_TEST_IDS } from "../../../constants/wowBuilds";
 import GearItemRow from "./GearItemRow";
 
-/** Level 60 epics nothing says where to get: they may be raid loot, so they're kept out of the list, behind a fold. */
+/** Level 60 epics nothing says where to get: they may be raid loot, so they're kept out of the list, behind a fold inside the slot's card. */
 export default function GearUnknownEpics({ items, itemExtra }: { items: readonly RankedGearItem[]; itemExtra?: (ranked: RankedGearItem) => ReactNode }) {
-  const { spacing } = useTheme();
+  const { colors, spacing, fontSize } = useTheme();
+  const [isOpen, setIsOpen] = useState(false);
   const summary = GEAR_COPY.unknownEpicsSummary(items.length);
+  const Chevron = isOpen ? ChevronUp : ChevronDown;
   return (
-    <FoldingSection actionLabel={summary} summary={GEAR_COPY.unknownEpicsNote} testID={BUILDS_TEST_IDS.unknownEpics} title={summary}>
-      {items.map((ranked) => (
-        <View key={ranked.item.id} style={{ gap: spacing.md }}>
-          <GearItemRow extra={itemExtra?.(ranked)} isTop={false} ranked={ranked} />
-        </View>
-      ))}
-    </FoldingSection>
+    <View style={{ gap: spacing.md }} testID={BUILDS_TEST_IDS.unknownEpics}>
+      <CollapsibleHeader
+        action={<Chevron color={colors.mutedForeground} size={BUILDS_CHEVRON_SIZE} />}
+        actionLabel={summary}
+        below={<Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{GEAR_COPY.unknownEpicsNote}</Text>}
+        isOpen={isOpen}
+        onToggle={() => setIsOpen(!isOpen)}
+        title={summary}
+        titleSize="md"
+      />
+      {isOpen ? items.map((ranked) => <GearItemRow extra={itemExtra?.(ranked)} isTop={false} key={ranked.item.id} ranked={ranked} />) : null}
+    </View>
   );
 }

@@ -1,6 +1,6 @@
-import { closeRuleApplied } from "@mygamingassistant/api-client/wow/lib/gear/closeRuleApplied";
 import type { ReactNode } from "react";
 import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
+import { closeRuleApplied } from "@mygamingassistant/api-client/wow/lib/gear/closeRuleApplied";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import GearNextUpgrade from "@/games/wow-forever/components/gear/GearNextUpgrade";
 import GearUnknownEpics from "@/games/wow-forever/components/gear/GearUnknownEpics";

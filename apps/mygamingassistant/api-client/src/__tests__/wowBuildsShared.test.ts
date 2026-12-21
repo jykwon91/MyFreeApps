@@ -6,9 +6,9 @@ import { GEAR_COPY } from "../wow/data/gear/gearCopy";
 import { STAT_KEYS, STAT_LABELS } from "../wow/data/statKeys";
 import { DEFAULT_GEAR_SETTINGS } from "../wow/gear/gearSettings";
 import { buildPickGives, buildPickGivesLine } from "../wow/lib/builds/buildPickGives";
-import { SEARCH_STAT_OPTIONS } from "../wow/lib/builds/searchStatOptions";
+import { SEARCH_STAT_OPTIONS } from "../wow/data/builds/searchStatOptions";
 import { gearLevelingNote, gearLevelLabel } from "../wow/lib/gear/gearItemText";
-import { followingCharacter, patchGearSettings } from "../wow/lib/gear/gearSettingsBase";
+import { characterReset, followingCharacter, isOverridden, patchGearSettings } from "../wow/lib/gear/gearSettingsBase";
 import type { ClientItem } from "../wow/types/clientItem";
 import { FACTION } from "../wow/types/worldMap";
 
@@ -111,5 +111,23 @@ describe("a selected character's own class, level and faction", () => {
     const player = { ...DEFAULT_PLAYER_SETTINGS, characterSlug: "test-character", classId: "priest" as const, level: 20, faction: FACTION.horde };
     expect(followingCharacter(settings, player)).toMatchObject({ classId: "priest", specId: firstSpec("priest"), level: 20, faction: FACTION.horde });
     expect(followingCharacter({ ...settings, classId: "priest", specId: "holy" }, player).specId).toBe("holy");
+  });
+});
+
+describe("following a character", () => {
+  const base = { ...DEFAULT_GEAR_SETTINGS, classId: "mage" as const, specId: "fire", level: 40, faction: FACTION.alliance };
+
+  it("is overridden only while following, and only by a changed class, level or faction", () => {
+    expect(isOverridden(true, base, base)).toBe(false);
+    expect(isOverridden(true, { ...base, level: 41 }, base)).toBe(true);
+    expect(isOverridden(true, { ...base, faction: FACTION.horde }, base)).toBe(true);
+    expect(isOverridden(true, { ...base, classId: "warlock", specId: "affliction" }, base)).toBe(true);
+    expect(isOverridden(true, { ...base, includePvp: true }, base)).toBe(false);
+    expect(isOverridden(false, { ...base, level: 41 }, base)).toBe(false);
+  });
+
+  it("resets class, spec, level and faction to the character's and keeps the rest", () => {
+    const typedOver = { ...base, classId: "warlock" as const, specId: "affliction", level: 10, faction: FACTION.horde, includePvp: true };
+    expect(characterReset(typedOver, base)).toEqual({ ...base, includePvp: true });
   });
 });

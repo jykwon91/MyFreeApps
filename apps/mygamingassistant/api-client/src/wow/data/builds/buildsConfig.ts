@@ -1,3 +1,6 @@
+/** The percent of the top pick above which a runner-up means the close rule broke a tie. */
+export const TOP_PICK_PERCENT = 100;
+
 /** How many of the next talent points the page spells out. */
 export const NEXT_TALENT_POINTS = 5;
 

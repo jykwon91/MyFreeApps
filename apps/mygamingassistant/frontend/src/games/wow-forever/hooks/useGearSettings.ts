@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLiveLocation } from "@platform/ui";
 import { GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
-import { patchGearSettings, storedGearSettings } from "@mygamingassistant/api-client/wow/lib/gear/gearSettingsBase";
+import { characterReset, isOverridden, patchGearSettings, storedGearSettings } from "@mygamingassistant/api-client/wow/lib/gear/gearSettingsBase";
 import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
 import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
@@ -60,7 +60,7 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
   const following = player.characterSlug !== null;
   const base = useMemo(() => storedGearSettings(player), [player]);
   const settings = useMemo(() => parseGearSettings(fromParams(params), base), [params, base]);
-  const overridden = following && (settings.classId !== base.classId || settings.level !== base.level || settings.faction !== base.faction);
+  const overridden = isOverridden(following, settings, base);
 
   const go = useCallback(
     (change: (current: GearSettings) => GearSettings, choosesView: boolean) => {
@@ -84,7 +84,7 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
   );
 
   const reset = useCallback(
-    () => go((current) => ({ ...current, classId: base.classId, specId: base.specId, level: base.level, faction: base.faction }), false),
+    () => go((current) => characterReset(current, base), false),
     [base, go],
   );
 

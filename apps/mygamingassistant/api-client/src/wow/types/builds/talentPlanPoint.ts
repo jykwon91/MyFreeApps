@@ -4,6 +4,8 @@ export interface TalentPlanPoint {
   tree: number;
   talent: number;
   name: string;
+  /** The talent's icon file data id (0 = none). The website's list doesn't draw it. */
+  icon: number;
   /** The talent's rank once this point is in. */
   rank: number;
   maxRank: number;

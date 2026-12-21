@@ -18,7 +18,7 @@ export default function NoTalentBuild({ classId, playstyle }: { classId: WowClas
           <OutboundLink href={guide.url} className="underline underline-offset-2">
             {guide.title}
           </OutboundLink>{" "}
-          {BUILDS_COPY.guideChecked(guide.checked)}.
+          {BUILDS_COPY.guideChecked(guide.checked)}
         </p>
       ) : null}
       <Link to={`${TALENTS_PATH}/${classId}`} className="inline-flex min-h-[44px] sm:min-h-[36px] items-center rounded-md border px-3 hover:bg-muted/40">

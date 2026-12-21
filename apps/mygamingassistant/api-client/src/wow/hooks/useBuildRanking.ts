@@ -4,23 +4,11 @@ import { rankLeveling, rankPreRaid } from "../gear/rankGear";
 import { playstyleScorer } from "../lib/builds/playstyleScorer";
 import { slotChoices } from "../lib/builds/slotChoices";
 import type { SearchStat } from "../lib/builds/statSearchWeights";
-import type { PlaceSeeker } from "../types/builds/placeSeeker";
+import type { BuildRanking } from "../types/builds/buildRanking";
 import type { PlaystyleId } from "../types/builds/playstyleId";
-import type { SlotChoices } from "../types/builds/slotChoices";
 import type { GearDataState } from "../types/gearDataState";
-import type { GearRanking } from "../types/gearRanking";
 import type { GearSettings } from "../types/gearSettings";
 import { useCharacterSkills } from "./useCharacterSkills";
-
-interface BuildRanking {
-  /** Null until the item data is ready, and with no level. */
-  ranking: GearRanking | null;
-  choices: readonly SlotChoices[];
-  /** Null with no level. */
-  seeker: PlaceSeeker | null;
-  /** Under level 60: the leveling table. */
-  leveling: boolean;
-}
 
 /** The playstyle's slot-by-slot ranking for these settings, and what is built from it (the shopping list's slots and the one looking). */
 export function useBuildRanking(settings: GearSettings, state: GearDataState, playstyle: PlaystyleId, stat: SearchStat): BuildRanking {

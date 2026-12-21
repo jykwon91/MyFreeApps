@@ -1,5 +1,5 @@
-import { closeRuleApplied } from "@mygamingassistant/api-client/wow/lib/gear/closeRuleApplied";
 import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
+import { closeRuleApplied } from "@mygamingassistant/api-client/wow/lib/gear/closeRuleApplied";
 import type { GearSlotResult } from "@mygamingassistant/api-client/wow/types/gearSlotResult";
 import type { NextGearUpgrade } from "@mygamingassistant/api-client/wow/types/nextGearUpgrade";
 import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
