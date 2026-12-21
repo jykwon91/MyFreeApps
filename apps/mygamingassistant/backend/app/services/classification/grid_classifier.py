@@ -30,16 +30,14 @@ import anthropic
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.repositories.game.reference_repo import (
-    load_reference_data,
-    resolve_slugs,
-)
+from app.repositories.game.reference_repo import resolve_slugs
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
     build_reference_text,
 )
+from app.services.classification.reference_scope import load_scoped_reference
 from app.services.classification.response_parsing import (
     strip_json_fences,
     validate_aim_coord,
@@ -47,8 +45,10 @@ from app.services.classification.response_parsing import (
 )
 from app.services.classification.scope_guards import (
     apply_agent_hint,
+    apply_game_scope,
     apply_map_hint,
     check_game_map_consistency,
+    report_unresolved_slugs,
 )
 
 logger = logging.getLogger(__name__)
@@ -178,13 +178,12 @@ async def classify_frames_for_lineup_decision(
 
     n = len(frames)
 
-    ref = await load_reference_data(db, game_id=None)
-    # A map scope implies its game; surface that to the game line too (the map
-    # list itself is restricted to map_hint inside build_reference_text).
-    effective_game_hint = game_hint
-    if map_hint:
-        _map_game = {m["slug"]: m["game_slug"] for m in ref.get("maps", [])}
-        effective_game_hint = _map_game.get(map_hint, game_hint)
+    # The source's hints pin the game before Claude is asked anything; only a
+    # source with no hints is offered every game (see reference_scope).
+    ref, pinned_game_slug = await load_scoped_reference(
+        db, game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint
+    )
+    effective_game_hint = pinned_game_slug or game_hint
     reference_text = build_reference_text(
         ref, game_hint=effective_game_hint, map_hint=map_hint, agent_hint=agent_hint
     )
@@ -303,6 +302,8 @@ async def classify_frames_for_lineup_decision(
     # moot in that branch.
     if map_hint:
         parsed = apply_map_hint(parsed, ref, map_hint, failures, structured_codes)
+    elif pinned_game_slug:
+        parsed = apply_game_scope(parsed, pinned_game_slug, failures, structured_codes)
     else:
         parsed = check_game_map_consistency(parsed, ref, failures, structured_codes)
 
@@ -373,6 +374,12 @@ async def classify_frames_for_lineup_decision(
     )
     failures.extend(slug_failures)
     structured_codes.extend(slug_codes)
+    unresolved_slug_count = report_unresolved_slugs(
+        slug_codes,
+        ref,
+        game_slug=parsed.get("game_slug"),
+        context=f"chapter={chapter_title!r}",
+    )
 
     side = parsed.get("side")
     if side is not None and side not in ("side_a", "side_b", "any"):
@@ -412,4 +419,5 @@ async def classify_frames_for_lineup_decision(
         reasoning=reasoning,
         error_codes=list(structured_codes),
         classification_failures=list(structured_codes),
+        unresolved_slug_count=unresolved_slug_count,
     )

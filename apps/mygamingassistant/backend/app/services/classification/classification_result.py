@@ -71,6 +71,11 @@ class ClassificationResult:
     # without a schema change. reasoning still carries the human prose.
     classification_failures: list[str] = field(default_factory=list)
 
+    # How many returned slugs (game/map/zones/utility) did not resolve against
+    # the game-scoped reference data. Non-zero means a field was left null
+    # because the model answered outside what it was offered.
+    unresolved_slug_count: int = 0
+
 
 @dataclass
 class ThrowTimingResult:

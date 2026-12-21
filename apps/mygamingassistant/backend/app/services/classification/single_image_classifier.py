@@ -23,20 +23,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.repositories.game import lineup_repo
-from app.repositories.game.reference_repo import (
-    load_reference_data,
-    resolve_slugs,
-)
+from app.repositories.game.reference_repo import resolve_slugs
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
     build_reference_text,
 )
+from app.services.classification.reference_scope import load_scoped_reference
 from app.services.classification.scope_guards import (
     apply_agent_hint,
+    apply_game_scope,
     apply_map_hint,
     check_game_map_consistency,
+    report_unresolved_slugs,
 )
 from app.services.classification.screenshots import fetch_screenshot_bytes
 
@@ -126,18 +126,17 @@ async def classify_lineup(
     # apply_map_hint can find the hinted map and re-resolve its zones —
     # mirroring the ingest grid classifier, which always loads all games.
     # Without a map_hint, keep the cheaper game-scoped load.
-    if map_hint or agent_hint:
-        # Full ref: apply_map_hint may need a map from another game, and agent
-        # scoping needs every agent's abilities regardless of this row's current
-        # (possibly mis-set) game_id.
-        ref = await load_reference_data(db, game_id=None)
-        _map_game = {m["slug"]: m["game_slug"] for m in ref.get("maps", [])}
-        effective_game_hint = (
-            _map_game.get(map_hint, game_hint) if map_hint else game_hint
-        )
-    else:
-        ref = await load_reference_data(db, game_id=lineup.game_id)
-        effective_game_hint = game_hint
+    # Operator hints pin the game (a map or agent hint may live on a different
+    # game than this row's possibly mis-set game_id); with none, the row's own
+    # game scopes the set.
+    ref, pinned_game_slug = await load_scoped_reference(
+        db,
+        game_hint=game_hint,
+        map_hint=map_hint,
+        agent_hint=agent_hint,
+        fallback_game_id=lineup.game_id,
+    )
+    effective_game_hint = pinned_game_slug or game_hint
 
     screenshot_bytes = fetch_screenshot_bytes(lineup.stand_screenshot_url)
     if screenshot_bytes is None:
@@ -273,6 +272,8 @@ async def classify_lineup(
     # own game, so the cross-game check is moot in that branch.
     if map_hint:
         parsed = apply_map_hint(parsed, ref, map_hint, failures, structured_codes)
+    elif pinned_game_slug:
+        parsed = apply_game_scope(parsed, pinned_game_slug, failures, structured_codes)
     else:
         parsed = check_game_map_consistency(parsed, ref, failures, structured_codes)
 
@@ -299,6 +300,12 @@ async def classify_lineup(
     )
     failures.extend(slug_failures)
     structured_codes.extend(slug_codes)
+    unresolved_slug_count = report_unresolved_slugs(
+        slug_codes,
+        ref,
+        game_slug=parsed.get("game_slug"),
+        context=f"lineup_id={lineup_id}",
+    )
 
     side = parsed.get("side")
     if side is not None and side not in ("side_a", "side_b", "any"):
@@ -393,4 +400,5 @@ async def classify_lineup(
         reasoning=reasoning,
         error_codes=list(structured_codes),
         classification_failures=list(structured_codes),
+        unresolved_slug_count=unresolved_slug_count,
     )
