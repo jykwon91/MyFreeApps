@@ -7,6 +7,10 @@ worse error.
 """
 from __future__ import annotations
 
+import logging
+import math
+import uuid
+from decimal import Decimal
 from typing import Any
 from unittest.mock import patch
 
@@ -14,9 +18,10 @@ import httpx
 import pytest
 
 from app.services.discovery.discovery_post_fetch_filters import apply_post_fetch_filters
+from app.core.enums import SalaryPeriod
 from app.services.discovery.salary_annualizer import PERIODS_PER_YEAR, annualize_salary
 from app.services.discovery.sources.jsearch import search
-from tests.test_jsearch_adapter import _client_with_handler, _ok_envelope, _realistic_job
+from tests.jsearch_support import client_with_handler, ok_envelope, realistic_job
 
 _FLOOR = 100_000
 
@@ -29,7 +34,7 @@ def _posting(**overrides: Any) -> dict:
         "source_publisher": "LinkedIn",
         "salary_min": None,
         "salary_max": None,
-        "salary_period": "annual",
+        "salary_period": SalaryPeriod.ANNUAL,
         "salary_currency": "USD",
     }
     base.update(overrides)
@@ -43,34 +48,35 @@ def _kept(**overrides: Any) -> bool:
 class TestAnnualizeSalary:
     @pytest.mark.parametrize(
         ("period", "factor"),
-        [("hourly", 2080), ("daily", 260), ("weekly", 52), ("monthly", 12), ("annual", 1)],
+        [(SalaryPeriod.HOURLY, 2080), (SalaryPeriod.MONTHLY, 12), (SalaryPeriod.ANNUAL, 1)],
     )
     def test_converts_each_period(self, period: str, factor: int) -> None:
         assert annualize_salary(10, period) == 10 * factor
 
-    def test_covers_exactly_the_documented_periods(self) -> None:
-        assert set(PERIODS_PER_YEAR) == {"hourly", "daily", "weekly", "monthly", "annual"}
+    def test_decimal_amounts_are_converted(self) -> None:
+        assert annualize_salary(Decimal("8333.33"), SalaryPeriod.MONTHLY) == pytest.approx(99_999.96)
 
-    @pytest.mark.parametrize("period", [None, "", "fortnightly", "YEAR", "Annual"])
+    def test_covers_exactly_the_supported_periods(self) -> None:
+        assert set(PERIODS_PER_YEAR) == set(SalaryPeriod.ALL)
+
+    @pytest.mark.parametrize("period", [None, "", "weekly", "daily", "YEAR", "Annual"])
     def test_unknown_or_missing_period_is_unknown(self, period: str | None) -> None:
         assert annualize_salary(50, period) is None
 
-    @pytest.mark.parametrize("amount", [None, "50", True, [50]])
-    def test_missing_or_non_numeric_amount_is_unknown(self, amount: object) -> None:
-        assert annualize_salary(amount, "hourly") is None
+    @pytest.mark.parametrize(
+        "amount",
+        [None, "50", True, [50], 0, 0.0, -5, Decimal("-1"), math.nan, math.inf, -math.inf, Decimal("NaN")],
+    )
+    def test_missing_non_numeric_non_positive_or_non_finite_amount_is_unknown(self, amount: object) -> None:
+        assert annualize_salary(amount, SalaryPeriod.HOURLY) is None  # type: ignore[arg-type]
 
-    def test_zero_amount_converts_to_zero(self) -> None:
-        assert annualize_salary(0, "hourly") == 0.0
 
-
-# One row per period: (period, amount that annualizes just below the floor,
-# exactly at it, just above it).
+# One row per period: (period, an amount clearly below the floor, exactly at it,
+# clearly above it). Annual is exact; the rounding tolerance has its own tests.
 _BOUNDARIES = [
-    ("hourly", _FLOOR / 2080 - 0.01, _FLOOR / 2080, _FLOOR / 2080 + 0.01),
-    ("daily", _FLOOR / 260 - 0.01, _FLOOR / 260, _FLOOR / 260 + 0.01),
-    ("weekly", _FLOOR / 52 - 0.01, _FLOOR / 52, _FLOOR / 52 + 0.01),
-    ("monthly", _FLOOR / 12 - 0.01, _FLOOR / 12, _FLOOR / 12 + 0.01),
-    ("annual", _FLOOR - 1, _FLOOR, _FLOOR + 1),
+    (SalaryPeriod.HOURLY, 0.9 * _FLOOR / 2080, _FLOOR / 2080, 1.1 * _FLOOR / 2080),
+    (SalaryPeriod.MONTHLY, 0.9 * _FLOOR / 12, _FLOOR / 12, 1.1 * _FLOOR / 12),
+    (SalaryPeriod.ANNUAL, _FLOOR - 1, _FLOOR, _FLOOR + 1),
 ]
 
 
@@ -85,16 +91,16 @@ class TestSalaryFloorByPeriod:
 
     def test_hourly_wage_is_no_longer_compared_raw(self) -> None:
         """$60/h is $124,800 a year: the old raw comparison (60 < 100000) dropped it."""
-        assert _kept(salary_min=60, salary_period="hourly")
+        assert _kept(salary_min=60, salary_period=SalaryPeriod.HOURLY)
 
     def test_low_hourly_wage_is_still_dropped(self) -> None:
-        assert not _kept(salary_min=30, salary_period="hourly")
+        assert not _kept(salary_min=30, salary_period=SalaryPeriod.HOURLY)
 
     def test_monthly_figure_is_converted(self) -> None:
-        assert _kept(salary_min=9_000, salary_period="monthly")
-        assert not _kept(salary_min=7_000, salary_period="monthly")
+        assert _kept(salary_min=9_000, salary_period=SalaryPeriod.MONTHLY)
+        assert not _kept(salary_min=7_000, salary_period=SalaryPeriod.MONTHLY)
 
-    @pytest.mark.parametrize("period", [None, "fortnightly", ""])
+    @pytest.mark.parametrize("period", [None, "weekly", "daily", ""])
     @pytest.mark.parametrize("amount", [30, 60, 5_000, 50_000, 500_000])
     def test_unknown_period_keeps_the_posting_whatever_the_amount(
         self, period: str | None, amount: float,
@@ -106,7 +112,7 @@ class TestSalaryFloorByPeriod:
         del posting["salary_period"]
         assert apply_post_fetch_filters([posting], {"min_salary_usd": _FLOOR}) == [posting]
 
-    @pytest.mark.parametrize("period", ["hourly", "monthly", "annual", None])
+    @pytest.mark.parametrize("period", [SalaryPeriod.HOURLY, SalaryPeriod.MONTHLY, SalaryPeriod.ANNUAL, None])
     @pytest.mark.parametrize("salary_max", [None, 10, 1_000_000])
     def test_missing_min_keeps_the_posting_whatever_the_max(
         self, period: str | None, salary_max: float | None,
@@ -115,11 +121,42 @@ class TestSalaryFloorByPeriod:
 
     @pytest.mark.parametrize("currency", ["USD", None])
     def test_currency_presence_does_not_change_the_outcome(self, currency: str | None) -> None:
-        assert _kept(salary_min=60, salary_period="hourly", salary_currency=currency)
-        assert not _kept(salary_min=30, salary_period="hourly", salary_currency=currency)
+        assert _kept(salary_min=60, salary_period=SalaryPeriod.HOURLY, salary_currency=currency)
+        assert not _kept(salary_min=30, salary_period=SalaryPeriod.HOURLY, salary_currency=currency)
+
+    def test_only_salary_min_is_compared_never_salary_max(self) -> None:
+        """min 80k / max 200k annual against a 150k floor is dropped: the filter compares salary_min only."""
+        floor = {"min_salary_usd": 150_000}
+        posting = _posting(salary_min=80_000, salary_max=200_000, salary_period=SalaryPeriod.ANNUAL)
+        assert apply_post_fetch_filters([posting], floor) == []
+
+    @pytest.mark.parametrize("amount", [0, -1, math.nan, math.inf, Decimal("0")])
+    def test_non_positive_or_non_finite_min_is_kept(self, amount: object) -> None:
+        assert _kept(salary_min=amount, salary_period=SalaryPeriod.HOURLY)
+
+    def test_decimal_min_is_compared_as_a_number(self) -> None:
+        assert _kept(salary_min=Decimal("60"), salary_period=SalaryPeriod.HOURLY)
+        assert not _kept(salary_min=Decimal("30"), salary_period=SalaryPeriod.HOURLY)
+
+    def test_rounded_monthly_figures_of_a_100k_job_pass(self) -> None:
+        assert _kept(salary_min=8_333, salary_period=SalaryPeriod.MONTHLY)  # 99,996 a year
+        assert _kept(salary_min=8_333.33, salary_period=SalaryPeriod.MONTHLY)  # 99,999.96
+
+    def test_rounded_hourly_figure_of_a_100k_job_passes(self) -> None:
+        assert _kept(salary_min=48.07, salary_period=SalaryPeriod.HOURLY)  # 99,985.60 a year
+
+    def test_a_monthly_figure_clearly_below_the_floor_is_still_dropped(self) -> None:
+        assert not _kept(salary_min=8_000, salary_period=SalaryPeriod.MONTHLY)  # 96,000 a year
+
+    def test_tolerance_edge_is_half_a_percent_of_the_floor(self) -> None:
+        assert _kept(salary_min=99_500 / 12 + 0.01, salary_period=SalaryPeriod.MONTHLY)
+        assert not _kept(salary_min=99_400 / 12, salary_period=SalaryPeriod.MONTHLY)
+
+    def test_annual_figures_get_no_tolerance(self) -> None:
+        assert not _kept(salary_min=99_996, salary_period=SalaryPeriod.ANNUAL)
 
     def test_no_floor_configured_keeps_everything(self) -> None:
-        postings = [_posting(salary_min=1, salary_period="hourly")]
+        postings = [_posting(salary_min=1, salary_period=SalaryPeriod.HOURLY)]
         assert apply_post_fetch_filters(postings, {}) == postings
 
 
@@ -127,24 +164,61 @@ class TestSalaryFloorByPeriod:
 async def test_replayed_jsearch_payloads_keep_hourly_and_drop_underpaid() -> None:
     """Real-shaped JSearch results (the adapter test's fixture) through adapter and filter."""
     jobs = [
-        _realistic_job(job_id="hourly-ok", job_min_salary=60, job_max_salary=80, job_salary_period="HOUR"),
-        _realistic_job(job_id="hourly-low", job_min_salary=30, job_max_salary=40, job_salary_period="HOUR"),
-        _realistic_job(job_id="monthly-ok", job_min_salary=9000, job_max_salary=11000, job_salary_period="MONTH"),
-        _realistic_job(job_id="monthly-low", job_min_salary=5000, job_max_salary=6000, job_salary_period="MONTH"),
-        _realistic_job(job_id="year-ok", job_min_salary=150000, job_max_salary=190000, job_salary_period="YEAR"),
-        _realistic_job(job_id="year-low", job_min_salary=70000, job_max_salary=90000, job_salary_period="YEAR"),
-        _realistic_job(job_id="week-unmapped", job_min_salary=500, job_max_salary=900, job_salary_period="WEEK"),
-        _realistic_job(job_id="undisclosed"),
+        realistic_job(job_id="hourly-ok", job_min_salary=60, job_max_salary=80, job_salary_period="HOUR"),
+        realistic_job(job_id="hourly-low", job_min_salary=30, job_max_salary=40, job_salary_period="HOUR"),
+        realistic_job(job_id="monthly-ok", job_min_salary=9000, job_max_salary=11000, job_salary_period="MONTH"),
+        realistic_job(job_id="monthly-low", job_min_salary=5000, job_max_salary=6000, job_salary_period="MONTH"),
+        realistic_job(job_id="year-ok", job_min_salary=150000, job_max_salary=190000, job_salary_period="YEAR"),
+        realistic_job(job_id="year-low", job_min_salary=70000, job_max_salary=90000, job_salary_period="YEAR"),
+        realistic_job(job_id="week-unmapped", job_min_salary=500, job_max_salary=900, job_salary_period="WEEK"),
+        realistic_job(job_id="undisclosed"),
     ]
 
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=_ok_envelope(jobs))
+        return httpx.Response(200, json=ok_envelope(jobs))
 
-    with patch.object(httpx, "AsyncClient", lambda *a, **kw: _client_with_handler(handler)):
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
         postings = await search(query="x", api_key="test-key")
 
     kept = apply_post_fetch_filters(postings, {"min_salary_usd": _FLOOR})
 
+    # WEEK/DAY have no mapping in the adapter or the DB constraint, so those
+    # postings carry no period and the floor is not applied to them.
     assert [p["source_external_id"] for p in kept] == [
         "hourly-ok", "monthly-ok", "year-ok", "week-unmapped", "undisclosed",
     ]
+
+
+class TestFailOpenIsVisible:
+    _LOGGER = "app.services.discovery.discovery_post_fetch_filters"
+
+    def test_one_line_per_call_with_count_source_and_periods(self, caplog: pytest.LogCaptureFixture) -> None:
+        source_id = uuid.uuid4()
+        postings = [
+            _posting(salary_min=50, salary_period=None),
+            _posting(salary_min=60, salary_period="weekly"),
+            _posting(salary_min=70, salary_period="weekly"),
+            _posting(salary_min=200_000),
+            _posting(salary_min=None, salary_period=None),
+            _posting(salary_min=10, salary_period=SalaryPeriod.ANNUAL),
+        ]
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            kept = apply_post_fetch_filters(postings, {"min_salary_usd": _FLOOR}, source_id=source_id)
+
+        lines = [r for r in caplog.records if r.name == self._LOGGER]
+        assert len(kept) == 5
+        assert len(lines) == 1
+        message = lines[0].getMessage()
+        assert "salary floor skipped for 3 of 6 postings (unknown period)" in message
+        assert str(source_id) in message
+        assert "['None', 'weekly']" in message
+
+    def test_silent_when_every_period_is_usable(self, caplog: pytest.LogCaptureFixture) -> None:
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            apply_post_fetch_filters([_posting(salary_min=150_000)], {"min_salary_usd": _FLOOR})
+        assert caplog.records == []
+
+    def test_silent_when_no_floor_is_configured(self, caplog: pytest.LogCaptureFixture) -> None:
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            apply_post_fetch_filters([_posting(salary_min=50, salary_period=None)], {})
+        assert caplog.records == []

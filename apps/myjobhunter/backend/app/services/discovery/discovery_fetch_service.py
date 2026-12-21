@@ -364,7 +364,7 @@ async def _fetch_in_transaction(
     ]
 
     # ---- Apply operator's post-fetch filters (min salary, excluded keywords) ----
-    postings = apply_post_fetch_filters(postings, source.config or {})
+    postings = apply_post_fetch_filters(postings, source.config or {}, source_id=source.id)
 
     # ---- Upsert ----
     failed_count = 0

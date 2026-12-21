@@ -1,15 +1,21 @@
 """The operator's preferences, applied to a fetch's postings before they're saved."""
 from __future__ import annotations
 
+import logging
+import uuid
 from typing import Any
 
 from app.services.discovery.industry_denylists import expand_excluded_keywords
-from app.services.discovery.salary_annualizer import annualize_salary
+from app.services.discovery.salary_annualizer import is_below_annual_floor
+
+logger = logging.getLogger(__name__)
 
 
 def apply_post_fetch_filters(
     postings: list[dict],
     config: dict[str, Any],
+    *,
+    source_id: uuid.UUID | None = None,
 ) -> list[dict]:
     """Drop postings that match operator-configured exclusions.
 
@@ -50,14 +56,17 @@ def apply_post_fetch_filters(
         return postings
 
     kept: list[dict] = []
+    floor_skipped_periods: list[str | None] = []
     for p in postings:
         # Salary floor: skip only when the min, as a yearly amount, is
         # below the floor. Anything unknown (no min, no usable period)
         # = pass-through.
         if min_salary is not None:
-            annual_min = annualize_salary(p.get("salary_min"), p.get("salary_period"))
-            if annual_min is not None and annual_min < min_salary:
+            below = is_below_annual_floor(p.get("salary_min"), p.get("salary_period"), min_salary)
+            if below:
                 continue
+            if below is None and p.get("salary_min") is not None:
+                floor_skipped_periods.append(p.get("salary_period"))
 
         # Excluded keywords: substring match in any of the visible
         # text fields. A single match is enough to drop the posting.
@@ -70,5 +79,14 @@ def apply_post_fetch_filters(
                 continue
 
         kept.append(p)
+
+    if floor_skipped_periods:
+        logger.info(
+            "salary floor skipped for %d of %d postings (unknown period) source=%s periods=%s",
+            len(floor_skipped_periods),
+            len(postings),
+            source_id,
+            sorted({str(period) for period in floor_skipped_periods}),
+        )
 
     return kept
