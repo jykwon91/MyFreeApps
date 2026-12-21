@@ -83,6 +83,7 @@ lifespan = create_app_lifespan(
     prune_client_errors=client_errors.prune_on_startup,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
+    anthropic_required=True,
     on_startup=_on_startup,
 )
 

@@ -25,7 +25,6 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     # MJH AI integrations (optional in Phase 1; required in later phases)
     # ------------------------------------------------------------------
-    anthropic_api_key: str = ""
     tavily_api_key: str = ""
 
     # JSearch (RapidAPI / Google Jobs aggregator) — wraps LinkedIn /

@@ -95,19 +95,14 @@ install_crlf_safe_logging()
 logger = logging.getLogger("app")
 
 
-class ClassifierNotConfiguredError(RuntimeError):
-    """Raised at startup when ENABLE_CLASSIFIER=true but ANTHROPIC_API_KEY is missing."""
-
-
 async def _on_startup() -> None:
-    """MGA-specific startup: seed the single operator user + classifier boot guard.
+    """MGA-specific startup: seed the single operator user.
 
     Boot guards:
       - production: SEED_USER_EMAIL + SEED_USER_PASSWORD_HASH required.
       - production: SEED_USER_EMAIL must be a valid email (fastapi-users
         serializes the operator via an EmailStr field; an invalid address
         makes GET /users/me 500 on every authenticated request).
-      - production + ENABLE_CLASSIFIER=true: ANTHROPIC_API_KEY required.
       - production + DISCORD_ENABLED=true: DISCORD_APPLICATION_ID,
         DISCORD_PUBLIC_KEY, DISCORD_BOT_TOKEN required.
       - development: missing/invalid vars log WARNING and seed/classifier
@@ -131,21 +126,6 @@ async def _on_startup() -> None:
     # Discord boot guard: fail loud in production if Discord is enabled but
     # the required vars are missing; then warm the raid bot's icons (non-blocking).
     start_discord()
-
-    # Classifier boot guard: fail loud in production if classifier is enabled
-    # but ANTHROPIC_API_KEY is not set.
-    if settings.enable_classifier and not settings.anthropic_api_key:
-        if settings.environment == "production":
-            raise ClassifierNotConfiguredError(
-                "ENABLE_CLASSIFIER=true but ANTHROPIC_API_KEY is not set. "
-                "Set ANTHROPIC_API_KEY in apps/mygamingassistant/backend/.env.docker "
-                "or set ENABLE_CLASSIFIER=false to disable auto-classification."
-            )
-        logger.warning(
-            "_on_startup: ENABLE_CLASSIFIER=true but ANTHROPIC_API_KEY is empty "
-            "— classifier will log warnings and skip calls in non-production environment."
-        )
-
 
 
 async def _seed_operator_if_configured() -> None:
@@ -370,6 +350,9 @@ def create_app(settings: Settings = settings) -> FastAPI:
         bucket_init=ensure_bucket,
         turnstile_required=turnstile_required,
         email_required=email_required,
+        # Only the auto-classifier needs the key at boot; the public AI
+        # features degrade to "unavailable" without it.
+        anthropic_required=settings.enable_classifier,
         on_startup=_on_startup,
         prune_client_errors=client_errors.prune_on_startup,
     )

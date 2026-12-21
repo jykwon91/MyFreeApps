@@ -90,6 +90,9 @@ lifespan = create_app_lifespan(
     audit_config=AUDIT_CONFIG,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
+    # Set True if the app calls Claude (and add ANTHROPIC_API_KEY to its settings
+    # and .env.docker): production then refuses to boot without the key.
+    anthropic_required=False,
     prune_client_errors=client_errors.prune_on_startup,
     on_startup=_on_startup,
 )

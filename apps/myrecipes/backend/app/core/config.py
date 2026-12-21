@@ -34,7 +34,6 @@ class Settings(BaseAppSettings):
     # Neither feature stores its input: the uploaded photo and the discovery
     # results are transient, living only in the HTTP response.
     # ------------------------------------------------------------------
-    anthropic_api_key: str = ""
     claude_timeout_seconds: float = 600.0
     # Reject oversized uploads before processing; accepted photos are downscaled
     # to Anthropic's vision target (~1568px long edge) before the API call.

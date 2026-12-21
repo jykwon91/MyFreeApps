@@ -1806,6 +1806,54 @@ class TestTestRoutesCantMountInProduction:
         )
 
 
+# What each app passes as create_app_lifespan(anthropic_required=...). Every app must state its
+# choice, so a new app that calls Claude can't boot in production without a key by omission.
+# False means the app never calls Claude (mypizzatracker, the scaffold) or treats Claude as an
+# optional add-on that answers 503 without a key (myrecipes). mygamingassistant needs the key
+# at boot only for its auto-classifier.
+_ANTHROPIC_REQUIRED = {
+    "mybookkeeper": "True",
+    "myjobhunter": "True",
+    "mylanguagetutor": "True",
+    "mygamingassistant": "settings.enable_classifier",
+    "myrecipes": "False",
+    "mypizzatracker": "False",
+    "scaffold": "False",
+}
+
+
+def _lifespan_keyword(main_source: str, name: str) -> str | None:
+    for node in ast.walk(ast.parse(main_source)):
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "create_app_lifespan":
+            return next((ast.unparse(kw.value) for kw in node.keywords if kw.arg == name), None)
+    raise AssertionError("create_app_lifespan call not found")
+
+
+class TestAnthropicKeyBootGuard:
+    """The Claude API key guard runs from the shared lifespan, and no app skips the decision."""
+
+    def test_every_app_is_listed(self) -> None:
+        assert set(_ANTHROPIC_REQUIRED) - {"scaffold"} == set(_ALL_APPS), (
+            "A new app must decide whether production boots without ANTHROPIC_API_KEY: "
+            "add it to _ANTHROPIC_REQUIRED."
+        )
+
+    @pytest.mark.parametrize("app", sorted(_ANTHROPIC_REQUIRED))
+    def test_app_states_its_choice(self, app: str) -> None:
+        parts = ("infra", "templates", "scaffold") if app == "scaffold" else ("apps", app)
+        value = _lifespan_keyword(_read(*parts, "backend", "app", "main.py"), "anthropic_required")
+        assert value == _ANTHROPIC_REQUIRED[app], (
+            f"{app}: create_app_lifespan needs anthropic_required={_ANTHROPIC_REQUIRED[app]}."
+        )
+
+    def test_no_app_keeps_its_own_claude_key_guard(self) -> None:
+        for app in _ALL_APPS:
+            source = _read("apps", app, "backend", "app", "main.py")
+            assert "check_extraction_configured" not in source and "ClassifierNotConfigured" not in source, (
+                f"{app}: use create_app_lifespan(anthropic_required=...), not a local guard."
+            )
+
+
 class TestTotpRoutesAreShared:
     """A fix to two-factor login must reach every app, so no app keeps its own copy."""
 

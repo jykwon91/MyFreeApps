@@ -185,6 +185,7 @@ lifespan = create_app_lifespan(
     # Rent-reminder texts are optional (console = texts off), but a Twilio
     # setup must be complete or the deploy fails.
     sms_optional=True,
+    anthropic_required=True,
     on_startup=_on_startup,
     on_shutdown=_on_shutdown,
 )

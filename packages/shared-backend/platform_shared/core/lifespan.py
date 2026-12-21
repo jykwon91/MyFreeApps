@@ -93,6 +93,7 @@ from platform_shared.core.audit import (
 from platform_shared.core.audit_config import AuditConfig
 from platform_shared.core.boot_guards import (
     check_email_configured,
+    check_extraction_configured,
     check_sms_configured,
     check_transparency_configured,
     check_turnstile_configured,
@@ -123,6 +124,7 @@ class _SettingsProtocol(Protocol):
     twilio_from_number: str
     transparency_primary: bool
     kofi_verification_token: str
+    anthropic_api_key: str
 
 
 # init_sentry needs to be passed in as a callable rather than imported,
@@ -150,6 +152,7 @@ def create_app_lifespan(
     email_required: bool = True,
     sms_required: bool = False,
     sms_optional: bool = False,
+    anthropic_required: bool = False,
     prune_client_errors: LifecycleHook | None = None,
     seed_admin: LifecycleHook | None = None,
     on_startup: LifecycleHook | None = None,
@@ -206,6 +209,14 @@ def create_app_lifespan(
             accepts ``SMS_BACKEND=console`` (texts off) but still fails
             loud on an unknown backend or an incomplete Twilio setup.
             Ignored when ``sms_required`` is True.
+        anthropic_required: When True, the lifespan runs
+            ``check_extraction_configured()`` so the app fails loud in
+            production if ``ANTHROPIC_API_KEY`` is empty. Set it for an app
+            whose features call Claude and should not boot without a key
+            (MBK, MJH, MyLanguageTutor); MGA passes ``settings.enable_classifier``.
+            An app where Claude is an optional add-on that degrades to a 503
+            (MyRecipes) or that never calls Claude (MyPizzaTracker) passes
+            False. tests/test_app_conformance.py makes every app state which.
         prune_client_errors: Optional. The hook from
             ``client_error_report_service.build_client_error_prune_hook`` for an
             app that mounts ``POST /errors`` (its ``app/api/client_errors.py``
@@ -263,6 +274,11 @@ def create_app_lifespan(
                 twilio_from_number=settings.twilio_from_number,
                 environment=settings.environment,
                 console_allowed=not sms_required,
+            )
+        if anthropic_required:
+            check_extraction_configured(
+                anthropic_api_key=settings.anthropic_api_key,
+                environment=settings.environment,
             )
         # Transparency writer guard — self-gating: a no-op unless this app is
         # the primary (the single Ko-fi webhook receiver) in a non-dev env.

@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from platform_shared.core.boot_guards import check_extraction_configured, check_test_mode_off
+from platform_shared.core.boot_guards import check_test_mode_off
 from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
@@ -60,22 +60,14 @@ logging.basicConfig(
 install_crlf_safe_logging()
 
 
-def _check_tutor_configured() -> None:
-    """Fail loud at boot when production has no Anthropic key -- the whole
-    app is the tutor, so booting without one is a broken deploy, not a
-    degraded mode. (The LTUTOR_GLOBAL_DAILY_UNITS=0 kill switch is the
-    deliberate way to turn the tutor off.)"""
-    check_extraction_configured(
-        anthropic_api_key=settings.anthropic_api_key,
-        environment=settings.environment,
-    )
-
-
 lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
     prune_client_errors=client_errors.prune_on_startup,
     bucket_init=ensure_bucket,
+    # The whole app is the tutor: booting without a key is a broken deploy,
+    # not a degraded mode. (LTUTOR_GLOBAL_DAILY_UNITS=0 is the deliberate off switch.)
+    anthropic_required=True,
     # Boot-seeded platform admin (SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD_HASH).
     # required=True: production refuses to boot while the vars are blank —
     # same fail-loud posture as the email/turnstile guards. The deploy
@@ -87,7 +79,6 @@ lifespan = create_app_lifespan(
         user_model=User,
         required=True,
     ),
-    on_startup=_check_tutor_configured,
 )
 
 

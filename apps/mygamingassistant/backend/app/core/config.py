@@ -86,10 +86,9 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     # MGA AI (Claude classifier for lineup extraction — PR 5+)
     # ANTHROPIC_API_KEY is required when ENABLE_CLASSIFIER=true.
-    # Boot guard fires at startup if key is missing and classifier enabled.
+    # The shared lifespan guard fires at startup if the key is missing and classifier enabled.
     # Override CLAUDE_CLASSIFIER_MODEL in dev/test to use a cheaper model.
     # ------------------------------------------------------------------
-    anthropic_api_key: str = ""
     claude_classifier_model: str = "claude-haiku-4-5-20251001"
     # Set ENABLE_CLASSIFIER=false to land lineups without auto-classification.
     # When false, lineups arrive in pending_review with no suggestions.

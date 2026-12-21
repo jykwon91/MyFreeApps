@@ -28,6 +28,7 @@ from platform_shared.core.boot_guards import (
 )
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.tracked_task import drain_tracked, spawn_tracked
+from platform_shared.extraction.errors import ExtractionNotConfiguredError
 
 
 def _settings(
@@ -45,6 +46,7 @@ def _settings(
     twilio_from_number: str = "",
     transparency_primary: bool = False,
     kofi_verification_token: str = "",
+    anthropic_api_key: str = "",
 ) -> SimpleNamespace:
     """Build a settings-like namespace for tests."""
     return SimpleNamespace(
@@ -61,6 +63,7 @@ def _settings(
         twilio_from_number=twilio_from_number,
         transparency_primary=transparency_primary,
         kofi_verification_token=kofi_verification_token,
+        anthropic_api_key=anthropic_api_key,
     )
 
 
@@ -489,6 +492,63 @@ class TestBucketInit:
         async with lifespan(app):
             pass
         assert bucket_called == ["bucket"]
+
+
+class TestAnthropicRequired:
+    """anthropic_required=True gates the check_extraction_configured guard."""
+
+    @staticmethod
+    def _prod_settings(anthropic_api_key: str) -> SimpleNamespace:
+        return _settings(
+            environment="production",
+            sentry_dsn="https://x@y/1",
+            turnstile_secret_key="present",
+            email_backend="smtp",
+            smtp_user="u",
+            smtp_password="p" * 16,
+            anthropic_api_key=anthropic_api_key,
+        )
+
+    @pytest.mark.asyncio
+    async def test_default_does_not_require_a_key(self, app: FastAPI, monkeypatch) -> None:
+        monkeypatch.setattr("platform_shared.core.lifespan.register_audit_listeners", MagicMock())
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG, settings=self._prod_settings(""), init_sentry=MagicMock(),
+        )
+        async with lifespan(app):
+            pass
+
+    @pytest.mark.asyncio
+    async def test_required_without_a_key_refuses_to_boot_in_prod(
+        self, app: FastAPI, monkeypatch,
+    ) -> None:
+        monkeypatch.setattr("platform_shared.core.lifespan.register_audit_listeners", MagicMock())
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG, settings=self._prod_settings(""),
+            init_sentry=MagicMock(), anthropic_required=True,
+        )
+        with pytest.raises(ExtractionNotConfiguredError, match="ANTHROPIC_API_KEY"):
+            async with lifespan(app):
+                pass
+
+    @pytest.mark.asyncio
+    async def test_required_with_a_key_boots(self, app: FastAPI, monkeypatch) -> None:
+        monkeypatch.setattr("platform_shared.core.lifespan.register_audit_listeners", MagicMock())
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG, settings=self._prod_settings("sk-test"),
+            init_sentry=MagicMock(), anthropic_required=True,
+        )
+        async with lifespan(app):
+            pass
+
+    @pytest.mark.asyncio
+    async def test_required_in_dev_without_a_key_boots(self, app: FastAPI, monkeypatch) -> None:
+        monkeypatch.setattr("platform_shared.core.lifespan.register_audit_listeners", MagicMock())
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG, settings=_settings(), anthropic_required=True,
+        )
+        async with lifespan(app):
+            pass
 
 
 class TestSmsRequired:

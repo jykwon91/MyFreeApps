@@ -50,7 +50,6 @@ class Settings(BaseAppSettings):
     # Model ids live here -- never hardcoded in services -- so the operator
     # can swap them with LTUTOR_*_MODEL env vars without a deploy of code.
     # ------------------------------------------------------------------
-    anthropic_api_key: str = ""
     # Spoken reply: streamed plain text, latency-critical -> small fast model.
     ltutor_reply_model: str = "claude-haiku-4-5"
     # Corrections + scenario progress: structured JSON, off the critical path.
