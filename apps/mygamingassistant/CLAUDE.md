@@ -569,8 +569,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   missing. Items no client has seen yet stay out; never fill them from the
   Classic Era client (Forever re-itemized). Stats = `RandPropPoints[ilvl].<Quality>F_<slot>
   × StatPercentEditor / 10000` (round half up); armor = ItemArmorTotal ×
-  ArmorLocation × ItemArmorQuality (+ QualityModifier; shields from
-  ItemArmorShield); weapon damage = the ItemDamage* table's DPS × speed,
+  ArmorLocation × ItemArmorQuality (+ the extra-armor stat line priced like a stat, never
+  QualityModifier; shields from ItemArmorShield); weapon damage = the ItemDamage* table's DPS × speed,
   spread by `DmgVariance`. Damage is left blank (`damageUnknown`, "enter it from your
   tooltip") for caster weapons (`Flags_4 & 0x100`), legendaries and non-wand
   weapons with spell stats — the formula is wrong for those. Random-suffix

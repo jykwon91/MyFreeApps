@@ -64,9 +64,13 @@ def test_a_stat_the_engine_has_no_place_for_refuses_the_item() -> None:
     assert _record(_sparse((1, 5000)))["missing"] == ["Client stat 1 (+10) has no engine stat."]
 
 
-@pytest.mark.parametrize(("modifier", "armor"), [(0, 10), (70, 70)])
-def test_bonus_armor_is_added_once(modifier: int, armor: int) -> None:
-    assert _record(_sparse((50, 5000), QualityModifier=modifier))["armor"] == armor
+@pytest.mark.parametrize("modifier", [0, 70])
+def test_bonus_armor_is_the_stat_line_never_the_modifier(modifier: int) -> None:
+    assert _record(_sparse((50, 5000), QualityModifier=modifier))["armor"] == 10
+
+
+def test_a_modifier_without_a_bonus_armor_line_gives_no_armor() -> None:
+    assert _record(_sparse(QualityModifier=70))["armor"] is None
 
 
 def test_a_weapon_without_known_damage_is_refused() -> None:
@@ -118,3 +122,9 @@ def test_set_bonuses_are_listed_by_pieces() -> None:
     bonuses, notes = set_bonuses(rows, _book({2: "+8 All Resistances.", 3: "+30 Attack Power."}))
     assert bonuses == {5: [[2, "+8 All Resistances."], [3, "+30 Attack Power."]]}
     assert notes == {}
+
+
+def test_a_new_item_with_only_bonus_armor_is_not_taken_for_a_random_suffix() -> None:
+    record = _record(_sparse((50, 5000), ID=2))
+    assert "A new Forever item with no stats or effects: probably a random suffix." not in record["missing"]
+    assert _record(_sparse(ID=2))["missing"] == ["A new Forever item with no stats or effects: probably a random suffix."]

@@ -101,8 +101,10 @@ def test_extra_armor_is_not_a_stat(tables: BudgetTables) -> None:
 
 
 def test_armor_material_location_and_quality(tables: BudgetTables) -> None:
-    # Plate head: 700 × 0.13 × 1.1 = 100.1 → 100, plus 20 extra armor.
-    assert armor_value(_sparse(QualityModifier=20), ARMOR_ITEM, tables) == 120
+    # Plate head: 700 × 0.13 × 1.1 = 100.1 → 100. A QualityModifier alone adds nothing; the extra-armor
+    # stat line adds its share of the budget (Superior head 34 × 5000 / 10000 = 17).
+    assert armor_value(_sparse(QualityModifier=20), ARMOR_ITEM, tables) == 100
+    assert armor_value(_sparse(QualityModifier=20, **_stats((50, 5000))), ARMOR_ITEM, tables) == 117
     robe = _sparse(InventoryType=20)  # robes use the chest location
     assert armor_value(robe, {"ClassID": "4", "SubclassID": "1"}, tables) == round_half_up(100 * 0.16 * 1.1)
     cloak = _sparse(InventoryType=16)  # cloaks are cloth whatever the subclass says
