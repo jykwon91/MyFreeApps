@@ -72,7 +72,7 @@ RECIPE_QUERY_INVALID = "recipe_query_invalid"
 
 
 def _checked_slug(slug: str, request: Request) -> str:
-    """The per-IP limit, then the slug lowercased; any guild but the operator's is a 404."""
+    """The per-network limit, then the slug lowercased; any guild but the operator's is a 404."""
     check_with_retry_after(guild_limiter, f"wow-guild:{client_network_key(request)}")
     slug = slug.lower()
     if slug != GUILD_SLUG:

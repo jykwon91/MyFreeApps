@@ -18,12 +18,11 @@ def _require_test_mode() -> None:
 
 @router.post("/reset-rate-limit")
 async def reset_rate_limit() -> dict[str, str]:
-    """Clear per-IP login + TOTP rate-limit buckets.
+    """Reset the login + TOTP rate limits (both the per-network and the /48 budgets).
 
     Only available when MGA_ENABLE_TEST_HELPERS=1. Returns 404 in production.
     """
     _require_test_mode()
-    # Clear internal bucket dicts — thread-safe via the limiter's lock.
     login_limiter.reset()
     totp_limiter.reset()
     return {"status": "cleared"}

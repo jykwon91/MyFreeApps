@@ -62,7 +62,6 @@ MAX_UNTRIAGED_SUBMISSIONS = 500
 FINGERPRINT_REUSE_DAYS = 30
 # Votes one network (IP, IPv6 /64) can cast on one story.
 MAX_VOTES_PER_IP_PER_STORY = 3
-IPV6_VOTE_PREFIX = 64
 
 # --- Triage API -----------------------------------------------------------------
 TRIAGE_PATH_PREFIX = "/wow/feature-requests/triage"

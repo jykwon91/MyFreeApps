@@ -1,6 +1,8 @@
 """Sign-in limits and the public WoW limits key on the caller's network, not the raw address."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 
 from platform_shared.core.client_network import client_network_key
@@ -15,7 +17,9 @@ from app.core.rate_limit import login_limiter, totp_limiter
 
 
 @pytest.fixture(autouse=True)
-def _fresh_vote_limiter() -> None:
+def _fresh_vote_limiter() -> Iterator[None]:
+    vote_limiter.reset()
+    yield
     vote_limiter.reset()
 
 

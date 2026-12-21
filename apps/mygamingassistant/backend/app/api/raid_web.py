@@ -11,7 +11,7 @@ the link reads what everyone in the raid's channel already sees.
 
 * Unknown or a draft → 404 ``raid_not_found``; not a UUID → 422.  The page
   says "not found" for both.
-* A per-IP limit of 120 a minute (``wow-raid-page:<ip>``), as on the item
+* A per-network limit of 120 a minute (``wow-raid-page:<network>``), as on the item
   reader.
 * ``Cache-Control: no-store`` (the roster changes by the minute) and
   ``X-Robots-Tag: noindex``.
@@ -29,7 +29,7 @@ The group planner (``GET`` / ``PUT /wow/raids/{web_id}/plan``, page
   or ``raid_over`` (cancelled or completed), 422 ``invalid_plan``.  A save
   that shares or hides the groups re-renders the post in the background:
   [Groups] comes or goes.
-* A per-IP limit of 60 a minute (``wow-raid-plan:<ip>``); the same headers.
+* A per-network limit of 60 a minute (``wow-raid-plan:<network>``); the same headers.
 
 Mounted with the bot (``discord_enabled``, ``app/api/discord_public.py``):
 its data only exists through the bot.

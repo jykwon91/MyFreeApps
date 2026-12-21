@@ -14,8 +14,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from platform_shared.core.client_network import network_of
+from platform_shared.core.client_network_constants import CLIENT_NETWORK_IPV6_PREFIX
 from app.core.config import settings
-from app.core.wow_chat_limits import IPV6_NETWORK_PREFIX
 
 _TICKET_KEY_LABEL = b"mga:wow-chat:ticket-key:v1"
 _NETWORK_KEY_LABEL = b"mga:wow-chat:network-hash-key:v1"
@@ -33,5 +33,5 @@ def ticket_key() -> bytes:
 
 
 def network_hash(ip: str) -> str:
-    network = network_of(ip, ipv6_prefix=IPV6_NETWORK_PREFIX)
+    network = network_of(ip, ipv6_prefix=CLIENT_NETWORK_IPV6_PREFIX)
     return hmac.new(_derive(_NETWORK_KEY_LABEL), network.encode("utf-8"), hashlib.sha256).hexdigest()

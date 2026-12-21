@@ -14,8 +14,8 @@ gated cheapest-first:
    ANTHROPIC_API_KEY, with a token cap <= 0, or (serve-only / production)
    without TURNSTILE_SECRET_KEY. A runtime 503, never a boot failure.
 3. Continuation (the last message is tool results): the ticket's signature,
-   expiry, network and rounds left -> per-IP 60/h.
-   New message: per-IP 20/h + 60/day -> Turnstile (action ``wow-chat``).
+   expiry, network and rounds left -> per-network 60/h.
+   New message: per-network 20/h + 60/day -> Turnstile (action ``wow-chat``).
 4. The service: transcript rules, ticket digest, durable token budgets
    (global + per network), Claude, then the reply and a new ticket.
 """
@@ -24,7 +24,6 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from platform_shared.core.client_network import client_network_key
-from platform_shared.core.request_utils import get_client_ip
 
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
@@ -107,8 +106,8 @@ router = APIRouter(prefix="/wow/chat", tags=["wow"])
 
 @router.post("/turn", response_model=ChatTurnResponse, dependencies=[Depends(require_wow_chat_available)])
 async def chat_turn(request: Request) -> ChatTurnResponse:
-    caller = network_hash(get_client_ip(request))
     network = client_network_key(request)
+    caller = network_hash(network)
     try:
         payload = parse_payload(await request.body())
         kind = classify_payload(payload)

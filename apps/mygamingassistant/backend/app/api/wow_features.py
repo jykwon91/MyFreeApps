@@ -13,13 +13,13 @@ gated cheapest-first, like the item reader (``wow_items.py``):
 1. ``require_feature_requests_available`` — 503 ``feature_requests_unavailable``
    without ANTHROPIC_API_KEY, with WOW_FEATURE_REQUEST_DAILY_CAP <= 0, or (serve-only
    / production) without TURNSTILE_SECRET_KEY. A runtime 503, never a boot failure.
-2. ``check_submit_ip_limits`` — per IP, 5 per hour AND 20 per day (429 + Retry-After).
+2. ``check_submit_ip_limits`` — per network (IPv4 address or IPv6 /64), 5 per hour AND 20 per day (429 + Retry-After).
 3. ``require_turnstile`` — the shared Turnstile dependency.
 4. The service: validation, inbox guard, fingerprint reuse, the durable daily
    cap on its own bucket, Claude, then the write.
 
 Votes take no Turnstile (they work inside the Discord Activity) and only a
-per-IP limit. The triage API is a separate router (``wow_feature_triage.py``).
+per-network limit. The triage API is a separate router (``wow_feature_triage.py``).
 """
 import logging
 import uuid
@@ -27,7 +27,6 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from platform_shared.core.client_network import client_network_key
-from platform_shared.core.request_utils import get_client_ip
 
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
@@ -102,9 +101,9 @@ async def require_feature_requests_available() -> None:
 
 
 async def check_submit_ip_limits(request: Request) -> None:
-    ip = client_network_key(request)
-    check_with_retry_after(submit_hourly_limiter, f"wow-feature-submit-hour:{ip}")
-    check_with_retry_after(submit_daily_limiter, f"wow-feature-submit-day:{ip}")
+    network = client_network_key(request)
+    check_with_retry_after(submit_hourly_limiter, f"wow-feature-submit-hour:{network}")
+    check_with_retry_after(submit_daily_limiter, f"wow-feature-submit-day:{network}")
 
 
 async def check_vote_ip_limit(request: Request) -> None:
@@ -183,7 +182,7 @@ async def get_feature_request(story_id: uuid.UUID) -> PublicStoryLookup:
 )
 async def submit_feature_request(body: FeatureSubmitRequest, request: Request) -> FeatureSubmitResponse:
     try:
-        return await feature_submission_service.submit_feature_request(body, ip=get_client_ip(request))
+        return await feature_submission_service.submit_feature_request(body, ip=client_network_key(request))
     except FeatureRequestError as exc:
         logger.info("wow feature request failed: %s", exc.error_type)
         raise _http_error(exc) from exc
@@ -195,7 +194,7 @@ async def submit_feature_request(body: FeatureSubmitRequest, request: Request) -
 async def vote(story_id: uuid.UUID, body: VoteRequest, request: Request) -> VoteResponse:
     try:
         return await feature_vote_service.cast_vote(
-            story_id=story_id, client_id=body.client_id, ip=get_client_ip(request)
+            story_id=story_id, client_id=body.client_id, ip=client_network_key(request)
         )
     except FeatureRequestError as exc:
         raise _http_error(exc) from exc

@@ -18,8 +18,8 @@ import hmac
 import uuid
 
 from platform_shared.core.client_network import network_of
+from platform_shared.core.client_network_constants import CLIENT_NETWORK_IPV6_PREFIX
 from app.core.config import settings
-from app.core.wow_feature_request_limits import IPV6_VOTE_PREFIX
 
 _KEY_LABEL = b"mga:wow-feature-requests:hmac-key:v1"
 
@@ -37,8 +37,8 @@ def voter_key(client_id: uuid.UUID) -> str:
 
 
 def vote_ip_hash(story_id: uuid.UUID, ip: str) -> str:
-    return _hmac(f"vote-ip:v1:{story_id}:{network_of(ip, ipv6_prefix=IPV6_VOTE_PREFIX)}")
+    return _hmac(f"vote-ip:v1:{story_id}:{network_of(ip, ipv6_prefix=CLIENT_NETWORK_IPV6_PREFIX)}")
 
 
 def submission_ip_hash(ip: str) -> str:
-    return _hmac(f"submission-ip:v1:{network_of(ip, ipv6_prefix=IPV6_VOTE_PREFIX)}")
+    return _hmac(f"submission-ip:v1:{network_of(ip, ipv6_prefix=CLIENT_NETWORK_IPV6_PREFIX)}")

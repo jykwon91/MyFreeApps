@@ -30,7 +30,6 @@ TOOL_INPUT_MAX_CHARS = 1000
 TICKET_VERSION = 1
 TICKET_TTL_SECONDS = 15 * 60
 TICKET_MAX_CHARS = 1000
-IPV6_NETWORK_PREFIX = 64
 
 # --- Claude call -------------------------------------------------------------------
 CHAT_TIMEOUT_SECONDS = 45.0
