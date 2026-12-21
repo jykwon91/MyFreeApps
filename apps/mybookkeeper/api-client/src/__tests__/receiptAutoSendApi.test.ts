@@ -23,6 +23,12 @@ function newStore() {
   });
 }
 
+const settingSelector = rentReceiptsApi.endpoints.getReceiptAutoSend.select();
+
+function cachedSetting(store: ReturnType<typeof newStore>) {
+  return settingSelector(store.getState() as Parameters<typeof settingSelector>[0]).data;
+}
+
 beforeAll(() => {
   configurePlatform({
     baseURL: "/api",
@@ -67,8 +73,8 @@ describe("receipt auto-send setting", () => {
 
     await store.dispatch(rentReceiptsApi.endpoints.setReceiptAutoSend.initiate({ enabled: true }));
 
-    expect(calls.at(-1)).toEqual({ method: "put", url: "/rent-receipts/auto-send", data: { enabled: true } });
-    expect(rentReceiptsApi.endpoints.getReceiptAutoSend.select()(store.getState()).data).toEqual({ enabled: true });
+    expect(calls[calls.length - 1]).toEqual({ method: "put", url: "/rent-receipts/auto-send", data: { enabled: true } });
+    expect(cachedSetting(store)).toEqual({ enabled: true });
   });
 
   it("a refused save leaves the cached setting as it was", async () => {
@@ -79,6 +85,6 @@ describe("receipt auto-send setting", () => {
     const result = await store.dispatch(rentReceiptsApi.endpoints.setReceiptAutoSend.initiate({ enabled: true }));
 
     expect(result).toHaveProperty("error");
-    expect(rentReceiptsApi.endpoints.getReceiptAutoSend.select()(store.getState()).data).toEqual({ enabled: false });
+    expect(cachedSetting(store)).toEqual({ enabled: false });
   });
 });
