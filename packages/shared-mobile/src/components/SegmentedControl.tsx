@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, Text, View, type TextLayoutEvent } from "react-native";
-import { DISABLED_OPACITY } from "../constants/loadingButton";
+import { DISABLED_OPACITY } from "../constants/disabledOpacity";
 import { SEGMENT_GROUP_ROLE, SEGMENT_ROLE } from "../constants/segmentRole";
 import { useLargeText } from "../hooks/useLargeText";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
