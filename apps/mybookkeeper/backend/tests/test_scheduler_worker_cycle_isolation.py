@@ -34,6 +34,7 @@ def _cycle(
     plans: AsyncMock | None = None,
     plaid: AsyncMock | None = None,
     net_worth: AsyncMock | None = None,
+    receipts: AsyncMock | None = None,
 ) -> Iterator[dict[str, AsyncMock]]:
     mocks = {
         "targets": targets or AsyncMock(return_value=[]),
@@ -43,6 +44,7 @@ def _cycle(
         "plans": plans or AsyncMock(return_value=[]),
         "plaid": plaid or AsyncMock(return_value=0),
         "net_worth": net_worth or AsyncMock(return_value=0),
+        "receipts": receipts or AsyncMock(return_value=0),
     }
     with (
         patch(f"{_WORKER}.get_gmail_sync_targets", mocks["targets"]),
@@ -52,6 +54,7 @@ def _cycle(
         patch(f"{_WORKER}.utility_plan_service.sweep_plans_needing_renewal", mocks["plans"]),
         patch(f"{_WORKER}.plaid_sync_service.sync_all_active", mocks["plaid"]),
         patch(f"{_WORKER}.net_worth_service.record_all_today", mocks["net_worth"]),
+        patch(f"{_WORKER}.receipt_auto_send_service.send_waiting_receipts", mocks["receipts"]),
     ):
         yield mocks
 
@@ -92,6 +95,22 @@ async def test_channel_ical_failure_still_runs_the_plan_check() -> None:
     with _cycle(channels=AsyncMock(side_effect=RuntimeError("feed down"))) as mocks:
         await scheduler_worker.run_sync_cycle()
     _assert_later_steps_ran(mocks)
+
+
+async def test_a_failed_receipt_sweep_is_logged_and_the_cost_sync_still_runs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    cost_sync = AsyncMock(return_value=True)
+    with (
+        _cycle(receipts=AsyncMock(side_effect=RuntimeError("db blip"))) as mocks,
+        patch(f"{_WORKER}.rent_reminder_dispatch_service.run_tick", AsyncMock()),
+        patch(f"{_WORKER}.run_cost_sync_once", cost_sync),
+    ):
+        ran = await scheduler_worker.run_tick(full_cycle=False, transparency_sync=True)
+    mocks["receipts"].assert_awaited_once()
+    cost_sync.assert_awaited_once()
+    assert ran is True
+    assert "Automatic receipt sweep failed" in caplog.text
 
 
 async def test_lease_hand_over_runs_every_tick_and_a_failure_still_sends_reminders() -> None:

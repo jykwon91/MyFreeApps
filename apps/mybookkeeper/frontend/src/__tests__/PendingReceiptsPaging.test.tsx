@@ -13,6 +13,8 @@ import { restoreApi, stubApi } from "@/test/api-stub";
 import { answerListPage, SERVER_LIMIT_CAP } from "@/test/paged-list-server";
 import { renderWithStore } from "@/test/render-with-store";
 
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useIsOrgAdmin: vi.fn(() => true) }));
+
 vi.mock("@platform/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@platform/ui")>()),
   showSuccess: vi.fn(),
@@ -71,6 +73,7 @@ describe("Pending receipts paging", () => {
     const rows = Array.from({ length: ROW_COUNT }, (_, i) => receipt(i + 1));
     const requests: Array<Readonly<Record<string, unknown>>> = [];
     stubApi((path, params) => {
+      if (path === "/rent-receipts/auto-send") return { enabled: false };
       if (path !== "/rent-receipts/pending") throw new Error(`unexpected ${path}`);
       requests.push(params);
       return answerPending(rows, params);
@@ -95,6 +98,7 @@ describe("Pending receipts paging", () => {
     const rows = Array.from({ length: PAGE_SIZE + 5 }, (_, i) => receipt(i + 1));
     let failSecondPage = true;
     stubApi((path, params) => {
+      if (path === "/rent-receipts/auto-send") return { enabled: false };
       if (Number(params.offset) === PAGE_SIZE && failSecondPage) {
         failSecondPage = false;
         throw new Error("server down");
@@ -119,6 +123,7 @@ describe("Pending receipts paging", () => {
     let rows = Array.from({ length: PAGE_SIZE + 5 }, (_, i) => receipt(i + 1));
     const target = `Tenant ${PAGE_SIZE + 3}`;
     stubApi((path, params) => {
+      if (path === "/rent-receipts/auto-send") return { enabled: false };
       if (path === `/rent-receipts/tx-${PAGE_SIZE + 3}/dismiss`) {
         rows = rows.filter((row) => row.transaction_id !== `tx-${PAGE_SIZE + 3}`);
         return null;

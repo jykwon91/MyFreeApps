@@ -1,7 +1,7 @@
 import { LoadingRegion } from "@platform/ui";
 /**
  * Skeleton loader for the PendingReceipts page.
- * Mirrors the loaded page structure: a section header + a card with rows.
+ * Mirrors the loaded page structure: a section header, the automatic-sending card and a card with rows.
  */
 export default function PendingReceiptsSkeleton() {
   return (
@@ -10,6 +10,15 @@ export default function PendingReceiptsSkeleton() {
       <div className="space-y-2">
         <div className="h-6 w-40 bg-muted animate-pulse rounded" />
         <div className="h-4 w-64 bg-muted animate-pulse rounded" />
+      </div>
+
+      {/* Automatic-sending card skeleton */}
+      <div data-testid="receipt-auto-send-card-skeleton" className="bg-card border rounded-lg p-4 flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="h-4 w-48 max-w-full bg-muted animate-pulse rounded" />
+          <div className="h-3 w-full max-w-md bg-muted animate-pulse rounded" />
+        </div>
+        <div className="h-6 w-11 shrink-0 bg-muted animate-pulse rounded-full" />
       </div>
 
       {/* Receipt rows skeleton */}

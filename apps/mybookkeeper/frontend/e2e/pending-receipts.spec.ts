@@ -14,7 +14,7 @@ import { deleteSignedLease } from "./fixtures/signed-leases";
  * Replaces the layout-only suite from PR #215 which only checked element
  * visibility with mocked API responses.
  *
- * Four scenarios:
+ * Five scenarios:
  *   A. Seed payment → open /receipts → click "Review & send" → Send → assert
  *      Gmail stub captured the send + lease attachment created.
  *   B. Same flow as A but verifies the pending-receipts list entry disappears
@@ -23,6 +23,8 @@ import { deleteSignedLease } from "./fixtures/signed-leases";
  *      send already open when Gmail drops says to reconnect.
  *   D. A send stuck on a Gmail account that isn't connected any more: the
  *      row names the account and Dismiss works after confirming.
+ *   E. The auto-send switch saves, survives a reload, and leaves receipts that
+ *      were already waiting for the host to send.
  */
 
 // ---------------------------------------------------------------------------
@@ -419,6 +421,65 @@ test.describe.serial("Pending Receipts — behavioral: send receipt chain", () =
       const afterData = await afterRes.json() as { items: { transaction_id: string }[] };
       expect(afterData.items.find((item) => item.transaction_id === seed.transaction_id)).toBeUndefined();
     } finally {
+      await removeGmailIntegration(api);
+      await cleanupRentPayment(api, seed);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // Test E — Automatic sending: off to start with, the switch saves on the server, and turning it
+  //           on never sends (or removes) a receipt that was already waiting
+  // -------------------------------------------------------------------------
+
+  test("E: auto-send switch saves, survives a reload, and leaves waiting receipts for me to send", async ({
+    authedPage: page,
+    api,
+  }) => {
+    const runId = Date.now();
+    const tenant = `E2E Tenant E ${runId}`;
+    const seed = await seedRentPayment(api, {
+      tenant_legal_name: tenant,
+      tenant_email: `e2e-receipt-e-${runId}@example.com`,
+      amount_cents: 110000,
+    });
+    const row = page.locator('[data-testid="pending-receipt-row"]').filter({ hasText: tenant });
+    const control = page.getByRole("switch", { name: "Send receipts automatically" });
+
+    try {
+      await api.put("/rent-receipts/auto-send", { data: { enabled: false } });
+      await seedGmailIntegration(api, { hasSendScope: true });
+      await enableMockGmailSend(api);
+
+      await page.goto("/receipts");
+      await expect(row).toBeVisible({ timeout: 15000 });
+      await expect(control).toHaveAttribute("aria-checked", "false");
+
+      const saved = page.waitForResponse(
+        (r) => r.url().includes("/api/rent-receipts/auto-send") && r.request().method() === "PUT",
+      );
+      await control.click();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(control).toHaveAttribute("aria-checked", "true");
+      await expect(toastRegion(page).getByText(/send receipts automatically for new payments/i)).toBeVisible({ timeout: 5000 });
+
+      // The server holds it, so a fresh load shows it on.
+      const onRes = await api.get("/rent-receipts/auto-send");
+      expect(await onRes.json()).toEqual({ enabled: true });
+      await page.reload();
+      await expect(control).toHaveAttribute("aria-checked", "true", { timeout: 15000 });
+
+      // The receipt that was already waiting stays: nothing was emailed and it still needs my Send.
+      await expect(row).toBeVisible();
+      await expect(row.getByTestId("pending-receipt-send-btn")).toBeEnabled();
+      expect((await getLastGmailSend(api)).captured).toBe(false);
+
+      await control.click();
+      await expect(control).toHaveAttribute("aria-checked", "false", { timeout: 10000 });
+      await expect(toastRegion(page).getByText(/automatic receipts are off/i)).toBeVisible({ timeout: 5000 });
+      expect(await (await api.get("/rent-receipts/auto-send")).json()).toEqual({ enabled: false });
+    } finally {
+      await api.put("/rent-receipts/auto-send", { data: { enabled: false } }).catch(() => {});
+      await disableMockGmailSend(api);
       await removeGmailIntegration(api);
       await cleanupRentPayment(api, seed);
     }

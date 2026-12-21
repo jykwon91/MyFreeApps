@@ -98,7 +98,7 @@ from app.db.session import AsyncSessionLocal, engine
 from app.models.integrations.gmail_sync_run import GmailSyncRun
 from app.models.integrations.gmail_sync_target import GmailSyncTarget
 from app.repositories import integration_repo
-from app.services.leases import lease_handover_service
+from app.services.leases import lease_handover_service, receipt_auto_send_service
 from app.services.net_worth import net_worth_service
 from app.services.plaid import plaid_sync_service
 from app.services.listings.channel_sync_service import poll_all as poll_all_channels
@@ -306,8 +306,20 @@ async def send_due_rent_reminders() -> None:
         logger.exception("Rent reminder tick failed")
 
 
+async def send_waiting_receipts() -> int:
+    """Retry the rent receipts automatic sending owes (blocked ones, Gmail back up). Returns how many were tried.
+
+    Never raises: a failure here must not skip the steps after it in the same tick.
+    """
+    try:
+        return await receipt_auto_send_service.send_waiting_receipts()
+    except Exception:  # noqa: BLE001 — must not skip the cost sync
+        logger.exception("Automatic receipt sweep failed")
+        return 0
+
+
 async def run_tick(*, full_cycle: bool, transparency_sync: bool) -> bool:
-    """One wake-up: lease hand-overs and rent reminders always, the full sync
+    """One wake-up: lease hand-overs, rent reminders and automatic receipts always, the full sync
     (apart from Gmail, see ``start_gmail_sync``) and the transparency cost
     sync when each is due. Returns whether the cost
     sync ran and succeeded.
@@ -319,6 +331,7 @@ async def run_tick(*, full_cycle: bool, transparency_sync: bool) -> bool:
         await run_sync_cycle()
     await auto_end_replaced_leases()
     await send_due_rent_reminders()
+    await send_waiting_receipts()
     if not transparency_sync:
         return False
     return await run_cost_sync_once(settings)

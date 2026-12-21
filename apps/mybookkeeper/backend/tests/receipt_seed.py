@@ -23,7 +23,13 @@ from app.models.user.user import User
 from app.repositories.inquiries import inquiry_repo
 from app.repositories.leases import pending_rent_receipt_repo
 from app.services.email import app_sent_email_service, gmail_attachment_send_service, gmail_mailbox
-from app.services.leases import receipt_claim_settlement, receipt_send_service, receipt_service
+from app.services.leases import (
+    receipt_auto_send_service,
+    receipt_auto_send_settings_service,
+    receipt_claim_settlement,
+    receipt_send_service,
+    receipt_service,
+)
 
 PERIOD_START = _dt.date(2026, 7, 1)
 PERIOD_END = _dt.date(2026, 7, 31)
@@ -56,6 +62,9 @@ def receipt_sessions(monkeypatch: pytest.MonkeyPatch, _db_engine: AsyncEngine) -
     monkeypatch.setattr(receipt_claim_settlement, "unit_of_work", _uow)
     monkeypatch.setattr(receipt_service, "AsyncSessionLocal", _factory)
     monkeypatch.setattr(receipt_service, "unit_of_work", _uow)
+    monkeypatch.setattr(receipt_auto_send_service, "AsyncSessionLocal", _factory)
+    monkeypatch.setattr(receipt_auto_send_settings_service, "AsyncSessionLocal", _factory)
+    monkeypatch.setattr(receipt_auto_send_settings_service, "unit_of_work", _uow)
     monkeypatch.setattr(app_sent_email_service, "unit_of_work", _uow)
     monkeypatch.setattr(gmail_mailbox, "unit_of_work", _uow)
 
@@ -124,11 +133,13 @@ async def seed_receipt(
     payer_name: str | None = None,
     vendor: str | None = None,
     payment_method: str | None = None,
+    queue_receipt: bool = True,
 ) -> uuid.UUID:
     """Attributed rent payment with a queued receipt. Returns the transaction id.
 
     Seed a second receipt in the same org with ``with_integration=False``:
-    an org has one Gmail integration.
+    an org has one Gmail integration. ``queue_receipt=False`` leaves the receipt
+    to the test, to queue through ``receipt_service`` as an attribution does.
     """
     inquiry = await inquiry_repo.create(
         db,
@@ -178,15 +189,16 @@ async def seed_receipt(
             ends_on=_dt.date(2026, 12, 31),
         ))
     await db.flush()
-    await pending_rent_receipt_repo.create_idempotent(
-        db,
-        user_id=user.id,
-        organization_id=org.id,
-        transaction_id=txn.id,
-        applicant_id=applicant.id,
-        signed_lease_id=None,
-        period_start_date=PERIOD_START,
-        period_end_date=PERIOD_END,
-    )
+    if queue_receipt:
+        await pending_rent_receipt_repo.create_idempotent(
+            db,
+            user_id=user.id,
+            organization_id=org.id,
+            transaction_id=txn.id,
+            applicant_id=applicant.id,
+            signed_lease_id=None,
+            period_start_date=PERIOD_START,
+            period_end_date=PERIOD_END,
+        )
     await db.commit()
     return txn.id

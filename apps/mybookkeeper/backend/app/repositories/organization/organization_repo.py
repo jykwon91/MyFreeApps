@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 
+from platform_shared.repositories.audited_writes import update_rows
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -266,3 +267,33 @@ async def accept_invite(
     await db.flush()
     await db.refresh(member)
     return member
+
+
+async def get_receipt_auto_send_since(db: AsyncSession, org_id: uuid.UUID) -> datetime | None:
+    """When automatic receipt sending was switched on, or None while it is off."""
+    result = await db.execute(
+        select(Organization.receipt_auto_send_since).where(Organization.id == org_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def enable_receipt_auto_send(db: AsyncSession, org_id: uuid.UUID, *, since: datetime) -> bool:
+    """Switch it on at ``since``. A no-op (False) when it is already on, so the moment it
+    was first switched on is never moved later and no receipt is left out."""
+    changed = await update_rows(
+        db,
+        Organization,
+        Organization.id == org_id,
+        Organization.receipt_auto_send_since.is_(None),
+        values={"receipt_auto_send_since": since},
+    )
+    return bool(changed)
+
+
+async def disable_receipt_auto_send(db: AsyncSession, org_id: uuid.UUID) -> None:
+    await update_rows(
+        db,
+        Organization,
+        Organization.id == org_id,
+        values={"receipt_auto_send_since": None},
+    )

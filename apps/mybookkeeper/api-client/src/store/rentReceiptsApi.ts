@@ -5,6 +5,7 @@ import { RECEIPTS_PENDING_TAG as PENDING_TAG } from "../constants/receiptsPendin
 import type { PendingReceiptListArgs } from "../types/lease/pending-receipt-list-args";
 import type { PendingReceiptListResponse } from "../types/lease/pending-receipt-list-response";
 import type { PendingReceiptLookupResponse } from "../types/lease/pending-receipt-lookup-response";
+import type { ReceiptAutoSendSetting } from "../types/lease/receipt-auto-send-setting";
 import type { SendReceiptRequest } from "../types/lease/send-receipt-request";
 import type { SendReceiptResponse } from "../types/lease/send-receipt-response";
 import { localToday } from "@platform/core/utils/localToday";
@@ -43,6 +44,24 @@ export const rentReceiptsApi = baseApi.enhanceEndpoints({
       providesTags: [PENDING_TAG],
     }),
 
+    getReceiptAutoSend: builder.query<ReceiptAutoSendSetting, void>({
+      query: () => ({ url: "/rent-receipts/auto-send" }),
+    }),
+
+    /** Turning it on sends receipts for payments attributed from then on, never the ones already waiting. */
+    setReceiptAutoSend: builder.mutation<ReceiptAutoSendSetting, ReceiptAutoSendSetting>({
+      query: (data) => ({ url: "/rent-receipts/auto-send", method: "PUT", data }),
+      // The response is the setting as saved, so the switch moves only once the server has it.
+      async onQueryStarted(_data, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(rentReceiptsApi.util.updateQueryData("getReceiptAutoSend", undefined, () => data));
+        } catch {
+          // The caller reports the failure, and the cache still holds the old value.
+        }
+      },
+    }),
+
     sendReceipt: builder.mutation<
       SendReceiptResponse,
       { transaction_id: string; data: Omit<SendReceiptRequest, "today"> }
@@ -74,6 +93,8 @@ export const {
   useGetPendingReceiptsQuery,
   useListPendingReceiptPagesInfiniteQuery,
   useGetPendingReceiptQuery,
+  useGetReceiptAutoSendQuery,
+  useSetReceiptAutoSendMutation,
   useSendReceiptMutation,
   useDismissReceiptMutation,
 } = rentReceiptsApi;

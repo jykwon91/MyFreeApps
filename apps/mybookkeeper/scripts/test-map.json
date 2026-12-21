@@ -1903,7 +1903,15 @@
         "api-client/src/constants/receiptPaging.ts",
         "api-client/src/types/lease/pending-receipt-lookup-response.ts",
         "api-client/src/types/lease/pending-receipts-pages-state.ts",
-        "backend/app/schemas/leases/pending_receipt_lookup_response.py"
+        "backend/app/schemas/leases/pending_receipt_lookup_response.py",
+        "backend/app/services/leases/receipt_auto_send_service.py",
+        "backend/app/services/leases/receipt_auto_send_settings_service.py",
+        "backend/app/core/receipt_auto_send_constants.py",
+        "backend/app/db/post_commit.py",
+        "backend/app/schemas/leases/auto_send_candidate.py",
+        "backend/app/schemas/leases/receipt_auto_send_setting.py",
+        "backend/alembic/versions/rcptauto261221_add_org_receipt_auto_send_since.py",
+        "api-client/src/types/lease/receipt-auto-send-setting.ts"
       ],
       "backend_tests": [
         "test_receipt_send_details_match_api_client.py",
@@ -1917,7 +1925,10 @@
         "test_receipt_send_service.py",
         "test_send_claim_staleness.py",
         "test_receipt_period_resolver.py",
-        "test_audited_writes_leases_listings.py"
+        "test_audited_writes_leases_listings.py",
+        "test_receipt_auto_send.py",
+        "test_receipt_auto_send_routes.py",
+        "test_scheduler_worker_gmail_task.py"
       ],
       "frontend_tests": [
         "SendReceiptDialog.test.tsx",
