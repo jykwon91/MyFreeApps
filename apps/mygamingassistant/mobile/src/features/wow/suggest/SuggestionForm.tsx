@@ -46,7 +46,7 @@ export default function SuggestionForm({ submit, aboutYou, failure, correcting, 
       {correcting ? <Text style={{ fontSize: fontSize.sm, color: colors.primary }}>{SUGGEST_COPY.wrongHint}</Text> : null}
       <FormField
         counter={suggestionCounterLabel(submit.text.length)}
-        isCounterOver={false}
+        isCounterOver={submit.text.length > SUGGESTION_MAX_LENGTH}
         editable={!submitting}
         error={isTooShort ? SUBMIT_PROBLEM_MESSAGE.too_short : undefined}
         hint={SUGGEST_COPY.helper}

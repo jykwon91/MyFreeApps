@@ -1,4 +1,5 @@
 import {
+  SUGGEST_COPY,
   SUBMIT_PROBLEM,
   SUBMIT_PROBLEM_HEADING,
   SUBMIT_PROBLEM_MESSAGE,
@@ -33,7 +34,7 @@ export default function SuggestionProblem({ failure, blockedUntil, onRetry, retr
   const canRetry = failure.kind === SUBMIT_PROBLEM.network || failure.kind === SUBMIT_PROBLEM.server;
   const actions: NonNullable<ComponentProps<typeof Banner>["actions"]> = [];
   if (failure.kind === SUBMIT_PROBLEM.rejected) actions.push({ label: SUGGEST_UI.editAndTryAgain, onPress: onEdit });
-  if (canRetry) actions.push({ label: SUGGEST_UI.retry, onPress: onRetry, disabled: retryDisabled });
+  if (canRetry) actions.push({ label: SUGGEST_UI.retry, onPress: onRetry, disabled: retryDisabled, accessibilityHint: retryDisabled ? SUGGEST_COPY.waitingForCheck : undefined });
   const reason = SUBMIT_PROBLEM_MESSAGE[failure.kind];
   const message = `${SUBMIT_PROBLEM_HEADING[failure.kind]}. ${isRateLimited ? `${reason} ${comeBackLabel(secondsUntilUnblocked(blockedUntil, now))}` : reason}`;
   return (

@@ -24,7 +24,7 @@ export default function MultiChoiceChips<Option extends string>({ legend, option
       <Text style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>{legend}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {options.map((option) => (
-          <ChipButton accessibilityLabel={`${labels[option]}, ${legend}`} disabled={disabled} isChecked={value.includes(option)} key={option} label={labels[option]} onPress={() => toggle(option)} />
+          <ChipButton accessibilityLabel={`${legend}: ${labels[option]}`} disabled={disabled} isChecked={value.includes(option)} key={option} label={labels[option]} onPress={() => toggle(option)} />
         ))}
       </View>
     </View>

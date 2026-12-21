@@ -14,9 +14,9 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { webViewMounts } from "@platform/mobile/test-support/mockWebView";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { passChallenge } from "@platform/mobile/test-support/turnstile";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, TextInput } from "react-native";
 import { SUGGEST_TEST_ID, SUGGEST_TEST_IDS } from "../src/constants/wowSuggest";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -342,11 +342,13 @@ describe("sending an idea", () => {
       [SUBMIT]: () => ({ status: 200, data: { verdict: "needs_clarification", submission_id: STORY_IDS.submission, question: "Which profession?" } }),
     });
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    const focus = jest.spyOn(TextInput.prototype, "focus");
     await open();
     await writeAndSend();
     expect(await screen.findByText(SUGGEST_COPY.clarifyHeading)).toBeTruthy();
     expect(announce).toHaveBeenCalledWith(SUGGEST_COPY.clarifyHeading, expect.anything());
     await fireEvent.press(await screen.findByRole("button", { name: SUGGEST_UI.writeIdea }));
+    await waitFor(() => expect(focus).toHaveBeenCalled());
     expect(screen.getByText("Which profession?", HIDDEN)).toBeTruthy();
     expect(screen.queryByText(SUGGEST_COPY.newHeading)).toBeNull();
   });
@@ -379,6 +381,7 @@ describe("sending an idea", () => {
     await writeAndSend();
     const retry = await screen.findByRole("button", { name: SUGGEST_UI.retry });
     expect(retry.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(retry.props.accessibilityHint).toBe(SUGGEST_COPY.waitingForCheck);
     await passChallenge("token-2");
     expect(screen.getByRole("button", { name: SUGGEST_UI.retry }).props.accessibilityState).toMatchObject({ disabled: false });
   });
@@ -433,7 +436,7 @@ describe("About you", () => {
     await fireEvent.press(toggle);
     await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${SUGGEST_UI.fieldClass}`) }));
     await fireEvent.press(await screen.findByRole("radio", { name: "Warlock" }));
-    await fireEvent.press(screen.getByRole("checkbox", { name: /^Tailoring, / }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Professions: Tailoring" }));
     expect(within(screen.getByTestId(SUGGEST_TEST_IDS.aboutYouToggle)).getByText("Warlock, Tailoring · Change")).toBeTruthy();
     expect(screen.getByText(SUGGEST_UI.aboutYouSent)).toBeTruthy();
     await writeAndSend();

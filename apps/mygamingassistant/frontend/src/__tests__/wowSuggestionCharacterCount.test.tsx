@@ -10,6 +10,13 @@ describe("SuggestionCharacterCount", () => {
     expect(screen.getByText("42 / 1000")).toBeTruthy();
   });
 
+  it("is not announced on every keystroke; the box points to it instead", () => {
+    render(<SuggestionCharacterCount id="count" length={1} />);
+    const count = screen.getByText("1 / 1000");
+    expect(count.getAttribute("id")).toBe("count");
+    expect(count.hasAttribute("aria-live")).toBe(false);
+  });
+
   it("counts the answer to a clarifying question against its own, shorter limit", () => {
     render(<SuggestionCharacterCount id="count" length={3} max={500} />);
     expect(screen.getByText("3 / 500")).toBeTruthy();

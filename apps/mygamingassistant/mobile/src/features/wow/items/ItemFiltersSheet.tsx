@@ -8,6 +8,7 @@ import {
 } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserConfig";
 import { ITEM_BROWSER_COPY } from "@mygamingassistant/api-client/wow/data/itemBrowser/itemBrowserCopy";
 import { QUALITY_LABELS } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
+import { toggledChoice } from "@mygamingassistant/api-client/wow/lib/toggledChoice";
 import { slotFilterLabel } from "@mygamingassistant/api-client/wow/lib/itemBrowser/slotFilterLabel";
 import { MAX_LEVEL } from "@mygamingassistant/api-client/wow/data/levelCap";
 import type { ItemBrowserFilters } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemBrowserFilters";
@@ -15,7 +16,6 @@ import type { ItemFacetCounts } from "@mygamingassistant/api-client/wow/types/it
 import type { ItemIndex } from "@mygamingassistant/api-client/wow/types/itemBrowser/itemIndex";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { toggledChoice } from "@mygamingassistant/api-client/wow/lib/toggledChoice";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
 import { FILTER_MESSAGES } from "../../../constants/filters";
 import { itemBrowserFilterChips } from "../../../utils/itemBrowserFilterChips";

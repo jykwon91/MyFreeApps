@@ -189,6 +189,8 @@ describe("FormField", () => {
     expect(StyleSheet.flatten(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.style).color).toBe(lightColors.mutedForeground);
     await rerender(<FormField counter="5 / 10" error="Add a few more words." label="Notes" />);
     expect(StyleSheet.flatten(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.style).color).toBe(lightColors.destructiveText);
+    await rerender(<FormField counter="11 / 10" isCounterOver label="Notes" />);
+    expect(StyleSheet.flatten(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.style).color).toBe(lightColors.destructiveText);
   });
 
   it("outlines the input in a colour that can be seen against the background", async () => {

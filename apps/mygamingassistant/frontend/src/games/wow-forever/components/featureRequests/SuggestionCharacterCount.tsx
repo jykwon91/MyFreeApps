@@ -7,10 +7,10 @@ interface SuggestionCharacterCountProps {
   max?: number;
 }
 
-/** "812 / 1000" under a box, from the first character. Read out politely. */
+/** "812 / 1000" under a box, from the first character. Reached through aria-describedby on the box, not announced per keystroke. */
 export default function SuggestionCharacterCount({ id, length, max }: SuggestionCharacterCountProps) {
   return (
-    <p id={id} aria-live="polite" className="text-right text-xs text-muted-foreground">
+    <p id={id} className="text-right text-xs text-muted-foreground">
       {suggestionCounterLabel(length, max)}
     </p>
   );

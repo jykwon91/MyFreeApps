@@ -29,6 +29,7 @@ describe("Banner", () => {
     await render(<Banner actions={[{ label: "Retry", onPress, disabled: true }]} message="Could not send" />);
     const retry = screen.getByRole("button", { name: "Retry" });
     expect(retry.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(StyleSheet.flatten(retry.props.style).opacity).toBe(0.5);
     await fireEvent.press(retry);
     expect(onPress).not.toHaveBeenCalled();
   });
