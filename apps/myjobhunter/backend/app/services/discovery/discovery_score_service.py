@@ -30,8 +30,10 @@ runaway cost we:
 1. Prefilter to top-N by cosine similarity (PR 4b).
 2. Cap how many postings we score per cycle (``DEFAULT_SCORE_BATCH``;
    acts as a safety ceiling even if the prefilter returns more).
-3. Aggregate today's spend from ``extraction_logs`` and stop the loop
-   when it exceeds the per-user daily budget.
+3. Reserve each posting right before its Claude call (``ai_quota_service.reserve_discovery_posting``):
+   one atomic step against a per-user discovery bucket (the per-user daily budget) and the
+   global daily spend bucket, so concurrent passes cannot overshoot either, the global ceiling
+   covers this background spend, and ``AI_GLOBAL_DAILY_SPEND_USD=0`` stops it.
 4. The hard ceiling lives in env (``DISCOVERY_DAILY_BUDGET_USD_HARD_CAP``,
    default $2.00). The per-user setting may not exceed this.
 
@@ -79,15 +81,13 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, time, timezone
 
 import sentry_sdk
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import MICRO_USD_PER_USD
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
-from app.repositories.system import extraction_log_repository
-from app.services.ai_usage import ai_access_service
+from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_service import (
     JobAnalysisError,
@@ -118,7 +118,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     safety ceiling. The prefilter's ``top_n`` (default 20) is the real
     governor; in practice ``min(top_n, batch)`` rows are scored.
 
-    Stops early when the per-user daily budget is exhausted. Per-row
+    Stops early when the per-user daily budget or the global spend ceiling is exhausted. Per-row
     transient failures are logged + counted toward the circuit-breaker;
     one bad posting does not abort the rest of the batch unless three
     consecutive rows fail (circuit-breaker trips).
@@ -128,7 +128,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     a broken API key should fail loud, not silently produce zero scores.
 
     Designed to run as a FastAPI ``BackgroundTask`` after /refresh
-    returns. No-op when there are no eligible postings or the budget
+    returns. No-op when there are no eligible postings, AI is switched off or the budget
     is already spent.
     """
     if not await ai_access_service.ai_enabled_for_user_id(user_id):
@@ -136,21 +136,13 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
         logger.info("Discovery scoring skipped: AI features not enabled for user_id=%s", user_id)
         return
 
-    daily_cap = _resolve_daily_budget()
+    daily_cap_micro_usd = round(_resolve_daily_budget() * MICRO_USD_PER_USD)
     top_n = _resolve_top_n(batch)
 
     # Candidates are read in a short session that closes before the loop, so
     # nothing sits idle in a transaction across Claude calls. Each posting is
     # then scored with no session open and saved in its own short transaction.
     async with AsyncSessionLocal() as db:
-        spent_today = await _spent_today(db, user_id)
-        if spent_today >= daily_cap:
-            logger.info(
-                "discovery score: budget exhausted user=%s spent=%.4f cap=%.2f",
-                user_id, spent_today, daily_cap,
-            )
-            return
-
         prefilter_result = (
             await discovery_prefilter_service.rank_unscored_for_user(
                 db, user_id, top_n=top_n,
@@ -172,26 +164,22 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
 
         logger.info(
             "discovery score: starting user=%s candidates=%d "
-            "prefilter_branch=%s prefilter_eligible=%d budget_remaining=%.4f",
+            "prefilter_branch=%s prefilter_eligible=%d",
             user_id,
             len(candidates),
             prefilter_result.branch,
             prefilter_result.eligible_count,
-            daily_cap - spent_today,
         )
 
-    # Track in-loop spend locally instead of re-querying
-    # extraction_logs each iteration. ``score_discovered_job`` returns the
-    # JobAnalysis with ``total_cost_usd`` populated; sum into
-    # ``spent_today`` so the next-iteration cap check is current
-    # without an extra round-trip.
     scored = 0
     budget_hits = False
     consecutive_failures = 0
     last_failure_code: str | None = None
 
     for attempt_index, job in enumerate(candidates):
-        if spent_today >= daily_cap:
+        if not await ai_quota_service.reserve_discovery_posting(
+            user_id, user_cap_micro_usd=daily_cap_micro_usd,
+        ):
             budget_hits = True
             break
 
@@ -253,15 +241,14 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
         consecutive_failures = 0
         last_failure_code = None
         if analysis is None:
-            # Removed or scored elsewhere while Claude ran; nothing was saved.
-            # Its cost is in extraction_logs, which the next pass's budget reads.
+            # Removed or scored elsewhere while Claude ran; nothing was saved. Its
+            # reservation stays spent, as the call was paid for.
             continue
-        spent_today += float(analysis.total_cost_usd or 0)
         scored += 1
 
     logger.info(
-        "discovery score: complete user=%s scored=%d budget_hit=%s spent_session=%.4f",
-        user_id, scored, budget_hits, spent_today,
+        "discovery score: complete user=%s scored=%d budget_hit=%s",
+        user_id, scored, budget_hits,
     )
 
 
@@ -359,11 +346,3 @@ def _resolve_daily_budget() -> float:
     except (TypeError, ValueError):
         hard_cap = 2.0
     return min(value, hard_cap)
-
-
-async def _spent_today(db: AsyncSession, user_id: uuid.UUID) -> float:
-    """Sum cost_usd from extraction_logs for this user since midnight UTC."""
-    today_start = datetime.combine(
-        datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc,
-    )
-    return await extraction_log_repository.sum_cost_since(db, user_id, since=today_start)

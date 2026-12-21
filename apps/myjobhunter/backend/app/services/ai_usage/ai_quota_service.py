@@ -7,7 +7,11 @@ cost on the global bucket (fixed order, so concurrent calls can't deadlock on ro
 locks). Both run in one transaction of their own: a refused global reserve rolls
 the user reserve back, and an accepted reservation commits before the Claude call
 so a failed call can't un-spend it. A call refused before Claude ran is handed
-back with ``refund``.
+back with ``refund``, which refuses a charge once the request has made a Claude call
+(``claude_call_tracker``): nothing is refunded after Claude has been paid for.
+
+Background discovery scoring reserves each posting the same way (``reserve_discovery_posting``):
+a per-user discovery bucket and the same global bucket, so the ceiling and the kill switch cover it.
 
 daily_usage_counters rows are never pruned: one row per bucket per day.
 """
@@ -15,7 +19,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from platform_shared.repositories.daily_quota_repo import (
     release_daily_quota,
@@ -23,11 +27,14 @@ from platform_shared.repositories.daily_quota_repo import (
     utc_today,
 )
 
+from app.core.ai_features import ai_spend_allowed
 from app.core.ai_quota_constants import (
     AI_CALL_WEIGHTS,
     AI_DISABLED_CODE,
     AI_GLOBAL_QUOTA_CODE,
     AI_USER_QUOTA_CODE,
+    DISCOVERY_BUCKET_PREFIX,
+    DISCOVERY_SCORE_COST_MICRO_USD,
     GLOBAL_BUCKET,
     MICRO_USD_PER_USD,
     USER_BUCKET_PREFIX,
@@ -40,7 +47,7 @@ from app.core.ai_quota_messages import (
 )
 from app.core.config import settings
 from app.db.session import unit_of_work
-from app.services.ai_usage import ai_spend_reconciliation
+from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.ai_usage.retry_after import format_duration, seconds_until_utc_midnight
@@ -54,14 +61,48 @@ def user_bucket(user_id: uuid.UUID) -> str:
     return f"{USER_BUCKET_PREFIX}{user_id}"
 
 
+def discovery_bucket(user_id: uuid.UUID) -> str:
+    return f"{DISCOVERY_BUCKET_PREFIX}{user_id}"
+
+
+class _CapReached(Exception):
+    """Raised inside the reservation transaction so the user reservation rolls back."""
+
+    def __init__(self, *, global_cap: bool) -> None:
+        super().__init__()
+        self.global_cap = global_cap
+
+
+async def _consume_both(
+    *, user_bucket_name: str, user_cap: int, user_amount: int, global_cap: int, global_amount: int, day: date,
+) -> None:
+    """Reserve on the user bucket, then the global one, in one transaction; raise ``_CapReached``."""
+    async with unit_of_work() as db:
+        if not await try_consume_daily_quota_amount(
+            db, bucket=user_bucket_name, cap=user_cap, amount=user_amount, day=day,
+        ):
+            raise _CapReached(global_cap=False)
+        if not await try_consume_daily_quota_amount(
+            db, bucket=GLOBAL_BUCKET, cap=global_cap, amount=global_amount, day=day,
+        ):
+            raise _CapReached(global_cap=True)
+
+
+def _global_cap_micro_usd() -> int:
+    return round(settings.ai_global_daily_spend_usd * MICRO_USD_PER_USD)
+
+
+def _log_switched_off_once() -> None:
+    global _disabled_logged
+    if not _disabled_logged:
+        _disabled_logged = True
+        logger.warning("ai quota: AI is switched off (AI_FEATURES_MODE=off or AI_GLOBAL_DAILY_SPEND_USD=0)")
+
+
 async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
     """Charge one ``kind`` call to today's quotas, or raise :class:`AiQuotaExceeded`."""
-    global _disabled_logged
-    global_cap = round(settings.ai_global_daily_spend_usd * MICRO_USD_PER_USD)
-    if global_cap <= 0:
-        if not _disabled_logged:
-            _disabled_logged = True
-            logger.warning("ai quota: AI_GLOBAL_DAILY_SPEND_USD is 0, interactive AI is switched off")
+    if not ai_spend_allowed(settings):
+        _log_switched_off_once()
         raise AiQuotaExceeded(code=AI_DISABLED_CODE, message=AI_DISABLED_MESSAGE, retry_after_seconds=None)
 
     units = AI_CALL_WEIGHTS[kind]
@@ -69,41 +110,70 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
     retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
     global_amount = units * round(settings.ai_estimated_cost_usd_per_unit * MICRO_USD_PER_USD)
 
-    async with unit_of_work() as db:
-        if not await try_consume_daily_quota_amount(
-            db,
-            bucket=user_bucket(user_id),
-            cap=settings.ai_user_daily_units,
-            amount=units,
-            day=day,
-        ):
-            logger.info("ai quota: user daily cap reached user_id=%s kind=%s", user_id, kind.name)
-            raise AiQuotaExceeded(
-                code=AI_USER_QUOTA_CODE,
-                message=ai_user_limit_message(format_duration(retry_after)),
-                retry_after_seconds=retry_after,
-            )
-        if not await try_consume_daily_quota_amount(
-            db, bucket=GLOBAL_BUCKET, cap=global_cap, amount=global_amount, day=day,
-        ):
+    try:
+        await _consume_both(
+            user_bucket_name=user_bucket(user_id), user_cap=settings.ai_user_daily_units, user_amount=units,
+            global_cap=_global_cap_micro_usd(), global_amount=global_amount, day=day,
+        )
+    except _CapReached as reached:
+        if reached.global_cap:
             logger.warning("ai quota: GLOBAL daily spend ceiling reached kind=%s", kind.name)
-            # Raising inside unit_of_work rolls the user reservation back.
             raise AiQuotaExceeded(
                 code=AI_GLOBAL_QUOTA_CODE,
                 message=ai_capacity_message(format_duration(retry_after)),
                 retry_after_seconds=retry_after,
-            )
+            ) from None
+        logger.info("ai quota: user daily cap reached user_id=%s kind=%s", user_id, kind.name)
+        raise AiQuotaExceeded(
+            code=AI_USER_QUOTA_CODE,
+            message=ai_user_limit_message(format_duration(retry_after)),
+            retry_after_seconds=retry_after,
+        ) from None
     await ai_spend_reconciliation.log_previous_day_once(day)
     return AiQuotaCharge(
-        user_id=user_id, kind=kind, day=day, user_units=units, global_amount=global_amount,
+        user_id=user_id, kind=kind, day=day, user_bucket=user_bucket(user_id), user_units=units,
+        global_amount=global_amount, claude_calls_at_reserve=claude_call_tracker.start_tracking(),
     )
 
 
+async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: int) -> bool:
+    """Reserve one discovery scoring call; False when AI is off or either cap is spent.
+
+    Each posting is reserved atomically right before its Claude call, so concurrent passes can
+    not overshoot the user's discovery budget or the global ceiling. Nothing is refunded:
+    the reservation is spent the moment scoring starts.
+    """
+    if not ai_spend_allowed(settings):
+        _log_switched_off_once()
+        return False
+    try:
+        await _consume_both(
+            user_bucket_name=discovery_bucket(user_id), user_cap=user_cap_micro_usd,
+            user_amount=DISCOVERY_SCORE_COST_MICRO_USD, global_cap=_global_cap_micro_usd(),
+            global_amount=DISCOVERY_SCORE_COST_MICRO_USD, day=utc_today(),
+        )
+    except _CapReached as reached:
+        logger.info(
+            "ai quota: discovery scoring stopped user_id=%s reason=%s",
+            user_id, "global ceiling" if reached.global_cap else "user discovery budget",
+        )
+        return False
+    return True
+
+
 async def refund(charge: AiQuotaCharge) -> None:
-    """Give back a charge for a call refused before Claude ran, against the day it was charged."""
+    """Give back a charge for a call refused before Claude ran, against the day it was charged.
+
+    A charge whose request has since called Claude is spent: it is logged and kept.
+    """
+    if claude_call_tracker.calls_since(charge.claude_calls_at_reserve) > 0:
+        logger.warning(
+            "ai quota: refund refused, Claude already ran user_id=%s kind=%s", charge.user_id, charge.kind.value,
+        )
+        return
     async with unit_of_work() as db:
         await release_daily_quota(
-            db, bucket=user_bucket(charge.user_id), amount=charge.user_units, day=charge.day,
+            db, bucket=charge.user_bucket, amount=charge.user_units, day=charge.day,
         )
         await release_daily_quota(
             db, bucket=GLOBAL_BUCKET, amount=charge.global_amount, day=charge.day,

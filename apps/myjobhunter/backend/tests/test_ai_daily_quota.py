@@ -383,7 +383,8 @@ async def test_session_preparation_is_not_charged_per_call(db: AsyncSession, use
     rewrite = AsyncMock(return_value=_fresh_rewrite())
     with _patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
-            db, session, user_id=user_id, hint=None, use_cache=False, retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            db, session, user_id=user_id, hint=None, use_cache=False,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
         )
     rewrite.assert_awaited_once()
     assert await _user_used(db, user_id) == 0
@@ -738,6 +739,6 @@ async def test_account_deletion_removes_only_that_users_counter(
     assert await _user_used(db, other) == _TURN
 
 
-def test_reconciliation_leaves_out_the_background_scoring_the_quota_does_not_charge() -> None:
-    assert "discovery_score" not in AI_RECONCILED_CONTEXT_TYPES
+def test_reconciliation_counts_the_background_scoring_the_global_ceiling_now_charges() -> None:
+    assert "discovery_score" in AI_RECONCILED_CONTEXT_TYPES
     assert "job_analysis" in AI_RECONCILED_CONTEXT_TYPES

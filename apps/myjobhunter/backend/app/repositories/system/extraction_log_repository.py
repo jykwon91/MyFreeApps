@@ -23,19 +23,6 @@ async def list_by_user(db: AsyncSession, user_id: uuid.UUID) -> list[ExtractionL
     return list(result.scalars().all())
 
 
-async def sum_cost_since(
-    db: AsyncSession, user_id: uuid.UUID, *, since: datetime,
-) -> float:
-    """Total ``cost_usd`` of the user's extraction logs created at or after ``since``."""
-    result = await db.execute(
-        select(func.coalesce(func.sum(ExtractionLog.cost_usd), 0)).where(
-            ExtractionLog.user_id == user_id,
-            ExtractionLog.created_at >= since,
-        )
-    )
-    return float(result.scalar_one() or 0)
-
-
 async def sum_cost_for_day(
     db: AsyncSession, *, context_types: Sequence[str], day: date,
 ) -> float:

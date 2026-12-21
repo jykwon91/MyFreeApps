@@ -437,7 +437,7 @@ class TestAnotherOptionNeverUsesCache:
         with _patch_rewrite(rewrite):
             await session_helpers._generate_next_proposal(
                 db, session, user_id=user_id, hint=None, use_cache=False,
-                retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+                retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
             )
 
         rewrite.assert_awaited_once()

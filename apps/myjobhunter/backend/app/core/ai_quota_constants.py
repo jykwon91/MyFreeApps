@@ -12,6 +12,10 @@ from enum import Enum, unique
 
 GLOBAL_BUCKET = "mjh:ai:global"
 USER_BUCKET_PREFIX = "mjh:ai:user:"
+# Background discovery scoring: one bucket per user, in micro-dollars, beside the global one.
+DISCOVERY_BUCKET_PREFIX = "mjh:ai:discovery:user:"
+# What one scored posting reserves: the top of the documented ~$0.005 to $0.01 per scoring call.
+DISCOVERY_SCORE_COST_MICRO_USD = 10_000
 # One row per day, taken by whichever process logs that day's reconciliation first.
 RECONCILED_BUCKET = "mjh:ai:reconciled"
 
@@ -70,8 +74,7 @@ AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
 AI_MAX_CALL_WEIGHT = max(AI_CALL_WEIGHTS.values())
 
 # extraction_logs.context_type values written by the charged actions, for the
-# daily reconciliation. Background work the quota does not charge (discovery
-# scoring logs as ``discovery_score``) is left out.
+# daily reconciliation. Discovery scoring is reserved against the same global bucket, so it counts.
 AI_RECONCILED_CONTEXT_TYPES: tuple[str, ...] = (
     "resume_rewrite",
     "resume_critique",
@@ -81,4 +84,5 @@ AI_RECONCILED_CONTEXT_TYPES: tuple[str, ...] = (
     "company_research",
     "outreach_draft",
     "resume_parse",
+    "discovery_score",
 )

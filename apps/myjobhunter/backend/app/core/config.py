@@ -60,7 +60,11 @@ class Settings(BaseAppSettings):
     # call units (weights in app/core/ai_quota_constants.py); the global ceiling
     # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
     # measured spend, so keep the unit cost at or above what one unit really costs.
-    # Global ceiling 0 turns every interactive AI call off. The default per-user
+    # Global ceiling 0 is the hard stop: it switches off every Claude call, interactive,
+    # worker retries, preparation and scheduled discovery scoring (``ai_spend_allowed``).
+    # Both it and ``ai_features_mode`` are read once at startup: a change needs the api
+    # and worker containers recreated. Discovery scoring is charged to the same ceiling.
+    # The default per-user
     # cap (150 units, $7.50 estimated) stays well under the default $25 ceiling, so
     # a few users cannot use it all up.
     ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)

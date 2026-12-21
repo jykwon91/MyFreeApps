@@ -184,7 +184,7 @@ async def _generate_next_proposal(
     hint: str | None,
     use_cache: bool,
     retry_policy: ClaudeRetryPolicy,
-    charge_quota: bool = False,
+    charge_quota: bool,
 ) -> ResumeRefinementSession:
     """If a target remains, produce a proposal. Otherwise mark complete-ready.
 

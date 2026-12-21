@@ -120,5 +120,5 @@ export default function SuggestionBody({
 
   // Nothing on its way and nothing to show: say so, never a spinner line forever. The composer
   // below carries the one Regenerate button.
-  return <p className="text-sm text-muted-foreground">No suggestion yet for this line.</p>;
+  return <p className="text-sm text-muted-foreground">No suggestion yet for this line. Press the refresh button below to try again.</p>;
 }

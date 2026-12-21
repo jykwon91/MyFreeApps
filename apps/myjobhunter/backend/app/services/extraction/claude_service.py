@@ -35,6 +35,7 @@ from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
+from app.services.ai_usage import claude_call_tracker
 from app.services.extraction.prompts.resume_prompt import RESUME_EXTRACTION_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -133,6 +134,7 @@ async def call_claude_with_meta(
     cost totals on the session row.
     """
     truncated = user_content[:_MAX_TEXT_CHARS]
+    claude_call_tracker.note_claude_call()
     started_at = time.monotonic()
     message: anthropic.types.Message | None = None
 

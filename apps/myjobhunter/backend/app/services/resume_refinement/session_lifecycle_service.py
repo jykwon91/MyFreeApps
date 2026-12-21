@@ -213,7 +213,7 @@ async def prepare_session(
         await release_connection(db)
         session = await _generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=WORKER_CLAUDE_RETRY,
+            retry_policy=WORKER_CLAUDE_RETRY, charge_quota=False,
         )
         session, ours = await lock_if_still_preparing(db, session, claimed_at)
         if not ours:

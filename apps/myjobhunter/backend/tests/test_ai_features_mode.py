@@ -1,6 +1,8 @@
 """AI_FEATURES_MODE: who may use AI, across the interactive routes, the background jobs and /users/me."""
 from __future__ import annotations
 
+import json
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
@@ -383,5 +385,10 @@ async def test_me_reports_ai_enabled_from_the_same_rule(
 
 def test_the_clients_copy_of_the_stored_upload_refusals_matches_the_backend() -> None:
     source = (Path(__file__).resolve().parents[2] / "api-client/src/constants/resumeParsingRefusals.ts").read_text()
-    for message in (AI_PARSING_NOT_ENABLED_MESSAGE, AI_PARSING_DEFERRED_MESSAGE, AI_PARSING_SWITCHED_OFF_MESSAGE):
-        assert f'"{message}"' in source
+    array = re.search(r"RESUME_PARSING_REFUSALS: readonly string\[\] = \[(.*?)\];", source, re.DOTALL)
+    assert array is not None, "the client's refusal list was not found"
+    client_copy = json.loads(f"[{array.group(1).strip().rstrip(',')}]")
+    assert len(client_copy) == len(set(client_copy))
+    assert set(client_copy) == {
+        AI_PARSING_NOT_ENABLED_MESSAGE, AI_PARSING_DEFERRED_MESSAGE, AI_PARSING_SWITCHED_OFF_MESSAGE,
+    }
