@@ -211,7 +211,8 @@ class TestFailOpenIsVisible:
         message = lines[0].getMessage()
         assert "salary floor skipped for 3 of 6 postings (unknown period)" in message
         assert str(source_id) in message
-        assert "['None', 'weekly']" in message
+        assert "['missing', 'unrecognised']" in message
+        assert "weekly" not in message
 
     def test_silent_when_every_period_is_usable(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.INFO, logger=self._LOGGER):

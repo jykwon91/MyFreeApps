@@ -11,6 +11,11 @@ from app.services.discovery.salary_annualizer import is_below_annual_floor
 logger = logging.getLogger(__name__)
 
 
+def _period_label(period: object) -> str:
+    """A fixed label for a period that can't be converted, so the log never echoes posting data."""
+    return "missing" if period is None else "unrecognised"
+
+
 def apply_post_fetch_filters(
     postings: list[dict],
     config: dict[str, Any],
@@ -56,7 +61,7 @@ def apply_post_fetch_filters(
         return postings
 
     kept: list[dict] = []
-    floor_skipped_periods: list[str | None] = []
+    floor_skipped_periods: list[str] = []
     for p in postings:
         # Salary floor: skip only when the min, as a yearly amount, is
         # below the floor. Anything unknown (no min, no usable period)
@@ -66,7 +71,7 @@ def apply_post_fetch_filters(
             if below:
                 continue
             if below is None and p.get("salary_min") is not None:
-                floor_skipped_periods.append(p.get("salary_period"))
+                floor_skipped_periods.append(_period_label(p.get("salary_period")))
 
         # Excluded keywords: substring match in any of the visible
         # text fields. A single match is enough to drop the posting.
@@ -86,7 +91,7 @@ def apply_post_fetch_filters(
             len(floor_skipped_periods),
             len(postings),
             source_id,
-            sorted({str(period) for period in floor_skipped_periods}),
+            sorted(set(floor_skipped_periods)),
         )
 
     return kept
