@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.services.game.invalid_side_filter_error import InvalidSideFilterError
-from app.services.game.slug_csv import parse_side_filter, parse_slug_csv
+from app.services.game.query_params import parse_side_filter, parse_slug_csv
 
 
 @pytest.mark.parametrize(

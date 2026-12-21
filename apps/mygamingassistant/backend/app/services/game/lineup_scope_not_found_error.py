@@ -3,4 +3,4 @@ from __future__ import annotations
 
 
 class LineupScopeNotFoundError(Exception):
-    """The message is the operator-facing ``detail`` ("Game not found" / "Map not found")."""
+    """The message is the 404 ``detail`` the route returns ("Game not found" / "Map not found")."""

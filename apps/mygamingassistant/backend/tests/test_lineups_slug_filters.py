@@ -74,11 +74,13 @@ async def auth_client(client: AsyncClient, db: AsyncSession) -> AsyncClient:
 async def world(db: AsyncSession) -> dict:
     """Two games sharing the map slug ``shared-map`` and the zone slug ``a-site``.
 
-    ``slug-game`` holds three accepted lineups:
+    ``slug-game`` holds four accepted lineups:
       smoke   -> zone a-site, side_a
       flash   -> zone b-site, side_b
       recon   -> zone a-site, side_a, a utility that belongs to agent ``sova``
-    ``other-game`` has its own ``molotov`` utility, ``sova`` agent and ``shared-map``.
+      anyside -> zone b-site, side "any", smoke
+    and a ``solo-map`` that ``other-game`` does not have. ``other-game`` has its
+    own ``molotov`` utility, ``sova`` agent and ``shared-map`` (zone ``o-site``).
     """
     game = Game(slug="slug-game", name="Slug Game", side_a_label="T", side_b_label="CT")
     other = Game(slug="other-game", name="Other Game", side_a_label="T", side_b_label="CT")
@@ -87,7 +89,8 @@ async def world(db: AsyncSession) -> dict:
 
     map_obj = Map(game_id=game.id, slug="shared-map", name="Shared Map")
     other_map = Map(game_id=other.id, slug="shared-map", name="Other Shared Map")
-    db.add_all([map_obj, other_map])
+    solo_map = Map(game_id=game.id, slug="solo-map", name="Solo Map")
+    db.add_all([map_obj, other_map, solo_map])
     await db.flush()
 
     zone_a = MapZone(map_id=map_obj.id, slug="a-site", name="A", polygon_points=[])
@@ -140,6 +143,7 @@ async def world(db: AsyncSession) -> dict:
         "smoke": await _lineup("smoke", zone_a, smoke, "side_a"),
         "flash": await _lineup("flash", zone_b, flash, "side_b"),
         "recon": await _lineup("recon", zone_a, recon, "side_a"),
+        "anyside": await _lineup("anyside", zone_b, smoke, "any"),
     }
 
 
@@ -148,7 +152,7 @@ def _titles(resp) -> set[str]:
     return {item["title"] for item in resp.json()}
 
 
-ALL = {"smoke", "flash", "recon"}
+ALL = {"smoke", "flash", "recon", "anyside"}
 
 
 # ---------------------------------------------------------------------------
@@ -212,6 +216,16 @@ async def test_list_target_zone_slug_filters(client, world):
 
 
 @pytest.mark.asyncio
+async def test_list_target_zone_slug_is_scoped_to_its_map(client, world):
+    # ``o-site`` is a zone of other-game's shared-map; it does not resolve on slug-game's.
+    resp = await client.get(
+        "/api/lineups?game_slug=slug-game&map_slug=shared-map&target_zone_slug=o-site"
+    )
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+@pytest.mark.asyncio
 async def test_list_target_zone_slug_without_map_slug_is_ignored(client, world):
     resp = await client.get("/api/lineups?game_slug=slug-game&target_zone_slug=a-site")
     assert _titles(resp) == ALL
@@ -222,7 +236,7 @@ async def test_list_utility_slugs_csv_with_blanks_and_spaces(client, world):
     resp = await client.get(
         "/api/lineups?game_slug=slug-game&utility_type_slugs=smoke,%20flash,,"
     )
-    assert _titles(resp) == {"smoke", "flash"}
+    assert _titles(resp) == {"smoke", "flash", "anyside"}
 
 
 @pytest.mark.asyncio
@@ -264,8 +278,16 @@ async def test_list_agent_and_utility_slugs_compose(client, world):
 
 @pytest.mark.asyncio
 async def test_list_side_filter(client, world):
-    assert _titles(await client.get("/api/lineups?side=side_b")) == {"flash"}
+    assert _titles(await client.get("/api/lineups?side=side_b")) == {"flash", "anyside"}
     assert _titles(await client.get("/api/lineups?side=any")) == ALL
+
+
+@pytest.mark.asyncio
+async def test_list_empty_side_returns_only_any_side_lineups(client, world):
+    # KNOWN QUIRK, pinned as current behaviour (ticketed as a bug): ``side=`` is
+    # falsy so it skips validation, but it is not None / "any", so the repository
+    # filters ``side IN ('', 'any')`` and only the side="any" lineup matches.
+    assert _titles(await client.get("/api/lineups?side=")) == {"anyside"}
 
 
 @pytest.mark.asyncio
@@ -307,7 +329,8 @@ async def test_density_unknown_map_is_404(client, world):
 
 @pytest.mark.asyncio
 async def test_density_map_of_another_game_is_404(client, world):
-    resp = await client.get(_density_url("other-game", "nope"))
+    # ``solo-map`` belongs to slug-game only; asked under other-game it is not found.
+    resp = await client.get(_density_url("other-game", "solo-map"))
     assert resp.status_code == 404
     assert resp.json()["detail"] == "Map not found"
 
@@ -318,7 +341,7 @@ async def test_density_counts_per_zone(client, world):
     assert resp.status_code == 200
     assert resp.json() == {
         str(world["zone_a"].id): {"count": 2, "by_utility": {"smoke": 1, "recon": 1}},
-        str(world["zone_b"].id): {"count": 1, "by_utility": {"flash": 1}},
+        str(world["zone_b"].id): {"count": 2, "by_utility": {"flash": 1, "smoke": 1}},
     }
 
 
@@ -328,7 +351,7 @@ async def test_density_utility_slugs_narrow(client, world):
     assert resp.status_code == 200
     assert resp.json() == {
         str(world["zone_a"].id): {"count": 1, "by_utility": {"smoke": 1}},
-        str(world["zone_b"].id): {"count": 1, "by_utility": {"flash": 1}},
+        str(world["zone_b"].id): {"count": 2, "by_utility": {"flash": 1, "smoke": 1}},
     }
 
 
@@ -345,7 +368,7 @@ async def test_density_unknown_or_foreign_utility_slug_means_no_filter(client, w
 async def test_density_side_filter_and_invalid_side(client, world):
     resp = await client.get(_density_url("slug-game", "shared-map", "?side=side_b"))
     assert resp.json() == {
-        str(world["zone_b"].id): {"count": 1, "by_utility": {"flash": 1}},
+        str(world["zone_b"].id): {"count": 2, "by_utility": {"flash": 1, "smoke": 1}},
     }
     bad = await client.get(_density_url("slug-game", "shared-map", "?side=bogus"))
     assert bad.status_code == 422

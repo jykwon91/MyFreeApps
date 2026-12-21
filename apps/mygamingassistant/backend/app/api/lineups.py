@@ -125,7 +125,7 @@ async def list_lineups(
             agent_slugs=agent_slugs,
         )
     except InvalidSideFilterError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @public_router.get("/lineups/{lineup_id}", response_model=LineupRead)
@@ -180,9 +180,9 @@ async def get_zone_density(
             utility_type_slugs=util,
         )
     except LineupScopeNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InvalidSideFilterError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # ===========================================================================
