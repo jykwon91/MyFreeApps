@@ -1,11 +1,11 @@
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 
-/** A level 37 warlock as `GET /wow/characters/jason-kwon` answers, cut to what the phone's tests read. */
-export function jasonKwon(patch: Partial<CharacterResponse> = {}): CharacterResponse {
+/** A level 37 warlock as `GET /wow/characters/test-character` answers, cut to what the phone's tests read. */
+export function testCharacter(patch: Partial<CharacterResponse> = {}): CharacterResponse {
   return {
-    slug: "jason-kwon",
-    name: "Jason",
-    surname: "Kwon",
+    slug: "test-character",
+    name: "Test",
+    surname: "Character",
     level: 37,
     race: "Gnome",
     class_id: 9,
@@ -59,7 +59,7 @@ export function jasonKwon(patch: Partial<CharacterResponse> = {}): CharacterResp
 }
 
 /** What Blizzard sends for the sections after the stats: a tailor with a Destruction build, one faction in each kind of group, a few dungeons. */
-export function jasonKwonSections(): Partial<CharacterResponse> {
+export function testCharacterSections(): Partial<CharacterResponse> {
   return {
     professions: {
       primaries: [

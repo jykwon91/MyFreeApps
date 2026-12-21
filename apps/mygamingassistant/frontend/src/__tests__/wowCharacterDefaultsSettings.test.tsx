@@ -13,7 +13,7 @@ import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/
 import type { DownrankFamily } from "@mygamingassistant/api-client/wow/types/downrank/downrankFamily";
 
 const CHARACTER = {
-  slug: "jason-kwon",
+  slug: "test-character",
   level: 59,
   class_name: "Warlock",
   faction: "alliance",
@@ -28,7 +28,7 @@ vi.mock("@mygamingassistant/api-client/wow/hooks/useSelectedCharacter", () => ({
   useSelectedCharacter: () => selected.value,
 }));
 
-const SAVED = { faction: "A", classId: "warlock", zoneId: null, level: 59, position: null, characterSlug: "jason-kwon" };
+const SAVED = { faction: "A", classId: "warlock", zoneId: null, level: 59, position: null, characterSlug: "test-character" };
 const FAMILIES = [
   { id: "priest-heal", classId: "priest", ranks: [] },
   { id: "druid-healing-touch", classId: "druid", ranks: [] },
@@ -40,9 +40,9 @@ function wrapper({ children }: { children: ReactNode }) {
 
 function selectCharacter(on: boolean) {
   selected.value = on
-    ? { slug: "jason-kwon", name: "Jason Kwon", character: CHARACTER }
+    ? { slug: "test-character", name: "Test Character", character: CHARACTER }
     : { slug: null, name: null, character: undefined };
-  window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, characterSlug: on ? "jason-kwon" : null }));
+  window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, characterSlug: on ? "test-character" : null }));
 }
 
 describe("Best gear", () => {
@@ -52,10 +52,10 @@ describe("Best gear", () => {
   it("starts from the character, keeps following it after another setting changes, and resets", () => {
     const { result } = renderHook(() => ({ gear: useGearSettings(), player: usePlayerSettings() }), { wrapper });
     expect(result.current.gear[0]).toMatchObject({ classId: "warlock", level: 59, faction: "A" });
-    expect(result.current.gear[2]).toMatchObject({ characterName: "Jason Kwon", overridden: false });
+    expect(result.current.gear[2]).toMatchObject({ characterName: "Test Character", overridden: false });
 
     act(() => result.current.gear[1]({ includePvp: true }));
-    act(() => followCharacterSettings({ faction: "A", classId: "warlock", level: 60, characterSlug: "jason-kwon" }));
+    act(() => followCharacterSettings({ faction: "A", classId: "warlock", level: 60, characterSlug: "test-character" }));
     expect(result.current.gear[0].level).toBe(60);
 
     act(() => result.current.gear[1]({ level: 30 }));
@@ -134,7 +134,7 @@ describe("Downrank", () => {
     function linked({ children }: { children: ReactNode }) {
       return <MemoryRouter initialEntries={["/wow-forever/downrank?class=druid"]}>{children}</MemoryRouter>;
     }
-    selected.value = { slug: "jason-kwon", name: "Jason Kwon", character: CHARACTER };
+    selected.value = { slug: "test-character", name: "Test Character", character: CHARACTER };
     window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, classId: "priest" }));
     const { result } = renderHook(() => useDownrankSettings(FAMILIES), { wrapper: linked });
     expect(result.current[0].familyId).toBe("druid-healing-touch");

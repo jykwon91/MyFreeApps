@@ -24,7 +24,7 @@ import TrainerRecipesSkeleton from "../src/features/wow/trainers/TrainerRecipesS
 import LevelLadder from "../src/features/wow/trainers/LevelLadder";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
-import { jasonKwon, jasonKwonSections } from "../test-support/wowCharacterFixtures";
+import { testCharacter, testCharacterSections } from "../test-support/wowCharacterFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -381,8 +381,8 @@ describe("a crafting profession's recipes", () => {
   });
 
   it("marks the recipes your character knows, can learn and needs more skill for, from its own skill", async () => {
-    savePlayer({ characterSlug: "jason-kwon" });
-    serve({ "GET /wow/characters/jason-kwon": () => ({ status: 200, data: jasonKwon(jasonKwonSections()) }) });
+    savePlayer({ characterSlug: "test-character" });
+    serve({ "GET /wow/characters/test-character": () => ({ status: 200, data: testCharacter(testCharacterSections()) }) });
     await openSubject("tailoring");
     expect(await screen.findByText(/^Marked for .+: Tailoring 100\/150$/)).toBeTruthy();
     for (const rank of ["Apprentice", "Journeyman", "Expert"]) {

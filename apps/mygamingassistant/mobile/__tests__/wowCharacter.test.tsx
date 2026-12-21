@@ -26,7 +26,7 @@ import { ITEM_MESSAGES } from "../src/constants/wowItems";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
-import { jasonKwon } from "../test-support/wowCharacterFixtures";
+import { testCharacter } from "../test-support/wowCharacterFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -36,8 +36,8 @@ jest.mock("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile", () => 
 }));
 
 const HUB = "/wow-forever/character";
-const SHEET = `${HUB}/jason-kwon`;
-const ASK = "GET /wow/characters/jason-kwon";
+const SHEET = `${HUB}/test-character`;
+const ASK = "GET /wow/characters/test-character";
 const HIDDEN = { includeHiddenElements: true };
 const ok = (data: unknown) => () => ({ status: 200, data });
 const fail = (status: number) => () => ({ status, data: { detail: "no" } });
@@ -46,7 +46,7 @@ const dismiss = jest.spyOn(Keyboard, "dismiss");
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 
 function api(routes: Record<string, FakeRoute> = {}) {
-  return serve({ [ASK]: ok(jasonKwon()), ...routes });
+  return serve({ [ASK]: ok(testCharacter()), ...routes });
 }
 
 /** The character requests, leaving out what the screens underneath ask. */
@@ -55,7 +55,7 @@ const lookups = (sent: ReturnType<typeof api>) => sent.filter((request) => reque
 const field = () => screen.getByLabelText(new RegExp(`^${CHARACTER_COPY.lookupLabel.replace(/[()]/g, "\\$&")}`));
 const lookUpButton = () => screen.getByRole("button", { name: CHARACTER_COPY.lookUp });
 
-const PICTURE = "Jason Kwon in their current gear";
+const PICTURE = "Test Character in their current gear";
 
 /** Pulls the sheet down. */
 const refresh = () => act(async () => screen.getByTestId(CHARACTER_TEST_IDS.sheet).props.refreshControl.props.onRefresh());
@@ -68,7 +68,7 @@ async function lookUp(name: string) {
 const savedSettings = () => readStored(PLAYER_SETTINGS_STORAGE_KEY, (raw) => raw as Record<string, unknown>, {});
 
 const saveSelected = (level: number) =>
-  writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", level, characterSlug: "jason-kwon", zoneId: null, position: null });
+  writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", level, characterSlug: "test-character", zoneId: null, position: null });
 
 beforeEach(() => {
   // The stores keep their last value in memory, so they are written back empty, not just removed.
@@ -100,9 +100,9 @@ describe("the character hub", () => {
 
   it("opens the sheet only once Blizzard knows the name, with the keyboard put away, and Back finds it listed", async () => {
     let answer: () => void = () => {};
-    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))) });
+    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: testCharacter() }))) });
     await renderApp(HUB);
-    await lookUp("Jason Kwon");
+    await lookUp("Test Character");
     expect(dismiss).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: CHARACTER_COPY.lookingUp })).toBeBusy();
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
@@ -110,7 +110,7 @@ describe("the character hub", () => {
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
     await act(async () => router.back());
     expect(screen.getByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
-    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Jason Kwon" })).toBeTruthy();
+    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Test Character" })).toBeTruthy();
     expect(field().props.value).toBe("");
   });
 
@@ -120,17 +120,17 @@ describe("the character hub", () => {
     expect(field().props.returnKeyType).toBe("search");
     // The key itself leaves the keyboard up: only a request that is sent puts it away.
     expect(field().props.submitBehavior).toBe("submit");
-    await fireEvent.changeText(field(), "Jason Kwon");
+    await fireEvent.changeText(field(), "Test Character");
     await fireEvent(field(), "submitEditing");
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
   });
 
   it.each([
-    ["Jason", undefined, CHARACTER_BAD_NAME_MESSAGE],
-    ["Jason Kwon", fail(404), CHARACTER_NOT_FOUND_MESSAGE],
-    ["Jason Kwon", fail(429), CHARACTER_RATE_LIMITED_MESSAGE],
-    ["Jason Kwon", fail(502), CHARACTER_UPSTREAM_MESSAGE],
-    ["Jason Kwon", () => Promise.reject(new Error("offline")), CHARACTER_NO_RESPONSE_MESSAGE],
+    ["Test", undefined, CHARACTER_BAD_NAME_MESSAGE],
+    ["Test Character", fail(404), CHARACTER_NOT_FOUND_MESSAGE],
+    ["Test Character", fail(429), CHARACTER_RATE_LIMITED_MESSAGE],
+    ["Test Character", fail(502), CHARACTER_UPSTREAM_MESSAGE],
+    ["Test Character", () => Promise.reject(new Error("offline")), CHARACTER_NO_RESPONSE_MESSAGE],
   ] as const)("says why %s can't be shown under the field, keeping what was typed: %#", async (name, route, message) => {
     api(route ? { [ASK]: route as FakeRoute } : {});
     await renderApp(HUB);
@@ -150,16 +150,16 @@ describe("the character hub", () => {
     let answer: () => void = () => {};
     writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale"]);
     api({
-      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))),
-      "GET /wow/characters/ada-vale": ok(jasonKwon({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
+      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: testCharacter() }))),
+      "GET /wow/characters/ada-vale": ok(testCharacter({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
     });
     await renderApp(HUB);
-    await lookUp("Jason Kwon");
+    await lookUp("Test Character");
     await fireEvent.press(screen.getByRole("button", { name: "Ada Vale" }));
     await screen.findByRole("header", { name: "Ada Vale" });
     await act(async () => answer());
     expect(screen.getByRole("header", { name: "Ada Vale" })).toBeTruthy();
-    expect(screen.queryByRole("header", { name: "Jason Kwon" })).toBeNull();
+    expect(screen.queryByRole("header", { name: "Test Character" })).toBeNull();
   });
 
   it.each([
@@ -169,48 +169,48 @@ describe("the character hub", () => {
     saveSelected(30);
     api({ [ASK]: fail(status) });
     await renderApp(HUB);
-    expect(await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${line}` })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: `MGA's pages use Test Character, ${line}` })).toBeTruthy();
   });
 
   it("opens a name with accents, from the field and from a link", async () => {
-    const jose = jasonKwon({ slug: "josé-kwon", name: "José" });
-    api({ "GET /wow/characters/jos%C3%A9-kwon": ok(jose) });
+    const zoe = testCharacter({ slug: "zoé-character", name: "Zoé" });
+    api({ "GET /wow/characters/zo%C3%A9-character": ok(zoe) });
     await renderApp(HUB);
-    await lookUp("José Kwon");
-    expect(await screen.findByRole("header", { name: "José Kwon" })).toBeTruthy();
+    await lookUp("Zoé Character");
+    expect(await screen.findByRole("header", { name: "Zoé Character" })).toBeTruthy();
     await act(async () => router.back());
-    await act(async () => router.push(`${HUB}/jos%C3%A9-kwon`));
-    expect(await screen.findByRole("header", { name: "José Kwon" })).toBeTruthy();
-    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["josé-kwon"]);
+    await act(async () => router.push(`${HUB}/zo%C3%A9-character`));
+    expect(await screen.findByRole("header", { name: "Zoé Character" })).toBeTruthy();
+    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["zoé-character"]);
   });
 
   it("opens nothing for someone who left the hub and came back before the answer", async () => {
     let answer: () => void = () => {};
     writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale"]);
     api({
-      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))),
-      "GET /wow/characters/ada-vale": ok(jasonKwon({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
+      [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: testCharacter() }))),
+      "GET /wow/characters/ada-vale": ok(testCharacter({ slug: "ada-vale", name: "Ada", surname: "Vale" })),
     });
     await renderApp(HUB);
-    await lookUp("Jason Kwon");
+    await lookUp("Test Character");
     await fireEvent.press(screen.getByRole("button", { name: "Ada Vale" }));
     await screen.findByRole("header", { name: "Ada Vale" });
     await act(async () => router.back());
     await act(async () => answer());
     expect(screen.getByTestId(CHARACTER_TEST_IDS.hub)).toBeTruthy();
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
-    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Jason Kwon" })).toBeTruthy();
+    expect(within(screen.getByTestId(CHARACTER_TEST_IDS.recent)).getByRole("button", { name: "Test Character" })).toBeTruthy();
   });
 
   it("asks for the selected character again on a pull down", async () => {
     saveSelected(30);
     let up = false;
-    api({ [ASK]: () => (up ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    api({ [ASK]: () => (up ? { status: 200, data: testCharacter() } : { status: 502, data: null }) });
     await renderApp(HUB);
-    await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${CHARACTER_MESSAGES.selectedFailed}` });
+    await screen.findByRole("button", { name: `MGA's pages use Test Character, ${CHARACTER_MESSAGES.selectedFailed}` });
     up = true;
     await act(async () => screen.getByTestId(CHARACTER_TEST_IDS.hub).props.refreshControl.props.onRefresh());
-    expect(await screen.findByRole("button", { name: "MGA's pages use Jason Kwon, Level 37 Gnome Warlock" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "MGA's pages use Test Character, Level 37 Gnome Warlock" })).toBeTruthy();
   });
 
   it("has its pull to refresh from the start, so choosing a character can't redraw the hub and lose what was typed", async () => {
@@ -225,9 +225,9 @@ describe("the character hub", () => {
   it("says the level is the last loaded when a pull to refresh fails", async () => {
     saveSelected(30);
     let up = true;
-    api({ [ASK]: () => (up ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    api({ [ASK]: () => (up ? { status: 200, data: testCharacter() } : { status: 502, data: null }) });
     await renderApp(HUB);
-    const card = "MGA's pages use Jason Kwon, Level 37 Gnome Warlock";
+    const card = "MGA's pages use Test Character, Level 37 Gnome Warlock";
     await screen.findByRole("button", { name: card });
     expect(screen.queryByText(/last loaded/i)).toBeNull();
     up = false;
@@ -238,10 +238,10 @@ describe("the character hub", () => {
 
   it("doesn't take an answer for another name as the character's, on the card or from the field", async () => {
     saveSelected(30);
-    api({ [ASK]: ok(jasonKwon({ slug: "someone-else" })) });
+    api({ [ASK]: ok(testCharacter({ slug: "someone-else" })) });
     await renderApp(HUB);
-    expect(await screen.findByRole("button", { name: `MGA's pages use Jason Kwon, ${CHARACTER_MESSAGES.selectedFailed}` })).toBeTruthy();
-    await lookUp("Jason Kwon");
+    expect(await screen.findByRole("button", { name: `MGA's pages use Test Character, ${CHARACTER_MESSAGES.selectedFailed}` })).toBeTruthy();
+    await lookUp("Test Character");
     expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.recent)).toBeNull();
@@ -249,48 +249,48 @@ describe("the character hub", () => {
 
   it("asks again when Look up follows an answer for another name", async () => {
     let echoed = "someone-else";
-    api({ [ASK]: () => ({ status: 200, data: jasonKwon({ slug: echoed }) }) });
+    api({ [ASK]: () => ({ status: 200, data: testCharacter({ slug: echoed }) }) });
     await renderApp(HUB);
-    await lookUp("Jason Kwon");
+    await lookUp("Test Character");
     expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
-    echoed = "jason-kwon";
-    await lookUp("Jason Kwon");
+    echoed = "test-character";
+    await lookUp("Test Character");
     expect(await screen.findByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
   });
 
   it("opens nothing once the whole WoW section has been left", async () => {
     let answer: () => void = () => {};
-    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: jasonKwon() }))) });
+    api({ [ASK]: () => new Promise((resolve) => (answer = () => resolve({ status: 200, data: testCharacter() }))) });
     await renderApp(HUB);
-    await lookUp("Jason Kwon");
+    await lookUp("Test Character");
     await act(async () => router.dismissTo("/"));
     await act(async () => answer());
     expect(screen.queryByTestId(CHARACTER_TEST_IDS.sheet)).toBeNull();
   });
 
   it("shows the selected character on a card of its own, left out of the names looked up before", async () => {
-    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon", "ada-vale"]);
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["test-character", "ada-vale"]);
     saveSelected(30);
     api();
     await renderApp(HUB);
-    const card = await screen.findByRole("button", { name: "MGA's pages use Jason Kwon, Level 37 Gnome Warlock" });
+    const card = await screen.findByRole("button", { name: "MGA's pages use Test Character, Level 37 Gnome Warlock" });
     const recent = within(screen.getByTestId(CHARACTER_TEST_IDS.recent));
     expect(recent.getByRole("button", { name: "Ada Vale" })).toBeTruthy();
-    expect(recent.queryByRole("button", { name: "Jason Kwon" })).toBeNull();
+    expect(recent.queryByRole("button", { name: "Test Character" })).toBeNull();
     await fireEvent.press(card);
-    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Test Character" })).toBeTruthy();
   });
 });
 
 describe("a character's sheet", () => {
   it("opens from a link with a name written out, the menu underneath, and remembers it", async () => {
     api();
-    await renderApp(`${HUB}/Jason%20Kwon`);
-    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+    await renderApp(`${HUB}/Test%20Character`);
+    expect(await screen.findByRole("header", { name: "Test Character" })).toBeTruthy();
     expect(screen.getByText("Level 37 Gnome Warlock · item level 28")).toBeTruthy();
     for (const chip of ["Alliance", "PvP", "<topdeadcenter>"]) expect(within(screen.getByTestId(CHARACTER_TEST_IDS.chips)).getByText(chip)).toBeTruthy();
     expect(screen.getByText(/^From their last log out, /)).toBeTruthy();
-    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["jason-kwon"]);
+    expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["test-character"]);
     await act(async () => router.back());
     expect(await screen.findByTestId("wow-menu")).toBeTruthy();
   });
@@ -304,7 +304,7 @@ describe("a character's sheet", () => {
     store.dispatch(baseApi.util.resetApiState());
     api();
     await act(async () => router.replace(SHEET));
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     for (const block of blocks) expect(screen.getAllByTestId(CHARACTER_TEST_IDS[block], HIDDEN).length).toBeGreaterThan(0);
   });
 
@@ -322,7 +322,7 @@ describe("a character's sheet", () => {
     store.dispatch(baseApi.util.resetApiState());
     api();
     await act(async () => router.replace(SHEET));
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     for (const [id, fontSize] of sized) expect(screen.getByTestId(id)).toHaveStyle({ fontSize });
   });
 
@@ -331,15 +331,15 @@ describe("a character's sheet", () => {
     [502, CHARACTER_UPSTREAM_MESSAGE],
   ])("offers to try again after a %i", async (status, message) => {
     let attempts = 0;
-    api({ [ASK]: () => (++attempts === 1 ? { status, data: null } : { status: 200, data: jasonKwon() }) });
+    api({ [ASK]: () => (++attempts === 1 ? { status, data: null } : { status: 200, data: testCharacter() }) });
     await renderApp(SHEET);
     expect(await screen.findByText(message)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Test Character" })).toBeTruthy();
   });
 
   it("says the lookup failed, rather than waiting for ever, when the answer is for another name", async () => {
-    api({ [ASK]: ok(jasonKwon({ slug: "someone-else" })) });
+    api({ [ASK]: ok(testCharacter({ slug: "someone-else" })) });
     await renderApp(SHEET);
     expect(await screen.findByText(CHARACTER_UPSTREAM_MESSAGE)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
@@ -361,10 +361,10 @@ describe("a character's sheet", () => {
   });
 
   it("goes back to the hub from a name Blizzard no longer has", async () => {
-    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["jason-kwon"]);
+    writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["test-character"]);
     api({ [ASK]: fail(404) });
     await renderApp(HUB);
-    await fireEvent.press(screen.getByRole("button", { name: "Jason Kwon" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Test Character" }));
     expect(await screen.findByText(CHARACTER_NOT_FOUND_MESSAGE)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: CHARACTER_MESSAGES.lookUpAnother }));
@@ -390,21 +390,21 @@ describe("a character's sheet", () => {
 
   it("keeps the sheet, and says it is the last loaded, when a pull to refresh fails", async () => {
     let attempts = 0;
-    api({ [ASK]: () => (++attempts === 1 ? { status: 200, data: jasonKwon() } : { status: 502, data: null }) });
+    api({ [ASK]: () => (++attempts === 1 ? { status: 200, data: testCharacter() } : { status: 502, data: null }) });
     await renderApp(SHEET);
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     await refresh();
     expect(await screen.findByText(/last loaded/i)).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Jason Kwon" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Test Character" })).toBeTruthy();
   });
 
   it("sets MGA's pages to the character, says so, and shows it in use", async () => {
     api();
     await renderApp(SHEET);
     await fireEvent.press(await screen.findByRole("button", { name: CHARACTER_COPY.useForPages }));
-    expect(savedSettings()).toMatchObject({ characterSlug: "jason-kwon", classId: "warlock", faction: FACTION.alliance, level: 37 });
-    expect(screen.getByText(CHARACTER_MESSAGES.nowUses("Jason Kwon"))).toBeTruthy();
-    expect(announce).toHaveBeenCalledWith(CHARACTER_MESSAGES.nowUses("Jason Kwon"));
+    expect(savedSettings()).toMatchObject({ characterSlug: "test-character", classId: "warlock", faction: FACTION.alliance, level: 37 });
+    expect(screen.getByText(CHARACTER_MESSAGES.nowUses("Test Character"))).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(CHARACTER_MESSAGES.nowUses("Test Character"));
     expect(screen.getByText(CHARACTER_COPY.usedByPages)).toBeTruthy();
     expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).toBeNull();
   });
@@ -425,7 +425,7 @@ describe("a character's sheet", () => {
   });
 
   it("says when there is no picture, and no stats", async () => {
-    api({ [ASK]: ok(jasonKwon({ has_render: false, stats: null, equipped_item_level: null })) });
+    api({ [ASK]: ok(testCharacter({ has_render: false, stats: null, equipped_item_level: null })) });
     await renderApp(SHEET);
     expect(await screen.findByText(CHARACTER_COPY.noRender)).toBeTruthy();
     expect(screen.getByText(CHARACTER_COPY.noStats)).toBeTruthy();
@@ -436,16 +436,16 @@ describe("a character's sheet", () => {
     api();
     await renderApp(SHEET);
     const picture = await screen.findByLabelText(PICTURE);
-    expect(JSON.stringify(picture.props.source)).toContain("/api/wow/characters/jason-kwon/render.png");
+    expect(JSON.stringify(picture.props.source)).toContain("/api/wow/characters/test-character/render.png");
     // A copy filed anew every few minutes would pile up on disk.
     expect(picture.props.cachePolicy).toBe("memory");
   });
 
-  it.each([jasonKwon().last_login, null])(
+  it.each([testCharacter().last_login, null])(
     "keeps a picture no longer than the server does, since it may be older than the log out it came with (%s)",
     async (lastLogin) => {
       jest.setSystemTime(new Date("2026-12-05T12:00:00Z"));
-      api({ [ASK]: ok(jasonKwon({ last_login: lastLogin })) });
+      api({ [ASK]: ok(testCharacter({ last_login: lastLogin })) });
       await renderApp(SHEET);
       await screen.findByLabelText(PICTURE);
       const kept = () => JSON.stringify(screen.getByLabelText(PICTURE).props.source);
@@ -473,7 +473,7 @@ describe("a character's sheet", () => {
 
 describe("the gear", () => {
   it("says no item level for an item Blizzard gives none: row, screen reader or tooltip", async () => {
-    api({ [ASK]: ok(jasonKwon({ items: jasonKwon().items.map((each) => ({ ...each, item_level: 0 })) })) });
+    api({ [ASK]: ok(testCharacter({ items: testCharacter().items.map((each) => ({ ...each, item_level: 0 })) })) });
     await renderApp(SHEET);
     const row = await screen.findByRole("button", { name: "Rare, Rod of the Sleepwalker, Main hand, +11 Intellect, +14 Shadow Damage" });
     expect(screen.queryByText(/ilvl/)).toBeNull();
@@ -484,7 +484,7 @@ describe("the gear", () => {
   it("lists the sockets in paper-doll order, empty ones saying why", async () => {
     api();
     await renderApp(SHEET);
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     const slots = within(screen.getByTestId(CHARACTER_TEST_IDS.gear)).getAllByTestId(CHARACTER_TEST_IDS.slot);
     // Every socket but the empty ammo pouch.
     expect(slots).toHaveLength(19);
@@ -524,8 +524,8 @@ describe("the gear", () => {
   });
 
   it("lands on Item not found, with Back to the open row, for gear the bundled item data doesn't have", async () => {
-    const [head, ...rest] = jasonKwon().items;
-    api({ [ASK]: ok(jasonKwon({ items: [{ ...head, item_id: 99999999 }, ...rest] })) });
+    const [head, ...rest] = testCharacter().items;
+    api({ [ASK]: ok(testCharacter({ items: [{ ...head, item_id: 99999999 }, ...rest] })) });
     await renderApp(SHEET);
     const row = await screen.findByRole("button", { name: /^Uncommon, Dread Mage Hat/ });
     await fireEvent.press(row);
@@ -541,7 +541,7 @@ describe("the gear", () => {
     jest.mocked(loadWowIconFile).mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve(real.loadWowIconFile()))));
     api();
     await renderApp(SHEET);
-    await screen.findByRole("header", { name: "Jason Kwon" });
+    await screen.findByRole("header", { name: "Test Character" });
     expect(screen.queryAllByTestId("game-icon", HIDDEN)).toHaveLength(0);
     await act(async () => arrive());
     expect((await screen.findAllByTestId("game-icon", HIDDEN)).length).toBeGreaterThan(0);

@@ -3,7 +3,7 @@ import { useReadBagFiles } from "@/games/wow-forever/hooks/useReadBagFiles";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
 
 interface AdvisorUploadProps {
-  /** "Jason Kwon": whose bags to read from the file. */
+  /** "Test Character": whose bags to read from the file. */
   fullName: string;
 }
 

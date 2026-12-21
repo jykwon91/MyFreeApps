@@ -10,7 +10,7 @@ interface ForgetCharacterNameProps {
   onForgotten?: () => void;
 }
 
-/** "Forget Jason Kwon", with what it does; nothing for a name that isn't on the looked-up list, or one MGA's pages use. */
+/** "Forget Test Character", with what it does; nothing for a name that isn't on the looked-up list, or one MGA's pages use. */
 export default function ForgetCharacterName({ slug, name, onForgotten }: ForgetCharacterNameProps) {
   const { canForget, forgetName } = useForgetCharacterName(slug, name);
   if (!canForget) return null;

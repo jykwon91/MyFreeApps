@@ -81,7 +81,7 @@ function guild() {
     gone: false,
     gains_window_days: 7,
     members: [
-      { ...member("jason-kwon", "Jason", "Kwon", "Warlock", 37, 28, 0), honorable_kills: 40, dungeons_done: 10, dungeon_kills: 4,
+      { ...member("test-character", "Test", "Character", "Warlock", 37, 28, 0), honorable_kills: 40, dungeons_done: 10, dungeon_kills: 4,
         professions: [{ id: 197, skill: 148, max_skill: 225 }] },
       { ...member("big-sue", "Big", "Sue", "Warrior", 60, null, 1), honorable_kills: 40, dungeons_done: 30, dungeon_kills: 6 },
       { ...member("tiny-john", "Tiny", "John", "Mage", 12, 8, 3), honorable_kills: 112, dungeons_done: 5, dungeon_kills: 2 },
@@ -122,9 +122,9 @@ function memberNames(page: Page) {
 
 test("the guild badge opens the guild page, and a member's name opens their character", async ({ page }) => {
   await stubAll(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   await page.getByRole("link", { name: /Guild TopDeadCenter: see its members/ }).click();
-  await expect(page).toHaveURL(/\/wow-forever\/topdeadcenter\?me=jason-kwon$/);
+  await expect(page).toHaveURL(/\/wow-forever\/topdeadcenter\?me=test-character$/);
 
   await expect(page.getByRole("heading", { name: "<TopDeadCenter>" })).toBeVisible();
   // The boards everyone ends up topping (Level, Dungeons cleared, professions) are retired. No mock member at 60 has an item
@@ -136,7 +136,7 @@ test("the guild badge opens the guild page, and a member's name opens their char
   const killsBoard = page.getByRole("list", { name: "Honorable kills leaderboard" }).locator("li");
   await expect(killsBoard).toHaveCount(3);
   await expect(killsBoard.nth(1)).toContainText("Big Sue");
-  await expect(killsBoard.nth(2)).toContainText("Jason Kwon");
+  await expect(killsBoard.nth(2)).toContainText("Test Character");
   await expect(killsBoard.nth(2)).toContainText("You");
   // The Race to 60 is a first now, shown with the other firsts, on their own tab.
   await expect(page.getByTestId("guild-firsts")).toHaveCount(0);
@@ -159,7 +159,7 @@ test("the guild badge opens the guild page, and a member's name opens their char
   expect((await unlisted.getByText("Who are they?").boundingBox())?.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (desktop) await page.setViewportSize(desktop);
-  await expect(memberNames(page)).toHaveText(["Jason Kwon", "Big Sue", "Tiny John"]);
+  await expect(memberNames(page)).toHaveText(["Test Character", "Big Sue", "Tiny John"]);
 
   const guildUrl = new URL(page.url());
   await memberNames(page).filter({ hasText: "Tiny John" }).click();
@@ -178,7 +178,7 @@ test("search, class filter and sort live in the URL and survive Back", async ({ 
   await expectLabelsAboveControls(page);
 
   await page.getByRole("table").getByRole("button", { name: "Level", exact: true }).click();
-  await expect(memberNames(page)).toHaveText(["Big Sue", "Jason Kwon", "Tiny John"]);
+  await expect(memberNames(page)).toHaveText(["Big Sue", "Test Character", "Tiny John"]);
   await expect(page).toHaveURL(/sort=level/);
 
   await page.getByLabel("Class").selectOption("Mage");
@@ -194,7 +194,7 @@ test("search, class filter and sort live in the URL and survive Back", async ({ 
   await page.getByLabel("Name").fill("nobody");
   await expect(page.getByText("No members match.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(memberNames(page)).toHaveText(["Jason Kwon", "Big Sue", "Tiny John"]);
+  await expect(memberNames(page)).toHaveText(["Test Character", "Big Sue", "Tiny John"]);
   await expect(page).toHaveURL(/\/wow-forever\/topdeadcenter\?tab=roster$/);
 });
 
@@ -209,7 +209,7 @@ test("profession chips: one tap shows only members who have it, sorted by skill,
   await chips.filter({ hasText: "Tailoring" }).click();
   await expect(page).toHaveURL(/prof=tailoring&sort=skill/);
   await expect(page.getByLabel("Sort by")).toHaveValue("skill");
-  await expect(memberNames(page)).toHaveText(["Jason Kwon"]);
+  await expect(memberNames(page)).toHaveText(["Test Character"]);
   await expect(page.getByRole("columnheader", { name: "Professions" })).toBeVisible();
   const professions = page.getByRole("table").getByTestId("guild-member-professions").first();
   await expect(professions).toContainText("Tailoring");
@@ -218,10 +218,10 @@ test("profession chips: one tap shows only members who have it, sorted by skill,
   await expect(professions.getByTestId(/^game-icon/).first()).toBeVisible();
 
   await memberNames(page).first().click();
-  await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
+  await expect(page).toHaveURL(/\/wow-forever\/character\/test-character$/);
   await page.goBack();
   await expect(page).toHaveURL(/prof=tailoring/);
-  await expect(memberNames(page)).toHaveText(["Jason Kwon"]);
+  await expect(memberNames(page)).toHaveText(["Test Character"]);
 
   await page.setViewportSize({ width: 375, height: 812 });
   const cards = page.getByRole("list", { name: "Guild members" }).locator("li");
@@ -334,12 +334,12 @@ test("leaderboards: pick a board, ties share a rank, and the board survives Back
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("Tiny John");
   await expect(rows.nth(0)).toContainText("112");
-  // Big Sue and Jason Kwon tie on 40: both are 2nd, by name.
+  // Big Sue and Test Character tie on 40: both are 2nd, by name.
   await expect(rows.nth(1)).toContainText(/^2.*Big Sue/);
-  await expect(rows.nth(2)).toContainText(/^2.*Jason Kwon/);
+  await expect(rows.nth(2)).toContainText(/^2.*Test Character/);
 
-  await rows.nth(2).getByRole("link", { name: "Jason Kwon" }).click();
-  await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
+  await rows.nth(2).getByRole("link", { name: "Test Character" }).click();
+  await expect(page).toHaveURL(/\/wow-forever\/character\/test-character$/);
   await page.goBack();
   await expect(page.getByRole("button", { name: /^Honorable kills(?! gained)/ })).toHaveAttribute("aria-pressed", "true");
 });
@@ -443,7 +443,7 @@ test("Hall of Titles: medallion badges by a leader's name (rarest first), every 
   await expect(row.getByText("Deathblow", { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: /more guild title/ })).toHaveCount(0);
   // A member with no title gets no badge.
-  await expect(page.getByRole("table").getByRole("row").filter({ hasText: "Jason Kwon" })).not.toContainText("Guild title");
+  await expect(page.getByRole("table").getByRole("row").filter({ hasText: "Test Character" })).not.toContainText("Guild title");
 
   await page.setViewportSize({ width: 375, height: 812 });
   const card = page.getByRole("list", { name: "Guild members" }).getByRole("listitem").filter({ hasText: "Tiny John" });
@@ -522,7 +522,7 @@ function recipeSearch(query: string) {
       ? [{
           id: 2359, name: "Bolt of Linen Cloth", profession_id: 197,
           crafters: [
-            { slug: "jason-kwon", name: "Jason", surname: "Kwon", class_name: "Warlock", skill: 148, max_skill: 225 },
+            { slug: "test-character", name: "Test", surname: "Character", class_name: "Warlock", skill: 148, max_skill: 225 },
             { slug: "tiny-john", name: "Tiny", surname: "John", class_name: "Mage", skill: null, max_skill: null },
           ],
         }]
@@ -554,7 +554,7 @@ test("recipe search: who knows it and their skill, kept in the URL across Back",
   await expect(page.getByText('1 recipe matching "linen"')).toBeVisible();
   const who = page.getByRole("list", { name: "Who knows Bolt of Linen Cloth" }).locator("li");
   await expect(who).toHaveCount(1);
-  await expect(who.nth(0)).toContainText("Jason Kwon");
+  await expect(who.nth(0)).toContainText("Test Character");
   await expect(who.nth(0)).toContainText("148 / 225");
   expect(asked).toEqual(["linen"]);
 
@@ -621,7 +621,7 @@ function reputationsFor(url: URL) {
     faction_id: 47,
     factions: FACTIONS,
     standings: [
-      { slug: "jason-kwon", tier: 5, value: 6550, max: 12000 },
+      { slug: "test-character", tier: 5, value: 6550, max: 12000 },
       { slug: "big-sue", tier: 6, value: 20, max: 21000 },
       { slug: "tiny-john", tier: 5, value: 6550, max: 12000 },
     ],
@@ -639,7 +639,7 @@ test("faction standing board: pick a faction, standings rank by tier, an old lin
   const rows = page.getByRole("list", { name: "Ironforge standing leaderboard" }).locator("li");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText(/^1.*Big Sue.*Revered/);
-  await expect(rows.nth(1)).toContainText(/^2.*Jason Kwon.*6,550 \/ 12,000.*Honored/);
+  await expect(rows.nth(1)).toContainText(/^2.*Test Character.*6,550 \/ 12,000.*Honored/);
   await expect(rows.nth(2)).toContainText(/^2.*Tiny John/);
 
   await page.getByLabel("Faction", { exact: true }).selectOption("72");
@@ -746,7 +746,7 @@ test("375px phone: heroes snap sideways inside their own row, hot races and your
   await expect(duels).toHaveCount(3);
   await expect(duels.first()).toContainText("Honorable kills · Bloodletter");
   await expect(duels.first()).toContainText("VS");
-  await expect(duels.first().getByRole("link")).toHaveText(["Jason Kwon", "Big Sue"]);
+  await expect(duels.first().getByRole("link")).toHaveText(["Test Character", "Big Sue"]);
   for (const i of [0, 1, 2]) {
     const box = (await duels.nth(i).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(375);
@@ -858,9 +858,9 @@ test("picking a tab keeps it in the URL and the skeleton sketches the open tab",
 
 test("roster: spec column shows the dominant spec for members with talent data, and nothing for members without", async ({ page }) => {
   const g = guild();
-  // Give Jason Kwon Affliction spec (355 = Affliction, 354 = Demonology)
+  // Give Test Character Affliction spec (355 = Affliction, 354 = Demonology)
   const membersWithTalents = g.members.map((m) =>
-    m.slug === "jason-kwon"
+    m.slug === "test-character"
       ? { ...m, talents: [{ tree_id: 355, points: 23 }, { tree_id: 354, points: 8 }] }
       : m,
   );
@@ -871,12 +871,12 @@ test("roster: spec column shows the dominant spec for members with talent data, 
   // The Spec column header is visible at desktop width.
   await expect(page.getByRole("columnheader", { name: "Spec" })).toBeVisible();
 
-  // Jason Kwon has Affliction as the dominant spec (23 points beats Demonology's 8).
-  const jasonRow = page.getByRole("table").getByRole("row").filter({ hasText: "Jason Kwon" });
-  const jasonSpec = jasonRow.getByTestId("guild-member-spec");
-  await expect(jasonSpec).toContainText("Affliction");
+  // Test Character has Affliction as the dominant spec (23 points beats Demonology's 8).
+  const testRow = page.getByRole("table").getByRole("row").filter({ hasText: "Test Character" });
+  const testSpec = testRow.getByTestId("guild-member-spec");
+  await expect(testSpec).toContainText("Affliction");
   // The spec icon appears alongside the name.
-  await expect(jasonSpec.getByTestId(/^game-icon/)).toBeVisible();
+  await expect(testSpec.getByTestId(/^game-icon/)).toBeVisible();
 
   // Members with null talents show an empty spec cell (the component renders nothing).
   const bigSueRow = page.getByRole("table").getByRole("row").filter({ hasText: "Big Sue" });
@@ -886,7 +886,7 @@ test("roster: spec column shows the dominant spec for members with talent data, 
 test("375px phone: spec line appears in the card when talent data is present", async ({ page }) => {
   const g = guild();
   const membersWithTalents = g.members.map((m) =>
-    m.slug === "jason-kwon"
+    m.slug === "test-character"
       ? { ...m, talents: [{ tree_id: 355, points: 23 }] }
       : m,
   );
@@ -898,8 +898,8 @@ test("375px phone: spec line appears in the card when talent data is present", a
   // On phone, roster renders as cards (table is hidden).
   await expect(page.getByRole("table")).toBeHidden();
   const cards = page.getByRole("list", { name: "Guild members" }).locator("li");
-  const jasonCard = cards.filter({ hasText: "Jason Kwon" });
-  await expect(jasonCard.getByTestId("guild-member-spec")).toContainText("Affliction");
+  const testCard = cards.filter({ hasText: "Test Character" });
+  await expect(testCard.getByTestId("guild-member-spec")).toContainText("Affliction");
 
   // Cards for members without talent data don't have a visible spec.
   const bigSueCard = cards.filter({ hasText: "Big Sue" });
@@ -914,16 +914,16 @@ test("data age note appears next to members with blizzard_updated_at and is abse
   // 3 hours ago in milliseconds
   const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000).toISOString();
   const membersWithDataAge = g.members.map((m) =>
-    m.slug === "jason-kwon" ? { ...m, blizzard_updated_at: threeHoursAgo } : m,
+    m.slug === "test-character" ? { ...m, blizzard_updated_at: threeHoursAgo } : m,
   );
   await page.route(GUILD_PATTERN, (route) => json(route, { ...g, members: membersWithDataAge }));
   await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
   await page.goto("/wow-forever/topdeadcenter?tab=roster");
 
-  // Jason Kwon has blizzard_updated_at set: data age note visible.
-  const jasonRow = page.getByRole("table").getByRole("row").filter({ hasText: "Jason Kwon" });
-  await expect(jasonRow.getByText(/Blizzard data from/)).toBeVisible();
-  await expect(jasonRow.getByText(/updates when they log out/)).toBeVisible();
+  // Test Character has blizzard_updated_at set: data age note visible.
+  const testRow = page.getByRole("table").getByRole("row").filter({ hasText: "Test Character" });
+  await expect(testRow.getByText(/Blizzard data from/)).toBeVisible();
+  await expect(testRow.getByText(/updates when they log out/)).toBeVisible();
 
   // Big Sue has no blizzard_updated_at: no data age note.
   const bigSueRow = page.getByRole("table").getByRole("row").filter({ hasText: "Big Sue" });
@@ -934,7 +934,7 @@ test("375px phone: data age note appears in the card for members with blizzard_u
   const g = guild();
   const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000).toISOString();
   const membersWithDataAge = g.members.map((m) =>
-    m.slug === "jason-kwon" ? { ...m, blizzard_updated_at: threeHoursAgo } : m,
+    m.slug === "test-character" ? { ...m, blizzard_updated_at: threeHoursAgo } : m,
   );
   await page.route(GUILD_PATTERN, (route) => json(route, { ...g, members: membersWithDataAge }));
   await page.route(SHEET_PATTERN, (route) => json(route, character(new URL(route.request().url()).pathname.split("/").pop() ?? "")));
@@ -943,9 +943,9 @@ test("375px phone: data age note appears in the card for members with blizzard_u
 
   await expect(page.getByRole("table")).toBeHidden();
   const cards = page.getByRole("list", { name: "Guild members" }).locator("li");
-  const jasonCard = cards.filter({ hasText: "Jason Kwon" });
-  await expect(jasonCard.getByText(/Blizzard data from/)).toBeVisible();
-  await expect(jasonCard.getByText(/updates when they log out/)).toBeVisible();
+  const testCard = cards.filter({ hasText: "Test Character" });
+  await expect(testCard.getByText(/Blizzard data from/)).toBeVisible();
+  await expect(testCard.getByText(/updates when they log out/)).toBeVisible();
 
   const bigSueCard = cards.filter({ hasText: "Big Sue" });
   await expect(bigSueCard.getByText(/Blizzard data from/)).toHaveCount(0);
@@ -1062,7 +1062,7 @@ test("help tab: never offers a Warlock a Strength enchant, but does a Warrior", 
         recipe_ability_ids: [7668], // → spell 13887 "Enchant Gloves - Strength" (+7 Strength)
         professions: [{ profession_id: 333, name: "Enchanting", skill: 225, max_skill: 225 }],
       }),
-      member("Jason", "Warlock"),
+      member("Test", "Warlock"),
       member("Tank", "Warrior"),
     ],
   }));
@@ -1072,8 +1072,8 @@ test("help tab: never offers a Warlock a Strength enchant, but does a Warrior", 
   const cards = page.getByTestId("guild-match-card");
   await expect(cards).toHaveCount(2, { timeout: 10_000 });
   await expect(cards.filter({ hasText: "Tank" })).toContainText("Enchant Gloves - Strength");
-  await expect(cards.filter({ hasText: "Jason" })).toContainText("Armor Kit");
-  await expect(cards.filter({ hasText: "Jason" })).not.toContainText("Enchant Gloves - Strength");
+  await expect(cards.filter({ hasText: "Test" })).toContainText("Armor Kit");
+  await expect(cards.filter({ hasText: "Test" })).not.toContainText("Enchant Gloves - Strength");
 });
 
 test("help tab: shows enchant matches, type chips filter, member picker filters, URL params preserved", async ({ page }) => {

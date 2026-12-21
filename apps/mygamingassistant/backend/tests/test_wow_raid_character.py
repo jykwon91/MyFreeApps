@@ -115,32 +115,32 @@ def test_saved_name_reads_junk_as_none(names: dict | None, wow_class: str | None
 
 
 def test_a_sign_up_goes_by_its_character_name_else_the_discord_name() -> None:
-    assert shown_name(_signup("Jason", character="Thrallbot")) == "Thrallbot"
-    assert shown_name(_signup("Jason")) == "Jason"
+    assert shown_name(_signup("Test", character="Thrallbot")) == "Thrallbot"
+    assert shown_name(_signup("Test")) == "Test"
     assert same_name("Thrall", " thrall ")
     assert same_name("Big  Bob", "big bob")
     assert not same_name("Thrall", "Thrallbot")
 
 
 def test_signed_name_says_who_plays_the_character() -> None:
-    assert signed_name(_signup("Jason", character="Thrallbot")) == "Thrallbot / Jason"
-    assert signed_name(_signup("jason", character="Jason")) == "Jason"  # the same name, said once
+    assert signed_name(_signup("Test", character="Thrallbot")) == "Thrallbot / Test"
+    assert signed_name(_signup("test", character="Test")) == "Test"  # the same name, said once
     assert signed_name(_signup("*Jay_")) == r"\*Jay\_"
     assert signed_name(_signup("*Jay*", character="Thrallbot")) == r"Thrallbot / \*Jay\*"
     assert signed_name(_signup("A" * 32, character="Thrallbot")) == "Thrallbot / " + "A" * 15 + "…"
 
 
 def test_only_a_name_two_sign_ups_share_is_told_apart() -> None:
-    jason = _signup("Jason", character="Thrall")
+    test = _signup("Test", character="Thrall")
     thrall = _signup("thrall", minute=1)  # the Discord name is the one they go by
     tom = _signup("Tom", character="THRALL", minute=2)
     bob = _signup("Bob", character="Jaina", minute=3)
 
-    twins = twin_names([jason, thrall, tom, bob])
+    twins = twin_names([test, thrall, tom, bob])
 
     assert twins == frozenset({"thrall"})
-    assert [told_apart(s, twins) for s in (jason, thrall, tom, bob)] == [" / Jason", "", " / Tom", ""]
-    assert twin_names([jason, bob]) == frozenset()
+    assert [told_apart(s, twins) for s in (test, thrall, tom, bob)] == [" / Test", "", " / Tom", ""]
+    assert twin_names([test, bob]) == frozenset()
 
 
 # ---------------------------------------------------------------------------
@@ -185,7 +185,7 @@ def _twelve_letters(i: int) -> str:
 
 def test_the_post_shows_the_character_name_instead_of_the_discord_name() -> None:
     signups = [
-        _signup("Jason", character="Thrallbot", wow_class="warrior", role="tank"),
+        _signup("Test", character="Thrallbot", wow_class="warrior", role="tank"),
         _signup("Discord Bob", character="Jaina", status="tentative", minute=1),
         _signup("Discord Eve", character="Valeera", status="bench", wow_class="rogue", minute=2),
         _signup("Discord Dan", character="Malfurion", status="absence", wow_class="druid", minute=3),
@@ -200,7 +200,7 @@ def test_the_post_shows_the_character_name_instead_of_the_discord_name() -> None
     assert fields["Tentative (1)"] == "[MAG] Jaina"
     assert fields["Bench (1) · backups"] == "[ROG] Valeera"
     assert fields["Absence (1)"] == "[DRU] Malfurion"
-    assert "Jason" not in json.dumps(embed) and "Discord" not in json.dumps(embed)
+    assert "Test" not in json.dumps(embed) and "Discord" not in json.dumps(embed)
 
 
 def test_a_column_of_forty_twelve_letter_names_keeps_every_name_whole() -> None:

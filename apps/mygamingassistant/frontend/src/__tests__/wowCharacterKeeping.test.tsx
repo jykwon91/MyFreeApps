@@ -23,7 +23,7 @@ vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
 }));
 
 const CHARACTER = {
-  slug: "jason-kwon", name: "Jason", surname: "Kwon", level: 37, race: "Gnome", class_id: 9, class_name: "Warlock",
+  slug: "test-character", name: "Test", surname: "Character", level: 37, race: "Gnome", class_id: 9, class_name: "Warlock",
   gender: "Female", faction: "alliance", guild: null, guild_slug: null, ruleset: "PvP", equipped_item_level: 28,
   last_login: null, has_render: false, items: [], stats: null, talents: null, professions: { primaries: [], secondaries: [] },
   reputations: [], pvp: null, collections: { mounts: [], pets: [] }, dungeons: { runs: 0, dungeons: [] },
@@ -61,24 +61,24 @@ afterEach(() => vi.clearAllMocks());
 
 describe("stopping the use of a character", () => {
   it("keeps the saved faction, class and level, and drops the character and what was typed over it", () => {
-    saveSettings({ characterSlug: "jason-kwon" });
+    saveSettings({ characterSlug: "test-character" });
     window.localStorage.setItem(PLAYER_OVERRIDES_STORAGE_KEY, JSON.stringify(["level"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText(CHARACTER_COPY.stopUsingNote)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") }));
+    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") }));
     expect(settings()).toMatchObject({ characterSlug: null, faction: "H", classId: "mage", level: 22 });
     expect(JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]")).toEqual([]);
-    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") })).not.toBeInTheDocument();
   });
 
   it("is offered only for the character in use", () => {
     saveSettings({ characterSlug: "ada-vale" });
-    renderAt("/wow-forever/character/jason-kwon");
-    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).not.toBeInTheDocument();
+    renderAt("/wow-forever/character/test-character");
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") })).not.toBeInTheDocument();
   });
 
   it("can be undone: the character is selected again with what was typed over its values", () => {
-    saveSettings({ characterSlug: "jason-kwon" });
+    saveSettings({ characterSlug: "test-character" });
     window.localStorage.setItem(PLAYER_OVERRIDES_STORAGE_KEY, JSON.stringify(["classId", "level"]));
     let undo = () => {};
     act(() => {
@@ -87,14 +87,14 @@ describe("stopping the use of a character", () => {
     expect(settings()).toMatchObject({ characterSlug: null, level: 22 });
     expect(JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]")).toEqual([]);
     act(() => undo());
-    expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 22, classId: "mage" });
+    expect(settings()).toMatchObject({ characterSlug: "test-character", level: 22, classId: "mage" });
     expect(JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]")).toEqual(["classId", "level"]);
   });
 
   describe("undoing it", () => {
     const overridesNow = () => JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]");
     function stopped() {
-      saveSettings({ characterSlug: "jason-kwon", faction: "A", classId: "warlock", level: 20 });
+      saveSettings({ characterSlug: "test-character", faction: "A", classId: "warlock", level: 20 });
       window.localStorage.setItem(PLAYER_OVERRIDES_STORAGE_KEY, JSON.stringify(["level"]));
       let undo = () => {};
       act(() => {
@@ -106,9 +106,9 @@ describe("stopping the use of a character", () => {
     it("does nothing once the character is used again, which would otherwise end 'changed' with equal values", () => {
       const undo = stopped();
       const { result } = renderHook(() => usePlayerSettings());
-      act(() => result.current[1]({ faction: "A", classId: "warlock", level: 37, characterSlug: "jason-kwon" }));
+      act(() => result.current[1]({ faction: "A", classId: "warlock", level: 37, characterSlug: "test-character" }));
       act(() => undo());
-      expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 37 });
+      expect(settings()).toMatchObject({ characterSlug: "test-character", level: 37 });
       expect(overridesNow()).toEqual([]);
     });
 
@@ -135,16 +135,16 @@ describe("stopping the use of a character", () => {
       const { result } = renderHook(() => usePlayerSettings());
       act(() => result.current[1]({ zoneId: 5 }));
       act(() => undo());
-      expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 20, zoneId: 5 });
+      expect(settings()).toMatchObject({ characterSlug: "test-character", level: 20, zoneId: 5 });
       expect(overridesNow()).toEqual(["level"]);
     });
   });
 
   it("is not offered where Blizzard failed for a reason that could pass", () => {
     mockQuery.mockReturnValue({ data: undefined, error: { status: 502, data: {} }, isFetching: false });
-    saveSettings({ characterSlug: "jason-kwon" });
-    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["jason-kwon"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    saveSettings({ characterSlug: "test-character" });
+    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["test-character"]));
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByTestId("character-keep")).not.toBeInTheDocument();
   });
@@ -153,26 +153,26 @@ describe("stopping the use of a character", () => {
 describe("the header's use button", () => {
   it("offers using a character MGA's pages don't use, though their values match", () => {
     saveSettings({ characterSlug: null, faction: "A", classId: "warlock", level: 37 });
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("button", { name: CHARACTER_COPY.useForPages })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") })).not.toBeInTheDocument();
   });
 
   it("says the pages use the character once they do, beside the way to stop", () => {
-    saveSettings({ characterSlug: "jason-kwon", faction: "A", classId: "warlock", level: 37 });
-    renderAt("/wow-forever/character/jason-kwon");
+    saveSettings({ characterSlug: "test-character", faction: "A", classId: "warlock", level: 37 });
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("button", { name: CHARACTER_COPY.usedByPages })).toBeDisabled();
     expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") })).toBeInTheDocument();
   });
 
   it("offers the character's values back, instead of using it, once typed over", () => {
-    saveSettings({ characterSlug: "jason-kwon", faction: "A", classId: "warlock", level: 20 });
+    saveSettings({ characterSlug: "test-character", faction: "A", classId: "warlock", level: 20 });
     window.localStorage.setItem(PLAYER_OVERRIDES_STORAGE_KEY, JSON.stringify(["level"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.queryByRole("button", { name: CHARACTER_COPY.useForPages })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.resetButton("Jason Kwon") }));
-    expect(settings()).toMatchObject({ characterSlug: "jason-kwon", level: 37 });
+    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.resetButton("Test Character") }));
+    expect(settings()).toMatchObject({ characterSlug: "test-character", level: 37 });
     expect(JSON.parse(window.localStorage.getItem(PLAYER_OVERRIDES_STORAGE_KEY) ?? "[]")).toEqual([]);
     expect(screen.getByRole("button", { name: CHARACTER_COPY.usedByPages })).toBeDisabled();
   });
@@ -187,18 +187,18 @@ describe("the header's use button", () => {
 
 describe("forgetting a name", () => {
   it("takes it off the list and leaves its page for the bare lookup, without opening another name", () => {
-    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["jason-kwon", "ada-vale"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["test-character", "ada-vale"]));
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText(CHARACTER_COPY.forgetNote)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.forgetName("Jason Kwon") }));
+    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.forgetName("Test Character") }));
     expect(recent()).toEqual(["ada-vale"]);
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/character$/);
   });
 
   it("is not offered while MGA's pages use the character", () => {
-    saveSettings({ characterSlug: "jason-kwon" });
-    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["jason-kwon"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    saveSettings({ characterSlug: "test-character" });
+    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["test-character"]));
+    renderAt("/wow-forever/character/test-character");
     expect(screen.queryByRole("button", { name: /^Forget / })).not.toBeInTheDocument();
   });
 
@@ -228,13 +228,13 @@ describe("forgetting a name", () => {
 
   it("is offered for a name Blizzard no longer has, with stopping its use", () => {
     mockQuery.mockReturnValue({ data: undefined, error: { status: 404, data: {} }, isFetching: false });
-    saveSettings({ characterSlug: "jason-kwon" });
-    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["jason-kwon"]));
-    renderAt("/wow-forever/character/jason-kwon");
+    saveSettings({ characterSlug: "test-character" });
+    window.localStorage.setItem(RECENT_CHARACTERS_STORAGE_KEY, JSON.stringify(["test-character"]));
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("alert")).toHaveTextContent(/no character by that name/i);
-    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Jason Kwon") }));
+    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.stopUsing("Test Character") }));
     expect(settings()).toMatchObject({ characterSlug: null });
-    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.forgetName("Jason Kwon") }));
+    fireEvent.click(screen.getByRole("button", { name: CHARACTER_COPY.forgetName("Test Character") }));
     expect(recent()).toEqual([]);
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/character$/);
   });

@@ -10,7 +10,7 @@ export const CHARACTER_REFRESH_MS = 5 * 60 * 1000;
 
 export interface SelectedCharacter {
   slug: string | null;
-  /** "Jason Kwon"; null with no character selected. */
+  /** "Test Character"; null with no character selected. */
   name: string | null;
   /** Undefined until Blizzard answers (or when it can't). */
   character: CharacterResponse | undefined;

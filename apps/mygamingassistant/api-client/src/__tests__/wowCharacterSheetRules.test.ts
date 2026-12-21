@@ -52,7 +52,7 @@ describe("an item level", () => {
 
 describe("who a character is", () => {
   it("reads as a name, short facts and a guild", () => {
-    expect(characterFullName({ name: "Jason", surname: "Kwon" })).toBe("Jason Kwon");
+    expect(characterFullName({ name: "Test", surname: "Character" })).toBe("Test Character");
     expect(characterBadges({ faction: "alliance", ruleset: "PvP" })).toEqual(["Alliance", "PvP"]);
     expect(characterBadges({ faction: "other", ruleset: null })).toEqual([]);
     expect(characterGuildTag("topdeadcenter")).toBe("<topdeadcenter>");

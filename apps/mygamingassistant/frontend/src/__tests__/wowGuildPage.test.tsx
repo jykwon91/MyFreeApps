@@ -57,9 +57,9 @@ const ROSTER_AT = new Date(Date.now() - 2 * 3_600_000).toISOString();
 
 function member(overrides: Partial<GuildMember>): GuildMember {
   return {
-    slug: "jason-kwon",
-    name: "Jason",
-    surname: "Kwon",
+    slug: "test-character",
+    name: "Test",
+    surname: "Character",
     class_name: "Warlock",
     level: 37,
     item_level: 30,
@@ -144,7 +144,7 @@ function tableNames(): string[] {
 }
 
 function crafter(overrides: Partial<GuildCrafter>): GuildCrafter {
-  return { slug: "jason-kwon", name: "Jason", surname: "Kwon", class_name: "Warlock", skill: 148, max_skill: 225, ...overrides };
+  return { slug: "test-character", name: "Test", surname: "Character", class_name: "Warlock", skill: 148, max_skill: 225, ...overrides };
 }
 
 const LINEN_ENTRY = {
@@ -199,17 +199,17 @@ describe("guild member list logic", () => {
   it("filters by name, class and lowest level; an unknown level never passes a level filter", () => {
     const base = filtersFromParams(new URLSearchParams());
     expect(filterMembers(MEMBERS, { ...base, query: "tiny" }).map((m) => m.slug)).toEqual(["tiny-john"]);
-    expect(filterMembers(MEMBERS, { ...base, className: "Warlock" }).map((m) => m.slug)).toEqual(["jason-kwon"]);
-    expect(filterMembers(MEMBERS, { ...base, minLevel: 30 }).map((m) => m.slug)).toEqual(["jason-kwon", "big-sue"]);
+    expect(filterMembers(MEMBERS, { ...base, className: "Warlock" }).map((m) => m.slug)).toEqual(["test-character"]);
+    expect(filterMembers(MEMBERS, { ...base, minLevel: 30 }).map((m) => m.slug)).toEqual(["test-character", "big-sue"]);
   });
 
   it("sorts with missing values last in either direction, never as 0", () => {
     const byIlvlDesc = sortMembers(MEMBERS, { sort: GUILD_SORT_KEYS.itemLevel, descending: true, profession: "" }).map((m) => m.slug);
     const byIlvlAsc = sortMembers(MEMBERS, { sort: GUILD_SORT_KEYS.itemLevel, descending: false, profession: "" }).map((m) => m.slug);
-    expect(byIlvlDesc).toEqual(["jason-kwon", "tiny-john", "big-sue", "new-guy"]);
-    expect(byIlvlAsc).toEqual(["tiny-john", "jason-kwon", "big-sue", "new-guy"]);
+    expect(byIlvlDesc).toEqual(["test-character", "tiny-john", "big-sue", "new-guy"]);
+    expect(byIlvlAsc).toEqual(["tiny-john", "test-character", "big-sue", "new-guy"]);
     expect(sortMembers(MEMBERS, { sort: GUILD_SORT_KEYS.rank, descending: false, profession: "" }).map((m) => m.slug)).toEqual([
-      "jason-kwon",
+      "test-character",
       "big-sue",
       "tiny-john",
       "new-guy",
@@ -365,7 +365,7 @@ describe("guild page", () => {
     expect(screen.getByText("4 of 6 members shown")).toBeInTheDocument();
     expect(screen.getByText(/2 members aren't listed\./)).toBeInTheDocument();
     expect(screen.getByText("Showing 4 of 4 members")).toBeInTheDocument();
-    expect(tableNames()).toEqual(["Jason Kwon", "Big Sue", "Tiny John", "New Guy"]);
+    expect(tableNames()).toEqual(["Test Character", "Big Sue", "Tiny John", "New Guy"]);
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Tiny John" })).toHaveAttribute(
       "href",
       "/wow-forever/character/tiny-john",
@@ -389,7 +389,7 @@ describe("guild page", () => {
     fireEvent.click(chips.getByRole("button", { name: "Tailoring 1" }));
     expect(screen.getByTestId("location")).toHaveTextContent(/prof=tailoring/);
     expect(chips.getByRole("button", { name: "Tailoring 1" })).toHaveAttribute("aria-pressed", "true");
-    expect(tableNames()).toEqual(["Jason Kwon"]);
+    expect(tableNames()).toEqual(["Test Character"]);
     expect(within(screen.getByRole("table")).getByText("148 / 225")).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getByText("Expert")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Guild members" })).getByText("148 / 225")).toBeInTheDocument();
@@ -456,8 +456,8 @@ describe("guild page", () => {
 
   it("sends an old guild link, for any guild, to topdeadcenter's page with its query kept", () => {
     mockQuery.mockReturnValue(query({ data: GUILD }));
-    renderAt("/wow-forever/guild/some-other-guild?me=jason-kwon");
-    expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/topdeadcenter\?me=jason-kwon$/);
+    renderAt("/wow-forever/guild/some-other-guild?me=test-character");
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/topdeadcenter\?me=test-character$/);
     expect(mockQuery).toHaveBeenCalledWith("topdeadcenter");
     expect(mockQuery).not.toHaveBeenCalledWith("some-other-guild");
   });
@@ -473,7 +473,7 @@ describe("guild page", () => {
     mockQuery.mockReturnValue(query({ data: GUILD }));
     renderAt("/wow-forever/topdeadcenter?tab=roster");
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Level" }));
-    expect(tableNames()).toEqual(["Big Sue", "Jason Kwon", "Tiny John", "New Guy"]);
+    expect(tableNames()).toEqual(["Big Sue", "Test Character", "Tiny John", "New Guy"]);
     expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/topdeadcenter?tab=roster&sort=level");
     const header = within(screen.getByRole("table")).getByRole("columnheader", { name: /Level/ });
     expect(header).toHaveAttribute("aria-sort", "descending");
@@ -601,7 +601,7 @@ describe("guild page", () => {
     expect(renders).toHaveLength(3);
     expect(renders.map((img) => img.closest("li")?.textContent)).toEqual([
       expect.stringContaining("Big Sue"),
-      expect.stringContaining("Jason Kwon"),
+      expect.stringContaining("Test Character"),
       expect.stringContaining("Tiny John"),
     ]);
     expect(renders[0]).toHaveAttribute("src", expect.stringMatching(/\/characters\/big-sue\/render\.png$/));
@@ -610,7 +610,7 @@ describe("guild page", () => {
     expect(renders[1]).toHaveClass(PODIUM_RENDER_CLASSES.runnerUp.image);
     fireEvent.error(renders[1]!);
     expect(within(board).getAllByTestId("guild-podium-render")).toHaveLength(2);
-    expect(within(within(board).getByTestId("guild-podium-render-missing").closest("li") as HTMLElement).getByText("Jason Kwon")).toBeInTheDocument();
+    expect(within(within(board).getByTestId("guild-podium-render-missing").closest("li") as HTMLElement).getByText("Test Character")).toBeInTheDocument();
   });
 
   it("gives every member tied for 1st the champion's picture", () => {
@@ -631,7 +631,7 @@ describe("guild page", () => {
       member({ slug: `m-${i}`, name: `M${String(i).padStart(2, "0")}`, surname: "X", honorable_kills: 60 - i }),
     );
     mockQuery.mockReturnValue(query({ data: { ...GUILD, members: [...many, member({ honorable_kills: 2 })] } }));
-    renderAt("/wow-forever/topdeadcenter?me=Jason-Kwon&board=honorable-kills");
+    renderAt("/wow-forever/topdeadcenter?me=Test-Character&board=honorable-kills");
     expect(boardNames("Honorable kills leaderboard")).toHaveLength(10);
     const pinned = screen.getByRole("list", { name: "Your character" });
     expect(within(pinned).getByText("12")).toBeInTheDocument();
@@ -643,7 +643,7 @@ describe("guild page", () => {
 
   it("says when the viewer's character isn't on the board", () => {
     mockQuery.mockReturnValue(query({ data: GUILD }));
-    renderAt("/wow-forever/topdeadcenter?board=fewest-deaths&me=jason-kwon");
+    renderAt("/wow-forever/topdeadcenter?board=fewest-deaths&me=test-character");
     expect(screen.getByText(/Your character isn't on this board/)).toBeInTheDocument();
   });
 
@@ -672,9 +672,9 @@ describe("guild page", () => {
 
   it("changing a member filter keeps the board in the URL", () => {
     mockQuery.mockReturnValue(query({ data: GUILD }));
-    renderAt("/wow-forever/topdeadcenter?tab=roster&board=exalted&me=jason-kwon");
+    renderAt("/wow-forever/topdeadcenter?tab=roster&board=exalted&me=test-character");
     fireEvent.change(screen.getByLabelText("Class"), { target: { value: "Mage" } });
-    expect(screen.getByTestId("location")).toHaveTextContent("?tab=roster&board=exalted&me=jason-kwon&class=Mage");
+    expect(screen.getByTestId("location")).toHaveTextContent("?tab=roster&board=exalted&me=test-character&class=Mage");
   });
 });
 
@@ -719,8 +719,8 @@ describe("guild recipe search", () => {
     expect(mockRecipes).toHaveBeenLastCalledWith({ slug: "topdeadcenter", query: "linen" });
     expect(screen.getByText('1 recipe matching "linen"')).toBeInTheDocument();
     const who = within(screen.getByRole("list", { name: "Who knows Bolt of Linen Cloth" }));
-    expect(who.getAllByRole("link").map((a) => a.textContent)).toEqual(["Jason Kwon"]);
-    expect(who.getByRole("link", { name: "Jason Kwon" })).toHaveAttribute("href", "/wow-forever/character/jason-kwon");
+    expect(who.getAllByRole("link").map((a) => a.textContent)).toEqual(["Test Character"]);
+    expect(who.getByRole("link", { name: "Test Character" })).toHaveAttribute("href", "/wow-forever/character/test-character");
     expect(who.getByText("148 / 225")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Matching recipes" })).getByText("Tailoring")).toBeInTheDocument();
   });
@@ -755,17 +755,17 @@ describe("guild recipe search", () => {
         .getAllByRole("link")
         .map((a) => a.textContent);
 
-    expect(names()).toEqual(["Jason Kwon"]);
+    expect(names()).toEqual(["Test Character"]);
     const toggle = screen.getByRole("button", { name: "Show 1 more" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveAttribute("aria-controls", screen.getByRole("list", { name: "Who knows Bolt of Linen Cloth" }).id);
 
     fireEvent.click(toggle);
-    expect(names()).toEqual(["Jason Kwon", "Tiny John"]);
+    expect(names()).toEqual(["Test Character", "Tiny John"]);
     expect(screen.getByRole("button", { name: "Show fewer" })).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
-    expect(names()).toEqual(["Jason Kwon"]);
+    expect(names()).toEqual(["Test Character"]);
     expect(screen.getByRole("button", { name: "Show 1 more" })).toHaveAttribute("aria-expanded", "false");
   });
 

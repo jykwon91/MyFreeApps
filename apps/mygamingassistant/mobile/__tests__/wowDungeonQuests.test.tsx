@@ -32,7 +32,7 @@ jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-su
 const HIDDEN = { includeHiddenElements: true };
 const DEADMINES = "/wow-forever/dungeons/deadmines";
 const RAGEFIRE = "/wow-forever/dungeons/ragefire-chasm";
-const COMPLETED = "GET /wow/characters/jason-kwon/quests/completed";
+const COMPLETED = "GET /wow/characters/test-character/quests/completed";
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 let data: DungeonsData;
 
@@ -186,10 +186,10 @@ describe("what Battle.net says is done", () => {
   const line = () => lines("deadmines")[0];
 
   it("is ticked and disabled with a Battle.net chip and its hint, can't be unticked, and isn't counted by Clear", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: ok({ quest_ids: [line().steps[1].id] }) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     const done2 = box(line(), 0, 1);
     expect(done2.props.accessibilityState).toEqual({ checked: true, disabled: true });
     expect(done2.props.accessibilityHint).toBe(BEFORE_YOU_GO_MESSAGES.battleNetHint);
@@ -204,10 +204,10 @@ describe("what Battle.net says is done", () => {
   });
 
   it("leaves the step ticked when an earlier step is unticked, and counts only the manual ones in the toast", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: ok({ quest_ids: [line().steps[2].id] }) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     await fireEvent.press(box(line(), 0, 0));
     await fireEvent.press(box(line(), 0, 0));
     expect(box(line(), 0, 2).props.accessibilityState).toEqual({ checked: true, disabled: true });
@@ -215,10 +215,10 @@ describe("what Battle.net says is done", () => {
   });
 
   it("goes away with 'Stop using' and leaves the manual ticks, and comes back with the character", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: ok({ quest_ids: [line().steps[1].id] }) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     await fireEvent.press(box(line(), 0, 3));
     let undo: () => void = () => undefined;
     await act(async () => {
@@ -229,43 +229,43 @@ describe("what Battle.net says is done", () => {
     expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.battleNetChip)).toBeNull();
     expect(done()).toEqual(expect.arrayContaining(line().steps.slice(0, 4).map((step) => step.id)));
     await act(async () => undo());
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     expect(box(line(), 0, 1).props.accessibilityState).toEqual({ checked: true, disabled: true });
   });
 
   it("says Blizzard can't find the character, with a way to change it", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: fail(404) });
     await open();
-    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"))).toBeTruthy();
+    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Test Character"))).toBeTruthy();
     expect(screen.getByRole("link", { name: BEFORE_YOU_GO_MESSAGES.changeCharacter })).toBeTruthy();
   });
 
   it("says it couldn't check, keeps the manual ticks, and checks again in place", async () => {
-    select("jason-kwon");
+    select("test-character");
     let up = false;
     serve({ [COMPLETED]: () => (up ? { status: 200, data: { quest_ids: [line().steps[1].id] } } : { status: 503, data: { detail: "down" } }) });
     await open();
-    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetErrorOwn("Jason Kwon"))).toBeTruthy();
+    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetErrorOwn("Test Character"))).toBeTruthy();
     await fireEvent.press(box(line(), 0, 0));
     expect(done()).toEqual([line().steps[0].id]);
     up = true;
     await fireEvent.press(await screen.findByRole("button", { name: BEFORE_YOU_GO_MESSAGES.checkAgain }));
-    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"))).toBeTruthy();
+    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"))).toBeTruthy();
   });
 
   it("shows a loading line while it asks", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: () => new Promise(() => undefined) });
     await open();
     expect(await screen.findByLabelText(BEFORE_YOU_GO_MESSAGES.battleNetLoading, HIDDEN)).toBeTruthy();
   });
 
   it("asks again when the page is pulled down, and only with a character selected", async () => {
-    select("jason-kwon");
+    select("test-character");
     const sent = serve({ [COMPLETED]: ok({ quest_ids: [] }) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     const asked = () => sent.filter((request) => request.route === COMPLETED).length;
     const before = asked();
     await act(async () => screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl.props.onRefresh());
@@ -278,29 +278,29 @@ describe("what Battle.net says is done", () => {
   });
 
   it("doesn't call a pull-down that Blizzard answered with 'no such character' a failure to check", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: fail(404) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Test Character"));
     await act(async () => screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl.props.onRefresh());
     expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.pullFailed)).toBeNull();
   });
 
   it("doesn't read out 'can't find the character' when the page opens on it, and keeps it on the page", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [COMPLETED]: fail(404) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Test Character"));
     await act(async () => jest.advanceTimersByTimeAsync(TICK_ANNOUNCE_DELAY_MS * 4));
-    expect(said()).not.toContain(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Jason Kwon"));
+    expect(said()).not.toContain(BEFORE_YOU_GO_MESSAGES.battleNetNotFound("Test Character"));
   });
 
   it("says so when the pull-down couldn't reach Battle.net", async () => {
-    select("jason-kwon");
+    select("test-character");
     let up = true;
     serve({ [COMPLETED]: () => (up ? { status: 200, data: { quest_ids: [] } } : { status: 503, data: { detail: "down" } }) });
     await open();
-    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"));
+    await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"));
     up = false;
     await act(async () => screen.getByTestId(DUNGEON_TEST_ID, HIDDEN).props.refreshControl.props.onRefresh());
     expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.pullFailed)).toBeTruthy();

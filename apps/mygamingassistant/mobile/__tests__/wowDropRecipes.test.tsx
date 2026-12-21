@@ -22,7 +22,7 @@ import { router } from "expo-router";
 import { DROP_RECIPES_MESSAGES, DROP_RECIPES_TEST_ID, DROP_RECIPES_TEST_IDS } from "../src/constants/wowDropRecipes";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
-import { jasonKwon } from "../test-support/wowCharacterFixtures";
+import { testCharacter } from "../test-support/wowCharacterFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -186,9 +186,9 @@ describe("a card opened", () => {
 });
 
 describe("the selected character's recipes", () => {
-  const ASK = "GET /wow/characters/jason-kwon";
+  const ASK = "GET /wow/characters/test-character";
   const enchanter = (recipeIds: number[]) =>
-    jasonKwon({
+    testCharacter({
       professions: { primaries: [{ id: 333, name: "Enchanting", skill: 225, max_skill: 300, recipes: recipeIds.map((id) => ({ id, name: "x" })) }], secondaries: [] },
     });
 
@@ -200,28 +200,28 @@ describe("the selected character's recipes", () => {
 
   it("marks what they know, counts it, and keeps the recipe in the list", async () => {
     // Recipe id 4360 is Blizzard's row for spell 7766, Enchant Bracer - Minor Spirit (Formula: random drop).
-    savePlayer({ characterSlug: "jason-kwon" });
+    savePlayer({ characterSlug: "test-character" });
     serve({ [ASK]: () => ({ status: 200, data: enchanter([4360]) }) });
     await renderApp(PAGE);
     const enchanting = rows("enchanting");
     const knownRecipe = enchanting.find((recipe) => recipe.spell === 7766);
     if (!knownRecipe) throw new Error("Minor Spirit is not drop-only any more");
-    expect(await screen.findByText(DROP_RECIPES_TEXT.countKnown(enchanting.length, 1, "Jason Kwon"))).toBeTruthy();
-    expect(screen.getByText(DROP_RECIPES_MESSAGES.knownReady("Jason Kwon", "Enchanting", 225, 300))).toBeTruthy();
+    expect(await screen.findByText(DROP_RECIPES_TEXT.countKnown(enchanting.length, 1, "Test Character"))).toBeTruthy();
+    expect(screen.getByText(DROP_RECIPES_MESSAGES.knownReady("Test Character", "Enchanting", 225, 300))).toBeTruthy();
     expect(screen.getAllByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toHaveLength(1);
     expect(screen.getByRole("button", { name: new RegExp(`^${knownRecipe.name}, already known, where it drops\\.`) })).toBeTruthy();
   });
 
   it("says when the character hasn't learned the profession, and when Blizzard doesn't know them", async () => {
-    savePlayer({ characterSlug: "jason-kwon" });
-    serve({ [ASK]: () => ({ status: 200, data: jasonKwon() }) });
+    savePlayer({ characterSlug: "test-character" });
+    serve({ [ASK]: () => ({ status: 200, data: testCharacter() }) });
     await renderApp(PAGE);
-    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownNotLearned("Jason Kwon", "Enchanting"))).toBeTruthy();
+    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownNotLearned("Test Character", "Enchanting"))).toBeTruthy();
     expect(screen.queryByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toBeNull();
   });
 
   it("offers Try again when the recipe id map can't be loaded, then marks the recipes", async () => {
-    savePlayer({ characterSlug: "jason-kwon" });
+    savePlayer({ characterSlug: "test-character" });
     serve({ [ASK]: () => ({ status: 200, data: enchanter([4360]) }) });
     const real = loaders.loadRecipeSpells;
     const load = jest.spyOn(loaders, "loadRecipeSpells");
@@ -229,13 +229,13 @@ describe("the selected character's recipes", () => {
     await renderApp(PAGE);
     expect(await screen.findByText(DROP_RECIPES_TEXT.knownError)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownReady("Jason Kwon", "Enchanting", 225, 300))).toBeTruthy();
+    expect(await screen.findByText(DROP_RECIPES_MESSAGES.knownReady("Test Character", "Enchanting", 225, 300))).toBeTruthy();
     expect(screen.getAllByTestId(DROP_RECIPES_TEST_IDS.knownChip, HIDDEN)).toHaveLength(1);
     load.mockRestore();
   });
 
   it("offers Try again when Blizzard can't be asked, and the list is still there", async () => {
-    savePlayer({ characterSlug: "jason-kwon" });
+    savePlayer({ characterSlug: "test-character" });
     serve({ [ASK]: () => ({ status: 500, data: { detail: "down" } }) });
     await renderApp(PAGE);
     expect(await screen.findByText(DROP_RECIPES_TEXT.knownError)).toBeTruthy();

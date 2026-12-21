@@ -49,7 +49,7 @@ function guildBody(state: GuildState) {
     gains_window_days: 7,
     members: [
       {
-        slug: "jason-kwon", name: "Jason", surname: "Kwon", class_name: "Warlock", level: 37, item_level: 28,
+        slug: "test-character", name: "Test", surname: "Character", class_name: "Warlock", level: 37, item_level: 28,
         honorable_kills: 40, killing_blows: null, deaths_from_players: null, total_kills: null, total_deaths: null,
         dungeons_done: null, dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null, exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 0,
         refreshed_at: iso(-HOUR_MS),
@@ -122,5 +122,5 @@ test("a refresh Blizzard did not answer says so and keeps the list", async ({ pa
   await page.getByRole("button", { name: "Refresh now" }).click();
 
   await expect(page.getByText("Blizzard didn't answer the refresh. The list is unchanged; we'll try again soon.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("table").getByRole("link", { name: "Jason Kwon" })).toBeVisible();
+  await expect(page.getByRole("table").getByRole("link", { name: "Test Character" })).toBeVisible();
 });

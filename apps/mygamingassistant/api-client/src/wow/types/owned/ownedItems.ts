@@ -4,7 +4,7 @@ import type { OwnedItemsState } from "./ownedItemsState";
 /** The one answer to "does the character have this item?" that every WoW page asks. */
 export interface OwnedItems {
   state: OwnedItemsState;
-  /** The character's full name, "Jason Kwon"; null with nobody selected. */
+  /** The character's full name, "Test Character"; null with nobody selected. */
   character: string | null;
   /** When the bags file was written (ms); null when none was added or its time can't be read. */
   bagsSavedAt: number | null;

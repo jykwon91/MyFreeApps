@@ -2,7 +2,7 @@ import { Button } from "@platform/ui";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 
-/** "Use Jason Kwon's": shown only while a typed value is over the selected character's own, and Blizzard has given the character's. */
+/** "Use Test Character's": shown only while a typed value is over the selected character's own, and Blizzard has given the character's. */
 export default function UseCharacterReset({ state }: { state: CharacterDefaultState | null }) {
   if (!state?.overridden || !state.reset) return null;
   return (

@@ -349,7 +349,7 @@ def test_raid_prefs_says_which_class_a_name_is_for() -> None:
 def _shared_name_roster() -> list[WowRaidSignup]:
     """Two sign-ups go by Thrall (one's character, one's Discord name); a third by Jaina."""
     return [
-        _signup("Jason", character="Thrall", wow_class="shaman", role="healer", spec="restoration"),
+        _signup("Test", character="Thrall", wow_class="shaman", role="healer", spec="restoration"),
         _signup("thrall", wow_class="warrior", role="tank", spec="protection", minute=1),
         _signup(
             "Aleksandra the Great Healer",
@@ -368,7 +368,7 @@ def test_full_roster_tells_apart_sign_ups_that_go_by_one_name() -> None:
     [embed] = roster_data(_event(), _shared_name_roster(), _guild(), emojis=EMPTY_EMOJIS)["embeds"]
     assert embed["description"].split("\n\n") == [
         "**Tanks (1)**\n[WAR] `2` **thrall**",  # their Discord name is the name they go by
-        "**Shaman (1)**\n[SHA] `1` **Thrall** / Jason",
+        "**Shaman (1)**\n[SHA] `1` **Thrall** / Test",
         "**Tentative (1)**\n[PRI] Thrall / Aleksandra the …",  # the Discord name is cut at 16
         "**Bench (1) · backups**\n[MAG] Jaina",  # nobody else is Jaina: the character alone
     ]
@@ -380,7 +380,7 @@ def test_raid_signed_shows_the_character_then_who_plays_it() -> None:
     assert embed["description"].split("\n\n")[1:] == [
         "**Tanks (1)**\nthrall (Protection Warrior)",
         "**Mage (1)**\nThrallbot (Frost)",  # the same name either way: said once
-        "**Shaman (1)**\nThrall / Jason (Restoration)",
+        "**Shaman (1)**\nThrall / Test (Restoration)",
         "**Tentative (1)**\nThrall / Aleksandra the … (Holy Priest)",
         "**Bench (1) · backups**\nJaina / Bob (Frost Mage)",
     ]
