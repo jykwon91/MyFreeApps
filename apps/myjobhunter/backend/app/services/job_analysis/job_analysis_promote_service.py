@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import uuid
 
+from app.core.discovery_placeholders import PLACEHOLDER_COMPANY, PLACEHOLDER_TITLE
 from app.db.session import unit_of_work
 from app.models.application.application import Application
 from app.repositories.application import application_repository
@@ -75,8 +76,8 @@ async def apply_to_application(
             # through and create a fresh one.
 
         extracted = analysis.extracted or {}
-        company_name = (extracted.get("company") or "Unknown company").strip() or "Unknown company"
-        role_title = (extracted.get("title") or "Untitled role").strip() or "Untitled role"
+        company_name = (extracted.get("company") or PLACEHOLDER_COMPANY).strip() or PLACEHOLDER_COMPANY
+        role_title = (extracted.get("title") or PLACEHOLDER_TITLE).strip() or PLACEHOLDER_TITLE
 
         company = await company_service.find_or_create_by_name(db, user_id, company_name)
 
