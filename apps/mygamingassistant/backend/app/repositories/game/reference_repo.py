@@ -28,15 +28,7 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
-
-
-class ReferenceScopeError(ValueError):
-    """The game a classifier reference set was requested for does not exist.
-
-    Raised instead of falling back to every game: a typo'd or deleted game id
-    would otherwise silently widen the candidate set and let a CS2 screenshot
-    come back with Valorant slugs.
-    """
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 
 
 async def load_reference_data(
@@ -331,27 +323,36 @@ async def get_game_slug_for_map(db: AsyncSession, map_slug: str) -> Optional[str
     """Return the game slug a map slug belongs to, or None if no such map.
 
     Used to validate + normalize an operator source ``map_hint``: a map scope
-    implies its game, so the source service stores both. Keeping the query here
-    keeps ``select``/ORM out of the service layer (MGA CLAUDE.md Architecture
-    Rules: routes → services → repositories).
+    implies its game, so the source service stores both. Map slugs are unique
+    only per game, so a slug shared by two games cannot name a game and raises
+    :class:`ReferenceScopeError` rather than picking one.
     """
-    return (
+    game_slugs = (
         await db.execute(
             select(Game.slug)
             .join(Map, Map.game_id == Game.id)
             .where(Map.slug == map_slug)
         )
-    ).scalar_one_or_none()
+    ).scalars().all()
+    if len(game_slugs) > 1:
+        raise ReferenceScopeError(
+            f"map slug '{map_slug}' exists in {len(game_slugs)} games "
+            f"({', '.join(sorted(game_slugs))}); it cannot scope a source"
+        )
+    return game_slugs[0] if game_slugs else None
 
 
 async def game_slug_exists(db: AsyncSession, game_slug: str) -> bool:
-    """Return True if a game with this slug exists.
+    """Return True if a LINEUP game with this slug exists.
 
     Used to validate an operator source ``game_hint`` without the service
-    layer issuing its own ORM query.
+    layer issuing its own ORM query. A companion game (WoW Forever) has no
+    maps or zones, so it can never scope a classifier and is rejected.
     """
     return (
-        await db.execute(select(Game.slug).where(Game.slug == game_slug))
+        await db.execute(
+            select(Game.slug).where(Game.slug == game_slug, Game.kind == "lineups")
+        )
     ).scalar_one_or_none() is not None
 
 

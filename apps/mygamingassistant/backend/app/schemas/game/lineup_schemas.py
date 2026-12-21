@@ -416,6 +416,10 @@ class ClassifyResponse(BaseModel):
     # operator/UI show "zone slug 'X' unresolved for game cs2" instead of
     # parsing the reasoning prose (rules/check-third-party-error-codes.md).
     classification_failures: list[str] = Field(default_factory=list)
+    # How many returned slugs did not resolve against the game-scoped reference
+    # data (their fields are null). Non-zero means the model answered outside
+    # what it was offered.
+    unresolved_slug_count: int = 0
 
 
 class PendingLineupsResponse(BaseModel):

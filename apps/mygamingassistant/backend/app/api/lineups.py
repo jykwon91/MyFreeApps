@@ -405,6 +405,7 @@ async def reclassify_lineup(
         reasoning=result.reasoning,
         error_codes=result.error_codes,
         classification_failures=result.classification_failures,
+        unresolved_slug_count=result.unresolved_slug_count,
     )
 
 

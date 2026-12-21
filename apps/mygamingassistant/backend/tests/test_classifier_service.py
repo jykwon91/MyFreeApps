@@ -1722,3 +1722,18 @@ class TestStructuredFailureSurfacing:
             for c in result.classification_failures
         ), result.classification_failures
         assert "invalid confidence" in result.reasoning
+
+
+class TestClassifyLineupBadScopeHint:
+    @pytest.mark.asyncio
+    async def test_unknown_map_hint_returns_failed_result_not_exception(
+        self, db: AsyncSession, pending_lineup: Lineup
+    ):
+        from app.services.classification.single_image_classifier import classify_lineup
+
+        with patch("app.services.classification.single_image_classifier.settings") as s:
+            s.anthropic_api_key = "sk-test"
+            result = await classify_lineup(db, pending_lineup.id, map_hint="nope-map")
+
+        assert result.success is False
+        assert any(c.startswith("reference_scope_error:") for c in result.error_codes)

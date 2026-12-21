@@ -441,6 +441,8 @@ describe("ReviewCard — Re-classify repopulates selects", () => {
       confidence: 0.85,
       reasoning: "Classified from screenshot.",
       error_codes: [],
+      classification_failures: [],
+      unresolved_slug_count: 0,
     };
 
     mockReclassifyUnwrap.mockResolvedValue(classifyResult);

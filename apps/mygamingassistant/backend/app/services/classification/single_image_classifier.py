@@ -24,13 +24,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.repositories.game import lineup_repo
 from app.repositories.game.reference_repo import resolve_slugs
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
     build_reference_text,
 )
-from app.services.classification.reference_scope import load_scoped_reference
+from app.services.classification.reference_scope import (
+    load_scoped_reference,
+    scope_failure_result,
+)
 from app.services.classification.scope_guards import (
     apply_agent_hint,
     apply_game_scope,
@@ -120,22 +124,19 @@ async def classify_lineup(
             reasoning=f"Lineup {lineup_id} not found",
         )
 
-    # When the source is map-scoped, the hinted map may belong to a different
-    # game than this row's current game_id (e.g. a pre-hint misclassification
-    # landed it on the wrong game). Load the FULL reference set so
-    # apply_map_hint can find the hinted map and re-resolve its zones —
-    # mirroring the ingest grid classifier, which always loads all games.
-    # Without a map_hint, keep the cheaper game-scoped load.
     # Operator hints pin the game (a map or agent hint may live on a different
     # game than this row's possibly mis-set game_id); with none, the row's own
     # game scopes the set.
-    ref, pinned_game_slug = await load_scoped_reference(
-        db,
-        game_hint=game_hint,
-        map_hint=map_hint,
-        agent_hint=agent_hint,
-        fallback_game_id=lineup.game_id,
-    )
+    try:
+        ref, pinned_game_slug = await load_scoped_reference(
+            db,
+            game_hint=game_hint,
+            map_hint=map_hint,
+            agent_hint=agent_hint,
+            fallback_game_id=lineup.game_id,
+        )
+    except ReferenceScopeError as exc:
+        return scope_failure_result(exc, context=f"lineup_id={lineup_id}")
     effective_game_hint = pinned_game_slug or game_hint
 
     screenshot_bytes = fetch_screenshot_bytes(lineup.stand_screenshot_url)

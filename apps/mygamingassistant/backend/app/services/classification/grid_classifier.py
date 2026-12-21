@@ -31,13 +31,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.repositories.game.reference_repo import resolve_slugs
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
     build_reference_text,
 )
-from app.services.classification.reference_scope import load_scoped_reference
+from app.services.classification.reference_scope import (
+    load_scoped_reference,
+    scope_failure_result,
+)
 from app.services.classification.response_parsing import (
     strip_json_fences,
     validate_aim_coord,
@@ -180,9 +184,12 @@ async def classify_frames_for_lineup_decision(
 
     # The source's hints pin the game before Claude is asked anything; only a
     # source with no hints is offered every game (see reference_scope).
-    ref, pinned_game_slug = await load_scoped_reference(
-        db, game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint
-    )
+    try:
+        ref, pinned_game_slug = await load_scoped_reference(
+            db, game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint
+        )
+    except ReferenceScopeError as exc:
+        return scope_failure_result(exc, context=f"chapter={chapter_title!r}")
     effective_game_hint = pinned_game_slug or game_hint
     reference_text = build_reference_text(
         ref, game_hint=effective_game_hint, map_hint=map_hint, agent_hint=agent_hint

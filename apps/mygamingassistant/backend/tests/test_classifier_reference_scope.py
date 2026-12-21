@@ -19,8 +19,8 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.repositories.game.reference_repo import (
-    ReferenceScopeError,
     load_all_games_reference_data,
     load_reference_data,
 )
@@ -194,3 +194,63 @@ async def test_unresolved_slug_on_unknown_slug_is_surfaced(db, two_games, caplog
     assert result.unresolved_slug_count == 1
     assert any("unresolved_slug:target_zone:made-up-zone" in c for c in result.error_codes)
     assert any("made-up-zone" in r.message for r in caplog.records)
+
+
+async def test_map_slug_shared_by_two_games_cannot_scope_a_source(db):
+    from app.repositories.game.reference_repo import get_game_slug_for_map
+
+    for key in ("a", "b"):
+        g = Game(slug=f"shared-{key}-{_SFX}", name=key, side_a_label="T", side_b_label="CT")
+        db.add(g)
+        await db.flush()
+        db.add(Map(game_id=g.id, slug=f"shared-map-{_SFX}", name="m"))
+    await db.flush()
+    with pytest.raises(ReferenceScopeError, match="exists in 2 games"):
+        await get_game_slug_for_map(db, f"shared-map-{_SFX}")
+
+
+async def test_source_game_hint_rejects_companion_game(db):
+    from app.repositories.game.reference_repo import game_slug_exists
+
+    db.add(Game(slug=f"comp2-{_SFX}", name="c", kind="companion"))
+    await db.flush()
+    assert await game_slug_exists(db, f"comp2-{_SFX}") is False
+
+
+async def test_map_hint_game_disagreement_logs_and_map_wins(db, two_games, caplog):
+    with caplog.at_level(logging.WARNING):
+        _, pinned = await load_scoped_reference(
+            db, game_hint=f"cs2-{_SFX}", map_hint=f"val-map-{_SFX}"
+        )
+    assert pinned == f"val-{_SFX}"
+    assert any("disagrees with game_hint" in r.message for r in caplog.records)
+
+
+async def test_game_override_reduces_confidence_and_emits_code():
+    from app.services.classification.scope_guards import (
+        CROSS_GAME_CONFIDENCE_PENALTY,
+        apply_game_scope,
+        apply_map_hint,
+    )
+
+    parsed = {"game_slug": "valorant", "map_slug": "mirage", "confidence": 0.9}
+    failures: list[str] = []
+    codes: list[str] = []
+    out = apply_game_scope(parsed, "cs2", failures, codes)
+    assert out["game_slug"] == "cs2"
+    assert out["confidence"] == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert codes == ["game_hint_override:claude=valorant:forced=cs2"]
+    assert parsed["confidence"] == 0.9  # input never mutated
+
+    ref = {"maps": [{"slug": "mirage", "game_slug": "cs2", "zones": []}]}
+    codes = []
+    out = apply_map_hint(parsed, ref, "mirage", [], codes)
+    assert out["game_slug"] == "cs2"
+    assert out["confidence"] == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert "game_hint_override:claude=valorant:forced=cs2" in codes
+
+    # Same game: no override code, no penalty.
+    same = {"game_slug": "cs2", "map_slug": "mirage", "confidence": 0.9}
+    codes = []
+    out = apply_map_hint(same, ref, "mirage", [], codes)
+    assert out["confidence"] == 0.9 and codes == []

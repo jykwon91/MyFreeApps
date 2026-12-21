@@ -318,6 +318,8 @@ export interface ClassifyResponse {
   confidence: number | null;
   reasoning: string;
   error_codes: string[];
+  classification_failures: string[];
+  unresolved_slug_count: number;
 }
 
 export interface UploadUrlResponse {

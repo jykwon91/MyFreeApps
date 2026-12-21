@@ -18,6 +18,19 @@ from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
+# A game override or cross-game map is low-trust: knock this off the confidence.
+CROSS_GAME_CONFIDENCE_PENALTY = 0.4
+
+
+def _penalize_confidence(result: dict[str, Any]) -> None:
+    raw_conf = result.get("confidence")
+    if raw_conf is None:
+        return
+    try:
+        result["confidence"] = max(0.0, float(raw_conf) - CROSS_GAME_CONFIDENCE_PENALTY)
+    except (TypeError, ValueError):
+        result["confidence"] = 0.0
+
 
 def check_game_map_consistency(
     parsed: dict[str, Any],
@@ -39,7 +52,7 @@ def check_game_map_consistency(
 
     Behaviour on mismatch:
       - null out map_slug, target_zone_slug, stand_zone_slug
-      - reduce confidence by 0.4 (floor 0.0) — a mismatch is low-trust
+      - reduce confidence by CROSS_GAME_CONFIDENCE_PENALTY (floor 0.0) — a mismatch is low-trust
       - append a human note to ``failures`` (flows into reasoning)
       - append ``cross_game_rejected:...`` to ``codes`` if provided
         (flows into ClassifyResponse.error_codes — machine-readable)
@@ -69,12 +82,7 @@ def check_game_map_consistency(
         result["map_slug"] = None
         result["target_zone_slug"] = None
         result["stand_zone_slug"] = None
-        raw_conf = result.get("confidence")
-        if raw_conf is not None:
-            try:
-                result["confidence"] = max(0.0, float(raw_conf) - 0.4)
-            except (TypeError, ValueError):
-                result["confidence"] = 0.0
+        _penalize_confidence(result)
         return result
     return parsed
 
@@ -127,7 +135,18 @@ def apply_map_hint(
         )
         if codes is not None:
             codes.append(f"map_hint_override:claude={claude_map}:forced={map_hint}")
-    result["game_slug"] = map_game[map_hint]
+    claude_game = result.get("game_slug")
+    forced_game = map_game[map_hint]
+    if claude_game and claude_game != forced_game:
+        failures.append(
+            f"GAME-SCOPE OVERRIDE: classifier chose game='{claude_game}' but map "
+            f"'{map_hint}' belongs to '{forced_game}' — forcing '{forced_game}'; "
+            "confidence reduced"
+        )
+        if codes is not None:
+            codes.append(f"game_hint_override:claude={claude_game}:forced={forced_game}")
+        _penalize_confidence(result)
+    result["game_slug"] = forced_game
     result["map_slug"] = map_hint
     return result
 
@@ -221,12 +240,14 @@ def apply_game_scope(
     if claude_game:
         failures.append(
             f"GAME-SCOPE OVERRIDE: classifier chose game='{claude_game}' but source "
-            f"is scoped to '{pinned_game_slug}' — forcing '{pinned_game_slug}'"
+            f"is scoped to '{pinned_game_slug}' — forcing '{pinned_game_slug}'; "
+            "confidence reduced"
         )
         if codes is not None:
             codes.append(
                 f"game_hint_override:claude={claude_game}:forced={pinned_game_slug}"
             )
+        _penalize_confidence(result)
     return result
 
 

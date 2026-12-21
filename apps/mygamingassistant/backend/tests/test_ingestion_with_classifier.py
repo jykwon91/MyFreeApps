@@ -532,3 +532,61 @@ class TestIngestClipWiring:
         ).scalars().all()
         assert len(rows) == 1
         assert rows[0].status == "pending_review"
+
+
+class TestUnusableScopeHintSkipsChapter:
+    """A source whose hint cannot be scoped must SKIP its chapters.
+
+    The REAL grid classifier runs here (only Claude, which is never reached,
+    would be mocked): an unusable hint returns a failed result, so the
+    orchestrator takes its ``not result.success`` branch instead of falling into
+    the "classifier disabled" branch that keeps unchecked rows.
+    """
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "hints",
+        [
+            {"map_hint": "nope-map"},
+            {"game_hint": "scope-test-companion"},
+            {"agent_hint": "nope-agent"},
+        ],
+    )
+    async def test_bad_hint_creates_zero_lineups(
+        self, db: AsyncSession, tmp_path: Path, hints: dict[str, str]
+    ):
+        from app.services.classification.grid_classifier import (
+            classify_frames_for_lineup_decision,
+        )
+
+        db.add(Game(slug="scope-test-companion", name="Companion", kind="companion"))
+        src = Source(
+            kind="youtube_channel",
+            config_json={"url": "https://www.youtube.com/@TestCreator", **hints},
+        )
+        db.add(src)
+        await db.flush()
+
+        ingestion_orchestrator = ingestion_orchestrator_module()
+        fake_video_path = tmp_path / "vid_cls_001.mp4"
+        fake_video_path.write_bytes(b"fake")
+
+        with (
+            _grid_env(
+                tmp_path, fake_video_path, classify_mock=classify_frames_for_lineup_decision
+            ) as (mock_settings, _mock_storage),
+            patch("app.services.classification.grid_classifier.settings") as cls_settings,
+            patch(
+                "app.services.classification.grid_classifier.anthropic.Anthropic"
+            ) as anthropic_cls,
+        ):
+            mock_settings.enable_classifier = True
+            cls_settings.anthropic_api_key = "sk-test"
+            stats = await ingestion_orchestrator.sync_source(src.id, db)
+
+        anthropic_cls.assert_not_called()
+        assert stats.error_count == 0
+        rows = (
+            await db.execute(select(Lineup).where(Lineup.source_id == src.id))
+        ).scalars().all()
+        assert rows == []
