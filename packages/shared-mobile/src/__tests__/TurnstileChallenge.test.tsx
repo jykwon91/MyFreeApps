@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import TurnstileChallenge from "../components/TurnstileChallenge";
 import ToastProvider from "../components/ToastProvider";
-import { TURNSTILE_COPY } from "../constants/turnstile";
+import { TURNSTILE_COPY, TURNSTILE_FRAME_HEIGHT } from "../constants/turnstile";
 import { installErrorReporting, resetErrorReporting } from "../errorReporting/errorReporter";
 import type { TurnstileChallengeHandle } from "../types/TurnstileChallengeHandle";
 import { webViewMounts } from "../../test-support/mockWebView";
@@ -17,13 +17,13 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 const WEBSITE = "https://myrecipes.example.org";
 
-async function renderChallenge(siteKey = FAKE_SITE_KEY, error?: string) {
+async function renderChallenge(siteKey = FAKE_SITE_KEY, error?: string, collapseWhenDone = false) {
   const onToken = jest.fn();
   const onExpire = jest.fn();
   const ref = createRef<TurnstileChallengeHandle>();
   await render(
     <ToastProvider bottomOffset={0}>
-      <TurnstileChallenge baseUrl={WEBSITE} error={error} onExpire={onExpire} onToken={onToken} ref={ref} siteKey={siteKey} />
+      <TurnstileChallenge baseUrl={WEBSITE} collapseWhenDone={collapseWhenDone} error={error} onExpire={onExpire} onToken={onToken} ref={ref} siteKey={siteKey} />
     </ToastProvider>,
   );
   return { onToken, onExpire, ref };
@@ -186,6 +186,51 @@ describe("TurnstileChallenge", () => {
     await renderChallenge();
     await fireEvent(webView(), "error", { nativeEvent: { description: "offline" } });
     expect(screen.getByText(TURNSTILE_COPY.failed, SHOWN)).toBeTruthy();
+  });
+
+  describe("collapseWhenDone", () => {
+    function frameHeight(): number {
+      return StyleSheet.flatten(webView().parent?.props.style).height;
+    }
+
+    it("stays open without the prop, token or not", async () => {
+      await renderChallenge();
+      await passChallenge("token-1");
+      expect(screen.queryByText(TURNSTILE_COPY.done)).toBeNull();
+      expect(frameHeight()).toBe(TURNSTILE_FRAME_HEIGHT);
+    });
+
+    it("folds into one line once it has a token, keeping the widget mounted to hear the token expire", async () => {
+      const { onExpire } = await renderChallenge(FAKE_SITE_KEY, undefined, true);
+      expect(frameHeight()).toBe(TURNSTILE_FRAME_HEIGHT);
+      await passChallenge("token-1");
+      expect(screen.getByText(TURNSTILE_COPY.done)).toBeTruthy();
+      expect(screen.queryByText(TURNSTILE_COPY.label)).toBeNull();
+      expect(frameHeight()).toBe(0);
+      expect(webViewMounts.count).toBe(1);
+
+      await postFromChallenge({ type: "expired" });
+      expect(onExpire).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(TURNSTILE_COPY.label)).toBeTruthy();
+      expect(frameHeight()).toBe(TURNSTILE_FRAME_HEIGHT);
+    });
+
+    it("opens again when the app resets it, as a spent token needs a new check", async () => {
+      const { ref } = await renderChallenge(FAKE_SITE_KEY, undefined, true);
+      await passChallenge("token-1");
+      await act(async () => ref.current?.reset());
+      expect(screen.getByText(TURNSTILE_COPY.label)).toBeTruthy();
+      expect(frameHeight()).toBe(TURNSTILE_FRAME_HEIGHT);
+    });
+
+    it("opens again, with its explanation, when the check then errors", async () => {
+      jest.spyOn(console, "warn").mockImplementation(() => undefined);
+      await renderChallenge(FAKE_SITE_KEY, undefined, true);
+      await passChallenge("token-1");
+      await postFromChallenge({ type: "error", code: "110200" });
+      expect(frameHeight()).toBe(TURNSTILE_FRAME_HEIGHT);
+      expect(screen.getByText(TURNSTILE_COPY.failed, SHOWN)).toBeTruthy();
+    });
   });
 
   it("shows the form's problem with the check", async () => {

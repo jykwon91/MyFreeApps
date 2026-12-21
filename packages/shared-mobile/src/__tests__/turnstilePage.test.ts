@@ -1,4 +1,4 @@
-import { TURNSTILE_SCRIPT_URL } from "../constants/turnstile";
+import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_SCRIPT_URL, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
 import { parseTurnstileMessage } from "../utils/parseTurnstileMessage";
 import { scriptLiteral } from "../utils/scriptLiteral";
 import { turnstileHtml } from "../utils/turnstileHtml";
@@ -104,10 +104,97 @@ describe("the captcha page", () => {
 
   it("loads Cloudflare's script explicitly, with the site key and the phone's theme, under a tight policy", () => {
     const light = turnstileHtml("0xKEY", false);
-    expect(light).toContain(scriptLiteral({ sitekey: "0xKEY", theme: "light", scriptUrl: TURNSTILE_SCRIPT_URL }));
+    expect(light).toContain(
+      scriptLiteral({
+        sitekey: "0xKEY",
+        theme: "light",
+        scriptUrl: TURNSTILE_SCRIPT_URL,
+        loadTimeoutMs: TURNSTILE_LOAD_TIMEOUT_MS,
+        offlineCode: TURNSTILE_OFFLINE_ERROR_CODE,
+        timeoutCode: TURNSTILE_TIMEOUT_ERROR_CODE,
+      }),
+    );
     expect(TURNSTILE_SCRIPT_URL).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
     expect(light).toContain("window.ReactNativeWebView.postMessage");
     expect(light).toMatch(/Content-Security-Policy" content="script-src 'unsafe-inline' https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com/);
     expect(turnstileHtml("0xKEY", true)).toContain('"theme":"dark"');
+  });
+});
+
+interface PageHarness {
+  posted: unknown[];
+  widget: Record<string, (...args: unknown[]) => void>;
+  loadScript: () => void;
+  goOffline: () => void;
+}
+
+/** Runs the page's own script against stand-ins for the WebView's window, with the clock under the test's control. */
+function runPage(onLine: boolean): PageHarness {
+  const posted: unknown[] = [];
+  const listeners: Record<string, () => void> = {};
+  const script: { onload?: () => void; onerror?: () => void; src?: string } = {};
+  const widget: Record<string, (...args: unknown[]) => void> = {};
+  const body = turnstileHtml("0xKEY", false).match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+  const window = {
+    ReactNativeWebView: { postMessage: (data: string) => posted.push(JSON.parse(data)) },
+    turnstile: { render: (_selector: string, options: Record<string, (...args: unknown[]) => void>) => Object.assign(widget, options) },
+    addEventListener: (name: string, listener: () => void) => {
+      listeners[name] = listener;
+    },
+  };
+  const document = { createElement: () => script, head: { appendChild: () => undefined } };
+  new Function("window", "document", "navigator", "setTimeout", "clearTimeout", body)(window, document, { onLine }, setTimeout, clearTimeout);
+  return { posted, widget, loadScript: () => script.onload?.(), goOffline: () => listeners.offline?.() };
+}
+
+describe("the captcha page's own report that the widget never came up", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("says the phone is offline as soon as the widget is rendered", () => {
+    const page = runPage(false);
+    page.loadScript();
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: TURNSTILE_OFFLINE_ERROR_CODE }]);
+  });
+
+  it("says so when the phone goes offline while the widget is loading", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.goOffline();
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: TURNSTILE_OFFLINE_ERROR_CODE }]);
+  });
+
+  it("says so when nothing comes back in time", () => {
+    const page = runPage(true);
+    page.loadScript();
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS - 1);
+    expect(page.posted).toEqual([{ type: "ready" }]);
+    jest.advanceTimersByTime(1);
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: TURNSTILE_TIMEOUT_ERROR_CODE }]);
+  });
+
+  it("stays quiet once there is a token, even if the phone then drops offline", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.widget.callback("token-1");
+    page.goOffline();
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS * 2);
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "token", token: "token-1" }]);
+  });
+
+  it("waits as long as a person takes over the checkbox once it is showing", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.widget["before-interactive-callback"]();
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS * 10);
+    expect(page.posted).toEqual([{ type: "ready" }]);
+  });
+
+  it("reports Cloudflare's own error once, not also a timeout", () => {
+    const page = runPage(true);
+    page.loadScript();
+    page.widget["error-callback"](110200);
+    jest.advanceTimersByTime(TURNSTILE_LOAD_TIMEOUT_MS * 2);
+    expect(page.posted).toEqual([{ type: "ready" }, { type: "error", code: "110200" }]);
   });
 });

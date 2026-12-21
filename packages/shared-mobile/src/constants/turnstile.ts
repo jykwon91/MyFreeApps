@@ -22,6 +22,7 @@ export const TURNSTILE_FRAME_WIDTH = 300;
 
 export const TURNSTILE_COPY = {
   label: "Security check",
+  done: "Check done",
   loading: "Loading the security check",
   failed: "The security check couldn't load. Check your connection, then try again.",
   clockWrong: "The security check failed because this phone's date or time is off. Set them automatically in Settings, then try again.",
@@ -38,6 +39,14 @@ export const TURNSTILE_COPY = {
  */
 export const TURNSTILE_SELF_RETRYING_ERROR_CODES: readonly string[] = ["110600", "110620"];
 export const TURNSTILE_SELF_RETRYING_ERROR_PREFIXES: readonly string[] = ["300", "600"];
+
+/**
+ * Codes the check's own page reports when the widget's frame never comes up, which Cloudflare doesn't: the phone is
+ * offline, or nothing came back within the timeout (a token, or the checkbox showing, ends the wait).
+ */
+export const TURNSTILE_OFFLINE_ERROR_CODE = "offline";
+export const TURNSTILE_TIMEOUT_ERROR_CODE = "load_timeout";
+export const TURNSTILE_LOAD_TIMEOUT_MS = 30_000;
 
 /** The phone's clock is wrong, which only the person can fix. */
 export const TURNSTILE_CLOCK_ERROR_CODE = "200100";

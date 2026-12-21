@@ -26,11 +26,13 @@ import { reportClientError } from "../errorReporting/errorReporter";
  * Renders nothing without a site key, as the website's widget does, so development and tests skip the check.
  * Needs a ToastProvider above it, to say when the phone can't open a link.
  */
-export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire, error, ref }: TurnstileChallengeProps) {
+export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire, error, collapseWhenDone = false, ref }: TurnstileChallengeProps) {
   const { isDark, colors, spacing, fontSize } = useTheme();
   const openLink = useOpenLink();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<TurnstileStatus>("loading");
+  // A token is held, so the check may fold away. The widget stays mounted: it still reports the token expiring.
+  const [solved, setSolved] = useState(false);
   const documentOrigin = useMemo(() => {
     const origin = webOrigin(baseUrl);
     if (!origin) throw new Error(`TurnstileChallenge needs the website's http(s) address as baseUrl, not ${JSON.stringify(baseUrl)}.`);
@@ -42,11 +44,13 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
   const restart = useCallback(() => {
     setAttempt((current) => current + 1);
     setStatus("loading");
+    setSolved(false);
   }, []);
   useImperativeHandle(ref, () => ({ reset: restart }), [restart]);
 
   function lose(next: TurnstileStatus): void {
     setStatus(next);
+    setSolved(false);
     onExpire();
   }
 
@@ -56,14 +60,21 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     if (message.type === "ready") setStatus("ready");
     if (message.type === "token") {
       setStatus("ready");
+      setSolved(true);
       onToken(message.token);
     }
-    if (message.type === "expired") onExpire();
+    if (message.type === "expired") {
+      setSolved(false);
+      onExpire();
+    }
     if (message.type === "error") {
       // The code is the only clue to why a check failed; Cloudflare documents each one.
       reportClientError({ description: `Turnstile error ${message.code}`, code: message.code, tags: { provider: "turnstile" } });
       // The widget is still there and tries again, so only any earlier token is gone.
-      if (isSelfRetryingTurnstileError(message.code)) onExpire();
+      if (isSelfRetryingTurnstileError(message.code)) {
+        setSolved(false);
+        onExpire();
+      }
       else lose(message.code === TURNSTILE_CLOCK_ERROR_CODE ? "clockWrong" : "failed");
     }
   }
@@ -82,10 +93,14 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
   // After every hook, so a site key that arrives later doesn't change their order.
   if (!siteKey) return null;
 
+  const folded = collapseWhenDone && solved;
+
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={{ color: colors.foreground, fontSize: fontSize.xs, fontWeight: "500" }}>{TURNSTILE_COPY.label}</Text>
-      <View style={{ height: TURNSTILE_FRAME_HEIGHT }}>
+    <View style={{ gap: folded ? 0 : spacing.xs, paddingBottom: folded ? spacing.sm : 0 }}>
+      <Text style={{ color: colors.foreground, fontSize: fontSize.xs, fontWeight: "500" }}>
+        {folded ? TURNSTILE_COPY.done : TURNSTILE_COPY.label}
+      </Text>
+      <View style={{ height: folded ? 0 : TURNSTILE_FRAME_HEIGHT, overflow: "hidden" }}>
         <WebView
           allowsLinkPreview={false}
           bounces={false}

@@ -4,7 +4,8 @@ import { turnErrorCopy } from "@mylanguagetutor/api-client/utils/turnErrorCopy";
 import { baseApi } from "@platform/core/store/baseApi";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { storeSession } from "@platform/mobile/test-support/storedSession";
-import { passChallenge } from "@platform/mobile/test-support/turnstile";
+import { TURNSTILE_COPY } from "@platform/mobile/captcha";
+import { passChallenge, postFromChallenge } from "@platform/mobile/test-support/turnstile";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { store } from "../src/lib/store";
 import { finish, openCafe, serveConversation, serverWrites, SESSION_TOKEN, write } from "../test-support/conversation";
@@ -79,12 +80,39 @@ describe("the check that gates starting a conversation", () => {
 
     await write("Hola");
     expect(await screen.findByText(turnErrorCopy(SESSION_CAPTCHA_FAILED))).toBeTruthy();
+    // What was typed is still in the field, not lost with the refused turn.
+    expect(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel).props.value).toBe("Hola");
     await passChallenge("second-token");
     await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.tryAgain }));
     await serverWrites(() => stream.emit("reply.delta", { text: "¡Hola!" }));
     await finish(stream);
 
+    // Try again sent it, so the field is empty for the next answer.
+    expect(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel).props.value).toBe("");
     const created = sent.filter(({ route }) => route === "POST /sessions");
     expect(created.map(({ turnstileToken }) => turnstileToken)).toEqual([SESSION_TOKEN, "second-token"]);
+  });
+
+  it("folds the check into one line once it's passed, so the keyboard leaves room for the transcript", async () => {
+    serveConversation();
+    await renderApp(practicePath("cafe"));
+    expect(await screen.findByRole("header", { name: "At the cafe" })).toBeTruthy();
+    expect(screen.getByText(TURNSTILE_COPY.label)).toBeTruthy();
+
+    await passChallenge(SESSION_TOKEN);
+    expect(screen.getByText(TURNSTILE_COPY.done)).toBeTruthy();
+    expect(screen.queryByText(TURNSTILE_COPY.label)).toBeNull();
+    // Still mounted, so an expiring token opens it again.
+    await postFromChallenge({ type: "expired" });
+    expect(screen.getByText(TURNSTILE_COPY.label)).toBeTruthy();
+    expect(screen.queryByText(TURNSTILE_COPY.done)).toBeNull();
+  });
+
+  it("keeps what was typed when the check is dismissed, rather than sending it", async () => {
+    serveConversation({ "POST /sessions": () => ({ status: 400, data: { detail: "captcha_expired_please_retry" } }) });
+    await openCafe();
+    await write("Hola");
+    await fireEvent.press(await screen.findByRole("button", { name: PRACTICE_COPY.dismiss }));
+    expect(screen.getByLabelText(PRACTICE_COPY.typingOnlyLabel).props.value).toBe("Hola");
   });
 });

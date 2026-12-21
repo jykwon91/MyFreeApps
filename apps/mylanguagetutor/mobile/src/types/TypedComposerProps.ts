@@ -11,5 +11,10 @@ export interface TypedComposerProps {
   onSend: (text: string) => void;
   /** The learner typed: keeps the screen awake. */
   onActivity: () => void;
+  /**
+   * What the learner last sent, when the turn never started (the check was refused): it goes back into the field so
+   * nothing they typed is lost, and leaves it again when "Try again" sends it.
+   */
+  restore?: string;
   inputRef: Ref<ComponentRef<typeof TextInput>>;
 }
