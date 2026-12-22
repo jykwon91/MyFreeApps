@@ -29,6 +29,13 @@ function isLinkUsed(isFitUsed: boolean, isDismissed: boolean): boolean {
   return isFitUsed || isDismissed;
 }
 
+/** The place the shown fit zooms to when it's a pick (yours or a link's NPC), whose card the map waits for. */
+function pickedFitPoiId(shown: MapFit | null, own: MapFit | null, ownPoiId: string | null, linkFit: MapFit | null, link: MapLinkTarget | null): string | null {
+  if (shown !== null && shown === own) return ownPoiId;
+  if (shown !== null && shown === linkFit && link?.kind === "npc") return link.poi.id;
+  return null;
+}
+
 function linkNoteOf(link: MapLinkTarget | null, isDismissed: boolean): MapLinkNote | null {
   if (link?.kind === "missing") return "missing";
   if (isDismissed) return null;
@@ -56,6 +63,8 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const trip = useTrip();
   const places = useMemo(() => buildPlaces(data), [data]);
   const [fit, setFit] = useState<MapFit | null>(null);
+  // The place `fit` zooms to, when it's a pick: its card has to be measured before the map looks there.
+  const [fitPoiId, setFitPoiId] = useState<string | null>(null);
   // A link's fit is used once, when its map is first on screen.
   const [isLinkFitUsed, setLinkFitUsed] = useState(false);
   // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
@@ -117,7 +126,10 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
       const next = poiFit(data, poi);
       setLinkDismissed(true);
       patch({ [MAP_POI_PARAM]: poiId, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(next ? { [MAP_PARAM]: String(next.mapId) } : {}) });
-      if (next) setFit(next);
+      if (next) {
+        setFit(next);
+        setFitPoiId(poiId);
+      }
     },
     [data, patch],
   );
@@ -146,7 +158,10 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   // Only the fit that was applied is used up: a link's fit still waits while an earlier one is shown.
   const clearFit = useCallback(
     (applied: MapFit) => {
-      if (applied === fit) setFit(null);
+      if (applied === fit) {
+        setFit(null);
+        setFitPoiId(null);
+      }
       else if (applied === mapSearch.fit) clearSearchFit();
       else if (applied === linkFit) setLinkFitUsed(true);
     },
@@ -156,6 +171,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     (next: MapFit) => {
       openMap(next.mapId);
       setFit(next);
+      setFitPoiId(null);
     },
     [openMap],
   );
@@ -187,6 +203,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     clearSelection,
     showList,
     fit: shownFit,
+    fitPoiId: pickedFitPoiId(shownFit, fit, fitPoiId, linkFit, link),
     fitTo,
     clearFit,
     find,

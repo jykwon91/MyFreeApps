@@ -11,6 +11,7 @@ import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClu
 import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import { baseApi } from "@platform/core/store/baseApi";
+import { spacing } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -56,8 +57,10 @@ const poiNamed = (name: string): MapPoi => {
 };
 const tab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_DELAY_MS));
+const CANVAS_HEIGHT = 500;
+const CARD_HEIGHT = 212;
 /** Lays the map out as on a phone, which the test renderer doesn't. */
-const layOut = () => fireEvent(screen.getByTestId(T.canvas, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 500 } } });
+const layOut = () => fireEvent(screen.getByTestId(T.canvas, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: CANVAS_HEIGHT } } });
 const card = () => within(screen.getByTestId(T.card, HIDDEN));
 interface DrawnNode {
   props: { content?: unknown };
@@ -73,7 +76,7 @@ const textIn = (node: DrawnNode): string | null => {
   return null;
 };
 /** Lays the picked place's card out, which the map waits for before it looks at the place. */
-const measureCard = () => fireEvent(screen.getByTestId(T.card, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 212 } } });
+const measureCard = () => fireEvent(screen.getByTestId(T.card, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: CARD_HEIGHT } } });
 /** Where a map percent is on the laid-out canvas at the whole-map zoom: the 3:2 picture fills its width, centred down it. */
 const onScreen = (x: number, y: number) => {
   const height = (375 * 2) / 3;
@@ -501,6 +504,25 @@ describe("the map", () => {
     await layOut();
     await gesture(MAP_GESTURE_IDS.tap, onScreen((cluster.px / MAP_W) * 100, (cluster.py / MAP_H) * 100));
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle(zone?.name ?? "") })).toBeTruthy();
+  });
+
+  it("brings a pin tapped on the map already showing into the middle of what's above its card", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    // The lowest single pin on the map: left in the canvas's middle, the card would cover it.
+    const lowest = screen
+      .getAllByTestId(T.marker, HIDDEN)
+      .map((marker) => marker.props as { cx: number; cy: number })
+      .reduce((low, pin) => (pin.cy > low.cy ? pin : low));
+    await gesture(MAP_GESTURE_IDS.tap, onScreen((lowest.cx / MAP_W) * 100, (lowest.cy / MAP_H) * 100));
+    expect(screen.getByTestId(T.card, HIDDEN)).toBeTruthy();
+    await measureCard();
+    // In the middle of what's above the card (the card sits a small gap above the bottom): a long press there is on it.
+    const picked = card().getByText(/^\d+\.\d, \d+\.\d$/).props.children as string;
+    await gesture(MAP_GESTURE_IDS.longPress, { x: 375 / 2, y: (CANVAS_HEIGHT - CARD_HEIGHT - spacing.sm) / 2 });
+    const [x, y] = picked.split(", ");
+    expect(await screen.findByText(MAP_MESSAGES.pressTitle(x, y))).toBeTruthy();
   });
 
   it("keeps the zoom buttons above the picked place's card, however tall it is drawn", async () => {

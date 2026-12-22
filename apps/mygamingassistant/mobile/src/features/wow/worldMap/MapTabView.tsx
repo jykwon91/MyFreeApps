@@ -54,16 +54,20 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const selectedZone = selected ? data.zoneById.get(selected.zone) : undefined;
   const selectedRanked = model?.selected?.poi.id === selectedPoiId ? model?.selected : null;
   const isCardShown = Boolean(selected && selectedZone);
-  const cardHeight = measuredCard && measuredCard.poiId === selectedPoiId ? measuredCard.height : null;
-  const cardRoom = isCardShown && cardHeight !== null ? cardHeight + bottom + spacing.sm : 0;
+  // The card that covers the map's bottom: the one showing, or the one a pick on its way will show.
+  const cardPoiId = isCardShown ? selectedPoiId : screen.fitPoiId;
+  const cardHeight = measuredCard && measuredCard.poiId === cardPoiId ? measuredCard.height : null;
+  const cardRoom = cardPoiId !== null && cardHeight !== null ? cardHeight + bottom + spacing.sm : 0;
   const frame = useMemo(() => (canvasSize ? mapFrame(canvasSize.width, canvasSize.height, cardRoom) : null), [canvasSize, cardRoom]);
   const [viewed, setViewed] = useState<{ mapId: number; view: MapViewport }>({ mapId: map.id, view: FULL_VIEW });
   const rawView = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
   // Kept to what can be seen: a card that opens or closes changes that.
   const view = frame ? clampView(frame, rawView, MAX_MAP_SCALE) : rawView;
   const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
-  // A pick is looked at only once its card is measured, so it lands above the card.
-  const fit = isCardShown && cardHeight === null ? null : screen.fit;
+  // A pick is looked at only once its own card is measured, so it lands above the card: the pick reaches the address
+  // after its fit, so this goes by the place the fit is for, not by the card on screen.
+  const isWaitingForCard = (screen.fitPoiId !== null && measuredCard?.poiId !== screen.fitPoiId) || (isCardShown && cardHeight === null);
+  const fit = isWaitingForCard ? null : screen.fit;
   const children = childrenOf(data, map.id);
   const parent = map.parent === null ? null : (data.maps.get(map.parent) ?? null);
 

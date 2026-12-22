@@ -32,6 +32,8 @@ export interface WorldMapScreenState {
   showList: () => void;
   /** Where the map is to look next, once its map is on screen. */
   fit: MapFit | null;
+  /** The place `fit` zooms to when it's a pick: the map waits for its card to be measured, whenever the pick arrives. */
+  fitPoiId: string | null;
   /** Opens the fit's map and looks there. */
   fitTo: (fit: MapFit) => void;
   /** The canvas has looked where `fit` said: that fit is used up. */
