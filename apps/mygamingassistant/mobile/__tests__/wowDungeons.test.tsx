@@ -1,5 +1,5 @@
 import { DUNGEON_FOOTNOTE } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonFootnoteCopy";
-import { DUNGEON_LOOT_EMPTY, DUNGEON_SECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
+import { DUNGEON_LOOT_EMPTY, DUNGEON_SECTIONS_COPY, FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { bossCountText, chanceText } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
 import { questsForFaction } from "@mygamingassistant/api-client/wow/lib/dungeons/describeQuest";
 import { bossesInRunOrder } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonSections";
@@ -133,7 +133,7 @@ describe("a Classic dungeon's page", () => {
     expect(screen.getByText(instanceLevelText(deadmines))).toBeTruthy();
   });
 
-  it("says where it is: the zone, the door with its coordinates, and each faction's nearest flight path with yards, with no Directions or map link", async () => {
+  it("says where it is: the zone, the door with its coordinates, each faction's nearest flight path with yards, and its World Map, with no Directions", async () => {
     await open("deadmines");
     const where = within(screen.getByTestId(DUNGEON_TEST_IDS.where));
     expect(where.getByText(/^Westfall/)).toBeTruthy();
@@ -144,8 +144,8 @@ describe("a Classic dungeon's page", () => {
     expect(flights.getByText(/Horde:/)).toBeTruthy();
     expect(flights.getAllByText(/^\(~[\d,]+ yd\)$/)).toHaveLength(2);
     expect(screen.queryByText(/Directions/)).toBeNull();
-    expect(screen.queryByText(/World Map/)).toBeNull();
-    expect(screen.queryByRole("link", { name: /map/i })).toBeNull();
+    await fireEvent.press(where.getByRole("link", { name: FOREVER_DUNGEON_COPY.entranceLink }));
+    expect(screen).toHavePathname("/wow-forever/map");
   });
 
   it("lists the bosses in order, each shut under its drop count, and opens one to its loot with the chance read as a drop chance", async () => {
@@ -183,7 +183,7 @@ describe("a Classic dungeon's page", () => {
     expect(screen.queryByText(DUNGEON_SECTIONS_COPY.note)).toBeNull();
   });
 
-  it("says why a boss lists nothing, and has no World Map link, jump list or Show on map", async () => {
+  it("says why a boss lists nothing, and has no jump list or Show on map", async () => {
     await open("stormwind-stockade");
     const stockade = dungeon("stormwind-stockade");
     const bare = stockade.bosses.findIndex((boss) => boss.loot === null || boss.loot.length === 0);

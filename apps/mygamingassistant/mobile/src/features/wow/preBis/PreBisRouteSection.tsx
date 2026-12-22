@@ -14,7 +14,7 @@ interface PreBisRouteSectionProps {
   isWarlock: boolean;
 }
 
-/** Where to go, in order. Each place links to directions on the World Map once the app has it. */
+/** Where to go, in order. Each place opens the World Map on it. */
 export default function PreBisRouteSection({ route, start, isWarlock }: PreBisRouteSectionProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const body = { fontSize: fontSize.md, color: colors.foreground };

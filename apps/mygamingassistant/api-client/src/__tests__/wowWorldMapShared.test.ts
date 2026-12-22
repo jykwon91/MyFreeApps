@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { FIT_FILL, FOCUS_SCALE } from "../wow/data/worldMap/mapViewer";
+import { npcMapHref } from "../wow/lib/worldMap/npcMapHref";
+import { findLinkedPoi } from "../wow/worldMap/search";
 import { MAP_KIND, type MapPoi, type WorldMapData } from "../wow/types/worldMap";
 import { fitTarget } from "../wow/worldMap/fitTarget";
 import { zoneToWorld } from "../wow/worldMap/geometry";
@@ -157,5 +159,15 @@ describe("a dungeon's level line", () => {
     expect(instanceLevelLine(deadmines, 5).text).toMatch(/ — too low to enter yet$/);
     expect(instanceLevelLine(deadmines, 17).band).not.toBeNull();
     expect(instanceLevelLine({ ...deadmines, levelMin: undefined }, 20)).toEqual({ text: "Level not known yet", band: null });
+  });
+});
+
+describe("npcMapHref", () => {
+  it("opens the World Map on an NPC its link finds", () => {
+    const crowe = [...data.poiById.values()].find((poi) => poi.name === "Maximillian Crowe");
+    if (!crowe?.npcId) throw new Error("no Maximillian Crowe");
+    const href = npcMapHref(crowe.npcId);
+    expect(href).toBe(`/wow-forever/map?npc=${crowe.npcId}`);
+    expect(findLinkedPoi(new URLSearchParams(href.split("?")[1]).get("npc") ?? "", data)?.name).toBe("Maximillian Crowe");
   });
 });
