@@ -7,6 +7,8 @@ import { FACTION, type MapPoi, type WorldMapData } from "@mygamingassistant/api-
 import { loadCreatures } from "@mygamingassistant/api-client/wow/worldMap/loadCreatures";
 import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWorldMap";
 import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
+import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -16,6 +18,8 @@ import { AccessibilityInfo } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
+import { mapFrame } from "../src/utils/worldMapScreen";
+import { defaultLayerPins } from "../test-support/continentPins";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -340,7 +344,7 @@ describe("the map", () => {
     const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
     const elwynn = data.zoneById.get(ELWYNN);
     if (!easternKingdoms || !elwynn) throw new Error("no map");
-    // With every layer off: a pin within reach of a tap wins over the ground under it.
+    // With every layer off, so this spot is bare ground (a pin within reach of a tap wins over the ground under it).
     writeStored(MAP_LAYERS_STORAGE_KEY, { layers: Object.fromEntries(Object.keys(DEFAULT_MAP_LAYERS).map((id) => [id, false])), levelFit: false });
     await open(`${PAGE}?m=${easternKingdoms.id}`);
     await layOut();
@@ -348,6 +352,20 @@ describe("the map", () => {
     if (!at) throw new Error("not on the map");
     await gesture(MAP_GESTURE_IDS.tap, onScreen(at.x, at.y));
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("opens the zone a cluster's pins share from a tap on it on a continent, with the default layers on", async () => {
+    const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
+    if (!easternKingdoms) throw new Error("no map");
+    savePlayer();
+    const pins = defaultLayerPins(data, easternKingdoms, mapFrame(375, 500), { faction: FACTION.alliance, classId: "warlock", level: 10 });
+    const cluster = pins.find((pin) => pin.members.length > 1 && clusterFit(data, easternKingdoms, pin.members).mapId !== easternKingdoms.id);
+    if (!cluster) throw new Error("no cluster within one zone");
+    const zone = data.maps.get(clusterFit(data, easternKingdoms, cluster.members).mapId);
+    await open(`${PAGE}?m=${easternKingdoms.id}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.tap, onScreen((cluster.px / MAP_W) * 100, (cluster.py / MAP_H) * 100));
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle(zone?.name ?? "") })).toBeTruthy();
   });
 
   it("lets go of the picked place on a tap on empty ground", async () => {

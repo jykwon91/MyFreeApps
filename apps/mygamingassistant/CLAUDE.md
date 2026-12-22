@@ -2865,14 +2865,14 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
   `useMapSearch`), then a Map | List tab (`?view=`). The list (`mapListSections`) is the web page's nearest services, Find, quest givers and
   dungeons, each row with "Show on map". The map (`MapCanvas`) is one zoom/pan surface (gesture-handler + Reanimated, math in
   `utils/worldMapScreen.ts`): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (the 10% grid if it fails), react-native-svg pins clustered
-  44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt, else opens the zone under it, else lets go; a long
+  44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
   press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
   Links: `?m=`, `?poi=`, `?npc=`/`?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
   Back lets go of the picked place, then the search, then leaves. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
   `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`. The NPC index loads only
   when the search is first used (or a link names an NPC the services lack). Not on the phone yet: directions, marks and shared views (so the
   website's `#view=` links in Farm, Rares and quest pickups stay text), the herb/ore/rare layers, the level-fit tint, Forever notes.
-  Tests: `wowMap.test.tsx`, `worldMapScreenMath.test.ts`, `wowMapWithoutBigData.test.ts`, `wowWorldMapShared.test.ts` (api-client).
+  Tests: `wowMap.test.tsx`, `worldMapScreenMath.test.ts`, `mapTapResult.test.ts`, `wowMapWithoutBigData.test.ts`, `wowWorldMapShared.test.ts` (api-client).
 - **Data is GENERATED — never hand-edit the JSON.** Re-run from `backend/`:
   `python -m scripts.wow_world_map.build [--no-art]`. Sources are pinned in
   `scripts/wow_world_map/sources.py` (wago.tools DB2 export of the Forever

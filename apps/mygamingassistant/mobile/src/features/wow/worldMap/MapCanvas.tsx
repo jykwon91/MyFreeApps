@@ -3,7 +3,7 @@ import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapVie
 import type { MapView, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fitTarget } from "@mygamingassistant/api-client/wow/worldMap/fitTarget";
 import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
-import { HIT_KIND, hitTestMap, isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clampViewport, FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
@@ -29,11 +29,11 @@ import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapFrame } from "../../../types/MapFrame";
 import type { ScreenPoint } from "../../../types/ScreenPoint";
 import { mapPinTargets } from "../../../utils/mapPinTargets";
+import { mapTapResult } from "../../../utils/mapTapResult";
 import {
   clusterScale,
   doubleTapView,
   mapFrame,
-  nearestTarget,
   panBy,
   pictureTransform,
   pointsPerArtPixel,
@@ -141,15 +141,11 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   function tap(at: ScreenPoint) {
     if (!frame) return;
-    const pin = nearestTarget(pins, frame, view, at, MAP_CANVAS.hitRadius);
-    if (pin && pin.members.length > 1) props.onOpenCluster(pin.members);
-    else if (pin) props.onSelect(pin.id);
-    else {
-      const point = screenToPicture(frame, view, at);
-      const hit = isZoneView(map) ? null : hitTestMap(data, map.id, point.x * 100, point.y * 100);
-      if (hit?.kind === HIT_KIND.goTo && hit.target) props.onOpenMap(hit.target.id);
-      else props.onClearSelection();
-    }
+    const result = mapTapResult(data, map, pins, frame, view, at);
+    if (result.kind === "cluster") props.onOpenCluster(result.members);
+    else if (result.kind === "pin") props.onSelect(result.id);
+    else if (result.kind === "map") props.onOpenMap(result.mapId);
+    else props.onClearSelection();
   }
 
   function longPress(at: ScreenPoint) {
