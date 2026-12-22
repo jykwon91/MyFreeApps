@@ -10,12 +10,12 @@ import { OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_CANVAS, MAP_MESSAGES, MAP_TEST_IDS, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
+import { MAP_MESSAGES, MAP_TEST_IDS, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
 import { useMapTabMarkers } from "../../../hooks/useMapTabMarkers";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapPress } from "../../../types/MapPress";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
-import { mapCanvasMinHeight } from "../../../utils/mapCanvasMinHeight";
+import { mapCanvasMinHeight, mapCardMaxHeight } from "../../../utils/mapCanvasMinHeight";
 import { focusForScreenReader } from "../../../utils/screenReaderFocus";
 import { clampView, isAtFit, isAtMaxZoom, mapFrame, zoomAboutCentre } from "../../../utils/worldMapScreen";
 import MapCanvas from "./MapCanvas";
@@ -137,7 +137,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
         {selected && selectedZone ? (
           <MapPoiCard
             focusRef={card}
-            maxHeight={canvasSize ? canvasSize.height * MAP_CANVAS.cardMaxShare : undefined}
+            maxHeight={canvasSize ? mapCardMaxHeight(canvasSize.height, bottom, spacing) : undefined}
             onHeight={(height) => selectedPoiId !== null && setMeasuredCard({ poiId: selectedPoiId, height })}
             data={data}
             faction={settings.faction}

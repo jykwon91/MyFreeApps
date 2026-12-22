@@ -37,6 +37,8 @@ export const MAP_TEST_IDS = {
   chrome: "wow-map-chrome",
   mapTab: "wow-map-tab",
   mapHeader: "wow-map-header",
+  mapHeaderRow: "wow-map-header-row",
+  cardHeading: "wow-map-card-heading",
   mapArea: "wow-map-area",
   cardScroll: "wow-map-card-scroll",
   zoneLabel: "wow-map-zone-label",

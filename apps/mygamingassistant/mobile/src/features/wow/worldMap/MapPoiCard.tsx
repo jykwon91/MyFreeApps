@@ -3,7 +3,7 @@ import type { MapPoi, PlayerFaction, WorldMapData, WorldZone } from "@mygamingas
 import { areaLabel, distanceLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
-import { LoadingButton, useTheme } from "@platform/mobile";
+import { LoadingButton, useLargeText, useTheme } from "@platform/mobile";
 import type { ComponentRef, RefObject } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +36,8 @@ interface MapPoiCardProps {
 export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, onBackToList, focusRef, onHeight, maxHeight }: MapPoiCardProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const { bottom } = useSafeAreaInsets();
+  // At large text sizes the icon goes above the name, which then has the card's full width (no word broken to fit).
+  const isLargeText = useLargeText();
   const x = formatCoord(poi.x);
   const y = formatCoord(poi.y);
   const where = ranked ? `${areaLabel(poi, zone)} · ${distanceLabel(ranked, data)}` : areaLabel(poi, zone);
@@ -46,7 +48,7 @@ export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, 
       testID={MAP_TEST_IDS.card}
     >
       <ScrollView contentContainerStyle={{ gap: spacing.sm, padding: spacing.md }} style={{ flexGrow: 0 }} testID={MAP_TEST_IDS.cardScroll}>
-        <View ref={focusRef} accessible accessibilityLabel={`${poi.name}${poi.title ? `, ${poi.title}` : ""}, ${where}`} style={{ flexDirection: "row", gap: spacing.sm }}>
+        <View ref={focusRef} accessible accessibilityLabel={`${poi.name}${poi.title ? `, ${poi.title}` : ""}, ${where}`} style={{ flexDirection: isLargeText ? "column" : "row", gap: spacing.sm }} testID={MAP_TEST_IDS.cardHeading}>
           <GameIcon glyph={mapPoiGlyph(poi)} icon={null} size={MAP_CARD_ICON_SIZE} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{poi.name}</Text>

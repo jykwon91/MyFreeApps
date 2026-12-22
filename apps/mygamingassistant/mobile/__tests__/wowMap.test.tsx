@@ -21,7 +21,7 @@ import ReactNative, { AccessibilityInfo, Keyboard, StyleSheet } from "react-nati
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
-import { mapCanvasMinHeight } from "../src/utils/mapCanvasMinHeight";
+import { mapCanvasMinHeight, mapCardMaxHeight } from "../src/utils/mapCanvasMinHeight";
 import { mapFrame } from "../src/utils/worldMapScreen";
 import { defaultLayerPins } from "../test-support/continentPins";
 import { renderApp } from "../test-support/renderApp";
@@ -504,10 +504,13 @@ describe("the map", () => {
       // The zoom buttons are clipped to the map, never drawn over Find.
       expect(style(T.mapArea).overflow).toBe("hidden");
       // The card takes at most its share of the map, and scrolls inside that.
-      expect(style(T.card).maxHeight).toBe(CANVAS_HEIGHT * MAP_CANVAS.cardMaxShare);
+      expect(style(T.card).maxHeight).toBe(mapCardMaxHeight(CANVAS_HEIGHT, 0, spacing));
       expect(within(screen.getByTestId(T.card, HIDDEN)).getByTestId(T.cardScroll, HIDDEN).type).toBe("RCTScrollView");
       // The map's name wraps instead of being cut short.
       expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).not.toHaveProp("numberOfLines");
+      // At this size the map's name and the card's name each get the full width (their own row), so a word isn't broken.
+      expect(style(T.mapHeaderRow).flexDirection).toBe("column");
+      expect(style(T.cardHeading).flexDirection).toBe("column");
     } finally {
       dimensions.mockRestore();
     }
