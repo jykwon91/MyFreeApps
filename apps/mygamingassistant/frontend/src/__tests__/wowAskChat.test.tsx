@@ -135,7 +135,7 @@ describe("useAskChat", () => {
     sendChatTurn.mockResolvedValueOnce(text("Hi."));
     const { result } = renderHook(() => useAskChat(data, turnstile));
     act(() => result.current.ask("hello"));
-    await waitFor(() => expect(result.current.turns).toHaveLength(1));
+    await waitFor(() => expect(result.current.turns[0]?.answer).toBe("Hi."));
     act(() => result.current.newChat());
     expect(result.current.turns).toEqual([]);
     expect(result.current.canUndo).toBe(true);
