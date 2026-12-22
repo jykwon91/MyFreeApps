@@ -418,6 +418,39 @@ describe("links", () => {
     expect(screen.getByText(WORLD_MAP_COPY.linkMissing)).toBeTruthy();
   });
 
+  it("says an ?npc= link's NPC isn't on the map once the NPC index has loaded without it", async () => {
+    let release: () => void = () => undefined;
+    const real = jest.requireActual<{ loadCreatures: typeof loadCreatures }>("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures;
+    const raw = await real();
+    loadNpcs.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(raw))));
+    await open(`${PAGE}?npc=999999999`);
+    expect(screen.getByText(MAP_MESSAGES.findingNpc)).toBeTruthy();
+    expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();
+    await act(async () => release());
+    expect(await screen.findByText(WORLD_MAP_COPY.linkMissing)).toBeTruthy();
+    expect(screen.queryByText(MAP_MESSAGES.findingNpc)).toBeNull();
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+  });
+
+  it("falls back to your own map for an ?m= that isn't a map", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=abc`);
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("picks nothing for a ?poi= that isn't a place", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=${ELWYNN}&poi=bogus`);
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+  });
+
+  it("opens on the List for a ?view= that isn't a tab", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?view=bogus`);
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it("shows a ?faction= link's faction without saving it, until one is picked", async () => {
     savePlayer(GOLDSHIRE);
     await open(`${PAGE}?faction=${FACTION.horde}`);

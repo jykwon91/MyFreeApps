@@ -75,7 +75,8 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   was the ceiling then); the ceiling is that plus about 80 KB.
  * - World Map (find a place and see it on the map): three files are new, the outlines a tap reads to open the zone under it
  *   (worldMap/mapMasks.json, 69,479 B), the area names a spot is described by (worldMap/areas.json, 41,743 B) and the NPC index the search
- *   reads (worldMap/classic/classicCreatures.json, 406,542 B, loaded only once the search is first used, but Metro bundles it all the same).
+ *   reads (worldMap/classic/classicCreatures.json, 406,542 B, loaded only once the search is first used or an ?npc= link names an NPC that
+ *   isn't a service or quest giver, but Metro bundles it all the same).
  *   The services, quests, zones, travel, dungeons and interiors files were in already (Trainers, Pre-raid BiS, Dungeons). 15,253,999 B measured
  *   with every screen (14,736,235 B before it; 14,816,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
