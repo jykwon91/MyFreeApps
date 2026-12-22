@@ -19,6 +19,7 @@ export const MAP_TEST_IDS = {
   screen: "wow-map",
   skeleton: "wow-map-skeleton",
   skeletonRow: "wow-map-skeleton-row",
+  skeletonMap: "wow-map-skeleton-map",
   where: "wow-map-where",
   whereSheet: "wow-map-where-sheet",
   search: "wow-map-search",

@@ -1,4 +1,4 @@
-import { MAP_PARAM, NPC_PARAM, TO_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
+import { MAP_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
 import { useFactionOverride } from "@mygamingassistant/api-client/wow/hooks/useFactionOverride";
 import { useFindFilters } from "@mygamingassistant/api-client/wow/hooks/useFindFilters";
 import { useMapLayers } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
@@ -19,11 +19,8 @@ import type { MapLinkNote } from "../types/MapLinkNote";
 import type { MapLinkTarget } from "../types/MapLinkTarget";
 import type { MapTab } from "../types/MapTab";
 import { mapLinkTarget } from "../utils/mapLinkTarget";
+import { mapOpenTab } from "../utils/mapOpenTab";
 import type { WorldMapScreenState } from "../types/WorldMapScreenState";
-
-function isMapTab(value: string | null): value is MapTab {
-  return value === MAP_VIEW.map || value === MAP_VIEW.list;
-}
 
 function isLinkUsed(isFitUsed: boolean, isDismissed: boolean): boolean {
   return isFitUsed || isDismissed;
@@ -75,10 +72,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
   const [isLinkDismissed, setLinkDismissed] = useState(false);
 
-  const requestedView = params.get(MAP_VIEW_PARAM);
-  const linked = params.has(MAP_PARAM) || params.has(NPC_PARAM) || params.has(TO_PARAM);
-  let tab: MapTab = linked ? MAP_VIEW.map : MAP_VIEW.list;
-  if (isMapTab(requestedView)) tab = requestedView;
+  const tab = mapOpenTab(params);
   const map = viewedMap(data, settings.zoneId, Number(params.get(MAP_PARAM) ?? Number.NaN));
   const poiParam = params.get(MAP_POI_PARAM);
   const selectedPoiId = poiParam !== null && data.poiById.has(poiParam) ? poiParam : null;

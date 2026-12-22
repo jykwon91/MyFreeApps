@@ -121,12 +121,27 @@ describe("opening the World Map", () => {
     await renderApp(PAGE);
     expect(screen.getByTestId(T.skeleton, HIDDEN)).toBeTruthy();
     expect(screen.getAllByTestId(T.skeletonRow, HIDDEN).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId(T.skeletonMap, HIDDEN)).toBeNull();
     await act(async () => release());
     expect(await screen.findByTestId(T.where, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId(T.skeleton, HIDDEN)).toBeNull();
     expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toBeTruthy();
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
   });
+
+  it.each([`${PAGE}?m=${ELWYNN}`, `${PAGE}?npc=448`, `${PAGE}?to=pt:${ELWYNN},42.1,65.9`, `${PAGE}?view=map`])(
+    "outlines the Map tab while the data loads for %s, which opens on it",
+    async (path) => {
+      let release: () => void = () => undefined;
+      loadMap.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(data))));
+      await renderApp(path);
+      expect(screen.getByTestId(T.skeletonMap, HIDDEN)).toBeTruthy();
+      expect(screen.queryAllByTestId(T.skeletonRow, HIDDEN)).toHaveLength(0);
+      await act(async () => release());
+      expect(await screen.findByTestId(T.where, HIDDEN)).toBeTruthy();
+      expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    },
+  );
 
   it("says when the data didn't load, and tries again in place", async () => {
     loadMap.mockRejectedValueOnce(new Error("offline"));
