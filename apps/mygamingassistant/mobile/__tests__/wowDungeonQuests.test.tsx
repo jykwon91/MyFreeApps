@@ -80,8 +80,8 @@ describe("Before you go", () => {
     expect(card(0).getAllByTestId(DUNGEON_TEST_IDS.step)).toHaveLength(first.steps.length);
     expect(screen.getByText(BEFORE_YOU_GO_MESSAGES.ticksHint)).toBeTruthy();
     expect(screen.getByRole("link", { name: BEFORE_YOU_GO_MESSAGES.pickCharacter })).toBeTruthy();
-    // The website's continent pickup map drops marks, which the app's map doesn't show yet.
-    expect(card(0).queryByText(/Directions|World Map/)).toBeNull();
+    // The website's continent pickup map drops marks, which the app's map doesn't show yet: no card offers it.
+    all.forEach((_, index) => expect(card(index).queryByText(/Directions|World Map/)).toBeNull());
   });
 
   it("ticks the steps before the one you tick, saves them under the website's key, moves Next on and reads it out once the taps stop", async () => {

@@ -1,7 +1,6 @@
 import { MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { areaLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { childrenOf } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import type { MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
@@ -72,9 +71,9 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const parent = map.parent === null ? null : (data.maps.get(map.parent) ?? null);
 
   useAnnouncement(MAP_MESSAGES.showing(map.name), "polite", { onChangeOnly: true });
+  // A pick takes a screen reader to its card, which says the place and where it is (so nothing is announced as well).
   useEffect(() => {
     if (!selected || !selectedZone) return;
-    AccessibilityInfo.announceForAccessibility(MAP_MESSAGES.selected(selected.name, areaLabel(selected, selectedZone)));
     const timer = setTimeout(() => focusForScreenReader(card.current), 0);
     return () => clearTimeout(timer);
   }, [selected, selectedZone]);

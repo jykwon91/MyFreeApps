@@ -10,19 +10,22 @@ interface MapZoneNamesProps {
   /** The labels that fit at this zoom (`placeZoneLabels`). */
   labels: readonly ZoneLabel[];
   perPixel: number;
+  /** The phone's text size, as a multiple of the normal one. */
+  textScale: number;
 }
 
 /** Zone names and level ranges on a continent, outlined to read on any art; they keep their size at any zoom. */
-function MapZoneNames({ labels, perPixel }: MapZoneNamesProps) {
+function MapZoneNames({ labels, perPixel, textScale }: MapZoneNamesProps) {
   const unit = (points: number) => points / perPixel;
+  const textUnit = (points: number) => unit(points * textScale);
   return (
     <G>
       {labels.map((label) => {
         const { px: x, py: y } = percentToArtPixel(label.x, label.y);
         return (
           <G key={label.zoneId} testID={MAP_TEST_IDS.zoneLabel}>
-            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.zoneNameSize)} fontWeight="600" outline={unit(MAP_CANVAS.strokeWidth)} text={label.name} x={x} y={y} />
-            {label.detail ? <OutlinedSvgText fill={MAP_LABEL_DETAIL} fontSize={unit(MAP_CANVAS.zoneDetailSize)} outline={unit(MAP_CANVAS.strokeWidth)} text={label.detail} x={x} y={y + unit(MAP_CANVAS.zoneDetailDrop)} /> : null}
+            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={textUnit(MAP_CANVAS.zoneNameSize)} fontWeight="600" outline={unit(MAP_CANVAS.strokeWidth)} text={label.name} x={x} y={y} />
+            {label.detail ? <OutlinedSvgText fill={MAP_LABEL_DETAIL} fontSize={textUnit(MAP_CANVAS.zoneDetailSize)} outline={unit(MAP_CANVAS.strokeWidth)} text={label.detail} x={x} y={y + textUnit(MAP_CANVAS.zoneDetailDrop)} /> : null}
           </G>
         );
       })}

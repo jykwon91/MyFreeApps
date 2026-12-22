@@ -11,7 +11,7 @@ import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/w
 import { Skeleton, useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
-import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, View } from "react-native";
+import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, useWindowDimensions, View } from "react-native";
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -127,13 +127,15 @@ export default function MapCanvas(props: MapCanvasProps) {
   }));
 
   const perPixel = frame ? pointsPerArtPixel(frame, view) : 1;
+  // Names follow the phone's text size; zone names are fitted as if the map were that much smaller.
+  const textScale = Math.min(useWindowDimensions().fontScale, MAP_CANVAS.maxTextScale);
   const pins = useMemo(
     () => (frame ? mapPinTargets(map, props.markers, clusterScale(frame, view, MAP_CANVAS.clusterSpacing), props.selectedId) : []),
     [frame, map, props.markers, view, props.selectedId],
   );
   const labels = useMemo(
-    () => (frame && !isZoneView(map) ? placeZoneLabels(zoneLabels(data, map), frame.frameWidth * view.scale, frame.frameHeight * view.scale) : []),
-    [frame, data, map, view.scale],
+    () => (frame && !isZoneView(map) ? placeZoneLabels(zoneLabels(data, map), (frame.frameWidth * view.scale) / textScale, (frame.frameHeight * view.scale) / textScale) : []),
+    [frame, data, map, view.scale, textScale],
   );
   const you = props.player && mapShows(map, props.player) ? worldToArtPixel(map, props.player) : null;
   const linked = props.linkPin && mapShows(map, props.linkPin.world) ? worldToArtPixel(map, props.linkPin.world) : null;
@@ -270,8 +272,8 @@ export default function MapCanvas(props: MapCanvasProps) {
             )}
             <Svg height="100%" viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%">
               {artFailed ? <MapGridLines perPixel={perPixel} /> : null}
-              <MapZoneNames labels={labels} perPixel={perPixel} />
-              <MapPins destination={destination} perPixel={perPixel} pins={pins} selectedId={props.selectedId} selectedName={props.selectedName} you={you} />
+              <MapZoneNames labels={labels} perPixel={perPixel} textScale={textScale} />
+              <MapPins destination={destination} perPixel={perPixel} pins={pins} selectedId={props.selectedId} selectedName={props.selectedName} textScale={textScale} you={you} />
             </Svg>
           </Animated.View>
         ) : null}

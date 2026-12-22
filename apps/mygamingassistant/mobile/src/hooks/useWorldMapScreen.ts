@@ -22,10 +22,6 @@ import { mapLinkTarget } from "../utils/mapLinkTarget";
 import { mapOpenTab } from "../utils/mapOpenTab";
 import type { WorldMapScreenState } from "../types/WorldMapScreenState";
 
-function isLinkUsed(isFitUsed: boolean, isDismissed: boolean): boolean {
-  return isFitUsed || isDismissed;
-}
-
 /** The place the shown fit zooms to when it's a pick (yours or a link's NPC), whose card the map waits for. */
 function pickedFitPoiId(shown: MapFit | null, own: MapFit | null, ownPoiId: string | null, linkFit: MapFit | null, link: MapLinkTarget | null): string | null {
   if (shown !== null && shown === own) return ownPoiId;
@@ -156,7 +152,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     linkPicked.current = true;
     patch({ [MAP_POI_PARAM]: link.poi.id, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(link.fit ? { [MAP_PARAM]: String(link.fit.mapId) } : {}) });
   }, [link, isLinkDismissed, creatures.status, requestNpcIndex, patch]);
-  const isLinkLive = !isLinkUsed(isLinkFitUsed, isLinkDismissed);
+  const isLinkLive = !isLinkFitUsed && !isLinkDismissed;
   const linkFit = isLinkLive && link && (link.kind === "npc" || link.kind === "place") ? link.fit : null;
   const shownFit = fit ?? mapSearch.fit ?? linkFit;
   // Only the fit that was applied is used up: a link's fit still waits while an earlier one is shown.

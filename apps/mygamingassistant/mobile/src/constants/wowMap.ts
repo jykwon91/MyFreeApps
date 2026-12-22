@@ -80,6 +80,8 @@ export const MAP_CANVAS = {
   pinNameSize: 13,
   pinNameGap: 4,
   zoneNameSize: 12,
+  /** Names on the map grow with the phone's text size up to this many times (cluster counts stay in their circles). */
+  maxTextScale: 2,
   zoneDetailSize: 11,
   /** The zone's level range sits this far under its name. */
   zoneDetailDrop: 13,
@@ -105,6 +107,8 @@ export const MAP_SKELETON = { rows: 4 } as const;
 
 /** A change to the search results is read out once the typing stops for this long. */
 export const MAP_ANNOUNCE_DELAY_MS = 600;
+
+const MAP_MESSAGES_SHOW_ON_MAP_AFTER = "show on map";
 
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
@@ -150,11 +154,13 @@ export const MAP_MESSAGES = {
   clearSelection: (name: string) => `Clear selection: ${name}`,
   /** Starts with what the button or link says, so voice control can name it. */
   showOnMapLabel: (name: string, label: string = WORLD_MAP_COPY.showOnMap) => `${label}: ${name}`,
+  /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), show on map". */
+  showOnMapAfter: MAP_MESSAGES_SHOW_ON_MAP_AFTER,
+  placeOnMapLabel: (place: string) => `${place}, ${MAP_MESSAGES_SHOW_ON_MAP_AFTER}`,
   mapLabel: (name: string, count: number) => `Map: ${name}, ${count === 1 ? "1 place" : `${count} places`}`,
   mapTitle: (name: string) => `Map: ${name}`,
   mapHint: "Pinch or double-tap to zoom, drag to move, tap a pin to pick it, hold to say you're there",
   showing: (name: string) => `Showing ${name}`,
-  selected: (name: string, where: string) => `Selected ${name}, ${where}`,
   up: (name: string) => `Up to ${name}`,
   zones: "Zones on this map",
   zonesSheet: (name: string) => `Zones on ${name}`,

@@ -18,11 +18,14 @@ interface MapPinsProps {
   destination: (ArtPixel & { label: string }) | null;
   /** Screen points per art pixel: pins keep their size on the screen at any zoom. */
   perPixel: number;
+  /** The phone's text size, as a multiple of the normal one: the picked place's name grows with it. */
+  textScale: number;
 }
 
 /** The pins, numbered clusters and you, drawn over the art. Not reachable one by one: the map is one element, and the List tab names them all. */
-function MapPins({ pins, selectedId, selectedName, you, destination, perPixel }: MapPinsProps) {
+function MapPins({ pins, selectedId, selectedName, you, destination, perPixel, textScale }: MapPinsProps) {
   const unit = (points: number) => points / perPixel;
+  const nameSize = unit(MAP_CANVAS.pinNameSize * textScale);
   const stroke = unit(MAP_CANVAS.strokeWidth);
   const selected = pins.find((pin) => pin.members.length === 1 && pin.id === selectedId);
   return (
@@ -45,14 +48,14 @@ function MapPins({ pins, selectedId, selectedName, you, destination, perPixel }:
           <Circle cx={selected.px} cy={selected.py} fill={MAP_LABEL_SHADOW} fillOpacity={MAP_CANVAS.selectedRingOpacity} r={unit(MAP_CANVAS.selectedRingRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke * MAP_CANVAS.selectedStrokeFactor} />
           <Circle cx={selected.px} cy={selected.py} fill={mapMarkerColor(selected.members[0].className)} r={unit(MAP_CANVAS.selectedPinRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke} />
           {selectedName ? (
-            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.pinNameSize)} fontWeight="bold" outline={stroke} text={selectedName} x={selected.px} y={selected.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
+            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={nameSize} fontWeight="bold" outline={stroke} text={selectedName} x={selected.px} y={selected.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
           ) : null}
         </G>
       ) : null}
       {destination ? (
         <G testID={MAP_TEST_IDS.destination}>
           <Circle cx={destination.px} cy={destination.py} fill={MAP_DESTINATION_COLOR} r={unit(MAP_CANVAS.selectedPinRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke} />
-          <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.pinNameSize)} fontWeight="bold" outline={stroke} text={destination.label} x={destination.px} y={destination.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
+          <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={nameSize} fontWeight="bold" outline={stroke} text={destination.label} x={destination.px} y={destination.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
         </G>
       ) : null}
       {you ? (

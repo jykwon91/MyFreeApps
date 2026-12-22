@@ -27,12 +27,12 @@ export default function WhereSummaryRow({ data, settings, onPress }: WhereSummar
       accessibilityLabel={`${MAP_MESSAGES.whereLabel}: ${summary}`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: zone ? colors.border : colors.primary, backgroundColor: colors.card, opacity: pressed ? PRESSED_OPACITY : 1 })}
+      style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: zone ? colors.border : colors.primary, backgroundColor: colors.card, opacity: pressed ? PRESSED_OPACITY : 1 })}
       testID={MAP_TEST_IDS.where}
     >
       <MapPin color={zone ? colors.mutedForeground : colors.primary} size={MAP_BUTTON_ICON_SIZE} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontSize: fontSize.sm, color: colors.foreground, fontWeight: zone ? "400" : "600" }}>
+        <Text style={{ fontSize: fontSize.sm, color: colors.foreground, fontWeight: zone ? "400" : "600" }}>
           {summary}
         </Text>
       </View>

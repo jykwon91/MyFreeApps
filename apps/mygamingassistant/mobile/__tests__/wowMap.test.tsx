@@ -10,13 +10,14 @@ import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeomet
 import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
 import { baseApi } from "@platform/core/store/baseApi";
 import { spacing } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
-import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
+import ReactNative, { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
@@ -43,6 +44,7 @@ const loadMap = jest.mocked(loadWorldMap);
 const loadNpcs = jest.mocked(loadCreatures);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
+const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => undefined);
 let data: WorldMapData;
 
 const GOLDSHIRE: Partial<PlayerSettings> = { zoneId: ELWYNN, position: { x: 42, y: 65 } };
@@ -103,6 +105,7 @@ beforeEach(() => {
   loadNpcs.mockClear();
   announce.mockClear();
   dismissKeyboard.mockClear();
+  focus.mockClear();
   serve({ [CAPTURES]: () => ({ status: 200, data: { captures: [] } }) });
 });
 
@@ -221,6 +224,8 @@ describe("the list", () => {
   });
 
   it("opens the Map tab on a place's Show on map, zoomed in with its card, and the card goes back to the list", async () => {
+    // The test renderer has no native views to hand out a handle for.
+    jest.spyOn(ReactNative, "findNodeHandle").mockReturnValue(7);
     savePlayer(GOLDSHIRE);
     await open();
     await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
@@ -228,7 +233,12 @@ describe("the list", () => {
     expect(card().getByText("Maximillian Crowe")).toBeTruthy();
     expect(card().getByText(MAP_MESSAGES.coordinates("44.4", "66.2"))).toBeTruthy();
     expect(screen).toHavePathname(PAGE);
-    expect(announce).toHaveBeenCalledWith(MAP_MESSAGES.selected("Maximillian Crowe", "Goldshire, Elwynn Forest"));
+    // A screen reader is taken to the card, which says the place and where it is; that is said once, not announced as well.
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(announce).not.toHaveBeenCalledWith(expect.stringContaining("Maximillian Crowe"));
+    expect(screen.getByLabelText(/^Maximillian Crowe, .*Goldshire, Elwynn Forest/, HIDDEN)).toBeTruthy();
+    jest.mocked(ReactNative.findNodeHandle).mockRestore();
     await fireEvent.press(card().getByRole("button", { name: MAP_MESSAGES.backToList }));
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
   });
@@ -244,6 +254,8 @@ describe("where you are", () => {
     expect(savedPlayer()?.zoneId).toBe(ELWYNN);
     expect(announce).toHaveBeenCalledWith(MAP_MESSAGES.positionSaved("You're around Goldshire, Elwynn Forest (the middle of town)."));
     expect(screen.getByTestId(T.where)).toHaveAccessibleName(`${MAP_MESSAGES.whereLabel}: Elwynn Forest · Alliance warlock · level 10`);
+    // Long zone names wrap (large text too) rather than being cut off.
+    expect(within(screen.getByTestId(T.where)).getByText("Elwynn Forest · Alliance warlock · level 10")).not.toHaveProp("numberOfLines");
   });
 
   it("offers the right spelling of a misspelt place, and says what's wrong with what it can't read", async () => {
@@ -472,6 +484,25 @@ describe("the map", () => {
     expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomOut })).toBeEnabled();
     await fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "up" } });
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Eastern Kingdoms") })).toBeTruthy();
+  });
+
+  it("draws zone names larger with the phone's larger text, and fits fewer of them", async () => {
+    const LARGE = 2;
+    const dimensions = jest.spyOn(ReactNative, "useWindowDimensions").mockReturnValue({ width: 375, height: 812, scale: 3, fontScale: LARGE });
+    try {
+      const easternKingdoms = [...data.maps.values()].find((each) => each.name === "Eastern Kingdoms");
+      if (!easternKingdoms) throw new Error("no Eastern Kingdoms");
+      await open(`${PAGE}?m=${easternKingdoms.id}`);
+      await layOut();
+      const drawn = screen.getAllByTestId(T.zoneLabel, HIDDEN);
+      const frame = mapFrame(375, CANVAS_HEIGHT);
+      expect(drawn).toHaveLength(placeZoneLabels(zoneLabels(data, easternKingdoms), frame.frameWidth / LARGE, frame.frameHeight / LARGE).length);
+      // The outline keeps its width; the name is the larger size.
+      const outlined = (drawn[0].children[0] as DrawnNode & { children: DrawnNode[] }).children[0] as unknown as { props: { font: { fontSize: number }; strokeWidth: number } };
+      expect(outlined.props.font.fontSize / outlined.props.strokeWidth).toBeCloseTo((MAP_CANVAS.zoneNameSize * LARGE) / MAP_CANVAS.strokeWidth);
+    } finally {
+      dimensions.mockRestore();
+    }
   });
 
   it("counts in its name only the places drawn on the map, not your results in other zones", async () => {

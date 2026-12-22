@@ -18,7 +18,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
-import { MAP_TEST_IDS } from "../src/constants/wowMap";
+import { MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { PRE_BIS_ANNOUNCE_DELAY_MS, PRE_BIS_MESSAGES, PRE_BIS_SKELETON_CARDS, PRE_BIS_TAB_LABELS, PRE_BIS_TEST_IDS } from "../src/constants/wowPreBis";
 import { RETRY_MESSAGES } from "../src/constants/retry";
@@ -399,9 +399,11 @@ describe("the parts of the plan", () => {
     await open();
     await section(PRE_BIS_TAB_LABELS.route);
     const [leg] = screen.getAllByTestId(T.leg, HIDDEN);
-    const place = within(leg).getAllByRole("link", { name: /^Show on map: .+ \(\d+(\.\d+)?, \d+(\.\d+)?\)$/, ...HIDDEN })[0];
+    // Its spoken name starts with what it says (the place), then what it does.
+    const place = within(leg).getAllByRole("link", { name: new RegExp(`^.+ \\(\\d+(\\.\\d+)?, \\d+(\\.\\d+)?\\), ${MAP_MESSAGES.showOnMapAfter}$`), ...HIDDEN })[0];
+    expect(String(place.props.accessibilityLabel).startsWith(within(place).getByText(/\(\d/, HIDDEN).props.children)).toBe(true);
     expect(within(leg).getAllByRole("button", { name: /^Classic data/, ...HIDDEN }).length).toBeGreaterThan(0);
-    const [, x, y] = /\((\d+(?:\.\d+)?), (\d+(?:\.\d+)?)\)$/.exec(String(place.props.accessibilityLabel)) ?? [];
+    const [, x, y] = /\((\d+(?:\.\d+)?), (\d+(?:\.\d+)?)\)/.exec(String(place.props.accessibilityLabel)) ?? [];
     await fireEvent.press(place);
     expect(screen).toHavePathname("/wow-forever/map");
     // The link's own params; the map adds its view to them.
