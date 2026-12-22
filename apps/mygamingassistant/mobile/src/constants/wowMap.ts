@@ -36,6 +36,7 @@ export const MAP_TEST_IDS = {
   zoneLabel: "wow-map-zone-label",
   card: "wow-map-card",
   artFailed: "wow-map-art-failed",
+  artLoading: "wow-map-art-loading",
   pressSheet: "wow-map-press-sheet",
   layersSheet: "wow-map-layers-sheet",
 } as const;

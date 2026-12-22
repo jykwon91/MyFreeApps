@@ -434,6 +434,26 @@ describe("the map", () => {
     expect(getWowPlatform().storage.read(MAP_LAYERS_STORAGE_KEY)).not.toBeNull();
   });
 
+  it("shows the picture loading until it's in, on each map and again on a retry", async () => {
+    const easternKingdoms = [...data.maps.values()].find((each) => each.name === "Eastern Kingdoms");
+    await open(`${PAGE}?m=${easternKingdoms?.id}`);
+    await layOut();
+    const map = () => screen.getByRole("image", { name: /^Map: Eastern Kingdoms, \d+ places$/ });
+    expect(screen.getByTestId(T.artLoading, HIDDEN)).toBeTruthy();
+    expect(map()).toHaveProp("accessibilityState", expect.objectContaining({ busy: true }));
+    await fireEvent(screen.getByTestId(T.art, HIDDEN), "load", { nativeEvent: {} });
+    expect(screen.queryByTestId(T.artLoading, HIDDEN)).toBeNull();
+    expect(map()).toHaveProp("accessibilityState", expect.objectContaining({ busy: false }));
+    // Another map's picture is a load of its own.
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.zones }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Elwynn Forest" }));
+    expect(screen.getByTestId(T.artLoading, HIDDEN)).toBeTruthy();
+    await fireEvent(screen.getByTestId(T.art, HIDDEN), "error", { nativeEvent: { error: "offline" } });
+    expect(screen.queryByTestId(T.artLoading, HIDDEN)).toBeNull();
+    await fireEvent.press(within(screen.getByTestId(T.artFailed, HIDDEN)).getByRole("button", { name: MAP_MESSAGES.retry }));
+    expect(screen.getByTestId(T.artLoading, HIDDEN)).toBeTruthy();
+  });
+
   it("shows the coordinate grid when the picture doesn't load, with a retry", async () => {
     await open(`${PAGE}?m=${ELWYNN}`);
     await layOut();

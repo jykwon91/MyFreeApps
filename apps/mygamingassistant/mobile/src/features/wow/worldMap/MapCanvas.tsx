@@ -8,7 +8,7 @@ import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTes
 import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
-import { useTheme } from "@platform/mobile";
+import { Skeleton, useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, View } from "react-native";
@@ -87,9 +87,13 @@ interface MapCanvasProps {
 export default function MapCanvas(props: MapCanvasProps) {
   const { data, map, view, onViewChange, fit, onFitApplied, frame, onCanvasSize } = props;
   const { colors } = useTheme();
-  const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+  // Each map's picture, and each retry of it, is one load: it's loading until it says it's in or that it failed.
   const [attempt, setAttempt] = useState(0);
-  const artFailed = failedAttempt === attempt;
+  const artKey = `${map.id}-${attempt}`;
+  const [failedArt, setFailedArt] = useState<string | null>(null);
+  const [loadedArt, setLoadedArt] = useState<string | null>(null);
+  const artFailed = failedArt === artKey;
+  const isArtLoading = !artFailed && loadedArt !== artKey;
   const live = useRef(view);
   const panLast = useRef({ x: 0, y: 0 });
   const pinchLast = useRef(1);
@@ -226,6 +230,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         accessibilityHint={MAP_MESSAGES.mapHint}
         accessibilityLabel={props.accessibilityLabel}
         accessibilityRole="image"
+        accessibilityState={{ busy: isArtLoading }}
         accessible
         onAccessibilityAction={action}
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
@@ -235,11 +240,13 @@ export default function MapCanvas(props: MapCanvasProps) {
             pointerEvents="none"
             style={[{ position: "absolute", left: (frame.width - frame.frameWidth) / 2, top: (frame.height - frame.frameHeight) / 2, width: frame.frameWidth, height: frame.frameHeight }, animatedStyle]}
           >
+            {isArtLoading ? <Skeleton borderRadius={0} height="100%" style={{ position: "absolute" }} testID={MAP_TEST_IDS.artLoading} width="100%" /> : null}
             {artFailed ? null : (
               <Image
-                key={attempt}
+                key={artKey}
                 cachePolicy="memory-disk"
-                onError={() => setFailedAttempt(attempt)}
+                onError={() => setFailedArt(artKey)}
+                onLoad={() => setLoadedArt(artKey)}
                 source={{ uri: `${WEB_BASE_URL}${mapArtPath(map.id)}` }}
                 style={{ position: "absolute", width: "100%", height: "100%" }}
                 testID={MAP_TEST_IDS.art}
