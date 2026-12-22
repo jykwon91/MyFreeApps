@@ -16,7 +16,7 @@ export default function GuildBoardStatus({ text, testID, hasPicked }: GuildBoard
   const [isOpenedByPick] = useState(hasPicked);
   useAnnouncement(text, "polite", { onChangeOnly: !isOpenedByPick });
   return (
-    <Text accessibilityLiveRegion="none" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={testID}>
+    <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={testID}>
       {text}
     </Text>
   );
