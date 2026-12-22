@@ -6,8 +6,7 @@ import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import type { MapSearch, MapSearchView } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import { scrollBehavior } from "@/games/wow-forever/web/revealInViewport";
-
-const PAGE_SIZE = 8;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface MapSearchResultsProps {
   data: WorldMapData;
@@ -30,7 +29,7 @@ interface MapSearchResultsProps {
 export default function MapSearchResults(props: MapSearchResultsProps) {
   const { data, faction, search, view, measured, selectedPoiId, onToggle, onDirections } = props;
   const { results, otherFactionCount } = view;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.search);
   // A marker clicked on the map: its row is listed even past "Show more".
   const selectedIndex = results.findIndex((r) => r.poi.id === selectedPoiId);
   const shownCount = Math.max(limit, selectedIndex + 1);
@@ -108,7 +107,7 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
       {results.length > shownCount && (
         <button
           type="button"
-          onClick={() => setLimit(shownCount + PAGE_SIZE)}
+          onClick={() => setLimit(shownCount + MAP_PAGE_SIZES.search)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more ({results.length - shownCount} left)

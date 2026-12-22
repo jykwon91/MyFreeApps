@@ -1,3 +1,4 @@
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { instanceLevelLine } from "@mygamingassistant/api-client/wow/worldMap/instanceLevelLine";
@@ -6,7 +7,7 @@ import { Banner, EmptyState, ListSeparator, LoadingButton, useTheme } from "@pla
 import { useState, type ReactNode } from "react";
 import { SectionList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_MESSAGES, MAP_PAGE_SIZES, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { MAP_MESSAGES, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { LEVEL_BAND_TONE } from "../../../constants/wowMapLevelTones";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
 import type { MapListItem } from "../../../types/MapListItem";

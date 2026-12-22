@@ -6,8 +6,7 @@ import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { QUEST_LOOKAHEAD_LEVELS } from "@mygamingassistant/api-client/wow/worldMap/levels";
 import type { RankedQuestGiver } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
-
-const PAGE_SIZE = 5;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface QuestGiversProps {
   data: WorldMapData;
@@ -22,7 +21,7 @@ interface QuestGiversProps {
 /** Nearest quest givers with a quest you could take. */
 export default function QuestGivers(props: QuestGiversProps) {
   const { data, faction, level, givers, selectedPoiId, onToggle, onDirections } = props;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.quests);
   const shown = givers.slice(0, limit);
 
   return (
@@ -58,7 +57,7 @@ export default function QuestGivers(props: QuestGiversProps) {
       {givers.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          onClick={() => setLimit((n) => n + MAP_PAGE_SIZES.quests)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more quest givers

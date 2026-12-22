@@ -15,8 +15,8 @@ import type { Interior } from "@mygamingassistant/api-client/wow/worldMap/interi
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
-const PAGE_SIZE = 4;
 const ENTRANCE_ID = /^classic-i-(\d+)$/;
 
 /** A Classic entrance row's interior and its area trigger, when we have one walked. */
@@ -52,7 +52,7 @@ export default function InstanceList(props: InstanceListProps) {
     onToggle,
     onDirections,
   } = props;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.instances);
   const interiors = useInteriors();
   const shown = instances.slice(0, limit);
 
@@ -107,7 +107,7 @@ export default function InstanceList(props: InstanceListProps) {
       {instances.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          onClick={() => setLimit((n) => n + MAP_PAGE_SIZES.instances)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more dungeons

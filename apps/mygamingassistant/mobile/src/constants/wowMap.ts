@@ -1,4 +1,5 @@
 import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
+import { MAP_ZOOM_STEP } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import type { MapTab } from "../types/MapTab";
@@ -88,17 +89,14 @@ export const MAP_CANVAS = {
   longPressMs: 500,
 } as const;
 
-/** One press of + or −: half a zoom level, as on the website. */
-export const MAP_ZOOM_BUTTON_FACTOR = Math.SQRT2;
+/** One press of + or −: the website's zoom step (half a zoom level, about 1.4×). */
+export const MAP_ZOOM_BUTTON_FACTOR = 2 ** MAP_ZOOM_STEP;
 
 /** The pictures on the map's buttons. */
 export const MAP_BUTTON_ICON_SIZE = 20;
 
 export const MAP_ROW_ICON_SIZE = 32 satisfies GameIconSize;
 export const MAP_CARD_ICON_SIZE = 40 satisfies GameIconSize;
-
-/** How many rows each list section shows before "Show more", as on the website. */
-export const MAP_PAGE_SIZES = { find: 8, quests: 5, instances: 4, search: 8 } as const;
 
 /** What the loading outline draws: the rows of the open list. */
 export const MAP_SKELETON = { rows: 4 } as const;

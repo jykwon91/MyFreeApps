@@ -9,8 +9,7 @@ import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { NEAR_GROUP, type RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import { findFilterGroups, type ServiceFilter } from "@mygamingassistant/api-client/wow/worldMap/serviceFilters";
-
-const PAGE_SIZE = 8;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface FindServicesProps {
   data: WorldMapData;
@@ -35,7 +34,7 @@ interface FindServicesProps {
 /** Pick any service type and list every one, nearest first, in the three distance groups. */
 export default function FindServices(props: FindServicesProps) {
   const { data, faction, classId, filter, results, selectedPoiId, onToggle, onDirections } = props;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.find);
   const shown = results.slice(0, limit);
 
   return (
@@ -52,7 +51,7 @@ export default function FindServices(props: FindServicesProps) {
           value={filter.id}
           onChange={(e) => {
             props.onFilterChange(e.target.value);
-            setLimit(PAGE_SIZE);
+            setLimit(MAP_PAGE_SIZES.find);
           }}
           className="min-h-[44px] bg-card sm:w-64"
         >
@@ -90,7 +89,7 @@ export default function FindServices(props: FindServicesProps) {
           type="button"
           onClick={() => {
             props.onReset();
-            setLimit(PAGE_SIZE);
+            setLimit(MAP_PAGE_SIZES.find);
           }}
           disabled={!props.canReset}
           title="Back to class trainers, default map layers, nothing selected — your faction, class, zone and level stay"
@@ -121,7 +120,7 @@ export default function FindServices(props: FindServicesProps) {
       {results.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          onClick={() => setLimit((n) => n + MAP_PAGE_SIZES.find)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more ({results.length - limit} left)
