@@ -75,6 +75,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/recipes/farm/extra",
     "/wow-forever/gear?view=mine",
     "/wow-forever/gear?class=mage&view=mine",
+    // A shared map view (its marks and route) the phone's map doesn't draw yet.
+    "/wow-forever/map?m=1429#view=1~abc",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();
