@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLink";
 import { BADGE } from "@mygamingassistant/api-client/wow/data/badgeStyles";
+import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import type { LeaderboardEntry } from "@mygamingassistant/api-client/wow/types/guild/leaderboardEntry";
 
 interface GuildLeaderboardNameProps {
@@ -18,7 +19,7 @@ export default function GuildLeaderboardName({ entry, mine, centered }: GuildLea
     <span className="block min-w-0">
       <span className={clsx("flex flex-wrap items-center gap-x-2", centered && "sm:justify-center")}>
         <GuildMemberLink member={entry.member} />
-        {mine ? <span className={BADGE}>You</span> : null}
+        {mine ? <span className={BADGE}>{LEADERBOARD_COPY.list.you}</span> : null}
       </span>
       {subline ? <span className="block truncate text-xs text-muted-foreground">{subline}</span> : null}
     </span>

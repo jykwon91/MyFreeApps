@@ -59,7 +59,7 @@ export default function GuildFactionBoard({ slug, members, board, me }: GuildFac
           <GuildLeaderboardList
             key={chosen.id}
             ranked={ranked}
-            label={`${chosen.name} standing leaderboard`}
+            label={LEADERBOARD_COPY.list.standingLabel(chosen.name)}
             empty={LEADERBOARD_COPY.faction.empty}
             me={me}
             viewerNote={viewerUnranked ? LEADERBOARD_COPY.faction.viewerUnranked(chosen.name) : null}

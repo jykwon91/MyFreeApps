@@ -1,11 +1,10 @@
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
-import { CLASS_COLORS } from "@mygamingassistant/api-client/wow/data/guild/classColors";
-import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import type { GuildMemberName as GuildMemberNameData } from "@mygamingassistant/api-client/wow/types/guild/guildMemberName";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text } from "react-native";
 import { GUILD_MESSAGES } from "../../../constants/wowGuild";
+import { useMemberClassColor } from "../../../hooks/useMemberClassColor";
 import WowLink from "../shared/WowLink";
 
 interface GuildMemberNameProps {
@@ -17,10 +16,9 @@ interface GuildMemberNameProps {
 
 /** A member's name, bold in their class colour, opening their character. */
 export default function GuildMemberName({ member, isLarge = false, testID }: GuildMemberNameProps) {
-  const { colors, fontSize, isDark } = useTheme();
+  const { fontSize } = useTheme();
   const name = memberFullName(member);
-  const classId = member.class_name ? characterClassId(member.class_name) : undefined;
-  const color = classId ? CLASS_COLORS[classId][isDark ? "dark" : "light"] : colors.foreground;
+  const color = useMemberClassColor(member.class_name);
   const style = { color, fontSize: isLarge ? fontSize.xl : fontSize.md, fontWeight: "700" } as const;
   return (
     <WowLink fallback={<Text style={style}>{name}</Text>} href={`${CHARACTER_PAGE_PATH}/${member.slug}`}>

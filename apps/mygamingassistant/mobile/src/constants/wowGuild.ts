@@ -7,11 +7,11 @@ export const GUILD_TITLE = "Guild";
 /** The route file in the WoW stack: the website's path is named for the guild, and so is the file. */
 export const GUILD_ROUTE = GUILD_SLUG;
 
-/** The website's tabs the phone has, in the website's order. The others (Home, Who can craft?, Help each other) are not built yet. */
-export const GUILD_PHONE_TABS = ["firsts", "titles", "roster"] as const satisfies readonly GuildTab[];
+/** The website's tabs the phone has, in the website's order. The others (Who can craft?, Help each other) are not built yet. */
+export const GUILD_PHONE_TABS = ["home", "firsts", "titles", "roster"] as const satisfies readonly GuildTab[];
 export type GuildPhoneTab = (typeof GUILD_PHONE_TABS)[number];
-/** What a link that names no tab, or one the phone doesn't have, opens: the website's first tab (Home) isn't built. */
-export const GUILD_PHONE_DEFAULT_TAB: GuildPhoneTab = "roster";
+/** What a link that names no tab opens: Home, as on the website. */
+export const GUILD_PHONE_DEFAULT_TAB: GuildPhoneTab = "home";
 export const GUILD_PHONE_SEGMENTS = GUILD_PHONE_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
 
 export const GUILD_MESSAGES = {

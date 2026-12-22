@@ -8,6 +8,7 @@ import PlainNote from "../shared/PlainNote";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import GuildFirsts from "./GuildFirsts";
 import GuildHeader from "./GuildHeader";
+import GuildHome from "./home/GuildHome";
 import GuildRoster from "./GuildRoster";
 import GuildStateNotice from "./GuildStateNotice";
 import GuildTitles from "./GuildTitles";
@@ -22,10 +23,12 @@ interface GuildBodyProps {
   /** Why the last check or pull to refresh failed while the guild is on screen; null when it didn't. */
   loadProblem: string | null;
   refreshControl: ComponentProps<typeof ScrollView>["refreshControl"];
+  /** When the guild last loaded (a pull to refresh moves it), for what loads on its own beside it. */
+  loadedAt: number;
 }
 
 /** A stored guild: its banner and tabs, and the open tab. */
-export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, loadProblem, refreshControl }: GuildBodyProps) {
+export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, loadProblem, refreshControl, loadedAt }: GuildBodyProps) {
   const titles = useMemo(() => awardGuildTitles(guild.members, guild.milestones), [guild.members, guild.milestones]);
   if (guild.gone) {
     return (
@@ -42,6 +45,7 @@ export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, load
   return (
     <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
       {header}
+      {guild.members.length > 0 && tab === "home" ? <GuildHome guild={guild} guildLoadedAt={loadedAt} titles={titles} /> : null}
       {guild.members.length > 0 && tab === "firsts" ? <GuildFirsts members={guild.members} milestones={guild.milestones} /> : null}
       {guild.members.length > 0 && tab === "titles" ? <GuildTitles titles={titles} /> : null}
     </WowScreenScroll>

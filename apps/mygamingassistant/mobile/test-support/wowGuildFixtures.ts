@@ -70,3 +70,11 @@ export function testGuild(patch: Partial<GuildResponse> = {}): GuildResponse {
     ...patch,
   };
 }
+
+/** `count` members, "Test Character 1" the best on every number and each one after fewer honorable kills (`2000 - 10 n`), so the boards have as many rows as members. */
+export function testGuildCrowd(count: number): GuildMember[] {
+  return Array.from({ length: count }, (_, index) => {
+    const n = index + 1;
+    return testGuildMember(n, { honorable_kills: 2000 - n * 10, baseline: { ...BASELINE, honorable_kills: 1000 } });
+  });
+}

@@ -1665,9 +1665,15 @@ route, for the chosen class, spec and faction. Logic in
   the filtered profession goes first. Chips are spans, not `<li>`, so a card stays one `li`. Best-by-skill ranking stays on the Arena's profession boards.
   Phone (`mobile/src/features/wow/guild/`, route `(app)/wow-forever/topdeadcenter`): the guild is a subpage (`PHONE_WOW_SUBPAGES`), not a menu row; it opens from the
   character header's guild badge (`CharacterGuildChip`, only for `GUILD_SLUG`; any other guild stays plain text) with `?me=<slug>`. Built so far: the banner
-  (flat faction colour, `GUILD_BANNER_STYLES[].color`, no gradient), the tab strip and Roster / Firsts / Titles; the tab is `?tab=` (`utils/guildPhoneTab.ts`:
-  an unbuilt or unknown tab opens Roster, the phone's default). Not built yet, so never shown or linked: Home, Who can craft?, Help each other (follow-ups; `?me=`
-  has no effect until Home). No refresh button or explainer on the phone (`POST /refresh` stays off it). The roster words, banner chips, detail line and
+  (flat faction colour, `GUILD_BANNER_STYLES[].color`, no gradient), the tab strip and Home / Firsts / Titles / Roster; the tab is `?tab=` (`utils/guildPhoneTab.ts`:
+  the website's rule, so a bare link, `?me=`, `?tab=week|arena` and the character badge's link open Home, the phone's default too; an unbuilt or unknown tab opens Home).
+  Not built yet, so never shown or linked: Who can craft?, Help each other (follow-ups; `isUnbuiltGuildLink` keeps a link to either as plain text). Home
+  (`guild/home/`, `constants/wowGuildHome.ts`) is the website's Home in the same order: the shout-out card, the Arena (a sideways tile row per group, results under
+  them with a "Change board" button, `?board=`; the faction board loads its own standings with in-place retry, `?faction=`, and asks again when a pull to refresh brings the guild
+  again), this week's heroes (stacked, not a strip), Your quests (`?me=` only counts when it is on the roster; without it, or with a stranger, a nudge to look one up) and the hot races (stacked
+  duels). One row design for every rank (medal, "Champion" on 1st); the website's podium pictures (Blizzard renders, decorative there) are left off the phone on purpose. A board shows its top
+  10 and "Show N more" a step (`GUILD_BOARD_STEP`) at a time. The leaderboard words that were inline on the website (`LEADERBOARD_COPY.list`, `leaderboardNotes.ts`) are `api-client`'s now.
+  No refresh button or explainer on the phone (`POST /refresh` stays off it). The roster words, banner chips, detail line and
   title-tier colours are `api-client` (`GUILD_ROSTER_COPY`, `GUILD_NOTICE_COPY`, `guildBannerChips`, `memberDetailLine`); the website imports them, so change them there. Typed
   search is never written to the route. Tests: `mobile/__tests__/wowGuild*.test.ts(x)`, `api-client/src/__tests__/wowGuildShared.test.ts`.
   Each member's dominant spec (tree with the most points) is shown via `GuildMemberSpec` +

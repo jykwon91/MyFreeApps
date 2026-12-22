@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "../wow/data/guild/guildBannerConfig";
 import { GUILD_LEVEL_BANDS } from "../wow/data/guild/guildConfig";
 import { GUILD_LEVEL_CHOICES, GUILD_NOTICE_COPY, GUILD_ROSTER_COPY } from "../wow/data/guild/guildRosterCopy";
+import { LEADERBOARD_COPY } from "../wow/data/guild/leaderboardConfig";
+import { missingNote, noBaselineNote, noGainNote, placeLabel } from "../wow/lib/guild/leaderboardNotes";
 import { GUILD_TITLE_TIER_STYLES } from "../wow/data/guild/titleTiers";
 import { guildBannerChips } from "../wow/lib/guild/guildBannerChips";
 import { memberDetailLine } from "../wow/lib/guild/guildMemberDetails";
@@ -124,5 +126,30 @@ describe("the roster's completeness and age", () => {
 describe("the guild badge's spoken label", () => {
   it("names the guild and where the badge goes", () => {
     expect(CHARACTER_COPY.guildLink("Test Guild")).toBe("Guild Test Guild: see its members");
+  });
+});
+
+describe("the leaderboards' notes and spoken places, which both apps print", () => {
+  it("counts the members left off a board, with the right noun", () => {
+    expect(noGainNote(1)).toBe("1 member had no gain, so they're not ranked.");
+    expect(noGainNote(1204)).toBe("1,204 members had no gain, so they're not ranked.");
+    expect(noBaselineNote(1)).toBe("1 member needs a second lookup on another day to show a gain.");
+    expect(noBaselineNote(3)).toBe("3 members need a second lookup on another day to show a gain.");
+    expect(missingNote(1)).toBe("1 member has no number for this yet, so they're not ranked.");
+    expect(missingNote(2)).toBe("2 members have no number for this yet, so they're not ranked.");
+  });
+
+  it("says a place aloud, tied or not", () => {
+    expect(placeLabel(1, false)).toBe("1st place");
+    expect(placeLabel(2, true)).toBe("2nd place (tied)");
+    expect(placeLabel(11, false)).toBe("11th place");
+    expect(placeLabel(23, true)).toBe("23rd place (tied)");
+  });
+
+  it("words the board list's own labels", () => {
+    expect(LEADERBOARD_COPY.list.boardLabel("Honorable kills")).toBe("Honorable kills leaderboard");
+    expect(LEADERBOARD_COPY.list.standingLabel("Ironforge")).toBe("Ironforge standing leaderboard");
+    expect(LEADERBOARD_COPY.list.showTop).toBe("Show top 10");
+    expect(LEADERBOARD_COPY.list.showAll(31)).toBe("Show all 31");
   });
 });

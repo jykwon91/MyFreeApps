@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import type { ReactTestRendererJSON } from "react-test-renderer";
 import { AccessibilityInfo, Keyboard, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { TICK_ANNOUNCE_DELAY_MS } from "../src/constants/wowChecklists";
+import { GUILD_HOME_TEST_IDS } from "../src/constants/wowGuildHome";
 import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_MESSAGES, GUILD_SKELETON, GUILD_TEST_IDS, GUILD_TITLE } from "../src/constants/wowGuild";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -27,6 +28,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const PAGE = `/wow-forever/${GUILD_SLUG}`;
+const ROSTER = `${PAGE}?tab=roster`;
 const ASK = `GET /wow/guilds/${GUILD_SLUG}`;
 const ok = (data: unknown) => () => ({ status: 200, data });
 const fail = (status: number) => () => ({ status, data: { detail: "no" } });
@@ -67,10 +69,11 @@ beforeEach(() => {
 });
 
 describe("the guild screen", () => {
-  it("opens on the Roster with the banner above the three tabs the phone has", async () => {
+  it("opens on Home, as the website does, with the banner above the four tabs the phone has", async () => {
     api();
     await renderApp(PAGE);
-    expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
+    expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
+    expect(screen.queryByTestId(GUILD_TEST_IDS.roster)).toBeNull();
     const banner = screen.getByTestId(GUILD_TEST_IDS.banner);
     expect(within(banner).getByText("Alliance")).toBeTruthy();
     expect(within(banner).getByText(GUILD_BANNER_COPY.shown(6, 7))).toBeTruthy();
@@ -80,13 +83,13 @@ describe("the guild screen", () => {
     expect(within(banner).getByText("2 of 6 at level 60")).toBeTruthy();
     expect(within(banner).getByText(GUILD_BANNER_COPY.master)).toBeTruthy();
     expect(within(banner).getByText("Test Character 1")).toBeTruthy();
-    expect(within(screen.getByTestId(GUILD_TEST_IDS.tabs)).getAllByRole("tab").map((each) => each.props.accessibilityState.selected)).toEqual([false, false, true]);
-    expect(screen.getAllByRole("tab").map((each) => within(each).getByText(/./).props.children)).toEqual(["Firsts", "Titles", "Roster"]);
+    expect(within(screen.getByTestId(GUILD_TEST_IDS.tabs)).getAllByRole("tab").map((each) => each.props.accessibilityState.selected)).toEqual([true, false, false, false]);
+    expect(screen.getAllByRole("tab").map((each) => within(each).getByText(/./).props.children)).toEqual(["Home", "Firsts", "Titles", "Roster"]);
   });
 
   it("titles the screen with the guild's name, with no angle brackets for a screen reader to read out, and plainly while it loads", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(headerTitles()).toContain("Test Guild");
     expect(headerTitles()).not.toContain("<Test Guild>");
@@ -94,24 +97,34 @@ describe("the guild screen", () => {
 
   it("is titled Guild until the guild is known", async () => {
     api(testGuild(), { [ASK]: never });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByTestId(GUILD_TEST_IDS.rosterSkeleton, HIDDEN)).toBeTruthy();
     expect(headerTitles()).toContain(GUILD_TITLE);
   });
 
-  it.each([["?tab=firsts", "firsts"], ["?tab=titles", "titles"], ["?tab=home", "roster"], ["?tab=crafting", "roster"], ["?tab=nonsense", "roster"], ["?recipe=linen", "roster"]])(
-    "%s opens the %s tab",
-    async (query, shown) => {
-      api();
-      await renderApp(`${PAGE}${query}`);
-      expect(await screen.findByTestId(GUILD_TEST_IDS[shown as "firsts" | "titles" | "roster"])).toBeTruthy();
-    },
-  );
+  it.each([
+    ["", GUILD_HOME_TEST_IDS.home],
+    ["?tab=home", GUILD_HOME_TEST_IDS.home],
+    ["?tab=week", GUILD_HOME_TEST_IDS.home],
+    ["?tab=arena&me=test-character-2", GUILD_HOME_TEST_IDS.home],
+    ["?me=test-character-2", GUILD_HOME_TEST_IDS.home],
+    ["?tab=crafting", GUILD_HOME_TEST_IDS.home],
+    ["?tab=nonsense", GUILD_HOME_TEST_IDS.home],
+    ["?recipe=linen", GUILD_HOME_TEST_IDS.home],
+    ["?tab=firsts", GUILD_TEST_IDS.firsts],
+    ["?tab=titles", GUILD_TEST_IDS.titles],
+    ["?tab=roster", GUILD_TEST_IDS.roster],
+    ["?class=Mage", GUILD_TEST_IDS.roster],
+  ])("%s opens the tab with test id %s", async (query, shown) => {
+    api();
+    await renderApp(`${PAGE}${query}`);
+    expect(await screen.findByTestId(shown)).toBeTruthy();
+  });
 
   it("switches tabs by a tap, writing the tab into the route and keeping the rest of it", async () => {
     api();
     await renderApp(`${PAGE}?me=test-character-2`);
-    await screen.findByTestId(GUILD_TEST_IDS.roster);
+    await screen.findByTestId(GUILD_HOME_TEST_IDS.home);
     await fireEvent.press(tab("Titles"));
     expect(await screen.findByTestId(GUILD_TEST_IDS.titles)).toBeTruthy();
     expect(screen).toHaveSearchParams({ tab: "titles", me: "test-character-2" });
@@ -121,6 +134,9 @@ describe("the guild screen", () => {
     await fireEvent.press(tab("Roster"));
     expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
     expect(screen).toHaveSearchParams({ tab: "roster", me: "test-character-2" });
+    await fireEvent.press(tab("Home"));
+    expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
+    expect(screen).toHaveSearchParams({ tab: "home", me: "test-character-2" });
   });
 
   it("is not in the WoW menu: it is opened from a character's guild", async () => {
@@ -136,7 +152,7 @@ describe("the guild screen", () => {
 });
 
 describe("loading and not loading", () => {
-  it.each([["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton]])(
+  it.each([["home", GUILD_HOME_TEST_IDS.skeleton], ["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton]])(
     "sketches the banner, the tabs and the %s tab while the guild loads, as one busy region",
     async (open, outline) => {
       api(testGuild(), { [ASK]: never });
@@ -151,14 +167,14 @@ describe("loading and not loading", () => {
 
   it("draws as many member cards as the roster outline says", async () => {
     api(testGuild(), { [ASK]: never });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findAllByTestId(GUILD_TEST_IDS.rosterRowSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.rows);
   });
 
   it("says why the guild didn't load, and tries again in place", async () => {
     let calls = 0;
     api(testGuild(), { [ASK]: () => (++calls === 1 ? { status: 502, data: { detail: "no" } } : { status: 200, data: testGuild() }) });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByText(GUILD_LOAD_PROBLEM)).toBeTruthy();
     expect(screen.queryByTestId(GUILD_TEST_IDS.banner)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.retry }));
@@ -172,7 +188,7 @@ describe("loading and not loading", () => {
     api(testGuild(), {
       [ASK]: () => (++calls === 1 ? { status: 502, data: { detail: "no" } } : new Promise((resolve) => (answer = () => resolve({ status: 200, data: testGuild() })))),
     });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await fireEvent.press(await screen.findByRole("button", { name: GUILD_NOTICE_COPY.retry }));
     expect(screen.getByRole("button", { name: GUILD_NOTICE_COPY.retrying })).toBeBusy();
     expect(screen.getByText(GUILD_LOAD_PROBLEM)).toBeTruthy();
@@ -183,7 +199,7 @@ describe("loading and not loading", () => {
 
   it("says a guild it has never stored is not stored, with the way to look up a character", async () => {
     api(testGuild(), { [ASK]: fail(GUILD_NOT_FOUND_STATUS) });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.notStored])).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: GUILD_NOTICE_COPY.lookUp }));
     expect(screen).toHavePathname("/wow-forever/character");
@@ -191,7 +207,7 @@ describe("loading and not loading", () => {
 
   it("says Blizzard no longer has a guild that is gone, with no tabs", async () => {
     api(testGuild({ gone: true }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.gone])).toBeTruthy();
     expect(screen.queryByTestId(GUILD_TEST_IDS.tabs)).toBeNull();
   });
@@ -199,7 +215,7 @@ describe("loading and not loading", () => {
   it("says the roster is still being collected, and checks again on a tap", async () => {
     let calls = 0;
     api(testGuild(), { [ASK]: () => (++calls === 1 ? { status: 200, data: testGuild({ roster_updated_at: null, members: [] }) } : { status: 200, data: testGuild() }) });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.collecting])).toBeTruthy();
     expect(screen.queryByTestId(GUILD_TEST_IDS.tabs)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.check }));
@@ -209,7 +225,7 @@ describe("loading and not loading", () => {
 
   it("notes that the last roster update failed, from the one before it", async () => {
     api(testGuild({ refresh_failed: true }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     expect(await screen.findByTestId(GUILD_TEST_IDS.notice)).toBeTruthy();
     expect(screen.getByText(/^Blizzard didn't answer the last roster update, so this list is from /)).toBeTruthy();
   });
@@ -223,7 +239,7 @@ describe("loading and not loading", () => {
         return { status: 200, data: calls === 1 ? testGuild({ roster_updated_at: null, members: [] }) : testGuild() };
       },
     });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.collecting]);
     await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.check }));
     expect(await screen.findByTestId(GUILD_TEST_IDS.loadProblem)).toHaveTextContent(GUILD_LOAD_PROBLEM);
@@ -237,7 +253,7 @@ describe("loading and not loading", () => {
   it("says a pull to refresh that failed with the guild on screen, keeps what was loaded, and clears it when a pull works", async () => {
     let calls = 0;
     api(testGuild(), { [ASK]: () => (++calls === 2 ? { status: 502, data: { detail: "no" } } : { status: 200, data: testGuild() }) });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await act(async () => roster().props.refreshControl.props.onRefresh());
     expect(await screen.findByTestId(GUILD_TEST_IDS.loadProblem)).toHaveTextContent(GUILD_LOAD_PROBLEM);
@@ -248,7 +264,7 @@ describe("loading and not loading", () => {
 
   it("refreshes on a pull", async () => {
     const sent = api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await act(async () => roster().props.refreshControl.props.onRefresh());
     expect(sent.filter((request) => request.route === ASK)).toHaveLength(2);
@@ -258,7 +274,7 @@ describe("loading and not loading", () => {
 describe("the banner's footer", () => {
   it("says when the roster was updated, and who isn't listed", async () => {
     api(testGuild({ unlisted_members: [{ name: "Test Alt", level: 12, rank: 4, reason: "no_profile" }, { name: null, level: null, rank: null, reason: "unreadable" }] }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(screen.getByText(/^Roster updated 1 hour ago/)).toBeTruthy();
     expect(screen.getByText(GUILD_BANNER_COPY.missing(1))).toBeTruthy();
@@ -271,7 +287,7 @@ describe("the banner's footer", () => {
 
   it("says the roster was last updated, and why, when it is old", async () => {
     api(testGuild({ roster_updated_at: new Date(Date.now() - 5 * 3_600_000).toISOString() }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(screen.getByText(/^Roster last updated 5 hours ago/)).toBeTruthy();
     expect(screen.getByText(GUILD_BANNER_COPY.stale)).toBeTruthy();
@@ -279,7 +295,7 @@ describe("the banner's footer", () => {
 
   it("is red for the Horde", async () => {
     api(testGuild({ faction: "horde" }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     const banner = await screen.findByTestId(GUILD_TEST_IDS.banner);
     expect(within(banner).getByText("Horde")).toBeTruthy();
     const top = banner.children[0];
@@ -291,7 +307,7 @@ describe("the banner's footer", () => {
 describe("the roster", () => {
   it("lists every member by rank, with level, class, item level and rank", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(names()).toEqual(["Test Character 1", "Test Character 2", "Test Character 3", "Test Character 4", "Test Character 5", "Test Character 6"]);
     expect(count()).toBe(GUILD_ROSTER_COPY.showing(6, 6));
@@ -303,7 +319,7 @@ describe("the roster", () => {
 
   it("opens a member's character on a tap", async () => {
     api(testGuild(), { "GET /wow/characters/test-character-3": ok(testCharacter({ slug: "test-character-3", name: "Test", surname: "Character 3" })) });
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     const member = screen.getAllByTestId(GUILD_TEST_IDS.member)[2];
     await fireEvent.press(within(member).getByRole("link", { name: "Test Character 3" }));
@@ -312,7 +328,7 @@ describe("the roster", () => {
 
   it("lists each member's professions with skill and rank, the one filtered first", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     const second = screen.getAllByTestId(GUILD_TEST_IDS.member)[1];
     expect(within(within(second).getByTestId(GUILD_TEST_IDS.memberProfessions)).getAllByText(/\d/).map((each) => each.props.children.join?.("") ?? each.props.children)).toEqual(
@@ -326,11 +342,11 @@ describe("the roster", () => {
 
   it("filters by profession, and back to All by tapping the picked one again", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.press(screen.getByRole("radio", { name: "Profession Tailoring 2" }));
     expect(names()).toEqual(["Test Character 2", "Test Character 1"]);
-    expect(screen).toHaveSearchParams({ prof: "tailoring", sort: "skill" });
+    expect(screen).toHaveSearchParams({ tab: "roster", prof: "tailoring", sort: "skill" });
     await fireEvent.press(screen.getByRole("radio", { name: "Profession Tailoring 2" }));
     expect(count()).toBe(GUILD_ROSTER_COPY.showing(6, 6));
     expect(screen.getByRole("radio", { name: "Profession All 6" }).props.accessibilityState.checked).toBe(true);
@@ -338,12 +354,19 @@ describe("the roster", () => {
 
   it("finds a member by name, as typed, without writing the words into the route", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.changeText(screen.getByLabelText(GUILD_MESSAGES.searchLabel), "character 4");
     expect(names()).toEqual(["Test Character 4"]);
     expect(count()).toBe(GUILD_ROSTER_COPY.showing(1, 6));
-    expect(screen).toHaveSearchParams({});
+    expect(screen).toHaveSearchParams({ tab: "roster" });
+  });
+
+  it("opens a retired ?tab=week link on Home and names Home in the route, keeping ?me=", async () => {
+    api();
+    await renderApp(`${PAGE}?tab=week&me=test-character-2`);
+    expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
+    await waitFor(() => expect(screen).toHaveSearchParams({ tab: "home", me: "test-character-2" }));
   });
 
   it("starts the search from a link's ?q=, and clears it with the search field's button", async () => {
@@ -352,22 +375,22 @@ describe("the roster", () => {
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(names()).toEqual(["Test Character 5"]);
     expect(screen.getByLabelText(GUILD_MESSAGES.searchLabel).props.value).toBe("character 5");
-    expect(screen).toHaveSearchParams({ q: "character 5" });
+    await waitFor(() => expect(screen).toHaveSearchParams({ q: "character 5", tab: "roster" }));
     await fireEvent.press(screen.getByRole("button", { name: /clear/i }));
     expect(names()).toHaveLength(6);
-    expect(screen).toHaveSearchParams({});
+    expect(screen).toHaveSearchParams({ tab: "roster" });
   });
 
   it("filters by class, with each class's count, and by minimum level", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await pick(/^Class,/, "Mage (2)");
     expect(names()).toEqual(["Test Character 2", "Test Character 5"]);
-    expect(screen).toHaveSearchParams({ class: "Mage" });
+    expect(screen).toHaveSearchParams({ tab: "roster", class: "Mage" });
     await pick(/^Level,/, "60+");
     expect(names()).toEqual(["Test Character 2"]);
-    expect(screen).toHaveSearchParams({ class: "Mage", level: "60" });
+    expect(screen).toHaveSearchParams({ tab: "roster", class: "Mage", level: "60" });
     await pick(/^Class,/, GUILD_ROSTER_COPY.anyClass);
     await pick(/^Level,/, GUILD_ROSTER_COPY.anyLevel);
     expect(names()).toHaveLength(6);
@@ -375,7 +398,7 @@ describe("the roster", () => {
 
   it("sorts by a column and reverses it, with the direction said", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await pick(/^Sort by,/, "Level");
     // Highest level first: three at 60 by rank, then 52, 45... (ties by rank).
@@ -389,7 +412,7 @@ describe("the roster", () => {
 
   it("offers the profession's skill as a sort only while a profession is picked", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.press(screen.getByRole("button", { name: /^Sort by,/ }));
     // The sheet is open: the other sorts are there to pick, the profession's skill is not.
@@ -399,7 +422,7 @@ describe("the roster", () => {
 
   it("says no members match, and clears the search and filters from there", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.changeText(screen.getByLabelText(GUILD_MESSAGES.searchLabel), "nobody");
     await pick(/^Class,/, "Mage (2)");
@@ -412,7 +435,7 @@ describe("the roster", () => {
 
   it("reads the count out once the changes stop, for what the reader changed and never when it opens", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await act(async () => jest.advanceTimersByTimeAsync(GUILD_COUNT_ANNOUNCE_DELAY_MS + TICK_ANNOUNCE_DELAY_MS));
     expect(said()).toEqual([]);
@@ -424,7 +447,7 @@ describe("the roster", () => {
   it("shows a member's Blizzard data age and, for one the roster outran, when they were updated", async () => {
     const old = testGuildMember(7, { refreshed_at: "2026-11-01T00:00:00Z", blizzard_updated_at: "2026-12-01T10:00:00Z" });
     api(testGuild({ members: [...testGuild().members, old] }));
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     expect(screen.getAllByText(/^Blizzard data from .* · updates when they log out$/).length).toBe(2);
     expect(screen.getAllByText(/^updated /).length).toBe(1);
@@ -433,7 +456,7 @@ describe("the roster", () => {
   it("shows a member's rarest titles by their name, +N for the rest, and folds them again", async () => {
     const guild = testGuild();
     api(guild);
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     const mine = awardGuildTitles(guild.members, guild.milestones).bySlug.get("test-character-1") ?? [];
     expect(mine).toHaveLength(5);
@@ -452,7 +475,7 @@ describe("the roster", () => {
   it("says a title is this week's, or a first, and is read out with what it is for", async () => {
     const guild = testGuild();
     api(guild);
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     const titles = awardGuildTitles(guild.members, guild.milestones).bySlug.get("test-character-2") ?? [];
     const delver = within(screen.getAllByTestId(GUILD_TEST_IDS.member)[1]).getByLabelText(guildTitleLabel(titles[0]));
@@ -463,7 +486,7 @@ describe("the roster", () => {
 
   it("opens the guild master's character from the banner", async () => {
     api();
-    await renderApp(PAGE);
+    await renderApp(ROSTER);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.press(within(screen.getByTestId(GUILD_TEST_IDS.banner)).getByRole("link", { name: "Test Character 1" }));
     expect(screen).toHavePathname("/wow-forever/character/test-character-1");
@@ -538,6 +561,6 @@ describe("the route", () => {
     api(testGuild(), { "GET /wow/characters/test-character": ok(testCharacter()) });
     await renderApp("/wow-forever/character/test-character");
     await act(async () => router.push(`${PAGE}?me=test-character`));
-    expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
+    expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
   });
 });
