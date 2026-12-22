@@ -359,6 +359,8 @@ describe("a change's card", () => {
     await screen.findByText(countFor({ category: "zones", query: entry.name }));
     await fireEvent.press(screen.getAllByRole("link", { name: pattern(entry.name) })[0]);
     expect(screen).toHavePathname("/wow-forever/map");
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining(Object.fromEntries(new URLSearchParams(entry.href.split("?")[1]))));
     await act(async () => router.back());
     expect(screen).toHavePathname(PAGE);
   });

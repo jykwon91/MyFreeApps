@@ -401,8 +401,11 @@ describe("the parts of the plan", () => {
     const [leg] = screen.getAllByTestId(T.leg, HIDDEN);
     const place = within(leg).getAllByRole("link", { name: /^Show on map: .+ \(\d+(\.\d+)?, \d+(\.\d+)?\)$/, ...HIDDEN })[0];
     expect(within(leg).getAllByRole("button", { name: /^Classic data/, ...HIDDEN }).length).toBeGreaterThan(0);
+    const [, x, y] = /\((\d+(?:\.\d+)?), (\d+(?:\.\d+)?)\)$/.exec(String(place.props.accessibilityLabel)) ?? [];
     await fireEvent.press(place);
     expect(screen).toHavePathname("/wow-forever/map");
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(new RegExp(`^pt:\\d+,${x},${y}$`)), dir: "1" }));
     expect(await screen.findByTestId(MAP_TEST_IDS.screen, HIDDEN)).toBeTruthy();
   });
 

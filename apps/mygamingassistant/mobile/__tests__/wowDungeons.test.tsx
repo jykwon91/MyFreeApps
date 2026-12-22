@@ -146,6 +146,9 @@ describe("a Classic dungeon's page", () => {
     expect(screen.queryByText(/Directions/)).toBeNull();
     await fireEvent.press(where.getByRole("link", { name: FOREVER_DUNGEON_COPY.entranceLink }));
     expect(screen).toHavePathname("/wow-forever/map");
+    // Westfall, where the Deadmines' entrance is.
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ m: "1436" }));
   });
 
   it("lists the bosses in order, each shut under its drop count, and opens one to its loot with the chance read as a drop chance", async () => {

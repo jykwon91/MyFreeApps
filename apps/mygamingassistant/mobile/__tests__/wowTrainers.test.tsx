@@ -191,8 +191,12 @@ describe("a class's page", () => {
     expect(screen.queryByText(/wowhead|directions/i)).toBeNull();
     const links = screen.getAllByRole("link", { name: /^Show on map: .+/ });
     expect(links.length).toBeGreaterThan(0);
+    const name = String(links[0].props.accessibilityLabel).replace(/^Show on map: /, "");
+    const trainer = [FACTION.alliance, FACTION.horde].flatMap((faction) => serviceTrainers(services, SERVICE_KIND.classTrainer, "mage", faction)).find((npc) => npc.name === name);
     await fireEvent.press(links[0]);
     expect(screen).toHavePathname("/wow-forever/map");
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ npc: String(trainer?.npcId) }));
     expect(await screen.findByTestId(MAP_TEST_IDS.screen, { includeHiddenElements: true })).toBeTruthy();
   });
 });
