@@ -21,6 +21,7 @@ import ReactNative, { AccessibilityInfo, Keyboard, StyleSheet } from "react-nati
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
+import { mapCanvasMinHeight } from "../src/utils/mapCanvasMinHeight";
 import { mapFrame } from "../src/utils/worldMapScreen";
 import { defaultLayerPins } from "../test-support/continentPins";
 import { renderApp } from "../test-support/renderApp";
@@ -484,6 +485,32 @@ describe("the map", () => {
     expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomOut })).toBeEnabled();
     await fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "up" } });
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Eastern Kingdoms") })).toBeTruthy();
+  });
+
+  it("keeps a usable map at the largest text sizes: what's above it scrolls, the card is capped and scrolls, the zoom buttons stay on the map", async () => {
+    // iOS's largest accessibility sizes are well past 2x.
+    const dimensions = jest.spyOn(ReactNative, "useWindowDimensions").mockReturnValue({ width: 375, height: 812, scale: 3, fontScale: 3 });
+    try {
+      savePlayer(GOLDSHIRE);
+      await open(`${PAGE}?m=${ELWYNN}&poi=${poiNamed("Maximillian Crowe").id}`);
+      await layOut();
+      const HEADER_HEIGHT = 120;
+      await fireEvent(screen.getByTestId(T.mapHeader, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: HEADER_HEIGHT } } });
+      const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, HIDDEN).props.style) ?? {};
+      // The where row, Find and the tabs give way (and scroll) before the map goes under its least height.
+      expect(screen.getByTestId(T.chrome, HIDDEN).type).toBe("RCTScrollView");
+      expect(style(T.chrome)).toEqual(expect.objectContaining({ flexGrow: 0, flexShrink: 1 }));
+      expect(style(T.mapTab).minHeight).toBe(HEADER_HEIGHT + mapCanvasMinHeight(spacing));
+      // The zoom buttons are clipped to the map, never drawn over Find.
+      expect(style(T.mapArea).overflow).toBe("hidden");
+      // The card takes at most its share of the map, and scrolls inside that.
+      expect(style(T.card).maxHeight).toBe(CANVAS_HEIGHT * MAP_CANVAS.cardMaxShare);
+      expect(within(screen.getByTestId(T.card, HIDDEN)).getByTestId(T.cardScroll, HIDDEN).type).toBe("RCTScrollView");
+      // The map's name wraps instead of being cut short.
+      expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).not.toHaveProp("numberOfLines");
+    } finally {
+      dimensions.mockRestore();
+    }
   });
 
   it("draws zone names larger with the phone's larger text, and fits fewer of them", async () => {

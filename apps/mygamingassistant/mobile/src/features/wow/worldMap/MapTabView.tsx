@@ -10,11 +10,12 @@ import { OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
+import { MAP_CANVAS, MAP_MESSAGES, MAP_TEST_IDS, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
 import { useMapTabMarkers } from "../../../hooks/useMapTabMarkers";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapPress } from "../../../types/MapPress";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
+import { mapCanvasMinHeight } from "../../../utils/mapCanvasMinHeight";
 import { focusForScreenReader } from "../../../utils/screenReaderFocus";
 import { clampView, isAtFit, isAtMaxZoom, mapFrame, zoomAboutCentre } from "../../../utils/worldMapScreen";
 import MapCanvas from "./MapCanvas";
@@ -42,6 +43,8 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const [isZonesOpen, setZonesOpen] = useState(false);
   const [cluster, setCluster] = useState<readonly MapMarker[] | null>(null);
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
+  // The title bar's height (it wraps at large text sizes): the tab keeps it and the map's least height.
+  const [headerHeight, setHeaderHeight] = useState(0);
   // The card's drawn height, for the place it was drawn for: a new pick is measured again before the map looks at it.
   const [measuredCard, setMeasuredCard] = useState<{ poiId: string; height: number } | null>(null);
   const { spacing } = useTheme();
@@ -95,9 +98,12 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   ];
 
   return (
-    <View style={{ flex: 1 }}>
-      <MapHeaderBar hasZones={children.length > 0} map={map} onLayers={() => setLayersOpen(true)} onUp={() => parent && screen.openMap(parent.id)} onZones={() => setZonesOpen(true)} parent={parent} />
-      <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, minHeight: headerHeight + mapCanvasMinHeight(spacing) }} testID={MAP_TEST_IDS.mapTab}>
+      <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)} testID={MAP_TEST_IDS.mapHeader}>
+        <MapHeaderBar hasZones={children.length > 0} map={map} onLayers={() => setLayersOpen(true)} onUp={() => parent && screen.openMap(parent.id)} onZones={() => setZonesOpen(true)} parent={parent} />
+      </View>
+      {/* What sits over the map (the zoom buttons, the card) is clipped to it. */}
+      <View style={{ flex: 1, overflow: "hidden" }} testID={MAP_TEST_IDS.mapArea}>
         <MapCanvas
           accessibilityLabel={MAP_MESSAGES.mapLabel(map.name, markers.length)}
           actions={actions}
@@ -131,6 +137,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
         {selected && selectedZone ? (
           <MapPoiCard
             focusRef={card}
+            maxHeight={canvasSize ? canvasSize.height * MAP_CANVAS.cardMaxShare : undefined}
             onHeight={(height) => selectedPoiId !== null && setMeasuredCard({ poiId: selectedPoiId, height })}
             data={data}
             faction={settings.faction}

@@ -23,7 +23,7 @@ export default function MapHeaderBar({ map, parent, hasZones, onUp, onZones, onL
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}>
       {parent ? <MapIconButton icon={ChevronUp} label={MAP_MESSAGES.up(parent.name)} onPress={onUp} /> : null}
-      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
+      <Text accessibilityRole="header" style={{ flex: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
         {MAP_MESSAGES.mapTitle(map.name)}
       </Text>
       {hasZones ? <MapIconButton icon={List} label={MAP_MESSAGES.zones} onPress={onZones} /> : null}

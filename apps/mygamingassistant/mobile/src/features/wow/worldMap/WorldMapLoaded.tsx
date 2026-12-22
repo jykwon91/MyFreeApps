@@ -9,7 +9,7 @@ import { searchMap } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, ScrollView, View } from "react-native";
 import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
@@ -124,14 +124,20 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
+      {/* At large text sizes these give way, and scroll, before the map goes under its least height. */}
+      <ScrollView
+        contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}
+        keyboardShouldPersistTaps="handled"
+        style={{ flexGrow: 0, flexShrink: 1 }}
+        testID={MAP_TEST_IDS.chrome}
+      >
         <WhereSummaryRow data={data} onPress={() => setWhereOpen(true)} settings={settings} />
         <View testID={MAP_TEST_IDS.search}>
           <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={clearField} placeholder={MAP_MESSAGES.searchPlaceholder} value={fieldText} />
         </View>
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
         {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
-      </View>
+      </ScrollView>
       {isTyping && !results ? (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
           <MapSearchBusy />

@@ -34,6 +34,11 @@ export const MAP_TEST_IDS = {
   you: "wow-map-you",
   destination: "wow-map-destination",
   zoomButtons: "wow-map-zoom-buttons",
+  chrome: "wow-map-chrome",
+  mapTab: "wow-map-tab",
+  mapHeader: "wow-map-header",
+  mapArea: "wow-map-area",
+  cardScroll: "wow-map-card-scroll",
   zoneLabel: "wow-map-zone-label",
   card: "wow-map-card",
   artFailed: "wow-map-art-failed",
@@ -82,6 +87,10 @@ export const MAP_CANVAS = {
   zoneNameSize: 12,
   /** Names on the map grow with the phone's text size up to this many times (cluster counts stay in their circles). */
   maxTextScale: 2,
+  /** The picked place's card covers at most this share of the map's height; past it, the card scrolls. */
+  cardMaxShare: 0.5,
+  /** The zoom buttons in their column at the map's bottom right: in, out and fit. */
+  zoomButtonCount: 3,
   zoneDetailSize: 11,
   /** The zone's level range sits this far under its name. */
   zoneDetailDrop: 13,
