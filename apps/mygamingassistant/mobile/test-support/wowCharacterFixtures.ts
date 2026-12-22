@@ -12,7 +12,7 @@ export function testCharacter(patch: Partial<CharacterResponse> = {}): Character
     class_name: "Warlock",
     gender: "Female",
     faction: "alliance",
-    guild: "topdeadcenter",
+    guild: "Test Guild",
     guild_slug: "topdeadcenter",
     ruleset: "PvP",
     equipped_item_level: 28,

@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import type { ScreenMap } from "@platform/mobile/test-support/types/ScreenMap";
 import fs from "fs";
 import path from "path";
@@ -63,6 +64,9 @@ describe("the WoW menu's pages", () => {
   });
 });
 
+/** The website routes written as a constant, not a literal path, which screen-map.yaml keys by the constant's name. */
+const CONSTANT_KEYED_ROUTES: Record<string, string> = { [GUILD_PAGE_PATH]: "GUILD_PAGE_PATH" };
+
 describe("adding a WoW page to the app", () => {
   it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
     const wrong = [...PHONE_WOW_PAGES].filter((page) => {
@@ -76,7 +80,7 @@ describe("adding a WoW page to the app", () => {
   it.each([...PHONE_WOW_SUBPAGES])("%s is a page the phone has outside the menu, with a route file and a screen", (page) => {
     expect(PHONE_WOW_PAGES.has(page as never)).toBe(false);
     expect(`(app)${page}` in APP_ROUTES).toBe(true);
-    expect(SCREEN_MAP.routes[page]?.screen).toBe(`(app)${page}`);
+    expect((SCREEN_MAP.routes[page] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[page] ?? page])?.screen).toBe(`(app)${page}`);
   });
 
   it("every registry page with a screen in screen-map.yaml is in the menu", () => {

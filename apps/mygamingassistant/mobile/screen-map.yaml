@@ -198,4 +198,4 @@ routes:
   GUILD_LEGACY_PATH:
     not_on_mobile: A redirect on the website, not a page.
   GUILD_PAGE_PATH:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/topdeadcenter

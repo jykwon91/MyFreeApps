@@ -2,6 +2,7 @@
 /** No WoW screen links to a page the app doesn't have: links are worked out from the shared paths and asked of wowPhoneHref. */
 import fs from "fs";
 import path from "path";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 
 describe("where a website path opens in the app", () => {
@@ -58,6 +59,13 @@ describe("where a website path opens in the app", () => {
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
+
+  it.each([GUILD_PAGE_PATH, `${GUILD_PAGE_PATH}?me=test-character`, `${GUILD_PAGE_PATH}?tab=titles`, `${GUILD_PAGE_PATH}?class=Mage&level=60&prof=tailoring&sort=skill`])(
+    "the guild page, %s, opens in the app",
+    (href) => {
+      expect(wowPhoneHref(href)).toBe(href);
+    },
+  );
 
   it("drops an anchor, which the app's screens don't have", () => {
     expect(wowPhoneHref("/wow-forever/pre-bis#enchants")).toBe("/wow-forever/pre-bis");

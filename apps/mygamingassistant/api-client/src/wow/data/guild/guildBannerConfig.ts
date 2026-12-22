@@ -4,15 +4,16 @@ import type { GuildBannerStyle } from "../../types/guild/guildBannerStyle";
 
 /** The banner is a dark, saturated field in both themes (white text on it is 4.5:1 or better). */
 export const GUILD_BANNER_STYLES: Readonly<Record<string, GuildBannerStyle>> = {
-  alliance: { gradient: "from-[#0b2a6b] via-[#1d4ed8] to-[#0b1d4d]", emblem: "Shield" },
-  horde: { gradient: "from-[#5c0a0a] via-[#b91c1c] to-[#2b0505]", emblem: "Flag" },
+  alliance: { gradient: "from-[#0b2a6b] via-[#1d4ed8] to-[#0b1d4d]", color: "#1d4ed8", emblem: "Shield" },
+  horde: { gradient: "from-[#5c0a0a] via-[#b91c1c] to-[#2b0505]", color: "#b91c1c", emblem: "Flag" },
 };
-export const GUILD_BANNER_FALLBACK: GuildBannerStyle = { gradient: "from-slate-800 via-slate-700 to-slate-900", emblem: "Shield" };
+export const GUILD_BANNER_FALLBACK: GuildBannerStyle = { gradient: "from-slate-800 via-slate-700 to-slate-900", color: "#334155", emblem: "Shield" };
 
 export const GUILD_BANNER_COPY = {
   sectionLabel: "Guild",
   totalsLabel: "Guild totals",
   master: "Guild master",
+  shown: (shown: number, rosterSize: number) => `${shown} of ${rosterSize} members shown`,
   honorableKills: "honorable kills",
   dungeonsCompleted: "dungeons completed",
   atCap: (atCap: number, members: number) => `${atCap} of ${members} at level ${MAX_LEVEL}`,

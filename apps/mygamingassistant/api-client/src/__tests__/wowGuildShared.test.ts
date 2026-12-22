@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "../wow/data/guild/guildBannerConfig";
+import { GUILD_LEVEL_BANDS } from "../wow/data/guild/guildConfig";
+import { GUILD_LEVEL_CHOICES, GUILD_NOTICE_COPY, GUILD_ROSTER_COPY } from "../wow/data/guild/guildRosterCopy";
+import { GUILD_TITLE_TIER_STYLES } from "../wow/data/guild/titleTiers";
+import { guildBannerChips } from "../wow/lib/guild/guildBannerChips";
+import { memberDetailLine } from "../wow/lib/guild/guildMemberDetails";
+import type { GuildMember } from "../wow/types/guild/guildMember";
+
+function member(patch: Partial<GuildMember>): GuildMember {
+  return {
+    slug: "test-character-1", name: "Test", surname: "Character 1", class_name: "Warlock", level: 60, item_level: 66, honorable_kills: null, killing_blows: null,
+    deaths_from_players: null, total_kills: null, total_deaths: null, dungeons_done: null, dungeon_kills: null, top_boss_kills: null, top_boss_dungeon: null,
+    exalted_reputations: null, baseline: null, professions: [], talents: null, rank: 2, refreshed_at: "2026-12-01T00:00:00Z", blizzard_updated_at: null, ...patch,
+  };
+}
+
+describe("a member's detail line", () => {
+  it("joins level, class, item level and rank", () => {
+    expect(memberDetailLine(member({}))).toBe("Level 60 · Warlock · item level 66 · Rank 2");
+    expect(memberDetailLine(member({ rank: 0 }))).toBe("Level 60 · Warlock · item level 66 · Guild master");
+  });
+
+  it("leaves out whatever Blizzard didn't send, and an item level of 0, which is missing too", () => {
+    expect(memberDetailLine(member({ level: null, item_level: null, rank: null }))).toBe("Warlock");
+    expect(memberDetailLine(member({ item_level: 0, class_name: null }))).toBe("Level 60 · Rank 2");
+    expect(memberDetailLine(member({ level: null, item_level: null, class_name: null, rank: null }))).toBe("");
+  });
+});
+
+describe("the banner's brag chips", () => {
+  it("add the totals up in words, with thousands separators", () => {
+    expect(guildBannerChips({ honorableKills: 12345, dungeonsCompleted: 7, atCap: 2, members: 5 })).toEqual([
+      { id: "hks", text: "12,345 honorable kills" },
+      { id: "dungeons", text: "7 dungeons completed" },
+      { id: "cap", text: "2 of 5 at level 60" },
+    ]);
+  });
+});
+
+describe("the colours a screen without Tailwind reads", () => {
+  it.each([...Object.entries(GUILD_BANNER_STYLES), ["fallback", GUILD_BANNER_FALLBACK] as const])("the %s banner's flat colour is its gradient's middle one", (_faction, style) => {
+    const via = /via-\[(#[0-9a-f]{6})\]/i.exec(style.gradient)?.[1];
+    // The fallback names a Tailwind slate, whose value is written out here.
+    expect(style.color.toLowerCase()).toBe((via ?? "#334155").toLowerCase());
+  });
+
+  it.each(Object.entries(GUILD_TITLE_TIER_STYLES))("the %s medallion's rim and fill are the ones its classes draw", (_tier, style) => {
+    expect(style.medallion).toContain(`border-[${style.accent}]`);
+    expect(style.medallion).toMatch(new RegExp(`to-\\[${style.fill}\\]`));
+  });
+});
+
+describe("the words both apps share", () => {
+  it("count, sort and say what the roster shows", () => {
+    expect(GUILD_ROSTER_COPY.showing(3, 31)).toBe("Showing 3 of 31 members");
+    expect(GUILD_ROSTER_COPY.classOption("Mage", 4)).toBe("Mage (4)");
+    expect(GUILD_ROSTER_COPY.reverseLabel(true)).toBe("Sorted highest first; reverse");
+    expect(GUILD_ROSTER_COPY.reverseLabel(false)).toBe("Sorted lowest first; reverse");
+    expect(GUILD_ROSTER_COPY.dataAge("3 days ago")).toBe("Blizzard data from 3 days ago · updates when they log out");
+    expect(GUILD_ROSTER_COPY.updatedAgo("2 days ago")).toBe("updated 2 days ago");
+  });
+
+  it("names every level band, the first as any level", () => {
+    expect(GUILD_LEVEL_CHOICES.map((choice) => choice.value)).toEqual([...GUILD_LEVEL_BANDS]);
+    expect(GUILD_LEVEL_CHOICES.map((choice) => choice.label)).toEqual(["Any level", "60+", "50+", "40+", "30+", "20+", "10+"]);
+  });
+
+  it("says when the last roster update failed, with or without the one before it", () => {
+    expect(GUILD_NOTICE_COPY.refreshFailed("2 hours ago")).toBe("Blizzard didn't answer the last roster update, so this list is from 2 hours ago. We'll try again soon.");
+    expect(GUILD_NOTICE_COPY.refreshFailed(null)).toBe("Blizzard didn't answer the last roster update. We'll try again soon.");
+  });
+
+  it("says how many members of the roster are shown", () => {
+    expect(GUILD_BANNER_COPY.shown(3, 4)).toBe("3 of 4 members shown");
+  });
+});

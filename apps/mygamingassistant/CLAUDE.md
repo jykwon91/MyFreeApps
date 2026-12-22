@@ -1663,6 +1663,13 @@ route, for the chosen class, spec and faction. Logic in
   row (table column and phone card) lists the member's professions (`GuildMemberProfessions`):
   icon, skill "148 / 225" and rank by cap (`PROFESSION_RANK_BY_CAP`: 75 Apprentice … 300 Artisan);
   the filtered profession goes first. Chips are spans, not `<li>`, so a card stays one `li`. Best-by-skill ranking stays on the Arena's profession boards.
+  Phone (`mobile/src/features/wow/guild/`, route `(app)/wow-forever/topdeadcenter`): the guild is a subpage (`PHONE_WOW_SUBPAGES`), not a menu row; it opens from the
+  character header's guild badge (`CharacterGuildChip`, only for `GUILD_SLUG`; any other guild stays plain text) with `?me=<slug>`. Built so far: the banner
+  (flat faction colour, `GUILD_BANNER_STYLES[].color`, no gradient), the tab strip and Roster / Firsts / Titles; the tab is `?tab=` (`utils/guildPhoneTab.ts`:
+  an unbuilt or unknown tab opens Roster, the phone's default). Not built yet, so never shown or linked: Home, Who can craft?, Help each other (follow-ups; `?me=`
+  has no effect until Home). No refresh button or explainer on the phone (`POST /refresh` stays off it). The roster words, banner chips, detail line and
+  title-tier colours are `api-client` (`GUILD_ROSTER_COPY`, `GUILD_NOTICE_COPY`, `guildBannerChips`, `memberDetailLine`); the website imports them, so change them there. Typed
+  search is never written to the route. Tests: `mobile/__tests__/wowGuild*.test.ts(x)`, `api-client/src/__tests__/wowGuildShared.test.ts`.
   Each member's dominant spec (tree with the most points) is shown via `GuildMemberSpec` +
   `lib/guild/memberSpec.ts` → `resolveSpec()`: the tree with the highest `points` from
   `GuildMember.talents` (null = fetch failed; [] = no points yet). Tree data is an index from

@@ -18,6 +18,7 @@ import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
 import { BUILDS_TITLE } from "../../../src/constants/wowBuilds";
 import { GEAR_TITLE } from "../../../src/constants/wowGear";
+import { GUILD_ROUTE, GUILD_TITLE } from "../../../src/constants/wowGuild";
 import { MAP_TITLE } from "../../../src/constants/wowMap";
 import { PRE_BIS_TITLE } from "../../../src/constants/wowPreBis";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
@@ -77,6 +78,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name="food/[foodId]" options={{ title: FOOD_DETAIL_TITLE }} />
         <Stack.Screen name="gear" options={{ title: GEAR_TITLE }} />
         <Stack.Screen name="gold" options={{ title: GOLD_TITLE }} />
+        <Stack.Screen name={GUILD_ROUTE} options={{ title: GUILD_TITLE }} />
         <Stack.Screen name="map" options={{ title: MAP_TITLE }} />
         <Stack.Screen name="pre-bis" options={{ title: PRE_BIS_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />

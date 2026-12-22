@@ -1,0 +1,45 @@
+import { GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
+import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
+import { useMemo, type ComponentProps } from "react";
+import type { ScrollView } from "react-native";
+import { GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import WowScreenScroll from "../shared/WowScreenScroll";
+import GuildFirsts from "./GuildFirsts";
+import GuildHeader from "./GuildHeader";
+import GuildRoster from "./GuildRoster";
+import GuildStateNotice from "./GuildStateNotice";
+import GuildTitles from "./GuildTitles";
+
+interface GuildBodyProps {
+  guild: GuildResponse;
+  tab: GuildPhoneTab;
+  onTab: (tab: GuildPhoneTab) => void;
+  /** Asks again while the roster is being collected. */
+  onCheck: () => void;
+  isChecking: boolean;
+  refreshControl: ComponentProps<typeof ScrollView>["refreshControl"];
+}
+
+/** A stored guild: its banner and tabs, and the open tab. */
+export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, refreshControl }: GuildBodyProps) {
+  const titles = useMemo(() => awardGuildTitles(guild.members, guild.milestones), [guild.members, guild.milestones]);
+  if (guild.gone) {
+    return (
+      <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
+        <GuildStateNotice isChecking={isChecking} onCheck={onCheck} state={GUILD_PAGE_STATES.gone} />
+      </WowScreenScroll>
+    );
+  }
+  const header = <GuildHeader guild={guild} isChecking={isChecking} onCheck={onCheck} onTab={onTab} tab={tab} />;
+  if (guild.members.length > 0 && tab === "roster") {
+    return <GuildRoster header={header} members={guild.members} refreshControl={refreshControl} rosterUpdatedAt={guild.roster_updated_at} titles={titles.bySlug} />;
+  }
+  return (
+    <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
+      {header}
+      {guild.members.length > 0 && tab === "firsts" ? <GuildFirsts members={guild.members} milestones={guild.milestones} /> : null}
+      {guild.members.length > 0 && tab === "titles" ? <GuildTitles titles={titles} /> : null}
+    </WowScreenScroll>
+  );
+}

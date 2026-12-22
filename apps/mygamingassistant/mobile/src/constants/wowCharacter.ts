@@ -13,6 +13,7 @@ export const CHARACTER_MESSAGES = {
   nowUses: (name: string) => `MGA's pages now use ${name}`,
   pictureFailed: "Couldn't load the picture.",
   guild: (name: string) => `Guild ${name}`,
+  guildLink: (name: string) => `Guild ${name}: see its members`,
   statGroup: "Stat group",
   resistance: (school: string, value: string) => `${school} resistance, ${value}`,
   resistances: "Resistances",

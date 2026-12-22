@@ -8,6 +8,7 @@ import {
   GUILD_SORT_LABELS,
   type GuildSortKey,
 } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_ROSTER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { useDelayedSearchText } from "@mygamingassistant/api-client/wow/hooks/useDelayedSearchText";
 import { isSortKey } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
@@ -28,26 +29,25 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
   const search = useCallback((query: string) => onChange((current) => ({ ...current, query })), [onChange]);
   const [query, setQuery] = useDelayedSearchText(filters.query, GUILD_SEARCH_DEBOUNCE_MS, search);
 
-  const direction = filters.descending ? "highest first" : "lowest first";
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="search" aria-label="Find a member">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="search" aria-label={GUILD_ROSTER_COPY.searchLabel}>
       <div className="space-y-1">
         <label htmlFor={ids.search} className="block text-sm font-medium">
-          Name
+          {GUILD_ROSTER_COPY.nameLabel}
         </label>
         <input
           id={ids.search}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search members"
+          placeholder={GUILD_ROSTER_COPY.searchPlaceholder}
           autoComplete="off"
           className={GUILD_CONTROL}
         />
       </div>
       <div className="space-y-1">
         <label htmlFor={ids.className} className="block text-sm font-medium">
-          Class
+          {GUILD_ROSTER_COPY.classLabel}
         </label>
         <select
           id={ids.className}
@@ -58,17 +58,17 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
           }}
           className={GUILD_CONTROL}
         >
-          <option value="">Every class</option>
+          <option value="">{GUILD_ROSTER_COPY.anyClass}</option>
           {classes.map(([name, count]) => (
             <option key={name} value={name}>
-              {name} ({count})
+              {GUILD_ROSTER_COPY.classOption(name, count)}
             </option>
           ))}
         </select>
       </div>
       <div className="space-y-1">
         <label htmlFor={ids.level} className="block text-sm font-medium">
-          Level
+          {GUILD_ROSTER_COPY.levelLabel}
         </label>
         <select
           id={ids.level}
@@ -81,14 +81,14 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
         >
           {GUILD_LEVEL_BANDS.map((band) => (
             <option key={band} value={band}>
-              {band === 0 ? "Any level" : `${band}+`}
+              {GUILD_ROSTER_COPY.levelBand(band)}
             </option>
           ))}
         </select>
       </div>
       <div className="space-y-1">
         <label htmlFor={ids.sort} className="block text-sm font-medium">
-          Sort by
+          {GUILD_ROSTER_COPY.sortLabel}
         </label>
         <div className="flex gap-2">
           <select
@@ -110,7 +110,7 @@ export default function GuildMemberToolbar({ filters, classes, onChange }: Guild
             type="button"
             onClick={() => onChange((current) => ({ ...current, descending: !current.descending }))}
             className="min-h-[44px] min-w-[44px] shrink-0 rounded-md border flex items-center justify-center hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`Sorted ${direction}; reverse`}
+            aria-label={GUILD_ROSTER_COPY.reverseLabel(filters.descending)}
           >
             {filters.descending ? <ArrowDown className="h-4 w-4" aria-hidden /> : <ArrowUp className="h-4 w-4" aria-hidden />}
           </button>

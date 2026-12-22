@@ -1,4 +1,7 @@
 /** The item quality and tone colours are text: each must be readable on every surface it can sit on. */
+import { CLASS_COLORS } from "@mygamingassistant/api-client/wow/data/guild/classColors";
+import { GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import { GUILD_TITLE_TIER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/titleTiers";
 import { ITEM_QUALITIES } from "@mygamingassistant/api-client/wow/data/itemSlots";
 import { TONE_NAME } from "@mygamingassistant/api-client/wow/types/shared/toneName";
 import { darkColors, lightColors } from "@platform/mobile";
@@ -7,6 +10,7 @@ import { darkQualityColors, lightQualityColors } from "../src/constants/wowQuali
 import { darkTreeArrowColors, darkTreeCellColors, lightTreeArrowColors, lightTreeCellColors } from "../src/constants/wowTreeCellStyles";
 import { darkWowToneColors, lightWowToneColors } from "../src/constants/wowToneColors";
 import { CHARACTER_RENDER_BACKGROUND, CHARACTER_RENDER_FOREGROUND } from "../src/constants/wowCharacter";
+import { GUILD_BANNER, GUILD_MEDALLION } from "../src/constants/wowGuild";
 
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
@@ -36,6 +40,12 @@ describe.each([
     expect(Math.min(...surfaces.map((surface) => contrast(qualities[quality], surface)))).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  it.each(Object.entries(CLASS_COLORS))("a %s member's name is readable on the screen and its cards", (_className, color) => {
+    // Names sit on the screen's background or a card, never on the muted fill.
+    const name = colors === lightColors ? color.light : color.dark;
+    expect(Math.min(contrast(name, colors.background), contrast(name, colors.card))).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
   it.each(["maxed", "partial", "open", "locked"] as const)("a %s spend cell's border is seen and its rank counter read on the card", (state) => {
     expect(contrast(cells[state].border, colors.card)).toBeGreaterThanOrEqual(AA_GRAPHIC);
     expect(contrast(cells[state].counter, colors.card)).toBeGreaterThanOrEqual(AA_TEXT);
@@ -52,4 +62,13 @@ describe.each([
 
 it("the picture's words are readable on its backdrop", () => {
   expect(contrast(CHARACTER_RENDER_FOREGROUND, CHARACTER_RENDER_BACKGROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+});
+
+it.each([...Object.entries(GUILD_BANNER_STYLES), ["fallback", GUILD_BANNER_FALLBACK] as const])("the %s guild banner's words are readable on its colour", (_faction, style) => {
+  expect(contrast(GUILD_BANNER.textColor, style.color)).toBeGreaterThanOrEqual(AA_TEXT);
+});
+
+it.each(Object.entries(GUILD_TITLE_TIER_STYLES))("a %s title's medallion shows its icon and its rim", (_tier, style) => {
+  expect(contrast(GUILD_MEDALLION.iconColor, style.fill)).toBeGreaterThanOrEqual(AA_TEXT);
+  expect(contrast(style.accent, style.fill)).toBeGreaterThanOrEqual(AA_GRAPHIC);
 });
