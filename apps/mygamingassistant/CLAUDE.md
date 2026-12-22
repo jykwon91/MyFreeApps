@@ -2864,16 +2864,18 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
   `WhereSheet`: the shared `useWhereEntry`, faction, class, level), Find (`searchMap`; what's typed replaces the tabs; "Show all" is
   `useMapSearch`), then a Map | List tab (`?view=`). The list (`mapListSections`) is the web page's nearest services, Find, quest givers and
   dungeons, each row with "Show on map". The map (`MapCanvas`) is one zoom/pan surface (gesture-handler + Reanimated, math in
-  `utils/worldMapScreen.ts`): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (the 10% grid if it fails), react-native-svg pins clustered
+  `utils/worldMapScreen.ts`; pan and pinch run on the UI thread, so `panBy`, `zoomAbout`, `clampView` and the shared `clampViewport` are worklets): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (a skeleton while it loads, the 10% grid if it fails), react-native-svg pins clustered
   44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
   press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
   Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
   An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
   yourself drops it). A pick is looked at once its card is measured, and the view is kept to what's above the card
   (`clampView`, `focusView`), so a place near the bottom isn't hidden under it. "Show all" and a pick put the keyboard away; the
-  field keeps saying what's shown. Back clears the search, or the picked place's card while it shows, then leaves; Back to list lets go of the pick.
+  field keeps saying what's shown; the search runs on a deferred copy of the text ("Searching…" until it catches up). Back (GO_BACK/POP only; any
+  other navigation leaves at once) clears the search, or the picked place's card while it shows, then leaves; Back to list lets go of the pick.
+  The loading outline mirrors the tab the screen opens on (`mapOpenTab`). Zone names and a pick's name scale with the phone's text size (up to 2x).
   Map art paths (`lib/worldMap/mapArtPath.ts`) and percent-to-art-pixel maths (`worldMap/artPixel.ts`) are shared with the website. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
-  `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`. The NPC index loads only
+  `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`, `poiSideBadge`, `MAP_PAGE_SIZES`, `MAP_ZOOM_STEP`. The NPC index loads only
   when the search is first used (or a link names an NPC the services lack). Not on the phone yet: directions, marks and shared views (so the
   website's `#view=` links in Farm, Rares and quest pickups stay text: `isUnbuiltWowHref` turns any map link with `#view=` into text, which Part 2's marks lift), the herb/ore/rare layers, the level-fit tint, Forever notes.
   Tests: `wowMap.test.tsx`, `worldMapScreenMath.test.ts`, `mapTapResult.test.ts`, `wowMapWithoutBigData.test.ts`, `wowWorldMapShared.test.ts` (api-client).
