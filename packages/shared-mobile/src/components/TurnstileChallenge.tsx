@@ -28,7 +28,7 @@ import { reportClientError } from "../errorReporting/errorReporter";
  * Renders nothing without a site key, as the website's widget does, so development and tests skip the check.
  * Needs a ToastProvider above it, to say when the phone can't open a link.
  */
-export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire, error, collapseWhenDone = false, ref }: TurnstileChallengeProps) {
+export default function TurnstileChallenge({ siteKey, baseUrl, action, onToken, onExpire, error, collapseWhenDone = false, ref }: TurnstileChallengeProps) {
   const { isDark, colors, spacing, fontSize } = useTheme();
   const openLink = useOpenLink();
   const [attempt, setAttempt] = useState(0);
@@ -42,7 +42,7 @@ export default function TurnstileChallenge({ siteKey, baseUrl, onToken, onExpire
     if (!origin) throw new Error(`TurnstileChallenge needs the website's http(s) address as baseUrl, not ${JSON.stringify(baseUrl)}.`);
     return origin;
   }, [baseUrl]);
-  const html = useMemo(() => turnstileHtml(siteKey, isDark), [siteKey, isDark]);
+  const html = useMemo(() => turnstileHtml(siteKey, isDark, action), [siteKey, isDark, action]);
 
   // A new key gives a new WebView, so a fresh widget and token.
   const restart = useCallback(() => {

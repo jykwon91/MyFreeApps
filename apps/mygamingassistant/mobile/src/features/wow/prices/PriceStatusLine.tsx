@@ -37,7 +37,7 @@ export default function PriceStatusLine({ withoutPrices, faction, retryInList = 
   const failedMessage = origin === "saved" ? PRICE_MESSAGES.failedSaved : PRICE_MESSAGES.failedLive;
   return (
     <View style={{ gap: spacing.xs }}>
-      <PriceCredit key={prices.sourceUpdatedAt ?? "none"} prices={prices} />
+      <PriceCredit hasPrices={prices.byId.size > 0} house={prices} key={prices.sourceUpdatedAt ?? "none"} sourceUpdatedAt={prices.sourceUpdatedAt} />
       {origin === "saved" && !refreshFailed ? (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={PRICE_TEST_IDS.savedNote}>
           {PRICE_MESSAGES.savedChecking}

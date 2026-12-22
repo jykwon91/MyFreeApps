@@ -3,7 +3,8 @@ import { scriptLiteral } from "./scriptLiteral";
 
 /**
  * The page the captcha WebView shows: Cloudflare's script, rendered explicitly into one element, reporting back with
- * `window.ReactNativeWebView.postMessage`. The site key and theme go in as one script literal, never as markup.
+ * `window.ReactNativeWebView.postMessage`. The site key, theme and action go in as one script literal, never as markup.
+ * `action` names the form the token is for, which a backend can require it to carry; left out, Cloudflare reports none.
  *
  * The widget's frame can fail to load (the phone is offline, with Cloudflare's script already cached) and Cloudflare
  * then reports nothing, leaving the check blank. So the page says so itself: at once when the phone is offline, and
@@ -12,8 +13,8 @@ import { scriptLiteral } from "./scriptLiteral";
  * (a slow load, a brief drop in the connection), or the connection returns while it says offline, the page says
  * "ready" again so the app takes its message and retry button away.
  */
-export function turnstileHtml(siteKey: string, isDark: boolean): string {
-  const config = scriptLiteral({ sitekey: siteKey, theme: isDark ? "dark" : "light", scriptUrl: TURNSTILE_SCRIPT_URL,
+export function turnstileHtml(siteKey: string, isDark: boolean, action?: string): string {
+  const config = scriptLiteral({ sitekey: siteKey, theme: isDark ? "dark" : "light", action, scriptUrl: TURNSTILE_SCRIPT_URL,
     loadTimeoutMs: TURNSTILE_LOAD_TIMEOUT_MS, offlineCode: TURNSTILE_OFFLINE_ERROR_CODE, timeoutCode: TURNSTILE_TIMEOUT_ERROR_CODE,
     selfRetryingCodes: TURNSTILE_SELF_RETRYING_ERROR_CODES, selfRetryingPrefixes: TURNSTILE_SELF_RETRYING_ERROR_PREFIXES });
   return `<!DOCTYPE html>
@@ -60,7 +61,7 @@ export function turnstileHtml(siteKey: string, isDark: boolean): string {
       (/^[0-9]{6}$/.test(code) && config.selfRetryingPrefixes.some(function (prefix) { return code.indexOf(prefix) === 0; }));
   }
   function render() {
-    window.turnstile.render("#challenge", {
+    var options = {
       sitekey: config.sitekey,
       theme: config.theme,
       callback: function (token) { settle(); failedWith = ""; send({ type: "token", token: token }); },
@@ -73,7 +74,9 @@ export function turnstileHtml(siteKey: string, isDark: boolean): string {
         if (!selfRetrying(code)) settle();
         send({ type: "error", code: code });
       }
-    });
+    };
+    if (config.action) options.action = config.action;
+    window.turnstile.render("#challenge", options);
     send({ type: "ready" });
     if (navigator.onLine === false) fail(config.offlineCode);
     window.addEventListener("offline", function () { fail(config.offlineCode); });

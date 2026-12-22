@@ -1,6 +1,7 @@
 import AskCardLink from "@/games/wow-forever/components/ask/cards/AskCardLink";
 import AskSpotsPicker from "@/games/wow-forever/components/ask/cards/AskSpotsPicker";
 import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { raresMetaLine } from "@mygamingassistant/api-client/wow/lib/ask/askCardText";
 import type { AskRaresCard } from "@mygamingassistant/api-client/wow/types/ask/askRaresCard";
 
 interface RaresCardProps {
@@ -14,10 +15,7 @@ export default function RaresCard({ card }: RaresCardProps) {
     <section aria-label={heading} className="space-y-3 rounded-xl border bg-card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 className="text-sm font-semibold">{heading}</h3>
-        <span className="text-xs text-muted-foreground">
-          {card.origin ? `${ASK_COPY.nearLabel} ${card.origin.label} · ` : null}
-          {ASK_COPY.raresFound(card.rows.length, card.total)}
-        </span>
+        <span className="text-xs text-muted-foreground">{raresMetaLine(card.origin, card.rows.length, card.total)}</span>
       </div>
       <AskSpotsPicker rows={card.rows} origin={card.origin} />
       <AskCardLink to={card.pageHref}>{ASK_COPY.openRares}</AskCardLink>

@@ -122,6 +122,17 @@ describe("the captcha page", () => {
     expect(light).toMatch(/Content-Security-Policy" content="script-src 'unsafe-inline' https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com/);
     expect(turnstileHtml("0xKEY", true)).toContain('"theme":"dark"');
   });
+
+  it("names the form the token is for, for a backend that only takes a token minted for it, and names none otherwise", () => {
+    expect(turnstileHtml("0xKEY", false, "wow-chat")).toContain('"action":"wow-chat"');
+    expect(turnstileHtml("0xKEY", false)).not.toContain('"action"');
+    const named = runPage(true, "wow-chat");
+    named.loadScript();
+    expect(named.widget.action).toBe("wow-chat");
+    const unnamed = runPage(true);
+    unnamed.loadScript();
+    expect("action" in unnamed.widget).toBe(false);
+  });
 });
 
 interface PageHarness {
@@ -133,12 +144,12 @@ interface PageHarness {
 }
 
 /** Runs the page's own script against stand-ins for the WebView's window, with the clock under the test's control. */
-function runPage(onLine: boolean): PageHarness {
+function runPage(onLine: boolean, action?: string): PageHarness {
   const posted: unknown[] = [];
   const listeners: Record<string, () => void> = {};
   const script: { onload?: () => void; onerror?: () => void; src?: string } = {};
   const widget: Record<string, (...args: unknown[]) => void> = {};
-  const body = turnstileHtml("0xKEY", false).match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+  const body = turnstileHtml("0xKEY", false, action).match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
   const window = {
     ReactNativeWebView: { postMessage: (data: string) => posted.push(JSON.parse(data)) },
     turnstile: { render: (_selector: string, options: Record<string, (...args: unknown[]) => void>) => Object.assign(widget, options) },

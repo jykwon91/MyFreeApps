@@ -1,5 +1,5 @@
 import api from "@platform/core/lib/api";
-import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { CanceledError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import type { FakeParams } from "./types/FakeParams";
 import type { FakeRoute } from "./types/FakeRoute";
 import { tokens } from "./storedSession";
@@ -12,6 +12,16 @@ function bodyOf(config: InternalAxiosRequestConfig): Record<string, unknown> {
 
 /** As the backend always can for a phone's session; a test that needs another answer routes it itself. */
 const REFRESH: Record<string, FakeRoute> = { "POST /auth/mobile/refresh": () => ({ status: 200, data: tokens(1) }) };
+
+/** Rejects as a real request does when the caller aborts it; never settles for a request with no signal. */
+function cancelled(config: InternalAxiosRequestConfig): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    const { signal } = config;
+    if (!signal) return;
+    if (signal.aborted) reject(new CanceledError(undefined, config));
+    signal.addEventListener?.("abort", () => reject(new CanceledError(undefined, config)), { once: true });
+  });
+}
 
 /**
  * Answers requests by "METHOD /path", and records each one. A refresh of the sign-in is answered unless
@@ -33,8 +43,9 @@ export function serve(routes: Record<string, FakeRoute>): SentRequest[] {
       turnstileToken: typeof turnstileToken === "string" ? turnstileToken : undefined,
       data: config.data,
     });
-    const reply = (await (routes[route] ?? REFRESH[route])?.(body, params)) ?? { status: 404, data: { detail: "Not Found" } };
-    const response: AxiosResponse = { data: reply.data ?? null, status: reply.status, statusText: "", headers: {}, config };
+    const answer = Promise.resolve((routes[route] ?? REFRESH[route])?.(body, params));
+    const reply = (await Promise.race([answer, cancelled(config)])) ?? { status: 404, data: { detail: "Not Found" } };
+    const response: AxiosResponse = { data: reply.data ?? null, status: reply.status, statusText: "", headers: reply.headers ?? {}, config };
     if (reply.status < 400) return response;
     throw Object.assign(new Error(String(reply.status)), { config, response, isAxiosError: true });
   };

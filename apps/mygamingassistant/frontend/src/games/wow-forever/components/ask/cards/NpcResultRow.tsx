@@ -1,9 +1,8 @@
 import clsx from "clsx";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
+import { npcDetailLine, npcRouteLine, npcTitleText } from "@mygamingassistant/api-client/wow/lib/ask/askCardText";
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import type { AskNpcRow } from "@mygamingassistant/api-client/wow/types/ask/askNpcRow";
-
-const WALK_ONLY = "walk";
 
 interface NpcResultRowProps {
   row: AskNpcRow;
@@ -13,6 +12,7 @@ interface NpcResultRowProps {
 
 /** One numbered NPC: pick it to see it on the card's map and get "Route there". */
 export default function NpcResultRow({ row, selected, onToggle }: NpcResultRowProps) {
+  const routeLine = npcRouteLine(row);
   return (
     <li className="flex items-center gap-2">
       <button
@@ -37,14 +37,10 @@ export default function NpcResultRow({ row, selected, onToggle }: NpcResultRowPr
         <span className="min-w-0">
           <span className="block font-medium">
             {row.name}
-            {row.title ? <span className="font-normal text-muted-foreground"> &lt;{row.title}&gt;</span> : null}
+            {row.title ? <span className="font-normal text-muted-foreground">{` ${npcTitleText(row)}`}</span> : null}
           </span>
-          <span className="block text-xs text-muted-foreground">
-            {row.area} · {row.distance}
-          </span>
-          {row.route && row.route !== WALK_ONLY ? (
-            <span className="block text-xs text-muted-foreground">Route: {row.route}</span>
-          ) : null}
+          <span className="block text-xs text-muted-foreground">{npcDetailLine(row)}</span>
+          {routeLine ? <span className="block text-xs text-muted-foreground">{routeLine}</span> : null}
         </span>
       </button>
       <ProvenanceBadge {...poiProvenance(row)} />

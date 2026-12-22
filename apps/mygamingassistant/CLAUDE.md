@@ -3331,6 +3331,11 @@ WoW pages stay `not_on_mobile: Not built for the phone yet.`, and a link to one 
 Hunter pets shows one list at a time (`?view=families|abilities|beasts`, replaced; with none, a linked `q` or `family` picks it,
 `utils/petsView.ts`). Its beast search stays on the screen: the address only starts it off, and a different linked `q`
 replaces it. The beasts' family and sort are behind the shared Filters button.
+Ask (`/wow-forever/ask`) runs the website's chat: the hooks and tool code are `api-client`'s, so the phone only draws them. Its human check
+(`shared/HumanCheck`, also Suggest's) passes `action="wow-chat"` to `@platform/mobile`'s `TurnstileChallenge`, because the relay rejects a token
+minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the card's "Route there" is the
+map's "Show on map", and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
+with `test-support/wowAskRelay.ts`); never send a question to production from a simulator.
 
 ## Architecture Rules
 
