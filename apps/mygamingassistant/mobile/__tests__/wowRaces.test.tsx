@@ -125,12 +125,16 @@ describe("the races list", () => {
 });
 
 describe("a race", () => {
-  it("shows where it starts, with no map link while the app has no map", async () => {
+  it("shows where it starts, and opens that zone on the World Map", async () => {
     await renderApp("/wow-forever/races/human");
     expect(await screen.findByText("Elwynn Forest")).toBeTruthy();
     expect(screen.getByText("Alliance")).toBeTruthy();
-    expect(screen.queryByText("Show on the World Map")).toBeNull();
     expect(screen.queryByText("New race in Forever")).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Show on the World Map" }));
+    expect(screen).toHavePathname("/wow-forever/map");
+    // Elwynn Forest.
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ m: "1429" }));
   });
 
   it("marks a new race and an unconfirmed start", async () => {

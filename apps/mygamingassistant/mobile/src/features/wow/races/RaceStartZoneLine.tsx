@@ -9,7 +9,7 @@ import ProvenanceBadge from "../shared/ProvenanceBadge";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 
-/** "Starts in Elwynn Forest" with its source tag, and a map link once the app has the map. */
+/** "Starts in Elwynn Forest" with its source tag, and a link to its World Map. */
 export default function RaceStartZoneLine({ zone }: { zone: RaceStartZone }) {
   const { colors, spacing, fontSize } = useTheme();
   return (

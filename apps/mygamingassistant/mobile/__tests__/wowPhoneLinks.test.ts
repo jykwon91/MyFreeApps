@@ -52,6 +52,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/talents",
     "/wow-forever/talents/mage",
     "/wow-forever/talents/mage?b=2-1&lvl=40&talent=1",
+    "/wow-forever/map?m=1429",
+    "/wow-forever/map?to=npc:5482&dir=1",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
@@ -62,7 +64,7 @@ describe("where a website path opens in the app", () => {
   });
 
   it.each([
-    "/wow-forever/map?m=1429",
+    "/wow-forever/map/1429",
     "/wow-forever/classes/",
     "/wow-forever/classes/mage/spells",
     "/wow-forever/server-status/history",
@@ -73,6 +75,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/recipes/farm/extra",
     "/wow-forever/gear?view=mine",
     "/wow-forever/gear?class=mage&view=mine",
+    // A shared map view (its marks and route) the phone's map doesn't draw yet.
+    "/wow-forever/map?m=1429#view=1~abc",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();

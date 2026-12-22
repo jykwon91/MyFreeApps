@@ -18,6 +18,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
+import { MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { PRE_BIS_ANNOUNCE_DELAY_MS, PRE_BIS_MESSAGES, PRE_BIS_SKELETON_CARDS, PRE_BIS_TAB_LABELS, PRE_BIS_TEST_IDS } from "../src/constants/wowPreBis";
 import { RETRY_MESSAGES } from "../src/constants/retry";
@@ -393,14 +394,21 @@ describe("the parts of the plan", () => {
     expect(screen.queryByText(PRE_BIS_COPY.ritual, HIDDEN)).toBeNull();
   });
 
-  it("names a place in plain text while the app has no World Map, and keeps each source badge", async () => {
+  it("opens the World Map on a place, and keeps each source badge", async () => {
     saveGear();
     await open();
     await section(PRE_BIS_TAB_LABELS.route);
     const [leg] = screen.getAllByTestId(T.leg, HIDDEN);
-    expect(within(leg).queryByRole("link")).toBeNull();
-    expect(within(leg).getAllByText(/\(\d+(\.\d+)?, \d+(\.\d+)?\)$/, HIDDEN).length).toBeGreaterThan(0);
+    // Its spoken name starts with what it says (the place), then what it does.
+    const place = within(leg).getAllByRole("link", { name: new RegExp(`^.+ \\(\\d+(\\.\\d+)?, \\d+(\\.\\d+)?\\), ${MAP_MESSAGES.showOnMapAfter}$`), ...HIDDEN })[0];
+    expect(String(place.props.accessibilityLabel).startsWith(within(place).getByText(/\(\d/, HIDDEN).props.children)).toBe(true);
     expect(within(leg).getAllByRole("button", { name: /^Classic data/, ...HIDDEN }).length).toBeGreaterThan(0);
+    const [, x, y] = /\((\d+(?:\.\d+)?), (\d+(?:\.\d+)?)\)/.exec(String(place.props.accessibilityLabel)) ?? [];
+    await fireEvent.press(place);
+    expect(screen).toHavePathname("/wow-forever/map");
+    // The link's own params; the map adds its view to them.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(new RegExp(`^pt:\\d+,${x},${y}$`)), dir: "1" }));
+    expect(await screen.findByTestId(MAP_TEST_IDS.screen, HIDDEN)).toBeTruthy();
   });
 
   it("lists an enchant per slot with a tick, the cheaper one, the slots with none and the weapon oils", async () => {

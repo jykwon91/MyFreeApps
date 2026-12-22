@@ -1,10 +1,12 @@
 import type { TrainerNpc } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
+import { npcMapHref } from "@mygamingassistant/api-client/wow/lib/worldMap/npcMapHref";
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSION_ICON_SIZE } from "../../../constants/wowProfessions";
 import ItemNameLink from "../items/ItemNameLink";
 import GameIcon from "./GameIcon";
+import MapLink from "./MapLink";
 import { useWowIconFileContext } from "./wowIconFileContext";
 
 interface RankErrandProps {
@@ -36,6 +38,7 @@ export default function RankErrand({ text, npc, detail, trip, book }: RankErrand
         {text} <Text style={{ fontWeight: "600" }}>{npc.name}</Text> ({npc.where}).{detail ? ` ${detail}` : ""}
       </Text>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{trip}</Text>
+      <MapLink name={npc.name} href={npcMapHref(npc.npcId)} />
     </View>
   );
 }

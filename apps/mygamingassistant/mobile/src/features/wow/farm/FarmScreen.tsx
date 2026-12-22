@@ -15,7 +15,8 @@ import FarmSkeleton from "./FarmSkeleton";
 
 /**
  * The website's /wow-forever/recipes/farm page, opened from a recipe: where each of its materials comes from (`?r=` names the recipe, `&fit=1` leaves out the mobs
- * too high for the saved level). The World Map links in its rows wait for the map.
+ * too high for the saved level). The website's map link in each row drops pins on the World Map, which the app's map doesn't show yet, so it stays
+ * plain text.
  */
 export default function FarmScreen() {
   useStackAnchor(WOW_MENU_ROUTE);

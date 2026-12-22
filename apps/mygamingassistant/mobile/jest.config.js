@@ -25,6 +25,8 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/netinfo.js",
     "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
+    // The World Map's gestures, driven in tests with fireGestureHandler.
+    "react-native-gesture-handler/jestSetup.js",
   ],
   setupFilesAfterEnv: [
     "<rootDir>/test-support/mockExpoVideo.ts",

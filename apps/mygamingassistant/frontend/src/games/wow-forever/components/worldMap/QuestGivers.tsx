@@ -1,12 +1,12 @@
 import { useState } from "react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import QuestList from "@/games/wow-forever/components/worldMap/QuestList";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { QUEST_LOOKAHEAD_LEVELS } from "@mygamingassistant/api-client/wow/worldMap/levels";
 import type { RankedQuestGiver } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
-
-const PAGE_SIZE = 5;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface QuestGiversProps {
   data: WorldMapData;
@@ -21,20 +21,19 @@ interface QuestGiversProps {
 /** Nearest quest givers with a quest you could take. */
 export default function QuestGivers(props: QuestGiversProps) {
   const { data, faction, level, givers, selectedPoiId, onToggle, onDirections } = props;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.quests);
   const shown = givers.slice(0, limit);
 
   return (
     <section aria-labelledby="wm-quests" className="space-y-3">
       <h2 id="wm-quests" className="text-lg font-semibold">
-        Quests near you
+        {WORLD_MAP_COPY.questsHeading}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {level === null && "Add your level above to hide quests you can't take yet and colour them by difficulty."}
-        {level !== null &&
-          `Quests you can take at level ${level} (or within ${QUEST_LOOKAHEAD_LEVELS} levels), coloured like your quest log.`}
+        {level === null && WORLD_MAP_COPY.questsNoLevel}
+        {level !== null && WORLD_MAP_COPY.questsAtLevel(level, QUEST_LOOKAHEAD_LEVELS)}
       </p>
-      {givers.length === 0 && <p className="text-sm text-muted-foreground">No quests found for you.</p>}
+      {givers.length === 0 && <p className="text-sm text-muted-foreground">{WORLD_MAP_COPY.questsNone}</p>}
       <div className="space-y-3">
         {shown.map(({ ranked, quests }, i) => (
           <div key={ranked.poi.id} className="space-y-3">
@@ -58,7 +57,7 @@ export default function QuestGivers(props: QuestGiversProps) {
       {givers.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          onClick={() => setLimit((n) => n + MAP_PAGE_SIZES.quests)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more quest givers

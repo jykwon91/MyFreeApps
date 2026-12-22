@@ -31,6 +31,7 @@ import { useTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTr
 import { useTripPlanner } from "@/games/wow-forever/hooks/useTripPlanner";
 import { useWorldMap } from "@mygamingassistant/api-client/wow/hooks/useWorldMap";
 import { THEATER_GRID_CLASSES } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterLayout";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { isReadOnly } from "@/lib/readOnly";
 import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
@@ -208,7 +209,7 @@ export default function WowWorldMapPage() {
   return (
     <div className={clsx("p-4 sm:p-8 space-y-6", !theater.active && "max-w-7xl")}>
       <WowPageHeader
-        title="World Map"
+        title={WORLD_MAP_COPY.title}
         subtitle="Find the nearest trainer, flight master, inn, bank, quest or dungeon — and how to get there."
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
@@ -216,9 +217,9 @@ export default function WowWorldMapPage() {
       {status === LOAD_STATUS.loading && <WorldMapSkeleton />}
       {status === LOAD_STATUS.error && (
         <AlertBox variant="error">
-          The map data didn't load.{" "}
+          {WORLD_MAP_COPY.loadError}{" "}
           <button type="button" onClick={retry} className="underline min-h-[44px]">
-            Try again
+            {WORLD_MAP_COPY.retry}
           </button>
         </AlertBox>
       )}
@@ -236,17 +237,17 @@ export default function WowWorldMapPage() {
             onShowAll={mapSearch.show}
           />
           {planner.linkMissing && (
-            <AlertBox variant="info">That link's destination isn't on the map. Search for it by name above.</AlertBox>
+            <AlertBox variant="info">{WORLD_MAP_COPY.linkMissing}</AlertBox>
           )}
           <PlayerStrip data={data} settings={settings} places={places} onChange={changeSettings} />
           {capturesFailed && (
             <p className="text-sm text-muted-foreground">
-              Locations recorded in Forever didn't load — showing Classic locations only.
+              {WORLD_MAP_COPY.capturesFailed}
             </p>
           )}
           {model?.zone.foreverOnly && (
             <AlertBox variant="warning">
-              {model.zone.name} is new in Forever and not mapped yet — the results below are the nearest known places outside it.
+              {WORLD_MAP_COPY.foreverOnly(model.zone.name)}
             </AlertBox>
           )}
           {model?.usingZoneCentre && (

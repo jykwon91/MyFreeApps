@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Map as MapIcon, X } from "lucide-react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import type { MapSearch, MapSearchView } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import { scrollBehavior } from "@/games/wow-forever/web/revealInViewport";
-
-const PAGE_SIZE = 8;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface MapSearchResultsProps {
   data: WorldMapData;
@@ -29,7 +29,7 @@ interface MapSearchResultsProps {
 export default function MapSearchResults(props: MapSearchResultsProps) {
   const { data, faction, search, view, measured, selectedPoiId, onToggle, onDirections } = props;
   const { results, otherFactionCount } = view;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.search);
   // A marker clicked on the map: its row is listed even past "Show more".
   const selectedIndex = results.findIndex((r) => r.poi.id === selectedPoiId);
   const shownCount = Math.max(limit, selectedIndex + 1);
@@ -49,10 +49,10 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 id="wm-search-results-heading" className="text-lg font-semibold">
-            “{search.query}” on the map
+            {WORLD_MAP_COPY.searchHeading(search.query)}
           </h2>
           <p role="status" className="text-sm text-muted-foreground">
-            {results.length === 1 ? "1 match" : `${results.length} matches`} — every one is marked on the map. Zoom in or click a
+            {WORLD_MAP_COPY.matchCount(results.length)} — every one is marked on the map. Zoom in or click a
             marker to see which is which.
           </p>
         </div>
@@ -63,7 +63,7 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
             className="inline-flex items-center gap-1.5 rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] hover:bg-muted/40"
           >
             <MapIcon className="h-4 w-4" aria-hidden />
-            Fit map to all
+            {WORLD_MAP_COPY.fitAll}
           </button>
           <button
             type="button"
@@ -71,7 +71,7 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
             className="inline-flex items-center gap-1.5 rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] hover:bg-muted/40"
           >
             <X className="h-4 w-4" aria-hidden />
-            Clear search
+            {WORLD_MAP_COPY.clearSearch}
           </button>
         </div>
       </div>
@@ -83,7 +83,8 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
             onChange={(e) => props.onIncludeOtherFactionChange(e.target.checked)}
             className="h-4 w-4"
           />
-          Include the other faction{otherFactionCount > 0 && ` (${otherFactionCount} more)`}
+          {WORLD_MAP_COPY.includeOtherFaction}
+          {WORLD_MAP_COPY.otherFactionMore(otherFactionCount)}
         </label>
       )}
       <div className="space-y-3">
@@ -106,7 +107,7 @@ export default function MapSearchResults(props: MapSearchResultsProps) {
       {results.length > shownCount && (
         <button
           type="button"
-          onClick={() => setLimit(shownCount + PAGE_SIZE)}
+          onClick={() => setLimit(shownCount + MAP_PAGE_SIZES.search)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more ({results.length - shownCount} left)

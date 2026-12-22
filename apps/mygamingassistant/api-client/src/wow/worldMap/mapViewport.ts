@@ -31,11 +31,16 @@ export function scaleAtZoom(fit: number, zoom: number): number {
 }
 
 function clamp(value: number, min: number, max: number): number {
+  "worklet";
   return Math.min(max, Math.max(min, value));
 }
 
-/** Zoom between 1 and `maxScale`, centred so the picture still covers the viewer (no empty gutters). */
+/**
+ * Zoom between 1 and `maxScale`, centred so the picture still covers the viewer (no empty gutters). A worklet: the
+ * phone's map runs it on the UI thread under the fingers (the directive does nothing on the website).
+ */
 export function clampViewport(view: MapViewport, maxScale: number): MapViewport {
+  "worklet";
   const scale = clamp(Number.isFinite(view.scale) ? view.scale : 1, 1, maxScale);
   const half = 0.5 / scale;
   return {

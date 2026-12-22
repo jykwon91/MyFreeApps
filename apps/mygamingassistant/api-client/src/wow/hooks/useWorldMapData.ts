@@ -10,26 +10,33 @@ export interface WorldMapDataState {
   status: LoadStatus;
   data: WorldMapData | null;
   retry: () => void;
+  /** The creature index's load, which only the search needs; null until it's wanted. */
+  creaturesStatus: LoadStatus | null;
+  /** Loads the creature index again after it failed. */
+  retryCreatures: () => void;
 }
 
-export function useWorldMapData(): WorldMapDataState {
+/**
+ * The World Map's static data. The creature index only adds to the search, so the map never waits for it or fails
+ * without it; `creaturesWanted` false holds it back until the search is first used (the phone), true fetches it as soon
+ * as the map is on screen (the website).
+ */
+export function useWorldMapData(creaturesWanted = true): WorldMapDataState {
   const [status, setStatus] = useState<LoadStatus>(LOAD_STATUS.loading);
   const [data, setData] = useState<WorldMapData | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // How the creature index's load ended; while it is wanted and not ended, it is loading.
+  const [creaturesEnded, setCreaturesEnded] = useState<LoadStatus | null>(null);
+  const [creaturesAttempt, setCreaturesAttempt] = useState(0);
+  const loaded = data !== null;
 
   useEffect(() => {
     let active = true;
     loadWorldMap()
-      .then((loaded) => {
+      .then((map) => {
         if (!active) return;
-        setData(loaded);
+        setData(map);
         setStatus(LOAD_STATUS.ready);
-        // The creatures only add to the search, so the map never waits for them or fails without them.
-        loadCreatures()
-          .then((raw) => {
-            if (active) setData((current) => (current ? withCreatures(current, raw) : current));
-          })
-          .catch((error: unknown) => console.warn("World Map: the creature index didn't load", error));
       })
       .catch(() => {
         if (active) setStatus(LOAD_STATUS.error);
@@ -39,10 +46,34 @@ export function useWorldMapData(): WorldMapDataState {
     };
   }, [attempt]);
 
+  useEffect(() => {
+    if (!loaded || !creaturesWanted) return;
+    let active = true;
+    loadCreatures()
+      .then((raw) => {
+        if (!active) return;
+        setData((current) => (current && current.creatures.length === 0 ? withCreatures(current, raw) : current));
+        setCreaturesEnded(LOAD_STATUS.ready);
+      })
+      .catch((error: unknown) => {
+        console.warn("World Map: the creature index didn't load", error);
+        if (active) setCreaturesEnded(LOAD_STATUS.error);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loaded, creaturesWanted, creaturesAttempt]);
+
   const retry = useCallback(() => {
     setStatus(LOAD_STATUS.loading);
     setAttempt((n) => n + 1);
   }, []);
 
-  return { status, data, retry };
+  const retryCreatures = useCallback(() => {
+    setCreaturesEnded(null);
+    setCreaturesAttempt((n) => n + 1);
+  }, []);
+
+  const creaturesStatus = loaded && creaturesWanted ? (creaturesEnded ?? LOAD_STATUS.loading) : null;
+  return { status, data, retry, creaturesStatus, retryCreatures };
 }

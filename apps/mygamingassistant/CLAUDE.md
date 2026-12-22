@@ -367,8 +367,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Phone: `mobile/src/features/wow/farm/FarmScreen.tsx` (route `recipes/farm`, the Recipes route moved to `recipes/index`), opened from
   `RecipeFarmLink` in an open recipe. A card per material with its icon, a chip strip that brings a card to the top, the same drops, vendors,
   skinning and disenchant lines as the website, and "Only mobs I can farm" in the route (`fit=1`). `wowPhoneHref` knows the page through
-  `PHONE_WOW_SUBPAGES` (it isn't a menu page). Not on the phone yet: the "Show it on the World Map" link and the directions on each mob row
-  (they wait for the World Map). Tests: `wowFarm.test.tsx`, `wowFarmLoad.test.tsx`, `wowRecipeFarmWithoutBigData.test.ts`, `wowFarmText.test.ts`.
+  `PHONE_WOW_SUBPAGES` (it isn't a menu page). Not on the phone yet: the "Show it on the World Map" link (the website's `#view=` pins, which
+  the phone's map doesn't read yet) and the directions on each mob row. Tests: `wowFarm.test.tsx`, `wowFarmLoad.test.tsx`, `wowRecipeFarmWithoutBigData.test.ts`, `wowFarmText.test.ts`.
 - **Drop-only recipes** (`/wow-forever/recipe-drops`, `?p=<profession>` default Enchanting, `&source=open-world|dungeon|raid|random`,
   `&sort=odds`, `&trade=ah|bop` = only tradeable / only bind-on-pickup by `bindOnPickup`): crafting recipes whose item no vendor sells and no quest gives (`lib/dropRecipes/buildDropRecipes.ts`,
   from `loadAllCraftingData`). Dungeon / raid drops come from `sources.json`'s `instance` + `instances` (the professions
@@ -1172,8 +1172,8 @@ route, for the chosen class, spec and faction. Logic in
   PvP (`GearSettingsCard isPreRaid`), and the four parts the website scrolls through (slots, dungeon runs, route, enchants) are shown
   one at a time under a tab control, the part kept when the class changes. The words (`PRE_BIS_COPY`), the sentence for each way to get an
   item (`preBisWayText`, `preBisEnchantText`), a place's text and map link (`preBisSpotText`) and the progress (`usePreBisProgress`:
-  ticks, worn gear, covered picks, runs, route) are shared with the web page through `api-client`. A place is plain text until the phone
-  has the World Map (then it links through `WowLink`). Adding a Syndicator bags file isn't on the phone, so only what the character
+  ticks, worn gear, covered picks, runs, route) are shared with the web page through `api-client`. A place opens the phone's World Map on
+  that spot through `WowLink` (the website opens directions there). Adding a Syndicator bags file isn't on the phone, so only what the character
   wears (and a reading saved on the device) is ticked for you. Tests: `mobile/__tests__/wowPreBis.test.tsx`,
   `wowPreBisWithoutBigData.test.ts`, `wowPreBisText.test.ts` (api-client).
 
@@ -1459,7 +1459,7 @@ route, for the chosen class, spec and faction. Logic in
   opens their recipes through `shared/SelectTrainerContext`, which turns `TrainerLine` into a button (crafting professions only). `?trainer=` is pushed
   (with the phone-only `pushed=1`, `TRAINER_PUSHED_PARAM`) so Back closes the panel and a second Back leaves the page; a second trainer replaces the first in place; a trainer from a
   link closes in place. The recipe lists load the recipe book, `trainerNpcSpells.json` and
-  `recipeSpells.json`, which `wowBundledData.test.ts` counts. Recipe names open the Recipes screen (`RecipeNameLink`). Not on the phone: the map links (no map screen; coordinates are text).
+  `recipeSpells.json`, which `wowBundledData.test.ts` counts. Recipe names open the Recipes screen (`RecipeNameLink`). Every trainer and errand NPC has "Show on map" (`npcMapHref`, `shared/MapLink`).
   The menu's Swords icon is phone-only (`PHONE_WOW_ICON_NAMES`).
   Tests: `mobile/__tests__/wowTrainers.test.tsx`, `wowTrainersWithoutBigData.test.ts`.
 
@@ -2860,6 +2860,25 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
   `pages/WowWorldMapPage.tsx`. Player choices (faction/class/zone/level/position)
   live in localStorage key `mga.wowForever.worldMap.player.v1` — preferences
   only, never world data.
+- Phone: `mobile/src/features/wow/worldMap/` (route `map`, `WorldMapScreen`), "find a place and see it on the map". A where-you-are row (opens
+  `WhereSheet`: the shared `useWhereEntry`, faction, class, level), Find (`searchMap`; what's typed replaces the tabs; "Show all" is
+  `useMapSearch`), then a Map | List tab (`?view=`). The list (`mapListSections`) is the web page's nearest services, Find, quest givers and
+  dungeons, each row with "Show on map". The map (`MapCanvas`) is one zoom/pan surface (gesture-handler + Reanimated, math in
+  `utils/worldMapScreen.ts`; pan and pinch run on the UI thread, so `panBy`, `zoomAbout`, `clampView` and the shared `clampViewport` are worklets): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (a skeleton while it loads, the 10% grid if it fails), react-native-svg pins clustered
+  44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
+  press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
+  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
+  An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
+  yourself drops it). A pick is looked at once its card is measured, and the view is kept to what's above the card
+  (`clampView`, `focusView`), so a place near the bottom isn't hidden under it. "Show all" and a pick put the keyboard away; the
+  field keeps saying what's shown; the search runs on a deferred copy of the text ("Searching…" until it catches up). Back (GO_BACK/POP only; any
+  other navigation leaves at once) clears the search, or the picked place's card while it shows, then leaves; Back to list lets go of the pick.
+  The loading outline mirrors the tab the screen opens on (`mapOpenTab`). At large text sizes the map keeps a least height (`mapCanvasMinHeight`): the where row, Find and the tabs scroll above it, the card covers at most `MAP_CANVAS.cardMaxShare` of the map and never so much that the zoom column above it runs off the map (`mapCardMaxHeight`), and scrolls; what sits over the map is clipped to it; the map's title and the card's name take their own rows. Zone names and a pick's name scale with the phone's text size (up to 2x).
+  Map art paths (`lib/worldMap/mapArtPath.ts`) and percent-to-art-pixel maths (`worldMap/artPixel.ts`) are shared with the website. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
+  `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`, `poiSideBadge`, `MAP_PAGE_SIZES`, `MAP_ZOOM_STEP`. The NPC index loads only
+  when the search is first used (or a link names an NPC the services lack). Not on the phone yet: directions, marks and shared views (so the
+  website's `#view=` links in Farm, Rares and quest pickups stay text: `isUnbuiltWowHref` turns any map link with `#view=` into text, which Part 2's marks lift), the herb/ore/rare layers, the level-fit tint, Forever notes.
+  Tests: `wowMap.test.tsx`, `worldMapScreenMath.test.ts`, `mapTapResult.test.ts`, `wowMapWithoutBigData.test.ts`, `wowWorldMapShared.test.ts` (api-client).
 - **Data is GENERATED — never hand-edit the JSON.** Re-run from `backend/`:
   `python -m scripts.wow_world_map.build [--no-art]`. Sources are pinned in
   `scripts/wow_world_map/sources.py` (wago.tools DB2 export of the Forever

@@ -3,10 +3,11 @@ import clsx from "clsx";
 import MapPinned from "@/games/wow-forever/components/worldMap/MapPinned";
 import MapPointLabel from "@/games/wow-forever/components/worldMap/MapPointLabel";
 import TripEndMarker from "@/games/wow-forever/components/worldMap/TripEndMarker";
-import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { SATELLITE_LINE_HALO, SATELLITE_MARKER_RIM } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
 import type { MapView, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
+import type { ArtPixel } from "@mygamingassistant/api-client/wow/types/mapLayers/artPixel";
 import type { StepKind } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clusterLabel, clusterMarkers, type MarkerPx } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
@@ -26,13 +27,8 @@ interface MapMarkerLayerProps {
   scale?: number;
 }
 
-interface Px {
-  px: number;
-  py: number;
-}
-
 interface Leg {
-  points: Px[];
+  points: ArtPixel[];
   kind: StepKind;
   /** The step this leg ends at. */
   number: number;
@@ -52,11 +48,6 @@ function scaledDash(dash: string | undefined, scale: number): string | undefined
   return dash?.split(" ").map((n) => Number(n) / scale).join(" ");
 }
 
-function toPx(map: MapView, p: WorldPoint): Px | null {
-  const at = worldToMap(map, p);
-  return at && { px: (at.x / 100) * MAP_W, py: (at.y / 100) * MAP_H };
-}
-
 function samePoint(a: WorldPoint, b: WorldPoint): boolean {
   return a.continent === b.continent && Math.abs(a.wx - b.wx) < 1 && Math.abs(a.wy - b.wy) < 1;
 }
@@ -65,10 +56,10 @@ function samePoint(a: WorldPoint, b: WorldPoint): boolean {
 function routeLegs(map: MapView, route: MapRoute | null): Leg[] {
   if (!route?.origin) return [];
   const legs: Leg[] = [];
-  let prev = toPx(map, route.origin.world);
+  let prev = worldToArtPixel(map, route.origin.world);
   for (const stop of route.stops) {
-    const at = toPx(map, stop.world);
-    const path = stop.path?.flatMap((p) => toPx(map, p) ?? []);
+    const at = worldToArtPixel(map, stop.world);
+    const path = stop.path?.flatMap((p) => worldToArtPixel(map, p) ?? []);
     if (path && path.length > 1) legs.push({ points: path, kind: stop.kind, number: stop.number });
     else if (prev && at) legs.push({ points: [prev, at], kind: stop.kind, number: stop.number });
     prev = at;
@@ -76,7 +67,7 @@ function routeLegs(map: MapView, route: MapRoute | null): Leg[] {
   return legs;
 }
 
-function pointList(points: readonly Px[]): string {
+function pointList(points: readonly ArtPixel[]): string {
   return points.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(" ");
 }
 
@@ -88,18 +79,18 @@ function pointList(points: readonly Px[]): string {
  */
 function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarker, onOpenCluster, scale = 1 }: MapMarkerLayerProps) {
   const shown = (p: WorldPoint | null | undefined): p is WorldPoint => !!p && mapShows(map, p);
-  const you = shown(player) ? toPx(map, player) : null;
+  const you = shown(player) ? worldToArtPixel(map, player) : null;
   const destination = route?.destination ?? null;
   const origin = route?.origin ?? null;
-  const b = destination && shown(destination.world) ? toPx(map, destination.world) : null;
-  const a = origin && shown(origin.world) ? toPx(map, origin.world) : null;
+  const b = destination && shown(destination.world) ? worldToArtPixel(map, destination.world) : null;
+  const a = origin && shown(origin.world) ? worldToArtPixel(map, origin.world) : null;
   const highlight = route?.highlight ?? null;
   // The highlighted leg is drawn last, over the others.
   const legs = routeLegs(map, route).sort((a, b) => Number(a.number === highlight) - Number(b.number === highlight));
   // B stands on the last stop; its own marker names it.
   const stops = (route?.stops ?? []).filter((s) => shown(s.world) && !(destination && samePoint(s.world, destination.world)));
   const placed = markers.flatMap((m): MarkerPx[] => {
-    const at = shown(m.world) ? toPx(map, m.world) : null;
+    const at = shown(m.world) ? worldToArtPixel(map, m.world) : null;
     return at ? [{ marker: m, ...at }] : [];
   });
   // Markers on top of each other at this zoom are one numbered marker; the chosen one always stands alone.
@@ -148,7 +139,7 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
         </g>
       )}
       {stops.map((s) => {
-        const at = toPx(map, s.world);
+        const at = worldToArtPixel(map, s.world);
         if (!at) return null;
         return (
           <g key={`stop-${s.number}`} className={SATELLITE_MARKER_RIM} aria-label={`Step ${s.number}: ${s.label}`}>
@@ -188,7 +179,7 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
         );
       })}
       {ordered.map((m) => {
-        const at = toPx(map, m.world);
+        const at = worldToArtPixel(map, m.world);
         if (!at) return null;
         const selected = m === selectedMarker;
         return (

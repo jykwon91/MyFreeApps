@@ -26,7 +26,7 @@ import MapMarkerLayer from "@/games/wow-forever/components/worldMap/MapMarkerLay
 import MapZoomControls from "@/games/wow-forever/components/worldMap/MapZoomControls";
 import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { MAP_VIEW_KEYS } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewKeys";
-import { MAP_VIEWER_STATUS } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { FOCUS_SCALE, MAP_VIEWER_STATUS } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { MAP_STYLE } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
 import { useMapPressMenu } from "@/games/wow-forever/hooks/useMapPressMenu";
 import { useMapViewer } from "@/games/wow-forever/hooks/useMapViewer";
@@ -36,6 +36,7 @@ import type { MapMenuTarget } from "@mygamingassistant/api-client/wow/types/mapM
 import type { MapView, PlayerFaction, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { fitTarget } from "@mygamingassistant/api-client/wow/worldMap/fitTarget";
 import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
 import { revealInViewport } from "@/games/wow-forever/web/revealInViewport";
 import { HIT_KIND, hitTestMap, type MapHit } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
@@ -45,10 +46,6 @@ import type { MapFit, MapFocus, MapMarker, MapRoute } from "@mygamingassistant/a
 
 /** Pointer travel (px) that turns a click into a drag. */
 const CLICK_SLOP = 6;
-/** How far "show on map" zooms in. */
-const FOCUS_SCALE = 2.5;
-/** A fitted route fills this much of the map, leaving room round the edges for A and B. */
-const FIT_FILL = 0.7;
 /**
  * The viewer's own box. Static on purpose: Leaflet adds its classes to this
  * element, and a changing className would make React wipe them. It is the
@@ -170,13 +167,9 @@ export default function MapCanvas(props: MapCanvasProps) {
   const { fit, onFitApplied } = props;
   useEffect(() => {
     if (!fit || fit.mapId !== map.id || !settled) return;
-    const points = fit.points.flatMap((p) => worldToMap(map, p) ?? []);
-    const xs = points.map((p) => p.x / 100);
-    const ys = points.map((p) => p.y / 100);
-    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const centre = { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 };
-    if (!points.length) reset();
-    else focusOn(centre.x, centre.y, Math.max(1, Math.min(fit.maxScale ?? FOCUS_SCALE, FIT_FILL / span)));
+    const target = fitTarget(map, fit.points, fit.maxScale);
+    if (!target) reset();
+    else focusOn(target.x, target.y, target.scale);
     onFitApplied();
   }, [fit, map, focusOn, reset, onFitApplied, settled]);
 

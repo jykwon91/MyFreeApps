@@ -120,8 +120,9 @@ routes:
   # Ready-made macros by class, hover-cast macros and the tag macro.
   /wow-forever/macros:
     screen: (app)/wow-forever/macros
+  # Find a place and see it on the map: where you are, search, the map and its list. Directions, marks and sharing a view are still on the web.
   /wow-forever/map:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/map
   # The best pre-raid item and enchant per slot, every way to get each, the dungeon runs and the route, one part at a time. Adding a bags file is still on the web.
   /wow-forever/pre-bis:
     screen: (app)/wow-forever/pre-bis

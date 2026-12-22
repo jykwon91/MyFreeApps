@@ -1,5 +1,7 @@
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
+import { FOREVER_DUNGEON_COPY } from "@mygamingassistant/api-client/wow/data/dungeons/dungeonPageConfig";
 import { doorLabel } from "@mygamingassistant/api-client/wow/lib/dungeons/describeDungeon";
+import { worldMapZoneHref } from "@mygamingassistant/api-client/wow/lib/dungeons/dungeonHref";
 import type { Dungeon } from "@mygamingassistant/api-client/wow/types/dungeons/dungeon";
 import type { DungeonEntranceZone } from "@mygamingassistant/api-client/wow/types/dungeons/dungeonEntranceZone";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
@@ -8,6 +10,7 @@ import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/rout
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { DUNGEON_TEST_IDS, DUNGEONS_MESSAGES } from "../../../constants/wowDungeons";
+import MapLink from "../shared/MapLink";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import SectionCard from "../shared/SectionCard";
 
@@ -27,6 +30,10 @@ function EntranceZone({ zone }: { zone: DungeonEntranceZone }) {
           <Text style={{ color: colors.mutedForeground }}>{` · ${formatMapCoords(door.x, door.y)}`}</Text>
         </Text>
       ))}
+      <MapLink
+        href={worldMapZoneHref(zone.zoneId)}
+        label={zone.doors.length > 0 ? FOREVER_DUNGEON_COPY.entranceLink : FOREVER_DUNGEON_COPY.areaLink(zone.zoneName)}
+      />
       {zone.flightPaths.length > 0 ? (
         <View style={{ gap: spacing.xs }} testID={DUNGEON_TEST_IDS.flight}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm }}>
@@ -48,7 +55,7 @@ function EntranceZone({ zone }: { zone: DungeonEntranceZone }) {
 
 /**
  * "Where is it?": per zone, the area, the nearest flight path for each faction, then each door with its coordinates. A new Forever
- * dungeon has no doors: only the area the game puts it in, or nothing. Directions and the World Map wait for that page.
+ * dungeon has no doors: only the area the game puts it in, or nothing. Each zone links to its World Map; directions are still on the website.
  */
 export default function DungeonWhere({ dungeon }: { dungeon: Dungeon }) {
   const { colors, spacing, fontSize } = useTheme();
