@@ -2,10 +2,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { FIT_FILL, FOCUS_SCALE, MAP_H, MAP_W } from "../wow/data/worldMap/mapViewer";
 import { mapArtPath, mapHighlightPath } from "../wow/lib/worldMap/mapArtPath";
 import { npcMapHref } from "../wow/lib/worldMap/npcMapHref";
+import { poiSideBadge } from "../wow/lib/worldMap/poiSideBadge";
+import { WORLD_MAP_COPY } from "../wow/data/worldMap/worldMapCopy";
 import { percentToArtPixel, worldToArtPixel } from "../wow/worldMap/artPixel";
 import { worldToMap } from "../wow/worldMap/mapGeometry";
 import { findLinkedPoi } from "../wow/worldMap/search";
-import { MAP_KIND, type MapPoi, type WorldMapData } from "../wow/types/worldMap";
+import { FACTION, MAP_KIND, POI_KIND, type MapPoi, type WorldMapData } from "../wow/types/worldMap";
 import { fitTarget } from "../wow/worldMap/fitTarget";
 import { zoneToWorld } from "../wow/worldMap/geometry";
 import { instanceLevelLine } from "../wow/worldMap/instanceLevelLine";
@@ -185,6 +187,20 @@ describe("npcMapHref", () => {
       expect(findLinkedPoi(params.get("npc") ?? "", data, Number(params.get("m")))?.zone).toBe(zone);
     }
     expect(findLinkedPoi(String(spread.npcId), data, -1)?.zone).toBe(zones[0]);
+  });
+});
+
+describe("poiSideBadge", () => {
+  const poi = (patch: Partial<MapPoi>): MapPoi => ({ ...data.pois[0], ...patch });
+
+  it("marks a neutral town's service and a quest giver both factions can use", () => {
+    expect(poiSideBadge(poi({ faction: FACTION.neutral, kind: POI_KIND.service }), FACTION.alliance)).toEqual({ side: WORLD_MAP_COPY.neutralTown, isOtherFaction: false });
+    expect(poiSideBadge(poi({ faction: FACTION.neutral, kind: POI_KIND.questGiver }), FACTION.horde)).toEqual({ side: WORLD_MAP_COPY.bothFactions, isOtherFaction: false });
+  });
+
+  it("marks the other faction's place, and nothing on your own", () => {
+    expect(poiSideBadge(poi({ faction: FACTION.horde, kind: POI_KIND.service }), FACTION.alliance)).toEqual({ side: null, isOtherFaction: true });
+    expect(poiSideBadge(poi({ faction: FACTION.alliance, kind: POI_KIND.service }), FACTION.alliance)).toEqual({ side: null, isOtherFaction: false });
   });
 });
 

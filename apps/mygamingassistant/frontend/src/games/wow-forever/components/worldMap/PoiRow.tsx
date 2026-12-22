@@ -6,7 +6,8 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
-import { FACTION, POI_KIND, type PlayerFaction, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { poiSideBadge } from "@mygamingassistant/api-client/wow/lib/worldMap/poiSideBadge";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { areaLabel, distanceLabel, poiWaypoint } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
@@ -35,6 +36,7 @@ export default function PoiRow(props: PoiRowProps) {
   const { ranked, data, faction, heading, selected, onToggle, onDirections, children, footer } = props;
   const { poi, zone } = ranked;
   const panelId = `wm-row-map-${poi.id}`;
+  const { side, isOtherFaction } = poiSideBadge(poi, faction);
 
   function rowClick(e: MouseEvent<HTMLElement>) {
     if (e.target instanceof Element && e.target.closest(OWN_CONTROLS)) return;
@@ -92,13 +94,8 @@ export default function PoiRow(props: PoiRowProps) {
       {children}
       <div className="flex flex-wrap gap-2">
         <ProvenanceBadge {...poiProvenance(poi)} />
-        {poi.faction === FACTION.neutral && poi.kind === POI_KIND.service && (
-          <Badge color="purple" label={WORLD_MAP_COPY.neutralTown} />
-        )}
-        {poi.faction === FACTION.neutral && poi.kind === POI_KIND.questGiver && (
-          <Badge color="purple" label={WORLD_MAP_COPY.bothFactions} />
-        )}
-        {poi.faction !== FACTION.neutral && poi.faction !== faction && <Badge color="red" label={WORLD_MAP_COPY.otherFaction} />}
+        {side && <Badge color="purple" label={side} />}
+        {isOtherFaction && <Badge color="red" label={WORLD_MAP_COPY.otherFaction} />}
       </div>
       <div className="flex flex-wrap gap-2">
         <button
