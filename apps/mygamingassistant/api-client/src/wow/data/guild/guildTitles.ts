@@ -61,6 +61,8 @@ export const GUILD_TITLE_COPY = {
   tagline: "Every board has a champion. Come and take it.",
   note: "Given by this site: to each board's leader, from the guild's stats, and for keeps to whoever was first to reach a milestone. Not in-game titles.",
   empty: `Titles show up once a member is first to reach a milestone, or at least ${GUILD_TITLE_MIN_RANKED} members are on a leaderboard.`,
+  /** What a screen reader hears before a title's words. */
+  badgePrefix: "Guild title:",
   weekly: "This week",
   first: "First",
   firstSeen: (shortDay: string) => `first seen ${shortDay}`,

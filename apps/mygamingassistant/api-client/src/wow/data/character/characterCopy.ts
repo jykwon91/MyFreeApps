@@ -8,6 +8,8 @@ const EMPTY_SLOT: Readonly<Record<Exclude<SlotContent["kind"], "item">, string>>
 /** The character page's wording, the same on the website and the phone except where a name says otherwise. */
 export const CHARACTER_COPY = {
   title: "Your character",
+  /** The guild badge when it opens the guild page. */
+  guildLink: (guild: string) => `Guild ${guild}: see its members`,
   lookupPrompt: "Type your character's first name and surname to see them in their gear.",
   lookupLabel: "Character name (first name and surname)",
   lookupPlaceholder: "Test Character",

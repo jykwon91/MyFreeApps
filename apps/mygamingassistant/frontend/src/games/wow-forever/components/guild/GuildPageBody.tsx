@@ -4,6 +4,7 @@ import GuildPageSkeleton from "@/games/wow-forever/components/guild/GuildPageSke
 import GuildRefreshNotice from "@/games/wow-forever/components/guild/GuildRefreshNotice";
 import GuildStateNotice from "@/games/wow-forever/components/guild/GuildStateNotice";
 import GuildSummary from "@/games/wow-forever/components/guild/GuildSummary";
+import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { GUILD_LOAD_PROBLEM, GUILD_NOT_FOUND_STATUS, GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { useGuildTab } from "@mygamingassistant/api-client/wow/hooks/useGuildTab";
 import { statusOf } from "@mygamingassistant/api-client/wow/lib/queryErrorStatus";
@@ -26,7 +27,7 @@ export default function GuildPageBody({ guild, error, isFetching, onRetry }: Gui
         <div role="alert" className="rounded-xl border border-destructive/40 bg-card p-4 space-y-3 text-sm">
           <p>{GUILD_LOAD_PROBLEM}</p>
           <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-[44px]">
-            Try again
+            {GUILD_NOTICE_COPY.retry}
           </Button>
         </div>
       );

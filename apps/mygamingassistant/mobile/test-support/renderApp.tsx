@@ -33,6 +33,7 @@ import WowCompare from "../app/(app)/wow-forever/compare";
 import WowFoods from "../app/(app)/wow-forever/food/index";
 import WowFood from "../app/(app)/wow-forever/food/[foodId]";
 import WowGold from "../app/(app)/wow-forever/gold";
+import WowGuild from "../app/(app)/wow-forever/topdeadcenter";
 import WowLegacy from "../app/(app)/wow-forever/legacy";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowItems from "../app/(app)/wow-forever/items/index";
@@ -92,6 +93,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/food/index": WowFoods,
   "(app)/wow-forever/food/[foodId]": WowFood,
   "(app)/wow-forever/gold": WowGold,
+  "(app)/wow-forever/topdeadcenter": WowGuild,
   "(app)/wow-forever/legacy": WowLegacy,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/items/index": WowItems,

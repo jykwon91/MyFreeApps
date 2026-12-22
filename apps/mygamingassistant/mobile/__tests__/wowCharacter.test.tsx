@@ -9,6 +9,7 @@ import {
   CHARACTER_RATE_LIMITED_MESSAGE,
   CHARACTER_UPSTREAM_MESSAGE,
 } from "@mygamingassistant/api-client/wow/lib/character/characterLookupProblem";
+import { GUILD_PAGE_PATH, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { CHARACTER_STATS_TAB_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterStatsConfig";
 import { RECENT_CHARACTERS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { PLAYER_OVERRIDES_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
@@ -22,11 +23,13 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_SECTION_IDS, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
+import { GUILD_TEST_IDS } from "../src/constants/wowGuild";
 import { ITEM_MESSAGES } from "../src/constants/wowItems";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { testCharacter } from "../test-support/wowCharacterFixtures";
+import { testGuild } from "../test-support/wowGuildFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -288,7 +291,7 @@ describe("a character's sheet", () => {
     await renderApp(`${HUB}/Test%20Character`);
     expect(await screen.findByRole("header", { name: "Test Character" })).toBeTruthy();
     expect(screen.getByText("Level 37 Gnome Warlock · item level 28")).toBeTruthy();
-    for (const chip of ["Alliance", "PvP", "<topdeadcenter>"]) expect(within(screen.getByTestId(CHARACTER_TEST_IDS.chips)).getByText(chip)).toBeTruthy();
+    for (const chip of ["Alliance", "PvP", "<Test Guild>"]) expect(within(screen.getByTestId(CHARACTER_TEST_IDS.chips)).getByText(chip)).toBeTruthy();
     expect(screen.getByText(/^From their last log out, /)).toBeTruthy();
     expect(readStored(RECENT_CHARACTERS_STORAGE_KEY, (raw) => raw as string[], [])).toEqual(["test-character"]);
     await act(async () => router.back());
@@ -346,11 +349,23 @@ describe("a character's sheet", () => {
     expect(screen.queryByRole("progressbar", { name: CHARACTER_MESSAGES.loadingSheet })).toBeNull();
   });
 
-  it("reads the guild out by name, not in the game's angle brackets", async () => {
-    api();
+  it("reads a guild out by name, not in the game's angle brackets, and leaves any guild but the site's own as text", async () => {
+    api({ [ASK]: ok(testCharacter({ guild: "Other Guild", guild_slug: "other-guild" })) });
     await renderApp(SHEET);
-    expect(await screen.findByLabelText("Guild topdeadcenter")).toBeTruthy();
-    expect(screen.getByText("<topdeadcenter>")).toBeTruthy();
+    expect(await screen.findByLabelText("Guild Other Guild")).toBeTruthy();
+    expect(screen.getByText("<Other Guild>")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /see its members/ })).toBeNull();
+  });
+
+  it("opens the site's guild from the guild badge, naming this character", async () => {
+    api({ [`GET /wow/guilds/${GUILD_SLUG}`]: ok(testGuild()) });
+    await renderApp(SHEET);
+    await fireEvent.press(await screen.findByRole("button", { name: "Guild Test Guild: see its members" }));
+    expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
+    expect(screen).toHavePathname(GUILD_PAGE_PATH);
+    expect(screen).toHaveSearchParams({ me: "test-character", slug: "test-character" });
+    await act(async () => router.back());
+    expect(screen.getByTestId(CHARACTER_TEST_IDS.sheet)).toBeTruthy();
   });
 
   it("offers to try again with no connection", async () => {

@@ -1,4 +1,5 @@
 import { Clock } from "lucide-react";
+import { GUILD_ROSTER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 
 interface GuildMemberDataAgeProps {
@@ -18,7 +19,7 @@ export default function GuildMemberDataAge({ blizzard_updated_at }: GuildMemberD
       title={`Blizzard's snapshot: ${new Date(blizzard_updated_at).toLocaleString()} · updates when they log out`}
     >
       <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span>Blizzard data from {relativeTime(blizzard_updated_at)} · updates when they log out</span>
+      <span>{GUILD_ROSTER_COPY.dataAge(relativeTime(blizzard_updated_at))}</span>
     </span>
   );
 }
