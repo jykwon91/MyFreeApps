@@ -10,6 +10,7 @@ import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Keyboard, View } from "react-native";
+import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
 import type { MapPress } from "../../../types/MapPress";
@@ -56,10 +57,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const results = useMemo(() => (isTyping ? searchMap(query, data, screen.places, context) : null), [isTyping, query, data, screen.places, context]);
 
   // Back steps back only from what covers the screen (the picked place's card, the search); otherwise it leaves, and
-  // the iOS edge swipe works.
+  // the iOS edge swipe works. Any other way off the screen (a link elsewhere, dismissing the stack) goes at once.
   const isCardShown = screen.tab === MAP_VIEW.map && screen.selectedPoiId !== null && !isTyping;
-  usePreventRemove(isCardShown || isTyping || mapSearch.search !== null, () => {
-    if (isTyping) closeResults();
+  const [isLeaving, setLeaving] = useState(false);
+  usePreventRemove(!isLeaving && (isCardShown || isTyping || mapSearch.search !== null), ({ data: { action }, repeat }) => {
+    if (!BACK_ACTION_TYPES.has(action.type)) {
+      setLeaving(true);
+      repeat();
+    } else if (isTyping) closeResults();
     else if (isCardShown) screen.clearSelection();
     else mapSearch.clear();
   });

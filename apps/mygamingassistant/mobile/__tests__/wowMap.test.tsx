@@ -481,6 +481,58 @@ describe("the map", () => {
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
+  it("closes what's typed on Back, then leaves", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
+    expect(screen.getByTestId(T.searchResults, HIDDEN)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.queryByTestId(T.searchResults, HIDDEN)).toBeNull();
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("");
+    expect(screen).toHavePathname(PAGE);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("clears the matches shown on the map on Back, then leaves", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "warlock trainer");
+    await fireEvent.press(screen.getByRole("button", { name: /^Show all \d+ on the map$/ }));
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("warlock trainer");
+    await act(async () => router.back());
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("");
+    expect(screen).toHavePathname(PAGE);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("lets go of a ?npc= link's pick on Back when the app was opened on it, then leaves", async () => {
+    await open(`${PAGE}?npc=${poiNamed("Maximillian Crowe").npcId}`);
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+    expect(screen).toHavePathname(PAGE);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("goes where any other navigation sends it at once, with a place picked or a search shown", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "warlock trainer");
+    await fireEvent.press(screen.getByRole("button", { name: /^Show all \d+ on the map$/ }));
+    await act(async () => router.dismissTo("/wow-forever"));
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+    expect(screen).toHavePathname("/wow-forever");
+  });
+
   it("pans by the fingers' middle point, so a pinch doesn't drag the map on Android", async () => {
     await open(`${PAGE}?m=${ELWYNN}`);
     const pan = getByGestureTestId(MAP_GESTURE_IDS.pan);
