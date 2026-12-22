@@ -205,11 +205,15 @@ export function correctPlaceName(
   return { didYouMean: properName(corrected, { npcs: [], allNpcs: [], places: found }), places: found };
 }
 
-/** The NPC a `?npc=` link names: a creature id (a service NPC wins over a quest giver), else a map id. */
-export function findLinkedPoi(value: string, data: WorldMapData): MapPoi | undefined {
+/**
+ * The NPC a `?npc=` link names: a creature id (a service NPC wins over a quest giver), else a map id. `onZoneId`: the
+ * zone the link opens (`?m=`): of an NPC standing in several, the spawn in that zone wins.
+ */
+export function findLinkedPoi(value: string, data: WorldMapData, onZoneId?: number): MapPoi | undefined {
   const npcId = Number(value);
   if (Number.isInteger(npcId) && npcId > 0) {
-    const match = [...data.pois, ...data.questGivers, ...data.creatures].find((p) => p.npcId === npcId);
+    const matches = [...data.pois, ...data.questGivers, ...data.creatures].filter((p) => p.npcId === npcId);
+    const match = matches.find((p) => p.zone === onZoneId) ?? matches[0];
     if (match) return match;
   }
   return data.poiById.get(value);

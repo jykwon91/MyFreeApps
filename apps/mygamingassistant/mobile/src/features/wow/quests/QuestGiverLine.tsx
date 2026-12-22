@@ -18,7 +18,8 @@ interface QuestGiverLineProps {
 
 /**
  * One quest giver: its name, and where it stands: zone, sub-zone and coordinates, or "Inside the dungeon". An NPC out in the world links to
- * the World Map, picked there (the website's link drops a quest mark on the map, which the app's map doesn't show yet).
+ * the World Map on the zone this line names, picked there (an NPC may stand in several zones; the website's link drops a quest mark on
+ * the map, which the app's map doesn't show yet).
  */
 export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
   const { colors, spacing, fontSize } = useTheme();
@@ -33,7 +34,7 @@ export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
       {giver.kind === QUEST_TARGET_KIND.item ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{QUESTS_MESSAGES.itemStartsQuest}</Text> : null}
       {giver.insideDungeon ? <InsideDungeonChip /> : null}
       {where ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{where}</Text> : null}
-      {place && giver.kind === QUEST_TARGET_KIND.npc && !giver.insideDungeon ? <MapLink name={giver.name} href={npcMapHref(giver.id)} /> : null}
+      {place && giver.kind === QUEST_TARGET_KIND.npc && !giver.insideDungeon ? <MapLink name={giver.name} href={npcMapHref(giver.id, place.zoneId)} /> : null}
     </View>
   );
 }

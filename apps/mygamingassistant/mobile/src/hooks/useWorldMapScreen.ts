@@ -36,6 +36,11 @@ function pickedFitPoiId(shown: MapFit | null, own: MapFit | null, ownPoiId: stri
   return null;
 }
 
+function zoneParam(value: string | null): number | null {
+  const zoneId = Number(value);
+  return value !== null && Number.isInteger(zoneId) ? zoneId : null;
+}
+
 function linkNoteOf(link: MapLinkTarget | null, isDismissed: boolean): MapLinkNote | null {
   if (link?.kind === "missing") return "missing";
   if (isDismissed) return null;
@@ -142,7 +147,12 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
 
   // A link's destination, shown once when the screen opens: an NPC is picked, a place or spot is fitted.
   const { faction } = settings;
-  const link = useMemo(() => (trip.to ? mapLinkTarget(trip.to, data, places, faction, creatures.status) : null), [trip.to, data, places, faction, creatures.status]);
+  // The zone the link opened (`?m=`), kept from the start: browsing other maps doesn't change which spawn it meant.
+  const [linkZoneId] = useState(() => zoneParam(params.get(MAP_PARAM)));
+  const link = useMemo(
+    () => (trip.to ? mapLinkTarget(trip.to, data, places, faction, creatures.status, linkZoneId) : null),
+    [trip.to, data, places, faction, creatures.status, linkZoneId],
+  );
   const linkPicked = useRef(false);
   const { request: requestNpcIndex } = creatures;
   useEffect(() => {

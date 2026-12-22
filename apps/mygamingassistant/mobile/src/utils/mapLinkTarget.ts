@@ -9,11 +9,18 @@ import type { MapLinkTarget } from "../types/MapLinkTarget";
 /**
  * What a link's destination is on the map: an NPC (picked, its map zoomed in on), a place or spot (fitted), or
  * nothing the map has. `npcIndex`: how the NPC index's load stands (null: not asked for yet); an NPC not found waits
- * for it, and is missing only once it has loaded.
+ * for it, and is missing only once it has loaded. `onZoneId`: the link's `?m=`, whose spawn of an NPC in several zones wins.
  */
-export function mapLinkTarget(to: Endpoint, data: WorldMapData, places: readonly Place[], faction: PlayerFaction, npcIndex: LoadStatus | null): MapLinkTarget {
+export function mapLinkTarget(
+  to: Endpoint,
+  data: WorldMapData,
+  places: readonly Place[],
+  faction: PlayerFaction,
+  npcIndex: LoadStatus | null,
+  onZoneId: number | null,
+): MapLinkTarget {
   if (to.kind === ENDPOINT_KIND.npc) {
-    const poi = findLinkedPoi(to.poiId, data);
+    const poi = findLinkedPoi(to.poiId, data, onZoneId ?? undefined);
     if (poi) return { kind: "npc", poi, fit: poiFit(data, poi) };
     if (npcIndex === LOAD_STATUS.ready) return { kind: "missing" };
     return npcIndex === LOAD_STATUS.error ? { kind: "failed" } : { kind: "waiting" };

@@ -173,6 +173,19 @@ describe("npcMapHref", () => {
     expect(href).toBe(`/wow-forever/map?npc=${crowe.npcId}`);
     expect(findLinkedPoi(new URLSearchParams(href.split("?")[1]).get("npc") ?? "", data)?.name).toBe("Maximillian Crowe");
   });
+
+  it("names the zone of an NPC standing in more than one, and the link finds the spawn there", () => {
+    const spawns = [...data.pois, ...data.questGivers];
+    const spread = spawns.find((poi) => spawns.some((other) => other.npcId === poi.npcId && other.zone !== poi.zone));
+    const zones = [...new Set(spawns.filter((poi) => poi.npcId === spread?.npcId).map((poi) => poi.zone))];
+    if (!spread?.npcId || zones.length < 2) throw new Error("no NPC standing in two zones");
+    for (const zone of zones) {
+      const params = new URLSearchParams(npcMapHref(spread.npcId, zone).split("?")[1]);
+      expect(params.get("m")).toBe(String(zone));
+      expect(findLinkedPoi(params.get("npc") ?? "", data, Number(params.get("m")))?.zone).toBe(zone);
+    }
+    expect(findLinkedPoi(String(spread.npcId), data, -1)?.zone).toBe(zones[0]);
+  });
 });
 
 describe("the map art's paths and pixels", () => {

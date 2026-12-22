@@ -303,6 +303,16 @@ describe("links", () => {
     expect(card().getByText("Maximillian Crowe")).toBeTruthy();
   });
 
+  it("picks the spawn on the zone a ?npc= link opens, for an NPC standing in more than one", async () => {
+    const spawns = [...data.pois, ...data.questGivers];
+    const spread = spawns.find((poi) => spawns.some((other) => other.npcId === poi.npcId && other.zone !== poi.zone));
+    const later = spawns.filter((poi) => poi.npcId === spread?.npcId).at(-1);
+    if (!spread || !later) throw new Error("no NPC standing in two zones");
+    await open(`${PAGE}?m=${later.zone}&npc=${later.npcId}`);
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle(data.maps.get(later.zone)?.name ?? "") })).toBeTruthy();
+  });
+
   it("waits for the NPC index for an NPC that isn't a service or quest giver", async () => {
     await open(`${PAGE}?npc=448`);
     expect(loadNpcs).toHaveBeenCalledTimes(1);
