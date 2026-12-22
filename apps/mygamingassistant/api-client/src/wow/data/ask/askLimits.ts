@@ -1,5 +1,8 @@
 /** Client-side limits for the "Ask" chat. Kept at or under the relay's (`app/core/wow_chat_limits.py`). */
 export const ASK_LIMITS = {
+  /** A Retry-After longer than this is held back for this long only (a timer can't take more than ~24 days). */
+  maxHoldBackMs: 24 * 60 * 60 * 1000,
+  msPerSecond: 1000,
   /** The composer's counter; the relay allows 1,000. */
   questionMaxChars: 500,
   /** Questions per conversation (`USER_TURNS_MAX`). */
@@ -18,6 +21,10 @@ export const ASK_LIMITS = {
   stillWorkingMs: 8000,
   /** One relay call; the server gives Claude 45 s. */
   requestTimeoutMs: 55_000,
+  /** A question waits this long for the human check before it fails and the check starts over. */
+  humanCheckWaitMs: 30_000,
+  /** How long the daily cap holds questions back when the server named no time. */
+  dailyCapFallbackMs: 60 * 60 * 1000,
   /** "Chat cleared — Undo" stays this long. */
   undoMs: 10_000,
 } as const;

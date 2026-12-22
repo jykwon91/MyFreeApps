@@ -4,6 +4,7 @@ import { Navigation } from "lucide-react";
 import AskMiniMap from "@/games/wow-forever/components/ask/cards/AskMiniMap";
 import NpcResultRow from "@/games/wow-forever/components/ask/cards/NpcResultRow";
 import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { npcOriginLine } from "@mygamingassistant/api-client/wow/lib/ask/askCardText";
 import { routeToNpcHref } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
 import type { AskNpcCard } from "@mygamingassistant/api-client/wow/types/ask/askNpcCard";
 
@@ -22,15 +23,12 @@ export default function NpcResultsCard({ card }: NpcResultsCardProps) {
   const shownZone = selected ?? card.rows[0];
   const onZone = card.rows.filter((row) => row.zoneId === shownZone.zoneId);
   const toggle = (poiId: string) => setSelectedId((current) => (current === poiId ? null : poiId));
+  const originLine = npcOriginLine(card.origin);
 
   return (
     <section aria-label={card.query} className="space-y-3 rounded-xl border bg-card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
-        {card.origin ? (
-          <span>
-            {ASK_COPY.fromLabel} {card.origin.label}
-          </span>
-        ) : null}
+        {originLine ? <span>{originLine}</span> : null}
         <span>{ASK_COPY.found(card.rows.length, card.total)}</span>
       </div>
       {card.otherFaction ? <p className="text-sm text-muted-foreground">{ASK_COPY.otherFaction}</p> : null}

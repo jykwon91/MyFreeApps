@@ -2,7 +2,7 @@ import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_SCRI
 import { isSelfRetryingTurnstileError } from "../utils/isSelfRetryingTurnstileError";
 import { parseTurnstileMessage } from "../utils/parseTurnstileMessage";
 import { scriptLiteral } from "../utils/scriptLiteral";
-import { turnstileHtml } from "../utils/turnstileHtml";
+import { turnstileHtml, validAction } from "../utils/turnstileHtml";
 import { turnstileNavigation } from "../utils/turnstileNavigation";
 import { webOrigin } from "../utils/webOrigin";
 
@@ -122,6 +122,32 @@ describe("the captcha page", () => {
     expect(light).toMatch(/Content-Security-Policy" content="script-src 'unsafe-inline' https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com/);
     expect(turnstileHtml("0xKEY", true)).toContain('"theme":"dark"');
   });
+
+  it("names the form the token is for, for a backend that only takes a token minted for it, and names none otherwise", () => {
+    expect(turnstileHtml("0xKEY", false, "wow-chat")).toContain('"action":"wow-chat"');
+    expect(turnstileHtml("0xKEY", false)).not.toContain('"action"');
+    const named = runPage(true, "wow-chat");
+    named.loadScript();
+    expect(named.widget.action).toBe("wow-chat");
+    const unnamed = runPage(true);
+    unnamed.loadScript();
+    expect("action" in unnamed.widget).toBe(false);
+  });
+
+  it.each(["", "has space", "a".repeat(33), 'quote"', "naïve"])("refuses the action %j, which Cloudflare would not accept, in development", (action) => {
+    expect(() => turnstileHtml("0xKEY", false, action)).toThrow(/Turnstile action/);
+  });
+
+  it("leaves an action Cloudflare would refuse off in a release build, rather than crashing the check", () => {
+    expect(validAction("has space", false)).toBeUndefined();
+    expect(validAction("wow-chat", false)).toBe("wow-chat");
+    expect(validAction(undefined, false)).toBeUndefined();
+  });
+
+  it("takes an action of letters, digits, underscore and dash up to 32 characters", () => {
+    expect(turnstileHtml("0xKEY", false, "a".repeat(32))).toContain('"action"');
+    expect(turnstileHtml("0xKEY", false, "Wow_chat-2")).toContain('"action":"Wow_chat-2"');
+  });
 });
 
 interface PageHarness {
@@ -133,12 +159,12 @@ interface PageHarness {
 }
 
 /** Runs the page's own script against stand-ins for the WebView's window, with the clock under the test's control. */
-function runPage(onLine: boolean): PageHarness {
+function runPage(onLine: boolean, action?: string): PageHarness {
   const posted: unknown[] = [];
   const listeners: Record<string, () => void> = {};
   const script: { onload?: () => void; onerror?: () => void; src?: string } = {};
   const widget: Record<string, (...args: unknown[]) => void> = {};
-  const body = turnstileHtml("0xKEY", false).match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
+  const body = turnstileHtml("0xKEY", false, action).match(/<script>([\s\S]*)<\/script>/)?.[1] ?? "";
   const window = {
     ReactNativeWebView: { postMessage: (data: string) => posted.push(JSON.parse(data)) },
     turnstile: { render: (_selector: string, options: Record<string, (...args: unknown[]) => void>) => Object.assign(widget, options) },

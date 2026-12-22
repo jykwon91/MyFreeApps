@@ -25,7 +25,7 @@ export const phoneWowPlatform: WowPlatform = {
     itemCategories: () => import("@mygamingassistant/api-client/wow/data/items/itemCategories.json").then((file) => file.default),
     gearFacts: async () => (await import("@mygamingassistant/api-client/wow/data/gear/gearFacts.json")).default as unknown as GearFactsFile,
     gearSources: async () => (await import("@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json")).default as unknown as GearSourcesFile,
-    walkGraph: notOnPhoneYet("walk graphs"),
+    walkGraph: null,
   },
   toast: phoneToasts,
   priceArchive: savedPrices,

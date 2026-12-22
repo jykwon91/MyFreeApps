@@ -18,6 +18,7 @@ import WowCharacters from "../app/(app)/wow-forever/character/index";
 import WowCharacter from "../app/(app)/wow-forever/character/[slug]";
 import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
+import WowAsk from "../app/(app)/wow-forever/ask";
 import WowAuctionHouse from "../app/(app)/wow-forever/auction-house";
 import WowGear from "../app/(app)/wow-forever/gear";
 import WowMap from "../app/(app)/wow-forever/map";
@@ -76,6 +77,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/_layout": { default: WowForeverLayout, unstable_settings: wowSettings },
   "(app)/wow-forever/index": WowMenu,
   "(app)/wow-forever/server-status": WowServerStatus,
+  "(app)/wow-forever/ask": WowAsk,
   "(app)/wow-forever/auction-house": WowAuctionHouse,
   "(app)/wow-forever/changes": WowChanges,
   "(app)/wow-forever/gear": WowGear,

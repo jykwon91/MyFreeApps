@@ -1,4 +1,7 @@
 /** Where Cloudflare serves the widget from. The only origin, besides the app's own page, the check may load. */
+/** Cloudflare's own rule for a widget action: letters, digits, "_" and "-", at most 32 characters. */
+export const TURNSTILE_ACTION_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
+
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
 /** Explicit rendering, so the page renders the widget itself once the script has loaded. */

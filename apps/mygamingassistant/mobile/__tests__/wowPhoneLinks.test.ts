@@ -52,6 +52,7 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/talents",
     "/wow-forever/talents/mage",
     "/wow-forever/talents/mage?b=2-1&lvl=40&talent=1",
+    "/wow-forever/ask",
     "/wow-forever/map?m=1429",
     "/wow-forever/map?to=npc:5482&dir=1",
   ])("%s opens in the app", (href) => {

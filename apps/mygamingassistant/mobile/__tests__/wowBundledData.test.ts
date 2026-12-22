@@ -79,6 +79,9 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   isn't a service or quest giver, but Metro bundles it all the same).
  *   The services, quests, zones, travel, dungeons and interiors files were in already (Trainers, Pre-raid BiS, Dungeons). 15,253,999 B measured
  *   with every screen (14,736,235 B before it; 14,816,000 B was the ceiling then); the ceiling is that plus about 80 KB.
+ * - Ask: no new file. Every lookup Claude can ask the phone to run reads data a screen above already bundles (the World Map files, items, dungeons,
+ *   rares, gold farms, profession routes, icons); the walk graphs it can use for walked routes are not bundled (straight-line estimates instead).
+ *   The total and the ceiling are unchanged.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
 const DATA_CEILING_BYTES = 15_334_000;

@@ -49,8 +49,9 @@ routes:
     screen: (app)/wow-forever/index
   /wow-forever/advisor:
     not_on_mobile: Needs the game's SavedVariables files from the PC it runs on; the phone version is not built yet.
+  # Ask where something is, or about rares, professions, gold, macros, prices and server status.
   /wow-forever/ask:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/ask
   # What items sell for on one US auction house, from Blizzard.
   /wow-forever/auction-house:
     screen: (app)/wow-forever/auction-house

@@ -147,9 +147,9 @@ describe("the WoW settings saved on the phone", () => {
 });
 
 describe("the phone's WoW platform", () => {
-  it("fails loudly on what no screen uses yet", () => {
+  it("has no walk graphs, and fails loudly on what no screen uses yet", () => {
     const platform = getWowPlatform();
-    expect(() => platform.dataFiles.walkGraph(0)).toThrow("no walk graphs yet");
+    expect(platform.dataFiles.walkGraph).toBeNull();
     expect(() => platform.preloadImage("https://example.org/a.png")).toThrow("no picture preloading yet");
   });
 

@@ -99,6 +99,13 @@ describe("onStoredElsewhere", () => {
   });
 });
 
+/** The website's walk file loader, which the website always has. */
+function walkFile(mapId: number): Promise<ArrayBuffer> {
+  const { walkGraph } = getWowPlatform().dataFiles;
+  if (walkGraph === null) throw new Error("the website carries walk graphs");
+  return walkGraph(mapId);
+}
+
 describe("the website's data files", () => {
   let fetchFile: ReturnType<typeof vi.fn>;
 
@@ -126,13 +133,13 @@ describe("the website's data files", () => {
   it("walkGraph fetches the continent's walk file and hands its bytes over", async () => {
     const bytes = new Uint8Array([1, 2, 3]).buffer;
     fetchFile.mockResolvedValueOnce({ ok: true, arrayBuffer: async () => bytes });
-    await expect(getWowPlatform().dataFiles.walkGraph(1)).resolves.toBe(bytes);
+    await expect(walkFile(1)).resolves.toBe(bytes);
     expect(fetchFile).toHaveBeenCalledExactlyOnceWith("/wow-walk/1.walk");
   });
 
   it("walkGraph reports the HTTP status of a failed fetch", async () => {
     fetchFile.mockResolvedValueOnce({ ok: false, status: 404 });
-    await expect(getWowPlatform().dataFiles.walkGraph(0)).rejects.toThrow("walk graph 0: HTTP 404");
+    await expect(walkFile(0)).rejects.toThrow("walk graph 0: HTTP 404");
   });
 });
 

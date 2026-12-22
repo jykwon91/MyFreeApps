@@ -49,6 +49,7 @@ export const ASK_COPY = {
   seeAlso: "See also",
   youMarker: "You",
   pickRow: "Pick one to route there.",
+  routeLine: (route: string): string => `Route: ${route}`,
   found: (shown: number, total: number): string =>
     total > shown ? `Nearest ${shown} of ${total}` : `${total} found`,
   itemsMore: (total: number, shown: number): string => `${total - shown} more match — ask with a fuller name.`,

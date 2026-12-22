@@ -14,11 +14,11 @@ import { FormField, useTheme } from "@platform/mobile";
 import type { ComponentRef, Ref } from "react";
 import { Text, TextInput, View } from "react-native";
 import { SUGGEST_TEST_IDS } from "../../../constants/wowSuggest";
+import HumanCheck from "../shared/HumanCheck";
 import SuggestionAboutYou from "./SuggestionAboutYou";
 import SuggestionProblem from "./SuggestionProblem";
 import SuggestionProgress from "./SuggestionProgress";
 import SuggestionSendButton from "./SuggestionSendButton";
-import SuggestTurnstile from "./SuggestTurnstile";
 
 interface SuggestionFormProps {
   submit: SuggestionSubmitState;
@@ -64,7 +64,7 @@ export default function SuggestionForm({ submit, aboutYou, failure, correcting, 
       {failure !== null && !isTooShort ? (
         <SuggestionProblem blockedUntil={submit.blockedUntil} failure={failure} onEdit={onEditIdea} onRetry={send} retryDisabled={submitting || waitingForCheck} />
       ) : null}
-      <SuggestTurnstile turnstile={turnstile} />
+      <HumanCheck turnstile={turnstile} />
       <View style={{ gap: spacing.sm }}>
         <SuggestionSendButton blocked={rateLimited} label={SUGGEST_COPY.submit} onPress={send} submitting={submitting} waitingForCheck={waitingForCheck} />
         {submit.submittingSince !== null ? <SuggestionProgress onCancel={submit.cancel} since={submit.submittingSince} /> : null}

@@ -17,13 +17,13 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 const WEBSITE = "https://myrecipes.example.org";
 
-async function renderChallenge(siteKey = FAKE_SITE_KEY, error?: string, collapseWhenDone = false) {
+async function renderChallenge(siteKey = FAKE_SITE_KEY, error?: string, collapseWhenDone = false, action?: string) {
   const onToken = jest.fn();
   const onExpire = jest.fn();
   const ref = createRef<TurnstileChallengeHandle>();
   await render(
     <ToastProvider bottomOffset={0}>
-      <TurnstileChallenge baseUrl={WEBSITE} collapseWhenDone={collapseWhenDone} error={error} onExpire={onExpire} onToken={onToken} ref={ref} siteKey={siteKey} />
+      <TurnstileChallenge action={action} baseUrl={WEBSITE} collapseWhenDone={collapseWhenDone} error={error} onExpire={onExpire} onToken={onToken} ref={ref} siteKey={siteKey} />
     </ToastProvider>,
   );
   return { onToken, onExpire, ref };
@@ -52,6 +52,11 @@ describe("TurnstileChallenge", () => {
     await renderChallenge();
     expect(webView().props.source).toEqual({ html: expect.stringContaining(FAKE_SITE_KEY), baseUrl: `${WEBSITE}/` });
     expect(webView().props.mixedContentMode).toBe("never");
+  });
+
+  it("asks Cloudflare for a token minted for the form's action, when it has one", async () => {
+    await renderChallenge(FAKE_SITE_KEY, undefined, false, "wow-chat");
+    expect(webView().props.source.html).toContain('"action":"wow-chat"');
   });
 
   it("shows it's loading until the widget is on screen", async () => {
