@@ -44,6 +44,7 @@ const T = MAP_TEST_IDS;
 const loadMap = jest.mocked(loadWorldMap);
 const loadNpcs = jest.mocked(loadCreatures);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+const announceQueued = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
 const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => undefined);
 let data: WorldMapData;
@@ -105,6 +106,7 @@ beforeEach(() => {
   loadMap.mockClear();
   loadNpcs.mockClear();
   announce.mockClear();
+  announceQueued.mockClear();
   dismissKeyboard.mockClear();
   focus.mockClear();
   serve({ [CAPTURES]: () => ({ status: 200, data: { captures: [] } }) });
@@ -282,6 +284,10 @@ describe("searching", () => {
       await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
       expect(screen.getByLabelText(MAP_MESSAGES.searching, HIDDEN)).toBeTruthy();
       expect(screen.queryByTestId(T.searchResults, HIDDEN)).toBeNull();
+      // Said aloud (on iOS too) only once the search has lagged the typing for a while.
+      expect(announceQueued).not.toHaveBeenCalledWith(MAP_MESSAGES.searching, expect.anything());
+      await act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_DELAY_MS));
+      expect(announceQueued).toHaveBeenCalledWith(MAP_MESSAGES.searching, { queue: true });
       expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabMap })).toBeNull();
       caughtUp = "Hogg";
       await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogge");
@@ -572,7 +578,8 @@ describe("the map", () => {
     await open(`${PAGE}?m=${easternKingdoms?.id}`);
     await layOut();
     const map = () => screen.getByRole("image", { name: /^Map: Eastern Kingdoms, \d+ places$/ });
-    expect(screen.getByTestId(T.artLoading, HIDDEN)).toBeTruthy();
+    // A screen reader finds the load as its own busy progress indicator, beside the map.
+    expect(screen.getByRole("progressbar", { name: MAP_MESSAGES.artLoading })).toBe(screen.getByTestId(T.artLoading, HIDDEN));
     expect(map()).toHaveProp("accessibilityState", expect.objectContaining({ busy: true }));
     await fireEvent(screen.getByTestId(T.art, HIDDEN), "load", { nativeEvent: {} });
     expect(screen.queryByTestId(T.artLoading, HIDDEN)).toBeNull();

@@ -124,6 +124,7 @@ const MAP_MESSAGES_SHOW_ON_MAP_AFTER = "show on map";
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
   loading: "Loading the World Map",
+  artLoading: "Loading the map picture",
   searching: "Searching…",
   retry: RETRY_MESSAGES.retry,
   retrying: RETRY_MESSAGES.retrying,

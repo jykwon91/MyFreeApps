@@ -8,7 +8,7 @@ import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTes
 import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
-import { Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
 import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, useWindowDimensions, View } from "react-native";
@@ -243,6 +243,12 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   return (
     <View onLayout={layout} style={{ flex: 1, overflow: "hidden", backgroundColor: colors.muted }} testID={MAP_TEST_IDS.canvas}>
+      {/* The picture's stand-in, behind the map (whose one element hides what's inside it): its own busy indicator for a screen reader. */}
+      {isArtLoading ? (
+        <LoadingRegion label={MAP_MESSAGES.artLoading} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} testID={MAP_TEST_IDS.artLoading}>
+          <Skeleton borderRadius={0} height="100%" width="100%" />
+        </LoadingRegion>
+      ) : null}
       <View
         accessibilityActions={props.actions.map(({ name, label }) => ({ name, label }))}
         accessibilityHint={MAP_MESSAGES.mapHint}
@@ -258,7 +264,6 @@ export default function MapCanvas(props: MapCanvasProps) {
             pointerEvents="none"
             style={[{ position: "absolute", left: (frame.width - frame.frameWidth) / 2, top: (frame.height - frame.frameHeight) / 2, width: frame.frameWidth, height: frame.frameHeight }, animatedStyle]}
           >
-            {isArtLoading ? <Skeleton borderRadius={0} height="100%" style={{ position: "absolute" }} testID={MAP_TEST_IDS.artLoading} width="100%" /> : null}
             {artFailed ? null : (
               <Image
                 key={artKey}
