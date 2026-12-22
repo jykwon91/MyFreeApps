@@ -23,13 +23,15 @@ interface MapPoiCardProps {
   onBackToList: () => void;
   /** Where a pick moves the screen reader. */
   focusRef: RefObject<ComponentRef<typeof View> | null>;
+  /** How tall the card is drawn, so what sits above it can make room. */
+  onHeight: (height: number) => void;
 }
 
 /**
  * The picked place, over the bottom of the map: who and where, its coordinates large enough to read across to the
  * game (a /way line can't be pasted into it from a phone), and the way back to the list.
  */
-export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, onBackToList, focusRef }: MapPoiCardProps) {
+export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, onBackToList, focusRef, onHeight }: MapPoiCardProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const x = formatCoord(poi.x);
@@ -38,6 +40,7 @@ export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, 
   return (
     <View
       style={{ position: "absolute", left: spacing.sm, right: spacing.sm, bottom: bottom + spacing.sm, gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       testID={MAP_TEST_IDS.card}
     >
       <View ref={focusRef} accessible accessibilityLabel={`${poi.name}${poi.title ? `, ${poi.title}` : ""}, ${where}`} style={{ flexDirection: "row", gap: spacing.sm }}>

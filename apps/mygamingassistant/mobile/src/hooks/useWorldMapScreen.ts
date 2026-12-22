@@ -1,4 +1,3 @@
-import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { MAP_PARAM, NPC_PARAM, TO_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
 import { useFactionOverride } from "@mygamingassistant/api-client/wow/hooks/useFactionOverride";
 import { useFindFilters } from "@mygamingassistant/api-client/wow/hooks/useFindFilters";
@@ -7,21 +6,34 @@ import { useMapSearch } from "@mygamingassistant/api-client/wow/hooks/useMapSear
 import { usePlayerSettings, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useTrip } from "@mygamingassistant/api-client/wow/hooks/useTrip";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
-import type { MapView, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { poiFit } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { buildPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { viewedMapId } from "@mygamingassistant/api-client/wow/worldMap/viewedMap";
+import { viewedMap } from "@mygamingassistant/api-client/wow/worldMap/viewedMap";
 import { buildWorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
-import { zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MAP_POI_PARAM, MAP_VIEW, MAP_VIEW_PARAM } from "../constants/wowMap";
 import type { CreatureIndex } from "../types/CreatureIndex";
+import type { MapLinkNote } from "../types/MapLinkNote";
+import type { MapLinkTarget } from "../types/MapLinkTarget";
 import type { MapTab } from "../types/MapTab";
 import { mapLinkTarget } from "../utils/mapLinkTarget";
 import type { WorldMapScreenState } from "../types/WorldMapScreenState";
 
 function isMapTab(value: string | null): value is MapTab {
   return value === MAP_VIEW.map || value === MAP_VIEW.list;
+}
+
+function isLinkUsed(isFitUsed: boolean, isDismissed: boolean): boolean {
+  return isFitUsed || isDismissed;
+}
+
+function linkNoteOf(link: MapLinkTarget | null, isDismissed: boolean): MapLinkNote | null {
+  if (link?.kind === "missing") return "missing";
+  if (isDismissed) return null;
+  if (link?.kind === "waiting") return "finding";
+  return link?.kind === "failed" ? "failed" : null;
 }
 
 /**
@@ -46,13 +58,14 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const [fit, setFit] = useState<MapFit | null>(null);
   // A link's fit is used once, when its map is first on screen.
   const [isLinkFitUsed, setLinkFitUsed] = useState(false);
+  // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
+  const [isLinkDismissed, setLinkDismissed] = useState(false);
 
   const requestedView = params.get(MAP_VIEW_PARAM);
   const linked = params.has(MAP_PARAM) || params.has(NPC_PARAM) || params.has(TO_PARAM);
   let tab: MapTab = linked ? MAP_VIEW.map : MAP_VIEW.list;
   if (isMapTab(requestedView)) tab = requestedView;
-  const mapId = viewedMapId(data, settings.zoneId, Number(params.get(MAP_PARAM) ?? Number.NaN));
-  const map = data.maps.get(mapId) as MapView;
+  const map = viewedMap(data, settings.zoneId, Number(params.get(MAP_PARAM) ?? Number.NaN));
   const poiParam = params.get(MAP_POI_PARAM);
   const selectedPoiId = poiParam !== null && data.poiById.has(poiParam) ? poiParam : null;
   const { findFilterId, showAllClasses, includeOtherFaction } = find.filters;
@@ -88,44 +101,57 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     [setParams],
   );
 
-  const openMap = useCallback((id: number) => patch({ [MAP_PARAM]: String(id), [MAP_VIEW_PARAM]: MAP_VIEW.map }), [patch]);
+  const openMap = useCallback(
+    (id: number) => {
+      setLinkDismissed(true);
+      patch({ [MAP_PARAM]: String(id), [MAP_VIEW_PARAM]: MAP_VIEW.map });
+    },
+    [patch],
+  );
   const setTab = useCallback((next: MapTab) => patch({ [MAP_VIEW_PARAM]: next }), [patch]);
 
   const select = useCallback(
     (poiId: string) => {
       const poi = data.poiById.get(poiId);
-      const zone = poi && data.zoneById.get(poi.zone);
-      if (!poi || !zone) return;
-      const onMap = data.maps.has(poi.zone);
-      patch({ [MAP_POI_PARAM]: poiId, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(onMap ? { [MAP_PARAM]: String(poi.zone) } : {}) });
-      if (onMap) setFit({ mapId: poi.zone, points: [zoneToWorld(zone, poi.x, poi.y)], nonce: Date.now() });
+      if (!poi) return;
+      const next = poiFit(data, poi);
+      setLinkDismissed(true);
+      patch({ [MAP_POI_PARAM]: poiId, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(next ? { [MAP_PARAM]: String(next.mapId) } : {}) });
+      if (next) setFit(next);
     },
     [data, patch],
   );
   const clearSelection = useCallback(() => patch({ [MAP_POI_PARAM]: null }), [patch]);
-  const showList = useCallback(() => patch({ [MAP_VIEW_PARAM]: MAP_VIEW.list }), [patch]);
+  // Back to the list lets go of the pick, so Back (or the swipe) from the list leaves the screen.
+  const showList = useCallback(() => patch({ [MAP_VIEW_PARAM]: MAP_VIEW.list, [MAP_POI_PARAM]: null }), [patch]);
 
   const mapSearch = useMapSearch({ data, faction: settings.faction, player: model?.player ?? null, goTo: openMap });
   const { clearFit: clearSearchFit } = mapSearch;
-  const clearFit = useCallback(() => {
-    setFit(null);
-    setLinkFitUsed(true);
-    clearSearchFit();
-  }, [clearSearchFit]);
 
   // A link's destination, shown once when the screen opens: an NPC is picked, a place or spot is fitted.
   const { faction } = settings;
-  const npcIndexSettled = creatures.status === LOAD_STATUS.ready || creatures.status === LOAD_STATUS.error;
-  const link = useMemo(() => (trip.to ? mapLinkTarget(trip.to, data, places, faction, npcIndexSettled) : null), [trip.to, data, places, faction, npcIndexSettled]);
+  const link = useMemo(() => (trip.to ? mapLinkTarget(trip.to, data, places, faction, creatures.status) : null), [trip.to, data, places, faction, creatures.status]);
   const linkPicked = useRef(false);
   const { request: requestNpcIndex } = creatures;
   useEffect(() => {
+    if (isLinkDismissed) return;
     if (link?.kind === "waiting" && creatures.status === null) requestNpcIndex();
     if (link?.kind !== "npc" || linkPicked.current) return;
     linkPicked.current = true;
     patch({ [MAP_POI_PARAM]: link.poi.id, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(link.fit ? { [MAP_PARAM]: String(link.fit.mapId) } : {}) });
-  }, [link, creatures.status, requestNpcIndex, patch]);
-  const linkFit = !isLinkFitUsed && link && (link.kind === "npc" || link.kind === "place") ? link.fit : null;
+  }, [link, isLinkDismissed, creatures.status, requestNpcIndex, patch]);
+  const isLinkLive = !isLinkUsed(isLinkFitUsed, isLinkDismissed);
+  const linkFit = isLinkLive && link && (link.kind === "npc" || link.kind === "place") ? link.fit : null;
+  const shownFit = fit ?? mapSearch.fit ?? linkFit;
+  // Only the fit that was applied is used up: a link's fit still waits while an earlier one is shown.
+  const clearFit = useCallback(
+    (applied: MapFit) => {
+      if (applied === fit) setFit(null);
+      else if (applied === mapSearch.fit) clearSearchFit();
+      else if (applied === linkFit) setLinkFitUsed(true);
+    },
+    [fit, mapSearch.fit, linkFit, clearSearchFit],
+  );
   const fitTo = useCallback(
     (next: MapFit) => {
       openMap(next.mapId);
@@ -160,13 +186,14 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     select,
     clearSelection,
     showList,
-    fit: fit ?? mapSearch.fit ?? linkFit,
+    fit: shownFit,
     fitTo,
     clearFit,
     find,
     mapLayers,
     mapSearch,
-    linkMissing: link?.kind === "missing",
+    linkNote: linkNoteOf(link, isLinkDismissed),
+    retryLink: creatures.retry,
     linkPin: link?.kind === "place" ? link.pin : null,
   };
 }

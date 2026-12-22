@@ -7,10 +7,11 @@ import type { MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLa
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
-import { OptionSheet, useAnnouncement } from "@platform/mobile";
+import { OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { MAP_CARD_ROOM, MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
 import { useMapTabMarkers } from "../../../hooks/useMapTabMarkers";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapPress } from "../../../types/MapPress";
@@ -44,6 +45,9 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
   const [isZonesOpen, setZonesOpen] = useState(false);
   const [cluster, setCluster] = useState<readonly MapMarker[] | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
+  const { spacing } = useTheme();
+  const { bottom } = useSafeAreaInsets();
   const card = useRef<ComponentRef<typeof View>>(null);
   const { markers, counts } = useMapTabMarkers(data, screen);
 
@@ -102,7 +106,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
           view={view}
         />
         <MapZoomButtons
-          bottom={selected ? MAP_CARD_ROOM : 0}
+          bottom={selected ? cardHeight + bottom + spacing.sm : bottom}
           canZoomIn={!isAtMaxZoom(view, MAX_MAP_SCALE)}
           canZoomOut={!isAtFit(view)}
           onFit={() => setView(FULL_VIEW)}
@@ -112,6 +116,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
         {selected && selectedZone ? (
           <MapPoiCard
             focusRef={card}
+            onHeight={setCardHeight}
             data={data}
             faction={settings.faction}
             onBackToList={screen.showList}

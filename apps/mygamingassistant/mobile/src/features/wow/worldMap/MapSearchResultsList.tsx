@@ -1,6 +1,6 @@
 import type { MapSearchResults } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { LoadingButton, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { Banner, LoadingButton, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAP_MESSAGES, MAP_ROW_ICON_SIZE, MAP_TEST_IDS } from "../../../constants/wowMap";
@@ -15,6 +15,7 @@ interface MapSearchResultsListProps {
   isLoadingNpcs: boolean;
   /** The NPC index didn't load: only places and the built-in NPCs match. */
   npcsFailed: boolean;
+  onRetryNpcs: () => void;
   onTakeSpelling: (name: string) => void;
   onShowAll: () => void;
   onPickNpc: (poiId: string) => void;
@@ -72,7 +73,7 @@ export default function MapSearchResultsList(props: MapSearchResultsListProps) {
         </Pressable>
       ))}
       {props.isLoadingNpcs ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_MESSAGES.searchLoading}</Text> : null}
-      {props.npcsFailed ? <Text style={{ fontSize: fontSize.sm, color: colors.destructiveText }}>{MAP_MESSAGES.searchNpcsFailed}</Text> : null}
+      {props.npcsFailed ? <Banner actions={[{ label: MAP_MESSAGES.retry, onPress: props.onRetryNpcs }]} message={MAP_MESSAGES.searchNpcsFailed} /> : null}
       {nothing && !props.isLoadingNpcs ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_MESSAGES.searchNothing}</Text> : null}
     </ScrollView>
   );

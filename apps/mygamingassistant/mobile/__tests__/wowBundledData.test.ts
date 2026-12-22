@@ -71,7 +71,7 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   with every screen (13,943,221 B before it; 14,024,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - Farm the materials: only farm/classic/farmDrops.json (482,712 B) is new, read for the mobs that drop each material of a recipe (the drop chance, spawn count and
  *   where). The recipe book, the seven crafting files, the Classic sources and the food sources it joins them to were in already (Recipes, Professions, Drop-only recipes,
- *   Food); the map link in its rows waits for the World Map, so no map file comes in with it. 14,736,235 B measured with every screen (14,253,523 B before it; 14,334,000 B
+ *   Food); its rows' website map link drops pins the app's World Map doesn't draw yet, so they stay text and no map file came in with it. 14,736,235 B measured with every screen (14,253,523 B before it; 14,334,000 B
  *   was the ceiling then); the ceiling is that plus about 80 KB.
  * - World Map (find a place and see it on the map): three files are new, the outlines a tap reads to open the zone under it
  *   (worldMap/mapMasks.json, 69,479 B), the area names a spot is described by (worldMap/areas.json, 41,743 B) and the NPC index the search

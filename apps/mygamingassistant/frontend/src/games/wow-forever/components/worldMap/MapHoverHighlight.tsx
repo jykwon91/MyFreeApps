@@ -3,6 +3,7 @@ import clsx from "clsx";
 import type { MapView, PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { projectRect } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
 import { RELATION_OUTLINE, RELATION_TINT, zoneRelation } from "@mygamingassistant/api-client/wow/worldMap/mapTerritory";
+import { mapHighlightPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
 
 interface MapHoverHighlightProps {
   /** The map being looked at. */
@@ -37,7 +38,7 @@ export default function MapHoverHighlight({ map, target, faction }: MapHoverHigh
       />
     );
   }
-  const art = `url(/wow-maps/highlight/${target.id}.webp)`;
+  const art = `url(${mapHighlightPath(target.id)})`;
   return (
     <div
       aria-hidden

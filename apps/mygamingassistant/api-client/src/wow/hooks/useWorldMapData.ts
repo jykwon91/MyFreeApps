@@ -12,6 +12,8 @@ export interface WorldMapDataState {
   retry: () => void;
   /** The creature index's load, which only the search needs; null until it's wanted. */
   creaturesStatus: LoadStatus | null;
+  /** Loads the creature index again after it failed. */
+  retryCreatures: () => void;
 }
 
 /**
@@ -25,6 +27,7 @@ export function useWorldMapData(creaturesWanted = true): WorldMapDataState {
   const [attempt, setAttempt] = useState(0);
   // How the creature index's load ended; while it is wanted and not ended, it is loading.
   const [creaturesEnded, setCreaturesEnded] = useState<LoadStatus | null>(null);
+  const [creaturesAttempt, setCreaturesAttempt] = useState(0);
   const loaded = data !== null;
 
   useEffect(() => {
@@ -59,13 +62,18 @@ export function useWorldMapData(creaturesWanted = true): WorldMapDataState {
     return () => {
       active = false;
     };
-  }, [loaded, creaturesWanted]);
+  }, [loaded, creaturesWanted, creaturesAttempt]);
 
   const retry = useCallback(() => {
     setStatus(LOAD_STATUS.loading);
     setAttempt((n) => n + 1);
   }, []);
 
+  const retryCreatures = useCallback(() => {
+    setCreaturesEnded(null);
+    setCreaturesAttempt((n) => n + 1);
+  }, []);
+
   const creaturesStatus = loaded && creaturesWanted ? (creaturesEnded ?? LOAD_STATUS.loading) : null;
-  return { status, data, retry, creaturesStatus };
+  return { status, data, retry, creaturesStatus, retryCreatures };
 }

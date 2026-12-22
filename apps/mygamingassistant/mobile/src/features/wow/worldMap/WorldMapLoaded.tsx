@@ -6,15 +6,16 @@ import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/world
 import { defaultResultCount } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { searchMap } from "@mygamingassistant/api-client/wow/worldMap/search";
-import { Banner, SearchField, SegmentedControl, useTheme } from "@platform/mobile";
+import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
 import type { MapPress } from "../../../types/MapPress";
-import type { MapTab } from "../../../types/MapTab";
+import type { MapListNote } from "../../../types/MapListNote";
 import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
+import MapLinkBanner from "./MapLinkBanner";
 import MapListView from "./MapListView";
 import MapSearchResultsList from "./MapSearchResultsList";
 import MapTabView from "./MapTabView";
@@ -27,21 +28,18 @@ interface WorldMapLoadedProps {
   creaturesStatus: LoadStatus | null;
   /** The search was first used, or a link names an NPC the services lack: load the NPC index. */
   onSearchWanted: () => void;
+  /** Loads the NPC index again after it failed. */
+  onRetryNpcs: () => void;
 }
-
-const TAB_SEGMENTS: readonly { value: MapTab; label: string }[] = [
-  { value: MAP_VIEW.map, label: MAP_MESSAGES.tabMap },
-  { value: MAP_VIEW.list, label: MAP_MESSAGES.tabList },
-];
 
 /**
  * The World Map once its data is in: who and where you are, Find, then the Map or the List. What's typed in Find
  * replaces the tabs until a result is picked or the field cleared. Back lets go of the picked place, then the
  * search, before it leaves (the sheets close themselves first).
  */
-export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, onSearchWanted }: WorldMapLoadedProps) {
+export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, onSearchWanted, onRetryNpcs }: WorldMapLoadedProps) {
   const { spacing } = useTheme();
-  const creatures = useMemo(() => ({ status: creaturesStatus, request: onSearchWanted }), [creaturesStatus, onSearchWanted]);
+  const creatures = useMemo(() => ({ status: creaturesStatus, request: onSearchWanted, retry: onRetryNpcs }), [creaturesStatus, onSearchWanted, onRetryNpcs]);
   const screen = useWorldMapScreen(data, creatures);
   const { settings, model, mapSearch } = screen;
   const [isWhereOpen, setWhereOpen] = useState(false);
@@ -53,9 +51,12 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const context = useMemo(() => ({ faction: settings.faction, player: model?.player ?? null }), [settings.faction, model?.player]);
   const results = useMemo(() => (isTyping ? searchMap(query, data, screen.places, context) : null), [isTyping, query, data, screen.places, context]);
 
-  usePreventRemove(screen.selectedPoiId !== null || isTyping || mapSearch.search !== null, () => {
-    if (screen.selectedPoiId !== null) screen.clearSelection();
-    else if (isTyping) setQuery("");
+  // Back steps back only from what covers the screen (the picked place's card, the search); otherwise it leaves, and
+  // the iOS edge swipe works.
+  const isCardShown = screen.tab === MAP_VIEW.map && screen.selectedPoiId !== null && !isTyping;
+  usePreventRemove(isCardShown || isTyping || mapSearch.search !== null, () => {
+    if (isTyping) setQuery("");
+    else if (isCardShown) screen.clearSelection();
     else mapSearch.clear();
   });
 
@@ -88,10 +89,9 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     mapSearch.show({ query: searched, hits: results.allNpcs });
   }
 
-  const notes = [
-    ...(capturesFailed ? [{ key: "captures", text: WORLD_MAP_COPY.capturesFailed, tone: "warning" as const }] : []),
-    ...(model?.zone.foreverOnly ? [{ key: "forever", text: WORLD_MAP_COPY.foreverOnly(model.zone.name), tone: "warning" as const }] : []),
-  ];
+  const notes: MapListNote[] = [];
+  if (capturesFailed) notes.push({ key: "captures", text: WORLD_MAP_COPY.capturesFailed, tone: "warning" });
+  if (model?.zone.foreverOnly) notes.push({ key: "forever", text: WORLD_MAP_COPY.foreverOnly(model.zone.name), tone: "warning" });
 
   return (
     <View style={{ flex: 1 }}>
@@ -100,13 +100,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
         <View testID={MAP_TEST_IDS.search}>
           <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={() => setQuery("")} placeholder={MAP_MESSAGES.searchPlaceholder} value={query} />
         </View>
-        {screen.linkMissing ? <Banner message={WORLD_MAP_COPY.linkMissing} tone="info" /> : null}
-        {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={TAB_SEGMENTS} value={screen.tab} />}
+        {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
+        {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
       </View>
       {results ? (
         <MapSearchResultsList
           isLoadingNpcs={creaturesStatus === LOAD_STATUS.loading}
           npcsFailed={creaturesStatus === LOAD_STATUS.error}
+          onRetryNpcs={onRetryNpcs}
           onPickNpc={pickNpc}
           onPickPlace={pickPlace}
           onShowAll={showAll}

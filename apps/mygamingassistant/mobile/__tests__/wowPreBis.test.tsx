@@ -399,7 +399,7 @@ describe("the parts of the plan", () => {
     await open();
     await section(PRE_BIS_TAB_LABELS.route);
     const [leg] = screen.getAllByTestId(T.leg, HIDDEN);
-    const place = within(leg).getAllByRole("link", { name: /^Show .+ \(\d+(\.\d+)?, \d+(\.\d+)?\) on the map$/, ...HIDDEN })[0];
+    const place = within(leg).getAllByRole("link", { name: /^Show on map: .+ \(\d+(\.\d+)?, \d+(\.\d+)?\)$/, ...HIDDEN })[0];
     expect(within(leg).getAllByRole("button", { name: /^Classic data/, ...HIDDEN }).length).toBeGreaterThan(0);
     await fireEvent.press(place);
     expect(screen).toHavePathname("/wow-forever/map");

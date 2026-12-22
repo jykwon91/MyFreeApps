@@ -5,4 +5,6 @@ export interface CreatureIndex {
   /** null until it's asked for. */
   status: LoadStatus | null;
   request: () => void;
+  /** Loads it again after it failed. */
+  retry: () => void;
 }

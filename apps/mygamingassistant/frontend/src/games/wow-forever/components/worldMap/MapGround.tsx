@@ -1,3 +1,5 @@
+import { mapArtPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
+
 interface MapGroundProps {
   mapId: number;
   mapName: string;
@@ -26,7 +28,7 @@ export default function MapGround(props: MapGroundProps) {
     <>
       {!props.drawnFailed && (
         <img
-          src={`/wow-maps/${props.mapId}.webp`}
+          src={mapArtPath(props.mapId)}
           alt={satelliteShown ? "" : `${props.mapName} map`}
           aria-hidden={satelliteShown || undefined}
           data-testid="map-art"

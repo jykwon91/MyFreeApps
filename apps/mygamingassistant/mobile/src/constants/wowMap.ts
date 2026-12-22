@@ -1,6 +1,7 @@
 import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worldMap/mapMarks";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
+import type { MapTab } from "../types/MapTab";
 import { RETRY_MESSAGES } from "./retry";
 
 export const MAP_PAGE_PATH = WORLD_MAP_PAGE_PATH;
@@ -30,6 +31,7 @@ export const MAP_TEST_IDS = {
   cluster: "wow-map-cluster",
   you: "wow-map-you",
   destination: "wow-map-destination",
+  zoomButtons: "wow-map-zoom-buttons",
   zoneLabel: "wow-map-zone-label",
   card: "wow-map-card",
   artFailed: "wow-map-art-failed",
@@ -61,15 +63,27 @@ export const MAP_CANVAS = {
   youRadius: 7,
   youHaloRadius: 14,
   strokeWidth: 2.5,
+  /** The picked pin's ring is drawn this much thicker than other outlines. */
+  selectedStrokeFactor: 1.5,
+  selectedRingOpacity: 0.25,
+  clusterCountSize: 12,
+  /** How far below a cluster's middle its count's baseline sits, to centre the digits. */
+  clusterCountDrop: 4,
+  /** The count's outline is thinner than a pin's, so small digits stay open. */
+  clusterCountOutlineFactor: 0.5,
+  /** The picked place's (or a link's spot's) name, and its gap above the ring. */
+  pinNameSize: 13,
+  pinNameGap: 4,
+  zoneNameSize: 12,
+  zoneDetailSize: 11,
+  /** The zone's level range sits this far under its name. */
+  zoneDetailDrop: 13,
   gridStrokeWidth: 1,
   /** The 10% coordinate grid drawn when the art fails. */
   gridStep: 10,
   /** A double tap zooms in this much about where it landed. */
   doubleTapFactor: 2,
   longPressMs: 500,
-  /** Room the selected pin's card takes at the bottom. */
-  labelOffset: 16,
-  zoneLabelWidth: 150,
 } as const;
 
 /** One press of + or −: half a zoom level, as on the website. */
@@ -77,9 +91,6 @@ export const MAP_ZOOM_BUTTON_FACTOR = Math.SQRT2;
 
 /** The pictures on the map's buttons. */
 export const MAP_BUTTON_ICON_SIZE = 20;
-
-/** Room the zoom buttons leave under them for the picked place's card. */
-export const MAP_CARD_ROOM = 230;
 
 export const MAP_ROW_ICON_SIZE = 32 satisfies GameIconSize;
 export const MAP_CARD_ICON_SIZE = 40 satisfies GameIconSize;
@@ -96,7 +107,6 @@ export const MAP_ANNOUNCE_DELAY_MS = 600;
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
   loading: "Loading the World Map",
-  loadError: WORLD_MAP_COPY.loadError,
   retry: RETRY_MESSAGES.retry,
   retrying: RETRY_MESSAGES.retrying,
   tabsLabel: "Show",
@@ -121,7 +131,7 @@ export const MAP_MESSAGES = {
   searchShowAll: (count: number) => `Show all ${count} on the map`,
   searchNothing: "No NPCs or places match. Check the spelling or try fewer words.",
   searchCount: (count: number) => (count === 1 ? "1 result" : `${count} results`),
-  searchNpcsFailed: "Some NPCs couldn't be loaded, so not every NPC can be found. Leave and come back to try again.",
+  searchNpcsFailed: "Some NPCs couldn't be loaded, so not every NPC can be found.",
   searchLoading: "Loading the NPCs",
   findLabel: "Find",
   questsFrom: (giver: string) => `Quests from ${giver}`,
@@ -130,13 +140,13 @@ export const MAP_MESSAGES = {
   setWhere: "Set where you are",
   zoneCentre: (zone: string) => `Measuring from the middle of ${zone}.`,
   straightLine: "Distances are in a straight line, not the way there.",
-  showMore: "Show more",
   showMoreLeft: (left: number) => `Show more (${left} left)`,
   coordinates: (x: string, y: string) => `${x}, ${y}`,
   coordinatesLabel: (x: string, y: string) => `Coordinates ${x}, ${y}`,
   backToList: "Back to list",
   clearSelection: (name: string) => `Clear selection: ${name}`,
-  showOnMapLabel: (name: string) => `Show ${name} on the map`,
+  /** Starts with what the button or link says, so voice control can name it. */
+  showOnMapLabel: (name: string, label: string = WORLD_MAP_COPY.showOnMap) => `${label}: ${name}`,
   mapLabel: (name: string, count: number) => `Map: ${name}, ${count === 1 ? "1 place" : `${count} places`}`,
   mapTitle: (name: string) => `Map: ${name}`,
   mapHint: "Pinch or double-tap to zoom, drag to move, tap a pin to pick it, hold to say you're there",
@@ -151,7 +161,6 @@ export const MAP_MESSAGES = {
   layersDefaults: "Back to the default layers",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
-  fit: "Fit",
   fitLabel: "Show the whole map",
   openZone: "Open a zone",
   artFailed: "The map picture didn't load — showing the coordinate grid.",
@@ -160,7 +169,13 @@ export const MAP_MESSAGES = {
   copyCoordinates: "Copy coordinates",
   copied: "Coordinates copied",
   copyFailed: "Couldn't copy the coordinates",
-  noNpcData: "No NPC data for this Forever zone yet.",
-  youLabel: "You",
   clusterLabel: (count: number) => `${count} places here`,
+  findingNpc: "Finding the NPC from the link…",
+  npcLinkFailed: "The NPC list didn't load, so the link's NPC can't be found yet.",
 } as const;
+
+/** The Map | List control. */
+export const MAP_TAB_SEGMENTS: readonly { value: MapTab; label: string }[] = [
+  { value: MAP_VIEW.map, label: MAP_MESSAGES.tabMap },
+  { value: MAP_VIEW.list, label: MAP_MESSAGES.tabList },
+];

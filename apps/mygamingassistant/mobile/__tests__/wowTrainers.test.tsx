@@ -189,7 +189,7 @@ describe("a class's page", () => {
   it("shows each trainer on the World Map, with no Wowhead link, no directions and no link to the website", async () => {
     await openSubject("mage");
     expect(screen.queryByText(/wowhead|directions/i)).toBeNull();
-    const links = screen.getAllByRole("link", { name: /^Show .+ on the map$/ });
+    const links = screen.getAllByRole("link", { name: /^Show on map: .+/ });
     expect(links.length).toBeGreaterThan(0);
     await fireEvent.press(links[0]);
     expect(screen).toHavePathname("/wow-forever/map");

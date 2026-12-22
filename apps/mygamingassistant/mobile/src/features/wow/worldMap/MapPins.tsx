@@ -1,3 +1,4 @@
+import type { ArtPixel } from "@mygamingassistant/api-client/wow/types/mapLayers/artPixel";
 import { memo } from "react";
 import { Circle, G } from "react-native-svg";
 import { MAP_CANVAS, MAP_TEST_IDS } from "../../../constants/wowMap";
@@ -12,9 +13,9 @@ interface MapPinsProps {
   /** The selected pin's name, drawn beside it. */
   selectedName: string | null;
   /** Where you are on this map (art pixels); null when it isn't on it. */
-  you: { px: number; py: number } | null;
+  you: ArtPixel | null;
   /** A link's spot and its name. */
-  destination: { px: number; py: number; label: string } | null;
+  destination: (ArtPixel & { label: string }) | null;
   /** Screen points per art pixel: pins keep their size on the screen at any zoom. */
   perPixel: number;
 }
@@ -33,7 +34,7 @@ function MapPins({ pins, selectedId, selectedName, you, destination, perPixel }:
           return (
             <G key={`cluster-${pin.id}`} testID={MAP_TEST_IDS.cluster}>
               <Circle cx={pin.px} cy={pin.py} fill={color} r={unit(MAP_CANVAS.clusterRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke} />
-              <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(12)} fontWeight="bold" outline={stroke / 2} text={String(pin.members.length)} x={pin.px} y={pin.py + unit(4)} />
+              <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.clusterCountSize)} fontWeight="bold" outline={stroke * MAP_CANVAS.clusterCountOutlineFactor} text={String(pin.members.length)} x={pin.px} y={pin.py + unit(MAP_CANVAS.clusterCountDrop)} />
             </G>
           );
         }
@@ -41,17 +42,17 @@ function MapPins({ pins, selectedId, selectedName, you, destination, perPixel }:
       })}
       {selected ? (
         <G testID={MAP_TEST_IDS.marker}>
-          <Circle cx={selected.px} cy={selected.py} fill={MAP_LABEL_SHADOW} fillOpacity={0.25} r={unit(MAP_CANVAS.selectedRingRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke * 1.5} />
+          <Circle cx={selected.px} cy={selected.py} fill={MAP_LABEL_SHADOW} fillOpacity={MAP_CANVAS.selectedRingOpacity} r={unit(MAP_CANVAS.selectedRingRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke * MAP_CANVAS.selectedStrokeFactor} />
           <Circle cx={selected.px} cy={selected.py} fill={mapMarkerColor(selected.members[0].className)} r={unit(MAP_CANVAS.selectedPinRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke} />
           {selectedName ? (
-            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(13)} fontWeight="bold" outline={stroke} text={selectedName} x={selected.px} y={selected.py - unit(MAP_CANVAS.selectedRingRadius + 4)} />
+            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.pinNameSize)} fontWeight="bold" outline={stroke} text={selectedName} x={selected.px} y={selected.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
           ) : null}
         </G>
       ) : null}
       {destination ? (
         <G testID={MAP_TEST_IDS.destination}>
           <Circle cx={destination.px} cy={destination.py} fill={MAP_DESTINATION_COLOR} r={unit(MAP_CANVAS.selectedPinRadius)} stroke={MAP_MARKER_RING} strokeWidth={stroke} />
-          <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(13)} fontWeight="bold" outline={stroke} text={destination.label} x={destination.px} y={destination.py - unit(MAP_CANVAS.selectedRingRadius + 4)} />
+          <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.pinNameSize)} fontWeight="bold" outline={stroke} text={destination.label} x={destination.px} y={destination.py - unit(MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap)} />
         </G>
       ) : null}
       {you ? (

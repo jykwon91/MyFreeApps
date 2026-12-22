@@ -31,7 +31,6 @@ function EntranceZone({ zone }: { zone: DungeonEntranceZone }) {
         </Text>
       ))}
       <MapLink
-        accessibilityLabel={zone.doors.length > 0 ? FOREVER_DUNGEON_COPY.entranceLink : FOREVER_DUNGEON_COPY.areaLink(zone.zoneName)}
         href={worldMapZoneHref(zone.zoneId)}
         label={zone.doors.length > 0 ? FOREVER_DUNGEON_COPY.entranceLink : FOREVER_DUNGEON_COPY.areaLink(zone.zoneName)}
       />

@@ -1,4 +1,4 @@
-import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { percentToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import type { ZoneLabel } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneLabel";
 import { memo } from "react";
 import { G } from "react-native-svg";
@@ -18,12 +18,11 @@ function MapZoneNames({ labels, perPixel }: MapZoneNamesProps) {
   return (
     <G>
       {labels.map((label) => {
-        const x = (label.x / 100) * MAP_W;
-        const y = (label.y / 100) * MAP_H;
+        const { px: x, py: y } = percentToArtPixel(label.x, label.y);
         return (
           <G key={label.zoneId} testID={MAP_TEST_IDS.zoneLabel}>
-            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(12)} fontWeight="600" outline={unit(MAP_CANVAS.strokeWidth)} text={label.name} x={x} y={y} />
-            {label.detail ? <OutlinedSvgText fill={MAP_LABEL_DETAIL} fontSize={unit(11)} outline={unit(MAP_CANVAS.strokeWidth)} text={label.detail} x={x} y={y + unit(13)} /> : null}
+            <OutlinedSvgText fill={MAP_LABEL_TEXT} fontSize={unit(MAP_CANVAS.zoneNameSize)} fontWeight="600" outline={unit(MAP_CANVAS.strokeWidth)} text={label.name} x={x} y={y} />
+            {label.detail ? <OutlinedSvgText fill={MAP_LABEL_DETAIL} fontSize={unit(MAP_CANVAS.zoneDetailSize)} outline={unit(MAP_CANVAS.strokeWidth)} text={label.detail} x={x} y={y + unit(MAP_CANVAS.zoneDetailDrop)} /> : null}
           </G>
         );
       })}

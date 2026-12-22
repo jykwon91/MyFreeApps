@@ -1,9 +1,11 @@
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import type { RankedQuestGiver } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
+import type { MapListNote } from "./MapListNote";
+import type { MapPagedSection } from "./MapPagedSection";
 
 /** One row of the World Map's List tab. */
 export type MapListItem =
-  | { kind: "note"; key: string; text: string; tone: "info" | "warning" }
+  | ({ kind: "note" } & MapListNote)
   | { kind: "centre"; key: string; zone: string }
   | { kind: "noZone"; key: string }
   | { kind: "poi"; key: string; ranked: RankedPoi; heading?: string }
@@ -15,6 +17,3 @@ export type MapListItem =
   | { kind: "instance"; key: string; ranked: RankedPoi }
   | { kind: "searchTools"; key: string }
   | { kind: "more"; key: string; section: MapPagedSection; left: number };
-
-/** The List tab's sections that show a page at a time. */
-export type MapPagedSection = "find" | "quests" | "instances" | "search";

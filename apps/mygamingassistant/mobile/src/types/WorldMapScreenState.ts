@@ -2,10 +2,12 @@ import type { FindFiltersState } from "@mygamingassistant/api-client/wow/hooks/u
 import type { MapLayersState } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
 import type { MapSearchState } from "@mygamingassistant/api-client/wow/hooks/useMapSearch";
 import type { PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
-import type { MapView, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import type { WorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
+import type { MapLinkNote } from "./MapLinkNote";
+import type { MapLinkPin } from "./MapLinkPin";
 import type { MapTab } from "./MapTab";
 
 /** What the World Map screen shows and does (`useWorldMapScreen`). */
@@ -32,12 +34,15 @@ export interface WorldMapScreenState {
   fit: MapFit | null;
   /** Opens the fit's map and looks there. */
   fitTo: (fit: MapFit) => void;
-  clearFit: () => void;
+  /** The canvas has looked where `fit` said: that fit is used up. */
+  clearFit: (applied: MapFit) => void;
   find: FindFiltersState;
   mapLayers: MapLayersState;
   mapSearch: MapSearchState;
-  /** The link's destination isn't on the map. */
-  linkMissing: boolean;
+  /** What to say about the link's destination, if anything. */
+  linkNote: MapLinkNote | null;
+  /** Loads the NPC index again, after it failed. */
+  retryLink: () => void;
   /** The spot a link points to, drawn as its own pin. */
-  linkPin: { world: WorldPoint; label: string } | null;
+  linkPin: MapLinkPin | null;
 }

@@ -30,7 +30,7 @@ export default function WorldMapScreen() {
         </View>
       ) : null}
       {state.status === LOAD_STATUS.ready && state.data ? (
-        <WorldMapLoaded capturesFailed={state.capturesFailed} creaturesStatus={state.creaturesStatus} data={state.data} onSearchWanted={wantSearch} />
+        <WorldMapLoaded capturesFailed={state.capturesFailed} creaturesStatus={state.creaturesStatus} data={state.data} onRetryNpcs={state.retryCreatures} onSearchWanted={wantSearch} />
       ) : null}
     </View>
   );

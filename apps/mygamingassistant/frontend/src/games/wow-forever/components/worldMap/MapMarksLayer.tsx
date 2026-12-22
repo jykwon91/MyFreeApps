@@ -1,7 +1,7 @@
 import { memo } from "react";
 import MapMarkGlyph from "@/games/wow-forever/components/worldMap/MapMarkGlyph";
 import MapPinned from "@/games/wow-forever/components/worldMap/MapPinned";
-import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { percentToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import { SATELLITE_LINE_HALO } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
 import type { MapMarks } from "@mygamingassistant/api-client/wow/types/mapMarks/mapMarks";
 import { routeMarks } from "@mygamingassistant/api-client/wow/worldMap/mapMarks";
@@ -14,10 +14,6 @@ interface MapMarksLayerProps {
   scale: number;
 }
 
-function toPx(x: number, y: number): { px: number; py: number } {
-  return { px: (x / 100) * MAP_W, py: (y / 100) * MAP_H };
-}
-
 /**
  * A set of marks over the map picture: the route as a line through its
  * numbered stops, then every mark with its glyph and label. Never takes a
@@ -26,7 +22,7 @@ function toPx(x: number, y: number): { px: number; py: number } {
 function MapMarksLayer({ marks, shared = false, scale }: MapMarksLayerProps) {
   const stops = routeMarks(marks);
   const stopNumber = new Map(stops.map((m, i) => [m.id, i + 1]));
-  const line = stops.map((m) => toPx(m.x, m.y));
+  const line = stops.map((m) => percentToArtPixel(m.x, m.y));
   const owner = shared ? "Shared mark" : "Your mark";
   return (
     <g
@@ -58,7 +54,7 @@ function MapMarksLayer({ marks, shared = false, scale }: MapMarksLayerProps) {
         </g>
       )}
       {marks.marks.map((mark) => {
-        const at = toPx(mark.x, mark.y);
+        const at = percentToArtPixel(mark.x, mark.y);
         const stop = stopNumber.get(mark.id);
         const name = stop ? `${owner} ${mark.label}, route stop ${stop}` : `${owner} ${mark.label}`;
         return (

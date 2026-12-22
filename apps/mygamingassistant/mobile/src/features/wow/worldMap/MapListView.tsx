@@ -6,10 +6,12 @@ import { Banner, EmptyState, ListSeparator, LoadingButton, useTheme } from "@pla
 import { useState, type ReactNode } from "react";
 import { SectionList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_MESSAGES, MAP_PAGE_SIZES, MAP_TEST_IDS } from "../../../constants/wowMap";
+import { MAP_MESSAGES, MAP_PAGE_SIZES, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { LEVEL_BAND_TONE } from "../../../constants/wowMapLevelTones";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
-import type { MapListItem, MapPagedSection } from "../../../types/MapListItem";
+import type { MapListItem } from "../../../types/MapListItem";
+import type { MapListNote } from "../../../types/MapListNote";
+import type { MapPagedSection } from "../../../types/MapPagedSection";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
 import { mapListSections } from "../../../utils/mapListSections";
 import ListEmptyWithClear from "../shared/ListEmptyWithClear";
@@ -22,7 +24,7 @@ import MapSearchTools from "./MapSearchTools";
 interface MapListViewProps {
   data: WorldMapData;
   screen: WorldMapScreenState;
-  notes: readonly { key: string; text: string; tone: "info" | "warning" }[];
+  notes: readonly MapListNote[];
   onSetWhere: () => void;
 }
 
@@ -89,7 +91,7 @@ export default function MapListView({ data, screen, notes, onSetWhere }: MapList
           <MapSearchTools
             mapSearch={mapSearch}
             onFitAll={() => {
-              screen.setTab("map");
+              screen.setTab(MAP_VIEW.map);
               mapSearch.fitAll();
             }}
             view={search.view}

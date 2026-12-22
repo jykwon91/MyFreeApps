@@ -2868,7 +2868,9 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
   44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
   press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
   Links: `?m=`, `?poi=`, `?npc=`/`?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
-  Back lets go of the picked place, then the search, then leaves. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
+  An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
+  yourself drops it). Back clears the search, or the picked place's card while it shows, then leaves; Back to list lets go of the pick.
+  Map art paths (`lib/worldMap/mapArtPath.ts`) and percent-to-art-pixel maths (`worldMap/artPixel.ts`) are shared with the website. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
   `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`. The NPC index loads only
   when the search is first used (or a link names an NPC the services lack). Not on the phone yet: directions, marks and shared views (so the
   website's `#view=` links in Farm, Rares and quest pickups stay text), the herb/ore/rare layers, the level-fit tint, Forever notes.

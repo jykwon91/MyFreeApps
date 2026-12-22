@@ -2,7 +2,9 @@ import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/
 import type { MapSearchView } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import { QUEST_LOOKAHEAD_LEVELS } from "@mygamingassistant/api-client/wow/worldMap/levels";
 import type { WorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
-import type { MapListItem, MapPagedSection } from "../types/MapListItem";
+import type { MapListItem } from "../types/MapListItem";
+import type { MapListNote } from "../types/MapListNote";
+import type { MapPagedSection } from "../types/MapPagedSection";
 import type { MapListSection } from "../types/MapListSection";
 
 interface MapListInput {
@@ -10,7 +12,7 @@ interface MapListInput {
   level: number | null;
   /** A search's "Show all" results, listed first. */
   search: { query: string; view: MapSearchView } | null;
-  notes: readonly { key: string; text: string; tone: "info" | "warning" }[];
+  notes: readonly MapListNote[];
   training: string | null;
   /** How many rows each paged section shows. */
   limits: Readonly<Record<MapPagedSection, number>>;

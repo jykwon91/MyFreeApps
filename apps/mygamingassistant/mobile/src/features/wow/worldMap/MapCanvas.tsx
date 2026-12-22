@@ -2,7 +2,8 @@ import { MAP_H, MAP_W, MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/d
 import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import type { MapView, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fitTarget } from "@mygamingassistant/api-client/wow/worldMap/fitTarget";
-import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clampViewport, FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
@@ -27,6 +28,7 @@ import { WEB_BASE_URL } from "../../../constants/api";
 import { MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../../../constants/wowMap";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapFrame } from "../../../types/MapFrame";
+import type { MapLinkPin } from "../../../types/MapLinkPin";
 import type { ScreenPoint } from "../../../types/ScreenPoint";
 import { mapPinTargets } from "../../../utils/mapPinTargets";
 import { mapTapResult } from "../../../utils/mapTapResult";
@@ -44,6 +46,7 @@ import MapArtFailed from "./MapArtFailed";
 import MapGridLines from "./MapGridLines";
 import MapPins from "./MapPins";
 import MapZoneNames from "./MapZoneNames";
+import { mapArtPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
 
 interface MapCanvasProps {
   data: WorldMapData;
@@ -53,12 +56,12 @@ interface MapCanvasProps {
   selectedName: string | null;
   player: WorldPoint | null;
   /** A link's spot, drawn as its own pin with its name. */
-  linkPin: { world: WorldPoint; label: string } | null;
+  linkPin: MapLinkPin | null;
   view: MapViewport;
   onViewChange: (view: MapViewport) => void;
   /** Where to look once this map is on screen. */
   fit: MapFit | null;
-  onFitApplied: () => void;
+  onFitApplied: (applied: MapFit) => void;
   onSelect: (poiId: string) => void;
   /** A numbered pin: show its places apart. */
   onOpenCluster: (members: readonly MapMarker[]) => void;
@@ -115,7 +118,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     if (!fit || fit.mapId !== map.id || !frame) return;
     const target = fitTarget(map, fit.points, fit.maxScale);
     onViewChange(target ? clampViewport({ scale: target.scale, centerX: target.x, centerY: target.y }, MAX_MAP_SCALE) : FULL_VIEW);
-    onFitApplied();
+    onFitApplied(fit);
   }, [fit, map, frame, onViewChange, onFitApplied]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -131,10 +134,9 @@ export default function MapCanvas(props: MapCanvasProps) {
     () => (frame && !isZoneView(map) ? placeZoneLabels(zoneLabels(data, map), frame.frameWidth * view.scale, frame.frameHeight * view.scale) : []),
     [frame, data, map, view.scale],
   );
-  const player = props.player && mapShows(map, props.player) ? worldToMap(map, props.player) : null;
-  const you = player ? { px: (player.x / 100) * MAP_W, py: (player.y / 100) * MAP_H } : null;
-  const linked = props.linkPin && mapShows(map, props.linkPin.world) ? worldToMap(map, props.linkPin.world) : null;
-  const destination = linked && props.linkPin ? { px: (linked.x / 100) * MAP_W, py: (linked.y / 100) * MAP_H, label: props.linkPin.label } : null;
+  const you = props.player && mapShows(map, props.player) ? worldToArtPixel(map, props.player) : null;
+  const linked = props.linkPin && mapShows(map, props.linkPin.world) ? worldToArtPixel(map, props.linkPin.world) : null;
+  const destination = linked && props.linkPin ? { ...linked, label: props.linkPin.label } : null;
 
   /** A gesture's point, from the gesture area (which starts past the swipe-back edge) to the canvas. */
   const onCanvas = (x: number, y: number): ScreenPoint => ({ x: x + MAP_CANVAS.backSwipeEdge, y });
@@ -158,6 +160,8 @@ export default function MapCanvas(props: MapCanvasProps) {
   const pan = usePanGesture({
     runOnJS: true,
     testID: MAP_GESTURE_IDS.pan,
+    // Pans by the fingers' middle point, so a pinch doesn't drag the map with whichever finger moved last (Android).
+    averageTouches: true,
     onActivate: () => {
       panLast.current = { x: 0, y: 0 };
     },
@@ -232,7 +236,7 @@ export default function MapCanvas(props: MapCanvasProps) {
                 key={attempt}
                 cachePolicy="memory-disk"
                 onError={() => setFailedAttempt(attempt)}
-                source={{ uri: `${WEB_BASE_URL}/wow-maps/${map.id}.webp` }}
+                source={{ uri: `${WEB_BASE_URL}${mapArtPath(map.id)}` }}
                 style={{ position: "absolute", width: "100%", height: "100%" }}
                 testID={MAP_TEST_IDS.art}
               />

@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { FIT_FILL, FOCUS_SCALE } from "../wow/data/worldMap/mapViewer";
+import { FIT_FILL, FOCUS_SCALE, MAP_H, MAP_W } from "../wow/data/worldMap/mapViewer";
+import { mapArtPath, mapHighlightPath } from "../wow/lib/worldMap/mapArtPath";
 import { npcMapHref } from "../wow/lib/worldMap/npcMapHref";
+import { percentToArtPixel, worldToArtPixel } from "../wow/worldMap/artPixel";
+import { worldToMap } from "../wow/worldMap/mapGeometry";
 import { findLinkedPoi } from "../wow/worldMap/search";
 import { MAP_KIND, type MapPoi, type WorldMapData } from "../wow/types/worldMap";
 import { fitTarget } from "../wow/worldMap/fitTarget";
@@ -10,9 +13,9 @@ import { loadWorldMap } from "../wow/worldMap/loadWorldMap";
 import type { MapMarker } from "../wow/worldMap/mapLayers";
 import { panelMarkers } from "../wow/worldMap/panelMarkers";
 import { buildPlaces, type Place } from "../wow/worldMap/places";
-import { ENDPOINT_KIND, endpointFit, resolveEndpoint } from "../wow/worldMap/trip";
+import { ENDPOINT_KIND, endpointFit, poiFit, resolveEndpoint } from "../wow/worldMap/trip";
 import { typedWhere } from "../wow/worldMap/typedWhere";
-import { viewedMapId } from "../wow/worldMap/viewedMap";
+import { viewedMap, viewedMapId } from "../wow/worldMap/viewedMap";
 import { whereSentence } from "../wow/worldMap/whereSentence";
 import { buildWorldMapModel } from "../wow/worldMap/worldMapModel";
 
@@ -169,5 +172,38 @@ describe("npcMapHref", () => {
     const href = npcMapHref(crowe.npcId);
     expect(href).toBe(`/wow-forever/map?npc=${crowe.npcId}`);
     expect(findLinkedPoi(new URLSearchParams(href.split("?")[1]).get("npc") ?? "", data)?.name).toBe("Maximillian Crowe");
+  });
+});
+
+describe("the map art's paths and pixels", () => {
+  it("names the website's map pictures by map id", () => {
+    expect(mapArtPath(1429)).toBe("/wow-maps/1429.webp");
+    expect(mapHighlightPath(1429)).toBe("/wow-maps/highlight/1429.webp");
+  });
+
+  it("turns a map percent into a pixel of the art, and a world point on a map into the same", () => {
+    expect(percentToArtPixel(50, 25)).toEqual({ px: MAP_W / 2, py: MAP_H / 4 });
+    const elwynn = data.maps.get(1429);
+    const zone = data.zoneById.get(1429);
+    if (!elwynn || !zone) throw new Error("no Elwynn Forest");
+    const world = zoneToWorld(zone, 40, 60);
+    const at = worldToMap(elwynn, world);
+    expect(worldToArtPixel(elwynn, world)).toEqual(at && percentToArtPixel(at.x, at.y));
+  });
+});
+
+describe("poiFit and viewedMap", () => {
+  it("zooms in on one NPC on its zone's map", () => {
+    const crowe = [...data.poiById.values()].find((poi) => poi.name === "Maximillian Crowe");
+    const zone = crowe && data.zoneById.get(crowe.zone);
+    if (!crowe || !zone) throw new Error("no Maximillian Crowe");
+    expect(poiFit(data, crowe)).toEqual({ mapId: crowe.zone, points: [zoneToWorld(zone, crowe.x, crowe.y)], nonce: expect.any(Number) });
+    expect(poiFit(data, { ...crowe, zone: -1 })).toBeNull();
+  });
+
+  it("gives the map viewedMapId names, and fails loud on data with no world map", () => {
+    expect(viewedMap(data, null, 1429).id).toBe(1429);
+    expect(viewedMap(data, null, Number.NaN).id).toBe(data.worldMapId);
+    expect(() => viewedMap({ ...data, maps: new Map() }, null, 1429)).toThrow(/no map/);
   });
 });

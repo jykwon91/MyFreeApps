@@ -14,7 +14,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
@@ -142,6 +142,17 @@ describe("opening the World Map", () => {
     await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
     expect(loadNpcs).toHaveBeenCalledTimes(1);
   });
+  it("says when the NPC index didn't load for a search, and loads it again in place", async () => {
+    savePlayer(GOLDSHIRE);
+    loadNpcs.mockRejectedValueOnce(new Error("offline"));
+    await open();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
+    expect(await screen.findByText(MAP_MESSAGES.searchNpcsFailed)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.retry }));
+    expect(loadNpcs).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole("button", { name: /^Hogger/ })).toBeTruthy();
+    expect(screen.queryByText(MAP_MESSAGES.searchNpcsFailed)).toBeNull();
+  });
 });
 
 describe("the list", () => {
@@ -261,6 +272,50 @@ describe("links", () => {
     expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();
   });
 
+  it("says it is finding a link's NPC while the NPC index loads, then picks it zoomed in", async () => {
+    let release: () => void = () => undefined;
+    const real = jest.requireActual<{ loadCreatures: typeof loadCreatures }>("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures;
+    const raw = await real();
+    loadNpcs.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(raw))));
+    await open(`${PAGE}?npc=448`);
+    expect(screen.getByText(MAP_MESSAGES.findingNpc)).toBeTruthy();
+    await act(async () => release());
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    expect(card().getByText("Hogger")).toBeTruthy();
+    expect(screen.queryByText(MAP_MESSAGES.findingNpc)).toBeNull();
+    await layOut();
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel })).toBeEnabled();
+  });
+
+  it("drops a link's NPC still being found once you open a map yourself", async () => {
+    let release: () => void = () => undefined;
+    const real = jest.requireActual<{ loadCreatures: typeof loadCreatures }>("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures;
+    const raw = await real();
+    loadNpcs.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(raw))));
+    const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
+    await open(`${PAGE}?npc=448&m=${easternKingdoms?.id}`);
+    expect(screen.getByText(MAP_MESSAGES.findingNpc)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.zones }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Elwynn Forest" }));
+    expect(screen.queryByText(MAP_MESSAGES.findingNpc)).toBeNull();
+    await act(async () => release());
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("offers to load the NPC index again when a link's NPC can't be looked for, and then picks it", async () => {
+    loadNpcs.mockRejectedValueOnce(new Error("offline"));
+    await open(`${PAGE}?npc=448`);
+    const banner = await screen.findByText(MAP_MESSAGES.npcLinkFailed);
+    expect(banner).toBeTruthy();
+    expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.retry }));
+    expect(loadNpcs).toHaveBeenCalledTimes(2);
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    expect(card().getByText("Hogger")).toBeTruthy();
+    expect(screen.queryByText(MAP_MESSAGES.npcLinkFailed)).toBeNull();
+  });
+
   it("opens a place link's map on the Map tab", async () => {
     await open(`${PAGE}?to=place:zone-${ELWYNN}&dir=1`);
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
@@ -340,6 +395,36 @@ describe("the map", () => {
     expect(screen.getByTestId("wow-menu")).toBeTruthy();
   });
 
+  it("leaves on Back from the List tab, even with a place picked", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    await tab(MAP_MESSAGES.tabList);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("lets go of the pick on Back to list, so the next Back leaves", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    await fireEvent.press(card().getByRole("button", { name: MAP_MESSAGES.backToList }));
+    expect(screen).not.toHaveSearchParams(expect.objectContaining({ poi: expect.anything() }));
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("pans by the fingers' middle point, so a pinch doesn't drag the map on Android", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    const pan = getByGestureTestId(MAP_GESTURE_IDS.pan);
+    // `averageTouches` is passed to the native handler as `avgTouches`.
+    expect("config" in pan ? pan.config : null).toEqual(expect.objectContaining({ avgTouches: true }));
+  });
+
   it("opens the zone under a tap on a continent", async () => {
     const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
     const elwynn = data.zoneById.get(ELWYNN);
@@ -366,6 +451,17 @@ describe("the map", () => {
     await layOut();
     await gesture(MAP_GESTURE_IDS.tap, onScreen((cluster.px / MAP_W) * 100, (cluster.py / MAP_H) * 100));
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle(zone?.name ?? "") })).toBeTruthy();
+  });
+
+  it("keeps the zoom buttons above the picked place's card, however tall it is drawn", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    await fireEvent(screen.getByTestId(T.card, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 212 } } });
+    const buttons = screen.getByTestId(T.zoomButtons, HIDDEN);
+    expect(StyleSheet.flatten(buttons.props.style).bottom).toBeGreaterThan(212);
+    await fireEvent.press(card().getByRole("button", { name: MAP_MESSAGES.clearSelection("Maximillian Crowe") }));
+    expect(StyleSheet.flatten(screen.getByTestId(T.zoomButtons, HIDDEN).props.style).bottom).toBeLessThan(212);
   });
 
   it("lets go of the picked place on a tap on empty ground", async () => {

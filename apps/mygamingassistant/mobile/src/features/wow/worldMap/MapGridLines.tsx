@@ -1,4 +1,5 @@
 import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { percentToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import { useTheme } from "@platform/mobile";
 import { G, Line } from "react-native-svg";
 import { MAP_CANVAS } from "../../../constants/wowMap";
@@ -11,12 +12,14 @@ export default function MapGridLines({ perPixel }: { perPixel: number }) {
   const width = MAP_CANVAS.gridStrokeWidth / perPixel;
   return (
     <G stroke={colors.border} strokeWidth={width}>
-      {STEPS.map((step) => (
-        <Line key={`x${step}`} x1={(step / 100) * MAP_W} x2={(step / 100) * MAP_W} y1={0} y2={MAP_H} />
-      ))}
-      {STEPS.map((step) => (
-        <Line key={`y${step}`} x1={0} x2={MAP_W} y1={(step / 100) * MAP_H} y2={(step / 100) * MAP_H} />
-      ))}
+      {STEPS.map((step) => {
+        const { px } = percentToArtPixel(step, 0);
+        return <Line key={`x${step}`} x1={px} x2={px} y1={0} y2={MAP_H} />;
+      })}
+      {STEPS.map((step) => {
+        const { py } = percentToArtPixel(0, step);
+        return <Line key={`y${step}`} x1={0} x2={MAP_W} y1={py} y2={py} />;
+      })}
     </G>
   );
 }

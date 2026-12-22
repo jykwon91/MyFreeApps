@@ -7,7 +7,6 @@ import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/rout
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { QUEST_REWARD_ICON_SIZE, QUESTS_MESSAGES } from "../../../constants/wowQuests";
-import { MAP_MESSAGES } from "../../../constants/wowMap";
 import GameIcon from "../shared/GameIcon";
 import MapLink from "../shared/MapLink";
 import InsideDungeonChip from "./InsideDungeonChip";
@@ -34,7 +33,7 @@ export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
       {giver.kind === QUEST_TARGET_KIND.item ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{QUESTS_MESSAGES.itemStartsQuest}</Text> : null}
       {giver.insideDungeon ? <InsideDungeonChip /> : null}
       {where ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{where}</Text> : null}
-      {place && giver.kind === QUEST_TARGET_KIND.npc && !giver.insideDungeon ? <MapLink accessibilityLabel={MAP_MESSAGES.showOnMapLabel(giver.name)} href={npcMapHref(giver.id)} /> : null}
+      {place && giver.kind === QUEST_TARGET_KIND.npc && !giver.insideDungeon ? <MapLink name={giver.name} href={npcMapHref(giver.id)} /> : null}
     </View>
   );
 }

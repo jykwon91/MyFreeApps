@@ -15,6 +15,7 @@ export interface WorldMapState {
   capturesFailed: boolean;
   /** The creature index's load (see `useWorldMapData`). */
   creaturesStatus: LoadStatus | null;
+  retryCreatures: () => void;
 }
 
 /**
@@ -34,5 +35,5 @@ export function useWorldMap(creaturesWanted = true): WorldMapState {
   }, [base.data, capturesPending, captures.data]);
 
   const status = base.status === LOAD_STATUS.ready && capturesPending ? LOAD_STATUS.loading : base.status;
-  return { status, data, retry: base.retry, capturesFailed, creaturesStatus: base.creaturesStatus };
+  return { status, data, retry: base.retry, capturesFailed, creaturesStatus: base.creaturesStatus, retryCreatures: base.retryCreatures };
 }

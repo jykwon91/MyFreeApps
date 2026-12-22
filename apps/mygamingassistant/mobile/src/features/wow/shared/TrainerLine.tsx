@@ -4,7 +4,6 @@ import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useContext } from "react";
 import { Pressable, Text, View } from "react-native";
-import { MAP_MESSAGES } from "../../../constants/wowMap";
 import { RANK_COPY, TRAINER_LINE_TEST_ID } from "../../../constants/wowRank";
 import MapLink from "./MapLink";
 import { SelectTrainerContext } from "./SelectTrainerContext";
@@ -24,7 +23,7 @@ export default function TrainerLine({ npc }: { npc: TrainerNpc }) {
       {` · ${npc.where} · ${x}, ${y}`}
     </Text>
   );
-  const mapLink = <MapLink accessibilityLabel={MAP_MESSAGES.showOnMapLabel(npc.name)} href={npcMapHref(npc.npcId)} />;
+  const mapLink = <MapLink name={npc.name} href={npcMapHref(npc.npcId)} />;
   if (!select) {
     return (
       <View>

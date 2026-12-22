@@ -181,6 +181,12 @@ export function endpointFit(data: WorldMapData, end: ResolvedEnd): MapFit | null
   return data.maps.has(mapId) ? { mapId, points: end.pinpoint ? [end.route.world] : [], nonce: Date.now() } : null;
 }
 
+/** Where the map looks for one NPC or place on it: its zone's map, zoomed in on it; null when its zone has no map. */
+export function poiFit(data: WorldMapData, poi: MapPoi): MapFit | null {
+  const zone = data.zoneById.get(poi.zone);
+  return zone && data.maps.has(poi.zone) ? { mapId: poi.zone, points: [zoneToWorld(zone, poi.x, poi.y)], nonce: Date.now() } : null;
+}
+
 /** "Your location" as a trip end. */
 export function myLocationEnd(route: RouteEnd, places: readonly Place[], data: WorldMapData): ResolvedEnd | null {
   const zone = data.zoneById.get(route.place.zoneId);

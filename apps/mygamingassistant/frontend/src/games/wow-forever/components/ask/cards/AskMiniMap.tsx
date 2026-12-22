@@ -4,6 +4,7 @@ import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
 import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import type { AskMapRow } from "@mygamingassistant/api-client/wow/types/ask/askMapRow";
 import type { AskOrigin } from "@mygamingassistant/api-client/wow/types/ask/askOrigin";
+import { mapArtPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
 
 interface AskMiniMapProps {
   zoneId: number;
@@ -29,7 +30,7 @@ export default function AskMiniMap({ zoneId, zoneName, rows, selectedId, origin 
   return (
     <figure className="relative w-full overflow-hidden rounded-lg border bg-muted/30" style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}>
       <img
-        src={`/wow-maps/${zoneId}.webp`}
+        src={mapArtPath(zoneId)}
         alt={ASK_COPY.cardMapAlt(zoneName)}
         width={MAP_W}
         height={MAP_H}
