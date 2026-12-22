@@ -1,3 +1,4 @@
+import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { GUILD_PAGE_PATH, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { LEADERBOARD_PARAMS } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
@@ -26,7 +27,7 @@ export default function CharacterGuildChip({ character, guild, tag }: CharacterG
   const href = `${GUILD_PAGE_PATH}?${LEADERBOARD_PARAMS.me}=${encodeURIComponent(character.slug)}`;
   return (
     <WowLink fallback={plain} href={href}>
-      {(open) => <ChipButton accessibilityLabel={CHARACTER_MESSAGES.guildLink(guild)} label={tag} onPress={open} />}
+      {(open) => <ChipButton accessibilityLabel={CHARACTER_COPY.guildLink(guild)} label={tag} onPress={open} />}
     </WowLink>
   );
 }

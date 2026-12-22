@@ -4,6 +4,7 @@ import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guil
 import { useMemo, type ComponentProps } from "react";
 import type { ScrollView } from "react-native";
 import { GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import PlainNote from "../shared/PlainNote";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import GuildFirsts from "./GuildFirsts";
 import GuildHeader from "./GuildHeader";
@@ -18,20 +19,23 @@ interface GuildBodyProps {
   /** Asks again while the roster is being collected. */
   onCheck: () => void;
   isChecking: boolean;
+  /** Why the last check or pull to refresh failed while the guild is on screen; null when it didn't. */
+  loadProblem: string | null;
   refreshControl: ComponentProps<typeof ScrollView>["refreshControl"];
 }
 
 /** A stored guild: its banner and tabs, and the open tab. */
-export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, refreshControl }: GuildBodyProps) {
+export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, loadProblem, refreshControl }: GuildBodyProps) {
   const titles = useMemo(() => awardGuildTitles(guild.members, guild.milestones), [guild.members, guild.milestones]);
   if (guild.gone) {
     return (
       <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
+        {loadProblem === null ? null : <PlainNote testID={GUILD_TEST_IDS.loadProblem} text={loadProblem} />}
         <GuildStateNotice isChecking={isChecking} onCheck={onCheck} state={GUILD_PAGE_STATES.gone} />
       </WowScreenScroll>
     );
   }
-  const header = <GuildHeader guild={guild} isChecking={isChecking} onCheck={onCheck} onTab={onTab} tab={tab} />;
+  const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} onCheck={onCheck} onTab={onTab} tab={tab} />;
   if (guild.members.length > 0 && tab === "roster") {
     return <GuildRoster header={header} members={guild.members} refreshControl={refreshControl} rosterUpdatedAt={guild.roster_updated_at} titles={titles.bySlug} />;
   }

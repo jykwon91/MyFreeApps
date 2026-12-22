@@ -33,7 +33,7 @@ export default function GuildProfessionChips({ professions, value, onChange, tot
       showsHorizontalScrollIndicator={false}
     >
       <ChipButton
-        accessibilityLabel={`${label}: ${GUILD_ROSTER_COPY.allProfessions}, ${total}`}
+        accessibilityLabel={`${label} ${GUILD_ROSTER_COPY.allProfessions} ${total}`}
         isChecked={value === ""}
         isSingleChoice
         label={`${GUILD_ROSTER_COPY.allProfessions} ${total}`}
@@ -41,7 +41,7 @@ export default function GuildProfessionChips({ professions, value, onChange, tot
       />
       {professions.map((p) => (
         <ChipButton
-          accessibilityLabel={`${label}: ${p.label}, ${p.count}`}
+          accessibilityLabel={`${label} ${p.label} ${p.count}`}
           icon={<GameIcon icon={icons ? professionIcon(p.id, icons) : null} kind="profession" size={GUILD_ICON_SIZES.profession} />}
           isChecked={value === p.id}
           isSingleChoice

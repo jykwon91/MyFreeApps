@@ -24,7 +24,7 @@ export default function GuildBanner({ guild }: GuildBannerProps) {
   const chips = guildBannerChips(guildTotals(guild.members));
   const onBanner = { color: GUILD_BANNER.textColor, fontSize: fontSize.sm } as const;
   return (
-    <View accessibilityLabel={GUILD_BANNER_COPY.sectionLabel} style={{ overflow: "hidden", borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }} testID={GUILD_TEST_IDS.banner}>
+    <View style={{ overflow: "hidden", borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }} testID={GUILD_TEST_IDS.banner}>
       <View style={{ gap: spacing.md, padding: spacing.lg, backgroundColor: style.color }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
           <Text style={{ ...onBanner, fontWeight: "600", paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: GUILD_BANNER.chipBackground }}>
@@ -34,7 +34,7 @@ export default function GuildBanner({ guild }: GuildBannerProps) {
         </View>
         {/* The game's angle brackets would be read out as "less than". */}
         <Text accessibilityLabel={guild.name} accessibilityRole="header" style={{ color: GUILD_BANNER.textColor, fontSize: fontSize.xl, fontWeight: "800" }}>{`<${guild.name}>`}</Text>
-        <View accessibilityLabel={GUILD_BANNER_COPY.totalsLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {chips.map((chip) => {
             const Icon = CHIP_ICONS[chip.id];
             return (

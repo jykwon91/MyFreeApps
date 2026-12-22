@@ -21,7 +21,7 @@ export default function GuildTitles({ titles }: GuildTitlesProps) {
       {titles.awarded.length === 0 ? (
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{GUILD_TITLE_COPY.empty}</Text>
       ) : (
-        <View accessibilityLabel={GUILD_TITLE_COPY.listLabel} style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.md }}>
           {titles.awarded.map((title) => (
             <GuildTitleCard key={title.boardId} title={title} />
           ))}

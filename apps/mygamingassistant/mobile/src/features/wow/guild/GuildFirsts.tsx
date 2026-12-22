@@ -27,7 +27,7 @@ export default function GuildFirsts({ milestones, members }: GuildFirstsProps) {
       {claimed.length === 0 ? (
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{FIRSTS_COPY.none}</Text>
       ) : (
-        <View accessibilityLabel={FIRSTS_COPY.listLabel} style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.md }}>
           {claimed.map((first) => (
             <GuildFirstCard first={first} key={first.id} />
           ))}
@@ -36,7 +36,7 @@ export default function GuildFirsts({ milestones, members }: GuildFirstsProps) {
       {unclaimed.length > 0 ? (
         <View style={{ gap: spacing.sm }}>
           <Text accessibilityRole="header" style={{ fontSize: fontSize.md, fontWeight: "700", color: colors.foreground }}>{FIRSTS_COPY.unclaimedHeading}</Text>
-          <View accessibilityLabel={FIRSTS_COPY.unclaimedLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {unclaimed.map((goal) => (
               <Text key={goal} style={{ fontSize: fontSize.sm, color: colors.mutedForeground, borderWidth: 1, borderStyle: "dashed", borderColor: colors.inputBorder, borderRadius: radius.full, paddingVertical: spacing.xs, paddingHorizontal: spacing.md }}>
                 {goal}

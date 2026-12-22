@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
-import { rankLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { unlistedMemberDetails } from "@mygamingassistant/api-client/wow/lib/guild/guildRosterStatus";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { GuildUnlistedMember } from "@mygamingassistant/api-client/wow/types/guild/guildUnlistedMember";
 
@@ -21,15 +21,11 @@ export default function GuildUnlistedMembers({ members, updatedAt }: GuildUnlist
       <div className="max-h-60 overflow-y-auto" data-testid="guild-unlisted-scroll">
         <ul className="space-y-1 pb-1 sm:columns-2">
           {members.map((member, index) => {
-            const details = [
-              member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
-              rankLabel(member.rank),
-              GUILD_BANNER_COPY.unlistedReason[member.reason],
-            ].filter((d): d is string => typeof d === "string");
+            const details = unlistedMemberDetails(member);
             return (
               <li key={index} className="break-inside-avoid break-words">
                 <span className="font-medium text-foreground">{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</span>
-                {details.length > 0 ? ` · ${details.join(" · ")}` : null}
+                {details === null ? null : ` · ${details}`}
               </li>
             );
           })}

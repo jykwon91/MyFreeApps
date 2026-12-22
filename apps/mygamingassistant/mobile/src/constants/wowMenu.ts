@@ -75,7 +75,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   TRAINERS_PATH,
 ]);
 
-/** Pages the phone has that are not in the menu: opened from another page, one segment below it. */
+/** Pages the phone has that are not in the menu: opened from another page (Recipes, a character's guild badge). */
 export const PHONE_WOW_SUBPAGES: ReadonlySet<string> = new Set([FARM_PAGE_PATH, GUILD_PAGE_PATH]);
 
 /** Menu pages that also have a page per entry, one segment below them. */

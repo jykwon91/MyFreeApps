@@ -25,6 +25,16 @@ function luminance(color: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+/** A translucent colour (#rrggbbaa or rgba()) laid over an opaque one, as the opaque colour it looks like. */
+function blend(top: string, under: string): string {
+  const argb = processColor(top);
+  const base = processColor(under);
+  if (typeof argb !== "number" || typeof base !== "number") throw new Error(`Not a color: ${top} / ${under}`);
+  const alpha = ((argb >>> 24) & 0xff) / 255;
+  const mix = [16, 8, 0].map((shift) => Math.round((((argb >>> shift) & 0xff) * alpha) + (((base >>> shift) & 0xff) * (1 - alpha))));
+  return `rgb(${mix.join(",")})`;
+}
+
 function contrast(first: string, second: string): number {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
@@ -62,6 +72,12 @@ describe.each([
 
 it("the picture's words are readable on its backdrop", () => {
   expect(contrast(CHARACTER_RENDER_FOREGROUND, CHARACTER_RENDER_BACKGROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+});
+
+it.each(Object.entries(GUILD_BANNER_STYLES))("the %s banner's tinted chips and faction pill keep the words readable", (_faction, style) => {
+  // The chip and pill backgrounds are a white tint over the banner colour (GUILD_BANNER.chipBackground), so the white words sit on a lighter fill than the banner's.
+  const tinted = blend(GUILD_BANNER.chipBackground, style.color);
+  expect(contrast(GUILD_BANNER.textColor, tinted)).toBeGreaterThanOrEqual(AA_TEXT);
 });
 
 it.each([...Object.entries(GUILD_BANNER_STYLES), ["fallback", GUILD_BANNER_FALLBACK] as const])("the %s guild banner's words are readable on its colour", (_faction, style) => {

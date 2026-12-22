@@ -5,7 +5,12 @@ import { GUILD_LEVEL_CHOICES, GUILD_NOTICE_COPY, GUILD_ROSTER_COPY } from "../wo
 import { GUILD_TITLE_TIER_STYLES } from "../wow/data/guild/titleTiers";
 import { guildBannerChips } from "../wow/lib/guild/guildBannerChips";
 import { memberDetailLine } from "../wow/lib/guild/guildMemberDetails";
+import { CHARACTER_COPY } from "../wow/data/character/characterCopy";
+import { guildRosterStatus, unlistedMemberDetails } from "../wow/lib/guild/guildRosterStatus";
+import { guildTitleLabel } from "../wow/lib/guild/guildTitleLabel";
 import type { GuildMember } from "../wow/types/guild/guildMember";
+import type { GuildResponse } from "../wow/types/guild/guildResponse";
+import type { GuildTitle } from "../wow/types/guild/guildTitle";
 
 function member(patch: Partial<GuildMember>): GuildMember {
   return {
@@ -73,5 +78,51 @@ describe("the words both apps share", () => {
 
   it("says how many members of the roster are shown", () => {
     expect(GUILD_BANNER_COPY.shown(3, 4)).toBe("3 of 4 members shown");
+  });
+});
+
+describe("a title's spoken label", () => {
+  const title = { boardId: "hks", title: "Bloodletter", flavor: "x", earnedFor: "most honorable kills", icon: "Swords", tier: "legendary", weekly: false, milestone: false } as GuildTitle;
+
+  it("names the title and what it is for", () => {
+    expect(guildTitleLabel(title)).toBe("Guild title: Bloodletter (most honorable kills)");
+  });
+
+  it("says This week and First, in that order, where the badge shows them", () => {
+    expect(guildTitleLabel({ ...title, weekly: true })).toBe("Guild title: This week Bloodletter (most honorable kills)");
+    expect(guildTitleLabel({ ...title, milestone: true })).toBe("Guild title: First Bloodletter (most honorable kills)");
+    expect(guildTitleLabel({ ...title, weekly: true, milestone: true })).toBe("Guild title: This week First Bloodletter (most honorable kills)");
+  });
+});
+
+describe("the roster's completeness and age", () => {
+  const guild = (patch: Partial<GuildResponse>) => ({ roster_size: 5, members: [member({}), member({ slug: "test-character-2" })], roster_updated_at: null, unlisted_members: [], ...patch }) as unknown as GuildResponse;
+
+  it("counts who is on the roster but not the page, never below zero, and none when the size is unknown", () => {
+    expect(guildRosterStatus(guild({})).missing).toBe(3);
+    expect(guildRosterStatus(guild({ roster_size: 1 })).missing).toBe(0);
+    expect(guildRosterStatus(guild({ roster_size: null })).missing).toBe(0);
+  });
+
+  it("is stale only after the fresh window, and never before the first fetch", () => {
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    expect(guildRosterStatus(guild({ roster_updated_at: hoursAgo(1) })).isStale).toBe(false);
+    expect(guildRosterStatus(guild({ roster_updated_at: hoursAgo(5) })).isStale).toBe(true);
+    expect(guildRosterStatus(guild({})).isStale).toBe(false);
+  });
+
+  it("reads an older API's missing list as none", () => {
+    expect(guildRosterStatus({ ...guild({}), unlisted_members: undefined } as unknown as GuildResponse).unlisted).toEqual([]);
+  });
+
+  it("joins an unlisted member's level, rank and reason, or says nothing known", () => {
+    expect(unlistedMemberDetails({ name: "Test Alt", level: 12, rank: 4, reason: "no_profile" })).toBe("Level 12 · Rank 4 · We have no profile for them yet");
+    expect(unlistedMemberDetails({ name: null, level: null, rank: null, reason: "unreadable" })).toMatch(/\S/);
+  });
+});
+
+describe("the guild badge's spoken label", () => {
+  it("names the guild and where the badge goes", () => {
+    expect(CHARACTER_COPY.guildLink("Test Guild")).toBe("Guild Test Guild: see its members");
   });
 });

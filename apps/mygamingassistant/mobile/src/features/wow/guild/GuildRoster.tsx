@@ -109,7 +109,7 @@ export default function GuildRoster({ members, rosterUpdatedAt, titles, header, 
       keyboardShouldPersistTaps="handled"
       keyExtractor={(member) => member.slug}
       refreshControl={refreshControl}
-      renderItem={({ item }) => <GuildMemberRow member={item} profession={filters.profession} rosterUpdatedAt={rosterUpdatedAt} titles={titles.get(item.slug)} />}
+      renderItem={({ item }) => <GuildMemberRow member={item} profession={deferred.profession} rosterUpdatedAt={rosterUpdatedAt} titles={titles.get(item.slug)} />}
       style={{ backgroundColor: colors.background }}
       testID={GUILD_TEST_IDS.roster}
     />

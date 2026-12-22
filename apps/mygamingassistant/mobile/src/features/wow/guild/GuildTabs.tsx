@@ -1,6 +1,7 @@
+import { GUILD_TABS_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import { SegmentedControl } from "@platform/mobile";
 import { View } from "react-native";
-import { GUILD_MESSAGES, GUILD_PHONE_SEGMENTS, GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import { GUILD_PHONE_SEGMENTS, GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
 
 interface GuildTabsProps {
   tab: GuildPhoneTab;
@@ -11,7 +12,7 @@ interface GuildTabsProps {
 export default function GuildTabs({ tab, onTab }: GuildTabsProps) {
   return (
     <View testID={GUILD_TEST_IDS.tabs}>
-      <SegmentedControl accessibilityLabel={GUILD_MESSAGES.tabsLabel} onChange={onTab} segments={GUILD_PHONE_SEGMENTS} value={tab} />
+      <SegmentedControl accessibilityLabel={GUILD_TABS_LABEL} onChange={onTab} segments={GUILD_PHONE_SEGMENTS} value={tab} />
     </View>
   );
 }

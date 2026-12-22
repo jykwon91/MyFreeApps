@@ -16,13 +16,10 @@ export const GUILD_PHONE_SEGMENTS = GUILD_PHONE_TABS.map((value) => ({ value, la
 
 export const GUILD_MESSAGES = {
   loading: "Loading the guild",
-  tabsLabel: "Guild sections",
   searchLabel: "Search members by name",
   openCharacter: "Opens their character",
   more: (count: number) => `Show ${count} more`,
   less: "Show fewer",
-  /** What a screen reader says for a title's badge: the colour is never the only signal. */
-  titleLabel: (title: string, earnedFor: string) => `Guild title: ${title} (${earnedFor})`,
 } as const;
 
 export const GUILD_TEST_IDS = {
@@ -31,6 +28,7 @@ export const GUILD_TEST_IDS = {
   bannerSkeleton: "wow-guild-banner-skeleton",
   tabs: "wow-guild-tabs",
   tabsSkeleton: "wow-guild-tabs-skeleton",
+  loadProblem: "wow-guild-load-problem",
   notice: "wow-guild-notice",
   state: "wow-guild-state",
   roster: "wow-guild-roster",
@@ -58,7 +56,7 @@ export const GUILD_TEST_IDS = {
 /** What the loading outline draws, matching the loaded screen: the banner's height, the roster's rows and chips, the cards. */
 export const GUILD_SKELETON = { chips: 4, chipWidth: 96, rows: 6, firstCards: 2, titleCards: 4, bannerChips: 3, bannerChipWidth: 110 } as const;
 
-/** The two picture sizes that are a game icon's; the rest are line icons and medallions. */
+/** The one picture size that is a game icon's; the rest are line icons and medallions. */
 export const GUILD_GAME_ICON_SIZE = 24 satisfies GameIconSize;
 
 export const GUILD_ICON_SIZES = {

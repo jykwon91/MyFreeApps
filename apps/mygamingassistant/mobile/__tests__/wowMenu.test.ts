@@ -84,7 +84,9 @@ describe("adding a WoW page to the app", () => {
   });
 
   it("every registry page with a screen in screen-map.yaml is in the menu", () => {
-    const missing = FEATURES.filter((feature) => SCREEN_MAP.routes[feature.path]?.screen && !PHONE_WOW_PAGES.has(feature.path)).map((feature) => feature.path);
+    const screenOf = (path: string) => (SCREEN_MAP.routes[path] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[path] ?? path])?.screen;
+    // A subpage has a screen and is not in the menu on purpose: it is opened from another page (the guild, from a character's guild badge).
+    const missing = FEATURES.filter((feature) => screenOf(feature.path) && !PHONE_WOW_PAGES.has(feature.path) && !PHONE_WOW_SUBPAGES.has(feature.path)).map((feature) => feature.path);
     expect(missing).toEqual([]);
   });
 

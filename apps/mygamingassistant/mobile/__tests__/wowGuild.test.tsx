@@ -1,6 +1,9 @@
-import { GUILD_NOT_FOUND_STATUS, GUILD_LOAD_PROBLEM, GUILD_SLUG, GUILD_STATE_MESSAGES, GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_NOT_FOUND_STATUS, GUILD_LOAD_PROBLEM, GUILD_SLUG, GUILD_STATE_MESSAGES, GUILD_PAGE_STATES, GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { FIRSTS_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHallCopy";
-import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
+import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { guildTitleLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildTitleLabel";
+import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
+import { GUILD_BANNER_COPY, GUILD_BANNER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
 import { GUILD_NOTICE_COPY, GUILD_ROSTER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { GUILD_TITLE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildTitles";
 import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
@@ -9,12 +12,12 @@ import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/w
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import type { ReactTestRendererJSON } from "react-test-renderer";
-import { AccessibilityInfo, Keyboard } from "react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { TICK_ANNOUNCE_DELAY_MS } from "../src/constants/wowChecklists";
-import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_MESSAGES, GUILD_TEST_IDS, GUILD_TITLE } from "../src/constants/wowGuild";
+import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_MESSAGES, GUILD_SKELETON, GUILD_TEST_IDS, GUILD_TITLE } from "../src/constants/wowGuild";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { testGuild, testGuildMember } from "../test-support/wowGuildFixtures";
@@ -31,6 +34,7 @@ const HIDDEN = { includeHiddenElements: true };
 const never: FakeRoute = () => new Promise(() => undefined);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const said = () => announce.mock.calls.map(([message]) => message).filter((message) => message.startsWith("Showing "));
+const announceNow = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 const dismiss = jest.spyOn(Keyboard, "dismiss");
 
 function api(guild = testGuild(), routes: Record<string, FakeRoute> = {}) {
@@ -122,7 +126,12 @@ describe("the guild screen", () => {
   it("is not in the WoW menu: it is opened from a character's guild", async () => {
     api();
     await renderApp("/wow-forever");
-    expect(screen.queryByRole("button", { name: /^Guild/ })).toBeNull();
+    const registryTitle = COMPANION_GAMES[WOW_FOREVER_SLUG].features.find((feature) => feature.path === GUILD_PAGE_PATH)?.title ?? "";
+    expect(registryTitle).not.toBe("");
+    // The WoW menu is open (its own pages are listed) and the guild's registry title is not among them.
+    expect(await screen.findByRole("button", { name: /^Ask, Ask where things are/ })).toBeTruthy();
+    expect(screen.queryByText(registryTitle)).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(`^${registryTitle}`) })).toBeNull();
   });
 });
 
@@ -143,7 +152,7 @@ describe("loading and not loading", () => {
   it("draws as many member cards as the roster outline says", async () => {
     api(testGuild(), { [ASK]: never });
     await renderApp(PAGE);
-    expect((await screen.findAllByTestId(GUILD_TEST_IDS.rosterRowSkeleton, HIDDEN)).length).toBeGreaterThan(0);
+    expect(await screen.findAllByTestId(GUILD_TEST_IDS.rosterRowSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.rows);
   });
 
   it("says why the guild didn't load, and tries again in place", async () => {
@@ -205,6 +214,38 @@ describe("loading and not loading", () => {
     expect(screen.getByText(/^Blizzard didn't answer the last roster update, so this list is from /)).toBeTruthy();
   });
 
+  it("says a check that failed with the roster still being collected on screen, and lets the next one through", async () => {
+    let calls = 0;
+    api(testGuild(), {
+      [ASK]: () => {
+        calls += 1;
+        if (calls === 2) return { status: 502, data: { detail: "no" } };
+        return { status: 200, data: calls === 1 ? testGuild({ roster_updated_at: null, members: [] }) : testGuild() };
+      },
+    });
+    await renderApp(PAGE);
+    await screen.findByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.collecting]);
+    await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.check }));
+    expect(await screen.findByTestId(GUILD_TEST_IDS.loadProblem)).toHaveTextContent(GUILD_LOAD_PROBLEM);
+    expect(announceNow).toHaveBeenCalledWith(GUILD_LOAD_PROBLEM);
+    expect(screen.getByText(GUILD_STATE_MESSAGES[GUILD_PAGE_STATES.collecting])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.check }));
+    expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
+    expect(screen.queryByTestId(GUILD_TEST_IDS.loadProblem)).toBeNull();
+  });
+
+  it("says a pull to refresh that failed with the guild on screen, keeps what was loaded, and clears it when a pull works", async () => {
+    let calls = 0;
+    api(testGuild(), { [ASK]: () => (++calls === 2 ? { status: 502, data: { detail: "no" } } : { status: 200, data: testGuild() }) });
+    await renderApp(PAGE);
+    await screen.findByTestId(GUILD_TEST_IDS.roster);
+    await act(async () => roster().props.refreshControl.props.onRefresh());
+    expect(await screen.findByTestId(GUILD_TEST_IDS.loadProblem)).toHaveTextContent(GUILD_LOAD_PROBLEM);
+    expect(names()).toHaveLength(6);
+    await act(async () => roster().props.refreshControl.props.onRefresh());
+    await waitFor(() => expect(screen.queryByTestId(GUILD_TEST_IDS.loadProblem)).toBeNull());
+  });
+
   it("refreshes on a pull", async () => {
     const sent = api();
     await renderApp(PAGE);
@@ -239,7 +280,11 @@ describe("the banner's footer", () => {
   it("is red for the Horde", async () => {
     api(testGuild({ faction: "horde" }));
     await renderApp(PAGE);
-    expect(within(await screen.findByTestId(GUILD_TEST_IDS.banner)).getByText("Horde")).toBeTruthy();
+    const banner = await screen.findByTestId(GUILD_TEST_IDS.banner);
+    expect(within(banner).getByText("Horde")).toBeTruthy();
+    const top = banner.children[0];
+    if (typeof top === "string") throw new Error("The banner's colour block is missing");
+    expect(StyleSheet.flatten(top.props.style as StyleProp<ViewStyle>)?.backgroundColor).toBe(GUILD_BANNER_STYLES.horde.color);
   });
 });
 
@@ -273,7 +318,7 @@ describe("the roster", () => {
     expect(within(within(second).getByTestId(GUILD_TEST_IDS.memberProfessions)).getAllByText(/\d/).map((each) => each.props.children.join?.("") ?? each.props.children)).toEqual(
       expect.arrayContaining([expect.stringContaining("Tailoring")]),
     );
-    await fireEvent.press(screen.getByRole("radio", { name: "Profession: Enchanting, 1" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Profession Enchanting 1" }));
     const lines = screen.getAllByTestId(GUILD_TEST_IDS.memberProfessions);
     expect(lines).toHaveLength(1);
     expect(count()).toBe(GUILD_ROSTER_COPY.showing(1, 6));
@@ -283,12 +328,12 @@ describe("the roster", () => {
     api();
     await renderApp(PAGE);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
-    await fireEvent.press(screen.getByRole("radio", { name: "Profession: Tailoring, 2" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Profession Tailoring 2" }));
     expect(names()).toEqual(["Test Character 2", "Test Character 1"]);
     expect(screen).toHaveSearchParams({ prof: "tailoring", sort: "skill" });
-    await fireEvent.press(screen.getByRole("radio", { name: "Profession: Tailoring, 2" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Profession Tailoring 2" }));
     expect(count()).toBe(GUILD_ROSTER_COPY.showing(6, 6));
-    expect(screen.getByRole("radio", { name: "Profession: All, 6" }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "Profession All 6" }).props.accessibilityState.checked).toBe(true);
   });
 
   it("finds a member by name, as typed, without writing the words into the route", async () => {
@@ -347,7 +392,9 @@ describe("the roster", () => {
     await renderApp(PAGE);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     await fireEvent.press(screen.getByRole("button", { name: /^Sort by,/ }));
-    expect(screen.queryByRole("button", { name: "Profession skill" })).toBeNull();
+    // The sheet is open: the other sorts are there to pick, the profession's skill is not.
+    expect(await screen.findByRole("radio", { name: "Level" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /skill/i })).toBeNull();
   });
 
   it("says no members match, and clears the search and filters from there", async () => {
@@ -391,15 +438,15 @@ describe("the roster", () => {
     const mine = awardGuildTitles(guild.members, guild.milestones).bySlug.get("test-character-1") ?? [];
     expect(mine).toHaveLength(5);
     const member = screen.getAllByTestId(GUILD_TEST_IDS.member)[0];
-    const badge = (title: string) => within(member).queryByLabelText(new RegExp(`^Guild title: ${title} `));
-    expect(mine.slice(0, 3).map((each) => badge(each.title) !== null)).toEqual([true, true, true]);
-    expect(mine.slice(3).map((each) => badge(each.title))).toEqual([null, null]);
+    const badge = (title: GuildTitle) => within(member).queryByLabelText(guildTitleLabel(title));
+    expect(mine.slice(0, 3).map((each) => badge(each) !== null)).toEqual([true, true, true]);
+    expect(mine.slice(3).map((each) => badge(each))).toEqual([null, null]);
     const more = within(member).getByRole("button", { name: GUILD_TITLE_COPY.showMore(2) });
     expect(more.props.accessibilityState.expanded).toBe(false);
     await fireEvent.press(more);
-    expect(mine.map((each) => badge(each.title) !== null)).toEqual([true, true, true, true, true]);
+    expect(mine.map((each) => badge(each) !== null)).toEqual([true, true, true, true, true]);
     await fireEvent.press(within(member).getByRole("button", { name: GUILD_TITLE_COPY.showFewer }));
-    expect(badge(mine[4].title)).toBeNull();
+    expect(badge(mine[4])).toBeNull();
   });
 
   it("says a title is this week's, or a first, and is read out with what it is for", async () => {
@@ -408,7 +455,9 @@ describe("the roster", () => {
     await renderApp(PAGE);
     await screen.findByTestId(GUILD_TEST_IDS.roster);
     const titles = awardGuildTitles(guild.members, guild.milestones).bySlug.get("test-character-2") ?? [];
-    const delver = within(screen.getAllByTestId(GUILD_TEST_IDS.member)[1]).getByLabelText(`Guild title: ${titles[0].title} (${titles[0].earnedFor})`);
+    const delver = within(screen.getAllByTestId(GUILD_TEST_IDS.member)[1]).getByLabelText(guildTitleLabel(titles[0]));
+    // The visible "First" tag is in the name, as the website reads it.
+    expect(delver.props.accessibilityLabel).toBe(`Guild title: First ${titles[0].title} (${titles[0].earnedFor})`);
     expect(within(delver).getByText(GUILD_TITLE_COPY.first)).toBeTruthy();
   });
 

@@ -1,6 +1,5 @@
 import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
-import { GUILD_ROSTER_FRESH_HOURS } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
-import { hoursSince, rankLabel } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { guildRosterStatus, unlistedMemberDetails } from "@mygamingassistant/api-client/wow/lib/guild/guildRosterStatus";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { useTheme } from "@platform/mobile";
@@ -18,11 +17,7 @@ interface GuildBannerFooterProps {
 export default function GuildBannerFooter({ guild }: GuildBannerFooterProps) {
   const { colors, spacing, fontSize } = useTheme();
   const master = guild.members.find((m) => m.rank === 0);
-  const missing = guild.roster_size === null ? 0 : Math.max(guild.roster_size - guild.members.length, 0);
-  // An older API sends none.
-  const unlisted = guild.unlisted_members ?? [];
-  const updatedAt = guild.roster_updated_at;
-  const stale = updatedAt !== null && hoursSince(updatedAt) > GUILD_ROSTER_FRESH_HOURS;
+  const { missing, unlisted, updatedAt, isStale: stale } = guildRosterStatus(guild);
   if (!master && !updatedAt && missing === 0) return null;
   const note = { fontSize: fontSize.xs, color: colors.mutedForeground } as const;
   return (
@@ -44,15 +39,11 @@ export default function GuildBannerFooter({ guild }: GuildBannerFooterProps) {
         <Disclosure label={GUILD_BANNER_COPY.unlistedSummary}>
           <View style={{ gap: spacing.xs }} testID={GUILD_TEST_IDS.unlisted}>
             {unlisted.map((member, index) => {
-              const details = [
-                member.level === null ? null : GUILD_BANNER_COPY.unlistedLevel(member.level),
-                rankLabel(member.rank),
-                GUILD_BANNER_COPY.unlistedReason[member.reason],
-              ].filter((d): d is string => typeof d === "string");
+              const details = unlistedMemberDetails(member);
               return (
                 <Text key={index} style={note}>
                   <Text style={{ fontWeight: "600", color: colors.foreground }}>{member.name ?? GUILD_BANNER_COPY.unlistedUnreadable}</Text>
-                  {details.length > 0 ? ` · ${details.join(" · ")}` : ""}
+                  {details === null ? "" : ` · ${details}`}
                 </Text>
               );
             })}

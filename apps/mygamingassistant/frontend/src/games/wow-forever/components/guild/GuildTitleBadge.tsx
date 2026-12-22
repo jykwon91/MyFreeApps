@@ -21,7 +21,7 @@ export default function GuildTitleBadge({ title, size }: GuildTitleBadgeProps) {
     <span className={clsx(size === "inline" ? [TITLE_PILL, style.tint] : "inline-flex max-w-full items-center gap-2.5")}>
       <GuildTitleMedallion icon={title.icon} tier={title.tier} size={size} />
       <span className={clsx("flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold leading-tight", style.name, size === "card" ? "text-base" : "text-xs")}>
-        <span className="sr-only">Guild title: </span>
+        <span className="sr-only">{GUILD_TITLE_COPY.badgePrefix} </span>
         {title.weekly ? <span className={TITLE_PIP}>{GUILD_TITLE_COPY.weekly}</span> : null}
         {title.milestone ? <span className={TITLE_PIP}>{GUILD_TITLE_COPY.first}</span> : null}
         <span>{title.title}</span>
