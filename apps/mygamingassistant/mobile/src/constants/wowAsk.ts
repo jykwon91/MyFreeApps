@@ -20,15 +20,15 @@ export const ASK_TEST_IDS = {
   progress: "wow-ask-progress",
   cancel: "wow-ask-cancel",
   error: "wow-ask-error",
-  composer: "wow-ask-composer",
   input: "wow-ask-input",
   send: "wow-ask-send",
   newChat: "wow-ask-new-chat",
   undo: "wow-ask-undo",
-  full: "wow-ask-full",
   seeAlso: "wow-ask-see-also",
   card: "wow-ask-card",
   map: "wow-ask-map",
+  mapFailed: "wow-ask-map-failed",
+  mapImage: "wow-ask-map-image",
   pin: "wow-ask-pin",
   cluster: "wow-ask-cluster",
   you: "wow-ask-you",
@@ -49,7 +49,9 @@ export const ASK_MESSAGES = {
   retryReady: "You can try again now.",
   /** A pick's row, read in the order it is drawn. */
   rowLabel: (n: number, name: string, details: readonly string[]): string => [`${n}. ${name}`, ...details].join(", "),
-  seeAlsoOpens: (title: string): string => `${title}, opens the page`,
+  /** What a send tap means while the server holds questions back (Retry-After, the daily cap). */
+  sendBlocked: "Ask is paused for a moment",
+  mapRetry: "Try again",
 } as const;
 
 /** The mini map's pins and cards. */
@@ -60,9 +62,13 @@ export const ASK_LAYOUT = {
   pinBorderWidth: 2,
   /** A "×N" pin that would sit under the picked one is drawn this far to the lower right of it. */
   nudge: 8,
+  /** A "You" pill's side padding. */
+  pillPadding: 4,
   /** The text box grows to this many lines, then scrolls inside. */
   composerMaxLines: 4,
   composerLineHeightFactor: 1.4,
+  /** ...and never taller than this share of the screen, whatever the phone's text size. */
+  composerMaxScreenShare: 0.25,
   /** Pins hold a number: they don't grow past this with the phone's text size, or they overlap on a 319-point map. */
   pinMaxFontScale: 1.2,
   rowBadgeSize: 22,

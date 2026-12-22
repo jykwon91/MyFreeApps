@@ -19,7 +19,9 @@ export interface WalkGraphsState {
 const loaded = new Map<number, Promise<WalkGraph>>();
 
 async function fetchWalkGraph(mapId: number): Promise<WalkGraph> {
-  return decodeWalkGraph(await getWowPlatform().dataFiles.walkGraph(mapId));
+  const { walkGraph } = getWowPlatform().dataFiles;
+  if (walkGraph === null) throw new Error("This app has no walk graphs");
+  return decodeWalkGraph(await walkGraph(mapId));
 }
 
 /** A walk file, fetched once per page load (a failed fetch is retried next time). */

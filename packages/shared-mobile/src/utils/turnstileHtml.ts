@@ -1,5 +1,12 @@
-import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_PAGE_CSP, TURNSTILE_SCRIPT_URL, TURNSTILE_SELF_RETRYING_ERROR_CODES, TURNSTILE_SELF_RETRYING_ERROR_PREFIXES, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
+import { TURNSTILE_ACTION_PATTERN, TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_PAGE_CSP, TURNSTILE_SCRIPT_URL, TURNSTILE_SELF_RETRYING_ERROR_CODES, TURNSTILE_SELF_RETRYING_ERROR_PREFIXES, TURNSTILE_TIMEOUT_ERROR_CODE } from "../constants/turnstile";
 import { scriptLiteral } from "./scriptLiteral";
+
+/** The action to ask for, or none: a name Cloudflare would refuse stops a development build, and in a release is left off (the backend then refuses the token visibly). */
+export function validAction(action: string | undefined, isDevBuild: boolean = __DEV__): string | undefined {
+  if (action === undefined || TURNSTILE_ACTION_PATTERN.test(action)) return action;
+  if (isDevBuild) throw new Error(`Turnstile action ${JSON.stringify(action)} must match ${TURNSTILE_ACTION_PATTERN}`);
+  return undefined;
+}
 
 /**
  * The page the captcha WebView shows: Cloudflare's script, rendered explicitly into one element, reporting back with
@@ -14,7 +21,7 @@ import { scriptLiteral } from "./scriptLiteral";
  * "ready" again so the app takes its message and retry button away.
  */
 export function turnstileHtml(siteKey: string, isDark: boolean, action?: string): string {
-  const config = scriptLiteral({ sitekey: siteKey, theme: isDark ? "dark" : "light", action, scriptUrl: TURNSTILE_SCRIPT_URL,
+  const config = scriptLiteral({ sitekey: siteKey, theme: isDark ? "dark" : "light", action: validAction(action), scriptUrl: TURNSTILE_SCRIPT_URL,
     loadTimeoutMs: TURNSTILE_LOAD_TIMEOUT_MS, offlineCode: TURNSTILE_OFFLINE_ERROR_CODE, timeoutCode: TURNSTILE_TIMEOUT_ERROR_CODE,
     selfRetryingCodes: TURNSTILE_SELF_RETRYING_ERROR_CODES, selfRetryingPrefixes: TURNSTILE_SELF_RETRYING_ERROR_PREFIXES });
   return `<!DOCTYPE html>

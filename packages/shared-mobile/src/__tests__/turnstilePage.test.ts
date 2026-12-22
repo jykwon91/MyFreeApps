@@ -2,7 +2,7 @@ import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_OFFLINE_ERROR_CODE, TURNSTILE_SCRI
 import { isSelfRetryingTurnstileError } from "../utils/isSelfRetryingTurnstileError";
 import { parseTurnstileMessage } from "../utils/parseTurnstileMessage";
 import { scriptLiteral } from "../utils/scriptLiteral";
-import { turnstileHtml } from "../utils/turnstileHtml";
+import { turnstileHtml, validAction } from "../utils/turnstileHtml";
 import { turnstileNavigation } from "../utils/turnstileNavigation";
 import { webOrigin } from "../utils/webOrigin";
 
@@ -132,6 +132,21 @@ describe("the captcha page", () => {
     const unnamed = runPage(true);
     unnamed.loadScript();
     expect("action" in unnamed.widget).toBe(false);
+  });
+
+  it.each(["", "has space", "a".repeat(33), 'quote"', "naïve"])("refuses the action %j, which Cloudflare would not accept, in development", (action) => {
+    expect(() => turnstileHtml("0xKEY", false, action)).toThrow(/Turnstile action/);
+  });
+
+  it("leaves an action Cloudflare would refuse off in a release build, rather than crashing the check", () => {
+    expect(validAction("has space", false)).toBeUndefined();
+    expect(validAction("wow-chat", false)).toBe("wow-chat");
+    expect(validAction(undefined, false)).toBeUndefined();
+  });
+
+  it("takes an action of letters, digits, underscore and dash up to 32 characters", () => {
+    expect(turnstileHtml("0xKEY", false, "a".repeat(32))).toContain('"action"');
+    expect(turnstileHtml("0xKEY", false, "Wow_chat-2")).toContain('"action":"Wow_chat-2"');
   });
 });
 

@@ -25,12 +25,12 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import Svg from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
-import { WEB_BASE_URL } from "../../../constants/api";
 import { MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../../../constants/wowMap";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapFrame } from "../../../types/MapFrame";
 import type { MapLinkPin } from "../../../types/MapLinkPin";
 import type { ScreenPoint } from "../../../types/ScreenPoint";
+import { mapArtUrl } from "../../../utils/mapArtUrl";
 import { mapPinTargets } from "../../../utils/mapPinTargets";
 import { mapTapResult } from "../../../utils/mapTapResult";
 import {
@@ -47,7 +47,6 @@ import MapArtFailed from "./MapArtFailed";
 import MapGridLines from "./MapGridLines";
 import MapPins from "./MapPins";
 import MapZoneNames from "./MapZoneNames";
-import { mapArtPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
 
 interface MapCanvasProps {
   data: WorldMapData;
@@ -270,7 +269,7 @@ export default function MapCanvas(props: MapCanvasProps) {
                 cachePolicy="memory-disk"
                 onError={() => setFailedArt(artKey)}
                 onLoad={() => setLoadedArt(artKey)}
-                source={{ uri: `${WEB_BASE_URL}${mapArtPath(map.id)}` }}
+                source={{ uri: mapArtUrl(map.id) }}
                 style={{ position: "absolute", width: "100%", height: "100%" }}
                 testID={MAP_TEST_IDS.art}
               />

@@ -14,15 +14,18 @@ import { passChallenge } from "@platform/mobile/test-support/turnstile";
 import { webViewMounts } from "@platform/mobile/test-support/mockWebView";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, Keyboard } from "react-native";
-import { ASK_MESSAGES, ASK_TEST_ID, ASK_TEST_IDS } from "../src/constants/wowAsk";
+import { AccessibilityInfo, Dimensions, Keyboard, PixelRatio, StyleSheet } from "react-native";
+import { ASK_LAYOUT, ASK_MESSAGES, ASK_TEST_ID, ASK_TEST_IDS } from "../src/constants/wowAsk";
 import { store } from "../src/lib/store";
+import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 import { failureReply, scriptedRelay, textReply, toolReply } from "../test-support/wowAskRelay";
 import { renderApp } from "../test-support/renderApp";
+import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import { liveStatus } from "../test-support/wowStatusFixtures";
 import { priceList } from "../test-support/wowPriceFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("../src/utils/wowPhoneHref", () => ({ wowPhoneHref: jest.fn(jest.requireActual("../src/utils/wowPhoneHref").wowPhoneHref) }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("@mygamingassistant/api-client/wow/worldMap/loadWorldMap", () => ({
   loadWorldMap: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/worldMap/loadWorldMap").loadWorldMap),
@@ -48,6 +51,8 @@ async function open() {
 const typeQuestion = (text = QUESTION) => fireEvent.changeText(screen.getByTestId(T.input), text);
 const send = () => fireEvent.press(screen.getByTestId(T.send));
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+/** Lets the bundled game data finish loading, which a question waits for. */
+const dataReady = () => act(async () => jest.advanceTimersByTimeAsync(500));
 
 /** The person passes the human check, writes `text` and taps Send. */
 async function ask(text = QUESTION) {
@@ -131,7 +136,36 @@ describe("the question box", () => {
   });
 });
 
+describe("the largest text sizes", () => {
+  it("keeps the question box to a share of the screen, so the answer and Send keep room", async () => {
+    const fontScale = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(6);
+    try {
+      await open();
+      const { height } = Dimensions.get("window");
+      const { maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { maxHeight: number };
+      expect(maxHeight).toBeLessThanOrEqual(height * ASK_LAYOUT.composerMaxScreenShare);
+    } finally {
+      fontScale.mockRestore();
+    }
+  });
+
+  it("still lets the box grow to its lines at the normal text size", async () => {
+    await open();
+    const { maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { maxHeight: number };
+    expect(maxHeight).toBeGreaterThan(ASK_LAYOUT.composerLineHeightFactor * 3 * 10);
+  });
+});
+
 describe("asking", () => {
+  it("puts the keyboard away when an example is tapped, as Send does", async () => {
+    serve({ [TURN]: scriptedRelay(textReply("Over in Ironforge.")).route });
+    await open();
+    await passChallenge("token-1");
+    await fireEvent.press(screen.getAllByTestId(T.example)[0]);
+    expect(dismissKeyboard).toHaveBeenCalled();
+    expect(await screen.findByText("Over in Ironforge.")).toBeTruthy();
+  });
+
   it("shows Sending… and Cancel the moment Send is tapped, then the answer", async () => {
     const relay = heldRelay(textReply("Over in Ironforge."));
     serve({ [TURN]: relay.route });
@@ -331,6 +365,19 @@ describe("the cards under an answer", () => {
     expect(await screen.findByTestId("wow-dungeon", HIDDEN)).toBeTruthy();
   });
 
+  it("names a page the app doesn't have yet as plain text, not a link", async () => {
+    const realHref = jest.requireActual<{ wowPhoneHref: typeof wowPhoneHref }>("../src/utils/wowPhoneHref").wowPhoneHref;
+    jest.mocked(wowPhoneHref).mockImplementation((href) => (href.includes("dungeon") ? null : realHref(href)));
+    try {
+      await askWithTool("dungeon_info", { query: "Deadmines" });
+      const card = within(screen.getByTestId(T.card));
+      expect(card.getByText(ASK_COPY.openDungeon)).toBeTruthy();
+      expect(card.queryByRole("link", { name: ASK_COPY.openDungeon })).toBeNull();
+    } finally {
+      jest.mocked(wowPhoneHref).mockImplementation(realHref);
+    }
+  });
+
   it("shows rares that fit a level on a map, with the Rares list", async () => {
     await askWithTool("find_rares", { level: 30 });
     const card = screen.getByTestId(T.card);
@@ -413,5 +460,223 @@ describe("where you are", () => {
     await open();
     await fireEvent.press(screen.getByTestId("wow-map-where"));
     expect(await screen.findByTestId("wow-map-where-sheet", HIDDEN)).toBeTruthy();
+  });
+});
+
+describe("an answer read out once", () => {
+  const readOutCount = (text: string) => announceQueued.mock.calls.filter(([said]) => said === text).length;
+
+  it("does not read the earlier answer out again when the next question is cancelled", async () => {
+    const first = scriptedRelay(textReply("Answer A."));
+    const second = heldRelay(textReply("Answer B."));
+    let calls = 0;
+    serve({ [TURN]: (body) => (++calls === 1 ? first.route(body, {}) : second.route(body)) });
+    await open();
+    await ask();
+    await screen.findByText("Answer A.");
+    expect(readOutCount("Answer A.")).toBe(1);
+    await passChallenge("token-2");
+    await typeQuestion("a second question");
+    await send();
+    await fireEvent.press(screen.getByTestId(T.cancel));
+    await settle();
+    expect(screen.getByText("Answer A.")).toBeTruthy();
+    expect(readOutCount("Answer A.")).toBe(1);
+  });
+
+  it("does not read the earlier answer out again when the next question fails", async () => {
+    let calls = 0;
+    serve({ [TURN]: () => (++calls === 1 ? textReply("Answer A.") : failureReply(500, "chat_failed")) });
+    await open();
+    await ask();
+    await screen.findByText("Answer A.");
+    await passChallenge("token-2");
+    await typeQuestion("a second question");
+    await send();
+    await screen.findByText(ASK_COPY.failure.failed);
+    expect(readOutCount("Answer A.")).toBe(1);
+  });
+
+  it("reads out the first answer of a new chat, even when it sits where the old chat's answer did", async () => {
+    let calls = 0;
+    serve({ [TURN]: () => (++calls === 1 ? textReply("Answer A.") : textReply("Answer C.")) });
+    await open();
+    await ask();
+    await screen.findByText("Answer A.");
+    await fireEvent.press(screen.getByRole("button", { name: ASK_COPY.newChat }));
+    await passChallenge("token-2");
+    await typeQuestion("a new chat question");
+    await send();
+    await screen.findByText("Answer C.");
+    expect(readOutCount("Answer C.")).toBe(1);
+  });
+
+  it("reads out the answer to a question asked again after a cancel", async () => {
+    let calls = 0;
+    serve({ [TURN]: () => (++calls === 1 ? textReply("Answer A.") : textReply("Answer B.")) });
+    await open();
+    await ask();
+    await screen.findByText("Answer A.");
+    await passChallenge("token-2");
+    await typeQuestion("a second question");
+    await send();
+    await screen.findByText("Answer B.");
+    expect(readOutCount("Answer B.")).toBe(1);
+    expect(readOutCount("Answer A.")).toBe(1);
+  });
+});
+
+describe("when the server asks for a wait", () => {
+  it("holds back the composer, the examples and Try again until the Retry-After is over", async () => {
+    const relay = scriptedRelay({ ...failureReply(429, "rate_limited"), headers: { "retry-after": "5" } }, textReply("Back."));
+    serve({ [TURN]: relay.route });
+    await open();
+    await ask();
+    await screen.findByText(ASK_COPY.failure.rateLimited);
+    await typeQuestion("another question");
+    const sendButton = screen.getByTestId(T.send);
+    expect(sendButton.props.accessibilityState.disabled).toBe(true);
+    expect(sendButton.props.accessibilityHint).toBe(ASK_MESSAGES.sendBlocked);
+    await send();
+    for (const example of screen.getAllByTestId(T.example)) expect(example.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getAllByTestId(T.example)[0]);
+    expect(relay.bodies).toHaveLength(1);
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    expect(screen.getByTestId(T.send).props.accessibilityState.disabled).toBe(false);
+    await passChallenge("token-2");
+    await send();
+    expect(await screen.findByText("Back.")).toBeTruthy();
+    expect(relay.bodies).toHaveLength(2);
+  });
+
+  it("holds every question back after the daily limit, with nothing to press", async () => {
+    const relay = scriptedRelay(failureReply(429, ASK_ERROR_DETAIL.dailyLimit));
+    serve({ [TURN]: relay.route });
+    await open();
+    await ask();
+    await screen.findByText(ASK_COPY.failure.dailyLimit);
+    await typeQuestion("one more");
+    expect(screen.getByTestId(T.send).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getAllByTestId(T.example)[0]);
+    await send();
+    expect(relay.bodies).toHaveLength(1);
+  });
+
+  it("does not hold questions back for a failure that asked for no wait", async () => {
+    const relay = scriptedRelay(failureReply(500, "chat_failed"), textReply("Fine."));
+    serve({ [TURN]: relay.route });
+    await open();
+    await ask();
+    await screen.findByText(ASK_COPY.failure.failed);
+    await passChallenge("token-2");
+    await typeQuestion("again");
+    await send();
+    expect(await screen.findByText("Fine.")).toBeTruthy();
+  });
+});
+
+describe("the human check", () => {
+  const tokensSent = (sent: ReturnType<typeof serve>) => sent.filter((request) => request.route === TURN).map((request) => request.turnstileToken);
+
+  it("gives every new question, and every Try again, a fresh token that is never reused", async () => {
+    const relay = scriptedRelay(textReply("One."), failureReply(500, "chat_failed"), textReply("Three."));
+    const sent = serve({ [TURN]: relay.route });
+    await open();
+    await ask();
+    await screen.findByText("One.");
+    await passChallenge("token-2");
+    await typeQuestion("second");
+    await send();
+    await screen.findByText(ASK_COPY.failure.failed);
+    await passChallenge("token-3");
+    await fireEvent.press(screen.getByRole("button", { name: ASK_COPY.retry }));
+    await screen.findByText("Three.");
+    expect(tokensSent(sent)).toEqual(["token-1", "token-2", "token-3"]);
+  });
+
+  it("says it is checking when Send is tapped before the check passes, sends once when the token comes, and Cancel works meanwhile", async () => {
+    const relay = scriptedRelay(textReply("Checked."));
+    const sent = serve({ [TURN]: relay.route });
+    await open();
+    await dataReady();
+    await typeQuestion();
+    await send();
+    expect(screen.getByText(ASK_COPY.checking)).toBeTruthy();
+    expect(screen.getByTestId(T.send).props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    await fireEvent.press(screen.getByTestId(T.cancel));
+    await settle();
+    expect(screen.getByTestId(T.input).props.value).toBe(QUESTION);
+    expect(screen.queryByText(ASK_COPY.checking)).toBeNull();
+    await send();
+    expect(screen.getByText(ASK_COPY.checking)).toBeTruthy();
+    expect(sent.filter((request) => request.route === TURN)).toHaveLength(0);
+    await passChallenge("token-late");
+    expect(await screen.findByText("Checked.")).toBeTruthy();
+    expect(tokensSent(sent)).toEqual(["token-late"]);
+  });
+
+  it("fails the question, with Try again, when the check takes too long, and asks the check again", async () => {
+    const relay = scriptedRelay(textReply("Finally."));
+    const sent = serve({ [TURN]: relay.route });
+    await open();
+    await dataReady();
+    await typeQuestion();
+    await send();
+    await act(async () => jest.advanceTimersByTimeAsync(ASK_LIMITS.humanCheckWaitMs));
+    expect(await screen.findByText(ASK_COPY.failure.humanCheck)).toBeTruthy();
+    expect(screen.queryByText(ASK_COPY.checking)).toBeNull();
+    expect(sent.filter((request) => request.route === TURN)).toHaveLength(0);
+    await passChallenge("token-again");
+    await fireEvent.press(screen.getByRole("button", { name: ASK_COPY.retry }));
+    expect(await screen.findByText("Finally.")).toBeTruthy();
+    expect(tokensSent(sent)).toEqual(["token-again"]);
+  });
+});
+
+describe("leaving the screen", () => {
+  it("aborts a question still being answered, and the answer never lands", async () => {
+    const relay = heldRelay(textReply("Too late."));
+    serve({ [TURN]: relay.route });
+    await open();
+    await ask();
+    expect(screen.getByTestId(T.progress)).toBeTruthy();
+    await act(async () => router.back());
+    await relay.release();
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.empty, HIDDEN);
+    expect(screen.queryByText("Too late.")).toBeNull();
+  });
+});
+
+describe("the map picture", () => {
+  async function askForNpcs() {
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", zoneId: DESOLACE, level: 20, position: { x: 50, y: 50 }, characterSlug: null });
+    serve({ [TURN]: scriptedRelay(toolReply("search_npcs", { query: "warlock trainer" }), textReply("Found them.")).route });
+    await open();
+    await ask();
+    await screen.findByText("Found them.");
+  }
+
+  it("says when it didn't load and tries again in place", async () => {
+    await askForNpcs();
+    const card = within(screen.getByTestId(T.card));
+    await fireEvent(card.getByTestId(T.mapImage, HIDDEN), "error", { nativeEvent: { error: "offline" } });
+    expect(card.getByText(ASK_MESSAGES.mapFailed)).toBeTruthy();
+    expect(card.queryByTestId(T.mapImage, HIDDEN)).toBeNull();
+    await fireEvent.press(card.getByRole("button", { name: ASK_MESSAGES.mapRetry }));
+    expect(card.queryByText(ASK_MESSAGES.mapFailed)).toBeNull();
+    expect(card.getByTestId(T.mapImage, HIDDEN)).toBeTruthy();
+  });
+});
+
+describe("the server status card when Blizzard can't be reached", () => {
+  it("says so and shows no ruleset as down", async () => {
+    serve({ [TURN]: scriptedRelay(toolReply("server_status", {}), textReply("Checked.")).route, "GET /wow/server-status?region=us": () => ({ status: 502, data: null }) });
+    await open();
+    await ask();
+    await screen.findByText("Checked.");
+    const card = within(screen.getByTestId(T.card));
+    expect(card.getByText(SERVER_STATUS_COPY.unreachable)).toBeTruthy();
+    expect(card.queryAllByLabelText(/, (online|offline)$/i)).toHaveLength(0);
   });
 });

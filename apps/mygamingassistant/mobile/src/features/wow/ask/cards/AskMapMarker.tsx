@@ -32,7 +32,7 @@ export default function AskMapMarker({ x, y, text, background, isPill = false, i
         style={{
           minWidth: size,
           height: isPill ? ASK_LAYOUT.youPinHeight : size,
-          paddingHorizontal: isPill ? ASK_LAYOUT.nudge / 2 : 0,
+          paddingHorizontal: isPill ? ASK_LAYOUT.pillPadding : 0,
           alignItems: "center",
           justifyContent: "center",
           borderRadius: size,

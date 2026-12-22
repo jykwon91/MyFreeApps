@@ -16,6 +16,10 @@ export interface AskChatState {
   /** The composer's text (a cancelled question comes back here). */
   draft: string;
   setDraft: (text: string) => void;
+  /** The server asked for a wait (Retry-After, or the daily cap): no question is sent until it is over. */
+  blocked: boolean;
+  /** Answers received so far in this visit: only ever goes up, so a screen reader can tell a new answer from an old one. */
+  answered: number;
   /** The chat has as many questions as one conversation allows. */
   full: boolean;
   /** "New chat" was just pressed and can be undone. */

@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
 import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
 import { ASK_FAILURE } from "@mygamingassistant/api-client/wow/data/ask/askFailureKinds";
+import { ASK_ERROR_DETAIL } from "@mygamingassistant/api-client/wow/data/ask/askErrorDetails";
+import { ASK_LIMITS } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
 import { ASK_PHASE } from "@mygamingassistant/api-client/wow/data/ask/askPhases";
 import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
 import { useAskChat } from "@mygamingassistant/api-client/wow/hooks/ask/useAskChat";
@@ -45,10 +47,14 @@ function text(t: string): ChatTurnResponse {
   return { message: { role: "assistant", content: [{ type: "text", text: t }] }, stop_reason: "end_turn", ticket: TICKET, rounds_left: 2 };
 }
 
+function failedWith(status: number, detail: string, retryAfter?: string): AxiosError {
+  const headers = new AxiosHeaders(retryAfter ? { "retry-after": retryAfter } : {});
+  const response = { status, data: { detail }, headers, statusText: "", config: { headers } } as AxiosResponse;
+  return new AxiosError(String(status), "ERR_BAD_REQUEST", undefined, undefined, response);
+}
+
 function rateLimited(): AxiosError {
-  const headers = new AxiosHeaders({ "retry-after": "42" });
-  const response = { status: 429, data: { detail: "Too many requests" }, headers, statusText: "", config: { headers } } as AxiosResponse;
-  return new AxiosError("429", "ERR_BAD_REQUEST", undefined, undefined, response);
+  return failedWith(429, "Too many requests", "42");
 }
 
 const data = askToolData();
@@ -96,11 +102,11 @@ describe("useAskChat", () => {
   });
 
   it("a failure rolls the chat back and Retry asks the same question", async () => {
-    sendChatTurn.mockRejectedValueOnce(rateLimited());
+    sendChatTurn.mockRejectedValueOnce(failedWith(500, "chat_failed"));
     const { result } = renderHook(() => useAskChat(data, turnstile));
     act(() => result.current.ask("where is booty bay"));
     await waitFor(() => expect(result.current.failure).not.toBeNull());
-    expect(result.current.failure).toMatchObject({ kind: ASK_FAILURE.rateLimited, retryAfterSeconds: 42 });
+    expect(result.current.failure).toMatchObject({ kind: ASK_FAILURE.failed, retryAfterSeconds: null });
     expect(result.current.turns).toEqual([]);
     expect(result.current.failedQuestion).toBe("where is booty bay");
 
@@ -148,5 +154,65 @@ describe("useAskChat", () => {
     });
     await waitFor(() => expect(result.current.phase).toBe(ASK_PHASE.idle));
     expect(result.current.turns.map((t) => t.question)).toEqual(["first"]);
+  });
+
+  it("shows the question at once, before the human check has passed", async () => {
+    let pass: (token: string) => void = () => undefined;
+    const waiting: AskTurnstileState = { ...turnstile, takeToken: () => new Promise<string>((resolve) => (pass = resolve)) };
+    sendChatTurn.mockResolvedValueOnce(text("Checked."));
+    const { result } = renderHook(() => useAskChat(data, waiting));
+    act(() => result.current.ask("where is booty bay"));
+    expect(result.current.phase).toBe(ASK_PHASE.checking);
+    expect(result.current.turns.map((t) => t.question)).toEqual(["where is booty bay"]);
+    expect(result.current.turns[0].pending).toBe(true);
+    await act(async () => pass(TOKEN));
+    await waitFor(() => expect(result.current.turns[0]?.answer).toBe("Checked."));
+    expect(sendChatTurn).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a wait the server asked for", () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => vi.useRealTimers());
+
+    it("holds back every question, not just Retry, until the Retry-After is over", async () => {
+      sendChatTurn.mockRejectedValueOnce(rateLimited()).mockResolvedValueOnce(text("Back."));
+      const { result } = renderHook(() => useAskChat(data, turnstile));
+      act(() => result.current.ask("where is booty bay"));
+      await waitFor(() => expect(result.current.failure).toMatchObject({ kind: ASK_FAILURE.rateLimited }));
+      expect(result.current.blocked).toBe(true);
+
+      act(() => result.current.ask("something else"));
+      act(() => result.current.retry());
+      expect(sendChatTurn).toHaveBeenCalledTimes(1);
+
+      await act(async () => vi.advanceTimersByTimeAsync(41_000));
+      expect(result.current.blocked).toBe(true);
+      await act(async () => vi.advanceTimersByTimeAsync(1_500));
+      expect(result.current.blocked).toBe(false);
+
+      act(() => result.current.retry());
+      await waitFor(() => expect(result.current.turns[0]?.answer).toBe("Back."));
+      expect(result.current.blocked).toBe(false);
+    });
+
+    it("holds questions back after the daily limit, which has no Retry-After, for an hour", async () => {
+      sendChatTurn.mockRejectedValueOnce(failedWith(429, ASK_ERROR_DETAIL.dailyLimit)).mockResolvedValueOnce(text("Tomorrow."));
+      const { result } = renderHook(() => useAskChat(data, turnstile));
+      act(() => result.current.ask("where is booty bay"));
+      await waitFor(() => expect(result.current.failure).toMatchObject({ kind: ASK_FAILURE.dailyLimit }));
+      expect(result.current.blocked).toBe(true);
+      act(() => result.current.ask("one more"));
+      expect(sendChatTurn).toHaveBeenCalledTimes(1);
+      await act(async () => vi.advanceTimersByTimeAsync(ASK_LIMITS.dailyCapFallbackMs + 1_000));
+      expect(result.current.blocked).toBe(false);
+    });
+
+    it("does not hold anything back after a failure that asked for no wait", async () => {
+      sendChatTurn.mockRejectedValueOnce(failedWith(500, "chat_failed"));
+      const { result } = renderHook(() => useAskChat(data, turnstile));
+      act(() => result.current.ask("where is booty bay"));
+      await waitFor(() => expect(result.current.failure).not.toBeNull());
+      expect(result.current.blocked).toBe(false);
+    });
   });
 });

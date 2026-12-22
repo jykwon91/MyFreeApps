@@ -18,7 +18,7 @@ export default function ProfessionCard({ card }: { card: AskProfessionCard }) {
         card.rows.map((row) => (
           <View key={`${row.skill}-${row.name}`} style={{ gap: spacing.xs }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
-              {row.icon ? <GameIcon icon={row.icon} kind="spell" size={ASK_STEP_ICON_SIZE} /> : null}
+              <GameIcon icon={row.icon} kind="recipe" size={ASK_STEP_ICON_SIZE} />
               <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{`${row.skill} ${row.name}`}</Text>
               {row.provenance ? <ProvenanceBadge {...row.provenance} /> : null}
             </View>
