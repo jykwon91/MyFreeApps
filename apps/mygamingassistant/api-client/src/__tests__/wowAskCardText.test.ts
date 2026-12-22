@@ -4,7 +4,7 @@ import { ASK_PHASE } from "../wow/data/ask/askPhases";
 import { dungeonSummaryLine, itemDetailLine, npcDetailLine, npcOriginLine, npcRouteLine, npcTitleText, placeDetailLine, raresMetaLine } from "../wow/lib/ask/askCardText";
 import { askPhaseLine } from "../wow/lib/ask/askPhaseLine";
 
-const ORIGIN = { label: "Desolace", zoneId: 1443, x: 50, y: 50 };
+const ORIGIN = { label: "Desolace", zoneId: 1443, x: 50, y: 50, fromMessage: true };
 
 describe("the lines the Ask cards say", () => {
   it("puts an NPC's area and distance on one line, its title in angle brackets, and its route only when it isn't a plain walk", () => {
