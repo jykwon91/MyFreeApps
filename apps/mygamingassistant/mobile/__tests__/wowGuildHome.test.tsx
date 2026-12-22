@@ -19,7 +19,7 @@ import { store } from "../src/lib/store";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
 import { scrollSidewaysTo } from "../src/utils/scrollSidewaysTo";
 import { renderApp } from "../test-support/renderApp";
-import { testGuild, testGuildCrowd } from "../test-support/wowGuildFixtures";
+import { testGuild, testGuildCrowd, testGuildMembers } from "../test-support/wowGuildFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -365,7 +365,7 @@ describe("the faction board", () => {
     await openHome("", testGuild(), { [REPUTATIONS]: never });
     await pickFactionBoard();
     expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.factionSkeleton, HIDDEN)).toBeTruthy();
-    expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.rowSkeleton, HIDDEN).length).toBeGreaterThanOrEqual(GUILD_HOME_SKELETON.factionRows);
+    expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.rowSkeleton, HIDDEN)).toHaveLength(GUILD_HOME_SKELETON.factionRows);
     expect(screen.getByRole("progressbar", { name: GUILD_HOME_MESSAGES.loadingFaction })).toBeBusy();
     expect(screen.getByRole("button", { name: new RegExp(`^${LEADERBOARD_COPY.faction.label}`) })).toBeDisabled();
   });
@@ -402,6 +402,7 @@ describe("the faction board", () => {
     await openHome("?board=faction&faction=99", testGuild(), { [REPUTATIONS]: ok(REPUTATION_ANSWER) });
     expect(await screen.findByLabelText("Test Faction One standing leaderboard")).toBeTruthy();
     await waitFor(() => expect(screen).toHaveSearchParams({ board: "faction", faction: "1" }));
+    expect(said()).toEqual([]);
   });
 
   it("says why the standings didn't load and tries again in place, keeping the board picked", async () => {
@@ -410,10 +411,13 @@ describe("the faction board", () => {
     const failure = await screen.findByTestId(GUILD_HOME_TEST_IDS.factionError);
     expect(within(failure).getByText(LEADERBOARD_COPY.faction.problem)).toBeTruthy();
     expect(tile("One faction's standing").props.accessibilityState.selected).toBe(true);
+    // Nothing to pick from yet: the error and its retry stand alone, with no disabled "Loading factions" picker beside them.
+    expect(screen.queryByRole("button", { name: new RegExp(`^${LEADERBOARD_COPY.faction.label}`) })).toBeNull();
     await fireEvent.press(within(failure).getByRole("button", { name: GUILD_NOTICE_COPY.retry }));
     expect(await screen.findByLabelText("Test Faction One standing leaderboard")).toBeTruthy();
     expect(screen.queryByTestId(GUILD_HOME_TEST_IDS.factionError)).toBeNull();
     expect(calls).toBe(2);
+    expect(said()).toEqual([]);
   });
 
   it("says no reputation data yet when nobody has met a faction, with no picker", async () => {
@@ -432,18 +436,29 @@ describe("the faction board", () => {
 });
 
 describe("loading and not loading Home", () => {
-  it("sketches the shout-out, the Arena's tiles and rows, the heroes and the hot races while the guild loads, as one busy region", async () => {
+  it("sketches the shout-out, the Arena's tiles and rows, the heroes, the quests and the hot races while the guild loads, as one busy region", async () => {
     api(testGuild(), { [ASK]: never });
     await renderApp(PAGE);
     expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.skeleton, HIDDEN)).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: GUILD_MESSAGES.loading })).toBeBusy();
-    for (const id of [GUILD_HOME_TEST_IDS.shoutoutSkeleton, GUILD_HOME_TEST_IDS.arenaSkeleton, GUILD_HOME_TEST_IDS.heroesSkeleton, GUILD_HOME_TEST_IDS.racesSkeleton]) {
+    for (const id of [GUILD_HOME_TEST_IDS.shoutoutSkeleton, GUILD_HOME_TEST_IDS.arenaSkeleton, GUILD_HOME_TEST_IDS.heroesSkeleton, GUILD_HOME_TEST_IDS.questsSkeleton, GUILD_HOME_TEST_IDS.changeBoardSkeleton, GUILD_HOME_TEST_IDS.racesSkeleton]) {
       expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     }
     expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.tileSkeleton, HIDDEN)).toHaveLength(boardGroups().length * GUILD_HOME_SKELETON.tilesPerGroup);
     expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.rowSkeleton, HIDDEN)).toHaveLength(GUILD_HOME_SKELETON.rows);
     expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.heroSkeleton, HIDDEN)).toHaveLength(GUILD_HOME_SKELETON.heroCards);
+    expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.questSkeleton, HIDDEN)).toHaveLength(GUILD_HOME_SKELETON.questRows);
     expect(screen.getAllByTestId(GUILD_HOME_TEST_IDS.raceSkeleton, HIDDEN)).toHaveLength(GUILD_HOME_SKELETON.raceCards);
+  });
+
+  it("reads a picked board's line once, and stays silent when a later pull to refresh changes its counts", async () => {
+    let calls = 0;
+    await openHome("", testGuild(), { [ASK]: () => ({ status: 200, data: ++calls > 1 ? testGuild({ members: testGuildMembers().slice(0, 4) }) : testGuild() }) });
+    await fireEvent.press(tile("Killing blows"));
+    await waitFor(() => expect(said()).toEqual(["Killing blows: 6 of 6 shown"]));
+    await act(async () => screen.getByTestId(GUILD_TEST_IDS.screen).props.refreshControl.props.onRefresh());
+    await waitFor(() => expect(screen.getByTestId(GUILD_HOME_TEST_IDS.status)).toHaveTextContent("Killing blows: 4 of 4 shown"));
+    expect(said()).toEqual(["Killing blows: 6 of 6 shown"]);
   });
 
   it("says a pull to refresh that failed with Home on screen, keeps what was loaded, and clears it when a pull works", async () => {

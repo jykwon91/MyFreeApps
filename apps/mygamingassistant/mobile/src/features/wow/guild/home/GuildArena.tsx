@@ -4,7 +4,7 @@ import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/
 import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
 import { useTheme } from "@platform/mobile";
 import Swords from "lucide-react-native/icons/swords";
-import { useContext, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Text, View } from "react-native";
 import { GUILD_HOME_COLORS, GUILD_HOME_ICON_SIZES, GUILD_HOME_MESSAGES, GUILD_HOME_TEST_IDS } from "../../../../constants/wowGuildHome";
 import { focusForScreenReader } from "../../../../utils/screenReaderFocus";
@@ -36,7 +36,9 @@ export default function GuildArena({ slug, members, board, me, onBoard, gainsWin
   const resultsRef = useRef<ComponentRef<typeof View>>(null);
   const headingRef = useRef<ComponentRef<typeof Text>>(null);
   const [picks, setPicks] = useState(0);
-  const hasPicked = picks > 0;
+  // The board the reader picked whose line is still to be read; a refresh later never reads it again.
+  const [owedBoard, setOwedBoard] = useState<string | null>(null);
+  const readStatus = useCallback(() => setOwedBoard(null), []);
 
   // A picked tile brings the board's results to the top and the screen reader's cursor to their heading, since they are below the tiles.
   useEffect(() => {
@@ -48,6 +50,7 @@ export default function GuildArena({ slug, members, board, me, onBoard, gainsWin
   function pick(id: string) {
     onBoard(id);
     setPicks((count) => count + 1);
+    setOwedBoard(id === board.id ? null : id);
   }
 
   function changeBoard() {
@@ -69,9 +72,9 @@ export default function GuildArena({ slug, members, board, me, onBoard, gainsWin
           </View>
         </View>
         {isFactionBoard(board) ? (
-          <GuildFactionBoard board={board} guildLoadedAt={guildLoadedAt} me={me} members={members} hasPicked={hasPicked} slug={slug} />
+          <GuildFactionBoard board={board} guildLoadedAt={guildLoadedAt} me={me} members={members} isOwed={owedBoard === board.id} onRead={readStatus} slug={slug} />
         ) : (
-          <GuildStatBoard board={board} gainsWindowDays={gainsWindowDays} me={me} members={members} hasPicked={hasPicked} />
+          <GuildStatBoard board={board} gainsWindowDays={gainsWindowDays} me={me} members={members} isOwed={owedBoard === board.id} onRead={readStatus} />
         )}
       </View>
     </GuildHallSection>

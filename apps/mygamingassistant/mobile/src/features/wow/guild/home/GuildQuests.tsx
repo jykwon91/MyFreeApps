@@ -19,12 +19,13 @@ interface GuildQuestsProps {
   titles: GuildTitles;
   /** The viewer's character slug (`?me=`) as the link gave it; "" for none. */
   me: string;
+  /** Whether `me` is on the roster. */
+  isMember: boolean;
 }
 
 /** "Your quests": the viewer's three closest title steals; a nudge to look up a character without `?me=` or with one that isn't in this guild. */
-export default function GuildQuests({ members, titles, me }: GuildQuestsProps) {
+export default function GuildQuests({ members, titles, me, isMember }: GuildQuestsProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const isMember = members.some((member) => member.slug === me);
   const quests = useMemo(() => myQuests(members, titles, me), [members, titles, me]);
   if (!isMember) {
     return (

@@ -22,13 +22,14 @@ export default function GuildHome({ guild, titles, guildLoadedAt }: GuildHomePro
   const { spacing } = useTheme();
   const { board, me, setBoard } = useLeaderboardParams(guild.members);
   // The Arena highlights a character that is on the roster; a link naming anyone else highlights no one.
-  const viewer = guild.members.some((member) => member.slug === me) ? me : "";
+  const isMember = guild.members.some((member) => member.slug === me);
+  const viewer = isMember ? me : "";
   return (
     <View style={{ gap: spacing.lg }} testID={GUILD_HOME_TEST_IDS.home}>
       <GuildShoutout members={guild.members} />
       <GuildArena board={board} gainsWindowDays={guild.gains_window_days} guildLoadedAt={guildLoadedAt} me={viewer} members={guild.members} onBoard={setBoard} slug={guild.slug} />
       <GuildHeroes gainsWindowDays={guild.gains_window_days} members={guild.members} />
-      <GuildQuests me={me} members={guild.members} titles={titles} />
+      <GuildQuests isMember={isMember} me={me} members={guild.members} titles={titles} />
       <GuildHotRaces members={guild.members} titles={titles} />
     </View>
   );

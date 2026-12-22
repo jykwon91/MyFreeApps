@@ -25,12 +25,13 @@ interface GuildStatBoardProps {
   me: string;
   /** The gains boards' window (the guild response's `gains_window_days`). */
   gainsWindowDays: number;
-  /** The reader has picked a board: only then is the line above the list read out. */
-  hasPicked: boolean;
+  /** The reader picked this board and its line is still to be read. */
+  isOwed: boolean;
+  onRead: () => void;
 }
 
 /** A board ranked from the guild response's members: a stat, a gain, or a profession's skill. */
-export default function GuildStatBoard({ members, board, me, gainsWindowDays, hasPicked }: GuildStatBoardProps) {
+export default function GuildStatBoard({ members, board, me, gainsWindowDays, isOwed, onRead }: GuildStatBoardProps) {
   const ranked = useMemo(() => rankBoard(members, board), [members, board]);
   const viewerUnranked = viewerIsUnranked(members, ranked, me);
   const missing = missingCount(members, board, ranked.length);
@@ -40,7 +41,7 @@ export default function GuildStatBoard({ members, board, me, gainsWindowDays, ha
   const copy = isGain ? LEADERBOARD_COPY.gains : LEADERBOARD_COPY.other;
   return (
     <>
-      <GuildBoardStatus hasPicked={hasPicked} text={boardStatus(board, topEntries(ranked).length, ranked.length)} testID={GUILD_HOME_TEST_IDS.status} />
+      <GuildBoardStatus isOwed={isOwed} onRead={onRead} text={boardStatus(board, topEntries(ranked).length, ranked.length)} testID={GUILD_HOME_TEST_IDS.status} />
       {isGain ? <GuildBoardNote text={gainsNote(gainsWindowDays)} /> : null}
       <GuildLeaderboardList
         empty={isGain ? LEADERBOARD_COPY.gains.empty : LEADERBOARD_COPY.other.empty(board.label)}

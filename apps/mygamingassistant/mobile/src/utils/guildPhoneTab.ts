@@ -1,6 +1,6 @@
 import { GUILD_TAB_PARAM } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import { RECIPE_SEARCH_PARAM } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
-import { guildTabFromParams } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
+import { guildTabFromParams, withGuildTab } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
 import { GUILD_PHONE_DEFAULT_TAB, GUILD_PHONE_TABS, type GuildPhoneTab } from "../constants/wowGuild";
 
 function isPhoneTab(tab: string): tab is GuildPhoneTab {
@@ -20,20 +20,9 @@ export function isUnbuiltGuildLink(params: URLSearchParams): boolean {
 }
 
 /**
- * Whether the open tab is one the link only implies, which `useGuildPhoneTab` writes into the route so that clearing the search or filter that opened it
- * (`?q=`, `?class=`) stays on that tab instead of falling back to Home: any link whose `?tab=` is missing or is not the tab it opens, except
- * one that simply names no tab and opens Home (a bare link, `?me=`, a board).
+ * Whether the link opens a tab it doesn't name, or names one the website keeps out of the address: what the website's `withGuildTab` would change, so
+ * `useGuildPhoneTab` writes it in place and clearing the search or filter that opened it (`?q=`, `?class=`) stays on that tab instead of falling back to Home.
  */
 export function isGuildPhoneTabImplied(params: URLSearchParams): boolean {
-  const named = params.get(GUILD_TAB_PARAM);
-  const tab = guildPhoneTab(params);
-  if (named === null) return tab !== GUILD_PHONE_DEFAULT_TAB;
-  return named !== tab;
-}
-
-/** The params with a tab picked, everything else (the roster's filters, `me`) kept. */
-export function withGuildPhoneTab(current: URLSearchParams, tab: GuildPhoneTab): URLSearchParams {
-  const next = new URLSearchParams(current);
-  next.set(GUILD_TAB_PARAM, tab);
-  return next;
+  return withGuildTab(params, guildPhoneTab(params)).toString() !== params.toString();
 }

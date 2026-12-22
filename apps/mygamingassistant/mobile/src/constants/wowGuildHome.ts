@@ -32,6 +32,9 @@ export const GUILD_HOME_TEST_IDS = {
   tileSkeleton: "wow-guild-tile-skeleton",
   rowSkeleton: "wow-guild-row-skeleton",
   heroesSkeleton: "wow-guild-heroes-skeleton",
+  changeBoardSkeleton: "wow-guild-change-board-skeleton",
+  questsSkeleton: "wow-guild-quests-skeleton",
+  questSkeleton: "wow-guild-quest-skeleton",
   heroSkeleton: "wow-guild-hero-skeleton",
   racesSkeleton: "wow-guild-races-skeleton",
   raceSkeleton: "wow-guild-race-skeleton",
@@ -46,13 +49,16 @@ export const GUILD_HOME_MESSAGES = {
 export const GUILD_BOARD_STEP = 25;
 
 /** What the Home tab's loading outline draws, matching the loaded tab: tiles per group row, board rows, hero and race cards. */
-export const GUILD_HOME_SKELETON = { tilesPerGroup: 2, rows: 4, heroCards: 3, raceCards: 2, factionRows: 4 } as const;
+export const GUILD_HOME_SKELETON = { tilesPerGroup: 2, rows: 4, heroCards: 3, questRows: 3, raceCards: 2, factionRows: 4 } as const;
 
 /** A tile is this share of the screen's width, so the next one peeks and the row reads as scrolling sideways. */
 export const GUILD_TILE_WIDTH_SHARE = 0.72;
 export const GUILD_TILE_GAP = 8;
 /** What sits either side of a tile row: the screen's padding and the Arena card's padding (each a `spacing.lg`), and the card's two 1pt borders. */
 export const GUILD_TILE_INSET = { paddings: 4, borders: 2 } as const;
+
+/** A rank's number scales with the user's text size up to this, so a medal stays a medal rather than a number with a ring around it. */
+export const GUILD_MEDAL_MAX_FONT_SCALE = 1.3;
 
 export const GUILD_HOME_ICON_SIZES = { heading: 20, badge: 16, trophy: 14, crown: 16, chevron: 16, medal: 32 } as const;
 
@@ -72,6 +78,7 @@ export const GUILD_HOME_COLORS = {
   goldDeep: "#B8902A",
   hero: "#ff8000",
   race: "#ef4444",
+  raceText: { light: "#b91c1c", dark: "#f87171" },
   shoutout: "#f472b6",
   shoutoutBadge: { light: "#be185d", dark: "#f9a8d4" },
   heart: "#ec4899",

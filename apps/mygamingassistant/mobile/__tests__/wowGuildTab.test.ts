@@ -1,5 +1,5 @@
 import { GUILD_PHONE_DEFAULT_TAB } from "../src/constants/wowGuild";
-import { guildPhoneTab, isGuildPhoneTabImplied, isUnbuiltGuildLink, withGuildPhoneTab } from "../src/utils/guildPhoneTab";
+import { guildPhoneTab, isGuildPhoneTabImplied, isUnbuiltGuildLink } from "../src/utils/guildPhoneTab";
 
 describe("the guild tab a link opens", () => {
   it.each([
@@ -24,19 +24,14 @@ describe("the guild tab a link opens", () => {
   ])("%s opens %s", (query, tab) => {
     expect(guildPhoneTab(new URLSearchParams(query))).toBe(tab);
   });
-
-  it("is picked into the route with everything else kept", () => {
-    expect(withGuildPhoneTab(new URLSearchParams("me=test-character&class=Mage"), "firsts").toString()).toBe("me=test-character&class=Mage&tab=firsts");
-    expect(withGuildPhoneTab(new URLSearchParams("tab=titles&me=test-character"), "roster").toString()).toBe("tab=roster&me=test-character");
-  });
 });
 
 describe("a tab a link only implies", () => {
-  it.each([["class=Mage"], ["q=test&me=test-character"], ["tab=week"], ["tab=arena&me=test-character"], ["tab=crafting"], ["tab=nonsense"], ["tab=help&me=test-character"]])("%s is written into the route", (query) => {
+  it.each([["class=Mage"], ["q=test&me=test-character"], ["tab=week"], ["tab=arena&me=test-character"], ["tab=crafting"], ["tab=nonsense"], ["tab=help&me=test-character"], ["tab=home"], ["recipe=linen"]])("%s is written into the route", (query) => {
     expect(isGuildPhoneTabImplied(new URLSearchParams(query))).toBe(true);
   });
 
-  it.each([[""], ["me=test-character"], ["recipe=linen"], ["board=honorable-kills&faction=1"], ["tab=home"], ["tab=roster"], ["tab=roster&class=Mage"], ["tab=titles&me=test-character"]])("%s is not", (query) => {
+  it.each([[""], ["me=test-character"], ["board=honorable-kills&faction=1"], ["tab=roster"], ["tab=roster&class=Mage"], ["tab=titles&me=test-character"]])("%s is not", (query) => {
     expect(isGuildPhoneTabImplied(new URLSearchParams(query))).toBe(false);
   });
 });

@@ -136,7 +136,7 @@ describe("the guild screen", () => {
     expect(screen).toHaveSearchParams({ tab: "roster", me: "test-character-2" });
     await fireEvent.press(tab("Home"));
     expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
-    expect(screen).toHaveSearchParams({ tab: "home", me: "test-character-2" });
+    expect(screen).toHaveSearchParams({ me: "test-character-2" });
   });
 
   it("is not in the WoW menu: it is opened from a character's guild", async () => {
@@ -362,11 +362,11 @@ describe("the roster", () => {
     expect(screen).toHaveSearchParams({ tab: "roster" });
   });
 
-  it("opens a retired ?tab=week link on Home and names Home in the route, keeping ?me=", async () => {
+  it("opens a retired ?tab=week link on Home and drops the param from the route in place, keeping ?me=", async () => {
     api();
     await renderApp(`${PAGE}?tab=week&me=test-character-2`);
     expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
-    await waitFor(() => expect(screen).toHaveSearchParams({ tab: "home", me: "test-character-2" }));
+    await waitFor(() => expect(screen).toHaveSearchParams({ me: "test-character-2" }));
   });
 
   it("starts the search from a link's ?q=, and clears it with the search field's button", async () => {

@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { useLocalSearchParams, useNavigation, useRoute, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRoute } from "expo-router";
 import { useRouteSearchParams } from "../src/lib/wowPlatform/useRouteSearchParams";
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: jest.fn(), useNavigation: jest.fn(), useRoute: jest.fn(), useRouter: jest.fn() }));
+jest.mock("expo-router", () => ({ useLocalSearchParams: jest.fn(), useNavigation: jest.fn(), useRoute: jest.fn() }));
 const dispatch = jest.fn();
 
 /** What the router has applied to the route, and what the screen last drew of it (which can be behind). expo-router builds a new params object on every render. */
@@ -21,8 +21,7 @@ beforeEach(() => {
   applied = { class: "mage", b: "0" };
   drawn = { ...applied };
   jest.mocked(useLocalSearchParams).mockImplementation(() => ({ ...drawn }));
-  jest.mocked(useRouter).mockReturnValue({ setParams } as never);
-  jest.mocked(useNavigation).mockReturnValue({ dispatch } as never);
+  jest.mocked(useNavigation).mockReturnValue({ dispatch, setParams } as never);
   jest.mocked(useRoute).mockReturnValue({ name: "wow-forever/trainers/[subject]" } as never);
   dispatch.mockClear();
 });
@@ -98,7 +97,7 @@ describe("useRouteSearchParams", () => {
     applied = { class: "mage", b: "0", tree: "1" };
     draw();
     const spy = jest.fn(setParams);
-    jest.mocked(useRouter).mockReturnValue({ setParams: spy } as never);
+    jest.mocked(useNavigation).mockReturnValue({ dispatch, setParams: spy } as never);
     const { result } = await renderHook(() => useRouteSearchParams());
     await act(async () => {
       result.current[1]((prev) => new URLSearchParams(prev), { replace: true });

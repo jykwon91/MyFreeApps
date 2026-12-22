@@ -36,10 +36,12 @@ export default function GuildFactionBoard({ slug, members, board, me }: GuildFac
   const viewerUnranked = viewerIsUnranked(members, ranked, me);
   const loaded = data !== undefined && !isError;
   const noFactions = loaded && data.factions.length === 0;
+  // A first load that failed has no factions to pick from: the error and its retry stand alone, not beside a disabled "Loading factions…" picker.
+  const failedFirstLoad = isError && data === undefined;
 
   return (
     <div className="space-y-3" aria-busy={isFetching}>
-      {noFactions ? null : (
+      {noFactions || failedFirstLoad ? null : (
         <div className="grid grid-cols-1 sm:max-w-sm">
           <GuildFactionPicker factions={data?.factions ?? null} value={faction ?? data?.faction_id ?? null} onChange={setFaction} />
         </div>
