@@ -34,3 +34,9 @@ export const MOBILE_SHEET_QUERY = "(max-width: 639px)";
 
 /** Where the viewer is: Leaflet still loading, ready, or failed to load. */
 export const MAP_VIEWER_STATUS = { loading: "loading", ready: "ready", failed: "failed" } as const;
+
+/** How far "show on map" zooms in. */
+export const FOCUS_SCALE = 2.5;
+
+/** A fitted set of points fills this much of the map, leaving room round the edges. */
+export const FIT_FILL = 0.7;

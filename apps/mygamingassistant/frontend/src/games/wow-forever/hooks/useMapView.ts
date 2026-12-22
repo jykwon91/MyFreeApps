@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { MAP_PARAM } from "@mygamingassistant/api-client/wow/data/worldMap/mapUrlParams";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
+import { viewedMapId } from "@mygamingassistant/api-client/wow/worldMap/viewedMap";
 
 export interface MapViewState {
   /** The viewed map's uiMapID; null until the data loads. */
@@ -24,12 +25,7 @@ export function useMapView(data: WorldMapData | null, playerZoneId: number | nul
   const [params, setParams] = useWowSearchParams();
   const navigate = useNavigate();
   const requested = Number(params.get(MAP_PARAM));
-  let mapId: number | null = null;
-  if (data) {
-    mapId = data.worldMapId;
-    if (playerZoneId !== null && data.maps.has(playerZoneId)) mapId = playerZoneId;
-    if (data.maps.has(requested)) mapId = requested;
-  }
+  const mapId = data ? viewedMapId(data, playerZoneId, requested) : null;
 
   const goTo = useCallback(
     (next: number) => {

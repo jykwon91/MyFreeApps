@@ -1,4 +1,5 @@
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { HeroRow } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
@@ -17,14 +18,14 @@ export default function NearestServices(props: NearestServicesProps) {
   return (
     <section aria-labelledby="wm-nearest" className="space-y-3">
       <h2 id="wm-nearest" className="text-lg font-semibold">
-        Nearest services
+        {WORLD_MAP_COPY.nearestHeading}
       </h2>
       <div className="space-y-3">
         {rows.map(({ filter, best }) => {
           if (!best) {
             return (
               <p key={filter.id} className="rounded-lg border p-3 text-sm text-muted-foreground">
-                {filter.label}: none found for your faction.
+                {WORLD_MAP_COPY.noneNearest(filter.label)}
               </p>
             );
           }

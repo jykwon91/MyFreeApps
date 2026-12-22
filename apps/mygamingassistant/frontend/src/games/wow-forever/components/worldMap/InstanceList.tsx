@@ -4,6 +4,7 @@ import InstanceInterior from "@/games/wow-forever/components/worldMap/InstanceIn
 import InstanceLevel from "@/games/wow-forever/components/worldMap/InstanceLevel";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import { useInteriors } from "@mygamingassistant/api-client/wow/hooks/useInteriors";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import {
   INSTANCE_KIND,
   type PlayerFaction,
@@ -58,7 +59,7 @@ export default function InstanceList(props: InstanceListProps) {
   return (
     <section aria-labelledby="wm-instances" className="space-y-3">
       <h2 id="wm-instances" className="text-lg font-semibold">
-        Dungeons &amp; raids
+        {WORLD_MAP_COPY.instancesHeading}
       </h2>
       <p className="text-sm text-muted-foreground">
         Levels: <ProvenanceBadge provenance={PROVENANCE.client} /> Entrances:{" "}

@@ -16,6 +16,7 @@ import { directionStops, type MapFit, type MapRoute } from "@mygamingassistant/a
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import {
   commonMap,
+  endpointFit,
   ENDPOINT_KIND,
   formatEndpoint,
   myLocationEnd,
@@ -134,13 +135,10 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
   const fitFor = useCallback(
     (end: ResolvedEnd | null, start: ResolvedEnd | null, open: boolean): MapFit | null => {
       if (!data || !end) return null;
-      let mapId = end.route.place.zoneId;
-      let points: WorldPoint[] = end.pinpoint ? [end.route.world] : [];
-      if (open && start) {
-        const stops = directionStops(plan(start, end) ?? null, data).map((s) => s.world);
-        points = [start.route.world, end.route.world, ...stops];
-        mapId = commonMap(data, start.route.place.zoneId, mapId, points);
-      }
+      if (!open || !start) return endpointFit(data, end);
+      const stops = directionStops(plan(start, end) ?? null, data).map((s) => s.world);
+      const points: WorldPoint[] = [start.route.world, end.route.world, ...stops];
+      const mapId = commonMap(data, start.route.place.zoneId, end.route.place.zoneId, points);
       return data.maps.has(mapId) ? { mapId, points, nonce: Date.now() } : null;
     },
     [data, plan],

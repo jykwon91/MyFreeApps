@@ -12,24 +12,24 @@ export interface WorldMapDataState {
   retry: () => void;
 }
 
-export function useWorldMapData(): WorldMapDataState {
+/**
+ * The World Map's static data. The creature index only adds to the search, so the map never waits for it or fails
+ * without it; `creaturesWanted` false holds it back until the search is first used (the phone), true fetches it as soon
+ * as the map is on screen (the website).
+ */
+export function useWorldMapData(creaturesWanted = true): WorldMapDataState {
   const [status, setStatus] = useState<LoadStatus>(LOAD_STATUS.loading);
   const [data, setData] = useState<WorldMapData | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const loaded = data !== null;
 
   useEffect(() => {
     let active = true;
     loadWorldMap()
-      .then((loaded) => {
+      .then((map) => {
         if (!active) return;
-        setData(loaded);
+        setData(map);
         setStatus(LOAD_STATUS.ready);
-        // The creatures only add to the search, so the map never waits for them or fails without them.
-        loadCreatures()
-          .then((raw) => {
-            if (active) setData((current) => (current ? withCreatures(current, raw) : current));
-          })
-          .catch((error: unknown) => console.warn("World Map: the creature index didn't load", error));
       })
       .catch(() => {
         if (active) setStatus(LOAD_STATUS.error);
@@ -38,6 +38,19 @@ export function useWorldMapData(): WorldMapDataState {
       active = false;
     };
   }, [attempt]);
+
+  useEffect(() => {
+    if (!loaded || !creaturesWanted) return;
+    let active = true;
+    loadCreatures()
+      .then((raw) => {
+        if (active) setData((current) => (current && current.creatures.length === 0 ? withCreatures(current, raw) : current));
+      })
+      .catch((error: unknown) => console.warn("World Map: the creature index didn't load", error));
+    return () => {
+      active = false;
+    };
+  }, [loaded, creaturesWanted]);
 
   const retry = useCallback(() => {
     setStatus(LOAD_STATUS.loading);

@@ -3,6 +3,7 @@ import { Select } from "@platform/ui";
 import { RotateCcw } from "lucide-react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
@@ -40,7 +41,7 @@ export default function FindServices(props: FindServicesProps) {
   return (
     <section aria-labelledby="wm-find" className="space-y-3">
       <h2 id="wm-find" className="text-lg font-semibold">
-        Find
+        {WORLD_MAP_COPY.findHeading}
       </h2>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <label htmlFor="wm-find-kind" className="sr-only">
@@ -73,7 +74,7 @@ export default function FindServices(props: FindServicesProps) {
               onChange={(e) => props.onShowAllClassesChange(e.target.checked)}
               className="h-4 w-4"
             />
-            Show every class's trainers
+            {WORLD_MAP_COPY.showAllClasses}
           </label>
         )}
         <label className="flex items-center gap-2 text-sm min-h-[44px]">
@@ -83,7 +84,7 @@ export default function FindServices(props: FindServicesProps) {
             onChange={(e) => props.onIncludeOtherFactionChange(e.target.checked)}
             className="h-4 w-4"
           />
-          Include the other faction
+          {WORLD_MAP_COPY.includeOtherFaction}
         </label>
         <button
           type="button"
@@ -96,10 +97,10 @@ export default function FindServices(props: FindServicesProps) {
           className="inline-flex items-center gap-1.5 self-start rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] sm:self-auto hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
         >
           <RotateCcw className="h-4 w-4" aria-hidden />
-          Reset filters
+          {WORLD_MAP_COPY.resetFilters}
         </button>
       </div>
-      {results.length === 0 && <p className="text-sm text-muted-foreground">None found for your faction.</p>}
+      {results.length === 0 && <p className="text-sm text-muted-foreground">{WORLD_MAP_COPY.findNone}</p>}
       <div className="space-y-3">
         {shown.map((ranked, i) => (
           <div key={ranked.poi.id} className="space-y-3">

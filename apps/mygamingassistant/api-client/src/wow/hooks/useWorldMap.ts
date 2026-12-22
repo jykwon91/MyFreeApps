@@ -18,10 +18,10 @@ export interface WorldMapState {
 /**
  * The World Map's data: the static Classic seed plus the captures from the
  * API. Waits for both so results don't jump around when captures arrive;
- * if captures fail, the Classic map still works.
+ * if captures fail, the Classic map still works. `creaturesWanted`: see `useWorldMapData`.
  */
-export function useWorldMap(): WorldMapState {
-  const base = useWorldMapData();
+export function useWorldMap(creaturesWanted = true): WorldMapState {
+  const base = useWorldMapData(creaturesWanted);
   const captures = useGetMapCapturesQuery();
   const capturesPending = captures.isLoading;
   const capturesFailed = captures.isError;

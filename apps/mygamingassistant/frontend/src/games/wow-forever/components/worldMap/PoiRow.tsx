@@ -5,6 +5,7 @@ import { ChevronDown, MapPin, Route, X } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { FACTION, POI_KIND, type PlayerFaction, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { areaLabel, distanceLabel, poiWaypoint } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
@@ -78,7 +79,7 @@ export default function PoiRow(props: PoiRowProps) {
             className="-m-1 inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground min-h-[44px] sm:min-h-[32px] hover:bg-muted/40 hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden />
-            Clear
+            {WORLD_MAP_COPY.clear}
           </button>
         )}
       </div>
@@ -92,12 +93,12 @@ export default function PoiRow(props: PoiRowProps) {
       <div className="flex flex-wrap gap-2">
         <ProvenanceBadge {...poiProvenance(poi)} />
         {poi.faction === FACTION.neutral && poi.kind === POI_KIND.service && (
-          <Badge color="purple" label="Neutral town — both factions" />
+          <Badge color="purple" label={WORLD_MAP_COPY.neutralTown} />
         )}
         {poi.faction === FACTION.neutral && poi.kind === POI_KIND.questGiver && (
-          <Badge color="purple" label="Both factions" />
+          <Badge color="purple" label={WORLD_MAP_COPY.bothFactions} />
         )}
-        {poi.faction !== FACTION.neutral && poi.faction !== faction && <Badge color="red" label="Other faction" />}
+        {poi.faction !== FACTION.neutral && poi.faction !== faction && <Badge color="red" label={WORLD_MAP_COPY.otherFaction} />}
       </div>
       <div className="flex flex-wrap gap-2">
         <button
@@ -111,7 +112,7 @@ export default function PoiRow(props: PoiRowProps) {
             !selected && "hover:bg-muted/40",
           )}
         >
-          Show on map
+          {WORLD_MAP_COPY.showOnMap}
           <ChevronDown className={clsx("h-4 w-4 transition-transform", selected && "rotate-180")} aria-hidden />
         </button>
         <button

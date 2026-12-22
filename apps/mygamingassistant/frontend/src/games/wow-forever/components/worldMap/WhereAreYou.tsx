@@ -3,14 +3,12 @@ import { MapPin } from "lucide-react";
 import SearchCombobox from "@/games/wow-forever/components/worldMap/SearchCombobox";
 import WhereSummary from "@/games/wow-forever/components/worldMap/WhereSummary";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { parseCoords } from "@mygamingassistant/api-client/wow/worldMap/parseCoords";
-import { findPlaces, placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { correctPlaceName } from "@mygamingassistant/api-client/wow/worldMap/search";
+import { placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { typedWhere } from "@mygamingassistant/api-client/wow/worldMap/typedWhere";
 import {
   WHERE_RESULT,
   placeSpot,
   resolveWhere,
-  splitPlaceAndCoords,
   type WhereSpot,
 } from "@mygamingassistant/api-client/wow/worldMap/where";
 
@@ -40,18 +38,8 @@ export default function WhereAreYou({ data, places, zoneId, position, onSet }: W
   const [choice, setChoice] = useState<Choice | null>(null);
   const [lastSet, setLastSet] = useState<WhereSpot | null>(null);
 
-  const typed = useMemo(() => {
-    const none = { suggestions: [], position: null, didYouMean: null, fixedText: "" };
-    if (parseCoords(text)) return none;
-    const split = splitPlaceAndCoords(text);
-    if (!split) return none;
-    const suggestions = findPlaces(split.name, places);
-    // A misspelt place ("tristfal"): like a web search, offer the right spelling and its places.
-    const fix = suggestions.length || !split.name ? null : correctPlaceName(split.name, data, places);
-    if (!fix) return { ...none, suggestions, position: split.position };
-    const fixedText = text.trim().replace(split.name, fix.didYouMean);
-    return { suggestions: fix.places, position: split.position, didYouMean: fix.didYouMean, fixedText };
-  }, [text, data, places]);
+  // A misspelt place ("tristfal"): like a web search, offer the right spelling and its places.
+  const typed = useMemo(() => typedWhere(text, data, places), [text, data, places]);
 
   function apply(spot: WhereSpot) {
     setText("");
