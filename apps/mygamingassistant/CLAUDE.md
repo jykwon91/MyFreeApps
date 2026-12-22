@@ -122,7 +122,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
   `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
   `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
-  (races, Hunter pets, class changes, crafting data and the icon map retry in place with
+  (races, Hunter pets, class changes, crafting data, the farm data and the icon map retry in place with
   `hooks/useRetryableLoad.ts`; use that for any page the phone gets), `lib/platform/notify.ts` for toasts,
   `dataFiles` for the big data files and walk graphs, `randomUuid`, `turnstileSiteKey` and `preloadImage`, and
   `useRefetchOnFocus` (a React hook, like `useSearchParams`: the tab or the app coming back to the front).
@@ -362,6 +362,13 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   guards and reputation targets out of the ranking, counted and listed separately. Re-run it after the
   professions, food or item-page generators. Tests: `test_wow_farm_generator.py`, `wowFarmPlan.test.ts`,
   `wowFarmMaterialsPage.test.tsx`, `e2e/mocked/wow-forever-recipe-farm.spec.ts`.
+  The page's words and the choices of what a section shows (`farmText.ts`, `farmSectionLayout.ts`, `withFarmFits.ts` for the "only mobs I can farm" key, the skinning beasts' note in
+  `crafting/skinningBeasts.ts`) are in the api-client, shared by the website and the phone. `useFarmData` retries a failed load in place.
+  Phone: `mobile/src/features/wow/farm/FarmScreen.tsx` (route `recipes/farm`, the Recipes route moved to `recipes/index`), opened from
+  `RecipeFarmLink` in an open recipe. A card per material with its icon, a chip strip that brings a card to the top, the same drops, vendors,
+  skinning and disenchant lines as the website, and "Only mobs I can farm" in the route (`fit=1`). `wowPhoneHref` knows the page through
+  `PHONE_WOW_SUBPAGES` (it isn't a menu page). Not on the phone yet: the "Show it on the World Map" link and the directions on each mob row
+  (they wait for the World Map). Tests: `wowFarm.test.tsx`, `wowFarmLoad.test.tsx`, `wowRecipeFarmWithoutBigData.test.ts`, `wowFarmText.test.ts`.
 - **Drop-only recipes** (`/wow-forever/recipe-drops`, `?p=<profession>` default Enchanting, `&source=open-world|dungeon|raid|random`,
   `&sort=odds`, `&trade=ah|bop` = only tradeable / only bind-on-pickup by `bindOnPickup`): crafting recipes whose item no vendor sells and no quest gives (`lib/dropRecipes/buildDropRecipes.ts`,
   from `loadAllCraftingData`). Dungeon / raid drops come from `sources.json`'s `instance` + `instances` (the professions

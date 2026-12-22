@@ -7,7 +7,9 @@ import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import { FARM_METHOD_LABEL, FARM_PARAMS, FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useScrollToHash } from "@/games/wow-forever/hooks/useScrollToHash";
+import { farmChipLabel } from "@mygamingassistant/api-client/wow/lib/farm/farmText";
 import { buildFarmPlan } from "@mygamingassistant/api-client/wow/lib/farm/buildFarmPlan";
+import { withFarmFits } from "@mygamingassistant/api-client/wow/lib/farm/withFarmFits";
 import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
 import { farmMethod } from "@mygamingassistant/api-client/wow/lib/farm/farmVerdict";
 import type { FarmData } from "@mygamingassistant/api-client/wow/types/farm/farmData";
@@ -22,15 +24,7 @@ export default function FarmPlan({ entry, data }: { entry: RecipeEntry; data: Fa
   useScrollToHash(true);
 
   function setFitsOnly(next: boolean) {
-    setParams(
-      (current) => {
-        const updated = new URLSearchParams(current);
-        if (next) updated.set(FARM_PARAMS.fits, "1");
-        else updated.delete(FARM_PARAMS.fits);
-        return updated;
-      },
-      { replace: true },
-    );
+    setParams((current) => withFarmFits(current, next), { replace: true });
   }
 
   return (
@@ -42,7 +36,7 @@ export default function FarmPlan({ entry, data }: { entry: RecipeEntry; data: Fa
         oneRow
         sections={materials.map((m) => ({
           id: farmAnchor(m.id),
-          label: `${m.name} ×${m.need.toLocaleString("en-US")}`,
+          label: farmChipLabel(m),
           icon: <ItemIcon itemId={m.id} />,
           detail: FARM_METHOD_LABEL[farmMethod(m, player.faction)],
         }))}

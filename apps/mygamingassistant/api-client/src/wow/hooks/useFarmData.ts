@@ -1,27 +1,12 @@
-import { useEffect, useState } from "react";
 import { LOAD_STATUS } from "../data/loadStatus";
 import { loadFarmData } from "../lib/farm/loadFarmData";
-import type { FarmData } from "../types/farm/farmData";
 import type { FarmDataState } from "../types/farm/farmDataState";
-import { reloadApp } from "../lib/platform/reloadApp";
+import { useRetryableLoad } from "./useRetryableLoad";
 
-/** The recipes and every material's sources, for the farm page. */
+/** The recipes and every material's sources, for the farm page. A failed load is retried in place. */
 export function useFarmData(): FarmDataState {
-  const [data, setData] = useState<FarmData | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    loadFarmData().then(
-      (loaded) => live && setData(loaded),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (data) return { status: LOAD_STATUS.ready, data };
-  if (failed) return { status: LOAD_STATUS.error, retry: reloadApp };
+  const state = useRetryableLoad(loadFarmData);
+  if (state.status === "ready") return { status: LOAD_STATUS.ready, data: state.data };
+  if (state.status === "error") return { status: LOAD_STATUS.error, retry: state.retry, retrying: state.retrying };
   return { status: LOAD_STATUS.loading };
 }

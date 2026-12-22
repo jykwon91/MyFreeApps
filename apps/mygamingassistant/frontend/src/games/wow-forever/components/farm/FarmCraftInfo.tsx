@@ -5,21 +5,17 @@ import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 import { farmAnchor } from "@mygamingassistant/api-client/wow/lib/farm/farmAnchor";
+import { farmCraftLead, farmCraftMakes, farmCraftRecipePrefix } from "@mygamingassistant/api-client/wow/lib/farm/farmText";
 import type { FarmCraft } from "@mygamingassistant/api-client/wow/types/farm/farmCraft";
 import type { FarmMaterial } from "@mygamingassistant/api-client/wow/types/farm/farmMaterial";
 import { PROVENANCE } from "@mygamingassistant/api-client/wow/types/provenance/provenance";
 
-function lead({ own, profession }: FarmCraft): string {
-  if (own) return "You can make it yourself";
-  return profession ? `${profession} makes it` : "It can be crafted";
-}
-
 /** How the material is crafted; when its ingredients have sections of their own, links down to them. */
 export default function FarmCraftInfo({ material, craft }: { material: FarmMaterial; craft: FarmCraft }) {
-  const makes = craft.count > 1 ? ` (makes ${craft.count})` : "";
+  const makes = farmCraftMakes(craft);
   const how = (
     <>
-      {craft.recipe && craft.recipe !== material.name ? `${craft.recipe}: ` : null}
+      {farmCraftRecipePrefix(material, craft) || null}
       <ItemCountList items={craft.reagents} separator=" + " countMark=" ×" />
       {makes}
     </>
@@ -27,7 +23,7 @@ export default function FarmCraftInfo({ material, craft }: { material: FarmMater
   return (
     <div className="space-y-1" data-testid="farm-craft">
       <p className="text-sm">
-        <span className="font-medium">{lead(craft)}.</span> <ProvenanceBadge provenance={PROVENANCE.client} />
+        <span className="font-medium">{farmCraftLead(craft)}.</span> <ProvenanceBadge provenance={PROVENANCE.client} />
       </p>
       {material.expanded ? (
         <>

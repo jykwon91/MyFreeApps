@@ -6,7 +6,7 @@ import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
 import { phoneFeatureIconName } from "../src/utils/phoneFeatureIconName";
-import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
+import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, PHONE_WOW_SUBPAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
@@ -66,10 +66,17 @@ describe("the WoW menu's pages", () => {
 describe("adding a WoW page to the app", () => {
   it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
     const wrong = [...PHONE_WOW_PAGES].filter((page) => {
-      const route = PHONE_WOW_DETAIL_PAGES.has(page) ? `(app)${page}/index` : `(app)${page}`;
+      const hasChildren = PHONE_WOW_DETAIL_PAGES.has(page) || [...PHONE_WOW_SUBPAGES].some((sub) => sub.startsWith(`${page}/`));
+      const route = hasChildren ? `(app)${page}/index` : `(app)${page}`;
       return !(route in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== route;
     });
     expect(wrong).toEqual([]);
+  });
+
+  it.each([...PHONE_WOW_SUBPAGES])("%s is a page the phone has outside the menu, with a route file and a screen", (page) => {
+    expect(PHONE_WOW_PAGES.has(page as never)).toBe(false);
+    expect(`(app)${page}` in APP_ROUTES).toBe(true);
+    expect(SCREEN_MAP.routes[page]?.screen).toBe(`(app)${page}`);
   });
 
   it("every registry page with a screen in screen-map.yaml is in the menu", () => {

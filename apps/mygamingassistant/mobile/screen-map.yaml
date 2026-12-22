@@ -153,9 +153,9 @@ routes:
     screen: (app)/wow-forever/recipe-drops
   # Every recipe from every profession: search it, see what goes in and where to learn it.
   /wow-forever/recipes:
-    screen: (app)/wow-forever/recipes
+    screen: (app)/wow-forever/recipes/index
   /wow-forever/recipes/farm:
-    not_on_mobile: Not built for the phone yet; opened from a recipe.
+    screen: (app)/wow-forever/recipes/farm
   # Items and recipes behind a faction standing: what they need, where they are sold, how to earn the standing.
   /wow-forever/reputation:
     screen: (app)/wow-forever/reputation

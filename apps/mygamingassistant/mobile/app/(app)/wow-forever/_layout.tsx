@@ -26,6 +26,7 @@ import { GOLD_TITLE } from "../../../src/constants/wowGold";
 import { LEGACY_TITLE } from "../../../src/constants/wowLegacy";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { PROFESSIONS_TITLE } from "../../../src/constants/wowProfessions";
+import { FARM_TITLE } from "../../../src/constants/wowFarm";
 import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
@@ -95,7 +96,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="quests/index" options={{ title: QUESTS_TITLE }} />
         <Stack.Screen name="quests/[id]" options={{ title: QUEST_TITLE }} />
         <Stack.Screen name="professions" options={{ title: PROFESSIONS_TITLE }} />
-        <Stack.Screen name="recipes" options={{ title: RECIPES_TITLE }} />
+        <Stack.Screen name="recipes/index" options={{ title: RECIPES_TITLE }} />
+        <Stack.Screen name="recipes/farm" options={{ title: FARM_TITLE }} />
         <Stack.Screen name="rares" options={{ title: RARES_TITLE }} />
         <Stack.Screen name="recipe-drops" options={{ title: DROP_RECIPES_TITLE }} />
         <Stack.Screen name="reputation" options={{ title: REPUTATION_TITLE }} />
