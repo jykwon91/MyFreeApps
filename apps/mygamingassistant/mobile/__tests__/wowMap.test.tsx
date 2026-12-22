@@ -1,0 +1,399 @@
+import { DEFAULT_MAP_LAYERS, MAP_LAYERS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/worldMap/layerCatalog";
+import { PLAYER_SETTINGS_STORAGE_KEY, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
+import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
+import { FACTION, type MapPoi, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { loadCreatures } from "@mygamingassistant/api-client/wow/worldMap/loadCreatures";
+import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWorldMap";
+import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { zoneToWorld } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { baseApi } from "@platform/core/store/baseApi";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { AccessibilityInfo } from "react-native";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
+import { store } from "../src/lib/store";
+import { renderApp } from "../test-support/renderApp";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
+// The real loaders, which a test can make fail for one call or count.
+jest.mock("@mygamingassistant/api-client/wow/worldMap/loadWorldMap", () => ({
+  loadWorldMap: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/worldMap/loadWorldMap").loadWorldMap),
+}));
+jest.mock("@mygamingassistant/api-client/wow/worldMap/loadCreatures", () => ({
+  loadCreatures: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures),
+}));
+
+const PAGE = "/wow-forever/map";
+const HIDDEN = { includeHiddenElements: true };
+const CAPTURES = "GET /wow/map-captures";
+const ELWYNN = 1429;
+const T = MAP_TEST_IDS;
+const loadMap = jest.mocked(loadWorldMap);
+const loadNpcs = jest.mocked(loadCreatures);
+const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+let data: WorldMapData;
+
+const GOLDSHIRE: Partial<PlayerSettings> = { zoneId: ELWYNN, position: { x: 42, y: 65 } };
+
+function savePlayer(patch: Partial<PlayerSettings> = {}) {
+  writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", zoneId: null, level: 10, position: null, characterSlug: null, ...patch });
+}
+const savedPlayer = () => readStored(PLAYER_SETTINGS_STORAGE_KEY, (raw) => raw as PlayerSettings, null);
+const poiNamed = (name: string): MapPoi => {
+  const poi = [...data.poiById.values()].find((p) => p.name === name);
+  if (!poi) throw new Error(`no ${name}`);
+  return poi;
+};
+const tab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_DELAY_MS));
+/** Lays the map out as on a phone, which the test renderer doesn't. */
+const layOut = () => fireEvent(screen.getByTestId(T.canvas, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 500 } } });
+const card = () => within(screen.getByTestId(T.card, HIDDEN));
+/** Where a map percent is on the laid-out canvas at the whole-map zoom: the 3:2 picture fills its width, centred down it. */
+const onScreen = (x: number, y: number) => {
+  const height = (375 * 2) / 3;
+  return { x: (x / 100) * 375, y: (500 - height) / 2 + (y / 100) * height };
+};
+/** A gesture at a canvas point; the gestures' area starts past the edge left to the system's swipe back. */
+const gesture = (id: string, at: { x: number; y: number }) =>
+  act(async () => fireGestureHandler(getByGestureTestId(id), [{ x: at.x - MAP_CANVAS.backSwipeEdge, y: at.y }, { x: at.x - MAP_CANVAS.backSwipeEdge, y: at.y }]));
+
+async function open(path = PAGE) {
+  await renderApp(path);
+  await screen.findByTestId(T.where, HIDDEN);
+}
+
+beforeAll(async () => {
+  data = await jest.requireActual<{ loadWorldMap: typeof loadWorldMap }>("@mygamingassistant/api-client/wow/worldMap/loadWorldMap").loadWorldMap();
+});
+
+beforeEach(() => {
+  for (const key of [PLAYER_SETTINGS_STORAGE_KEY, MAP_LAYERS_STORAGE_KEY]) getWowPlatform().storage.remove(key);
+  store.dispatch(baseApi.util.resetApiState());
+  loadMap.mockClear();
+  loadNpcs.mockClear();
+  announce.mockClear();
+  serve({ [CAPTURES]: () => ({ status: 200, data: { captures: [] } }) });
+});
+
+describe("opening the World Map", () => {
+  it("is in the WoW menu's Start here with its line, and Back from it returns there", async () => {
+    await renderApp("/wow-forever");
+    await fireEvent.press(await screen.findByRole("button", { name: /^World Map, Find an NPC, service or place and see it on the map\./ }));
+    expect(await screen.findByTestId(T.screen, HIDDEN)).toBeTruthy();
+    expect(screen).toHavePathname(PAGE);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("draws the outline while the data loads, then the where row, Find, the tabs and the list", async () => {
+    let release: () => void = () => undefined;
+    loadMap.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(data))));
+    await renderApp(PAGE);
+    expect(screen.getByTestId(T.skeleton, HIDDEN)).toBeTruthy();
+    expect(screen.getAllByTestId(T.skeletonRow, HIDDEN).length).toBeGreaterThan(0);
+    await act(async () => release());
+    expect(await screen.findByTestId(T.where, HIDDEN)).toBeTruthy();
+    expect(screen.queryByTestId(T.skeleton, HIDDEN)).toBeNull();
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("says when the data didn't load, and tries again in place", async () => {
+    loadMap.mockRejectedValueOnce(new Error("offline"));
+    await renderApp(PAGE);
+    expect(await screen.findByText(WORLD_MAP_COPY.loadError)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.retry }));
+    expect(await screen.findByTestId(T.where, HIDDEN)).toBeTruthy();
+    expect(loadMap).toHaveBeenCalledTimes(2);
+  });
+
+  it("still works when the Forever locations don't load, and says it shows Classic ones only", async () => {
+    savePlayer(GOLDSHIRE);
+    serve({ [CAPTURES]: () => ({ status: 500, data: {} }) });
+    await open();
+    expect(await screen.findByText(WORLD_MAP_COPY.capturesFailed)).toBeTruthy();
+    expect(screen.getByText(WORLD_MAP_COPY.nearestHeading)).toBeTruthy();
+  });
+
+  it("asks where you are before it can say what's nearest, and the button opens the question", async () => {
+    savePlayer();
+    await open();
+    expect(screen.getByText(MAP_MESSAGES.noZone)).toBeTruthy();
+    expect(screen.queryByText(WORLD_MAP_COPY.nearestHeading)).toBeNull();
+    expect(screen.getByTestId(T.where)).toHaveAccessibleName(`${MAP_MESSAGES.whereLabel}: ${MAP_MESSAGES.whereUnset} · Alliance warlock · level 10`);
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.setWhere }));
+    expect(await screen.findByTestId(T.whereSheet, HIDDEN)).toBeTruthy();
+  });
+
+  it("doesn't load the NPC index until the search is used", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    expect(loadNpcs).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
+    expect(loadNpcs).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the list", () => {
+  it("shows the nearest of each service, Find, quests near you and dungeons, with how far and where each fact comes from", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    for (const heading of [WORLD_MAP_COPY.nearestHeading, WORLD_MAP_COPY.findHeading, WORLD_MAP_COPY.questsHeading, WORLD_MAP_COPY.instancesHeading]) {
+      expect(screen.getByRole("header", { name: heading })).toBeTruthy();
+    }
+    const rows = screen.getAllByTestId(T.row, HIDDEN);
+    expect(within(rows[0]).getByText("Maximillian Crowe")).toBeTruthy();
+    expect(within(rows[0]).getByText(/^Goldshire, Elwynn Forest · ~\d+ yd away$/)).toBeTruthy();
+    expect(within(rows[0]).getByText("Classic data")).toBeTruthy();
+    expect(screen.getByText(WORLD_MAP_COPY.questsAtLevel(10, 2))).toBeTruthy();
+  });
+
+  it("says distances are from the middle of the zone when no spot is set, and offers to set it", async () => {
+    savePlayer({ zoneId: ELWYNN });
+    await open();
+    expect(screen.getByText(`${MAP_MESSAGES.zoneCentre("Elwynn Forest")} ${MAP_MESSAGES.straightLine}`)).toBeTruthy();
+  });
+
+  it("changes what Find looks for, and says so when nothing matches, with a way back", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.press(screen.getByRole("switch", { name: WORLD_MAP_COPY.showAllClasses }));
+    expect(screen.getByRole("button", { name: WORLD_MAP_COPY.resetFilters })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: WORLD_MAP_COPY.resetFilters }));
+    expect(screen.getByRole("switch", { name: WORLD_MAP_COPY.showAllClasses })).not.toBeChecked();
+  });
+
+  it("opens the Map tab on a place's Show on map, zoomed in with its card, and the card goes back to the list", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(card().getByText("Maximillian Crowe")).toBeTruthy();
+    expect(card().getByText(MAP_MESSAGES.coordinates("44.4", "66.2"))).toBeTruthy();
+    expect(screen).toHavePathname(PAGE);
+    expect(announce).toHaveBeenCalledWith(MAP_MESSAGES.selected("Maximillian Crowe", "Goldshire, Elwynn Forest"));
+    await fireEvent.press(card().getByRole("button", { name: MAP_MESSAGES.backToList }));
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+});
+
+describe("where you are", () => {
+  it("sets your spot from a place's name, says so and updates the row", async () => {
+    savePlayer();
+    await open();
+    await fireEvent.press(screen.getByTestId(T.where));
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.whereField), "Goldshire");
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.whereSet }));
+    expect(savedPlayer()?.zoneId).toBe(ELWYNN);
+    expect(announce).toHaveBeenCalledWith(MAP_MESSAGES.positionSaved("You're around Goldshire, Elwynn Forest (the middle of town)."));
+    expect(screen.getByTestId(T.where)).toHaveAccessibleName(`${MAP_MESSAGES.whereLabel}: Elwynn Forest · Alliance warlock · level 10`);
+  });
+
+  it("offers the right spelling of a misspelt place, and says what's wrong with what it can't read", async () => {
+    savePlayer();
+    await open();
+    await fireEvent.press(screen.getByTestId(T.where));
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.whereField), "tirisfal glaeds");
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.whereDidYouMean("Tirisfal Glades") })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.whereField), "123, 456");
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.whereSet }));
+    expect(screen.getByLabelText(/^Where are you\?, error: /)).toBeTruthy();
+    expect(savedPlayer()?.zoneId).toBeNull();
+  });
+});
+
+describe("searching", () => {
+  it("lists NPCs and places for what's typed, in place of the tabs, and a pick shows it on the map", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Maximillian");
+    expect(screen.getByTestId(T.searchResults, HIDDEN)).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabMap })).toBeNull();
+    await settle();
+    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(MAP_MESSAGES.searchCount(1), { queue: true });
+    await fireEvent.press(screen.getByRole("button", { name: /^Maximillian Crowe/ }));
+    expect(screen.queryByTestId(T.searchResults, HIDDEN)).toBeNull();
+    expect(card().getByText("Maximillian Crowe")).toBeTruthy();
+  });
+
+  it("shows every match of a kind of NPC on the map, listed first in the list, until cleared", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "warlock trainer");
+    await fireEvent.press(screen.getByRole("button", { name: /^Show all \d+ on the map$/ }));
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    await tab(MAP_MESSAGES.tabList);
+    expect(screen.getByRole("header", { name: WORLD_MAP_COPY.searchHeading("warlock trainer") })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: WORLD_MAP_COPY.clearSearch }));
+    expect(screen.queryByRole("header", { name: WORLD_MAP_COPY.searchHeading("warlock trainer") })).toBeNull();
+  });
+});
+
+describe("links", () => {
+  it("opens a map from ?m= on the Map tab", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("picks the NPC a ?npc= link names", async () => {
+    const crowe = poiNamed("Maximillian Crowe");
+    await open(`${PAGE}?npc=${crowe.npcId}`);
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    expect(card().getByText("Maximillian Crowe")).toBeTruthy();
+  });
+
+  it("waits for the NPC index for an NPC that isn't a service or quest giver", async () => {
+    await open(`${PAGE}?npc=448`);
+    expect(loadNpcs).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId(T.card, HIDDEN)).toBeTruthy();
+    expect(card().getByText("Hogger")).toBeTruthy();
+    expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();
+  });
+
+  it("opens a place link's map on the Map tab", async () => {
+    await open(`${PAGE}?to=place:zone-${ELWYNN}&dir=1`);
+    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(await screen.findByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+    expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();
+  });
+
+  it("says when a link's place isn't on the map", async () => {
+    await open(`${PAGE}?to=place:nowhere`);
+    expect(screen.getByText(WORLD_MAP_COPY.linkMissing)).toBeTruthy();
+  });
+
+  it("shows a ?faction= link's faction without saving it, until one is picked", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?faction=${FACTION.horde}`);
+    expect(screen.getByTestId(T.where)).toHaveAccessibleName(/Horde warlock/);
+    expect(savedPlayer()?.faction).toBe(FACTION.alliance);
+  });
+});
+
+describe("the map", () => {
+  it("is one element named after its map and how many places it shows, with actions for the fingers' gestures", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    const map = screen.getByRole("image", { name: /^Map: Elwynn Forest, \d+ places$/ });
+    const names = (map.props.accessibilityActions as { name: string }[]).map((action) => action.name);
+    expect(names).toEqual(expect.arrayContaining(["zoomIn", "zoomOut", "up"]));
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomOut })).toBeDisabled();
+    await fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "zoomIn" } });
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomOut })).toBeEnabled();
+    await fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "up" } });
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Eastern Kingdoms") })).toBeTruthy();
+  });
+
+  it("opens a zone from Zones on this map", async () => {
+    const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
+    await open(`${PAGE}?m=${easternKingdoms?.id}`);
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.zones }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Elwynn Forest" }));
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("switches layers on and off, and remembers them", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.layers }));
+    const sheet = within(await screen.findByTestId(T.layersSheet, HIDDEN));
+    const first = sheet.getAllByRole("switch")[0];
+    const was = first.props.accessibilityState?.checked === true;
+    await fireEvent.press(first);
+    expect(sheet.getAllByRole("switch")[0]).toHaveProp("accessibilityState", expect.objectContaining({ checked: !was }));
+    expect(getWowPlatform().storage.read(MAP_LAYERS_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("shows the coordinate grid when the picture doesn't load, with a retry", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    await fireEvent(screen.getByTestId(T.art, HIDDEN), "error", { nativeEvent: { error: "offline" } });
+    expect(screen.getByTestId(T.artFailed, HIDDEN)).toBeTruthy();
+    await fireEvent.press(within(screen.getByTestId(T.artFailed, HIDDEN)).getByRole("button", { name: MAP_MESSAGES.retry }));
+    expect(screen.queryByTestId(T.artFailed, HIDDEN)).toBeNull();
+    expect(screen.getByTestId(T.art, HIDDEN)).toBeTruthy();
+  });
+
+  it("lets go of the picked place, then leaves, on Back", async () => {
+    savePlayer(GOLDSHIRE);
+    await renderApp("/wow-forever");
+    await act(async () => router.push(PAGE));
+    await screen.findByTestId(T.where, HIDDEN);
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    expect(screen.getByTestId(T.card, HIDDEN)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+    expect(screen).toHavePathname(PAGE);
+    await act(async () => router.back());
+    expect(screen.getByTestId("wow-menu")).toBeTruthy();
+  });
+
+  it("opens the zone under a tap on a continent", async () => {
+    const easternKingdoms = [...data.maps.values()].find((map) => map.name === "Eastern Kingdoms");
+    const elwynn = data.zoneById.get(ELWYNN);
+    if (!easternKingdoms || !elwynn) throw new Error("no map");
+    // With every layer off: a pin within reach of a tap wins over the ground under it.
+    writeStored(MAP_LAYERS_STORAGE_KEY, { layers: Object.fromEntries(Object.keys(DEFAULT_MAP_LAYERS).map((id) => [id, false])), levelFit: false });
+    await open(`${PAGE}?m=${easternKingdoms.id}`);
+    await layOut();
+    const at = worldToMap(easternKingdoms, zoneToWorld(elwynn, 60, 40));
+    if (!at) throw new Error("not on the map");
+    await gesture(MAP_GESTURE_IDS.tap, onScreen(at.x, at.y));
+    expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
+  });
+
+  it("lets go of the picked place on a tap on empty ground", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.tap, { x: 40, y: 400 });
+    expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+  });
+
+  it("never sets your spot from a tap, but a long press on your zone offers I'm here, and saves it", async () => {
+    savePlayer({ zoneId: ELWYNN });
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.tap, onScreen(25, 25));
+    expect(savedPlayer()?.position).toBeNull();
+    await gesture(MAP_GESTURE_IDS.longPress, onScreen(25, 25));
+    const sheet = within(await screen.findByTestId(T.pressSheet, HIDDEN));
+    await fireEvent.press(sheet.getByRole("button", { name: MAP_MESSAGES.imHere("25.0", "25.0") }));
+    expect(savedPlayer()?.position).toEqual({ x: expect.closeTo(25, 1), y: expect.closeTo(25, 1) });
+    expect(announce).toHaveBeenCalledWith(MAP_MESSAGES.positionSaved(MAP_MESSAGES.positionAt("Elwynn Forest", "25.0", "25.0")));
+  });
+
+  it("asks first before a long press on another zone moves you there", async () => {
+    savePlayer(GOLDSHIRE);
+    const westfall = [...data.maps.values()].find((map) => map.name === "Westfall");
+    await open(`${PAGE}?m=${westfall?.id}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.longPress, onScreen(50, 50));
+    const sheet = within(await screen.findByTestId(T.pressSheet, HIDDEN));
+    await fireEvent.press(sheet.getByRole("button", { name: MAP_MESSAGES.imHere("50.0", "50.0") }));
+    expect(sheet.getByText(WORLD_MAP_COPY.positionQuestion("Westfall", "50.0", "50.0"))).toBeTruthy();
+    expect(savedPlayer()?.zoneId).toBe(ELWYNN);
+    await fireEvent.press(sheet.getByRole("button", { name: WORLD_MAP_COPY.setPositionHere }));
+    expect(savedPlayer()?.zoneId).toBe(westfall?.id);
+  });
+
+  it("zooms in with a double tap and the buttons, and Fit shows the whole map again", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.doubleTap, onScreen(50, 50));
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel })).toBeEnabled();
+    await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel }));
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel })).toBeDisabled();
+    for (let i = 0; i < 4; i += 1) await fireEvent.press(screen.getByRole("button", { name: MAP_MESSAGES.zoomIn }));
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomIn })).toBeDisabled();
+  });
+});

@@ -352,13 +352,15 @@ describe("a change's card", () => {
     expect(screen).toHavePathname(PAGE);
   });
 
-  it("leaves zone names as plain text until their pages are in the app", async () => {
-    const entry = rows.zones[0];
+  it("opens a zone on the World Map from its name", async () => {
+    const entry = rows.zones.find((zone) => zone.href);
+    if (!entry?.href) throw new Error("no zone with a map link");
     await renderApp(`${PAGE}?cat=zones&q=${encodeURIComponent(entry.name)}`);
     await screen.findByText(countFor({ category: "zones", query: entry.name }));
-    expect(screen.getAllByText(entry.name).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: pattern(entry.name) })).toBeNull();
-    expect(screen.queryByRole("button", { name: pattern(entry.name) })).toBeNull();
+    await fireEvent.press(screen.getAllByRole("link", { name: pattern(entry.name) })[0]);
+    expect(screen).toHavePathname("/wow-forever/map");
+    await act(async () => router.back());
+    expect(screen).toHavePathname(PAGE);
   });
 
   it("makes a quest's name a link that opens the quest's page, and Back returns to the list", async () => {

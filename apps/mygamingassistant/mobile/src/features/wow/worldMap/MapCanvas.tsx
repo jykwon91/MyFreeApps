@@ -1,0 +1,260 @@
+import { MAP_H, MAP_W, MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
+import type { MapView, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { fitTarget } from "@mygamingassistant/api-client/wow/worldMap/fitTarget";
+import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { HIT_KIND, hitTestMap, isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { clampViewport, FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
+import { useTheme } from "@platform/mobile";
+import { Image } from "expo-image";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { type AccessibilityActionEvent, type LayoutChangeEvent, View } from "react-native";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  useExclusiveGestures,
+  useLongPressGesture,
+  usePanGesture,
+  usePinchGesture,
+  useSimultaneousGestures,
+  useTapGesture,
+} from "react-native-gesture-handler";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Svg from "react-native-svg";
+import { WEB_BASE_URL } from "../../../constants/api";
+import { MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../../../constants/wowMap";
+import type { MapCanvasAction } from "../../../types/MapCanvasAction";
+import type { MapFrame } from "../../../types/MapFrame";
+import type { ScreenPoint } from "../../../types/ScreenPoint";
+import { mapPinTargets } from "../../../utils/mapPinTargets";
+import {
+  clusterScale,
+  doubleTapView,
+  mapFrame,
+  nearestTarget,
+  panBy,
+  pictureTransform,
+  pointsPerArtPixel,
+  screenToPicture,
+  zoomAbout,
+} from "../../../utils/worldMapScreen";
+import MapArtFailed from "./MapArtFailed";
+import MapGridLines from "./MapGridLines";
+import MapPins from "./MapPins";
+import MapZoneNames from "./MapZoneNames";
+
+interface MapCanvasProps {
+  data: WorldMapData;
+  map: MapView;
+  markers: readonly MapMarker[];
+  selectedId: string | null;
+  selectedName: string | null;
+  player: WorldPoint | null;
+  /** A link's spot, drawn as its own pin with its name. */
+  linkPin: { world: WorldPoint; label: string } | null;
+  view: MapViewport;
+  onViewChange: (view: MapViewport) => void;
+  /** Where to look once this map is on screen. */
+  fit: MapFit | null;
+  onFitApplied: () => void;
+  onSelect: (poiId: string) => void;
+  /** A numbered pin: show its places apart. */
+  onOpenCluster: (members: readonly MapMarker[]) => void;
+  onOpenMap: (mapId: number) => void;
+  onClearSelection: () => void;
+  /** A long press on this zone's ground, at its map percent. */
+  onLongPress: (x: number, y: number) => void;
+  /** What the screen reader's actions on the map do. */
+  actions: readonly MapCanvasAction[];
+  accessibilityLabel: string;
+}
+
+/**
+ * One map with its art and pins, zoomed and moved with the fingers: pinch and drag together, double-tap to zoom in
+ * (or back out from the deepest zoom). A tap lands on the nearest pin or cluster within reach, else on a continent
+ * or the world opens the zone under it, else lets go of the selected place. A long press on a zone offers "I'm
+ * here". The left edge is left to the system's swipe back. For a screen reader the map is one element, named after
+ * its title, with actions for what the fingers do; the List tab is its full alternative.
+ */
+export default function MapCanvas(props: MapCanvasProps) {
+  const { data, map, view, onViewChange, fit, onFitApplied } = props;
+  const { colors } = useTheme();
+  const [frame, setFrame] = useState<MapFrame | null>(null);
+  const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const artFailed = failedAttempt === attempt;
+  const live = useRef(view);
+  const panLast = useRef({ x: 0, y: 0 });
+  const pinchLast = useRef(1);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const scale = useSharedValue(1);
+
+  function show(next: MapViewport) {
+    live.current = next;
+    if (!frame) return;
+    const transform = pictureTransform(frame, next);
+    translateX.set(transform.translateX);
+    translateY.set(transform.translateY);
+    scale.set(transform.scale);
+  }
+
+  // The committed view is what the pins are laid out for; a gesture under way moves the picture ahead of it.
+  useEffect(() => {
+    live.current = view;
+    if (!frame) return;
+    const transform = pictureTransform(frame, view);
+    translateX.set(transform.translateX);
+    translateY.set(transform.translateY);
+    scale.set(transform.scale);
+  }, [view, frame, translateX, translateY, scale]);
+
+  useEffect(() => {
+    if (!fit || fit.mapId !== map.id || !frame) return;
+    const target = fitTarget(map, fit.points, fit.maxScale);
+    onViewChange(target ? clampViewport({ scale: target.scale, centerX: target.x, centerY: target.y }, MAX_MAP_SCALE) : FULL_VIEW);
+    onFitApplied();
+  }, [fit, map, frame, onViewChange, onFitApplied]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.get() }, { translateY: translateY.get() }, { scale: scale.get() }],
+  }));
+
+  const perPixel = frame ? pointsPerArtPixel(frame, view) : 1;
+  const pins = useMemo(
+    () => (frame ? mapPinTargets(map, props.markers, clusterScale(frame, view, MAP_CANVAS.clusterSpacing), props.selectedId) : []),
+    [frame, map, props.markers, view, props.selectedId],
+  );
+  const labels = useMemo(
+    () => (frame && !isZoneView(map) ? placeZoneLabels(zoneLabels(data, map), frame.frameWidth * view.scale, frame.frameHeight * view.scale) : []),
+    [frame, data, map, view.scale],
+  );
+  const player = props.player && mapShows(map, props.player) ? worldToMap(map, props.player) : null;
+  const you = player ? { px: (player.x / 100) * MAP_W, py: (player.y / 100) * MAP_H } : null;
+  const linked = props.linkPin && mapShows(map, props.linkPin.world) ? worldToMap(map, props.linkPin.world) : null;
+  const destination = linked && props.linkPin ? { px: (linked.x / 100) * MAP_W, py: (linked.y / 100) * MAP_H, label: props.linkPin.label } : null;
+
+  /** A gesture's point, from the gesture area (which starts past the swipe-back edge) to the canvas. */
+  const onCanvas = (x: number, y: number): ScreenPoint => ({ x: x + MAP_CANVAS.backSwipeEdge, y });
+
+  function tap(at: ScreenPoint) {
+    if (!frame) return;
+    const pin = nearestTarget(pins, frame, view, at, MAP_CANVAS.hitRadius);
+    if (pin && pin.members.length > 1) props.onOpenCluster(pin.members);
+    else if (pin) props.onSelect(pin.id);
+    else {
+      const point = screenToPicture(frame, view, at);
+      const hit = isZoneView(map) ? null : hitTestMap(data, map.id, point.x * 100, point.y * 100);
+      if (hit?.kind === HIT_KIND.goTo && hit.target) props.onOpenMap(hit.target.id);
+      else props.onClearSelection();
+    }
+  }
+
+  function longPress(at: ScreenPoint) {
+    if (!frame || !isZoneView(map)) return;
+    const point = screenToPicture(frame, view, at);
+    if (point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return;
+    props.onLongPress(point.x * 100, point.y * 100);
+  }
+
+  const pan = usePanGesture({
+    runOnJS: true,
+    testID: MAP_GESTURE_IDS.pan,
+    onActivate: () => {
+      panLast.current = { x: 0, y: 0 };
+    },
+    onUpdate: (event) => {
+      if (!frame) return;
+      const dx = event.translationX - panLast.current.x;
+      const dy = event.translationY - panLast.current.y;
+      panLast.current = { x: event.translationX, y: event.translationY };
+      show(panBy(frame, live.current, dx, dy, MAX_MAP_SCALE));
+    },
+    onDeactivate: () => onViewChange(live.current),
+  });
+  const pinch = usePinchGesture({
+    runOnJS: true,
+    testID: MAP_GESTURE_IDS.pinch,
+    onActivate: () => {
+      pinchLast.current = 1;
+    },
+    onUpdate: (event) => {
+      if (!frame) return;
+      const factor = event.scale / pinchLast.current;
+      pinchLast.current = event.scale;
+      show(zoomAbout(frame, live.current, factor, onCanvas(event.focalX, event.focalY), MAX_MAP_SCALE));
+    },
+    onDeactivate: () => onViewChange(live.current),
+  });
+  const singleTap = useTapGesture({ runOnJS: true, testID: MAP_GESTURE_IDS.tap, onActivate: (event) => tap(onCanvas(event.x, event.y)) });
+  const doubleTap = useTapGesture({
+    runOnJS: true,
+    numberOfTaps: 2,
+    testID: MAP_GESTURE_IDS.doubleTap,
+    onActivate: (event) => {
+      if (frame) onViewChange(doubleTapView(frame, view, onCanvas(event.x, event.y), MAP_CANVAS.doubleTapFactor, MAX_MAP_SCALE));
+    },
+  });
+  const hold = useLongPressGesture({
+    runOnJS: true,
+    minDuration: MAP_CANVAS.longPressMs,
+    testID: MAP_GESTURE_IDS.longPress,
+    onActivate: (event) => longPress(onCanvas(event.x, event.y)),
+  });
+  const taps = useExclusiveGestures(doubleTap, singleTap, hold);
+  const gestures = useSimultaneousGestures(pan, pinch, taps);
+
+  function layout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) setFrame(mapFrame(width, height));
+  }
+
+  function action(event: AccessibilityActionEvent) {
+    props.actions.find((each) => each.name === event.nativeEvent.actionName)?.run();
+  }
+
+  return (
+    <View onLayout={layout} style={{ flex: 1, overflow: "hidden", backgroundColor: colors.muted }} testID={MAP_TEST_IDS.canvas}>
+      <View
+        accessibilityActions={props.actions.map(({ name, label }) => ({ name, label }))}
+        accessibilityHint={MAP_MESSAGES.mapHint}
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityRole="image"
+        accessible
+        onAccessibilityAction={action}
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+      >
+        {frame ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[{ position: "absolute", left: (frame.width - frame.frameWidth) / 2, top: (frame.height - frame.frameHeight) / 2, width: frame.frameWidth, height: frame.frameHeight }, animatedStyle]}
+          >
+            {artFailed ? null : (
+              <Image
+                key={attempt}
+                cachePolicy="memory-disk"
+                onError={() => setFailedAttempt(attempt)}
+                source={{ uri: `${WEB_BASE_URL}/wow-maps/${map.id}.webp` }}
+                style={{ position: "absolute", width: "100%", height: "100%" }}
+                testID={MAP_TEST_IDS.art}
+              />
+            )}
+            <Svg height="100%" viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%">
+              {artFailed ? <MapGridLines perPixel={perPixel} /> : null}
+              <MapZoneNames labels={labels} perPixel={perPixel} />
+              <MapPins destination={destination} perPixel={perPixel} pins={pins} selectedId={props.selectedId} selectedName={props.selectedName} you={you} />
+            </Svg>
+          </Animated.View>
+        ) : null}
+      </View>
+      <GestureHandlerRootView style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: MAP_CANVAS.backSwipeEdge }}>
+        <GestureDetector gesture={gestures}>
+          <View collapsable={false} style={{ flex: 1 }} testID={MAP_TEST_IDS.gestures} />
+        </GestureDetector>
+      </GestureHandlerRootView>
+      {artFailed ? <MapArtFailed onRetry={() => setAttempt((n) => n + 1)} /> : null}
+    </View>
+  );
+}

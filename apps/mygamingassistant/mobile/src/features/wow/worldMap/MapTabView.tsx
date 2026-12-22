@@ -1,0 +1,168 @@
+import { MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
+import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { areaLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
+import { childrenOf } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import type { MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
+import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { OptionSheet, useAnnouncement } from "@platform/mobile";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { MAP_CARD_ROOM, MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
+import { useMapTabMarkers } from "../../../hooks/useMapTabMarkers";
+import type { MapCanvasAction } from "../../../types/MapCanvasAction";
+import type { MapPress } from "../../../types/MapPress";
+import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
+import { focusForScreenReader } from "../../../utils/screenReaderFocus";
+import { isAtFit, isAtMaxZoom, zoomAboutCentre } from "../../../utils/worldMapScreen";
+import MapCanvas from "./MapCanvas";
+import MapHeaderBar from "./MapHeaderBar";
+import MapLayersSheet from "./MapLayersSheet";
+import MapPoiCard from "./MapPoiCard";
+import MapPressSheet from "./MapPressSheet";
+import MapZoomButtons from "./MapZoomButtons";
+
+interface MapTabViewProps {
+  data: WorldMapData;
+  screen: WorldMapScreenState;
+  isLayersOpen: boolean;
+  setLayersOpen: (open: boolean) => void;
+  press: MapPress | null;
+  setPress: (press: MapPress | null) => void;
+}
+
+/**
+ * The Map tab: the map filling the screen under its header, the zoom buttons, and the picked place's card. The map's
+ * zoom starts whole on every map opened, and a fit (a place picked, a link, a search's "Show all") zooms in on it.
+ */
+export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, press, setPress }: MapTabViewProps) {
+  const { map, settings, model, selectedPoiId, mapLayers, mapSearch } = screen;
+  const [viewed, setViewed] = useState<{ mapId: number; view: MapViewport }>({ mapId: map.id, view: FULL_VIEW });
+  const view = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
+  const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
+  const [isZonesOpen, setZonesOpen] = useState(false);
+  const [cluster, setCluster] = useState<readonly MapMarker[] | null>(null);
+  const card = useRef<ComponentRef<typeof View>>(null);
+  const { markers, counts } = useMapTabMarkers(data, screen);
+
+  const selected = selectedPoiId === null ? undefined : data.poiById.get(selectedPoiId);
+  const selectedZone = selected ? data.zoneById.get(selected.zone) : undefined;
+  const selectedRanked = model?.selected?.poi.id === selectedPoiId ? model?.selected : null;
+  const children = childrenOf(data, map.id);
+  const parent = map.parent === null ? null : (data.maps.get(map.parent) ?? null);
+
+  useAnnouncement(MAP_MESSAGES.showing(map.name), "polite", { onChangeOnly: true });
+  useEffect(() => {
+    if (!selected || !selectedZone) return;
+    AccessibilityInfo.announceForAccessibility(MAP_MESSAGES.selected(selected.name, areaLabel(selected, selectedZone)));
+    const timer = setTimeout(() => focusForScreenReader(card.current), 0);
+    return () => clearTimeout(timer);
+  }, [selected, selectedZone]);
+
+  function zoomBy(factor: number) {
+    setView(zoomAboutCentre(view, factor, MAX_MAP_SCALE));
+  }
+
+  function openCluster(members: readonly MapMarker[]) {
+    if (isAtMaxZoom(view, MAX_MAP_SCALE)) setCluster(members);
+    else screen.fitTo(clusterFit(data, map, members));
+  }
+
+  const actions: MapCanvasAction[] = [
+    { name: "zoomIn", label: MAP_MESSAGES.zoomIn, run: () => zoomBy(MAP_ZOOM_BUTTON_FACTOR) },
+    { name: "zoomOut", label: MAP_MESSAGES.zoomOut, run: () => zoomBy(1 / MAP_ZOOM_BUTTON_FACTOR) },
+    ...(parent ? [{ name: "up", label: MAP_MESSAGES.up(parent.name), run: () => screen.openMap(parent.id) }] : []),
+    ...(children.length ? [{ name: "openZone", label: MAP_MESSAGES.openZone, run: () => setZonesOpen(true) }] : []),
+  ];
+
+  return (
+    <View style={{ flex: 1 }}>
+      <MapHeaderBar hasZones={children.length > 0} map={map} onLayers={() => setLayersOpen(true)} onUp={() => parent && screen.openMap(parent.id)} onZones={() => setZonesOpen(true)} parent={parent} />
+      <View style={{ flex: 1 }}>
+        <MapCanvas
+          accessibilityLabel={MAP_MESSAGES.mapLabel(map.name, markers.length)}
+          actions={actions}
+          data={data}
+          fit={screen.fit}
+          map={map}
+          markers={markers}
+          onClearSelection={screen.clearSelection}
+          onFitApplied={screen.clearFit}
+          onLongPress={(x, y) => setPress({ mapId: map.id, mapName: map.name, x, y })}
+          onOpenCluster={openCluster}
+          onOpenMap={screen.openMap}
+          onSelect={screen.select}
+          onViewChange={setView}
+          linkPin={screen.linkPin}
+          player={model?.player.world ?? null}
+          selectedId={selectedPoiId}
+          selectedName={selected?.name ?? null}
+          view={view}
+        />
+        <MapZoomButtons
+          bottom={selected ? MAP_CARD_ROOM : 0}
+          canZoomIn={!isAtMaxZoom(view, MAX_MAP_SCALE)}
+          canZoomOut={!isAtFit(view)}
+          onFit={() => setView(FULL_VIEW)}
+          onZoomIn={() => zoomBy(MAP_ZOOM_BUTTON_FACTOR)}
+          onZoomOut={() => zoomBy(1 / MAP_ZOOM_BUTTON_FACTOR)}
+        />
+        {selected && selectedZone ? (
+          <MapPoiCard
+            focusRef={card}
+            data={data}
+            faction={settings.faction}
+            onBackToList={screen.showList}
+            onClear={screen.clearSelection}
+            poi={selected}
+            ranked={selectedRanked}
+            zone={selectedZone}
+          />
+        ) : null}
+      </View>
+      <OptionSheet
+        isOpen={isZonesOpen}
+        onClose={() => setZonesOpen(false)}
+        onSelect={(id) => {
+          setZonesOpen(false);
+          screen.openMap(Number(id));
+        }}
+        options={children.map((child) => ({ value: String(child.id), label: child.name }))}
+        title={MAP_MESSAGES.zonesSheet(map.name)}
+        value={null}
+      />
+      <OptionSheet
+        isOpen={cluster !== null}
+        onClose={() => setCluster(null)}
+        onSelect={(id) => {
+          setCluster(null);
+          screen.select(id);
+        }}
+        options={(cluster ?? []).map((marker) => ({ value: marker.id, label: marker.label }))}
+        title={MAP_MESSAGES.clusterLabel(cluster?.length ?? 0)}
+        value={null}
+      />
+      <MapLayersSheet
+        classId={settings.classId}
+        counts={counts}
+        isOpen={isLayersOpen}
+        isSearchShown={mapSearch.markers !== null}
+        mapLayers={mapLayers}
+        mapName={map.name}
+        onClose={() => setLayersOpen(false)}
+      />
+      <MapPressSheet
+        isOwnZone={settings.zoneId === null || settings.zoneId === press?.mapId}
+        onClose={() => setPress(null)}
+        onSetPosition={(spot) => {
+          setPress(null);
+          screen.changeSettings({ zoneId: spot.mapId, position: { x: spot.x, y: spot.y } });
+          AccessibilityInfo.announceForAccessibility(MAP_MESSAGES.positionSaved(MAP_MESSAGES.positionAt(spot.mapName, formatCoord(spot.x), formatCoord(spot.y))));
+        }}
+        press={press}
+      />
+    </View>
+  );
+}

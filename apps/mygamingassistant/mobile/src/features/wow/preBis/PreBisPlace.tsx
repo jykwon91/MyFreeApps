@@ -3,11 +3,11 @@ import { spotMapHref, spotText } from "@mygamingassistant/api-client/wow/lib/pre
 import type { PreBisSpot } from "@mygamingassistant/api-client/wow/types/preBis/preBisWay";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
-import { PRE_BIS_MESSAGES } from "../../../constants/wowPreBis";
+import { MAP_MESSAGES } from "../../../constants/wowMap";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 
-/** "Zone (x, y)": directions on the World Map once the app has it, plain text until then. */
+/** "Zone (x, y)", opening the World Map on that spot (the website opens directions there). */
 export default function PreBisPlace({ spot }: { spot: PreBisSpot | null }) {
   const { colors, fontSize } = useTheme();
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
@@ -15,7 +15,7 @@ export default function PreBisPlace({ spot }: { spot: PreBisSpot | null }) {
   const text = spotText(spot);
   return (
     <WowLink fallback={<Text style={muted}>{text}</Text>} href={spotMapHref(spot)}>
-      {(open) => <TextLink accessibilityLabel={PRE_BIS_MESSAGES.directionsTo(text)} isSmall label={text} onPress={open} />}
+      {(open) => <TextLink accessibilityLabel={MAP_MESSAGES.showOnMapLabel(text)} isSmall label={text} onPress={open} />}
     </WowLink>
   );
 }

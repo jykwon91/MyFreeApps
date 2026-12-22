@@ -64,6 +64,5 @@ export const PRE_BIS_MESSAGES = {
   /** The owned-items notice: the phone can't add a bags file, so it says what it does know. */
   wornOnly: "MGA ticks what you wear. Adding your bags and bank from a Syndicator file is on the website.",
   wornFrom: "What you wear is from Blizzard, as of your last log out.",
-  directionsTo: (place: string) => `Directions to ${place}`,
   stepOf: (index: number, count: number, title: string) => `Step ${index} of ${count}: ${title}`,
 } as const;
