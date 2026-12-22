@@ -65,7 +65,17 @@ export const LEADERBOARD_COPY = {
       `Nobody in the guild has a number for ${boardLabel} yet. It fills in as members' characters are looked up.`,
     viewerUnranked: "Your character isn't on this board: we have no number for them here.",
   },
+  list: {
+    you: "You",
+    yourRank: "Your rank",
+    yourCharacter: "Your character",
+    showTop: `Show top ${LEADERBOARD_TOP}`,
+    showAll: (count: number) => `Show all ${count}`,
+    boardLabel: (boardName: string) => `${boardName} leaderboard`,
+    standingLabel: (factionName: string) => `${factionName} standing leaderboard`,
+  },
   faction: {
+    label: "Faction",
     empty: "No reputation data yet. It fills in as members' characters are looked up.",
     problem: "Couldn't load reputation standings. Check your connection and try again.",
     loadingFactions: "Loading factions…",

@@ -15,7 +15,7 @@ import GuildBody from "./GuildBody";
 import GuildSkeleton from "./GuildSkeleton";
 import GuildStateNotice from "./GuildStateNotice";
 
-/** The website's /wow-forever/<guild> page: the guild's banner, and its Firsts, Titles and Roster tabs. Public and read-only. */
+/** The website's /wow-forever/<guild> page: the guild's banner, and its Home, Firsts, Titles and Roster tabs. Public and read-only. */
 export default function GuildScreen() {
   useStackAnchor(WOW_MENU_ROUTE);
   const query = useGetGuildQuery(GUILD_SLUG);
@@ -49,7 +49,7 @@ export default function GuildScreen() {
     <WowIconFileProvider>
       <Stack.Screen options={{ title: guild ? guild.name : GUILD_TITLE }} />
       {guild ? (
-        <GuildBody guild={guild} isChecking={query.isFetching} loadProblem={loadProblem} onCheck={retry} onTab={setTab} refreshControl={refreshControl} tab={tab} />
+        <GuildBody guild={guild} isChecking={query.isFetching} loadProblem={loadProblem} loadedAt={query.fulfilledTimeStamp ?? 0} onCheck={retry} onTab={setTab} refreshControl={refreshControl} tab={tab} />
       ) : (
         <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
           {renderPlain()}

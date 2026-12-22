@@ -23,7 +23,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { CHARACTER_MESSAGES, CHARACTER_RESISTANCE_MIN_WIDTH, CHARACTER_SECTION_IDS, CHARACTER_TEST_IDS } from "../src/constants/wowCharacter";
-import { GUILD_TEST_IDS } from "../src/constants/wowGuild";
+import { GUILD_HOME_TEST_IDS } from "../src/constants/wowGuildHome";
 import { ITEM_MESSAGES } from "../src/constants/wowItems";
 import { PHONE_WOW_PAGES } from "../src/constants/wowMenu";
 import { store } from "../src/lib/store";
@@ -361,7 +361,7 @@ describe("a character's sheet", () => {
     api({ [`GET /wow/guilds/${GUILD_SLUG}`]: ok(testGuild()) });
     await renderApp(SHEET);
     await fireEvent.press(await screen.findByRole("button", { name: "Guild Test Guild: see its members" }));
-    expect(await screen.findByTestId(GUILD_TEST_IDS.roster)).toBeTruthy();
+    expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
     expect(screen).toHavePathname(GUILD_PAGE_PATH);
     expect(screen).toHaveSearchParams({ me: "test-character", slug: "test-character" });
     await act(async () => router.back());

@@ -25,7 +25,7 @@ jest.mock("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass", () =>
   loadTalentClass: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/talents/loadTalentClass").loadTalentClass),
 }));
 
-/** Lets a test hold the router's parameter writes back, so the screen renders between a write and the route drawing it. */
+/** Lets a test hold the screen's parameter writes back, so the screen renders between a write and the route drawing it. */
 const heldWrites = {
   hold: false,
   queued: [] as (() => void)[],
@@ -38,8 +38,8 @@ jest.mock("expo-router", () => {
   const actual = jest.requireActual("expo-router");
   return {
     ...actual,
-    useRouter: () => {
-      const real = actual.useRouter();
+    useNavigation: (...args: unknown[]) => {
+      const real = actual.useNavigation(...args);
       return { ...real, setParams: (patch: Record<string, string>) => (heldWrites.hold ? heldWrites.queued.push(() => real.setParams(patch)) : real.setParams(patch)) };
     },
   };

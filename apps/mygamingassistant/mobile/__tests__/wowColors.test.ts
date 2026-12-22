@@ -11,6 +11,7 @@ import { darkTreeArrowColors, darkTreeCellColors, lightTreeArrowColors, lightTre
 import { darkWowToneColors, lightWowToneColors } from "../src/constants/wowToneColors";
 import { CHARACTER_RENDER_BACKGROUND, CHARACTER_RENDER_FOREGROUND } from "../src/constants/wowCharacter";
 import { GUILD_BANNER, GUILD_MEDALLION } from "../src/constants/wowGuild";
+import { GUILD_HOME_COLORS, GUILD_TINT } from "../src/constants/wowGuildHome";
 
 const AA_TEXT = 4.5;
 const AA_GRAPHIC = 3;
@@ -63,6 +64,14 @@ describe.each([
 
   it.each(["met", "unmet"] as const)("a %s prerequisite arrow is seen on the card", (kind) => {
     expect(contrast(arrows[kind], colors.card)).toBeGreaterThanOrEqual(AA_GRAPHIC);
+  });
+
+  it("the hot races' VS and the shout-out's badge are readable on their tinted cards", () => {
+    const mode = colors === lightColors ? "light" : "dark";
+    const duel = blend(`${GUILD_HOME_COLORS.race}${GUILD_TINT.faint}`, colors.background);
+    const shoutout = blend(`${GUILD_HOME_COLORS.shoutout}${GUILD_TINT.soft}`, colors.background);
+    expect(contrast(GUILD_HOME_COLORS.raceText[mode], duel)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(GUILD_HOME_COLORS.shoutoutBadge[mode], shoutout)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
   it.each(Object.values(TONE_NAME))("%s text is readable", (tone) => {

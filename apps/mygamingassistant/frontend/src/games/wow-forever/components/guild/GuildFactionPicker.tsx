@@ -18,7 +18,7 @@ export default function GuildFactionPicker({ factions, value, onChange }: GuildF
   return (
     <div className="space-y-1 text-sm">
       <label htmlFor={id} className="block font-medium">
-        Faction
+        {LEADERBOARD_COPY.faction.label}
       </label>
       <select
         id={id}

@@ -184,6 +184,7 @@ describe("faction standing board", () => {
     mockReputations.mockReturnValue(reputations({ isError: true, refetch }));
     renderAt("?board=faction");
     expect(screen.getByText("Couldn't load reputation standings. Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Faction")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();
   });

@@ -86,6 +86,8 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   profession skill lines and the class colours are code or files already read. The enchant, resist-fight and simulation files of the website's other
  *   guild tabs are not read by this screen. 15,255,664 B measured with every screen (15,253,999 B before it; 15,334,000 B was the ceiling then); the
  *   ceiling is that plus about 80 KB.
+ * - Guild Home tab: no new file. The leaderboards, hero, quest and hot-race logic and words are code, the shout-out and the board tiles read the members the
+ *   guild response carries, and the medallion icons are the line icons the Titles tab already draws. The total (15,255,664 B) and the ceiling are unchanged.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
 const DATA_CEILING_BYTES = 15_336_000;

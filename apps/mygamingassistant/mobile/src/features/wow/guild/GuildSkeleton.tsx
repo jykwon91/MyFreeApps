@@ -3,6 +3,7 @@ import { GUILD_MESSAGES, GUILD_TEST_IDS, type GuildPhoneTab } from "../../../con
 import GuildBannerSkeleton from "./GuildBannerSkeleton";
 import GuildFirstsSkeleton from "./GuildFirstsSkeleton";
 import GuildRosterSkeleton from "./GuildRosterSkeleton";
+import GuildHomeSkeleton from "./home/GuildHomeSkeleton";
 import GuildTitlesSkeleton from "./GuildTitlesSkeleton";
 
 interface GuildSkeletonProps {
@@ -17,6 +18,7 @@ export default function GuildSkeleton({ tab }: GuildSkeletonProps) {
     <LoadingRegion label={GUILD_MESSAGES.loading} style={{ gap: spacing.lg }}>
       <GuildBannerSkeleton />
       <Skeleton height={MIN_TOUCH_TARGET + spacing.sm} testID={GUILD_TEST_IDS.tabsSkeleton} />
+      {tab === "home" ? <GuildHomeSkeleton /> : null}
       {tab === "firsts" ? <GuildFirstsSkeleton /> : null}
       {tab === "titles" ? <GuildTitlesSkeleton /> : null}
       {tab === "roster" ? <GuildRosterSkeleton /> : null}

@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import GuildLeaderboardList from "@/games/wow-forever/components/guild/GuildLeaderboardList";
-import { formatCount } from "@mygamingassistant/api-client/wow/lib/character/formatCount";
 import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import {
   boardStatus,
@@ -13,6 +12,7 @@ import {
   topEntries,
   viewerIsUnranked,
 } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
+import { missingNote, noBaselineNote, noGainNote } from "@mygamingassistant/api-client/wow/lib/guild/leaderboardNotes";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
 
@@ -44,7 +44,7 @@ export default function GuildStatBoard({ members, board, me, gainsWindowDays }: 
       <GuildLeaderboardList
         key={board.id}
         ranked={ranked}
-        label={`${board.label} leaderboard`}
+        label={LEADERBOARD_COPY.list.boardLabel(board.label)}
         empty={gains ? LEADERBOARD_COPY.gains.empty : LEADERBOARD_COPY.other.empty(board.label)}
         me={me}
         viewerNote={viewerUnranked ? copy.viewerUnranked : null}
@@ -52,17 +52,17 @@ export default function GuildStatBoard({ members, board, me, gainsWindowDays }: 
       />
       {noGain > 0 ? (
         <p className="text-xs text-muted-foreground">
-          {formatCount(noGain, "member", "members")} had no gain, so they&apos;re not ranked.
+          {noGainNote(noGain)}
         </p>
       ) : null}
       {noBaseline > 0 ? (
         <p className="text-xs text-muted-foreground">
-          {formatCount(noBaseline, "member needs", "members need")} a second lookup on another day to show a gain.
+          {noBaselineNote(noBaseline)}
         </p>
       ) : null}
       {missing > 0 ? (
         <p className="text-xs text-muted-foreground">
-          {formatCount(missing, "member has", "members have")} no number for this yet, so they&apos;re not ranked.
+          {missingNote(missing)}
         </p>
       ) : null}
     </>
