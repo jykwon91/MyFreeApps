@@ -9,7 +9,7 @@ import { searchMap } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
 import type { MapPress } from "../../../types/MapPress";
@@ -46,8 +46,12 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const [isLayersOpen, setLayersOpen] = useState(false);
   const [press, setPress] = useState<MapPress | null>(null);
   const [query, setQuery] = useState("");
+  // What's typed lists its matches in place of the tabs until one is picked, "Show all" is pressed or it's cleared.
+  const [isResultsOpen, setResultsOpen] = useState(false);
   const say = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
-  const isTyping = query.trim().length > 0;
+  const isTyping = isResultsOpen && query.trim().length > 0;
+  // Once the matches are shown on the map, the field keeps saying what they are (as the website's does).
+  const fieldText = isResultsOpen ? query : (mapSearch.search?.query ?? "");
   const context = useMemo(() => ({ faction: settings.faction, player: model?.player ?? null }), [settings.faction, model?.player]);
   const results = useMemo(() => (isTyping ? searchMap(query, data, screen.places, context) : null), [isTyping, query, data, screen.places, context]);
 
@@ -55,7 +59,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   // the iOS edge swipe works.
   const isCardShown = screen.tab === MAP_VIEW.map && screen.selectedPoiId !== null && !isTyping;
   usePreventRemove(isCardShown || isTyping || mapSearch.search !== null, () => {
-    if (isTyping) setQuery("");
+    if (isTyping) closeResults();
     else if (isCardShown) screen.clearSelection();
     else mapSearch.clear();
   });
@@ -67,16 +71,29 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
 
   function type(text: string) {
     setQuery(text);
+    setResultsOpen(true);
     if (text.trim()) onSearchWanted();
   }
 
-  function pickNpc(poiId: string) {
+  /** Puts the keyboard away (the field lets go of focus) and the matches list with it. */
+  function closeResults() {
+    Keyboard.dismiss();
+    setResultsOpen(false);
     setQuery("");
+  }
+
+  function clearField() {
+    closeResults();
+    mapSearch.clear();
+  }
+
+  function pickNpc(poiId: string) {
+    closeResults();
     screen.select(poiId);
   }
 
   function pickPlace(place: Place) {
-    setQuery("");
+    closeResults();
     const end = resolveEndpoint({ kind: ENDPOINT_KIND.place, placeId: place.id }, data, screen.places, settings.faction);
     const fit = end ? endpointFit(data, end) : null;
     if (fit) screen.fitTo(fit);
@@ -85,7 +102,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   function showAll() {
     if (!results) return;
     const searched = results.didYouMean ?? query.trim();
-    setQuery("");
+    closeResults();
     mapSearch.show({ query: searched, hits: results.allNpcs });
   }
 
@@ -98,7 +115,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
       <View style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
         <WhereSummaryRow data={data} onPress={() => setWhereOpen(true)} settings={settings} />
         <View testID={MAP_TEST_IDS.search}>
-          <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={() => setQuery("")} placeholder={MAP_MESSAGES.searchPlaceholder} value={query} />
+          <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={clearField} placeholder={MAP_MESSAGES.searchPlaceholder} value={fieldText} />
         </View>
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
         {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
@@ -111,7 +128,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           onPickNpc={pickNpc}
           onPickPlace={pickPlace}
           onShowAll={showAll}
-          onTakeSpelling={setQuery}
+          onTakeSpelling={type}
           results={results}
           showAllCount={results.allNpcs.length > 1 ? defaultResultCount(results.allNpcs, settings.faction) : null}
         />

@@ -14,7 +14,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, StyleSheet } from "react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
@@ -40,6 +40,7 @@ const T = MAP_TEST_IDS;
 const loadMap = jest.mocked(loadWorldMap);
 const loadNpcs = jest.mocked(loadCreatures);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
 let data: WorldMapData;
 
 const GOLDSHIRE: Partial<PlayerSettings> = { zoneId: ELWYNN, position: { x: 42, y: 65 } };
@@ -58,6 +59,21 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_
 /** Lays the map out as on a phone, which the test renderer doesn't. */
 const layOut = () => fireEvent(screen.getByTestId(T.canvas, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 500 } } });
 const card = () => within(screen.getByTestId(T.card, HIDDEN));
+interface DrawnNode {
+  props: { content?: unknown };
+  children?: readonly unknown[];
+}
+/** The first text drawn inside an SVG element (react-native-svg keeps it in a span's `content`): a cluster's count. */
+const textIn = (node: DrawnNode): string | null => {
+  if (typeof node.props.content === "string") return node.props.content;
+  for (const child of node.children ?? []) {
+    const found = typeof child === "object" && child !== null ? textIn(child as DrawnNode) : null;
+    if (found) return found;
+  }
+  return null;
+};
+/** Lays the picked place's card out, which the map waits for before it looks at the place. */
+const measureCard = () => fireEvent(screen.getByTestId(T.card, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 212 } } });
 /** Where a map percent is on the laid-out canvas at the whole-map zoom: the 3:2 picture fills its width, centred down it. */
 const onScreen = (x: number, y: number) => {
   const height = (375 * 2) / 3;
@@ -82,6 +98,7 @@ beforeEach(() => {
   loadMap.mockClear();
   loadNpcs.mockClear();
   announce.mockClear();
+  dismissKeyboard.mockClear();
   serve({ [CAPTURES]: () => ({ status: 200, data: { captures: [] } }) });
 });
 
@@ -235,6 +252,8 @@ describe("searching", () => {
     await fireEvent.press(screen.getByRole("button", { name: /^Maximillian Crowe/ }));
     expect(screen.queryByTestId(T.searchResults, HIDDEN)).toBeNull();
     expect(card().getByText("Maximillian Crowe")).toBeTruthy();
+    // The keyboard goes away with the matches, so it doesn't cover the map and the card.
+    expect(dismissKeyboard).toHaveBeenCalled();
   });
 
   it("shows every match of a kind of NPC on the map, listed first in the list, until cleared", async () => {
@@ -243,9 +262,26 @@ describe("searching", () => {
     await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "warlock trainer");
     await fireEvent.press(screen.getByRole("button", { name: /^Show all \d+ on the map$/ }));
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
+    // The keyboard goes away, and the field still says what's shown.
+    expect(dismissKeyboard).toHaveBeenCalled();
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("warlock trainer");
     await tab(MAP_MESSAGES.tabList);
     expect(screen.getByRole("header", { name: WORLD_MAP_COPY.searchHeading("warlock trainer") })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: WORLD_MAP_COPY.clearSearch }));
+    // The list's own Clear search (the field's clear button, which does the same, comes first).
+    const clears = screen.getAllByRole("button", { name: WORLD_MAP_COPY.clearSearch });
+    await fireEvent.press(clears[clears.length - 1]);
+    expect(screen.queryByRole("header", { name: WORLD_MAP_COPY.searchHeading("warlock trainer") })).toBeNull();
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("");
+  });
+
+  it("clears the matches shown on the map from the field's clear button", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "warlock trainer");
+    await fireEvent.press(screen.getByRole("button", { name: /^Show all \d+ on the map$/ }));
+    await fireEvent.press(screen.getAllByRole("button", { name: WORLD_MAP_COPY.clearSearch })[0]);
+    expect(screen.getByLabelText(MAP_MESSAGES.searchLabel)).toHaveDisplayValue("");
+    await tab(MAP_MESSAGES.tabList);
     expect(screen.queryByRole("header", { name: WORLD_MAP_COPY.searchHeading("warlock trainer") })).toBeNull();
   });
 });
@@ -284,6 +320,8 @@ describe("links", () => {
     expect(card().getByText("Hogger")).toBeTruthy();
     expect(screen.queryByText(MAP_MESSAGES.findingNpc)).toBeNull();
     await layOut();
+    expect(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel })).toBeDisabled();
+    await measureCard();
     expect(screen.getByRole("button", { name: MAP_MESSAGES.fitLabel })).toBeEnabled();
   });
 
@@ -349,6 +387,18 @@ describe("the map", () => {
     expect(screen.getByRole("button", { name: MAP_MESSAGES.zoomOut })).toBeEnabled();
     await fireEvent(map, "accessibilityAction", { nativeEvent: { actionName: "up" } });
     expect(screen.getByRole("header", { name: MAP_MESSAGES.mapTitle("Eastern Kingdoms") })).toBeTruthy();
+  });
+
+  it("counts in its name only the places drawn on the map, not your results in other zones", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    const singles = screen.queryAllByTestId(T.marker, HIDDEN).length;
+    const clustered = screen
+      .queryAllByTestId(T.cluster, HIDDEN)
+      .reduce((sum, cluster) => sum + Number(textIn(cluster)), 0);
+    expect(singles + clustered).toBeGreaterThan(0);
+    expect(screen.getByRole("image", { name: MAP_MESSAGES.mapLabel("Elwynn Forest", singles + clustered) })).toBeTruthy();
   });
 
   it("opens a zone from Zones on this map", async () => {
@@ -457,7 +507,7 @@ describe("the map", () => {
     savePlayer(GOLDSHIRE);
     await open();
     await fireEvent.press(screen.getAllByRole("button", { name: MAP_MESSAGES.showOnMapLabel("Maximillian Crowe") })[0]);
-    await fireEvent(screen.getByTestId(T.card, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 212 } } });
+    await measureCard();
     const buttons = screen.getByTestId(T.zoomButtons, HIDDEN);
     expect(StyleSheet.flatten(buttons.props.style).bottom).toBeGreaterThan(212);
     await fireEvent.press(card().getByRole("button", { name: MAP_MESSAGES.clearSelection("Maximillian Crowe") }));
@@ -471,6 +521,13 @@ describe("the map", () => {
     await layOut();
     await gesture(MAP_GESTURE_IDS.tap, { x: 40, y: 400 });
     expect(screen.queryByTestId(T.card, HIDDEN)).toBeNull();
+  });
+
+  it("puts the keyboard away on a tap on the map", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.tap, onScreen(25, 25));
+    expect(dismissKeyboard).toHaveBeenCalled();
   });
 
   it("never sets your spot from a tap, but a long press on your zone offers I'm here, and saves it", async () => {
@@ -498,6 +555,20 @@ describe("the map", () => {
     expect(savedPlayer()?.zoneId).toBe(ELWYNN);
     await fireEvent.press(sheet.getByRole("button", { name: WORLD_MAP_COPY.setPositionHere }));
     expect(savedPlayer()?.zoneId).toBe(westfall?.id);
+  });
+
+  it("closes the long-press sheet on Cancel, leaving your spot where it was", async () => {
+    savePlayer(GOLDSHIRE);
+    const westfall = [...data.maps.values()].find((map) => map.name === "Westfall");
+    await open(`${PAGE}?m=${westfall?.id}`);
+    await layOut();
+    await gesture(MAP_GESTURE_IDS.longPress, onScreen(50, 50));
+    const sheet = within(await screen.findByTestId(T.pressSheet, HIDDEN));
+    await fireEvent.press(sheet.getByRole("button", { name: MAP_MESSAGES.imHere("50.0", "50.0") }));
+    await fireEvent.press(sheet.getByRole("button", { name: WORLD_MAP_COPY.cancel }));
+    expect(screen.queryByRole("button", { name: MAP_MESSAGES.imHere("50.0", "50.0") })).toBeNull();
+    expect(screen.queryByText(WORLD_MAP_COPY.positionQuestion("Westfall", "50.0", "50.0"))).toBeNull();
+    expect(savedPlayer()?.zoneId).toBe(ELWYNN);
   });
 
   it("zooms in with a double tap and the buttons, and Fit shows the whole map again", async () => {

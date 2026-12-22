@@ -1,10 +1,12 @@
-import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
+import { FOCUS_SCALE, MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { CLUSTER_DISTANCE } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { MAP_CANVAS } from "../src/constants/wowMap";
 import {
   artToScreen,
   clusterScale,
   doubleTapView,
+  focusView,
   isAtFit,
   isAtMaxZoom,
   mapFrame,
@@ -24,7 +26,7 @@ const close = (n: number) => expect.closeTo(n, 6);
 
 describe("the phone map's touch math", () => {
   it("fits the whole picture in the canvas, by whichever side runs out first", () => {
-    expect(frame).toEqual({ width: 375, height: 500, frameWidth: 375, frameHeight: close((375 * MAP_H) / MAP_W) });
+    expect(frame).toEqual({ width: 375, height: 500, frameWidth: 375, frameHeight: close((375 * MAP_H) / MAP_W), obscuredBottom: 0 });
     const wide = mapFrame(900, 300);
     expect(wide.frameHeight).toBe(300);
     expect(wide.frameWidth).toBeCloseTo((300 * MAP_W) / MAP_H);
@@ -51,8 +53,8 @@ describe("the phone map's touch math", () => {
   it("keeps the zoom between the whole map and the deepest, and the picture on screen", () => {
     expect(zoomAbout(frame, FULL_VIEW, 0.5, { x: 50, y: 50 }, MAX)).toEqual(FULL_VIEW);
     expect(zoomAbout(frame, { scale: 3, centerX: 0.5, centerY: 0.5 }, 10, { x: 187.5, y: 250 }, MAX).scale).toBe(MAX);
-    expect(zoomAboutCentre({ scale: 3, centerX: 0.2, centerY: 0.5 }, 2, MAX)).toMatchObject({ scale: MAX });
-    expect(zoomAboutCentre(FULL_VIEW, 0.5, MAX)).toEqual(FULL_VIEW);
+    expect(zoomAboutCentre(frame, { scale: 3, centerX: 0.2, centerY: 0.5 }, 2, MAX)).toMatchObject({ scale: MAX });
+    expect(zoomAboutCentre(frame, FULL_VIEW, 0.5, MAX)).toEqual(FULL_VIEW);
   });
 
   it("moves with a drag, but never past the picture's edge", () => {
@@ -94,5 +96,39 @@ describe("the phone map's touch math", () => {
     expect(isAtFit(FULL_VIEW)).toBe(true);
     expect(isAtMaxZoom({ scale: MAX, centerX: 0.5, centerY: 0.5 }, MAX)).toBe(true);
     expect(isAtMaxZoom({ scale: 2, centerX: 0.5, centerY: 0.5 }, MAX)).toBe(false);
+  });
+
+  describe("with the picked place's card over the bottom", () => {
+    const CARD = 230;
+    const covered = mapFrame(375, 500, CARD);
+    const above = 500 - CARD;
+    /** Where a picture point (0..1 down) is on the canvas in a view. */
+    const downAt = (view: { scale: number; centerX: number; centerY: number }, y: number) => artToScreen(covered, view, 0, y * MAP_H).y;
+
+    it("puts a picked place in the middle of what's above the card", () => {
+      const view = focusView(covered, { x: 0.5, y: 0.5, scale: FOCUS_SCALE }, MAX);
+      expect(downAt(view, 0.5)).toBeCloseTo(above / 2);
+    });
+
+    it("keeps a place at the picture's bottom or top edge above the card, with room for its ring and name", () => {
+      const room = MAP_CANVAS.selectedRingRadius + MAP_CANVAS.pinNameGap + MAP_CANVAS.pinNameSize;
+      for (const scale of [1, 2, FOCUS_SCALE, MAX]) {
+        for (const y of [0, 0.14, 0.5, 0.86, 1]) {
+          const at = downAt(focusView(covered, { x: 0.5, y, scale }, MAX), y);
+          expect({ scale, y, below: at + MAP_CANVAS.selectedRingRadius <= above, aboveTop: at - room >= 0 }).toEqual({ scale, y, below: true, aboveTop: true });
+        }
+      }
+    });
+
+    it("lets a drag bring the picture's bottom edge above the card", () => {
+      const pulled = panBy(covered, { scale: 2, centerX: 0.5, centerY: 0.5 }, 0, -10_000, MAX);
+      expect(downAt(pulled, 1)).toBeCloseTo(above - MAP_CANVAS.edgeRoom);
+    });
+
+    it("zooms the buttons about the middle of what's above the card", () => {
+      const view = focusView(covered, { x: 0.5, y: 0.5, scale: 2 }, MAX);
+      const zoomed = zoomAboutCentre(covered, view, 1.5, MAX);
+      expect(downAt(zoomed, 0.5)).toBeCloseTo(above / 2);
+    });
   });
 });

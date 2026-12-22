@@ -8,7 +8,7 @@ import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry
 import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../constants/wowMap";
@@ -17,7 +17,7 @@ import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapPress } from "../../../types/MapPress";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
 import { focusForScreenReader } from "../../../utils/screenReaderFocus";
-import { isAtFit, isAtMaxZoom, zoomAboutCentre } from "../../../utils/worldMapScreen";
+import { clampView, isAtFit, isAtMaxZoom, mapFrame, zoomAboutCentre } from "../../../utils/worldMapScreen";
 import MapCanvas from "./MapCanvas";
 import MapHeaderBar from "./MapHeaderBar";
 import MapLayersSheet from "./MapLayersSheet";
@@ -40,12 +40,11 @@ interface MapTabViewProps {
  */
 export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, press, setPress }: MapTabViewProps) {
   const { map, settings, model, selectedPoiId, mapLayers, mapSearch } = screen;
-  const [viewed, setViewed] = useState<{ mapId: number; view: MapViewport }>({ mapId: map.id, view: FULL_VIEW });
-  const view = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
-  const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
   const [isZonesOpen, setZonesOpen] = useState(false);
   const [cluster, setCluster] = useState<readonly MapMarker[] | null>(null);
-  const [cardHeight, setCardHeight] = useState(0);
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
+  // The card's drawn height, for the place it was drawn for: a new pick is measured again before the map looks at it.
+  const [measuredCard, setMeasuredCard] = useState<{ poiId: string; height: number } | null>(null);
   const { spacing } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const card = useRef<ComponentRef<typeof View>>(null);
@@ -54,6 +53,17 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const selected = selectedPoiId === null ? undefined : data.poiById.get(selectedPoiId);
   const selectedZone = selected ? data.zoneById.get(selected.zone) : undefined;
   const selectedRanked = model?.selected?.poi.id === selectedPoiId ? model?.selected : null;
+  const isCardShown = Boolean(selected && selectedZone);
+  const cardHeight = measuredCard && measuredCard.poiId === selectedPoiId ? measuredCard.height : null;
+  const cardRoom = isCardShown && cardHeight !== null ? cardHeight + bottom + spacing.sm : 0;
+  const frame = useMemo(() => (canvasSize ? mapFrame(canvasSize.width, canvasSize.height, cardRoom) : null), [canvasSize, cardRoom]);
+  const [viewed, setViewed] = useState<{ mapId: number; view: MapViewport }>({ mapId: map.id, view: FULL_VIEW });
+  const rawView = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
+  // Kept to what can be seen: a card that opens or closes changes that.
+  const view = frame ? clampView(frame, rawView, MAX_MAP_SCALE) : rawView;
+  const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
+  // A pick is looked at only once its card is measured, so it lands above the card.
+  const fit = isCardShown && cardHeight === null ? null : screen.fit;
   const children = childrenOf(data, map.id);
   const parent = map.parent === null ? null : (data.maps.get(map.parent) ?? null);
 
@@ -66,7 +76,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   }, [selected, selectedZone]);
 
   function zoomBy(factor: number) {
-    setView(zoomAboutCentre(view, factor, MAX_MAP_SCALE));
+    if (frame) setView(zoomAboutCentre(frame, view, factor, MAX_MAP_SCALE));
   }
 
   function openCluster(members: readonly MapMarker[]) {
@@ -89,7 +99,9 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
           accessibilityLabel={MAP_MESSAGES.mapLabel(map.name, markers.length)}
           actions={actions}
           data={data}
-          fit={screen.fit}
+          fit={fit}
+          frame={frame}
+          onCanvasSize={setCanvasSize}
           map={map}
           markers={markers}
           onClearSelection={screen.clearSelection}
@@ -106,7 +118,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
           view={view}
         />
         <MapZoomButtons
-          bottom={selected ? cardHeight + bottom + spacing.sm : bottom}
+          bottom={isCardShown ? (cardHeight ?? 0) + bottom + spacing.sm : bottom}
           canZoomIn={!isAtMaxZoom(view, MAX_MAP_SCALE)}
           canZoomOut={!isAtFit(view)}
           onFit={() => setView(FULL_VIEW)}
@@ -116,7 +128,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
         {selected && selectedZone ? (
           <MapPoiCard
             focusRef={card}
-            onHeight={setCardHeight}
+            onHeight={(height) => selectedPoiId !== null && setMeasuredCard({ poiId: selectedPoiId, height })}
             data={data}
             faction={settings.faction}
             onBackToList={screen.showList}

@@ -49,7 +49,7 @@ export default function MapPressSheet({ press, isOwnZone, onSetPosition, onClose
           <>
             <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{WORLD_MAP_COPY.positionQuestion(press.mapName, x, y)}</Text>
             <LoadingButton onPress={setHere}>{WORLD_MAP_COPY.setPositionHere}</LoadingButton>
-            <LoadingButton onPress={() => setIsAsking(false)} variant="secondary">
+            <LoadingButton onPress={close} variant="secondary">
               {WORLD_MAP_COPY.cancel}
             </LoadingButton>
           </>

@@ -6,12 +6,12 @@ import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry
 import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
-import { clampViewport, FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
 import { useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type AccessibilityActionEvent, type LayoutChangeEvent, View } from "react-native";
+import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, View } from "react-native";
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -35,7 +35,7 @@ import { mapTapResult } from "../../../utils/mapTapResult";
 import {
   clusterScale,
   doubleTapView,
-  mapFrame,
+  focusView,
   panBy,
   pictureTransform,
   pointsPerArtPixel,
@@ -59,6 +59,9 @@ interface MapCanvasProps {
   linkPin: MapLinkPin | null;
   view: MapViewport;
   onViewChange: (view: MapViewport) => void;
+  /** The canvas and the picture fitted in it, once laid out (with how much of it the card covers). */
+  frame: MapFrame | null;
+  onCanvasSize: (size: { width: number; height: number }) => void;
   /** Where to look once this map is on screen. */
   fit: MapFit | null;
   onFitApplied: (applied: MapFit) => void;
@@ -82,9 +85,8 @@ interface MapCanvasProps {
  * its title, with actions for what the fingers do; the List tab is its full alternative.
  */
 export default function MapCanvas(props: MapCanvasProps) {
-  const { data, map, view, onViewChange, fit, onFitApplied } = props;
+  const { data, map, view, onViewChange, fit, onFitApplied, frame, onCanvasSize } = props;
   const { colors } = useTheme();
-  const [frame, setFrame] = useState<MapFrame | null>(null);
   const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const artFailed = failedAttempt === attempt;
@@ -117,7 +119,7 @@ export default function MapCanvas(props: MapCanvasProps) {
   useEffect(() => {
     if (!fit || fit.mapId !== map.id || !frame) return;
     const target = fitTarget(map, fit.points, fit.maxScale);
-    onViewChange(target ? clampViewport({ scale: target.scale, centerX: target.x, centerY: target.y }, MAX_MAP_SCALE) : FULL_VIEW);
+    onViewChange(target ? focusView(frame, target, MAX_MAP_SCALE) : FULL_VIEW);
     onFitApplied(fit);
   }, [fit, map, frame, onViewChange, onFitApplied]);
 
@@ -142,6 +144,8 @@ export default function MapCanvas(props: MapCanvasProps) {
   const onCanvas = (x: number, y: number): ScreenPoint => ({ x: x + MAP_CANVAS.backSwipeEdge, y });
 
   function tap(at: ScreenPoint) {
+    // A tap on the map puts the keyboard away, as a tap outside a field does elsewhere.
+    Keyboard.dismiss();
     if (!frame) return;
     const result = mapTapResult(data, map, pins, frame, view, at);
     if (result.kind === "cluster") props.onOpenCluster(result.members);
@@ -208,7 +212,7 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   function layout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
-    if (width > 0 && height > 0) setFrame(mapFrame(width, height));
+    if (width > 0 && height > 0) onCanvasSize({ width, height });
   }
 
   function action(event: AccessibilityActionEvent) {

@@ -4,4 +4,6 @@ export interface MapFrame {
   height: number;
   frameWidth: number;
   frameHeight: number;
+  /** How much of the canvas's bottom is covered (the picked place's card): what's under it can't be seen. */
+  obscuredBottom: number;
 }

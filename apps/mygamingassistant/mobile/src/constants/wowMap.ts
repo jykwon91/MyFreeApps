@@ -56,6 +56,8 @@ export const MAP_CANVAS = {
   clusterSpacing: 44,
   /** The left edge the map leaves to the system's swipe back. */
   backSwipeEdge: 24,
+  /** How far inside the visible part a zoomed picture's top or bottom edge may come: room for a pin's ring and name. */
+  edgeRoom: 36,
   pinRadius: 7,
   selectedPinRadius: 11,
   selectedRingRadius: 17,
