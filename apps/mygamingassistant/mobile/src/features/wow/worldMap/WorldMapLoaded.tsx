@@ -8,7 +8,7 @@ import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { searchMap } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Keyboard, View } from "react-native";
 import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
@@ -18,6 +18,7 @@ import type { MapListNote } from "../../../types/MapListNote";
 import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
 import MapLinkBanner from "./MapLinkBanner";
 import MapListView from "./MapListView";
+import MapSearchBusy from "./MapSearchBusy";
 import MapSearchResultsList from "./MapSearchResultsList";
 import MapTabView from "./MapTabView";
 import WhereSheet from "./WhereSheet";
@@ -54,7 +55,13 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   // Once the matches are shown on the map, the field keeps saying what they are (as the website's does).
   const fieldText = isResultsOpen ? query : (mapSearch.search?.query ?? "");
   const context = useMemo(() => ({ faction: settings.faction, player: model?.player ?? null }), [settings.faction, model?.player]);
-  const results = useMemo(() => (isTyping ? searchMap(query, data, screen.places, context) : null), [isTyping, query, data, screen.places, context]);
+  // The search runs behind the typing (a keystroke never waits for it); until it catches up it says it's searching.
+  const searchedQuery = useDeferredValue(query);
+  const isSearchBehind = searchedQuery !== query;
+  const results = useMemo(
+    () => (isTyping && searchedQuery.trim() ? searchMap(searchedQuery, data, screen.places, context) : null),
+    [isTyping, searchedQuery, data, screen.places, context],
+  );
 
   // Back steps back only from what covers the screen (the picked place's card, the search); otherwise it leaves, and
   // the iOS edge swipe works. Any other way off the screen (a link elsewhere, dismissing the stack) goes at once.
@@ -72,7 +79,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const resultCount = results ? results.npcs.length + results.places.length : null;
   useEffect(() => {
     if (resultCount !== null) say(MAP_MESSAGES.searchCount(resultCount));
-  }, [resultCount, query, say]);
+  }, [resultCount, searchedQuery, say]);
 
   function type(text: string) {
     setQuery(text);
@@ -106,7 +113,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
 
   function showAll() {
     if (!results) return;
-    const searched = results.didYouMean ?? query.trim();
+    const searched = results.didYouMean ?? searchedQuery.trim();
     closeResults();
     mapSearch.show({ query: searched, hits: results.allNpcs });
   }
@@ -125,8 +132,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
         {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
       </View>
+      {isTyping && !results ? (
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
+          <MapSearchBusy />
+        </View>
+      ) : null}
       {results ? (
         <MapSearchResultsList
+          isUpdating={isSearchBehind}
           isLoadingNpcs={creaturesStatus === LOAD_STATUS.loading}
           npcsFailed={creaturesStatus === LOAD_STATUS.error}
           onRetryNpcs={onRetryNpcs}
@@ -138,10 +151,10 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           showAllCount={results.allNpcs.length > 1 ? defaultResultCount(results.allNpcs, settings.faction) : null}
         />
       ) : null}
-      {!results && screen.tab === MAP_VIEW.map ? (
+      {!isTyping && screen.tab === MAP_VIEW.map ? (
         <MapTabView data={data} isLayersOpen={isLayersOpen} press={press} screen={screen} setLayersOpen={setLayersOpen} setPress={setPress} />
       ) : null}
-      {!results && screen.tab === MAP_VIEW.list ? <MapListView data={data} notes={notes} onSetWhere={() => setWhereOpen(true)} screen={screen} /> : null}
+      {!isTyping && screen.tab === MAP_VIEW.list ? <MapListView data={data} notes={notes} onSetWhere={() => setWhereOpen(true)} screen={screen} /> : null}
       <WhereSheet
         changeSettings={screen.changeSettings}
         data={data}

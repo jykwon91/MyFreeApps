@@ -15,6 +15,7 @@ import { spacing } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import React from "react";
 import { AccessibilityInfo, Keyboard, StyleSheet } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
@@ -259,6 +260,29 @@ describe("where you are", () => {
 });
 
 describe("searching", () => {
+  it("says it's searching while the matches for what's typed are still being worked out", async () => {
+    // What the search has caught up to: React defers the search behind the typing (useDeferredValue).
+    let caughtUp: string | null = "";
+    const deferred = jest.spyOn(React, "useDeferredValue").mockImplementation(<T,>(value: T) => (typeof value === "string" && caughtUp !== null ? (caughtUp as T) : value));
+    try {
+      await open();
+      await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
+      expect(screen.getByLabelText(MAP_MESSAGES.searching, HIDDEN)).toBeTruthy();
+      expect(screen.queryByTestId(T.searchResults, HIDDEN)).toBeNull();
+      expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabMap })).toBeNull();
+      caughtUp = "Hogg";
+      await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogge");
+      expect(screen.getByTestId(T.searchResults, HIDDEN)).toHaveProp("accessibilityState", expect.objectContaining({ busy: true }));
+      expect(screen.getByLabelText(MAP_MESSAGES.searching, HIDDEN)).toBeTruthy();
+      caughtUp = null;
+      await fireEvent.changeText(screen.getByLabelText(MAP_MESSAGES.searchLabel), "Hogger");
+      expect(screen.getByTestId(T.searchResults, HIDDEN)).toHaveProp("accessibilityState", expect.objectContaining({ busy: false }));
+      expect(screen.queryByLabelText(MAP_MESSAGES.searching, HIDDEN)).toBeNull();
+    } finally {
+      deferred.mockRestore();
+    }
+  });
+
   it("lists NPCs and places for what's typed, in place of the tabs, and a pick shows it on the map", async () => {
     savePlayer(GOLDSHIRE);
     await open();
@@ -573,6 +597,14 @@ describe("the map", () => {
     const pan = getByGestureTestId(MAP_GESTURE_IDS.pan);
     // `averageTouches` is passed to the native handler as `avgTouches`.
     expect("config" in pan ? pan.config : null).toEqual(expect.objectContaining({ avgTouches: true }));
+  });
+
+  it("pans and pinches on the UI thread, not through JavaScript", async () => {
+    await open(`${PAGE}?m=${ELWYNN}`);
+    for (const id of [MAP_GESTURE_IDS.pan, MAP_GESTURE_IDS.pinch]) {
+      const gestureOf = getByGestureTestId(id);
+      expect("config" in gestureOf ? gestureOf.config : null).not.toEqual(expect.objectContaining({ runOnJS: true }));
+    }
   });
 
   it("opens the zone under a tap on a continent", async () => {

@@ -10,7 +10,7 @@ import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewpor
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
 import { Skeleton, useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { type AccessibilityActionEvent, Keyboard, type LayoutChangeEvent, View } from "react-native";
 import {
   GestureDetector,
@@ -24,6 +24,7 @@ import {
 } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import Svg from "react-native-svg";
+import { scheduleOnRN } from "react-native-worklets";
 import { WEB_BASE_URL } from "../../../constants/api";
 import { MAP_CANVAS, MAP_GESTURE_IDS, MAP_MESSAGES, MAP_TEST_IDS } from "../../../constants/wowMap";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
@@ -94,31 +95,25 @@ export default function MapCanvas(props: MapCanvasProps) {
   const [loadedArt, setLoadedArt] = useState<string | null>(null);
   const artFailed = failedArt === artKey;
   const isArtLoading = !artFailed && loadedArt !== artKey;
-  const live = useRef(view);
-  const panLast = useRef({ x: 0, y: 0 });
-  const pinchLast = useRef(1);
+  // A pan or pinch runs on the UI thread: it moves the picture through these, and hands the view it ends on back.
+  const live = useSharedValue<MapViewport>(view);
+  const liveFrame = useSharedValue<MapFrame | null>(frame);
+  const panLast = useSharedValue({ x: 0, y: 0 });
+  const pinchLast = useSharedValue(1);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
 
-  function show(next: MapViewport) {
-    live.current = next;
-    if (!frame) return;
-    const transform = pictureTransform(frame, next);
-    translateX.set(transform.translateX);
-    translateY.set(transform.translateY);
-    scale.set(transform.scale);
-  }
-
   // The committed view is what the pins are laid out for; a gesture under way moves the picture ahead of it.
   useEffect(() => {
-    live.current = view;
+    live.set(view);
+    liveFrame.set(frame);
     if (!frame) return;
     const transform = pictureTransform(frame, view);
     translateX.set(transform.translateX);
     translateY.set(transform.translateY);
     scale.set(transform.scale);
-  }, [view, frame, translateX, translateY, scale]);
+  }, [view, frame, live, liveFrame, translateX, translateY, scale]);
 
   useEffect(() => {
     if (!fit || fit.mapId !== map.id || !frame) return;
@@ -145,7 +140,10 @@ export default function MapCanvas(props: MapCanvasProps) {
   const destination = linked && props.linkPin ? { ...linked, label: props.linkPin.label } : null;
 
   /** A gesture's point, from the gesture area (which starts past the swipe-back edge) to the canvas. */
-  const onCanvas = (x: number, y: number): ScreenPoint => ({ x: x + MAP_CANVAS.backSwipeEdge, y });
+  const onCanvas = (x: number, y: number): ScreenPoint => {
+    "worklet";
+    return { x: x + MAP_CANVAS.backSwipeEdge, y };
+  };
 
   function tap(at: ScreenPoint) {
     // A tap on the map puts the keyboard away, as a tap outside a field does elsewhere.
@@ -165,36 +163,54 @@ export default function MapCanvas(props: MapCanvasProps) {
     props.onLongPress(point.x * 100, point.y * 100);
   }
 
+  /** Moves the picture to a view under the fingers (on the UI thread). */
+  const show = (next: MapViewport, onFrame: MapFrame) => {
+    "worklet";
+    live.set(next);
+    const transform = pictureTransform(onFrame, next);
+    translateX.set(transform.translateX);
+    translateY.set(transform.translateY);
+    scale.set(transform.scale);
+  };
   const pan = usePanGesture({
-    runOnJS: true,
     testID: MAP_GESTURE_IDS.pan,
     // Pans by the fingers' middle point, so a pinch doesn't drag the map with whichever finger moved last (Android).
     averageTouches: true,
     onActivate: () => {
-      panLast.current = { x: 0, y: 0 };
+      "worklet";
+      panLast.set({ x: 0, y: 0 });
     },
     onUpdate: (event) => {
-      if (!frame) return;
-      const dx = event.translationX - panLast.current.x;
-      const dy = event.translationY - panLast.current.y;
-      panLast.current = { x: event.translationX, y: event.translationY };
-      show(panBy(frame, live.current, dx, dy, MAX_MAP_SCALE));
+      "worklet";
+      const onFrame = liveFrame.get();
+      if (!onFrame) return;
+      const last = panLast.get();
+      panLast.set({ x: event.translationX, y: event.translationY });
+      show(panBy(onFrame, live.get(), event.translationX - last.x, event.translationY - last.y, MAX_MAP_SCALE), onFrame);
     },
-    onDeactivate: () => onViewChange(live.current),
+    onDeactivate: () => {
+      "worklet";
+      scheduleOnRN(onViewChange, live.get());
+    },
   });
   const pinch = usePinchGesture({
-    runOnJS: true,
     testID: MAP_GESTURE_IDS.pinch,
     onActivate: () => {
-      pinchLast.current = 1;
+      "worklet";
+      pinchLast.set(1);
     },
     onUpdate: (event) => {
-      if (!frame) return;
-      const factor = event.scale / pinchLast.current;
-      pinchLast.current = event.scale;
-      show(zoomAbout(frame, live.current, factor, onCanvas(event.focalX, event.focalY), MAX_MAP_SCALE));
+      "worklet";
+      const onFrame = liveFrame.get();
+      if (!onFrame) return;
+      const factor = event.scale / pinchLast.get();
+      pinchLast.set(event.scale);
+      show(zoomAbout(onFrame, live.get(), factor, onCanvas(event.focalX, event.focalY), MAX_MAP_SCALE), onFrame);
     },
-    onDeactivate: () => onViewChange(live.current),
+    onDeactivate: () => {
+      "worklet";
+      scheduleOnRN(onViewChange, live.get());
+    },
   });
   const singleTap = useTapGesture({ runOnJS: true, testID: MAP_GESTURE_IDS.tap, onActivate: (event) => tap(onCanvas(event.x, event.y)) });
   const doubleTap = useTapGesture({

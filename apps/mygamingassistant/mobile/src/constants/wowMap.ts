@@ -109,6 +109,7 @@ export const MAP_ANNOUNCE_DELAY_MS = 600;
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
   loading: "Loading the World Map",
+  searching: "Searching…",
   retry: RETRY_MESSAGES.retry,
   retrying: RETRY_MESSAGES.retrying,
   tabsLabel: "Show",

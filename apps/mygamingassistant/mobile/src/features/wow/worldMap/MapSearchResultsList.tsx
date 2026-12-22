@@ -7,9 +7,12 @@ import { MAP_MESSAGES, MAP_ROW_ICON_SIZE, MAP_TEST_IDS } from "../../../constant
 import { PRESSED_OPACITY } from "../../../constants/wowFade";
 import { mapPoiGlyph } from "../../../utils/mapPoiGlyph";
 import GameIcon from "../shared/GameIcon";
+import MapSearchBusy from "./MapSearchBusy";
 
 interface MapSearchResultsListProps {
   results: MapSearchResults;
+  /** What's typed has moved on: these are the matches for an earlier text, until the search catches up. */
+  isUpdating: boolean;
   /** How many "Show all" would list; null when there's only one match. */
   showAllCount: number | null;
   isLoadingNpcs: boolean;
@@ -41,7 +44,13 @@ export default function MapSearchResultsList(props: MapSearchResultsListProps) {
   });
   const nothing = !results.npcs.length && !results.places.length;
   return (
-    <ScrollView contentContainerStyle={{ gap: spacing.sm, padding: spacing.lg, paddingBottom: bottom + spacing.xl }} keyboardShouldPersistTaps="handled" testID={MAP_TEST_IDS.searchResults}>
+    <ScrollView
+      accessibilityState={{ busy: props.isUpdating }}
+      contentContainerStyle={{ gap: spacing.sm, padding: spacing.lg, paddingBottom: bottom + spacing.xl }}
+      keyboardShouldPersistTaps="handled"
+      testID={MAP_TEST_IDS.searchResults}
+    >
+      {props.isUpdating ? <MapSearchBusy /> : null}
       {results.didYouMean ? (
         <LoadingButton onPress={() => props.onTakeSpelling(results.didYouMean ?? "")} variant="ghost">
           {MAP_MESSAGES.whereDidYouMean(results.didYouMean)}

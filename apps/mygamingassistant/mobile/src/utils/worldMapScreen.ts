@@ -17,11 +17,13 @@ export function mapFrame(width: number, height: number, obscuredBottom = 0): Map
 }
 
 function clamp(value: number, min: number, max: number): number {
+  "worklet";
   return Math.min(max, Math.max(min, value));
 }
 
 /** The part of the canvas that can be seen, top to bottom: above the card. */
 function visibleBand(frame: MapFrame): { top: number; bottom: number } {
+  "worklet";
   return { top: 0, bottom: frame.height - frame.obscuredBottom };
 }
 
@@ -32,6 +34,7 @@ function visibleBand(frame: MapFrame): { top: number; bottom: number } {
  * above the card, so every point of it (and a picked pin's ring and name) can be brought above the card.
  */
 export function clampView(frame: MapFrame, view: MapViewport, maxScale: number): MapViewport {
+  "worklet";
   const across = clampViewport(view, maxScale);
   const { scale } = across;
   const height = frame.frameHeight * scale;
@@ -59,15 +62,18 @@ export function pointsPerArtPixel(frame: MapFrame, view: MapViewport): number {
 }
 
 function pictureLeft(frame: MapFrame, view: MapViewport): number {
+  "worklet";
   return frame.width / 2 - view.centerX * frame.frameWidth * view.scale;
 }
 
 function pictureTop(frame: MapFrame, view: MapViewport): number {
+  "worklet";
   return frame.height / 2 - view.centerY * frame.frameHeight * view.scale;
 }
 
 /** The picture point (0..1 across and down) under a point of the canvas. */
 export function screenToPicture(frame: MapFrame, view: MapViewport, at: ScreenPoint): { x: number; y: number } {
+  "worklet";
   return {
     x: (at.x - pictureLeft(frame, view)) / (frame.frameWidth * view.scale),
     y: (at.y - pictureTop(frame, view)) / (frame.frameHeight * view.scale),
@@ -82,6 +88,7 @@ export function artToScreen(frame: MapFrame, view: MapViewport, px: number, py: 
 
 /** The view zoomed by `factor`, keeping the picture point under `at` where it is. */
 export function zoomAbout(frame: MapFrame, view: MapViewport, factor: number, at: ScreenPoint, maxScale: number): MapViewport {
+  "worklet";
   const point = screenToPicture(frame, view, at);
   const scale = Math.min(maxScale, Math.max(1, view.scale * factor));
   const left = at.x - point.x * frame.frameWidth * scale;
@@ -101,6 +108,7 @@ export function zoomAboutCentre(frame: MapFrame, view: MapViewport, factor: numb
 
 /** The view after a finger moved the picture by (dx, dy) points. */
 export function panBy(frame: MapFrame, view: MapViewport, dx: number, dy: number, maxScale: number): MapViewport {
+  "worklet";
   return clampView(
     frame,
     { ...view, centerX: view.centerX - dx / (frame.frameWidth * view.scale), centerY: view.centerY - dy / (frame.frameHeight * view.scale) },
@@ -115,6 +123,7 @@ export function doubleTapView(frame: MapFrame, view: MapViewport, at: ScreenPoin
 
 /** How the fitted picture is moved and scaled to show this view (scaled about its own centre). */
 export function pictureTransform(frame: MapFrame, view: MapViewport): { translateX: number; translateY: number; scale: number } {
+  "worklet";
   return {
     translateX: frame.frameWidth * view.scale * (0.5 - view.centerX),
     translateY: frame.frameHeight * view.scale * (0.5 - view.centerY),

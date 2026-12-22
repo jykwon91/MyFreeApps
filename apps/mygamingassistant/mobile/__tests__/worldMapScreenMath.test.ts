@@ -1,9 +1,11 @@
 import { FOCUS_SCALE, MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { CLUSTER_DISTANCE } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
-import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { clampViewport, FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { isWorkletFunction } from "react-native-worklets";
 import { MAP_CANVAS } from "../src/constants/wowMap";
 import {
   artToScreen,
+  clampView,
   clusterScale,
   doubleTapView,
   focusView,
@@ -25,6 +27,10 @@ const frame = mapFrame(375, 500);
 const close = (n: number) => expect.closeTo(n, 6);
 
 describe("the phone map's touch math", () => {
+  it("runs on the UI thread with the fingers: what a pan and a pinch use is a worklet", () => {
+    for (const fn of [panBy, zoomAbout, clampView, clampViewport, pictureTransform, screenToPicture]) expect(isWorkletFunction(fn)).toBe(true);
+  });
+
   it("fits the whole picture in the canvas, by whichever side runs out first", () => {
     expect(frame).toEqual({ width: 375, height: 500, frameWidth: 375, frameHeight: close((375 * MAP_H) / MAP_W), obscuredBottom: 0 });
     const wide = mapFrame(900, 300);
