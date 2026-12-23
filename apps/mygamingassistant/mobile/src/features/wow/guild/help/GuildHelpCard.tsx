@@ -40,7 +40,7 @@ export default function GuildHelpCard({ pick, prices }: GuildHelpCardProps) {
       <View style={{ gap: spacing.xs }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm }}>
           <GuildMemberName member={beneficiary} />
-          <Text style={small}>lv {beneficiary.level}</Text>
+          <Text style={small}>{GUILD_HELP_TEXT.level(beneficiary.level)}</Text>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: spacing.xs }}>
           <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{slot.slot_label}</Text>
@@ -53,7 +53,7 @@ export default function GuildHelpCard({ pick, prices }: GuildHelpCardProps) {
           <>
             <Text style={small}>{GUILD_HELP_TEXT.wearing}</Text>
             <ItemNameWithIcon isInline itemId={worn.item_id} name={worn.name} size={GUILD_ICON_SIZES.profession} />
-            {worn.item_level > 0 ? <Text style={small}>(ilvl {worn.item_level})</Text> : null}
+            {worn.item_level > 0 ? <Text style={small}>{GUILD_HELP_TEXT.itemLevel(worn.item_level)}</Text> : null}
           </>
         ) : (
           <Text style={small}>{GUILD_SIM_TEXT.nothingWorn}</Text>

@@ -13,7 +13,7 @@ export default function GuildHelpApplier({ applier }: { applier: EnchantApplier 
   return (
     <View style={{ gap: spacing.xs }}>
       <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>
-        {from} {how.npcs.join(" or ")} ({how.area}){how.standing ? `, ${ENCHANT_APPLIER_TEXT.standing(how.standing.rank, how.standing.faction)}` : ""}
+        {from} {ENCHANT_APPLIER_TEXT.npcs(how.npcs)} ({how.area}){how.standing ? `, ${ENCHANT_APPLIER_TEXT.standing(how.standing.rank, how.standing.faction)}` : ""}
       </Text>
       {goldCopper === null ? null : <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ENCHANT_APPLIER_TEXT.cost(formatPrice(goldCopper), how.type)}</Text>}
     </View>

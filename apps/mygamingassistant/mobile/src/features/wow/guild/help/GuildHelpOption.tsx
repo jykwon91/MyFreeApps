@@ -49,7 +49,7 @@ export default function GuildHelpOption({ match, label, foldKey, prices, sameGai
         ) : (
           <GuildHelpRecipeName name={proposed.name} professionId={professionId} spell={proposed.spell} />
         )}
-        {proposed.item_level === null ? null : <Text style={small}>(ilvl {proposed.item_level})</Text>}
+        {proposed.item_level === null ? null : <Text style={small}>{GUILD_HELP_TEXT.itemLevel(proposed.item_level)}</Text>}
       </View>
       <GuildHelpGains match={match} />
       {proposed.effect ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{proposed.effect}</Text> : null}

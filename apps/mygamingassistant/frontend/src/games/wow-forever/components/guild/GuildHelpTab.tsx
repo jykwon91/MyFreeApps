@@ -14,7 +14,6 @@ import GuildResistSection from "@/games/wow-forever/components/guild/GuildResist
 import GuildResistSkeleton from "@/games/wow-forever/components/guild/GuildResistSkeleton";
 import { GUILD_HELP_PROBLEM, GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
-import { useGetGuildHelpQuery, useGetGuildSimQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
 import { useGuildHelp } from "@mygamingassistant/api-client/wow/hooks/useGuildHelp";
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { helpPickKey } from "@mygamingassistant/api-client/wow/lib/guild/helpRanking";
@@ -30,12 +29,9 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
   const { mode, forSlug } = filters;
   const help = useGuildHelp(slug, filters);
   const { members, crafter, sim, slots, totalSlots, picks, emptySlots, helped, failures, prices } = help;
-  // Only for the retry buttons: the hook reads the same cached queries.
-  const helpQuery = useGetGuildHelpQuery(slug);
-  const simQuery = useGetGuildSimQuery(slug);
 
   if (failures.help) {
-    return <LoadErrorRetry message={GUILD_HELP_PROBLEM} onRetry={helpQuery.refetch} retrying={helpQuery.isFetching} />;
+    return <LoadErrorRetry message={GUILD_HELP_PROBLEM} onRetry={help.refetchHelp} retrying={help.isFetchingHelp} />;
   }
 
   if (failures.crafting) {
@@ -64,7 +60,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
           {GUILD_HELP_TEXT.weightsNote[mode]}
           {sim.simulated.size > 0 && ` ${GUILD_SIM_TEXT.explainer}`}
         </p>
-        {failures.sim && <GuildSimError onRetry={simQuery.refetch} retrying={simQuery.isFetching} />}
+        {failures.sim && <GuildSimError onRetry={help.refetchSim} retrying={help.isFetchingSim} />}
         <GuildSimNotes
           notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)}
           members={members}
@@ -92,7 +88,7 @@ export default function GuildHelpTab({ slug }: GuildHelpTabProps) {
         )}
         <GuildEmptySlots slots={emptySlots} />
       </section>
-      {mode === "pve" && simQuery.isSuccess && help.craftingFiles !== null && (
+      {mode === "pve" && help.isSimLoaded && help.craftingFiles !== null && (
         <GuildResistSection
           members={members}
           simulated={sim.simulated}

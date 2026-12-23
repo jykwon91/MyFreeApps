@@ -41,13 +41,20 @@ export interface GuildHelpData {
   failures: GuildHelpFailures;
   /** True while a read after a failure is in flight, by load. */
   retrying: GuildHelpFailures;
-  /** Reads again what failed; nothing is sent while a 429's wait runs. */
+  /** Reads again what failed. The two server reads wait out a 429 first (a retry asked for meanwhile is sent when the wait ends); the local file loads go at once. */
   retry: () => void;
+  /** The guild's gear and recipes read again, for a retry button of its own. */
+  refetchHelp: () => Promise<unknown>;
+  isFetchingHelp: boolean;
+  refetchSim: () => Promise<unknown>;
+  isFetchingSim: boolean;
+  /** The stored simulations have loaded. */
+  isSimLoaded: boolean;
   /** Milliseconds until reads may be sent again after a 429; 0 when they may. */
   msLeft: number;
   prices: AuctionPrices | null;
   craftingFiles: CraftingFileMap | null;
   itemsById: ReadonlyMap<number, ClientItem>;
-  /** Re-reads the guild's gear and recipes (and the simulation) for a pull to refresh; resolves when done. */
+  /** Re-reads the guild's gear and recipes (and the simulation, in PvE) for a pull to refresh; sends nothing during a 429's wait; resolves when done. */
   refresh: () => Promise<void>;
 }

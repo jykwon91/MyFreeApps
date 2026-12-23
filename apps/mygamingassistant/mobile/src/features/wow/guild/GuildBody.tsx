@@ -1,9 +1,10 @@
+import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 import { GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { lazy, Suspense, useMemo, type ComponentProps } from "react";
 import type { ScrollView } from "react-native";
-import { GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import { GUILD_TEST_IDS } from "../../../constants/wowGuild";
 import PlainNote from "../shared/PlainNote";
 import WowScreenScroll from "../shared/WowScreenScroll";
 import GuildCrafting from "./crafting/GuildCrafting";
@@ -20,8 +21,8 @@ const GuildHelp = lazy(() => import("./help/GuildHelp"));
 
 interface GuildBodyProps {
   guild: GuildResponse;
-  tab: GuildPhoneTab;
-  onTab: (tab: GuildPhoneTab) => void;
+  tab: GuildTab;
+  onTab: (tab: GuildTab) => void;
   /** Asks again while the roster is being collected. */
   onCheck: () => void;
   isChecking: boolean;

@@ -1,12 +1,12 @@
-import { GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
+import { GUILD_DEFAULT_TAB, GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
-import { GUILD_PHONE_DEFAULT_TAB, GUILD_PHONE_TABS } from "../src/constants/wowGuild";
 import { isUnbuiltWowHref } from "../src/utils/isUnbuiltWowHref";
-import { guildPhoneTab, isGuildPhoneTabImplied } from "../src/utils/guildPhoneTab";
+import { guildTabFromParams } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
+import { isGuildPhoneTabImplied } from "../src/utils/guildPhoneTab";
 
 describe("the guild tab a link opens", () => {
   it.each([
-    ["", GUILD_PHONE_DEFAULT_TAB],
+    ["", GUILD_DEFAULT_TAB],
     ["tab=firsts", "firsts"],
     ["tab=titles", "titles"],
     ["tab=roster", "roster"],
@@ -26,13 +26,13 @@ describe("the guild tab a link opens", () => {
     ["tab=help&help_by=test-character-1", "help"],
     ["tab=help&me=test-character", "help"],
     // A tab nobody has opens the default, as on the website.
-    ["tab=nonsense", GUILD_PHONE_DEFAULT_TAB],
-    ["tab=Help", GUILD_PHONE_DEFAULT_TAB],
+    ["tab=nonsense", GUILD_DEFAULT_TAB],
+    ["tab=Help", GUILD_DEFAULT_TAB],
     ["q=test", "roster"],
     ["class=Mage&tab=titles", "titles"],
     ["class=Mage", "roster"],
   ])("%s opens %s", (query, tab) => {
-    expect(guildPhoneTab(new URLSearchParams(query))).toBe(tab);
+    expect(guildTabFromParams(new URLSearchParams(query))).toBe(tab);
   });
 });
 
@@ -48,8 +48,7 @@ describe("a tab a link only implies", () => {
 
 describe("the phone's tabs", () => {
   it("are the website's six, in its order, with no tab left out", () => {
-    expect(GUILD_PHONE_TABS).toEqual(GUILD_TABS);
-    expect(GUILD_PHONE_TABS).toEqual(["home", "firsts", "titles", "crafting", "roster", "help"]);
+    expect(GUILD_TABS).toEqual(["home", "firsts", "titles", "crafting", "roster", "help"]);
   });
 
   it.each([["tab=help"], ["tab=help&me=test-character"], ["tab=help&recipe=linen"], ["tab=help&help_mode=pvp"]])("%s is a link into the app, never plain text", (query) => {

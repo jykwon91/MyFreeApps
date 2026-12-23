@@ -3,7 +3,7 @@ import { GUILD_HELP_PHONE_COPY } from "@mygamingassistant/api-client/wow/data/gu
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
-import { recipeSearchWaitText } from "@mygamingassistant/api-client/wow/lib/guild/recipeSearchWait";
+import { guildWaitText } from "@mygamingassistant/api-client/wow/lib/guild/guildWait";
 import type { GuildHelpData } from "@mygamingassistant/api-client/wow/types/guild/guildHelpData";
 import type { GuildHelpFilters } from "@mygamingassistant/api-client/wow/types/guild/guildHelpFilters";
 import { Banner, SectionError, useTheme } from "@platform/mobile";
@@ -33,7 +33,7 @@ export default function GuildHelpStatus({ help, filters }: GuildHelpStatusProps)
       </GuildHelpFold>
       {msLeft > 0 ? (
         <Text style={small} testID={GUILD_TEST_IDS.helpHeld}>
-          {GUILD_HELP_PHONE_COPY.held(recipeSearchWaitText(msLeft))}
+          {GUILD_HELP_PHONE_COPY.held(guildWaitText(msLeft))}
         </Text>
       ) : null}
       {failures.help ? (
@@ -43,7 +43,7 @@ export default function GuildHelpStatus({ help, filters }: GuildHelpStatusProps)
       ) : null}
       {failures.sim ? (
         <View testID={GUILD_TEST_IDS.helpSimProblem}>
-          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim || msLeft > 0 }]} message={GUILD_SIM_TEXT.problem} tone="warning" />
+          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={GUILD_SIM_TEXT.problem} tone="warning" />
         </View>
       ) : null}
       <GuildHelpNotes members={members} notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)} />

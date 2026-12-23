@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGetGuildHelpQuery, useGetGuildSimQuery } from "../api/wowGuildApi";
 import { helpEmptySlots, helpSlotFilter, pickHelpCards, rankHelpSlots } from "../lib/guild/helpRanking";
-import { recipeSearchWaitSeconds } from "../lib/guild/recipeSearchWait";
+import { guildWaitSeconds } from "../lib/guild/guildWait";
 import { splitSimMembers } from "../lib/guild/sim/splitSimMembers";
 import { NO_HELP_ITEMS } from "../data/guild/guildHelpConfig";
 import type { GuildHelpData, GuildHelpFailures } from "../types/guild/guildHelpData";
@@ -12,7 +12,7 @@ import { useAuctionPrices } from "./useAuctionPrices";
 import { useClientItems } from "./useClientItems";
 import { useGearData } from "./useGearData";
 import { useHelpCraftingFiles } from "./useHelpCraftingFiles";
-import { useRecipeSearchHold } from "./useRecipeSearchHold";
+import { useGuildRateLimitHold } from "./useGuildRateLimitHold";
 
 const NO_FAILURES: GuildHelpFailures = { help: false, crafting: false, items: false, sim: false };
 const NO_SLOTS: GuildHelpSlots & { notes: SimMemberNote[] } = { enchant: [], gear: [], notes: [] };
@@ -40,10 +40,10 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
   // For the stats an Equip spell gives, which the item list doesn't carry.
   const gearData = useGearData(isReady);
   const { prices } = useAuctionPrices();
-  const { msLeft, hold } = useRecipeSearchHold();
+  const { msLeft, hold } = useGuildRateLimitHold();
 
-  const helpWait = holdOnRateLimit ? recipeSearchWaitSeconds(helpQuery.error) : null;
-  const simWait = holdOnRateLimit ? recipeSearchWaitSeconds(simQuery.error) : null;
+  const helpWait = holdOnRateLimit ? guildWaitSeconds(helpQuery.error) : null;
+  const simWait = holdOnRateLimit ? guildWaitSeconds(simQuery.error) : null;
   const handled = useRef<Set<unknown>>(new Set());
   useEffect(() => {
     for (const [error, seconds, isFetching] of [[helpQuery.error, helpWait, helpQuery.isFetching], [simQuery.error, simWait, simQuery.isFetching]] as const) {
@@ -57,6 +57,8 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
   const wasHeld = useRef(false);
   const { refetch: refetchHelp } = helpQuery;
   const { refetch: refetchSim } = simQuery;
+  // A retry asked for during a wait is sent when it ends, so a failed read isn't left with a button that does nothing.
+  const [queued, setQueued] = useState<GuildHelpFailures>(NO_FAILURES);
   useEffect(() => {
     if (msLeft > 0) {
       wasHeld.current = true;
@@ -64,16 +66,19 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
     }
     if (!wasHeld.current) return;
     wasHeld.current = false;
-    if (helpWait !== null) void refetchHelp();
-    if (simWait !== null) void refetchSim();
-  }, [msLeft, helpWait, simWait, refetchHelp, refetchSim]);
+    const reads: Promise<unknown>[] = [];
+    if (helpWait !== null || queued.help) reads.push(refetchHelp());
+    if (simWait !== null || queued.sim) reads.push(refetchSim());
+    void Promise.allSettled(reads).then(() => setQueued(NO_FAILURES));
+  }, [msLeft, helpWait, simWait, queued, refetchHelp, refetchSim]);
 
   const [retrying, setRetrying] = useState<GuildHelpFailures>(NO_FAILURES);
+  const isRetrying: GuildHelpFailures = { ...retrying, help: retrying.help || queued.help, sim: retrying.sim || queued.sim };
   const failures: GuildHelpFailures = {
-    help: (helpQuery.isError && helpWait === null) || retrying.help,
+    help: (helpQuery.isError && helpWait === null) || isRetrying.help,
     crafting: craftingState.error,
     items: itemsState.status === "error" || gearData.status === "error",
-    sim: mode === "pve" && ((simQuery.isError && simWait === null) || retrying.sim),
+    sim: mode === "pve" && ((simQuery.isError && simWait === null) || isRetrying.sim),
   };
   const members = useMemo(() => helpQuery.data?.members ?? [], [helpQuery.data]);
   const crafter = bySlug === null ? null : (members.find((m) => m.slug === bySlug) ?? null);
@@ -99,13 +104,16 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
 
   const retry = useCallback(() => {
     // Only the two server reads wait out a 429; the recipe, item and gear loads are local files and read again at once.
-    const isHeld = msLeft > 0;
-    const readHelp = !isHeld && helpQuery.isError;
-    const readSim = !isHeld && mode === "pve" && simQuery.isError;
-    setRetrying({ help: readHelp, crafting: false, items: false, sim: readSim });
+    const failedHelp = helpQuery.isError;
+    const failedSim = mode === "pve" && simQuery.isError;
     const reads: Promise<unknown>[] = [];
-    if (readHelp) reads.push(refetchHelp());
-    if (readSim) reads.push(refetchSim());
+    if (msLeft > 0) {
+      setQueued({ help: failedHelp, crafting: false, items: false, sim: failedSim });
+    } else {
+      setRetrying({ help: failedHelp, crafting: false, items: false, sim: failedSim });
+      if (failedHelp) reads.push(refetchHelp());
+      if (failedSim) reads.push(refetchSim());
+    }
     if (craftingState.error) craftingState.retry();
     if (itemsState.status === "error") itemsState.retry();
     if (gearData.status === "error") gearData.retry();
@@ -114,8 +122,9 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
 
   const refresh = useCallback(async () => {
     if (msLeft > 0) return;
-    await Promise.allSettled([refetchHelp(), refetchSim()]);
-  }, [msLeft, refetchHelp, refetchSim]);
+    // Simulations are only read in PvE.
+    await Promise.allSettled([refetchHelp(), mode === "pve" ? refetchSim() : Promise.resolve()]);
+  }, [msLeft, mode, refetchHelp, refetchSim]);
 
   return {
     members,
@@ -131,8 +140,13 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
     isLoadingBase: helpQuery.isLoading || (helpWait !== null && msLeft === 0 && !helpQuery.data) || files === null || (isReady && isDataLoading),
     isSimLoading: mode === "pve" && simQuery.isLoading,
     failures,
-    retrying,
+    retrying: isRetrying,
     retry,
+    refetchHelp,
+    isFetchingHelp: helpQuery.isFetching,
+    refetchSim,
+    isFetchingSim: simQuery.isFetching,
+    isSimLoaded: simQuery.isSuccess,
     msLeft,
     prices,
     craftingFiles: files,

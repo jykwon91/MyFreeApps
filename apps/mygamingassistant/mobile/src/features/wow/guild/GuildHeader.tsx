@@ -1,10 +1,11 @@
+import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 import { GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import { GUILD_TEST_IDS } from "../../../constants/wowGuild";
 import PlainNote from "../shared/PlainNote";
 import GuildBanner from "./GuildBanner";
 import GuildStateNotice from "./GuildStateNotice";
@@ -12,8 +13,8 @@ import GuildTabs from "./GuildTabs";
 
 interface GuildHeaderProps {
   guild: GuildResponse;
-  tab: GuildPhoneTab;
-  onTab: (tab: GuildPhoneTab) => void;
+  tab: GuildTab;
+  onTab: (tab: GuildTab) => void;
   onCheck: () => void;
   isChecking: boolean;
   /** Set when the last check or pull to refresh failed; the guild shown is what was loaded before. */

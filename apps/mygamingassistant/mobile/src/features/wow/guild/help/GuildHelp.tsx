@@ -5,12 +5,12 @@ import { useGuildHelp } from "@mygamingassistant/api-client/wow/hooks/useGuildHe
 import { useGuildHelpFilters } from "@mygamingassistant/api-client/wow/hooks/useGuildHelpFilters";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
 import { helpPickKey } from "@mygamingassistant/api-client/wow/lib/guild/helpRanking";
-import { recipeSearchWaitText } from "@mygamingassistant/api-client/wow/lib/guild/recipeSearchWait";
+import { guildWaitText } from "@mygamingassistant/api-client/wow/lib/guild/guildWait";
 import { SectionError, useAnnouncement, useRefresh, useTheme } from "@platform/mobile";
 import { useCallback, useDeferredValue, useMemo, useState, type ReactElement } from "react";
 import { FlatList, Text, View } from "react-native";
 import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_LIST_WINDOW, GUILD_STALE_OPACITY, GUILD_TEST_IDS } from "../../../../constants/wowGuild";
-import { helpFiltersKey } from "../../../../utils/guildHelpFilterSummary";
+import { helpFilterCount, helpFiltersKey } from "../../../../utils/guildHelpFilterSummary";
 import type { GuildHelpFilters as Filters } from "@mygamingassistant/api-client/wow/types/guild/guildHelpFilters";
 import { useValidHelpFilters } from "../../../../hooks/useValidHelpFilters";
 import ListEmptyWithClear from "../../shared/ListEmptyWithClear";
@@ -53,6 +53,8 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
   const help = useGuildHelp(slug, settled, { holdOnRateLimit: true });
   useValidHelpFilters(filters, help.members, change);
   const { refreshControl } = useRefresh(async () => {
+    // The guild's own read shares the server's one limit with the two this tab holds back, so it waits too.
+    if (help.msLeft > 0) return;
     await onRefreshGuild();
     await help.refresh();
   }, null);
@@ -76,19 +78,29 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
   const isSettled = isShowingCards && !isRanking && !help.isSimLoading;
   // The countdown is for the eye; a screen reader is told once that reads are held back.
   useAnnouncement(msLeft > 0 ? GUILD_HELP_PHONE_COPY.heldAnnouncement : undefined, "polite");
-  const clearFilters = useCallback(() => update({ type: "all", maxLevelOnly: false, bySlug: null, forSlug: null }), [update]);
+  const clearFilters = useCallback(() => update({ type: "all", mode: "pve", maxLevelOnly: false, bySlug: null, forSlug: null }), [update]);
+  const canClear = filters.type !== "all" || helpFilterCount(filters) > 0;
   useAnnouncement(isSettled && hasChanged ? GUILD_HELP_PHONE_COPY.resultsCount(picks.length) : undefined, "polite", { delayMs: GUILD_COUNT_ANNOUNCE_DELAY_MS, repeatKey: helpFiltersKey(filters) });
+
+  function heldLine(): ReactElement {
+    return (
+      <Text style={{ color: colors.mutedForeground }} testID={GUILD_TEST_IDS.helpHeld}>
+        {GUILD_HELP_PHONE_COPY.held(guildWaitText(msLeft))}
+      </Text>
+    );
+  }
 
   function problem(): ReactElement | null {
     const retry = { isRetrying: help.retrying.help, onRetry: help.retry, retryLabel: GUILD_NOTICE_COPY.retry, retryingLabel: GUILD_NOTICE_COPY.retrying };
-    if (!hasMembers && failures.help) return <View testID={GUILD_TEST_IDS.helpProblem}><SectionError {...retry} message={GUILD_HELP_PROBLEM} /></View>;
-    if (!hasMembers && msLeft > 0) {
+    if (!hasMembers && failures.help) {
       return (
-        <Text style={{ color: colors.mutedForeground }} testID={GUILD_TEST_IDS.helpHeld}>
-          {GUILD_HELP_PHONE_COPY.held(recipeSearchWaitText(msLeft))}
-        </Text>
+        <View style={{ gap: spacing.sm }} testID={GUILD_TEST_IDS.helpProblem}>
+          <SectionError {...retry} message={GUILD_HELP_PROBLEM} />
+          {msLeft > 0 ? heldLine() : null}
+        </View>
       );
     }
+    if (!hasMembers && msLeft > 0 && !failures.help) return heldLine();
     if (failures.crafting || failures.items) {
       return <View testID={GUILD_TEST_IDS.helpProblem}><SectionError {...retry} message={failures.crafting ? GUILD_HELP_PHONE_COPY.craftingProblem : GUILD_HELP_PHONE_COPY.itemsProblem} /></View>;
     }
@@ -96,6 +108,14 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
   }
 
   function empty(): ReactElement | undefined {
+    // The guild's gear came back with nobody in it: say so, rather than leave the tab blank.
+    if (!hasMembers && !help.isLoadingBase && !failures.help && msLeft === 0) {
+      return (
+        <View testID={GUILD_TEST_IDS.helpEmpty}>
+          <ListEmptyWithClear clearLabel={null} message={GUILD_HELP_PHONE_COPY.noMembers} onClear={clearFilters} />
+        </View>
+      );
+    }
     if (!isShowingCards) return undefined;
     if (help.isSimLoading || isRanking) return <GuildHelpSkeleton cardsOnly />;
     const forName = filters.forSlug === null ? null : members.find((member) => member.slug === filters.forSlug);
@@ -105,7 +125,7 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
     else if (filters.maxLevelOnly) message = GUILD_HELP_PHONE_COPY.noneForLevel;
     return (
       <View testID={GUILD_TEST_IDS.helpEmpty}>
-        <ListEmptyWithClear clearLabel={GUILD_HELP_PHONE_COPY.clearFilters} message={message} onClear={clearFilters} />
+        <ListEmptyWithClear clearLabel={canClear ? GUILD_HELP_PHONE_COPY.clearFilters : null} message={message} onClear={clearFilters} />
       </View>
     );
   }

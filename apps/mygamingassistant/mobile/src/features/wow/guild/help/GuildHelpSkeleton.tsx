@@ -1,45 +1,17 @@
-import { HELP_TYPES } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_HELP_PHONE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHelpPhoneCopy";
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
-import { View } from "react-native";
-import { GUILD_ICON_SIZES, GUILD_SKELETON, GUILD_TEST_IDS } from "../../../../constants/wowGuild";
-import SkeletonLine from "../../../shared/SkeletonLine";
+import { LoadingRegion } from "@platform/mobile";
+import GuildHelpSkeletonShape from "./GuildHelpSkeletonShape";
 
 interface GuildHelpSkeletonProps {
   /** Only the cards, for while they are ranked or the simulation loads and the filters above them stay in place. */
   cardsOnly?: boolean;
 }
 
-/**
- * The Help tab while it loads: the match chips and the filters line (unless `cardsOnly`), then cards shaped as the loaded ones are (member, slot
- * and tags, the worn item, then the best option with its gain). One LoadingRegion, so a screen reader hears "Loading" once.
- */
+/** The Help tab's skeleton on its own (in the tab, or while its code loads): one LoadingRegion round the shape. The guild screen's skeleton uses the shape inside its own. */
 export default function GuildHelpSkeleton({ cardsOnly = false }: GuildHelpSkeletonProps) {
-  const { colors, spacing, radius, fontSize } = useTheme();
   return (
-    <LoadingRegion label={GUILD_HELP_PHONE_COPY.loading} style={{ gap: spacing.md }} testID={cardsOnly ? undefined : GUILD_TEST_IDS.helpSkeleton}>
-      {cardsOnly ? null : (
-        <>
-          <View style={{ flexDirection: "row", gap: spacing.sm, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, overflow: "hidden" }}>
-            {HELP_TYPES.map((type) => (
-              <Skeleton height={MIN_TOUCH_TARGET} key={type} width={GUILD_SKELETON.chipWidth} />
-            ))}
-          </View>
-          <Skeleton height={MIN_TOUCH_TARGET} width={GUILD_SKELETON.chipWidth} />
-        </>
-      )}
-      {Array.from({ length: GUILD_SKELETON.helpCards }, (_, index) => (
-        <View key={index} style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={GUILD_TEST_IDS.helpCardSkeleton}>
-          <Skeleton height={fontSize.md} width="55%" />
-          <Skeleton height={fontSize.md} width="40%" />
-          <SkeletonLine textStyle={{ fontSize: fontSize.sm }} width="70%" />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: MIN_TOUCH_TARGET }}>
-            <Skeleton height={GUILD_ICON_SIZES.profession} width={GUILD_ICON_SIZES.profession} />
-            <Skeleton height={fontSize.md} width="50%" />
-          </View>
-          <Skeleton height={fontSize.lg} width="35%" />
-        </View>
-      ))}
+    <LoadingRegion label={GUILD_HELP_PHONE_COPY.loading}>
+      <GuildHelpSkeletonShape cardsOnly={cardsOnly} />
     </LoadingRegion>
   );
 }

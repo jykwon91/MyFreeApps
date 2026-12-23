@@ -1,11 +1,12 @@
+import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 import { GUILD_TABS_LABEL } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import { SegmentedControl } from "@platform/mobile";
 import { View } from "react-native";
-import { GUILD_PHONE_SEGMENTS, GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
+import { GUILD_PHONE_SEGMENTS, GUILD_TEST_IDS } from "../../../constants/wowGuild";
 
 interface GuildTabsProps {
-  tab: GuildPhoneTab;
-  onTab: (tab: GuildPhoneTab) => void;
+  tab: GuildTab;
+  onTab: (tab: GuildTab) => void;
 }
 
 /** The guild's sections the phone has, as tabs kept in the route: one row that slides sideways (the website's six do not fit a phone's width), with the open one in view. */

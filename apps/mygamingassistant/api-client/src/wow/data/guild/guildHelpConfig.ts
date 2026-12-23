@@ -61,6 +61,11 @@ export const GUILD_HELP_TEXT = {
   maxLevelOnly: "Level 60 only",
   madeByAnyone: "Anyone",
   /** A card's two rows. */
+  /** A member's level next to their name, an item's level after its name, and the reagent list. */
+  level: (level: number) => `lv ${level}`,
+  itemLevel: (itemLevel: number) => `(ilvl ${itemLevel})`,
+  reagentsFor: (recipe: string) => `Reagents for ${recipe}`,
+  reagentPrice: (price: string) => `${price} ea`,
   best: "Best",
   secondBest: "2nd best",
   noOtherOption: "No other option",

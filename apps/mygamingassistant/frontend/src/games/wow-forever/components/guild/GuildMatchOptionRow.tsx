@@ -58,7 +58,7 @@ export default function GuildMatchOptionRow({ match, label, prices, sameGain = f
         ) : (
           <RecipeRef profession={prof} spell={proposed.spell} name={proposed.name} iconSize={16} className="inline-flex items-center gap-1 font-medium" />
         )}
-        {proposed.item_level != null && <span className="text-xs text-muted-foreground"> (ilvl {proposed.item_level})</span>}
+        {proposed.item_level != null && <span className="text-xs text-muted-foreground">{` ${GUILD_HELP_TEXT.itemLevel(proposed.item_level)}`}</span>}
       </div>
 
       {upgrade && (

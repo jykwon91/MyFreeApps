@@ -157,7 +157,7 @@ describe("the guild screen", () => {
 });
 
 describe("loading and not loading", () => {
-  it.each([["home", GUILD_HOME_TEST_IDS.skeleton], ["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton], ["crafting", GUILD_TEST_IDS.craftingSkeleton]])(
+  it.each([["home", GUILD_HOME_TEST_IDS.skeleton], ["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton], ["crafting", GUILD_TEST_IDS.craftingSkeleton], ["help", GUILD_TEST_IDS.helpSkeleton]])(
     "sketches the banner, the tabs and the %s tab while the guild loads, as one busy region",
     async (open, outline) => {
       api(testGuild(), { [ASK]: never });

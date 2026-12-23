@@ -13,7 +13,7 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { GUILD_LIST_WINDOW, GUILD_TEST_IDS } from "../src/constants/wowGuild";
+import { GUILD_LIST_WINDOW, GUILD_SKELETON, GUILD_TEST_IDS } from "../src/constants/wowGuild";
 import { store } from "../src/lib/store";
 import { phoneWowPlatform } from "../src/lib/wowPlatform/phoneWowPlatform";
 import { renderApp } from "../test-support/renderApp";
@@ -26,6 +26,19 @@ jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-su
 // The real files by default (a test that needs a load to fail says so); the item list is shared by every screen, so a failure is set per test.
 jest.mock("@mygamingassistant/api-client/wow/crafting/loadCraftingData", () => ({ ...jest.requireActual("@mygamingassistant/api-client/wow/crafting/loadCraftingData"), loadCraftingData: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/clientItemsLoader", () => ({ ...jest.requireActual("@mygamingassistant/api-client/wow/lib/clientItemsLoader"), loadClientItems: jest.fn() }));
+
+const mockSuspend = { help: false };
+// The tab's code loads on demand; this holds it back for the one test that looks at what shows meanwhile.
+jest.mock("../src/features/wow/guild/help/GuildHelp", () => {
+  const actual = jest.requireActual<{ default: (props: unknown) => unknown }>("../src/features/wow/guild/help/GuildHelp");
+  return {
+    __esModule: true,
+    default: (props: unknown) => {
+      if (mockSuspend.help) throw new Promise(() => undefined);
+      return actual.default(props);
+    },
+  };
+});
 
 const PAGE = `/wow-forever/${GUILD_SLUG}`;
 const HELP_PAGE = `${PAGE}?tab=help`;
@@ -225,10 +238,47 @@ describe("the ranking", () => {
 });
 
 describe("loading and failing", () => {
-  it("sketches the tab while the guild loads, and the cards while the gear loads", async () => {
-    serve({ [ASK]: () => new Promise(() => undefined) });
+  const never = () => new Promise<never>(() => undefined);
+
+  it("sketches the tab while the guild loads, as the screen's one busy region", async () => {
+    serve({ [ASK]: never });
     await renderApp(HELP_PAGE);
     expect(await screen.findByTestId(GUILD_TEST_IDS.helpSkeleton, HIDDEN)).toBeTruthy();
+    expect(within(screen.getByTestId(GUILD_TEST_IDS.helpSkeleton, HIDDEN)).getAllByTestId(GUILD_TEST_IDS.helpCardSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.helpCards);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+  });
+
+  it("sketches the chips, the filters line and the cards while the guild's gear loads, as one busy region", async () => {
+    serve({ [ASK]: ok(testGuild()), [HELP]: never });
+    await renderApp(HELP_PAGE);
+    // The banner is the guild's own load being over: what is sketched now is the tab's.
+    await screen.findByTestId(GUILD_TEST_IDS.banner);
+    const sketch = screen.getByTestId(GUILD_TEST_IDS.helpSkeleton, HIDDEN);
+    expect(within(sketch).getAllByTestId(GUILD_TEST_IDS.helpCardSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.helpCards);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    expect(screen.getByRole("progressbar", { name: GUILD_HELP_PHONE_COPY.loading })).toBeBusy();
+  });
+
+  it("sketches only the cards, under the filters, while the simulation loads", async () => {
+    serve({ [ASK]: ok(testGuild()), [HELP]: ok(testHelpResponse()), [SIM]: never });
+    await renderApp(HELP_PAGE);
+    expect(await screen.findByTestId(GUILD_TEST_IDS.helpFilters)).toBeTruthy();
+    expect(screen.getAllByTestId(GUILD_TEST_IDS.helpCardSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.helpCards);
+    expect(screen.queryByTestId(GUILD_TEST_IDS.helpSkeleton, HIDDEN)).toBeNull();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+  });
+
+  it("sketches the tab, with the banner in place, while its code loads", async () => {
+    mockSuspend.help = true;
+    try {
+      serve({ [ASK]: ok(testGuild()), [HELP]: ok(testHelpResponse()), [SIM]: ok({ members: [] }) });
+      await renderApp(HELP_PAGE);
+      expect(await screen.findByTestId(GUILD_TEST_IDS.banner)).toBeTruthy();
+      expect(screen.getByTestId(GUILD_TEST_IDS.helpSkeleton, HIDDEN)).toBeTruthy();
+      expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    } finally {
+      mockSuspend.help = false;
+    }
   });
 
   it("says the gear didn't load and tries again where it is", async () => {
@@ -287,11 +337,44 @@ describe("the other loads", () => {
 });
 
 describe("a long list", () => {
-  it("draws the first cards and no more until the list is scrolled", async () => {
-    const wearers = Array.from({ length: 30 }, (_, index) => testHelpMember(index + 10, { equipped: [{ ...WORN_BRACERS }] }));
+  const WEARERS = 30;
+
+  it("draws the first cards and more as the list is scrolled", async () => {
+    const wearers = Array.from({ length: WEARERS }, (_, index) => testHelpMember(index + 10, { equipped: [{ ...WORN_BRACERS }] }));
     await openHelp({ [HELP]: ok({ members: [...testHelpResponse().members.slice(1, 2), ...wearers] }) });
     await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
     expect(cards()).toHaveLength(GUILD_LIST_WINDOW.initialNumToRender);
+    const list = screen.getByTestId(GUILD_TEST_IDS.help);
+    const viewport = { width: 400, height: 800 };
+    const content = { width: 400, height: 20_000 };
+    await fireEvent(list, "layout", { nativeEvent: { layout: { x: 0, y: 0, ...viewport } } });
+    await fireEvent(list, "contentSizeChange", content.width, content.height);
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: 6_000 }, contentSize: content, layoutMeasurement: viewport } });
+    await settle(500);
+    expect(cards().length).toBeGreaterThan(GUILD_LIST_WINDOW.initialNumToRender);
+    expect(cards().length).toBeLessThan(WEARERS);
+  });
+});
+
+describe("what the list says when it has nothing", () => {
+  it("says nobody is in the guild's gear, with no filter to clear", async () => {
+    await openHelp({ [HELP]: ok({ members: [] }) });
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.noMembers)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: GUILD_HELP_PHONE_COPY.clearFilters })).toBeNull();
+  });
+
+  it("says there is nothing to help with, and offers no Clear when nothing is filtered", async () => {
+    await openHelp({ [HELP]: ok({ members: testHelpResponse().members.slice(0, 1) }) });
+    expect(await screen.findByText(GUILD_HELP_TEXT.noneAtAll)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: GUILD_HELP_PHONE_COPY.clearFilters })).toBeNull();
+  });
+
+  it("clears the score mode with the rest, so Clear never leaves a filter set", async () => {
+    await openHelp({}, `${HELP_PAGE}&help_mode=pvp&help_type=gear`);
+    expect(await screen.findByText(GUILD_HELP_TEXT.noneForFilter)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: GUILD_HELP_PHONE_COPY.clearFilters }));
+    expect(await screen.findAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(2);
+    expect(screen).toHaveSearchParams({ tab: "help" });
   });
 });
 
@@ -326,12 +409,38 @@ describe("a 429", () => {
     expect(announce.mock.calls.filter(([message]) => message === GUILD_HELP_PHONE_COPY.heldAnnouncement)).toHaveLength(1);
   });
 
-  it("sends nothing for a pull to refresh while it waits", async () => {
+  it("sends nothing for a pull to refresh while it waits, the guild's own read included", async () => {
     const sent = await openHelp({ [HELP]: limited(30) });
     await screen.findByTestId(GUILD_TEST_IDS.helpHeld);
-    const before = requests(sent, HELP).length;
+    const before = { help: requests(sent, HELP).length, guild: requests(sent, ASK).length, sim: requests(sent, SIM).length };
     await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
-    expect(requests(sent, HELP)).toHaveLength(before);
+    expect({ help: requests(sent, HELP).length, guild: requests(sent, ASK).length, sim: requests(sent, SIM).length }).toEqual(before);
+  });
+
+  it("holds for the longer of two waits when a shorter one arrives after", async () => {
+    let calls = 0;
+    await openHelp({ [HELP]: () => (++calls === 1 ? { status: 429, data: { detail: "no" }, headers: { "retry-after": "30" } } : { status: 200, data: testHelpResponse() }), [SIM]: limited(3) });
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.held("30 seconds"))).toBeTruthy();
+    await settle(4000);
+    expect(screen.getByText(GUILD_HELP_PHONE_COPY.held("26 seconds"))).toBeTruthy();
+  });
+
+  it("keeps a retry asked for while the simulation waits, and sends it when the wait ends", async () => {
+    let helpCalls = 0;
+    let simCalls = 0;
+    const sent = await openHelp({
+      [HELP]: () => (++helpCalls === 1 ? { status: 500, data: { detail: "no" } } : { status: 200, data: testHelpResponse() }),
+      [SIM]: () => (++simCalls === 1 ? { status: 429, data: { detail: "no" }, headers: { "retry-after": "3" } } : { status: 200, data: testSimResponse() }),
+    });
+    expect(await screen.findByText(GUILD_HELP_PROBLEM)).toBeTruthy();
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.held("3 seconds"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.retry }));
+    expect(screen.getByRole("button", { name: GUILD_NOTICE_COPY.retrying })).toBeDisabled();
+    expect(requests(sent, HELP)).toHaveLength(1);
+    await settle(3000);
+    expect(await screen.findAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(2);
+    expect(requests(sent, HELP)).toHaveLength(2);
+    expect(screen.queryByText(GUILD_HELP_PROBLEM)).toBeNull();
   });
 
   it("holds the simulation too, without calling it a failure, and reads it again after the wait", async () => {

@@ -3,18 +3,13 @@ import { GUILD_TAB_LABELS, GUILD_TABS } from "@mygamingassistant/api-client/wow/
 import type { SimDirection } from "@mygamingassistant/api-client/wow/types/guild/sim/simDirection";
 import type { ChipTone } from "@platform/mobile";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
-import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 
 export const GUILD_TITLE = "Guild";
 /** The route file in the WoW stack: the website's path is named for the guild, and so is the file. */
 export const GUILD_ROUTE = GUILD_SLUG;
 
 /** The guild page's tabs: the phone has every one of them, in the website's order. The strip scrolls sideways, so the sixth needs no layout change. */
-export type GuildPhoneTab = GuildTab;
-export const GUILD_PHONE_TABS: readonly GuildPhoneTab[] = GUILD_TABS;
-/** What a link that names no tab opens: Home, as on the website. */
-export const GUILD_PHONE_DEFAULT_TAB: GuildPhoneTab = "home";
-export const GUILD_PHONE_SEGMENTS = GUILD_PHONE_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
+export const GUILD_PHONE_SEGMENTS = GUILD_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
 
 /** The tone of a simulated gain's chip: the words say it too. */
 export const GUILD_HELP_GAIN_TONE = { better: "success", worse: "danger", same: "neutral" } as const satisfies Record<SimDirection, ChipTone>;

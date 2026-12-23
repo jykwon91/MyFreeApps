@@ -1,8 +1,8 @@
 import { GUILD_LOAD_PROBLEM, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_RATE_WINDOW_SECONDS } from "@mygamingassistant/api-client/wow/data/guild/guildRateLimitConfig";
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import {
   RECIPE_QUERY_MAX_LENGTH,
-  RECIPE_RATE_WINDOW_SECONDS,
   RECIPE_SEARCH_COPY,
   RECIPE_SEARCH_DEBOUNCE_MS,
   RECIPE_SEARCH_PROBLEM,
@@ -337,7 +337,7 @@ describe("when the search can't be answered", () => {
   it("waits the limit's own window when a 429 names none", async () => {
     await openCrafting({ [RECIPES]: () => ({ status: 429, data: { detail: "no" } }) });
     await search("linen");
-    expect(await screen.findByText(RECIPE_SEARCH_COPY.held(`${RECIPE_RATE_WINDOW_SECONDS} seconds`))).toBeTruthy();
+    expect(await screen.findByText(RECIPE_SEARCH_COPY.held(`${GUILD_RATE_WINDOW_SECONDS} seconds`))).toBeTruthy();
   });
 
   it("keeps the matches already shown while searches are held back", async () => {

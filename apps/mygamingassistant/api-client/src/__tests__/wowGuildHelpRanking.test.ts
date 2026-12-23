@@ -147,6 +147,6 @@ describe("matchCost", () => {
   it("puts each in words, never 0", () => {
     expect(matchCostText({ kind: "free" })).toBe("free (self-farmed)");
     expect(matchCostText({ kind: "unknown" })).toBe("unknown");
-    expect(matchCostText({ kind: "copper", copper: 1500 })).toMatch(/15/);
+    expect(matchCostText({ kind: "copper", copper: 1500 })).toBe("~15s");
   });
 });
