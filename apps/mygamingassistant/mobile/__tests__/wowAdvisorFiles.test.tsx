@@ -7,6 +7,7 @@ import { reportClientError } from "@platform/mobile";
 import { fakeFiles, File, resetFakeFiles, setFakeFileSize } from "@platform/mobile/test-support/fakeFileSystem";
 import { act, renderHook } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { nextFrame } from "../src/utils/nextFrame";
 import { ADVISOR_FILE_ERROR_CODES } from "../src/constants/wowAdvisorFile";
 import { useImportAdvisorFiles } from "../src/features/wow/advisor/useImportAdvisorFiles";
 import type { AdvisorFileOutcome } from "../src/types/AdvisorFileOutcome";
@@ -15,6 +16,7 @@ import "../src/lib/store";
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("expo-application", () => jest.requireActual("@platform/mobile/test-support/fakeApplication"));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("../src/utils/nextFrame", () => ({ nextFrame: jest.fn(() => Promise.resolve()) }));
 jest.mock("@platform/mobile", () => ({ ...jest.requireActual("@platform/mobile"), reportClientError: jest.fn() }));
 
 const getDocument = jest.mocked(DocumentPicker.getDocumentAsync);
@@ -104,13 +106,16 @@ describe("picking the Advisor's files", () => {
       outcome = result.current.pick();
     });
     expect(result.current.phase).toBe("picking");
+    let drawn: () => void = () => undefined;
+    jest.mocked(nextFrame).mockReturnValueOnce(new Promise((resolve) => (drawn = resolve)));
     await act(async () => {
       finish({ canceled: false, assets: [pickedAsset({ name: "Syndicator.lua", text: SYNDICATOR_FILE })] } as DocumentPicker.DocumentPickerResult);
-      await Promise.resolve();
     });
+    // The frame that shows "Reading…" hasn't been drawn yet, so nothing has been parsed.
     expect(result.current.phase).toBe("reading");
     expect(result.current.uploads).toEqual(NO_UPLOADS);
     await act(async () => {
+      drawn();
       expect(await outcome).toEqual({ kind: "saved" });
     });
     expect(result.current.phase).toBe("idle");
