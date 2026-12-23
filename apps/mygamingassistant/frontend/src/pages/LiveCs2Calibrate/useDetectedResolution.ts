@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { invokeTauri } from "@/lib/tauri";
 import { withParam } from "@/lib/searchParamChanges";
 import type { CvMonitorResolution } from "@/types/desktop";
-
-type SetSearchParams = (
-  next: (prev: URLSearchParams) => URLSearchParams,
-  options: { replace: boolean },
-) => void;
+import type { SetSearchParams } from "./SetSearchParams";
 
 /**
  * Reads the primary monitor's resolution once at mount (desktop only) and

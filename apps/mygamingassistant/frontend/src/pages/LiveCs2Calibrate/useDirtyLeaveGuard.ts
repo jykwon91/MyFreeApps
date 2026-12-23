@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
-
-export interface DirtyLeaveGuard {
-  /** True while the router has blocked a navigation and the confirm dialog should show. */
-  confirmOpen: boolean;
-  /** The operator chose to discard edits and leave. */
-  confirmLeave: () => void;
-  /** The operator chose to stay. */
-  cancelLeave: () => void;
-}
+import type { DirtyLeaveGuard } from "./DirtyLeaveGuard";
 
 /**
  * Guards unsaved edits: blocks in-app navigation to another path (react-router

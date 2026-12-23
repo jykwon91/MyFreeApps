@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CvCaptureRegion } from "@/types/desktop";
-import type { CaptureSnapshotImage } from "./CaptureSnapshotImage";
+import type { CvCaptureFrameResult, CvCaptureRegion } from "@/types/desktop";
 
 /**
  * Crop the full screenshot to the minimap region. Renders to an off-screen
@@ -11,7 +10,7 @@ import type { CaptureSnapshotImage } from "./CaptureSnapshotImage";
  * upscaling would blur the player-dot detection preview.
  */
 export function useCroppedSnapshot(
-  snapshot: CaptureSnapshotImage | null,
+  snapshot: CvCaptureFrameResult | null,
   region: CvCaptureRegion,
 ): string | null {
   const [dataUrl, setDataUrl] = useState<string | null>(null);

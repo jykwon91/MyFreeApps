@@ -39,6 +39,13 @@ describe("useDirtyLiveStatus", () => {
     act(() => void vi.advanceTimersByTime(300));
     expect(result.current).toBe("");
   });
+
+  it("clears the pending timer on unmount", () => {
+    const { unmount } = renderHook(() => useDirtyLiveStatus({ region: true, zones: false, dots: false }));
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 describe("useCalibrateShortcuts", () => {
@@ -102,6 +109,27 @@ describe("useCalibrateShortcuts", () => {
     expect(open.setShortcutsOpen).toHaveBeenCalledWith(false);
   });
 
+  it("fires the latest callbacks after a rerender", () => {
+    const first = {
+      section: "region", shortcutsOpen: false, setSection: vi.fn(), setShortcutsOpen: vi.fn(),
+      onSave: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onRecapture: vi.fn(),
+    } satisfies CalibrateShortcutsArgs;
+    const next = { ...first, onSave: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() };
+    const { rerender } = renderHook((args: CalibrateShortcutsArgs) => useCalibrateShortcuts(args), {
+      initialProps: first as CalibrateShortcutsArgs,
+    });
+    rerender(next);
+    fireEvent.keyDown(document, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true, shiftKey: true });
+    expect(next.onSave).toHaveBeenCalledTimes(1);
+    expect(next.onUndo).toHaveBeenCalledTimes(1);
+    expect(next.onRedo).toHaveBeenCalledTimes(1);
+    expect(first.onSave).not.toHaveBeenCalled();
+    expect(first.onUndo).not.toHaveBeenCalled();
+    expect(first.onRedo).not.toHaveBeenCalled();
+  });
+
   it("ignores keys typed into form fields", () => {
     const a = setup();
     render(<input aria-label="field" />);
@@ -150,6 +178,10 @@ describe("useDirtyLeaveGuard", () => {
     fireEvent.click(screen.getByText("stay"));
     expect(screen.getByTestId("open").textContent).toBe("false");
     expect(router.state.location.pathname).toBe("/a");
+    // blocker.reset ran: a second attempt is blocked again and re-opens the dialog.
+    await act(() => router.navigate("/b"));
+    expect(router.state.location.pathname).toBe("/a");
+    expect(screen.getByTestId("open").textContent).toBe("true");
   });
 
   it("leaves on confirm", async () => {
