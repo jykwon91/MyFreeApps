@@ -10,6 +10,8 @@ export const GUILD_HELP_PHONE_COPY = {
   forSummary: (name: string) => `Help for ${name}`,
   levelChipHint: "Shows only matches for members at the level cap",
   rankedSummary: "How this is ranked",
+  /** The simulation failed to refresh while the cards on screen were ranked from an earlier read (the website never shows this: it has no refresh that keeps stale cards). */
+  simRefreshProblem: "Couldn't refresh the simulation results, so these are from the last read.",
   clearFilters: "Clear filters",
   /** The guild answered with nobody in it. */
   noMembers: "No guild members to compare yet.",

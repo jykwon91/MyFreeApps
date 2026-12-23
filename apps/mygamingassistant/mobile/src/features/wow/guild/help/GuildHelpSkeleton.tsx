@@ -1,4 +1,5 @@
 import { GUILD_HELP_PHONE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHelpPhoneCopy";
+import { useGuildResistRoute } from "@mygamingassistant/api-client/wow/hooks/useGuildResistRoute";
 import { LoadingRegion } from "@platform/mobile";
 import GuildHelpSkeletonShape from "./GuildHelpSkeletonShape";
 
@@ -9,9 +10,10 @@ interface GuildHelpSkeletonProps {
 
 /** The Help tab's skeleton on its own (in the tab, or while its code loads): one LoadingRegion round the shape. The guild screen's skeleton uses the shape inside its own. */
 export default function GuildHelpSkeleton({ cardsOnly = false }: GuildHelpSkeletonProps) {
+  const [route] = useGuildResistRoute();
   return (
     <LoadingRegion label={GUILD_HELP_PHONE_COPY.loading}>
-      <GuildHelpSkeletonShape cardsOnly={cardsOnly} />
+      <GuildHelpSkeletonShape cardsOnly={cardsOnly} isResist={route.isResist} />
     </LoadingRegion>
   );
 }

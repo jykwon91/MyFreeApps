@@ -147,7 +147,8 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
     isFetchingHelp: helpQuery.isFetching,
     refetchSim,
     isFetchingSim: simQuery.isFetching,
-    isSimLoaded: simQuery.isSuccess,
+    // Its last answer stays while a read after it fails, as the cards from before do.
+    isSimLoaded: simQuery.data !== undefined,
     msLeft,
     prices,
     craftingFiles: files,

@@ -6,6 +6,7 @@ import GuildResistFight from "@/games/wow-forever/components/guild/GuildResistFi
 import { GUILD_PROFESSION_CHIP, GUILD_PROFESSION_CHIP_ON } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { GUILD_RESIST_TEXT, RESIST_SCHOOL_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildResistConfig";
 import { RESIST_FIGHT_BY_SCHOOL, RESIST_FIGHTS } from "@mygamingassistant/api-client/wow/data/guild/resistFightsData";
+import { hasResistResults } from "@mygamingassistant/api-client/wow/lib/guild/sim/hasResistResults";
 import { resistPicks } from "@mygamingassistant/api-client/wow/lib/guild/sim/resistPicks";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { ClientItem } from "@mygamingassistant/api-client/wow/types/clientItem";
@@ -30,10 +31,7 @@ interface GuildResistSectionProps {
 export default function GuildResistSection({ members, simulated, craftingFiles, itemsById, crafters, keep, prices }: GuildResistSectionProps) {
   const [school, setSchool] = useState<SimResistSchool>(RESIST_FIGHTS.schools[0].school);
   const fight = RESIST_FIGHT_BY_SCHOOL[school];
-  // A member with nothing to try for a school has no fight for it, but a stored empty one says the same.
-  const anyResults = [...simulated.values()].some((member) =>
-    member.resistance.some((entry) => entry.school === school && entry.slots.length > 0),
-  );
+  const anyResults = hasResistResults(school, simulated);
   const picks = useMemo(
     () => resistPicks(school, members, simulated, craftingFiles, itemsById, crafters, keep),
     [school, members, simulated, craftingFiles, itemsById, crafters, keep],
@@ -62,7 +60,7 @@ export default function GuildResistSection({ members, simulated, craftingFiles, 
         <p className="py-4 text-center text-sm text-muted-foreground" data-testid="guild-resist-empty">{emptyText}</p>
       )}
       {picks.length > 0 && (
-        <ul className="space-y-2" aria-label={`${picks.length} resistance upgrades`} data-testid="guild-resist-list">
+        <ul className="space-y-2" aria-label={GUILD_RESIST_TEXT.upgradesLabel(picks.length)} data-testid="guild-resist-list">
           {picks.map((pick) => (
             <GuildMatchCard
               key={`${pick.best.type}-${pick.best.beneficiary.slug}-${pick.best.slot.blizzard_slot}`}

@@ -1,3 +1,4 @@
+import { useGuildResistRoute } from "@mygamingassistant/api-client/wow/hooks/useGuildResistRoute";
 import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { GUILD_MESSAGES, GUILD_TEST_IDS } from "../../../constants/wowGuild";
@@ -17,6 +18,7 @@ interface GuildSkeletonProps {
 /** The guild screen while it loads: the banner, the tab row and the open tab's body. */
 export default function GuildSkeleton({ tab }: GuildSkeletonProps) {
   const { spacing } = useTheme();
+  const [resistRoute] = useGuildResistRoute();
   return (
     <LoadingRegion label={GUILD_MESSAGES.loading} style={{ gap: spacing.lg }}>
       <GuildBannerSkeleton />
@@ -26,7 +28,7 @@ export default function GuildSkeleton({ tab }: GuildSkeletonProps) {
       {tab === "titles" ? <GuildTitlesSkeleton /> : null}
       {tab === "roster" ? <GuildRosterSkeleton /> : null}
       {tab === "crafting" ? <GuildCraftingSkeleton /> : null}
-      {tab === "help" ? <GuildHelpSkeletonShape /> : null}
+      {tab === "help" ? <GuildHelpSkeletonShape isResist={resistRoute.isResist} /> : null}
     </LoadingRegion>
   );
 }

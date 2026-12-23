@@ -300,6 +300,17 @@ describe("loading and failing", () => {
     expect(await screen.findByText(GUILD_SIM_TEXT.tag)).toBeTruthy();
     expect(screen.queryByText(GUILD_SIM_TEXT.problem)).toBeNull();
   });
+
+  it("says the cards are from the last read, not that they are quick picks, when the simulation fails to refresh", async () => {
+    let calls = 0;
+    await openHelp({ [SIM]: () => (++calls === 1 ? { status: 200, data: testSimResponse() } : { status: 500, data: { detail: "no" } }) });
+    expect(await screen.findByText(GUILD_SIM_TEXT.tag)).toBeTruthy();
+    expect(screen.queryByText(GUILD_HELP_PHONE_COPY.simRefreshProblem)).toBeNull();
+    await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.simRefreshProblem)).toBeTruthy();
+    expect(screen.queryByText(GUILD_SIM_TEXT.problem)).toBeNull();
+    expect(screen.getByText(GUILD_SIM_TEXT.tag)).toBeTruthy();
+  });
 });
 
 describe("the other loads", () => {

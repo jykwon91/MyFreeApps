@@ -78,3 +78,18 @@ export function testSimResponse(patch: Partial<GuildSimMember> = {}): GuildSimRe
     ],
   };
 }
+
+/**
+ * Character 1 with resistance fights stored: Fire has one bracer enchant taking 0 to 10, Frost has one taking 3 to 8, Nature was judged and has nothing.
+ * It keeps `testSimResponse`'s one ordinary result (a member with none is not ranked by the sim, so has no fights either).
+ */
+export function testResistSimResponse(): GuildSimResponse {
+  const slot = (resistance: number, name: string) => ({ slot: "wrists" as const, tried: 3, options: [testSimOption({ name, resistance })], uncounted: [] });
+  return testSimResponse({
+    resistance: [
+      { school: "fire", worn: 0, slots: [slot(10, ENCHANT_NAMES.minorStamina)] },
+      { school: "nature", worn: 0, slots: [] },
+      { school: "frost", worn: 3, slots: [slot(8, ENCHANT_NAMES.minorStamina)] },
+    ],
+  });
+}
