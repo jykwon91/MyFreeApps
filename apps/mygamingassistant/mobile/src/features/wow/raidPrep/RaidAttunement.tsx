@@ -10,7 +10,7 @@ import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/ow
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
 import type { RaidPrepAttunementStep } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepAttunementStep";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { SectionError, useTheme } from "@platform/mobile";
+import { LoadingRegion, SectionError, Skeleton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { RAID_PREP_ITEM_ICON_SIZE, RAID_PREP_MESSAGES, RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
 import CheckRow from "../checklists/CheckRow";
@@ -53,6 +53,11 @@ export default function RaidAttunement({ steps, faction, ticks, hasKey, amuletSt
           <ProvenanceBadge {...PRE_BIS_PROOF.questSteps} />
         </View>
       </View>
+      {load.status === "loading" ? (
+        <LoadingRegion label={RAID_PREP_MESSAGES.loadingQuests} style={{ alignSelf: "stretch" }} testID={RAID_PREP_TEST_IDS.questsSkeleton}>
+          <Skeleton height={fontSize.md} width="60%" />
+        </LoadingRegion>
+      ) : null}
       {load.status === "error" ? (
         <SectionError isRetrying={load.retrying} message={RAID_PREP_MESSAGES.questsFailed} onRetry={load.retry} retryingLabel={RAID_PREP_MESSAGES.retrying} retryLabel={RAID_PREP_MESSAGES.retry} />
       ) : null}

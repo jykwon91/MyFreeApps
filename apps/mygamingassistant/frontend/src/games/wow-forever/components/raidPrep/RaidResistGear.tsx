@@ -2,6 +2,7 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
 import PreBisChoiceView from "@/games/wow-forever/components/preBis/PreBisChoiceView";
+import { fireResistance } from "@mygamingassistant/api-client/wow/lib/raidPrep/fireResistance";
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
 import { loadResistGear } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear";
@@ -36,7 +37,7 @@ export default function RaidResistGear({ data, settings, have, owned }: RaidResi
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 <span className="text-muted-foreground">{label}: </span>
-                <ItemNameLink itemId={item.id} name={item.name} item={item} withIcon /> {RAID_PREP_COPY.fireResist((item.stats.fire_resistance ?? 0) + (item.stats.all_resistance ?? 0))}
+                <ItemNameLink itemId={item.id} name={item.name} item={item} withIcon /> {RAID_PREP_COPY.fireResist(fireResistance(item))}
               </span>
               <PreBisTick label={item.name} checked={have.checked.has(id)} status={ownershipStatus(owned, id)} onToggle={() => have.toggle(id)} />
             </div>

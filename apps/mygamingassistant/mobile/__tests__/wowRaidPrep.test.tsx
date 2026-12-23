@@ -44,7 +44,8 @@ import { auctionPriceText } from "../src/utils/priceText";
 import { RETRY_MESSAGES } from "../src/constants/retry";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { PRE_BIS_TEST_IDS } from "../src/constants/wowPreBis";
-import { PHONE_RAIDS, RAID_PREP_ANNOUNCE_DELAY_MS, RAID_PREP_MESSAGES, RAID_PREP_STAGE_COUNT, RAID_STAGE_NOTES, RAID_PREP_TEST_IDS as T } from "../src/constants/wowRaidPrep";
+import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
+import { RAID_PREP_ANNOUNCE_DELAY_MS, RAID_PREP_MESSAGES, RAID_PREP_STAGE_COUNT, RAID_STAGE_NOTES, RAID_PREP_TEST_IDS as T } from "../src/constants/wowRaidPrep";
 import { store } from "../src/lib/store";
 import { selectTestCharacter } from "../test-support/wowAdvisorHarness";
 import { testCharacter } from "../test-support/wowCharacterFixtures";
@@ -73,7 +74,7 @@ const HIDDEN = { includeHiddenElements: true };
 const PRICES = "GET /wow/prices";
 const STATE = "GET /wow/prices/refresh";
 const prep = raidPrepJson as unknown as RaidPrepData;
-const [BARROW, HYJAL] = PHONE_RAIDS;
+const [BARROW, HYJAL] = RAID_PREP_RAIDS;
 const loadGear = jest.mocked(loadGearData);
 const loadPlan = jest.mocked(loadPreBisPlan);
 const loadPrep = jest.mocked(loadRaidPrep);
@@ -127,7 +128,7 @@ afterEach(() => {
 describe("opening Raid preparation", () => {
   it("is in the WoW menu with its line, and Back from it returns there", async () => {
     await renderApp("/wow-forever");
-    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready for Onyxia, Barrow Deeps and Hyjal Summit\./ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready: Barrow Deeps, Hyjal Summit, Onyxia's Lair\./ }));
     expect(await screen.findByTestId(T.screen, HIDDEN)).toBeTruthy();
     expect(screen).toHavePathname(PAGE);
     await act(async () => router.back());
@@ -141,7 +142,7 @@ describe("opening Raid preparation", () => {
     const raids = within(screen.getByLabelText(RAID_PREP_MESSAGES.raidLabel));
     expect(raids.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(BARROW.name, BARROW.size) }).props.accessibilityState).toMatchObject({ checked: true });
     expect(raids.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }).props.accessibilityState).toMatchObject({ checked: false });
-    expect(raids.getAllByRole("radio")).toHaveLength(PHONE_RAIDS.length);
+    expect(raids.getAllByRole("radio")).toHaveLength(RAID_PREP_RAIDS.length);
     const stages = stagesFor();
     expect(stages.map((stage) => stage.id)).toEqual([...stageIds]);
     expect(stages).toHaveLength(RAID_PREP_STAGE_COUNT);

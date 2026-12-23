@@ -14,6 +14,9 @@ import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/w
 import { consumablesFor } from "@mygamingassistant/api-client/wow/lib/raidPrep/consumablesFor";
 import { loadAttunement } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadAttunement";
 import { loadResistGear } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear";
+import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
+import { spotMapHref } from "@mygamingassistant/api-client/wow/lib/preBis/preBisSpotText";
+import { fireResistance } from "@mygamingassistant/api-client/wow/lib/raidPrep/fireResistance";
 import { stepTickId } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepIds";
 import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/preBisPlan";
 import type { RaidPrepData } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepData";
@@ -71,19 +74,24 @@ async function expectedResist(): Promise<PreBisPlan> {
   const [list, gear] = await Promise.all([loadClientItems(), realLoadGear()]);
   return jest.requireActual<{ loadResistGear: typeof loadResistGear }>("@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear").loadResistGear(list.items, gear, SETTINGS);
 }
+const realAttunementLoader: typeof loadAttunement = (...args) => jest.requireActual<{ loadAttunement: typeof loadAttunement }>("@mygamingassistant/api-client/wow/lib/raidPrep/loadAttunement").loadAttunement(...args);
+const realResistLoader: typeof loadResistGear = (...args) => jest.requireActual<{ loadResistGear: typeof loadResistGear }>("@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear").loadResistGear(...args);
 const realAttunement = () => jest.requireActual<{ loadAttunement: typeof loadAttunement }>("@mygamingassistant/api-client/wow/lib/raidPrep/loadAttunement").loadAttunement(steps, FACTION.alliance);
 
 beforeEach(() => {
   for (const key of [GEAR_SETTINGS_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY, PRE_BIS_HAVE_STORAGE_KEY, RAID_PREP_STORAGE_KEY, RAID_PREP_LAST_RAID_STORAGE_KEY]) getWowPlatform().storage.remove(key);
   store.dispatch(baseApi.util.resetApiState());
-  attunement.mockClear();
-  resist.mockClear();
+  attunement.mockReset().mockImplementation(realAttunementLoader);
+  resist.mockReset().mockImplementation(realResistLoader);
+  warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
   swapRestore = swapArchive(memoryArchive());
   serve(noPrices());
   writeStored(GEAR_SETTINGS_STORAGE_KEY, SETTINGS);
 });
 let swapRestore: () => void;
+let warn: jest.SpyInstance;
 afterEach(() => {
+  warn.mockRestore();
   swapRestore();
   uploadsValue.remove();
 });
@@ -122,9 +130,17 @@ describe("the attunement in Get in", () => {
     expect(quests).toHaveLength(steps.length);
     steps.forEach((step, index) => {
       expect(within(quests[index]).getByText(RAID_PREP_MESSAGES.stageTitle(index + 1, step.title))).toBeTruthy();
-      if (step.questId !== null) expect(within(quests[index]).getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, step.title) })).toBeTruthy();
+      if (step.questId !== null) expect(within(quests[index]).getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, RAID_PREP_MESSAGES.stageTitle(index + 1, step.title)) })).toBeTruthy();
       else expect(within(quests[index]).getByText(RAID_PREP_COPY.questNotPlaced)).toBeTruthy();
     });
+  });
+
+  it("gives quests that share a name their own link names, by number", async () => {
+    await open();
+    const entry = await openStage("entry");
+    const names = entry.getAllByRole("link", { name: new RegExp(`^${RAID_PREP_COPY.questPage}: `) }).map((link) => link.props.accessibilityLabel as string);
+    expect(steps.filter((step) => step.title === "The True Masters").length).toBeGreaterThan(1);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("counts the level and each quest ticked, saves the ticks, and the amulet finishes the whole chain", async () => {
@@ -140,10 +156,17 @@ describe("the attunement in Get in", () => {
     expect(within(stageBox("entry")).getByText(`${total} / ${total} done`, HIDDEN)).toBeTruthy();
     for (const quest of entry.getAllByTestId(T.quest, HIDDEN)) {
       expect(within(quest).getByRole("checkbox").props.accessibilityState).toMatchObject({ checked: true, disabled: true });
-      expect(within(quest).getByRole("checkbox").props.accessibilityHint).toBe(RAID_PREP_COPY.questDoneByAmulet);
+      expect(within(quest).getByRole("checkbox").props.accessibilityHint).toBe(RAID_PREP_MESSAGES.questDoneByAmulet);
     }
+    const before = [...ticked(RAID_PREP_STORAGE_KEY)];
+    await fireEvent.press(within(entry.getAllByTestId(T.quest, HIDDEN)[1]).getByRole("checkbox"));
+    expect([...ticked(RAID_PREP_STORAGE_KEY)]).toEqual(before);
     await fireEvent.press(entry.getByTestId(T.amulet, HIDDEN));
     expect(ticked(PRE_BIS_HAVE_STORAGE_KEY).size).toBe(0);
+    expect([...ticked(RAID_PREP_STORAGE_KEY)]).toEqual([stepTickId(steps[0])]);
+    const quests = entry.getAllByTestId(T.quest, HIDDEN);
+    quests.forEach((quest, index) => expect(within(quest).getByRole("checkbox").props.accessibilityState).toMatchObject({ checked: index === 0, disabled: false }));
+    expect(within(stageBox("entry")).getByText(`2 / ${total} done`, HIDDEN)).toBeTruthy();
   });
 
   it("locks the amulet's tick, with the reason, when the saved bags hold it, and counts the chain done", async () => {
@@ -154,7 +177,9 @@ describe("the attunement in Get in", () => {
     const entry = await openStage("entry");
     const amulet = entry.getByTestId(T.amulet, HIDDEN);
     expect(amulet.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
-    expect(amulet.props.accessibilityHint).toBeTruthy();
+    expect(amulet.props.accessibilityHint).toBe(ownershipLabel("carried", false));
+    await fireEvent.press(amulet);
+    expect(ticked(PRE_BIS_HAVE_STORAGE_KEY).size).toBe(0);
     expect(within(stageBox("entry")).getByText(`${1 + steps.length} / ${1 + steps.length} done`, HIDDEN)).toBeTruthy();
   });
 
@@ -171,8 +196,9 @@ describe("the attunement in Get in", () => {
     if (detail.turnIn) expect(within(shown).getByText(`${RAID_PREP_COPY.turnInLabel} ${detail.turnIn.name}`)).toBeTruthy();
     await fireEvent.press(within(shown).getAllByRole("link")[0]);
     expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining(Object.fromEntries(new URL(spotMapHref(detail.giver!.spot!), "https://x").searchParams)));
     await act(async () => router.back());
-    await fireEvent.press(quest.getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, steps[withDetail].title) }));
+    await fireEvent.press(quest.getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, RAID_PREP_MESSAGES.stageTitle(withDetail + 1, steps[withDetail].title)) }));
     expect(screen).toHavePathname(`/wow-forever/quests/${steps[withDetail].questId}`);
   });
 
@@ -182,7 +208,8 @@ describe("the attunement in Get in", () => {
     attunement.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(real))));
     await open();
     const entry = await openStage("entry");
-    expect(entry.getAllByTestId(T.questsSkeleton, HIDDEN).length).toBe(steps.filter((step) => step.questId !== null).length);
+    expect(entry.getAllByTestId(T.questsSkeleton, HIDDEN)).toHaveLength(1);
+    expect(entry.getAllByLabelText(RAID_PREP_MESSAGES.loadingQuests, HIDDEN)).toHaveLength(1);
     expect(entry.getAllByTestId(T.quest, HIDDEN)).toHaveLength(steps.length);
     expect(entry.queryByTestId(T.questDetail, HIDDEN)).toBeNull();
     release();
@@ -191,7 +218,6 @@ describe("the attunement in Get in", () => {
   });
 
   it("offers Try again in place when the quest details can't load, keeps the quests listed, and fills them in after", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     attunement.mockRejectedValueOnce(new Error("offline"));
     await open();
     const entry = await openStage("entry");
@@ -202,7 +228,6 @@ describe("the attunement in Get in", () => {
     expect(entry.queryByText(RAID_PREP_MESSAGES.questsFailed)).toBeNull();
     expect(attunement).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith("Attunement quest details didn't load", expect.any(Error));
-    warn.mockRestore();
   });
 
   it("starts the first stage on Get in, the first still to do, with the summary naming it", async () => {
@@ -224,8 +249,9 @@ describe("the resistance gear", () => {
     expect(rows).toHaveLength(picks.length);
     expect(resist).toHaveBeenCalledTimes(1);
     expect(stage.getByText(ONYXIA.resistance.text)).toBeTruthy();
+    expect(stage.getByText(RAID_PREP_MESSAGES.resistLead)).toBeTruthy();
     const first = picks[0].pick!.ranked.item;
-    const fire = (first.stats.fire_resistance ?? 0) + (first.stats.all_resistance ?? 0);
+    const fire = fireResistance(first);
     expect(within(rows[0]).getByText(first.name)).toBeTruthy();
     expect(within(rows[0]).getByText(RAID_PREP_COPY.fireResist(fire))).toBeTruthy();
     expect(within(rows[0]).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
@@ -241,14 +267,13 @@ describe("the resistance gear", () => {
     resist.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(plan))));
     await open();
     const stage = await openStage("resistance");
-    expect(stage.getByTestId(T.resist, HIDDEN)).toBeTruthy();
+    expect(stage.getByTestId(T.resistSkeleton, HIDDEN)).toBeTruthy();
     release();
     expect((await stage.findAllByTestId(T.resistItem, HIDDEN)).length).toBeGreaterThan(0);
-    expect(stage.queryByTestId(T.resist, HIDDEN)).toBeNull();
+    expect(stage.queryByTestId(T.resistSkeleton, HIDDEN)).toBeNull();
   });
 
   it("offers Try again in place when it can't be worked out", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     resist.mockRejectedValueOnce(new Error("no data"));
     await open();
     const stage = await openStage("resistance");
@@ -256,7 +281,17 @@ describe("the resistance gear", () => {
     await fireEvent.press(stage.getByRole("button", { name: RETRY_MESSAGES.retry }));
     expect((await stage.findAllByTestId(T.resistItem, HIDDEN)).length).toBeGreaterThan(0);
     expect(resist).toHaveBeenCalledTimes(2);
-    warn.mockRestore();
+    expect(warn).toHaveBeenCalledWith("Pre-raid plan didn't load", expect.any(Error));
+  });
+
+  it("says so when the class has no fire resistance piece to suggest", async () => {
+    const plan = await expectedResist();
+    resist.mockResolvedValueOnce({ ...plan, slots: [] });
+    await open();
+    const stage = await openStage("resistance");
+    expect(await stage.findByText(RAID_PREP_MESSAGES.resistNone)).toBeTruthy();
+    expect(stage.queryByText(RAID_PREP_MESSAGES.resistLead)).toBeNull();
+    expect(stage.queryByTestId(T.resistItem, HIDDEN)).toBeNull();
   });
 
   it("is not drawn for a raid with no resistance stat, and neither it nor the quest details are read for one", async () => {

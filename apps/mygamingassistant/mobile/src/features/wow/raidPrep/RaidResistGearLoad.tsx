@@ -5,9 +5,9 @@ import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklis
 import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/ownedItems";
-import { RAID_PREP_MESSAGES, RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
 import RaidPlanGate from "./RaidPlanGate";
 import RaidResistGear from "./RaidResistGear";
+import RaidResistSkeleton from "./RaidResistSkeleton";
 
 interface RaidResistGearLoadProps {
   gear: GearDataState;
@@ -21,7 +21,7 @@ interface RaidResistGearLoadProps {
 export default function RaidResistGearLoad({ gear, settings, have, owned, onToggle }: RaidResistGearLoadProps) {
   const state = usePreBisPlan(gear, settings, loadResistGear);
   return (
-    <RaidPlanGate errorMessage={RAID_PREP_COPY.resistLoadError} loadingLabel={RAID_PREP_MESSAGES.loadingResist} state={state} testID={RAID_PREP_TEST_IDS.resist}>
+    <RaidPlanGate errorMessage={RAID_PREP_COPY.resistLoadError} loadingView={<RaidResistSkeleton />} state={state}>
       {(plan) => <RaidResistGear have={have} onToggle={onToggle} owned={owned} plan={plan} />}
     </RaidPlanGate>
   );

@@ -110,8 +110,9 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   reads it. The recipe, crafting, item, icon, gear and plan files the screen reads were in already. 15,897,703 B measured with every screen (15,820,804 B before it, plus
  *   56,308 + 20,289 + 302 = 76,899 B; 15,900,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - Raid preparation, Onyxia's Lair: no new file. The raid's consumables and attunement steps (the 15.8 KB of raidPrep.json that shipped unused) are now read, and the
- *   quest details and resistance gear it loads (`loadAttunement`, `loadResistGear`, each an `import()` the route file never reaches and the screen reaches only for Onyxia) read
- *   the World Map's zones and quest-giver files, the quest shards and the pre-raid plan's files, all in already. The total (15,897,703 B) and the ceiling are unchanged.
+ *   quest details and resistance gear it loads (`loadAttunement`, `loadResistGear`) are static imports of the screen's code, but the DATA files they read are lazy
+ *   `import()`s the route file never reaches (`wowRaidPrepWithoutBigData` holds), read only when Onyxia's Get in or Resistance stage opens: the zones and quest-giver files
+ *   (`loadPreBisWorld`, not the whole World Map), the quest shards and the pre-raid plan's files, all in already. The total (15,897,703 B) and the ceiling are unchanged.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */
 const DATA_CEILING_BYTES = 15_978_000;

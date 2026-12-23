@@ -1,14 +1,9 @@
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
-import type { RaidPrepRaid } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepRaid";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import { RETRY_MESSAGES } from "./retry";
 
 export { RAID_PREP_PATH as RAID_PREP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 export const RAID_PREP_TITLE = RAID_PREP_COPY.title;
-
-/** The raids the phone has: every raid the website's Raid preparation page offers. */
-export const PHONE_RAIDS: readonly RaidPrepRaid[] = RAID_PREP_RAIDS;
 
 export const RAID_PREP_ITEM_ICON_SIZE = 24 satisfies GameIconSize;
 /** The stages the loaded screen has (the skeleton draws this many shut; the screen test holds it to the list). */
@@ -33,7 +28,7 @@ export const RAID_PREP_TEST_IDS = {
   quest: "wow-raid-prep-quest",
   questDetail: "wow-raid-prep-quest-detail",
   questsSkeleton: "wow-raid-prep-quests-skeleton",
-  resist: "wow-raid-prep-resist",
+  resistSkeleton: "wow-raid-prep-resist-skeleton",
   resistItem: "wow-raid-prep-resist-item",
   supplyHeld: "wow-raid-prep-supply-held",
   supplyHowTo: "wow-raid-prep-supply-how-to",
@@ -74,6 +69,9 @@ export const RAID_PREP_MESSAGES = {
   nextStage: (step: number, title: string) => `Next: ${step}. ${title}`,
   stageDone: (title: string, next: string | null) => `${title} done. ${next ? `Next: ${next}.` : "Everything on the list is ticked."}`,
   untickedAll: (count: number) => (count === 1 ? "Unticked 1 supply" : `Unticked ${count} supplies`),
+  questDoneByAmulet: "Done: you have the Drakefire Amulet",
+  resistLead: "The best fire resistance piece for each slot that you can get before raiding:",
+  resistNone: "No fire resistance gear to suggest for this class.",
   questsFailed: "Couldn't load who gives each quest and where.",
   loadingQuests: "Loading the quest details",
   loadingResist: "Loading the resistance gear",

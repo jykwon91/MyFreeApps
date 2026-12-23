@@ -3,10 +3,11 @@ import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep
 import { questPageHref } from "@mygamingassistant/api-client/wow/lib/quests/questPageHref";
 import type { PreBisQuestStep } from "@mygamingassistant/api-client/wow/types/preBis/preBisQuestStep";
 import type { RaidPrepAttunementStep } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepAttunementStep";
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { RAID_PREP_MESSAGES, RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
 import CheckRow from "../checklists/CheckRow";
+import RaidQuestDetailSkeleton from "./RaidQuestDetailSkeleton";
 import PreBisPlace from "../preBis/PreBisPlace";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import TextLink from "../shared/TextLink";
@@ -32,7 +33,7 @@ export default function RaidAttunementStep({ step, title, isChecked, isLoading, 
   const body = { fontSize: fontSize.md, color: colors.mutedForeground };
   return (
     <View style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={RAID_PREP_TEST_IDS.quest}>
-      <CheckRow hint={isLocked ? RAID_PREP_COPY.questDoneByAmulet : undefined} isChecked={isChecked} isDisabled={isLocked} label={title} onToggle={onToggle} />
+      <CheckRow hint={isLocked ? RAID_PREP_MESSAGES.questDoneByAmulet : undefined} isChecked={isChecked} isDisabled={isLocked} label={title} onToggle={onToggle} />
       {step.questId === null ? (
         <>
           <View style={{ alignSelf: "flex-start" }}>
@@ -41,21 +42,14 @@ export default function RaidAttunementStep({ step, title, isChecked, isLoading, 
           <Text style={body}>{RAID_PREP_COPY.questNotPlaced}</Text>
         </>
       ) : (
-        <>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
           <WowLink fallback={<Text style={body}>{RAID_PREP_COPY.questPage}</Text>} href={questPageHref(step.questId)}>
-            {(open) => <TextLink accessibilityLabel={RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, step.title)} label={RAID_PREP_COPY.questPage} onPress={open} />}
+            {(open) => <TextLink accessibilityLabel={RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, title)} label={RAID_PREP_COPY.questPage} onPress={open} />}
           </WowLink>
-          <View style={{ alignSelf: "flex-start" }}>
-            <ProvenanceBadge {...(step.inApi ? RAID_PREP_PROOF.apiQuest : RAID_PREP_PROOF.namedOnly)} />
-          </View>
-        </>
+          <ProvenanceBadge {...(step.inApi ? RAID_PREP_PROOF.apiQuest : RAID_PREP_PROOF.namedOnly)} />
+        </View>
       )}
-      {isLoading && step.questId !== null ? (
-        <LoadingRegion label={RAID_PREP_MESSAGES.loadingQuests} style={{ gap: spacing.xs }} testID={RAID_PREP_TEST_IDS.questsSkeleton}>
-          <Skeleton height={fontSize.md} width="80%" />
-          <Skeleton height={fontSize.md} width="60%" />
-        </LoadingRegion>
-      ) : null}
+      {isLoading && step.questId !== null ? <RaidQuestDetailSkeleton /> : null}
       {detail ? (
         <View style={{ gap: spacing.xs }} testID={RAID_PREP_TEST_IDS.questDetail}>
           <Text style={body}>{`${RAID_PREP_COPY.levelGetIt(detail.minLevel)} ${detail.giver ? detail.giver.name : RAID_PREP_COPY.notInDataShort}${detail.giver?.insideDungeon ? ` ${RAID_PREP_COPY.insideDungeon}` : ""}`}</Text>
