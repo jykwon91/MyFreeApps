@@ -16,6 +16,11 @@ from typing import Any, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reference_scope_codes import (
+    SCOPE_AGENT_HINT,
+    SCOPE_GAME_HINT,
+    SCOPE_MAP_HINT,
+)
 from app.repositories.game import game_repo
 from app.repositories.game.reference_repo import (
     get_game_id_for_agent_slug,
@@ -50,7 +55,9 @@ async def load_scoped_reference(
     if map_hint:
         map_game_slug = await get_game_slug_for_map(db, map_hint)
         if map_game_slug is None:
-            raise ReferenceScopeError(f"map_hint '{map_hint}' matches no map")
+            raise ReferenceScopeError(
+                f"map_hint '{map_hint}' matches no map", scope=SCOPE_MAP_HINT
+            )
         if game_hint and game_hint != map_game_slug:
             logger.warning(
                 "map_hint '%s' (game '%s') disagrees with game_hint '%s'; the map wins",
@@ -62,7 +69,9 @@ async def load_scoped_reference(
     elif agent_hint:
         game_id = await get_game_id_for_agent_slug(db, agent_hint)
         if game_id is None:
-            raise ReferenceScopeError(f"agent_hint '{agent_hint}' matches no agent")
+            raise ReferenceScopeError(
+                f"agent_hint '{agent_hint}' matches no agent", scope=SCOPE_AGENT_HINT
+            )
     else:
         game_id = fallback_game_id
         pinned = False
@@ -73,10 +82,32 @@ async def load_scoped_reference(
     return ref, ref["games"][0]["slug"] if pinned else None
 
 
+async def validate_source_hints(
+    db: AsyncSession,
+    *,
+    game_hint: Optional[str] = None,
+    map_hint: Optional[str] = None,
+    agent_hint: Optional[str] = None,
+) -> None:
+    """Raise :class:`ReferenceScopeError` when the source's hints cannot be scoped.
+
+    Runs the classifier's own resolution (:func:`load_scoped_reference`), so a
+    source passes here exactly when every chapter of it would get a reference
+    set. A source with no hints has nothing to validate.
+    """
+    if not (game_hint or map_hint or agent_hint):
+        return
+    await load_scoped_reference(
+        db, game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint
+    )
+
+
 async def _game_id_for_slug(db: AsyncSession, game_slug: str) -> uuid.UUID:
     game = await game_repo.get_game_by_slug(db, game_slug)
     if game is None:
-        raise ReferenceScopeError(f"game '{game_slug}' matches no game")
+        raise ReferenceScopeError(
+            f"game_hint '{game_slug}' matches no game", scope=SCOPE_GAME_HINT
+        )
     return game.id
 
 
@@ -86,10 +117,13 @@ def scope_failure_result(exc: ReferenceScopeError, *, context: str) -> Classific
     Returned (not raised) so the ingest orchestrator's ``not result.success``
     branch skips the chapter instead of keeping it unclassified, and a
     re-classify returns a clean failure rather than a 500. Logged once at ERROR.
+    ``error_codes`` holds the stable token only; the detail text is the reasoning.
     """
-    logger.error("classifier reference scope failed: %s error=%s", context, exc)
+    logger.error(
+        "classifier reference scope failed: %s code=%s detail=%s", context, exc.code, exc
+    )
     return ClassificationResult(
         success=False,
-        error_codes=[f"reference_scope_error:{exc}"],
+        error_codes=[exc.code],
         reasoning=f"Classifier scope hint is unusable: {exc}",
     )

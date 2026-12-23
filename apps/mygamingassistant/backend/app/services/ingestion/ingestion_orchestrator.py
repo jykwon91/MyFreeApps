@@ -38,10 +38,12 @@ from app.core.config import settings
 from app.core.storage import get_storage
 from app.models.game.source import Source
 from app.repositories.game import lineup_repo, source_repo
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.grid_classifier import (
     classify_frames_for_lineup_decision,
 )
+from app.services.classification.reference_scope import validate_source_hints
 from app.services.ingestion.chapter_lineup_steps import (
     insert_lineup,
     pending_screenshot_key,
@@ -369,6 +371,38 @@ async def _process_video(
             )
 
 
+async def _record_sync_stats(
+    db: AsyncSession,
+    source: Source,
+    stats: SyncStats,
+    *,
+    errors: list[str] | None = None,
+) -> None:
+    """Persist the sync's counts (and failure reasons) onto the source row.
+
+    Atomic: if the stats flush OR commit fails we roll back so the source row
+    is not left with a half-applied config_json. The commit boundary and the
+    commit-failure rollback are owned by the repo layer (record_sync_stats).
+    """
+    try:
+        await source_repo.record_sync_stats(
+            db,
+            source,
+            video_count=stats.video_count,
+            chapter_count=stats.chapter_count,
+            error_count=stats.error_count,
+            errors=errors,
+        )
+    except Exception as exc:
+        # record_sync_stats already rolled back atomically; this catch is only
+        # the structured-logging seam.
+        logger.error(
+            "sync_source: failed to update sync stats: source_id=%s error=%s",
+            source.id, str(exc),
+            exc_info=True,
+        )
+
+
 async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
     """Run a full sync for one Source.
 
@@ -388,6 +422,30 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
 
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
 
+    # A source whose hints cannot be scoped makes every chapter's classification
+    # fail, so fail the sync once here, before any list/download/framing work.
+    # Hints are only read when the classifier runs, so validate only then.
+    cfg = source.config_json or {}
+    try:
+        if settings.enable_classifier:
+            await validate_source_hints(
+                db,
+                game_hint=cfg.get("game_hint"),
+                map_hint=cfg.get("map_hint"),
+                agent_hint=cfg.get("agent_hint"),
+            )
+    except ReferenceScopeError as exc:
+        logger.error(
+            "sync_source: source hints unusable, sync aborted before download: "
+            "source_id=%s code=%s detail=%s",
+            source.id, exc.code, exc,
+        )
+        stats.error_count += 1
+        stats.errors.append(f"{exc.code}: {exc}")
+        # Only this failure persists its reasons: chapter-level errors stay counts-only.
+        await _record_sync_stats(db, source, stats, errors=stats.errors)
+        return stats
+
     download_dir = Path(settings.ingestion_download_dir)
 
     # List videos
@@ -404,9 +462,7 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
 
     if not video_metas:
         logger.info("sync_source: no videos found: source_id=%s", source.id)
-        await source_repo.record_sync_stats(
-            db, source, video_count=0, chapter_count=0, error_count=0
-        )
+        await _record_sync_stats(db, source, stats)
         return stats
 
     # Dedup — filter to videos not already in the lineup table.
@@ -428,28 +484,7 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
             stats=stats,
         )
 
-    # Update source stats. Atomic: if the stats flush OR commit fails we roll
-    # back so the source row is not left with a half-applied config_json (the
-    # old code logged-and-continued, silently degrading the session). The
-    # commit boundary + commit-failure rollback are owned by the repo layer
-    # (commit_sync_stats); a flush failure is rolled back here explicitly so
-    # neither failure mode leaves the session in a broken half-written state.
-    try:
-        await source_repo.record_sync_stats(
-            db,
-            source,
-            video_count=stats.video_count,
-            chapter_count=stats.chapter_count,
-            error_count=stats.error_count,
-        )
-    except Exception as exc:
-        # record_sync_stats already rolled back atomically (flush- or
-        # commit-failure) — this catch is only the structured-logging seam.
-        logger.error(
-            "sync_source: failed to update sync stats: source_id=%s error=%s",
-            source.id, str(exc),
-            exc_info=True,
-        )
+    await _record_sync_stats(db, source, stats)
 
     logger.info(
         "sync_source: complete: source_id=%s videos=%d chapters=%d errors=%d",

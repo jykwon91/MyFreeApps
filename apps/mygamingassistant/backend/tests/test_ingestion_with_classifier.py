@@ -534,13 +534,12 @@ class TestIngestClipWiring:
         assert rows[0].status == "pending_review"
 
 
-class TestUnusableScopeHintSkipsChapter:
-    """A source whose hint cannot be scoped must SKIP its chapters.
+class TestUnusableScopeHintFailsSync:
+    """A source whose hint cannot be scoped fails the sync and creates no lineups.
 
-    The REAL grid classifier runs here (only Claude, which is never reached,
-    would be mocked): an unusable hint returns a failed result, so the
-    orchestrator takes its ``not result.success`` branch instead of falling into
-    the "classifier disabled" branch that keeps unchecked rows.
+    The orchestrator validates the hints once before any download (the grid
+    classifier's own failed-result path stays as the per-chapter backstop, see
+    test_classifier_reference_scope). Claude is never reached.
     """
 
     @pytest.mark.asyncio
@@ -585,7 +584,7 @@ class TestUnusableScopeHintSkipsChapter:
             stats = await ingestion_orchestrator.sync_source(src.id, db)
 
         anthropic_cls.assert_not_called()
-        assert stats.error_count == 0
+        assert stats.error_count == 1
         rows = (
             await db.execute(select(Lineup).where(Lineup.source_id == src.id))
         ).scalars().all()

@@ -148,8 +148,13 @@ async def update_sync_stats(
     video_count: int = 0,
     chapter_count: int = 0,
     error_count: int = 0,
+    errors: Optional[list[str]] = None,
 ) -> Source:
-    """Record sync results on the source row."""
+    """Record sync results on the source row.
+
+    ``errors`` (the failure reasons) is stored only when non-empty, so a clean
+    sync keeps the stats shape it always had.
+    """
     source.last_synced_at = synced_at or datetime.now(timezone.utc)
     config = dict(source.config_json)
     config["last_sync_stats"] = {
@@ -158,6 +163,8 @@ async def update_sync_stats(
         "error_count": error_count,
         "synced_at": source.last_synced_at.isoformat(),
     }
+    if errors:
+        config["last_sync_stats"]["errors"] = errors
     source.config_json = config
     await db.flush()
     return source
@@ -171,6 +178,7 @@ async def record_sync_stats(
     video_count: int = 0,
     chapter_count: int = 0,
     error_count: int = 0,
+    errors: Optional[list[str]] = None,
 ) -> Source:
     """Write sync stats onto the source row and commit atomically.
 
@@ -190,6 +198,7 @@ async def record_sync_stats(
             video_count=video_count,
             chapter_count=chapter_count,
             error_count=error_count,
+            errors=errors,
         )
         await db.commit()
     except Exception:
