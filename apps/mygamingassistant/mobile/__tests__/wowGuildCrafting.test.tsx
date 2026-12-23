@@ -374,6 +374,8 @@ describe("the list", () => {
     const list = screen.getByTestId(GUILD_TEST_IDS.crafting);
     expect(list.props.keyboardShouldPersistTaps).toBe("handled");
     expect(list.props.keyboardDismissMode).toBe("on-drag");
+    // The keyboard-aware scroll view, which lifts the search box clear of the keyboard (a plain list left it behind).
+    expect(list.props.bottomOffset).toBeGreaterThan(0);
   });
 
   it("shows why the guild didn't load, in place of the tab, as the other tabs do", async () => {

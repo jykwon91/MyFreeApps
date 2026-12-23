@@ -10,6 +10,7 @@ import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState, type ComponentProps, type ReactElement } from "react";
 import { FlatList, Keyboard, View } from "react-native";
 import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_LIST_WINDOW, GUILD_TEST_IDS } from "../../../../constants/wowGuild";
+import { renderGuildListScroll } from "../GuildListScroll";
 import ListEmptyWithClear from "../../shared/ListEmptyWithClear";
 import WowScreenFooter from "../../shared/WowScreenFooter";
 import GuildRecipeCard from "./GuildRecipeCard";
@@ -100,6 +101,7 @@ export default function GuildCrafting({ slug, header, refreshControl }: GuildCra
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
       data={recipes}
       extraData={[openRecipes, data, isStale]}
+      renderScrollComponent={renderGuildListScroll}
       {...GUILD_LIST_WINDOW}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
