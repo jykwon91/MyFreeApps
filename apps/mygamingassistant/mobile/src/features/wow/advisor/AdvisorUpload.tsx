@@ -1,4 +1,6 @@
 import { ADVISOR_UPLOAD_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
+import { hasKeptFiles } from "@mygamingassistant/api-client/wow/lib/advisor/hasKeptFiles";
+import type { AdvisorUploads } from "@mygamingassistant/api-client/wow/types/advisor/advisorUploads";
 import { Banner, LoadingButton, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -16,24 +18,40 @@ interface AdvisorUploadProps {
   onChanged: () => void;
 }
 
-type Notice = "added" | "addedSome" | "forgotten" | null;
+type Notice = "added" | "addedSome" | "forgotten" | "restored" | null;
 
 /** The game's two files with what Blizzard doesn't send: bags, bank and craft cooldowns. Read on this phone; never sent. */
 export default function AdvisorUpload({ fullName, isFirstTime, onChanged }: AdvisorUploadProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const { uploads, phase, problem, pick, forget } = useImportAdvisorFiles(fullName);
+  const { uploads, phase, problem, pick, forget, restore } = useImportAdvisorFiles(fullName);
   const [notice, setNotice] = useState<Notice>(null);
-  const hasFiles = Object.keys(uploads.bags).length > 0 || uploads.log !== null;
+  /** What was kept before "Forget my files", until the banner is dismissed or a new import starts. */
+  const [undo, setUndo] = useState<AdvisorUploads | null>(null);
+  const hasFiles = hasKeptFiles(uploads, fullName);
   const isBusy = phase !== "idle";
   useAnnouncement(phase === "reading" ? ADVISOR_MESSAGES.readingAnnouncement : undefined, "polite");
   const body = { fontSize: fontSize.md, color: colors.foreground };
 
   async function choose() {
     setNotice(null);
+    setUndo(null);
     const outcome = await pick();
     if (outcome.kind !== "saved") return;
     setNotice(outcome.skipped ? "addedSome" : "added");
     onChanged();
+  }
+
+  function undoForget() {
+    if (!undo) return;
+    restore(undo);
+    setUndo(null);
+    setNotice("restored");
+    onChanged();
+  }
+
+  function dismissForgotten() {
+    setUndo(null);
+    setNotice(null);
   }
 
   return (
@@ -58,12 +76,22 @@ export default function AdvisorUpload({ fullName, isFirstTime, onChanged }: Advi
       ) : null}
       {notice === "added" && !isBusy ? <Banner message={ADVISOR_MESSAGES.added} tone="success" /> : null}
       {notice === "addedSome" && !isBusy ? <Banner message={ADVISOR_MESSAGES.addedSome} tone="success" /> : null}
-      {notice === "forgotten" ? <Banner message={ADVISOR_MESSAGES.forgotten} tone="info" /> : null}
+      {notice === "forgotten" && undo ? (
+        <Banner
+          actions={[
+            { label: ADVISOR_MESSAGES.undo, onPress: undoForget },
+            { label: ADVISOR_MESSAGES.dismiss, onPress: dismissForgotten },
+          ]}
+          message={ADVISOR_MESSAGES.forgotten}
+          tone="info"
+        />
+      ) : null}
+      {notice === "restored" ? <Banner message={ADVISOR_MESSAGES.restored} tone="success" /> : null}
       {hasFiles ? (
         <LoadingButton
           disabled={isBusy}
           onPress={() => {
-            forget();
+            setUndo(forget());
             setNotice("forgotten");
             onChanged();
           }}

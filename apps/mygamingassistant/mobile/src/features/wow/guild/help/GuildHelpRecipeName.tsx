@@ -13,5 +13,5 @@ interface GuildHelpRecipeNameProps {
 /** A guild recipe's icon and name, by the profession that makes it. */
 export default function GuildHelpRecipeName({ professionId, spell, name }: GuildHelpRecipeNameProps) {
   const profession = professionId === undefined ? null : recipeProfession(guideProfession(professionId));
-  return <RecipeNameOrPlain name={name} profession={profession} size={GUILD_ICON_SIZES.profession} spell={spell} />;
+  return <RecipeNameOrPlain name={name} profession={profession} plainIconSize={GUILD_ICON_SIZES.profession} spell={spell} />;
 }

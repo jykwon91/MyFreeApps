@@ -23,7 +23,7 @@ jest.mock("@mygamingassistant/api-client/wow/hooks/useAdvisor", () => ({ useAdvi
 
 const T = ADVISOR_TEST_IDS;
 const advisor = jest.mocked(useAdvisor);
-const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+let announce: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibilityWithOptions>;
 let restore: () => void;
 
 function ready(...flags: Parameters<typeof adviceOf>[0]): AdvisorState {
@@ -38,6 +38,12 @@ async function open(state: AdvisorState) {
 
 const cards = () => screen.queryAllByTestId(T.card, HIDDEN);
 const heading = (name: string) => screen.getByRole("header", { name, ...HIDDEN });
+
+beforeAll(() => {
+  announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+});
+
+afterAll(() => announce.mockRestore());
 
 beforeEach(() => {
   forgetSettings();
@@ -99,7 +105,7 @@ describe("one advice card", () => {
     expect(steps.getByText(PRE_BIS_COPY.placeMissing, HIDDEN)).toBeTruthy();
   });
 
-  it("opens a quest on the Quests screen and a recipe on the Recipes screen", async () => {
+  it("opens a quest on the Quests screen", async () => {
     await open(ready(FULL_FLAG));
     await fireEvent.press(within(screen.getByTestId(T.steps, HIDDEN)).getByRole("link", { name: "Wanted: Hogger", ...HIDDEN }));
     expect(screen).toHavePathname("/wow-forever/quests/176");
@@ -151,9 +157,12 @@ describe("one advice card", () => {
 
   it("keeps every key unique, though the same item is named on several cards", async () => {
     const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
-    await open(ready(FULL_FLAG, { ...FULL_FLAG, id: "again", title: "Wear it again" }, plainFlag("a", { group: "quests" })));
-    expect(error.mock.calls.filter(([message]) => String(message).includes("same key"))).toEqual([]);
-    error.mockRestore();
+    try {
+      await open(ready(FULL_FLAG, { ...FULL_FLAG, id: "again", title: "Wear it again" }, plainFlag("a", { group: "quests" })));
+      expect(error.mock.calls.filter(([message]) => String(message).includes("same key"))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
 
@@ -208,7 +217,6 @@ describe("the groups", () => {
     expect(panel.getByText("Auction prices: Not available.", HIDDEN)).toBeTruthy();
     expect(panel.getByText("Bags and bank: Not uploaded yet.", HIDDEN)).toBeTruthy();
     expect(panel.getByText("Gear, quests, skills: Your last log out, 2 hours ago.", HIDDEN)).toBeTruthy();
-    expect(screen.getByLabelText(ADVISOR_COPY.freshnessLabel, HIDDEN)).toBe(screen.getByTestId(T.freshness, HIDDEN));
   });
 });
 

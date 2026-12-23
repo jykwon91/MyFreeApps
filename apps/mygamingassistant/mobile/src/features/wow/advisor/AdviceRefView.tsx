@@ -25,7 +25,7 @@ export default function AdviceRefView({ advice }: { advice: AdviceRef }) {
           </WowLink>
         </View>
       ) : null}
-      {advice.kind === "recipe" ? <RecipeNameOrPlain name={advice.name} profession={advice.profession} size={ADVISOR_REF_ICON_SIZE} spell={advice.spell} /> : null}
+      {advice.kind === "recipe" ? <RecipeNameOrPlain name={advice.name} profession={advice.profession} plainIconSize={ADVISOR_REF_ICON_SIZE} spell={advice.spell} /> : null}
       {advice.count !== undefined ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{`x${advice.count}`}</Text> : null}
       {advice.note ? <Text style={muted}>{`(${advice.note})`}</Text> : null}
     </View>

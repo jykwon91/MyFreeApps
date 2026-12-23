@@ -1,12 +1,14 @@
 import { ADVISOR_COPY, ADVISOR_TAGLINE } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 import { useAdvisor } from "@mygamingassistant/api-client/wow/hooks/useAdvisor";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
+import { hasKeptFiles } from "@mygamingassistant/api-client/wow/lib/advisor/hasKeptFiles";
 import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import { SectionError, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { ADVISOR_MESSAGES, ADVISOR_TEST_IDS } from "../../../constants/wowAdvisor";
+import { RETRY_MESSAGES } from "../../../constants/retry";
+import { ADVISOR_MESSAGES, ADVISOR_TEST_IDS, ADVISOR_TITLE } from "../../../constants/wowAdvisor";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useAdvisorAnnouncement } from "../../../hooks/useAdvisorAnnouncement";
 import { useGearSettings } from "../../../hooks/useGearSettings";
@@ -31,7 +33,7 @@ export default function AdvisorScreen() {
   const state = useAdvisor(settings);
   const { name } = useSelectedCharacter();
   const [uploads] = useAdvisorUploads();
-  const [isFirstTime] = useState(() => Object.keys(uploads.bags).length === 0 && uploads.log === null);
+  const [isFirstTime] = useState(() => !hasKeptFiles(uploads, name));
   const changed = useAdvisorAnnouncement(state);
   const change = (patch: Partial<GearSettings>) => {
     changed();
@@ -42,7 +44,7 @@ export default function AdvisorScreen() {
     <WowFormScroll testID={ADVISOR_TEST_IDS.screen}>
       <View style={{ gap: spacing.xs }} testID={ADVISOR_TEST_IDS.heading}>
         <Text accessibilityRole="header" style={{ fontSize: fontSize.xl, fontWeight: "600", color: colors.foreground }}>
-          {name ? ADVISOR_MESSAGES.heading(name) : ADVISOR_MESSAGES.title}
+          {name ? ADVISOR_MESSAGES.heading(name) : ADVISOR_TITLE}
         </Text>
         <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{ADVISOR_TAGLINE}</Text>
       </View>
@@ -52,7 +54,7 @@ export default function AdvisorScreen() {
       {state.status === "loading" ? <AdvisorSkeleton /> : null}
       {state.status === "error" ? (
         <View testID={ADVISOR_TEST_IDS.loadProblem}>
-          <SectionError isRetrying={state.retrying} message={ADVISOR_COPY.loadError} onRetry={state.retry} retryLabel={ADVISOR_MESSAGES.retry} retryingLabel={ADVISOR_MESSAGES.retrying} />
+          <SectionError isRetrying={state.retrying} message={ADVISOR_COPY.loadError} onRetry={state.retry} retryLabel={RETRY_MESSAGES.retry} retryingLabel={RETRY_MESSAGES.retrying} />
         </View>
       ) : null}
       {state.status === "ready" ? (

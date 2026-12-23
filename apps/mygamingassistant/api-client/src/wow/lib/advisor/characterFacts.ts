@@ -1,4 +1,5 @@
 /** Facts about the character that several checks ask. Pure. */
+import { recipeSpellIn } from "../character/recipeSpellIn";
 import { PROFESSION_SKILL_LINES } from "../../data/professions/professionSkillLines";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { InventoryEntry } from "../../types/advisor/inventoryEntry";
@@ -22,7 +23,7 @@ export function professionOf(character: CharacterResponse, profession: string): 
 
 /** Recipe spells the character knows: Blizzard's list, plus what the addon saw in a profession window. */
 export function knownSpells({ character, log, recipeSpells }: Pick<AdvisorInput, "character" | "log" | "recipeSpells">): ReadonlySet<number> {
-  const blizzard = allProfessions(character).flatMap((p) => p.recipes.flatMap((r) => recipeSpells[String(r.id)] ?? []));
+  const blizzard = allProfessions(character).flatMap((p) => p.recipes.flatMap((r) => recipeSpellIn(recipeSpells, r.id) ?? []));
   return new Set([...blizzard, ...(log?.known ?? [])]);
 }
 

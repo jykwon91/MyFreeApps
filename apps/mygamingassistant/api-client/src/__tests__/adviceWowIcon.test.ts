@@ -7,7 +7,7 @@ const ICONS: WowIconFile = { source: "test", build: "1", items: { "3556": [111, 
 
 describe("the icon an advice card or reference names", () => {
   it("is the item's icon and quality", () => {
-    expect(adviceWowIcon({ kind: "item", itemId: 3556 }, ICONS)).toEqual({ fileDataId: 111, quality: expect.anything() });
+    expect(adviceWowIcon({ kind: "item", itemId: 3556 }, ICONS)).toEqual({ fileDataId: 111, quality: "uncommon" });
   });
 
   it("is the spell's icon, with no quality", () => {

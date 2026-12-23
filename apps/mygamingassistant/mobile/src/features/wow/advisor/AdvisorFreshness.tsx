@@ -1,4 +1,3 @@
-import { ADVISOR_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 import { freshnessNotes } from "@mygamingassistant/api-client/wow/lib/advisor/freshnessNotes";
 import type { AdvisorFreshness as Freshness } from "@mygamingassistant/api-client/wow/types/advisor/advisorFreshness";
 import { useTheme } from "@platform/mobile";
@@ -12,7 +11,6 @@ export default function AdvisorFreshness({ freshness }: { freshness: Freshness }
   const tones = useWowToneColors();
   return (
     <View
-      accessibilityLabel={ADVISOR_COPY.freshnessLabel}
       style={{ gap: spacing.xs, padding: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }}
       testID={ADVISOR_TEST_IDS.freshness}
     >

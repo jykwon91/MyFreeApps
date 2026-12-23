@@ -2,7 +2,7 @@ import { ADVISOR_FILES_AT_ONCE } from "@mygamingassistant/api-client/wow/data/ad
 import { ADVISOR_FILE_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorFileCopy";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
 import { uploadsValue } from "@mygamingassistant/api-client/wow/lib/advisor/uploadsStore";
-import { UploadProblem } from "@mygamingassistant/api-client/wow/types/advisor/uploadProblem";
+import type { AdvisorUploads } from "@mygamingassistant/api-client/wow/types/advisor/advisorUploads";
 import { releasePickedFile, reportClientError } from "@platform/mobile";
 import { openDocumentPicker } from "@platform/mobile/documentPicker";
 import { useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { ADVISOR_FILE_ERROR_CODES, ADVISOR_FILE_ERROR_DESCRIPTIONS, ADVISOR_PICK
 import type { AdvisorFilePhase } from "../../../types/AdvisorFilePhase";
 import type { AdvisorFileOutcome } from "../../../types/AdvisorFileOutcome";
 import { nextFrame } from "../../../utils/nextFrame";
+import { advisorFileProblemText } from "../../../utils/advisorFileProblemText";
 import { readPickedAdvisorFile } from "../../../utils/readPickedAdvisorFile";
 
 /**
@@ -56,7 +57,7 @@ export function useImportAdvisorFiles(fullName: string) {
         try {
           next = await readPickedAdvisorFile(asset, next, fullName);
         } catch (error) {
-          skipped.push(`${asset.name}: ${error instanceof UploadProblem ? [error.message, error.nextStep].filter(Boolean).join(" ") : ADVISOR_FILE_COPY.unreadable}`);
+          skipped.push(`${asset.name}: ${advisorFileProblemText(error)}`);
         }
       }
       if (skipped.length === result.assets.length) return failed(skipped.join(" "));
@@ -64,17 +65,19 @@ export function useImportAdvisorFiles(fullName: string) {
       if (skipped.length === 0) return { kind: "saved" };
       setProblem(skipped.join(" "));
       return { kind: "saved", skipped: skipped.join(" ") };
-    } catch {
-      return failed(ADVISOR_FILE_COPY.unreadable);
+    } catch (error) {
+      return failed(advisorFileProblemText(error));
     } finally {
       result.assets.forEach((asset) => releasePickedFile(asset.uri));
     }
   }
 
-  /** Forgetting the files leaves nothing for an earlier problem to be about. */
-  function forget(): void {
+  /** Forgetting the files leaves nothing for an earlier problem to be about. Returns what was kept, for an Undo. */
+  function forget(): AdvisorUploads {
+    const before = uploads;
     setProblem(null);
     forgetUploads();
+    return before;
   }
 
   function failed(message: string): AdvisorFileOutcome {
@@ -82,5 +85,5 @@ export function useImportAdvisorFiles(fullName: string) {
     return { kind: "problem", message };
   }
 
-  return { uploads, phase, problem, pick, forget };
+  return { uploads, phase, problem, pick, forget, restore: save };
 }

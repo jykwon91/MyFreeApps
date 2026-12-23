@@ -54,8 +54,8 @@ const loadPlan = jest.mocked(loadPreBisPlan);
 const loadAdvice = jest.mocked(loadAdvisorData);
 const getDocument = jest.mocked(DocumentPicker.getDocumentAsync);
 const frame = jest.mocked(nextFrame);
-const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
-const announceNow = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+let announce: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibilityWithOptions>;
+let announceNow: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibility>;
 let restore: () => void;
 
 /** The made-up files, for the selected character. */
@@ -89,6 +89,16 @@ async function open() {
   await renderApp(ADVISOR_PAGE);
   await screen.findByTestId(T.freshness, HIDDEN);
 }
+
+beforeAll(() => {
+  announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+  announceNow = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+});
+
+afterAll(() => {
+  announce.mockRestore();
+  announceNow.mockRestore();
+});
 
 beforeEach(() => {
   forgetSettings();
@@ -153,17 +163,20 @@ describe("the advice for the selected character", () => {
     ["the checks' own data can't be loaded", async () => loadAdvice.mockRejectedValueOnce(new Error("offline"))],
   ])("says it couldn't work the advice out when %s, and gets it right on Try again, in place", async (_name, fail) => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    await fail();
-    await renderApp(ADVISOR_PAGE);
-    const problem = await screen.findByTestId(T.loadProblem, HIDDEN);
-    expect(within(problem).getByText(ADVISOR_COPY.loadError, HIDDEN)).toBeTruthy();
-    expect(screen.getByTestId(T.settings, HIDDEN)).toBeTruthy();
-    serveAdvisor();
-    await fireEvent.press(within(problem).getByRole("button", { name: RETRY_MESSAGES.retry }));
-    await screen.findByTestId(T.freshness, HIDDEN);
-    expect(screen.queryByTestId(T.loadProblem, HIDDEN)).toBeNull();
-    expect(advice().length).toBeGreaterThan(0);
-    warn.mockRestore();
+    try {
+      await fail();
+      await renderApp(ADVISOR_PAGE);
+      const problem = await screen.findByTestId(T.loadProblem, HIDDEN);
+      expect(within(problem).getByText(ADVISOR_COPY.loadError, HIDDEN)).toBeTruthy();
+      expect(screen.getByTestId(T.settings, HIDDEN)).toBeTruthy();
+      serveAdvisor();
+      await fireEvent.press(within(problem).getByRole("button", { name: RETRY_MESSAGES.retry }));
+      await screen.findByTestId(T.freshness, HIDDEN);
+      expect(screen.queryByTestId(T.loadProblem, HIDDEN)).toBeNull();
+      expect(advice().length).toBeGreaterThan(0);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
@@ -282,6 +295,7 @@ describe("adding the files with nothing kept", () => {
     await choose();
     await settle();
     expect(within(screen.getByTestId(T.problem, HIDDEN)).getByText(ADVISOR_FILE_COPY.unreadable, HIDDEN)).toBeTruthy();
+    expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unexpected });
     expect(stored()).toBeNull();
     expect(screen.getByRole("button", { name: ADVISOR_MESSAGES.choose })).toBeTruthy();
   });
@@ -313,6 +327,19 @@ describe("with files kept", () => {
     expect(upload.getByRole("button", { name: ADVISOR_UPLOAD_COPY.forget })).toBeTruthy();
   });
 
+  it("treats files kept for another character as not kept: the upload card goes above the advice, with the steps open and nothing to forget", async () => {
+    uploadsValue.write({ bags: { "other person": { character: "Other Person", savedAt: MODIFIED, items: {} } }, log: null });
+    await open();
+    expect(screen.queryAllByTestId(/^wow-advisor-(upload|freshness)$/, HIDDEN).map((node) => node.props.testID)).toEqual([T.upload, T.freshness]);
+    const upload = within(screen.getByTestId(T.upload, HIDDEN));
+    expect(upload.getByText(ADVISOR_MESSAGES.noFilesYet, HIDDEN)).toBeTruthy();
+    expect(upload.queryByText(ADVISOR_MESSAGES.keptFiles, HIDDEN)).toBeNull();
+    expect(upload.getByRole("button", { name: ADVISOR_MESSAGES.howToTitle, ...HIDDEN }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(upload.getByRole("button", { name: ADVISOR_MESSAGES.choose })).toBeTruthy();
+    expect(upload.queryByRole("button", { name: ADVISOR_UPLOAD_COPY.forget })).toBeNull();
+    expect(within(screen.getByTestId(T.freshness, HIDDEN)).getByText("Bags and bank: Not uploaded yet.", HIDDEN)).toBeTruthy();
+  });
+
   it("forgets them: gone from the screen and from the phone, said aloud, and the advice goes back to not having them", async () => {
     await keepFiles();
     await open();
@@ -324,6 +351,50 @@ describe("with files kept", () => {
     expect(screen.getByRole("button", { name: ADVISOR_MESSAGES.choose })).toBeTruthy();
     expect(within(screen.getByTestId(T.freshness, HIDDEN)).getByText("Bags and bank: Not uploaded yet.", HIDDEN)).toBeTruthy();
     expect(said(ADVISOR_MESSAGES.forgotten)).toHaveLength(1);
+  });
+
+  it("brings the files back with Undo on the forgotten banner: the bags and the craft cooldowns, said aloud", async () => {
+    await open();
+    picks({ name: "Syndicator.lua", text: SYNDICATOR }, { name: "MGAProfessions.lua", text: PROFESSIONS });
+    await choose();
+    await settle();
+    const before = uploadsValue.read();
+    expect(before.log).not.toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: ADVISOR_UPLOAD_COPY.forget }));
+    await settle();
+    expect(stored()).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: ADVISOR_MESSAGES.undo }));
+    await settle();
+    expect(uploadsValue.read()).toEqual(before);
+    expect(screen.getByText(ADVISOR_MESSAGES.restored, HIDDEN)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: ADVISOR_MESSAGES.undo })).toBeNull();
+    expect(screen.getByRole("button", { name: ADVISOR_UPLOAD_COPY.forget })).toBeTruthy();
+    expect(within(screen.getByTestId(T.freshness, HIDDEN)).getByText(/^Bags and bank: Your Syndicator file, saved /, HIDDEN)).toBeTruthy();
+    expect(said(ADVISOR_MESSAGES.restored)).toHaveLength(1);
+  });
+
+  it("has no undo once the forgotten banner is dismissed", async () => {
+    await keepFiles();
+    await open();
+    await fireEvent.press(screen.getByRole("button", { name: ADVISOR_UPLOAD_COPY.forget }));
+    await settle();
+    await fireEvent.press(screen.getByRole("button", { name: ADVISOR_MESSAGES.dismiss }));
+    await settle();
+    expect(screen.queryByText(ADVISOR_MESSAGES.forgotten, HIDDEN)).toBeNull();
+    expect(screen.queryByRole("button", { name: ADVISOR_MESSAGES.undo })).toBeNull();
+    expect(stored()).toBeNull();
+  });
+
+  it("has no undo once new files are being chosen", async () => {
+    await keepFiles();
+    await open();
+    await fireEvent.press(screen.getByRole("button", { name: ADVISOR_UPLOAD_COPY.forget }));
+    await settle();
+    getDocument.mockResolvedValueOnce({ canceled: true, assets: null });
+    await choose();
+    await settle();
+    expect(screen.queryByRole("button", { name: ADVISOR_MESSAGES.undo })).toBeNull();
+    expect(stored()).toBeNull();
   });
 
   it("clears an earlier file problem when the files are forgotten", async () => {

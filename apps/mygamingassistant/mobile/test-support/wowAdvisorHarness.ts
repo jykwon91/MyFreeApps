@@ -10,8 +10,8 @@ import { priceList } from "./wowPriceFixtures";
 
 export const ADVISOR_PAGE = ADVISOR_PATH;
 export const CHARACTER_ROUTE = "GET /wow/characters/test-character";
-export const IN_PROGRESS_ROUTE = "GET /wow/characters/test-character/quests/in-progress";
-export const COMPLETED_ROUTE = "GET /wow/characters/test-character/quests/completed";
+const IN_PROGRESS_ROUTE = "GET /wow/characters/test-character/quests/in-progress";
+const COMPLETED_ROUTE = "GET /wow/characters/test-character/quests/completed";
 const PRICES_ROUTE = "GET /wow/prices";
 const REFRESH_ROUTE = "GET /wow/prices/refresh";
 export const HIDDEN = { includeHiddenElements: true };

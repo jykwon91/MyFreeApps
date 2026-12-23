@@ -3,8 +3,8 @@ import type { AdviceFlag } from "@mygamingassistant/api-client/wow/types/advisor
 import type { AdvisorFreshness } from "@mygamingassistant/api-client/wow/types/advisor/advisorFreshness";
 import type { PreBisSpot } from "@mygamingassistant/api-client/wow/types/preBis/preBisWay";
 
-export const NOW = Date.parse("2026-12-20T12:00:00Z");
-export const SPOT: PreBisSpot = { zoneId: 12, zoneName: "Elwynn Forest", subzone: "Goldshire", x: 42.1, y: 65.9 };
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+const SPOT: PreBisSpot = { zoneId: 12, zoneName: "Elwynn Forest", subzone: "Goldshire", x: 42.1, y: 65.9 };
 
 export function plainFlag(id: string, over: Partial<AdviceFlag> = {}): AdviceFlag {
   return {

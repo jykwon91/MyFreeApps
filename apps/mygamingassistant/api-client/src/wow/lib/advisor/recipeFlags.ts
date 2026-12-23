@@ -11,6 +11,7 @@ import { craftProfit } from "./craftProfit";
 import { recipeHow } from "./recipeHow";
 import { materialLines } from "./materialLines";
 import { professionOfLine } from "./trainerLines";
+import { recipeSpellIn } from "../character/recipeSpellIn";
 import { upgradePlanIds } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
@@ -24,7 +25,7 @@ function missingIn(input: AdvisorInput, profession: CharacterProfession): { reci
   const known = knownSpells(input);
   const knownNames = knownRecipeNames(input.character);
   const listedIds = new Set(listed.map(([id]) => id));
-  const listedSpells = new Set(listed.flatMap(([id]) => input.recipeSpells[String(id)] ?? []));
+  const listedSpells = new Set(listed.flatMap(([id]) => recipeSpellIn(input.recipeSpells, id) ?? []));
   const listedNames = new Set(listed.map(([, name]) => name.toLowerCase()));
   const mine = input.recipeBook.filter((r) => professionOf(input.character, r.profession)?.id === profession.id);
   const spellOf = (r: RecipeEntry) => Number(r.key.split(":")[1]);
@@ -35,7 +36,7 @@ function missingIn(input: AdvisorInput, profession: CharacterProfession): { reci
   const covered = new Set(mine.map((r) => r.name.toLowerCase()));
   const spells = new Set(mine.map(spellOf));
   const unmatched = listed.filter(([id, name]) => {
-    const spell = input.recipeSpells[String(id)] ?? null;
+    const spell = recipeSpellIn(input.recipeSpells, id);
     return !covered.has(name.toLowerCase()) && (spell === null || !spells.has(spell));
   }).length;
   return { recipes, unmatched: listedIds.size > 0 ? unmatched : 0 };
