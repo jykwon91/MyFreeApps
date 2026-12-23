@@ -4,7 +4,7 @@ import GuildMemberLink from "@/games/wow-forever/components/guild/GuildMemberLin
 import GuildRecipeName from "@/games/wow-forever/components/guild/GuildRecipeName";
 import GuildRecipeProfession from "@/games/wow-forever/components/guild/GuildRecipeProfession";
 import ExpandToggle from "@/games/wow-forever/components/shared/ExpandToggle";
-import { RECIPE_CRAFTERS_COLLAPSE_LABEL, RECIPE_CRAFTERS_VISIBLE } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
+import { RECIPE_CRAFTERS_COLLAPSE_LABEL, RECIPE_CRAFTERS_VISIBLE, RECIPE_SEARCH_COPY } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
 import { crafterSkill } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 import type { GuildRecipe } from "@mygamingassistant/api-client/wow/types/guild/guildRecipe";
 import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
@@ -27,7 +27,7 @@ export default function GuildRecipeCard({ recipe, entry }: GuildRecipeCardProps)
         <GuildRecipeName name={recipe.name} entry={entry} />
         <GuildRecipeProfession professionId={recipe.profession_id} />
       </div>
-      <ul id={listId} aria-label={`Who knows ${recipe.name}`} className="divide-y">
+      <ul id={listId} aria-label={RECIPE_SEARCH_COPY.knowsLabel(recipe.name)} className="divide-y">
         {shown.map((crafter) => {
           const skill = crafterSkill(crafter);
           return (
@@ -45,7 +45,7 @@ export default function GuildRecipeCard({ recipe, entry }: GuildRecipeCardProps)
         <ExpandToggle
           expanded={expanded}
           controlsId={listId}
-          collapsedLabel={`Show ${hidden} more`}
+          collapsedLabel={RECIPE_SEARCH_COPY.showMore(hidden)}
           expandedLabel={RECIPE_CRAFTERS_COLLAPSE_LABEL}
           onToggle={() => setExpanded((current) => !current)}
         />

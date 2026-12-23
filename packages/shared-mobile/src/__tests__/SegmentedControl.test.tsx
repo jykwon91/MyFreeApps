@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import SegmentedControl from "../components/SegmentedControl";
 import { lightColors } from "../theme/colors";
 import { SEGMENT_ROLE } from "../constants/segmentRole";
@@ -101,5 +101,85 @@ describe("SegmentedControl", () => {
       expect(groupStyle().flexDirection).toBe("column");
       expect(StyleSheet.flatten(screen.getByRole("tab", { name: "Survival" }).props.style).flex).toBeUndefined();
     });
+  });
+});
+
+describe("SegmentedControl that scrolls sideways", () => {
+  const TABS = [
+    { value: "home", label: "Home" },
+    { value: "roster", label: "Roster" },
+    { value: "firsts", label: "Firsts" },
+    { value: "titles", label: "Titles" },
+    { value: "crafting", label: "Who can craft?" },
+  ] as const;
+  const VIEWPORT = 300;
+  const TAB_WIDTH = 100;
+  const GAP = 4;
+  // The last tab ends the row: the row scrolls no further than that, margin or not.
+  const END = TABS.length * (TAB_WIDTH + GAP) - GAP - VIEWPORT;
+  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+
+  // The tabs sit in the row's content container, inside the scroll view.
+  const row = () => screen.getByRole("tab", { name: "Home" }).parent!.parent!;
+  const layout = (x: number, width: number) => ({ nativeEvent: { layout: { x, y: 0, width, height: 44 } } });
+
+  async function renderTabs(value: (typeof TABS)[number]["value"], onChange = jest.fn()) {
+    const element = (selected: string) => <SegmentedControl accessibilityLabel="Sections" isScrollable onChange={onChange} segments={TABS} value={selected as typeof value} />;
+    const view = await render(element(value));
+    await fireEvent(row(), "layout", layout(0, VIEWPORT));
+    await fireEvent(row(), "contentSizeChange", TABS.length * (TAB_WIDTH + GAP) - GAP, 44);
+    for (const [index, tab] of TABS.entries()) await fireEvent(screen.getByRole("tab", { name: tab.label }), "layout", layout(index * (TAB_WIDTH + GAP), TAB_WIDTH));
+    return { onChange, change: (selected: string) => view.rerender(element(selected)) };
+  }
+
+  beforeEach(() => scrollTo.mockClear());
+
+  it("keeps every tab on one line and never stacks them, at any text size", async () => {
+    await renderTabs("home");
+    expect(screen.getByText("Who can craft?").props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(screen.getByLabelText("Sections").props.style).flexDirection).toBe("row");
+    expect(row().props.horizontal).toBe(true);
+  });
+
+  it("still tells a screen reader the tabs and which is selected, and reports a press", async () => {
+    const { onChange } = await renderTabs("roster");
+    expect(screen.getByLabelText("Sections").props.accessibilityRole).toBe("tablist");
+    expect(screen.getByRole("tab", { name: "Roster", selected: true })).toBeTruthy();
+    fireEvent.press(screen.getByRole("tab", { name: "Titles" }));
+    expect(onChange).toHaveBeenCalledWith("titles");
+  });
+
+  it("is a full touch target tall", async () => {
+    await renderTabs("home");
+    expect(StyleSheet.flatten(screen.getByRole("tab", { name: "Home" }).props.style).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  });
+
+  it("opens with the selected tab in view when it is cut off", async () => {
+    await renderTabs("crafting");
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: END, animated: false });
+  });
+
+  it("brings a tab in a margin short of the edge when more tabs follow it", async () => {
+    await renderTabs("titles");
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 3 * (TAB_WIDTH + GAP) + TAB_WIDTH + GAP - VIEWPORT, animated: false });
+  });
+
+  it("does not move when the selected tab is already showing", async () => {
+    await renderTabs("home");
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("scrolls the newly selected tab into view when the selection changes", async () => {
+    const { change } = await renderTabs("home");
+    await change("crafting");
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: END, animated: false });
+  });
+
+  it("follows where the reader has scrolled to: a tab they scrolled to and picked stays put", async () => {
+    const { change } = await renderTabs("home");
+    await fireEvent.scroll(row(), { nativeEvent: { contentOffset: { x: 200, y: 0 } } });
+    await change("firsts");
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });

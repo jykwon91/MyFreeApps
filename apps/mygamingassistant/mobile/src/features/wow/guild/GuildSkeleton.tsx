@@ -2,6 +2,7 @@ import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/m
 import { GUILD_MESSAGES, GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
 import GuildBannerSkeleton from "./GuildBannerSkeleton";
 import GuildFirstsSkeleton from "./GuildFirstsSkeleton";
+import GuildCraftingSkeleton from "./crafting/GuildCraftingSkeleton";
 import GuildRosterSkeleton from "./GuildRosterSkeleton";
 import GuildHomeSkeleton from "./home/GuildHomeSkeleton";
 import GuildTitlesSkeleton from "./GuildTitlesSkeleton";
@@ -22,6 +23,7 @@ export default function GuildSkeleton({ tab }: GuildSkeletonProps) {
       {tab === "firsts" ? <GuildFirstsSkeleton /> : null}
       {tab === "titles" ? <GuildTitlesSkeleton /> : null}
       {tab === "roster" ? <GuildRosterSkeleton /> : null}
+      {tab === "crafting" ? <GuildCraftingSkeleton /> : null}
     </LoadingRegion>
   );
 }

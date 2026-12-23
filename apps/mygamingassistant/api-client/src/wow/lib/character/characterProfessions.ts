@@ -77,9 +77,14 @@ export function groupKnownRecipes(
   return groups;
 }
 
+/** The profession's guide on our Professions page. */
+export function professionHref(guide: GuideProfession): string {
+  return `/wow-forever/professions?${PROFESSION_PARAM}=${guide}`;
+}
+
 /** The profession's guide on our Professions page, opened at the character's skill when the guide follows one. */
 export function professionGuideHref(guide: GuideProfession, skill: number): string {
-  const base = `/wow-forever/professions?${PROFESSION_PARAM}=${guide}`;
+  const base = professionHref(guide);
   if (craftingProfession(guide) === null) return base;
   return `${base}&${SKILL_PARAM}=${skill}`;
 }

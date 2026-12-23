@@ -1,6 +1,8 @@
 import { GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { PROFESSION_SKILL_LINES } from "@mygamingassistant/api-client/wow/data/professions/professionSkillLines";
+import type { GuildCrafter } from "@mygamingassistant/api-client/wow/types/guild/guildCrafter";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
+import type { GuildRecipe } from "@mygamingassistant/api-client/wow/types/guild/guildRecipe";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 
 const HOUR_MS = 3_600_000;
@@ -77,4 +79,14 @@ export function testGuildCrowd(count: number): GuildMember[] {
     const n = index + 1;
     return testGuildMember(n, { honorable_kills: 2000 - n * 10, baseline: { ...BASELINE, honorable_kills: 1000 } });
   });
+}
+
+/** A member who knows a recipe, as `GET /wow/guilds/{slug}/recipes` lists them. */
+export function testGuildCrafter(n: number, patch: Partial<GuildCrafter> = {}): GuildCrafter {
+  return { slug: `test-character-${n}`, name: "Test", surname: `Character ${n}`, class_name: "Mage", skill: 148, max_skill: 225, ...patch };
+}
+
+/** A tailoring recipe the guild knows, with its crafters best first. */
+export function testGuildRecipe(patch: Partial<GuildRecipe> = {}): GuildRecipe {
+  return { id: 2963, name: "Bolt of Linen Cloth", profession_id: PROFESSION_SKILL_LINES.tailoring, crafters: [testGuildCrafter(2)], ...patch };
 }

@@ -9,6 +9,8 @@ const ROOT = join(__dirname, "..", "..");
 const REVIEWED: Record<string, string> = {
   // An axis label under a bar, in a strip whose height chartTextFit sizes for the text; each bar reads out its label whole.
   "src/components/GroupedBarChart.tsx": "chart axis label in a fixed strip",
+  // A tab label in the strip that slides sideways: the tab grows to its label at any text size, so one line cuts nothing; it only keeps the label from wrapping.
+  "src/components/SegmentButton.tsx": "tab label in a strip that scrolls sideways",
 };
 
 describe("line limits in the shared package", () => {

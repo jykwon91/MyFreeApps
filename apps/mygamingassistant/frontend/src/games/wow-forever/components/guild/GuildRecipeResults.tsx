@@ -2,7 +2,7 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import CharacterRowSkeletons from "@/games/wow-forever/components/character/CharacterRowSkeletons";
 import GuildRecipeCard from "@/games/wow-forever/components/guild/GuildRecipeCard";
 import { useSearchGuildRecipesQuery } from "@mygamingassistant/api-client/wow/api/wowGuildApi";
-import { RECIPE_SEARCH_PROBLEM, RECIPE_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
+import { RECIPE_SEARCH_COPY, RECIPE_SEARCH_PROBLEM, RECIPE_SKELETON_ROWS } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
 import { recipeSearchStatus } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 import { guildRecipeEntry } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipeEntries";
 import { useRecipeLookup } from "@mygamingassistant/api-client/wow/hooks/useRecipeLookup";
@@ -30,8 +30,7 @@ export default function GuildRecipeResults({ slug, query }: GuildRecipeResultsPr
   if (currentData.recipes.length === 0) {
     return (
       <p role="status" className="rounded-lg border border-dashed p-4 text-sm">
-        Nobody in the guild knows a recipe matching &quot;{currentData.query}&quot; that we know of. We only see the
-        recipes of members whose characters have been looked up.
+        {RECIPE_SEARCH_COPY.none(currentData.query)}
       </p>
     );
   }
@@ -40,7 +39,7 @@ export default function GuildRecipeResults({ slug, query }: GuildRecipeResultsPr
       <p role="status" className="text-sm text-muted-foreground">
         {recipeSearchStatus(currentData)}
       </p>
-      <ul className="space-y-2" aria-label="Matching recipes">
+      <ul className="space-y-2" aria-label={RECIPE_SEARCH_COPY.resultsLabel}>
         {currentData.recipes.map((recipe) => (
           <GuildRecipeCard key={recipe.id} recipe={recipe} entry={lookup ? guildRecipeEntry(recipe, lookup) : null} />
         ))}

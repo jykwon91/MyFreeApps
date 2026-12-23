@@ -11,4 +11,6 @@ export interface SegmentedControlProps<Value extends string> {
   disabled?: boolean;
   /** Tabs (the default) switch what's shown; radios pick a setting. */
   role?: SegmentRole;
+  /** One row that slides sideways, each segment as wide as its label on a single line, instead of equal shares that stack when they don't fit. */
+  isScrollable?: boolean;
 }
