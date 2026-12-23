@@ -1,17 +1,18 @@
 /**
  * Reads a SavedVariables file (`NAME = value` lines the game writes) as data. It only reads literals:
- * nothing in the file is ever run. Pure; throws `Error` on anything that isn't such a file.
+ * nothing in the file is ever run. Pure; throws `LuaParseError` on anything that isn't such a file.
  */
 import type { LuaData } from "../../types/advisor/luaData";
+import { LuaParseError } from "./luaParseError";
+import { skipBlank } from "./skipBlank";
 
-// Blank space and `--` comments (the game numbers list entries with them).
-const SKIP = /(?:\s|--[^\n]*)*/y;
 const NAME = /[A-Za-z_]\w*/y;
 const NUMBER = /-?(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|inf)/y;
-const STRING = /"((?:[^"\\]|\\[\s\S])*)"/y;
 const ESCAPE = /\\(\d{1,3}|[\s\S])/g;
 const ESCAPES: Readonly<Record<string, string>> = { n: "\n", t: "\t", r: "\r" };
 const WORDS: Readonly<Record<string, boolean | null>> = { true: true, false: false, nil: null };
+const BACKSLASH = 92;
+const QUOTE = 34;
 const MAX_DEPTH = 64;
 
 export function parseSavedVariables(text: string): Record<string, LuaData> {
@@ -23,22 +24,39 @@ export function parseSavedVariables(text: string): Record<string, LuaData> {
     if (found) at = pattern.lastIndex;
     return found;
   };
+  const skip = (): void => {
+    at = skipBlank(text, at);
+  };
   const fail = (): never => {
-    throw new Error(`Not a SavedVariables file (at character ${at})`);
+    throw new LuaParseError(`Not a SavedVariables file (at character ${at})`);
+  };
+  // A string's raw text and where it ends, scanned by hand: a regex over a long string, or one of escapes, can overflow the engine's stack.
+  const quoted = (): string | null => {
+    if (text[at] !== '"') return null;
+    for (let i = at + 1; i < text.length; i += 1) {
+      const code = text.charCodeAt(i);
+      if (code === BACKSLASH) i += 1;
+      else if (code === QUOTE) {
+        const raw = text.slice(at + 1, i);
+        at = i + 1;
+        return raw;
+      }
+    }
+    return null;
   };
   const take = (char: string): boolean => {
-    match(SKIP);
+    skip();
     if (text[at] !== char) return false;
     at += 1;
     return true;
   };
 
   const value = (depth: number): LuaData => {
-    match(SKIP);
+    skip();
     if (text[at] === "{") return table(depth + 1);
-    const string = match(STRING);
-    if (string) {
-      return string[1].replace(ESCAPE, (_, c: string) => (/^\d/.test(c) ? String.fromCharCode(Number(c)) : (ESCAPES[c] ?? c)));
+    const string = quoted();
+    if (string !== null) {
+      return string.replace(ESCAPE, (_, c: string) => (/^\d/.test(c) ? String.fromCharCode(Number(c)) : (ESCAPES[c] ?? c)));
     }
     const number = match(NUMBER);
     if (number) return number[0].endsWith("inf") ? (number[0].startsWith("-") ? -Infinity : Infinity) : Number(number[0]);
@@ -75,12 +93,12 @@ export function parseSavedVariables(text: string): Record<string, LuaData> {
   };
 
   const out: [string, LuaData][] = [];
-  match(SKIP);
+  skip();
   while (at < text.length) {
     const name = match(NAME)?.[0];
     if (name === undefined || !take("=")) return fail();
     out.push([name, value(0)]);
-    match(SKIP);
+    skip();
   }
   return Object.fromEntries(out);
 }

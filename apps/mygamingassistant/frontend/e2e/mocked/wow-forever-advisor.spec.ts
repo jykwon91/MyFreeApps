@@ -113,6 +113,19 @@ test("ranks what the character isn't doing, and an uploaded bank shows in the ev
   await expect(page.getByRole("button", { name: "Forget my files" })).toBeVisible();
 });
 
+test("says in plain words why a file that isn't the game's can't be used", async ({ page }) => {
+  await openAdvice(page);
+  const files = page.locator('input[type="file"]');
+  const upload = page.locator("#advisor-upload");
+  await files.setInputFiles({ name: "Syndicator.lua", mimeType: "text/plain", buffer: Buffer.from(SYNDICATOR.slice(0, 120)) });
+  await expect(upload.getByText("That isn't a complete saved file from the game. It may be cut off: copy it again.", { exact: true })).toBeVisible();
+  await files.setInputFiles({ name: "Syndicator.lua", mimeType: "text/plain", buffer: Buffer.alloc(0) });
+  await expect(upload.getByText("That file is empty.", { exact: true })).toBeVisible();
+  await files.setInputFiles({ name: "Syndicator.lua", mimeType: "text/plain", buffer: Buffer.from([0x41, 0x20, 0x3d, 0x00, 0x01]) });
+  await expect(upload.getByText("That file isn't text, so it isn't one of the game's saved files.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Forget my files" })).toHaveCount(0);
+});
+
 test("a quest card says what you get, what it replaces and the next step, without opening anything", async ({ page }) => {
   await openAdvice(page);
   const card = page.locator('[data-testid="advice-flag"][data-kind="quest-gear"]').first();
