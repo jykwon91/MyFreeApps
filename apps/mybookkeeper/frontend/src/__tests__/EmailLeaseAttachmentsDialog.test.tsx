@@ -122,4 +122,22 @@ describe("EmailLeaseAttachmentsDialog", () => {
     expect(onClose).toHaveBeenCalled();
     expect(emailMock).not.toHaveBeenCalled();
   });
+
+  it("posts only files still on the lease when a picked one vanishes on a refetch", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<EmailLeaseAttachmentsDialog leaseId="lease-1" attachments={[OLD, ADDENDUM]} onClose={onClose} />);
+    rerender(<EmailLeaseAttachmentsDialog leaseId="lease-1" attachments={[ADDENDUM]} onClose={onClose} />);
+    await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
+    expect(emailMock).toHaveBeenCalledWith({ leaseId: "lease-1", attachmentIds: ["a-add"] });
+  });
+
+  it("disables Send, and never posts an empty list, when every picked file vanishes", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<EmailLeaseAttachmentsDialog leaseId="lease-1" attachments={[OLD]} onClose={onClose} />);
+    rerender(<EmailLeaseAttachmentsDialog leaseId="lease-1" attachments={[]} onClose={onClose} />);
+    const send = screen.getByTestId("email-lease-attachments-send");
+    expect(send).toBeDisabled();
+    await userEvent.click(send);
+    expect(emailMock).not.toHaveBeenCalled();
+  });
 });
