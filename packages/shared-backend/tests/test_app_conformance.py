@@ -2370,7 +2370,7 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
     """
 
     def test_the_scan_finds_the_apps_that_pick_documents(self) -> None:
-        assert {"mybookkeeper", "myjobhunter"} <= set(_apps_that_pick_documents())
+        assert {"mybookkeeper", "myjobhunter", "mygamingassistant"} <= set(_apps_that_pick_documents())
 
     @pytest.mark.parametrize(
         "source, is_bare",
@@ -2403,7 +2403,9 @@ class TestPhonePickedDocumentsAreNotLeftBehind:
         layout = (mobile / "app" / "_layout.tsx").read_text(encoding="utf-8")
         store = (mobile / "src" / "lib" / "store.ts").read_text(encoding="utf-8")
         assert _PICKER_COPIES_AT_LAUNCH.search(layout), f"{app}: call clearPickerCopies() at launch, in app/_layout.tsx"
-        assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
+        # An app with no sign-in has no account to leave the phone.
+        if _has_phone_sign_in(app):
+            assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
 
 
 def _shows_captcha(mobile_root: Path) -> bool:

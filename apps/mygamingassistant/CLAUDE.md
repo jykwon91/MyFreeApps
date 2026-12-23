@@ -2848,13 +2848,21 @@ route, for the chosen class, spec and faction. Logic in
 #### Advisor (`/wow-forever/advisor`, "What should I be doing?")
 
 Ranked flags for the selected character: cooldown crafts, idle materials, quests for gear, gear and pre-raid gaps,
-enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
+enchants, missing recipes, skills and reputation. Web only so far (`screen-map.yaml`).
 
 - Checks are pure functions of one `AdvisorInput` (`api-client/src/wow/lib/advisor/*Flags.ts`, listed in `buildAdvice.ts`).
   A check that can't be made returns an `unknown` with its reason; it never guesses.
 - Bags, bank and cooldown readings aren't in Blizzard's API. The player picks `Syndicator.lua` / `MGAProfessions.lua`;
   `lib/savedVariables` parses them in the browser (literals only, nothing runs) and they stay on the device.
   Test files are made up: never commit a real SavedVariables file or anything from one.
+- Phone: the file picking is built, the screen is not yet (`mobile/src/features/wow/advisor/useImportAdvisorFiles.ts`,
+  `utils/readPickedAdvisorFile.ts`). It picks with the shared `openDocumentPicker` (`expo-document-picker` is a native
+  dependency of this app: a development build made before it was added must be rebuilt before a screen that imports it runs), checks the name (`.lua`),
+  the picker's size and the copy's own size (`ADVISOR_FILE_MAX_BYTES`), reads the text, refuses NUL bytes and U+FFFD
+  (not text), then `addUpload`. Nothing is sent anywhere, and only what the Advisor reads is kept (never the text, a
+  name or a path); `forget` (`useAdvisorUploads`) removes the stored key. A report carries one of
+  `ADVISOR_FILE_ERROR_CODES` and nothing from a file. `parseSavedVariables` scans strings and comments by hand: a regex
+  over a long string overflows the stack. Tests use `api-client/src/testSupport/advisorFiles.ts` (made up).
 - Generated data (all in `python -m scripts.wow_refresh`): `scripts.wow_professions.cooldowns`,
   `scripts.wow_quest_rewards.build` and `scripts.wow_profession_recipes.build` (Blizzard's Forever API).
 - A quest reward that only Classic data supports says so; raid quests not yet started share one flag.

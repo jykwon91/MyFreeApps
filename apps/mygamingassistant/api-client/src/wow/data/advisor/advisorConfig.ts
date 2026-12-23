@@ -60,3 +60,10 @@ export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number
   warlock: [{ questId: 7631, reward: "the Dreadsteed, your epic mount" }],
   paladin: [{ questId: 7647, reward: "the Charger, your epic mount" }],
 };
+
+/** A SavedVariables file bigger than this isn't read (bytes): the game's own are far smaller, and a bigger one is a mistake or a hostile file. */
+export const ADVISOR_FILE_MAX_BYTES = 25 * 1024 * 1024;
+/** The only kind of file the game writes its saved variables to. */
+export const ADVISOR_FILE_EXTENSION = ".lua";
+/** Syndicator.lua and MGAProfessions.lua: a pick of more files than this isn't what the page asks for. */
+export const ADVISOR_FILES_AT_ONCE = 2;
