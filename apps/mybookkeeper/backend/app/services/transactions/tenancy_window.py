@@ -18,12 +18,11 @@ _PRE = _dt.timedelta(days=PRE_START_GRACE_DAYS)
 _POST = _dt.timedelta(days=POST_END_GRACE_DAYS)
 
 
-def _live_leases(applicant: Applicant) -> list[SignedLease]:
-    return [lease for lease in applicant.signed_leases if lease.deleted_at is None]
+# ``Applicant.signed_leases`` already excludes soft-deleted leases.
 
 
 def _tenancy_start(applicant: Applicant) -> _dt.date | None:
-    starts = [lease.starts_on for lease in _live_leases(applicant) if lease.starts_on is not None]
+    starts = [lease.starts_on for lease in applicant.signed_leases if lease.starts_on is not None]
     if applicant.contract_start is not None:
         starts.append(applicant.contract_start)
     return min(starts) if starts else None
@@ -50,4 +49,4 @@ def _lease_covers(lease: SignedLease, on: _dt.date) -> bool:
 
 def tenants_with_lease_covering(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:
     """Tie-breaker: applicants holding a lease whose term plus grace covers ``on``."""
-    return [a for a in applicants if any(_lease_covers(lease, on) for lease in _live_leases(a))]
+    return [a for a in applicants if any(_lease_covers(lease, on) for lease in a.signed_leases)]

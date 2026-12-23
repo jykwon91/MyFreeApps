@@ -2713,6 +2713,7 @@
         "backend/app/services/transactions/attribution_helpers.py",
         "backend/app/services/transactions/tenancy_window.py",
         "backend/app/core/tenancy_window_constants.py",
+        "backend/app/repositories/applicants/applicant_repo.py",
         "backend/app/services/transactions/airbnb_payout_matcher.py",
         "backend/app/services/transactions/property_pnl_service.py",
         "backend/app/schemas/transactions/attribution.py",

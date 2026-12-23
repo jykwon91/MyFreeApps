@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.applicants.applicant import Applicant
 from app.repositories.transactions import plaid_transaction_repo
-from app.services.transactions.attribution_helpers import _get_lease_signed_applicants
+from app.services.transactions.attribution_helpers import get_tenant_roster
 from app.services.transactions.attribution_service import maybe_attribute_payment
 from app.services.transactions.bank_payer_name_parser import parse_payer_name
 
@@ -36,7 +36,7 @@ async def attribute_untriaged_income(db: AsyncSession, *, organization_id: uuid.
         if payer_name is None:
             continue
         if row.user_id not in roster:
-            roster[row.user_id] = await _get_lease_signed_applicants(
+            roster[row.user_id] = await get_tenant_roster(
                 db, organization_id=organization_id, user_id=row.user_id,
             )
         await maybe_attribute_payment(

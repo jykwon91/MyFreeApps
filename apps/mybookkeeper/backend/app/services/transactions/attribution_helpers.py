@@ -10,15 +10,13 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.tenancy_window_constants import ROSTER_PAGE_SIZE
 from app.models.applicants.applicant import Applicant
 from app.repositories.applicants import applicant_repo
 from app.services.leases.listing_resolution import resolve_property_id_for_applicant
 
 
-_PAGE_SIZE = 500
-
-
-async def _get_lease_signed_applicants(
+async def get_tenant_roster(
     db: AsyncSession,
     *,
     organization_id: uuid.UUID,
@@ -38,14 +36,14 @@ async def _get_lease_signed_applicants(
             organization_id=organization_id,
             user_id=user_id,
             include_ended=True,
-            limit=_PAGE_SIZE,
+            limit=ROSTER_PAGE_SIZE,
             offset=offset,
         )
         for applicant in page:
             by_id.setdefault(applicant.id, applicant)
-        if len(page) < _PAGE_SIZE:
+        if len(page) < ROSTER_PAGE_SIZE:
             return list(by_id.values())
-        offset += _PAGE_SIZE
+        offset += ROSTER_PAGE_SIZE
 
 
 async def _get_property_id_for_applicant(

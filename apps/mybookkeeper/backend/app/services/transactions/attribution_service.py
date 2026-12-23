@@ -29,11 +29,11 @@ from app.repositories import transaction_repo as txn_repo
 from app.services.leases import receipt_service
 from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
 from app.services.transactions.attribution_helpers import (
-    _get_lease_signed_applicants,
+    get_tenant_roster,
     _get_property_id_for_applicant,
 )
 from app.services.transactions import personal_transfer_service, tenancy_window
-from app.services.transactions.attribution_matcher import find_best_match, resolve_alias
+from app.services.transactions.attribution_matcher import find_best_match, find_tied_matches, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
 from app.services.transactions.placement_precedence import is_placed
 from app.services.transactions.row_invariants import enforce_row_invariants
@@ -128,7 +128,7 @@ async def _attribute_payment(
     # a tenant auto-attributes without review ("remember for next time"). This
     # runs BEFORE name matching and captures payers whose name differs from the
     # tenant's (a relative paying rent) — exactly what find_best_match can't do.
-    roster = candidates if candidates is not None else await _get_lease_signed_applicants(
+    roster = candidates if candidates is not None else await get_tenant_roster(
         db, organization_id=organization_id, user_id=user_id,
     )
     tenants = tenancy_window.tenants_on(roster, txn.transaction_date)
@@ -163,51 +163,42 @@ async def _attribute_payment(
         return
 
     if alias_outcome == "alias" and alias_applicant_id is not None:
-        applicant = await applicant_repo.get(
+        applicant = next(t for t in tenants if t.id == alias_applicant_id)
+        property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
+        txn.applicant_id = applicant.id
+        txn.attribution_source = "auto_alias"
+        file_as_rent(txn)
+        # Auto-attributing a payment verifies it — promote out of the
+        # unverified state so it counts in the dashboard, exactly as the
+        # manual confirm/link paths do.
+        txn.status = "approved"
+        if property_id and not is_placed(txn):
+            txn.property_id = property_id
+            enforce_row_invariants(txn)
+        logger.info(
+            "Auto-attributed transaction %s to applicant %s via learned "
+            "payer alias", txn.id, applicant.id,
+        )
+        await receipt_service.create_pending_receipt_in_session(
             db,
-            applicant_id=alias_applicant_id,
-            organization_id=organization_id,
+            transaction_id=txn.id,
+            applicant_id=applicant.id,
             user_id=user_id,
+            organization_id=organization_id,
         )
-        if applicant is not None:
-            property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
-            txn.applicant_id = applicant.id
-            txn.attribution_source = "auto_alias"
-            file_as_rent(txn)
-            # Auto-attributing a payment verifies it — promote out of the
-            # unverified state so it counts in the dashboard, exactly as the
-            # manual confirm/link paths do.
-            txn.status = "approved"
-            if property_id and not is_placed(txn):
-                txn.property_id = property_id
-                enforce_row_invariants(txn)
-            logger.info(
-                "Auto-attributed transaction %s to applicant %s via learned "
-                "payer alias", txn.id, applicant.id,
-            )
-            await receipt_service.create_pending_receipt_in_session(
-                db,
-                transaction_id=txn.id,
-                applicant_id=applicant.id,
-                user_id=user_id,
-                organization_id=organization_id,
-            )
-            return
-        # Alias points to a missing/deleted applicant — ignore it and fall
-        # through to name matching rather than attributing to a stale tenant.
-        logger.warning(
-            "Payer alias for txn %s points to missing applicant %s — ignoring",
-            txn.id, alias_applicant_id,
-        )
+        return
 
     best, confidence = find_best_match(payer_name, tenants)
     if confidence == "ambiguous":
-        # Same-named tenants whose windows overlap: the one whose lease term
-        # covers the payment date wins, if that settles it.
-        covering = tenancy_window.tenants_with_lease_covering(tenants, txn.transaction_date)
-        narrowed_best, narrowed_confidence = find_best_match(payer_name, covering)
-        if narrowed_confidence not in (None, "ambiguous"):
-            best, confidence = narrowed_best, narrowed_confidence
+        # Same-named (or equally close) tenants whose windows overlap: if exactly
+        # one of the TIED candidates holds a lease covering the payment date,
+        # propose that tenant for review. Never auto-approved, and never a
+        # different person than the tie.
+        covering = tenancy_window.tenants_with_lease_covering(
+            find_tied_matches(payer_name, tenants), txn.transaction_date,
+        )
+        if len(covering) == 1:
+            best, confidence = covering[0], "fuzzy"
 
     if confidence == "ambiguous":
         # Two or more lease_signed tenants share this name — refuse to guess.
