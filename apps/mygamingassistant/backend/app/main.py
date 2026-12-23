@@ -37,6 +37,7 @@ from app.api import (
     games,
     health,
     lineup_packages,
+    lineup_panes,
     lineups,
     scheduler,
     sources,
@@ -307,6 +308,7 @@ def _mount_auth_routes(app: FastAPI) -> None:
     # full-auth mode FastAPI resolves the literal routes here first because this
     # function runs before _mount_public_routes in create_app (see below).
     app.include_router(lineups.auth_router)
+    app.include_router(lineup_panes.router)
     app.include_router(lineup_packages.auth_router)
     app.include_router(wow_map_captures.auth_router)
     app.include_router(sources.router)
