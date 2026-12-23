@@ -1,10 +1,11 @@
 import { ADVISOR_FILE_MAX_BYTES } from "@mygamingassistant/api-client/wow/data/advisor/advisorConfig";
 import { ADVISOR_FILE_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorFileCopy";
+import * as addUploadTextModule from "@mygamingassistant/api-client/wow/lib/advisor/addUploadText";
 import { uploadsValue, NO_UPLOADS } from "@mygamingassistant/api-client/wow/lib/advisor/uploadsStore";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { PROFESSIONS_FILE, SYNDICATOR_FILE, TEST_CHARACTER } from "@mygamingassistant/api-client/testSupport/advisorFiles";
 import { reportClientError } from "@platform/mobile";
-import { fakeFiles, File, resetFakeFiles, setFakeFileSize } from "@platform/mobile/test-support/fakeFileSystem";
+import { fakeFiles, File, Paths, resetFakeFiles, setFakeFileSize } from "@platform/mobile/test-support/fakeFileSystem";
 import { act, renderHook } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { nextFrame } from "../src/utils/nextFrame";
@@ -13,11 +14,23 @@ import { useImportAdvisorFiles } from "../src/features/wow/advisor/useImportAdvi
 import type { AdvisorFileOutcome } from "../src/types/AdvisorFileOutcome";
 import "../src/lib/store";
 
-jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
+// The fake file system reads synchronously only; the phone reads asynchronously, off the JavaScript thread.
+jest.mock("expo-file-system", () => {
+  const fake = jest.requireActual("@platform/mobile/test-support/fakeFileSystem");
+  fake.File.prototype.text = async function text(this: { textSync(): string }) {
+    return this.textSync();
+  };
+  return fake;
+});
 jest.mock("expo-application", () => jest.requireActual("@platform/mobile/test-support/fakeApplication"));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("../src/utils/nextFrame", () => ({ nextFrame: jest.fn(() => Promise.resolve()) }));
 jest.mock("@platform/mobile", () => ({ ...jest.requireActual("@platform/mobile"), reportClientError: jest.fn() }));
+
+/** The part of a real File the fake lacks (see the mock above). */
+interface FileReads {
+  text(): Promise<string>;
+}
 
 const getDocument = jest.mocked(DocumentPicker.getDocumentAsync);
 const MODIFIED = 1_700_000_000_000;
@@ -175,15 +188,18 @@ describe("the files it refuses, each with its own message", () => {
   });
 
   it("is over the size limit, by what the picker says and by the copy's own size, without reading it", async () => {
-    const textSync = jest.spyOn(File.prototype, "textSync");
-    const bigText = "A = {}";
-    expect((await refused({ name: "Syndicator.lua", text: bigText, size: ADVISOR_FILE_MAX_BYTES + 1 })).message).toBe(ADVISOR_FILE_COPY.tooBig);
-    picks({ name: "Syndicator.lua", text: bigText, size: 6 });
-    setFakeFileSize("cache:/DocumentPicker/Syndicator.lua", ADVISOR_FILE_MAX_BYTES + 1);
-    const { result } = await importer();
-    expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.tooBig);
-    expect(textSync).not.toHaveBeenCalled();
-    textSync.mockRestore();
+    const read = jest.spyOn(File.prototype as unknown as FileReads, "text");
+    try {
+      const bigText = "A = {}";
+      expect((await refused({ name: "Syndicator.lua", text: bigText, size: ADVISOR_FILE_MAX_BYTES + 1 })).message).toBe(ADVISOR_FILE_COPY.tooBig);
+      picks({ name: "Syndicator.lua", text: bigText, size: 6 });
+      setFakeFileSize("cache:/DocumentPicker/Syndicator.lua", ADVISOR_FILE_MAX_BYTES + 1);
+      const { result } = await importer();
+      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.tooBig);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it("isn't a .lua file", async () => {
@@ -192,18 +208,43 @@ describe("the files it refuses, each with its own message", () => {
 
   it("isn't text: it has NUL bytes, or bytes that were not UTF-8", async () => {
     expect((await refused({ name: "Syndicator.lua", text: "A = {}\u0000\u0001" })).message).toBe(ADVISOR_FILE_COPY.notText);
-    expect((await refused({ name: "Syndicator.lua", text: "A = ��" })).message).toBe(ADVISOR_FILE_COPY.notText);
+    expect((await refused({ name: "Syndicator.lua", text: "A = \uFFFD\uFFFD" })).message).toBe(ADVISOR_FILE_COPY.notText);
   });
 
-  it("can't be read at all, and is reported by its code alone", async () => {
+  it("can't be read at all (the native read fails), and is reported by its code alone", async () => {
+    const read = jest.spyOn(File.prototype as unknown as FileReads, "text").mockRejectedValueOnce(new Error("failed at cache:/DocumentPicker/Syndicator.lua for Test Character 1"));
+    try {
+      picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
+      const { result } = await importer();
+      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.unreadable);
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unreadable });
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it("hits a bug in the reading, says it isn't a saved file, and reports its code alone", async () => {
+    const reading = jest.spyOn(addUploadTextModule, "addUploadText").mockImplementationOnce(() => {
+      throw new TypeError("broke on Test Character 1");
+    });
+    try {
+      picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
+      const { result } = await importer();
+      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.notSavedVariables);
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unexpected });
+    } finally {
+      reading.mockRestore();
+    }
+  });
+
+  it("is a file with no bytes in the copy, whatever the picker said", async () => {
     picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
-    const copy = new File("cache:/DocumentPicker", "Syndicator.lua");
-    copy.delete();
-    setFakeFileSize(copy.uri, 100);
+    setFakeFileSize("cache:/DocumentPicker/Syndicator.lua", 0);
     const { result } = await importer();
-    expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.unreadable);
-    expect(reportClientError).toHaveBeenCalledTimes(1);
-    expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unreadable });
+    expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.empty);
+    expect(reportClientError).not.toHaveBeenCalled();
   });
 
   it("is cut off, anywhere", async () => {
@@ -292,6 +333,10 @@ describe("what is kept, and forgetting it", () => {
     await act(async () => result.current.forget());
     expect(result.current.uploads).toEqual(NO_UPLOADS);
     expect(getWowPlatform().storage.read("mga.wowForever.advisor.uploads.v1")).toBeNull();
+    // What is on disk, which is what the next launch reads.
+    const onDisk = new File(Paths.document, "wow-storage.json").textSync();
+    expect(onDisk).not.toContain("mga.wowForever.advisor.uploads.v1");
+    expect(onDisk).not.toContain("Test Character");
   });
 
   it("never puts a name, a path or the file's text in a report, whatever failed", async () => {

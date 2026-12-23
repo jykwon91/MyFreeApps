@@ -61,7 +61,11 @@ export const VALUABLE_QUESTS: Readonly<Record<string, readonly { questId: number
   paladin: [{ questId: 7647, reward: "the Charger, your epic mount" }],
 };
 
-/** A SavedVariables file bigger than this isn't read (bytes): the game's own are far smaller, and a bigger one is a mistake or a hostile file. */
+/**
+ * A SavedVariables file bigger than this isn't read (bytes): a bigger one is a mistake or a hostile file. It is far above the
+ * World Map capture reader's 5 MB (MAX_SAVED_VARIABLES_BYTES), which reads one small addon; Syndicator keeps every character's
+ * bags, bank and mail.
+ */
 export const ADVISOR_FILE_MAX_BYTES = 25 * 1024 * 1024;
 /** The only kind of file the game writes its saved variables to. */
 export const ADVISOR_FILE_EXTENSION = ".lua";

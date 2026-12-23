@@ -1,10 +1,11 @@
 /**
  * Reads a SavedVariables file (`NAME = value` lines the game writes) as data. It only reads literals:
- * nothing in the file is ever run. Pure; throws `Error` on anything that isn't such a file.
+ * nothing in the file is ever run. Pure; throws `LuaParseError` on anything that isn't such a file.
  */
 import type { LuaData } from "../../types/advisor/luaData";
+import { LuaParseError } from "./luaParseError";
+import { skipBlank } from "./skipBlank";
 
-const SPACE = /\s/;
 const NAME = /[A-Za-z_]\w*/y;
 const NUMBER = /-?(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|inf)/y;
 const ESCAPE = /\\(\d{1,3}|[\s\S])/g;
@@ -23,18 +24,11 @@ export function parseSavedVariables(text: string): Record<string, LuaData> {
     if (found) at = pattern.lastIndex;
     return found;
   };
-  // Blank space and `--` comments (the game numbers list entries with them), walked by hand so a long run can't overflow a regex's stack.
   const skip = (): void => {
-    while (at < text.length) {
-      if (SPACE.test(text[at])) at += 1;
-      else if (text.startsWith("--", at)) {
-        const end = text.indexOf("\n", at);
-        at = end < 0 ? text.length : end;
-      } else return;
-    }
+    at = skipBlank(text, at);
   };
   const fail = (): never => {
-    throw new Error(`Not a SavedVariables file (at character ${at})`);
+    throw new LuaParseError(`Not a SavedVariables file (at character ${at})`);
   };
   // A string's raw text and where it ends, scanned by hand: a regex over a long string, or one of escapes, can overflow the engine's stack.
   const quoted = (): string | null => {

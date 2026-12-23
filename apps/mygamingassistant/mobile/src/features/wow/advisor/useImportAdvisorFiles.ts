@@ -7,11 +7,10 @@ import { releasePickedFile, reportClientError } from "@platform/mobile";
 import { openDocumentPicker } from "@platform/mobile/documentPicker";
 import { useRef, useState } from "react";
 import { ADVISOR_FILE_ERROR_CODES, ADVISOR_FILE_ERROR_DESCRIPTIONS, ADVISOR_PICKER_TYPES } from "../../../constants/wowAdvisorFile";
+import type { AdvisorFilePhase } from "../../../types/AdvisorFilePhase";
 import type { AdvisorFileOutcome } from "../../../types/AdvisorFileOutcome";
 import { nextFrame } from "../../../utils/nextFrame";
 import { readPickedAdvisorFile } from "../../../utils/readPickedAdvisorFile";
-
-export type AdvisorFilePhase = "idle" | "picking" | "reading";
 
 /**
  * Picks Syndicator.lua and MGAProfessions.lua for one character and keeps what the Advisor reads from them, on this phone
@@ -51,7 +50,7 @@ export function useImportAdvisorFiles(fullName: string) {
       setPhase("reading");
       await nextFrame();
       let next = uploadsValue.read();
-      for (const asset of result.assets) next = readPickedAdvisorFile(asset, next, fullName);
+      for (const asset of result.assets) next = await readPickedAdvisorFile(asset, next, fullName);
       save(next);
       return { kind: "saved" };
     } catch (error) {

@@ -2857,22 +2857,20 @@ enchants, missing recipes, skills and reputation. Web only so far (`screen-map.y
   Test files are made up: never commit a real SavedVariables file or anything from one.
 - Phone: the file picking is built, the screen is not yet (`mobile/src/features/wow/advisor/useImportAdvisorFiles.ts`,
   `utils/readPickedAdvisorFile.ts`). It picks with the shared `openDocumentPicker` (`expo-document-picker` is a native
-  dependency of this app: a development build made before it was added must be rebuilt before a screen that imports it runs), checks the name (`.lua`),
-  the picker's size and the copy's own size (`ADVISOR_FILE_MAX_BYTES`), reads the text, refuses NUL bytes and U+FFFD
-  (not text), then `addUpload`. Nothing is sent anywhere, and only what the Advisor reads is kept (never the text, a
-  name or a path); `forget` (`useAdvisorUploads`) removes the stored key. A report carries one of
-  `ADVISOR_FILE_ERROR_CODES` and nothing from a file. `parseSavedVariables` scans strings and comments by hand: a regex
-  over a long string overflows the stack. Tests use `api-client/src/testSupport/advisorFiles.ts` (made up).
-- Generated data (all in `python -m scripts.wow_refresh`): `scripts.wow_professions.cooldowns`,
-  `scripts.wow_quest_rewards.build` and `scripts.wow_profession_recipes.build` (Blizzard's Forever API).
-- A quest reward that only Classic data supports says so; raid quests not yet started share one flag.
-- A quest's side is Blizzard's requirement, else the Classic data's (its NPCs, `questSideFor`). With neither
-  (`sideUnknown`) the quest is still offered, and both its card and its raid-summary line say the faction isn't known.
-- Nothing is suggested unless it scores higher than the weaker worn piece in its slot (an empty slot counts as 0),
-  pre-raid picks included (`lib/advisor/wornGear.ts`, `lib/preBis/coveredPicks.ts`). A weapon is never offered
-  in a shield's place, and no off hand with a two-hander, both read from the worn item's `inventory_type`. Use, proc and scripted effects
-  (`lootAddon/itemEffects.json`) aren't scored: a suggestion that involves one says to compare in game, and a pre-raid
-  item left out despite having one is listed under what couldn't be checked.
+  dependency of this app: a development build made before it was added must be rebuilt before a screen that imports it
+  runs), checks the name (`.lua`), the picker's size and the copy's own size (`ADVISOR_FILE_MAX_BYTES`), reads the text
+  with the async `file.text()` (off the JavaScript thread; the parse itself is not), then the shared `addUploadText`
+  (refuses NUL bytes and U+FFFD, maps `LuaParseError` to an `UploadProblem` with the shared `ADVISOR_FILE_COPY` words;
+  the website's `useReadBagFiles` uses it too, plus the size check before reading). Nothing is sent anywhere, and only
+  what the Advisor reads is kept (never the text, a name or a path); `forget` (`useAdvisorUploads`) removes the stored key.
+  A report carries one of `ADVISOR_FILE_ERROR_CODES` and nothing from a file; the shared `picked_file_cleanup_failed`
+  report (a picked copy that wouldn't delete) carries the native error and a generated-UUID folder URI, no user data.
+  Classification is by error type (`LuaParseError`), never by message. `parseSavedVariables` scans strings by hand
+  (a regex over a long string overflows the stack) and shares `skipBlank` and `LuaParseError` with the World Map capture
+  reader (`worldMap/capture/luaTable.ts`); the two keep separate value readers on purpose: that one is strict (single
+  quotes, unknown escapes and newlines in text are errors, nil fields dropped, 1..n tables become arrays) and this one
+  is lenient (every table keeps its keys as text), so one reader would change a caller's results. Tests use
+  `api-client/src/testSupport/advisorFiles.ts` (made up).
 
 #### World Map (`/wow-forever/map`)
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ADVISOR_FILE_MAX_BYTES } from "../wow/data/advisor/advisorConfig";
 import { ADVISOR_FILE_COPY } from "../wow/data/advisor/advisorFileCopy";
+import { addUploadText } from "../wow/lib/advisor/addUploadText";
 import { addUpload } from "../wow/lib/advisor/readUpload";
 import { NO_UPLOADS } from "../wow/lib/advisor/uploadsStore";
 import { uploadNameProblem, uploadSizeProblem, uploadTextProblem } from "../wow/lib/advisor/uploadFileProblem";
 import { parseSavedVariables } from "../wow/lib/savedVariables/parseSavedVariables";
+import { LuaParseError } from "../wow/lib/savedVariables/luaParseError";
 import { UploadProblem } from "../wow/types/advisor/uploadProblem";
 import { SYNDICATOR_FILE, TEST_CHARACTER } from "../testSupport/advisorFiles";
 
@@ -68,8 +70,12 @@ describe("parseSavedVariables on hostile files", () => {
     expect(() => parseSavedVariables('A = "abc\\')).toThrow(FAILS);
   });
 
-  it("reads a 20 MB string, and one of escapes only, without overflowing the stack", () => {
+  it("reads a 20 MB string without overflowing the stack (the old regex threw RangeError here under Node)", () => {
     expect(parseSavedVariables(`A = "${"a".repeat(20_000_000)}"`).A).toHaveLength(20_000_000);
+  });
+
+  // The old regex read this fine under Node; it is kept so a regex-based rewrite of the scan can't bring the stack overflow back.
+  it("reads a string of two million escapes", () => {
     expect(parseSavedVariables(`A = "${"\\n".repeat(2_000_000)}"`).A).toHaveLength(2_000_000);
   });
 
@@ -78,9 +84,13 @@ describe("parseSavedVariables on hostile files", () => {
     expect(parseSavedVariables(`A = {${"-- c\n".repeat(1_000_000)}}`).A).toEqual([]);
   });
 
+  it("reads tables nested to its limit of 64, and refuses one more", () => {
+    expect(() => parseSavedVariables(`A = ${"{".repeat(64)}${"}".repeat(64)}`)).not.toThrow();
+    expect(() => parseSavedVariables(`A = ${"{".repeat(65)}${"}".repeat(65)}`)).toThrow(FAILS);
+  });
+
   it("refuses tables nested past its limit and a name that never ends", () => {
     expect(() => parseSavedVariables(`A = ${"{".repeat(100_000)}`)).toThrow(FAILS);
-    expect(() => parseSavedVariables(`A = ${"{".repeat(65)}${"}".repeat(65)}`)).toThrow(FAILS);
     expect(() => parseSavedVariables("a".repeat(1_000_000))).toThrow(FAILS);
   });
 
@@ -102,13 +112,21 @@ describe("addUpload's problems", () => {
     expect(() => addUpload(NO_UPLOADS, SYNDICATOR_FILE, 1, "Test Character 2")).toThrow(UploadProblem);
   });
 
-  it("are not UploadProblems when the file isn't SavedVariables at all, so callers can tell them apart", () => {
-    try {
-      addUpload(NO_UPLOADS, "print(1)", 1, TEST_CHARACTER);
-      expect.unreachable();
-    } catch (error) {
-      expect(error).not.toBeInstanceOf(UploadProblem);
-      expect((error as Error).message).toBe("Not a SavedVariables file (at character 5)");
-    }
+  it("are LuaParseErrors, not UploadProblems, when the file isn't SavedVariables at all, so callers tell them apart by type", () => {
+    expect(() => addUpload(NO_UPLOADS, "print(1)", 1, TEST_CHARACTER)).toThrow(LuaParseError);
+    expect(() => addUpload(NO_UPLOADS, "print(1)", 1, TEST_CHARACTER)).not.toThrow(UploadProblem);
+  });
+});
+
+describe("addUploadText", () => {
+  it("turns every way the file is wrong into words to show", () => {
+    expect(() => addUploadText(NO_UPLOADS, "", 1, TEST_CHARACTER)).toThrow(ADVISOR_FILE_COPY.empty);
+    expect(() => addUploadText(NO_UPLOADS, "A = {}\u0000", 1, TEST_CHARACTER)).toThrow(ADVISOR_FILE_COPY.notText);
+    expect(() => addUploadText(NO_UPLOADS, SYNDICATOR_FILE.slice(0, 100), 1, TEST_CHARACTER)).toThrow(ADVISOR_FILE_COPY.notSavedVariables);
+    expect(() => addUploadText(NO_UPLOADS, "Other = {}", 1, TEST_CHARACTER)).toThrow("isn't Syndicator.lua");
+  });
+
+  it("adds a good file as addUpload does", () => {
+    expect(addUploadText(NO_UPLOADS, SYNDICATOR_FILE, 7, TEST_CHARACTER)).toEqual(addUpload(NO_UPLOADS, SYNDICATOR_FILE, 7, TEST_CHARACTER));
   });
 });

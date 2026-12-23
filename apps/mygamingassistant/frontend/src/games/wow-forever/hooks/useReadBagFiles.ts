@@ -3,7 +3,9 @@ import type { ReadBagFiles } from "@/games/wow-forever/types/owned/readBagFiles"
 import { showError, showSuccess } from "@platform/ui";
 import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
-import { addUpload } from "@mygamingassistant/api-client/wow/lib/advisor/readUpload";
+import { addUploadText } from "@mygamingassistant/api-client/wow/lib/advisor/addUploadText";
+import { uploadSizeProblem } from "@mygamingassistant/api-client/wow/lib/advisor/uploadFileProblem";
+import { UploadProblem } from "@mygamingassistant/api-client/wow/types/advisor/uploadProblem";
 
 /** Reads Syndicator.lua / MGAProfessions.lua files for one character. Nothing is sent anywhere. */
 export function useReadBagFiles(fullName: string): ReadBagFiles {
@@ -19,7 +21,12 @@ export function useReadBagFiles(fullName: string): ReadBagFiles {
     setError(null);
     let next = uploads;
     try {
-      for (const file of files) next = addUpload(next, await file.text(), file.lastModified, fullName);
+      for (const file of files) {
+        // The size first, so a huge file is never read into memory.
+        const sizeProblem = uploadSizeProblem(file.size);
+        if (sizeProblem) throw new UploadProblem(sizeProblem);
+        next = addUploadText(next, await file.text(), file.lastModified, fullName);
+      }
       save(next);
       showSuccess(OWNED_COPY.fileRead);
     } catch (e) {
