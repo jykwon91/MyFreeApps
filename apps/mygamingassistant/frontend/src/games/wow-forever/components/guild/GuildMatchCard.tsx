@@ -27,7 +27,7 @@ export default function GuildMatchCard({ pick, prices }: GuildMatchCardProps) {
     <li className="rounded-lg border bg-card px-3 py-2 space-y-2" data-testid="guild-match-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <GuildMemberLink member={beneficiary} size="sm" />
-        <span className="text-xs text-muted-foreground">lv {beneficiary.level}</span>
+        <span className="text-xs text-muted-foreground">{GUILD_HELP_TEXT.level(beneficiary.level)}</span>
         <span className="text-sm font-medium">{slot.slot_label}</span>
         <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold">
           <KindIcon className="h-3.5 w-3.5 text-primary" aria-hidden />
@@ -43,7 +43,7 @@ export default function GuildMatchCard({ pick, prices }: GuildMatchCardProps) {
         {worn ? (
           <>
             {GUILD_HELP_TEXT.wearing} <ItemNameLink itemId={worn.item_id} name={worn.name} withIcon />
-            {worn.item_level > 0 && <span className="text-xs"> (ilvl {worn.item_level})</span>}
+            {worn.item_level > 0 && <span className="text-xs">{` ${GUILD_HELP_TEXT.itemLevel(worn.item_level)}`}</span>}
           </>
         ) : (
           GUILD_SIM_TEXT.nothingWorn

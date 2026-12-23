@@ -69,7 +69,7 @@ beforeEach(() => {
 });
 
 describe("the guild screen", () => {
-  it("opens on Home, as the website does, with the banner above the five tabs the phone has, in the website's order", async () => {
+  it("opens on Home, as the website does, with the banner above the six tabs, in the website's order", async () => {
     api();
     await renderApp(PAGE);
     expect(await screen.findByTestId(GUILD_HOME_TEST_IDS.home)).toBeTruthy();
@@ -83,8 +83,8 @@ describe("the guild screen", () => {
     expect(within(banner).getByText("2 of 6 at level 60")).toBeTruthy();
     expect(within(banner).getByText(GUILD_BANNER_COPY.master)).toBeTruthy();
     expect(within(banner).getByText("Test Character 1")).toBeTruthy();
-    expect(within(screen.getByTestId(GUILD_TEST_IDS.tabs)).getAllByRole("tab").map((each) => each.props.accessibilityState.selected)).toEqual([true, false, false, false, false]);
-    expect(screen.getAllByRole("tab").map((each) => within(each).getByText(/./).props.children)).toEqual(["Home", "Firsts", "Titles", "Who can craft?", "Roster"]);
+    expect(within(screen.getByTestId(GUILD_TEST_IDS.tabs)).getAllByRole("tab").map((each) => each.props.accessibilityState.selected)).toEqual([true, false, false, false, false, false]);
+    expect(screen.getAllByRole("tab").map((each) => within(each).getByText(/./).props.children)).toEqual(["Home", "Firsts", "Titles", "Who can craft?", "Roster", "Help each other"]);
   });
 
   it("titles the screen with the guild's name, with no angle brackets for a screen reader to read out, and plainly while it loads", async () => {
@@ -108,8 +108,8 @@ describe("the guild screen", () => {
     ["?tab=week", GUILD_HOME_TEST_IDS.home],
     ["?tab=arena&me=test-character-2", GUILD_HOME_TEST_IDS.home],
     ["?me=test-character-2", GUILD_HOME_TEST_IDS.home],
-    // The tab the phone doesn't have yet (Help each other) opens Home.
-    ["?tab=help", GUILD_HOME_TEST_IDS.home],
+    ["?tab=help", GUILD_TEST_IDS.help],
+    // A tab nobody has opens Home, as on the website.
     ["?tab=nonsense", GUILD_HOME_TEST_IDS.home],
     ["?tab=crafting", GUILD_TEST_IDS.crafting],
     ["?recipe=linen", GUILD_TEST_IDS.crafting],
@@ -157,7 +157,7 @@ describe("the guild screen", () => {
 });
 
 describe("loading and not loading", () => {
-  it.each([["home", GUILD_HOME_TEST_IDS.skeleton], ["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton], ["crafting", GUILD_TEST_IDS.craftingSkeleton]])(
+  it.each([["home", GUILD_HOME_TEST_IDS.skeleton], ["roster", GUILD_TEST_IDS.rosterSkeleton], ["firsts", GUILD_TEST_IDS.firstsSkeleton], ["titles", GUILD_TEST_IDS.titlesSkeleton], ["crafting", GUILD_TEST_IDS.craftingSkeleton], ["help", GUILD_TEST_IDS.helpSkeleton]])(
     "sketches the banner, the tabs and the %s tab while the guild loads, as one busy region",
     async (open, outline) => {
       api(testGuild(), { [ASK]: never });

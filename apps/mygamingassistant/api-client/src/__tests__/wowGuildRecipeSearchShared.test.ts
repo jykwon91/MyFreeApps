@@ -1,14 +1,15 @@
 import { CANCELED_ERROR_NAME } from "@platform/core/constants/cancelledRequests";
 import { CanceledError } from "axios";
 import { describe, expect, it } from "vitest";
-import { RECIPE_RATE_MAX_WAIT_SECONDS, RECIPE_RATE_WINDOW_SECONDS, RECIPE_SEARCH_COPY } from "../wow/data/guild/recipeSearchConfig";
+import { GUILD_RATE_MAX_WAIT_SECONDS, GUILD_RATE_WINDOW_SECONDS } from "../wow/data/guild/guildRateLimitConfig";
+import { RECIPE_SEARCH_COPY } from "../wow/data/guild/recipeSearchConfig";
 import { PROFESSION_SKILL_LINES } from "../wow/data/professions/professionSkillLines";
 import { professionGuideHref, professionHref } from "../wow/lib/character/characterProfessions";
 import { crafterSkill, crafterSkillSpoken, recipeSearchAnnouncement } from "../wow/lib/guild/guildRecipes";
 import { characterHref } from "../wow/lib/character/characterSlug";
 import { guildRecipeEntryForSpell } from "../wow/lib/guild/guildRecipeEntryForSpell";
-import { guildRecipeSearchError } from "../wow/lib/guild/guildRecipeSearchError";
-import { recipeSearchWaitMessage, recipeSearchWaitSeconds, recipeSearchWaitText } from "../wow/lib/guild/recipeSearchWait";
+import { guildReadError } from "../wow/lib/guild/guildReadError";
+import { recipeSearchWaitMessage, guildWaitSeconds, guildWaitText } from "../wow/lib/guild/guildWait";
 import { recipeEntryLookup } from "../wow/lib/recipes/recipeEntryLookup";
 import type { RecipeEntry } from "../wow/types/recipes/recipeEntry";
 
@@ -17,21 +18,21 @@ const failure = (status: number, headers: Record<string, string> = {}) => ({ res
 
 describe("a failed recipe search", () => {
   it("carries the status, the body and the Retry-After the shared base query leaves out", () => {
-    expect(guildRecipeSearchError(failure(429, { "retry-after": "42" }), NOW)).toEqual({ status: 429, data: { detail: "no" }, retryAfterSeconds: 42 });
+    expect(guildReadError(failure(429, { "retry-after": "42" }), NOW)).toEqual({ status: 429, data: { detail: "no" }, retryAfterSeconds: 42 });
   });
 
   it("reads a Retry-After that is a date, from the clock it was given", () => {
-    const error = guildRecipeSearchError(failure(429, { "retry-after": new Date(NOW + 30_000).toUTCString() }), NOW);
+    const error = guildReadError(failure(429, { "retry-after": new Date(NOW + 30_000).toUTCString() }), NOW);
     expect(error.retryAfterSeconds).toBe(30);
   });
 
   it("is named as a cancelled request when the search was called off, so it is not shown as a failure", () => {
-    expect(guildRecipeSearchError(new CanceledError("canceled"), NOW)).toEqual({ name: CANCELED_ERROR_NAME, status: undefined, data: "canceled", retryAfterSeconds: null });
+    expect(guildReadError(new CanceledError("canceled"), NOW)).toEqual({ name: CANCELED_ERROR_NAME, status: undefined, data: "canceled", retryAfterSeconds: null });
   });
 
   it("has no wait to name when the server named none, and no status when nothing answered", () => {
-    expect(guildRecipeSearchError(failure(502), NOW)).toEqual({ status: 502, data: { detail: "no" }, retryAfterSeconds: null });
-    expect(guildRecipeSearchError(new Error("Network Error"), NOW)).toEqual({ status: undefined, data: "Network Error", retryAfterSeconds: null });
+    expect(guildReadError(failure(502), NOW)).toEqual({ status: 502, data: { detail: "no" }, retryAfterSeconds: null });
+    expect(guildReadError(new Error("Network Error"), NOW)).toEqual({ status: undefined, data: "Network Error", retryAfterSeconds: null });
   });
 });
 
@@ -39,17 +40,17 @@ describe("how long a 429 holds searches back", () => {
   it.each([
     [{ status: 429, data: null, retryAfterSeconds: 42 }, 42],
     [{ status: 429, data: null, retryAfterSeconds: 4.2 }, 5],
-    [{ status: 429, data: null, retryAfterSeconds: null }, RECIPE_RATE_WINDOW_SECONDS],
-    [{ status: 429, data: null }, RECIPE_RATE_WINDOW_SECONDS],
+    [{ status: 429, data: null, retryAfterSeconds: null }, GUILD_RATE_WINDOW_SECONDS],
+    [{ status: 429, data: null }, GUILD_RATE_WINDOW_SECONDS],
     [{ status: 429, data: null, retryAfterSeconds: 0 }, 1],
-    [{ status: 429, data: null, retryAfterSeconds: -5 }, RECIPE_RATE_WINDOW_SECONDS],
+    [{ status: 429, data: null, retryAfterSeconds: -5 }, GUILD_RATE_WINDOW_SECONDS],
     [{ status: 429, data: null, retryAfterSeconds: 0.2 }, 1],
-    [{ status: 429, data: null, retryAfterSeconds: 86_400 }, RECIPE_RATE_MAX_WAIT_SECONDS],
+    [{ status: 429, data: null, retryAfterSeconds: 86_400 }, GUILD_RATE_MAX_WAIT_SECONDS],
     [{ status: 502, data: null, retryAfterSeconds: 42 }, null],
     [{ status: undefined, data: "no" }, null],
     [undefined, null],
   ])("%j holds them %s seconds", (error, seconds) => {
-    expect(recipeSearchWaitSeconds(error)).toBe(seconds);
+    expect(guildWaitSeconds(error)).toBe(seconds);
   });
 
   it.each([
@@ -62,7 +63,7 @@ describe("how long a 429 holds searches back", () => {
     [120_000, "2 minutes"],
     [0, "1 second"],
   ])("says %s ms as %s", (ms, text) => {
-    expect(recipeSearchWaitText(ms)).toBe(text);
+    expect(guildWaitText(ms)).toBe(text);
   });
 
   it("puts the wait in the sentence, without blaming the reader", () => {

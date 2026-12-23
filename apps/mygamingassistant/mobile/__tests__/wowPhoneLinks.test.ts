@@ -60,7 +60,7 @@ describe("where a website path opens in the app", () => {
     expect(wowPhoneHref(href)).toBe(href);
   });
 
-  it.each([GUILD_PAGE_PATH, `${GUILD_PAGE_PATH}?me=test-character`, `${GUILD_PAGE_PATH}?tab=titles`, `${GUILD_PAGE_PATH}?class=Mage&level=60&prof=tailoring&sort=skill`, `${GUILD_PAGE_PATH}?tab=roster&recipe=linen`, `${GUILD_PAGE_PATH}?tab=crafting`, `${GUILD_PAGE_PATH}?tab=crafting&recipe=linen`, `${GUILD_PAGE_PATH}?recipe=linen`, `${GUILD_PAGE_PATH}?tab=firsts&me=test-character`, `${GUILD_PAGE_PATH}?tab=home&me=test-character&board=honorable-kills`, `${GUILD_PAGE_PATH}?tab=week&me=test-character`, `${GUILD_PAGE_PATH}?tab=arena`])(
+  it.each([GUILD_PAGE_PATH, `${GUILD_PAGE_PATH}?me=test-character`, `${GUILD_PAGE_PATH}?tab=titles`, `${GUILD_PAGE_PATH}?class=Mage&level=60&prof=tailoring&sort=skill`, `${GUILD_PAGE_PATH}?tab=roster&recipe=linen`, `${GUILD_PAGE_PATH}?tab=crafting`, `${GUILD_PAGE_PATH}?tab=help`, `${GUILD_PAGE_PATH}?me=test-character&tab=help`, `${GUILD_PAGE_PATH}?tab=help&help_mode=pvp&help_type=gear`, `${GUILD_PAGE_PATH}?tab=crafting&recipe=linen`, `${GUILD_PAGE_PATH}?recipe=linen`, `${GUILD_PAGE_PATH}?tab=firsts&me=test-character`, `${GUILD_PAGE_PATH}?tab=home&me=test-character&board=honorable-kills`, `${GUILD_PAGE_PATH}?tab=week&me=test-character`, `${GUILD_PAGE_PATH}?tab=arena`])(
     "the guild page, %s, opens in the app",
     (href) => {
       expect(wowPhoneHref(href)).toBe(href);
@@ -83,8 +83,6 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/recipes/farmland",
     "/wow-forever/recipes/farm/extra",
     "/wow-forever/gear?view=mine",
-    `${GUILD_PAGE_PATH}?tab=help`,
-    `${GUILD_PAGE_PATH}?me=test-character&tab=help`,
     "/wow-forever/gear?class=mage&view=mine",
     // A shared map view (its marks and route) the phone's map doesn't draw yet.
     "/wow-forever/map?m=1429#view=1~abc",

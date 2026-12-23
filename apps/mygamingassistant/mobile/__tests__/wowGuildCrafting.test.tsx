@@ -1,8 +1,8 @@
 import { GUILD_LOAD_PROBLEM, GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_RATE_WINDOW_SECONDS } from "@mygamingassistant/api-client/wow/data/guild/guildRateLimitConfig";
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import {
   RECIPE_QUERY_MAX_LENGTH,
-  RECIPE_RATE_WINDOW_SECONDS,
   RECIPE_SEARCH_COPY,
   RECIPE_SEARCH_DEBOUNCE_MS,
   RECIPE_SEARCH_PROBLEM,
@@ -337,7 +337,7 @@ describe("when the search can't be answered", () => {
   it("waits the limit's own window when a 429 names none", async () => {
     await openCrafting({ [RECIPES]: () => ({ status: 429, data: { detail: "no" } }) });
     await search("linen");
-    expect(await screen.findByText(RECIPE_SEARCH_COPY.held(`${RECIPE_RATE_WINDOW_SECONDS} seconds`))).toBeTruthy();
+    expect(await screen.findByText(RECIPE_SEARCH_COPY.held(`${GUILD_RATE_WINDOW_SECONDS} seconds`))).toBeTruthy();
   });
 
   it("keeps the matches already shown while searches are held back", async () => {
@@ -407,13 +407,13 @@ describe("the tab strip", () => {
     await renderApp(CRAFTING);
     await screen.findByTestId(GUILD_TEST_IDS.crafting);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((each) => within(each).getByText(/./).props.numberOfLines)).toEqual([1, 1, 1, 1, 1]);
+    expect(tabs.map((each) => within(each).getByText(/./).props.numberOfLines)).toEqual([1, 1, 1, 1, 1, 1]);
     const row = tabs[0].parent!.parent!;
     expect(row.props.horizontal).toBe(true);
     await fireEvent(row, "layout", layout(0, 3 * TAB));
-    await fireEvent(row, "contentSizeChange", 5 * TAB, 44);
+    await fireEvent(row, "contentSizeChange", 6 * TAB, 44);
     for (const [index, each] of tabs.entries()) await fireEvent(each, "layout", layout(index * TAB, TAB));
-    // Four tabs in, the fifth (Roster) still out of view: Who can craft? ends a margin short of the edge.
+    // Four tabs in, the last two (Roster, Help each other) still out of view: Who can craft? ends a margin short of the edge.
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 4 * TAB + spacing.xs - 3 * TAB, animated: false });
   });
 });

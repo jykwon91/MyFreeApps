@@ -1,23 +1,18 @@
 import { GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { GUILD_TAB_LABELS, GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
+import type { SimDirection } from "@mygamingassistant/api-client/wow/types/guild/sim/simDirection";
+import type { ChipTone } from "@platform/mobile";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
-import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 
 export const GUILD_TITLE = "Guild";
 /** The route file in the WoW stack: the website's path is named for the guild, and so is the file. */
 export const GUILD_ROUTE = GUILD_SLUG;
 
-/** The website's tabs the phone doesn't have yet: Help each other. */
-const GUILD_UNBUILT_TABS = ["help"] as const satisfies readonly GuildTab[];
-export type GuildPhoneTab = Exclude<GuildTab, (typeof GUILD_UNBUILT_TABS)[number]>;
-function isBuilt(tab: GuildTab): tab is GuildPhoneTab {
-  return !GUILD_UNBUILT_TABS.some((each) => each === tab);
-}
-/** The website's tabs the phone has, in the website's order. The strip scrolls sideways, so the one still to come joins it with no change. */
-export const GUILD_PHONE_TABS: readonly GuildPhoneTab[] = GUILD_TABS.filter(isBuilt);
-/** What a link that names no tab opens: Home, as on the website. */
-export const GUILD_PHONE_DEFAULT_TAB: GuildPhoneTab = "home";
-export const GUILD_PHONE_SEGMENTS = GUILD_PHONE_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
+/** The guild page's tabs: the phone has every one of them, in the website's order. The strip scrolls sideways, so the sixth needs no layout change. */
+export const GUILD_PHONE_SEGMENTS = GUILD_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
+
+/** The tone of a simulated gain's chip: the words say it too. */
+export const GUILD_HELP_GAIN_TONE = { better: "success", worse: "danger", same: "neutral" } as const satisfies Record<SimDirection, ChipTone>;
 
 export const GUILD_MESSAGES = {
   loading: "Loading the guild",
@@ -69,10 +64,25 @@ export const GUILD_TEST_IDS = {
   recipe: "wow-guild-recipe",
   recipeSkeleton: "wow-guild-recipe-skeleton",
   crafter: "wow-guild-crafter",
+  help: "wow-guild-help",
+  helpSkeleton: "wow-guild-help-skeleton",
+  helpCardSkeleton: "wow-guild-help-card-skeleton",
+  helpFilters: "wow-guild-help-filters",
+  helpSummary: "wow-guild-help-summary",
+  helpHeld: "wow-guild-help-held",
+  helpProblem: "wow-guild-help-problem",
+  helpSimProblem: "wow-guild-help-sim-problem",
+  helpNotes: "wow-guild-help-notes",
+  helpMadeBy: "wow-guild-help-made-by",
+  helpEmpty: "wow-guild-help-empty",
+  helpCard: "wow-guild-help-card",
+  helpOption: "wow-guild-help-option",
+  helpGain: "wow-guild-help-gain",
+  helpEmptySlots: "wow-guild-help-empty-slots",
 } as const;
 
 /** What the loading outline draws, matching the loaded screen: the banner's height, the roster's rows and chips, the cards. */
-export const GUILD_SKELETON = { chips: 4, chipWidth: 96, rows: 6, firstCards: 2, titleCards: 4, bannerChips: 3, bannerChipWidth: 110 } as const;
+export const GUILD_SKELETON = { helpCards: 3, chips: 4, chipWidth: 96, rows: 6, firstCards: 2, titleCards: 4, bannerChips: 3, bannerChipWidth: 110 } as const;
 
 /** The one picture size that is a game icon's; the rest are line icons and medallions. */
 export const GUILD_GAME_ICON_SIZE = 24 satisfies GameIconSize;

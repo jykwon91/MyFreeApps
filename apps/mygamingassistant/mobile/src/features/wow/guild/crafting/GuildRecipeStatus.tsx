@@ -1,7 +1,7 @@
 import { RECIPE_SEARCH_COPY, RECIPE_SEARCH_PROBLEM } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { recipeSearchStatus } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
-import { recipeSearchWaitMessage } from "@mygamingassistant/api-client/wow/lib/guild/recipeSearchWait";
+import { recipeSearchWaitMessage } from "@mygamingassistant/api-client/wow/lib/guild/guildWait";
 import type { GuildRecipeSearchState } from "@mygamingassistant/api-client/wow/types/guild/guildRecipeSearchState";
 import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
 import { Text } from "react-native";

@@ -38,11 +38,3 @@ export const RECIPE_SEARCH_COPY = {
   cut: (max: number) => `That link's search was longer than ${max} characters, so only the first ${max} are searched.`,
   recipeBookProblem: "Recipe icons and links didn't load.",
 } as const;
-
-/** The server's limit on look-ups per network (``GUILD_RATE_LIMIT`` per ``GUILD_RATE_WINDOW_SECONDS``): the wait when a 429 names none. */
-export const RECIPE_RATE_WINDOW_SECONDS = 60;
-/** The longest a search is held back, whatever the server says. */
-export const RECIPE_RATE_MAX_WAIT_SECONDS = 600;
-export const RECIPE_RATE_LIMITED_STATUS = 429;
-/** How often the wait after a 429 counts down. */
-export const RECIPE_SEARCH_WAIT_TICK_MS = 1_000;

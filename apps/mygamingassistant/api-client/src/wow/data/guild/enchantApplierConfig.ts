@@ -21,6 +21,8 @@ export const ENCHANTABLE_SLOTS: readonly string[] = [
 export const UNENCHANTABLE_INVENTORY_TYPES: readonly string[] = ["HOLDABLE"];
 
 export const ENCHANT_APPLIER_TEXT = {
+  /** The NPCs a kit is bought from or a quest is given by, as one phrase. */
+  npcs: (names: readonly string[]) => names.join(" or "),
   unconfirmed: "Availability in Forever not confirmed",
   nobodyMakesKit: "Nobody in the guild makes this - buy the kit or find a crafter",
   questFrom: "Quest from",
