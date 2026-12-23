@@ -67,7 +67,7 @@ class ClientNetworkLimiter:
         wide_max_attempts: int | None = None,
     ) -> None:
         if max_attempts < 1:
-            raise ValueError("max_attempts must be at least 1")
+            raise ValueError(f"max_attempts must be at least 1, got {max_attempts}")
         if wide_max_attempts is None:
             wide_max_attempts = max_attempts * CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
         if wide_max_attempts < max_attempts:

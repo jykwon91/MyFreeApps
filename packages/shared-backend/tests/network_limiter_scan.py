@@ -33,7 +33,7 @@ import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tests.raw_ip_limiter_keys import FUNCTION_SCOPES, called_name, imported_names, nodes_of, tainted_names
+from tests.raw_ip_limiter_keys import FUNCTION_DEFS, FUNCTION_SCOPES, called_name, imported_names, nodes_of, tainted_names
 
 _PLAIN = "RateLimiter"
 _TWO_TIER = "ClientNetworkLimiter"
@@ -84,7 +84,7 @@ def _kind_of(value: ast.AST, module: _Module) -> str | None:
         return module.classes.get(name) if name else None
     if isinstance(value, ast.Dict | ast.List | ast.Tuple | ast.Set):
         children = value.values if isinstance(value, ast.Dict) else value.elts
-        kinds = {kind for child in children if child is not None and (kind := _kind_of(child, module))}
+        kinds = {kind for child in children if (kind := _kind_of(child, module))}
         return _PLAIN if _PLAIN in kinds else (_TWO_TIER if kinds else None)
     return None
 
@@ -149,7 +149,7 @@ def _holds_network_key(node: ast.AST, tainted: set[str], keys: frozenset[str]) -
 def _key_helpers(module: _Module) -> frozenset[str]:
     """Names of this file's functions that return a network key, so ``limiter.check(_key(request))`` is seen."""
     keys = set(module.network_key_names)
-    functions = [n for n in ast.walk(module.tree) if isinstance(n, FUNCTION_SCOPES[:2])]
+    functions = [n for n in ast.walk(module.tree) if isinstance(n, FUNCTION_DEFS)]
     while True:
         before = len(keys)
         for function in functions:

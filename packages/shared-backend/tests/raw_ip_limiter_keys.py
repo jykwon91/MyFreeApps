@@ -29,7 +29,8 @@ _SAFE_KEYS = frozenset({"client_network_key", "client_wide_network_key"})
 _RAW_IP_FUNCTIONS = frozenset({"get_client_ip"})
 _RAW_IP_HEADERS = frozenset({"x-forwarded-for", "x-real-ip"})
 _HEADER_READS = frozenset({"get", "getlist"})
-FUNCTION_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+FUNCTION_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
+FUNCTION_SCOPES = (*FUNCTION_DEFS, ast.Lambda)
 
 
 @dataclass(frozen=True)

@@ -21,11 +21,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.rate_limit import ClientNetworkLimiter
+from platform_shared.testing.client_request import client_request
 from platform_shared.repositories.daily_quota_repo import get_daily_usage, try_consume_daily_quota_amount
 
 from app.api import wow_chat
 from app.core.config import settings
-from app.core.wow_chat_limits import GLOBAL_TOKEN_BUCKET, MAX_BODY_BYTES, TICKET_TTL_SECONDS
+from app.core.wow_chat_limits import DETAIL_TICKET_INVALID, GLOBAL_TOKEN_BUCKET, MAX_BODY_BYTES, TICKET_TTL_SECONDS
 from app.services.wow.chat import chat_quota
 from app.services.wow.chat.chat_keys import network_hash
 from app.services.wow.chat.chat_quota import estimate_tokens, ip_bucket
@@ -513,9 +514,13 @@ async def test_continuation_limit(client: AsyncClient, monkeypatch: pytest.Monke
 
 async def test_ticket_is_checked_before_the_continuation_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     conversation, _ = await _first_tool_turn(client)
-    monkeypatch.setattr(wow_chat, "continuation_limiter", ClientNetworkLimiter(1, 3600))
+    limiter = ClientNetworkLimiter(1, 3600)
+    monkeypatch.setattr(wow_chat, "continuation_limiter", limiter)
+    # The client's one attempt is spent, so a continuation that reached the limiter would be a 429.
+    limiter.check(client_request(client_host=LOCAL_IP))
     resp = await _turn(client, [*conversation, tool_results("toolu_01")], ticket="garbage")
     assert resp.status_code == 400
+    assert resp.json()["detail"] == DETAIL_TICKET_INVALID
 
 
 # --- Token budgets ----------------------------------------------------------------------
