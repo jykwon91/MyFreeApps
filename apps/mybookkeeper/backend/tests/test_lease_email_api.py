@@ -79,7 +79,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 return_value=None,
             ), patch(
@@ -103,7 +103,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=LeaseNotFoundError("missing"),
             ):
@@ -124,7 +124,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=ApplicantEmailMissingError("no email"),
             ):
@@ -142,7 +142,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=DemoWorkspaceEmailError("demo"),
             ), patch(
@@ -160,7 +160,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=DemoWorkspaceEmailError("demo"),
             ), patch(
@@ -249,3 +249,74 @@ class TestGenerateLeaseSchedulesAutoEmail:
 
         assert resp.status_code == 200
         scheduled.assert_not_called()
+
+
+class TestEmailLeaseToTenantAttachmentPicker:
+    def _post(self, lease_id: uuid.UUID, body: dict | None, *, assert_side_effect=None):  # type: ignore[no-untyped-def]
+        org_id, user_id = uuid.uuid4(), uuid.uuid4()
+        app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
+        try:
+            with patch(
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
+                new_callable=AsyncMock,
+                side_effect=assert_side_effect,
+            ) as check, patch(
+                "app.api.signed_leases.send_lease_to_tenant",
+                new_callable=AsyncMock,
+                return_value=True,
+            ) as send:
+                resp = TestClient(app).post(f"/signed-leases/{lease_id}/email-tenant", json=body)
+        finally:
+            app.dependency_overrides.pop(require_write_access, None)
+        return resp, check, send
+
+    def test_chosen_ids_are_validated_and_passed_to_the_send(self) -> None:
+        lease_id, a, b = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        resp, check, send = self._post(lease_id, {"attachment_ids": [str(a), str(b), str(a)]})
+        assert resp.status_code == 202
+        assert check.call_args.kwargs["attachment_ids"] == {a, b}
+        assert send.call_args.kwargs["attachment_ids"] == {a, b}
+
+    def test_no_body_sends_everything(self) -> None:
+        resp, check, send = self._post(uuid.uuid4(), None)
+        assert resp.status_code == 202
+        assert check.call_args.kwargs["attachment_ids"] is None
+        assert send.call_args.kwargs["attachment_ids"] is None
+
+    def test_null_ids_send_everything(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": None})
+        assert resp.status_code == 202
+        assert send.call_args.kwargs["attachment_ids"] is None
+
+    def test_an_empty_list_is_refused_and_nothing_is_queued(self) -> None:
+        resp, check, send = self._post(uuid.uuid4(), {"attachment_ids": []})
+        assert resp.status_code == 422
+        check.assert_not_called()
+        send.assert_not_called()
+
+    def test_a_non_uuid_id_is_refused(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": ["nope"]})
+        assert resp.status_code == 422
+        send.assert_not_called()
+
+    def test_an_invalid_attachment_is_a_422_with_the_message_and_queues_nothing(self) -> None:
+        from app.services.leases.lease_email_service import InvalidEmailAttachmentError
+
+        resp, _, send = self._post(
+            uuid.uuid4(),
+            {"attachment_ids": [str(uuid.uuid4())]},
+            assert_side_effect=InvalidEmailAttachmentError("One or more selected files don't belong to this lease."),
+        )
+        assert resp.status_code == 422
+        assert resp.json()["detail"] == "One or more selected files don't belong to this lease."
+        send.assert_not_called()
+
+    def test_more_than_fifty_ids_are_refused(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": [str(uuid.uuid4()) for _ in range(51)]})
+        assert resp.status_code == 422
+        send.assert_not_called()
+
+    def test_an_unknown_field_is_refused(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": [str(uuid.uuid4())], "to": "x@example.com"})
+        assert resp.status_code == 422
+        send.assert_not_called()

@@ -210,7 +210,7 @@ class TestExtendLeaseRoute:
                 new_callable=AsyncMock,
                 return_value=(detail, ADDENDUM_ID),
             ), patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
             ), patch(
                 "app.api.signed_leases.send_extension_addendum_to_tenant",
@@ -247,7 +247,7 @@ class TestExtendLeaseRoute:
                 "app.api.signed_leases.lease_extension_service.extend_lease",
                 new_callable=AsyncMock,
             ) as mock_extend, patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=lease_email_service.ApplicantEmailMissingError("none"),
             ):
@@ -274,7 +274,7 @@ class TestExtendLeaseRoute:
                 new_callable=AsyncMock,
                 return_value=(detail, ADDENDUM_ID),
             ), patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
             ) as mock_check, patch(
                 "app.api.signed_leases.send_extension_addendum_to_tenant",

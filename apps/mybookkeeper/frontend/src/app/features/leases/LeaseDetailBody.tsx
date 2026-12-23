@@ -1,5 +1,3 @@
-import { DEMO_EMAIL_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -17,7 +15,6 @@ import Badge from "@/shared/components/ui/Badge";
 import { Button, LoadingButton, showError, showSuccess, Skeleton, Tabs, TabPanel } from "@platform/ui";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import {
-  useEmailSignedLeaseToTenantMutation,
   useGenerateSignedLeaseMutation,
   useGetSignedLeaseByIdQuery,
   useUpdateSignedLeaseMutation,
@@ -26,6 +23,8 @@ import { useGetApplicantByIdQuery } from "@mybookkeeper/api-client/store/applica
 import { leaseValueText } from "@mybookkeeper/api-client/utils/leasePlaceholderValue";
 import SignedLeaseStatusBadge from "@/app/features/leases/SignedLeaseStatusBadge";
 import SignedLeaseStatusPicker from "@/app/features/leases/SignedLeaseStatusPicker";
+import EmailLeaseAttachmentsDialog from "@/app/features/leases/EmailLeaseAttachmentsDialog";
+import { emailableLeaseAttachments } from "@mybookkeeper/api-client/utils/emailableLeaseAttachments";
 import ExtendLeaseDialog from "@/app/features/leases/ExtendLeaseDialog";
 import LeaseAttachmentsSection from "@/app/features/leases/LeaseAttachmentsSection";
 import LeaseTemplateSources from "@/app/features/leases/LeaseTemplateSources";
@@ -57,6 +56,7 @@ export default function LeaseDetailBody({ leaseId }: Props) {
   const [showAddTemplateModal, setShowAddTemplateModal] = useState(false);
   const [showExtendDialog, setShowExtendDialog] = useState(false);
   const [showUndoDialog, setShowUndoDialog] = useState(false);
+  const [showEmailDialog, setShowEmailDialog] = useState(false);
   const {
     currentData: lease,
     error,
@@ -67,8 +67,6 @@ export default function LeaseDetailBody({ leaseId }: Props) {
   const [generateLease, { isLoading: isGenerating }] =
     useGenerateSignedLeaseMutation();
   const [updateLease] = useUpdateSignedLeaseMutation();
-  const [emailLeaseToTenant, { isLoading: isEmailing }] =
-    useEmailSignedLeaseToTenantMutation();
 
   const { currentData: applicant, refetch: refetchApplicant } = useGetApplicantByIdQuery(
     lease?.applicant_id ?? "",
@@ -81,10 +79,8 @@ export default function LeaseDetailBody({ leaseId }: Props) {
   // Imported leases with addenda generated post-#415 also qualify — the
   // email service already includes ``rendered_original`` in
   // ``LEASE_EMAIL_ATTACHMENT_KINDS`` regardless of lease.kind.
-  const hasEmailableAttachment = (lease?.attachments ?? []).some(
-    (a) => a.kind === "rendered_original" || a.kind === "signed_lease",
-  );
-  const showEmailButton = canWrite && hasEmailableAttachment;
+  const emailableAttachments = emailableLeaseAttachments(lease?.attachments ?? []);
+  const showEmailButton = canWrite && emailableAttachments.length > 0;
   const canExtend =
     canWrite
     && (lease?.status === "signed" || lease?.status === "active")
@@ -124,16 +120,6 @@ export default function LeaseDetailBody({ leaseId }: Props) {
       } else {
         showError("Couldn't generate the lease. Want to try again?");
       }
-    }
-  }
-
-  async function handleEmailToTenant() {
-    if (!lease) return;
-    try {
-      await emailLeaseToTenant(lease.id).unwrap();
-      showSuccess("Email queued — should arrive in a few minutes.");
-    } catch (err) {
-      showError(isDemoRefusal(err) ? DEMO_EMAIL_REFUSED : "Couldn't queue the tenant email. Want to try again?");
     }
   }
 
@@ -224,22 +210,20 @@ export default function LeaseDetailBody({ leaseId }: Props) {
                   </LoadingButton>
                 ) : null}
                 {showEmailButton ? (
-                  <LoadingButton
+                  <Button
                     variant="secondary"
-                    isLoading={isEmailing}
-                    loadingText="Queueing..."
                     disabled={!tenantHasEmail}
                     title={
                       tenantHasEmail
                         ? "Email the rendered lease to the tenant"
                         : "The applicant has no email on file. Add one in the Sensitive section of the applicant page first."
                     }
-                    onClick={handleEmailToTenant}
+                    onClick={() => setShowEmailDialog(true)}
                     data-testid="lease-email-tenant-button"
                   >
                     <Mail size={16} className="mr-1" />
                     Email to tenant
-                  </LoadingButton>
+                  </Button>
                 ) : null}
                 {canExtend ? (
                   <Button
@@ -300,6 +284,14 @@ export default function LeaseDetailBody({ leaseId }: Props) {
               <FilePlus2 className="h-3 w-3" aria-hidden="true" />
               View successor lease
             </Link>
+          ) : null}
+
+          {showEmailDialog && lease ? (
+            <EmailLeaseAttachmentsDialog
+              leaseId={lease.id}
+              attachments={emailableAttachments}
+              onClose={() => setShowEmailDialog(false)}
+            />
           ) : null}
 
           {showExtendDialog && lease?.ends_on ? (
