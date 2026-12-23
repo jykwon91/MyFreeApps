@@ -2,7 +2,7 @@
  * GlanceBoardOperatorMenu — ⚙ dropdown for operator-only map actions.
  *
  * Houses actions that were previously scattered in the MapPage header:
- *   - Add lineup (not in the Discord Activity — adding needs the website)
+ *   - Add lineup (not in read-only sessions: serve-only build, Discord Activity)
  *   - Edit zones (superuser)
  *   - Replace minimap (superuser)
  *   - Unplaceable lineups notice (if applicable)
@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Pencil, Plus, Settings2 } from "lucide-react";
-import { isDiscordActivity } from "@platform/ui/discord-activity";
+import { isReadOnly } from "@/lib/readOnly";
 
 interface GlanceBoardOperatorMenuProps {
   gameSlug: string;
@@ -56,9 +56,9 @@ export default function GlanceBoardOperatorMenu({
   }, [open]);
 
   const addLineupHref = `/lineups/new?game=${gameSlug}&map=${mapSlug}`;
-  // The Discord Activity is read-only (lib/readOnly.ts): /lineups/new would
-  // just bounce back home there.
-  const canAddLineup = !isDiscordActivity();
+  // Read-only sessions (serve-only build, Discord Activity; lib/readOnly.ts):
+  // /lineups/new redirects home there, so don't offer it.
+  const canAddLineup = !isReadOnly();
 
   if (!canAddLineup && !isSuperuser && unplaceableCount === 0) return null;
 

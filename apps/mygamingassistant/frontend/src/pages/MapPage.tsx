@@ -31,7 +31,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, X } from "lucide-react";
-import { isDiscordActivity } from "@platform/ui/discord-activity";
+import { isReadOnly } from "@/lib/readOnly";
 import { useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery, useGetZoneDensityQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import { countUnplaceableLineups } from "@/components/lineup/MapLineupPins";
@@ -95,7 +95,11 @@ export default function MapPage() {
     { skip: !gameSlug || !mapSlug },
   );
 
-  const { isSuperuser } = useIsSuperuser();
+  // Superuser write tools (zone / minimap / pin editing) call APIs that read-only
+  // sessions (serve-only build, Discord Activity) don't mount: their routes redirect home.
+  const { isSuperuser: operatorSignedIn } = useIsSuperuser();
+  const readOnly = isReadOnly();
+  const isSuperuser = operatorSignedIn && !readOnly;
   const game = games?.find((g) => g.slug === gameSlug);
   // Valorant gains an agent dimension above the utility chips; CS2 does not.
   const isValorant = game?.slug === "valorant";
@@ -445,8 +449,8 @@ export default function MapPage() {
 
             {/* Add lineup CTA at bottom if completely empty (no lineups AND
                 no filters applied) — the truly-empty-map state. Not in the
-                read-only Discord Activity, where /lineups/new bounces home. */}
-            {!isDiscordActivity() && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
+                read-only sessions (serve-only build, Discord Activity), where /lineups/new bounces home. */}
+            {!readOnly && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
               <div className="mt-6 text-center">
                 <Link
                   to={`/lineups/new?game=${gameSlug}&map=${mapSlug}`}

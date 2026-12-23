@@ -50,14 +50,14 @@ function renderItemInput(url: string): void {
   );
 }
 
-function renderMapMenu(url: string, unplaceableCount: number): void {
+function renderMapMenu(url: string, unplaceableCount: number, isSuperuser = false): void {
   loadPage(url);
   render(
     <MemoryRouter initialEntries={[url]}>
       <GlanceBoardOperatorMenu
         gameSlug="cs2"
         mapSlug="mirage"
-        isSuperuser={false}
+        isSuperuser={isSuperuser}
         unplaceableCount={unplaceableCount}
         onReplaceMinimapClick={vi.fn()}
       />
@@ -160,5 +160,19 @@ describe("map actions menu", () => {
       "href",
       "/lineups/new?game=cs2&map=mirage",
     );
+  });
+
+  it("has nothing to offer a visitor on a serve-only build", () => {
+    vi.stubEnv("VITE_SERVE_ONLY", "true");
+    renderMapMenu("/cs2/mirage", 0);
+    expect(screen.queryByRole("button", { name: "Map actions" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the unplaceable-lineups notice on a serve-only build, without Add lineup", async () => {
+    vi.stubEnv("VITE_SERVE_ONLY", "true");
+    renderMapMenu("/cs2/mirage", 2);
+    await userEvent.click(screen.getByRole("button", { name: "Map actions" }));
+    expect(screen.getByText("2 lineups can't be placed on the minimap")).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Add lineup" })).not.toBeInTheDocument();
   });
 });
