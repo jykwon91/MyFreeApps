@@ -26,7 +26,7 @@ from app.schemas.wow.character.character_quest import CharacterQuest
 from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
 from app.schemas.wow.character.character_dungeon import CharacterDungeon
 from app.api import wow_characters
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.services.wow.blizzard.blizzard_token_cache import BlizzardTokenCache
 from app.services.wow.character import character_lookup_service, character_service
 from app.services.wow.character.blizzard_character_client import BlizzardCharacterClient
@@ -549,7 +549,7 @@ async def test_render_route_serves_the_png_or_404s(client: AsyncClient) -> None:
 
 
 async def test_render_route_has_its_own_per_ip_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_characters, "character_render_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    monkeypatch.setattr(wow_characters, "character_render_limiter", ClientNetworkLimiter(max_attempts=1, window_seconds=60))
     with patch.object(character_lookup_service, "get_character_render", AsyncMock(return_value=None)) as get:
         first = await client.get("/wow/characters/test-character/render.png")
         second = await client.get("/wow/characters/test-character/render.png")
@@ -680,7 +680,7 @@ async def test_completed_quests_route(client: AsyncClient, monkeypatch: pytest.M
         resp = await client.get("/wow/characters/test-character/quests/completed")
     assert (resp.status_code, resp.json()["detail"]) == (404, "character_not_found")
     assert (await client.get("/wow/characters/test/quests/completed")).status_code == 400
-    monkeypatch.setattr(wow_characters, "character_quests_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    monkeypatch.setattr(wow_characters, "character_quests_limiter", ClientNetworkLimiter(max_attempts=1, window_seconds=60))
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(return_value=quests)):
         codes = [(await client.get("/wow/characters/test-character/quests/completed")).status_code for _ in range(2)]
     assert codes == [200, 429]

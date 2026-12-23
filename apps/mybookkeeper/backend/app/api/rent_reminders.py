@@ -11,7 +11,6 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from platform_shared.core.client_network import client_network_key
 from platform_shared.core.sms_constants import TWILIO_SIGNATURE_HEADER, TWILIO_TWIML_MEDIA_TYPE
 from platform_shared.services.twilio_webhook import (
     TwilioWebhookAuthError,
@@ -21,7 +20,8 @@ from platform_shared.services.twilio_webhook import (
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
-from app.core.rate_limit import RateLimiter
+from app.core.provider_webhook_limit import check_provider_webhook_limit
+from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.core.rent_reminder_constants import (
     REMINDER_MAY_HAVE_BEEN_SENT_CODE,
     SEND_NOW_RATE_LIMIT,
@@ -59,10 +59,10 @@ _TENANT_NOT_FOUND = "Tenant not found"
 _PLAN_NOT_FOUND = "This tenant has no rent reminder plan"
 _INVALID_WEBHOOK_SIGNATURE = "Invalid webhook signature"
 # Twilio sends a handful of status callbacks per text; these only stop floods.
-_webhook_limiter = RateLimiter(
+_webhook_limiter = ClientNetworkLimiter(
     max_attempts=SMS_WEBHOOK_RATE_LIMIT, window_seconds=SMS_WEBHOOK_RATE_WINDOW_SECONDS,
 )
-_inbound_limiter = RateLimiter(
+_inbound_limiter = ClientNetworkLimiter(
     max_attempts=SMS_WEBHOOK_RATE_LIMIT, window_seconds=SMS_WEBHOOK_RATE_WINDOW_SECONDS,
 )
 _send_now_limiter = RateLimiter(
@@ -282,7 +282,7 @@ async def _signed_twilio_params(
 @router.post("/sms/webhook", status_code=204)
 async def sms_webhook(request: Request) -> Response:
     """Twilio status callbacks (form-encoded). Public; authenticated by Twilio's signature."""
-    _webhook_limiter.check(f"twilio-webhook:{client_network_key(request)}")
+    check_provider_webhook_limit(_webhook_limiter, request, "Twilio status webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_webhook_service.verify, what="status callback",
     )
@@ -304,7 +304,7 @@ async def sms_inbound(request: Request) -> Response:
     answer, so Twilio texts nothing back and logs no error. Replies are emailed
     to the landlord after the answer, by ``rent_reminder_reply_service``.
     """
-    _inbound_limiter.check(f"twilio-inbound:{client_network_key(request)}")
+    check_provider_webhook_limit(_inbound_limiter, request, "Twilio inbound webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_reply_service.verify, what="inbound message",
     )

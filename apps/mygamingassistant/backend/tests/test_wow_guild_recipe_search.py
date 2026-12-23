@@ -24,7 +24,7 @@ MINING = 186
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 async def _character(db: AsyncSession, slug: str) -> WowCharacter:

@@ -39,10 +39,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.core.client_network import client_network_key
-
 from app.core.config import settings
-from app.core.rate_limit import RateLimiter, check_with_retry_after
+from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after
 from app.core.wow_prices import (
     DEFAULT_PRICE_FACTION,
     DEFAULT_PRICE_SERVER,
@@ -63,10 +61,10 @@ from app.services.wow.prices.price_refresh_unavailable_error import PriceRefresh
 
 router = APIRouter(tags=["wow"])
 
-price_refresh_limiter = RateLimiter(
+price_refresh_limiter = ClientNetworkLimiter(
     max_attempts=PRICE_REFRESH_RATE_LIMIT, window_seconds=PRICE_REFRESH_RATE_WINDOW_SECONDS,
 )
-price_refresh_state_limiter = RateLimiter(
+price_refresh_state_limiter = ClientNetworkLimiter(
     max_attempts=PRICE_REFRESH_STATE_RATE_LIMIT, window_seconds=PRICE_REFRESH_STATE_RATE_WINDOW_SECONDS,
 )
 
@@ -148,7 +146,7 @@ async def get_price_refresh_state(
     db: AsyncSession = Depends(get_db),
 ) -> JSONResponse:
     """The house's refresh state. Public; never cached, so a poll sees a refresh land."""
-    check_with_retry_after(price_refresh_state_limiter, f"wow-price-refresh-state:{client_network_key(request)}")
+    check_with_retry_after(price_refresh_state_limiter, request)
     state = await price_refresh_now_service.state(db, server, faction)
     return JSONResponse(content=state.model_dump(mode="json"), headers={"Cache-Control": "no-store"})
 
@@ -163,7 +161,7 @@ async def refresh_prices(
     """"Refresh now": ask the scheduler to pull ONE house from Blizzard; answers once the click is recorded. Public, limited per network."""
     if not settings.wow_price_refresh_enabled:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=PRICE_REFRESH_DISABLED)
-    check_with_retry_after(price_refresh_limiter, f"wow-price-refresh:{client_network_key(request)}")
+    check_with_retry_after(price_refresh_limiter, request)
     claim = await price_refresh_now_service.claim(server, faction)
     if claim is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=PRICES_UNAVAILABLE)

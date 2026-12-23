@@ -26,7 +26,7 @@ DARNASSUS = 69
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 async def _board(client: AsyncClient, slug: str = "topdeadcenter", **params: int) -> dict:

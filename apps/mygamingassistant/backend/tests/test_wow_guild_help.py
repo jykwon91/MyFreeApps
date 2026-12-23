@@ -6,7 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import wow_guilds
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.services.wow.character import character_store_service
 
 from wow_guild_fixtures import GUILD, NOW, make_fetch, professions_json, specializations_json
@@ -14,7 +14,7 @@ from wow_guild_fixtures import GUILD, NOW, make_fetch, professions_json, special
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 async def test_help_returns_members_with_equipped_items_and_recipe_ids(
@@ -94,7 +94,7 @@ async def test_help_rate_limited(
 ) -> None:
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
     # Override the limiter with a tiny limit so we don't need 60 requests.
-    monkeypatch.setattr(wow_guilds, "guild_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    monkeypatch.setattr(wow_guilds, "guild_limiter", ClientNetworkLimiter(max_attempts=1, window_seconds=60))
     assert (await client.get("/wow/guilds/topdeadcenter/help")).status_code == 200
     response = await client.get("/wow/guilds/topdeadcenter/help")
     assert response.status_code == 429

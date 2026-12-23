@@ -50,6 +50,7 @@ from tests.client_error_marker_source import (
 )
 from tests.client_error_migrations import app_report_table, migrated_indexes
 from tests.migrated_index import MigratedIndex
+from tests.network_limiter_scan import client_network_limiters, plain_limiters_on_a_network_key
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
 from tests.session_bound_exports import barrel_imports, session_bound_exports
 from tests.two_tier_limiter_checks import checked_two_tier_limiters
@@ -3780,7 +3781,16 @@ _CORE_LIMITS = "app.core.rate_limit"
 # Sign-in, sign-up, password reset and anonymous public limits, as (module, name):
 # each must be a ClientNetworkLimiter so it caps the IPv6 /48 as well as the /64.
 # The shared signed-out POST /errors limit (ClientErrorLimits.anonymous) is not
-# an app's own; test_client_errors_router.py checks it.
+# an app's own; test_client_errors_router.py checks it. The shared mobile
+# POST /auth/mobile/refresh limit is built per router; test_mobile_auth_router.py
+# checks it.
+#
+# The list is held to the code in both directions (TestRateLimitsKeyOnClientNetwork):
+# every module-level ClientNetworkLimiter in an app is listed, and no module-level
+# plain RateLimiter is charged on a client network key (tests/network_limiter_scan.py),
+# so a limiter that counts a caller's network can't be /64-only without failing here.
+# The scan reads the key, not the route: a plain limiter on an anonymous route with
+# a global key, or a key built in another file, passes. Per-user limiters stay plain.
 _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
     "scaffold": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
     "mybookkeeper": frozenset({
@@ -3792,13 +3802,36 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "welcome_manual_unlock_limiter"),
         (_CORE_LIMITS, "sms_signup_limiter"),
         ("app.api.public_inquiries", "public_inquiry_limiter"),
+        ("app.api.rent_reminders", "_webhook_limiter"),
+        ("app.api.rent_reminders", "_inbound_limiter"),
+        ("app.api.plaid", "_webhook_limiter"),
+        (_CORE_LIMITS, "sms_signup_link_check_limiter"),
     }),
     "myjobhunter": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
         ("app.api.admin_invites", "_INVITE_INFO_LIMITER"),
     }),
-    "mygamingassistant": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
+    "mygamingassistant": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        ("app.api.wow_characters", "character_limiter"),
+        ("app.api.wow_characters", "character_render_limiter"),
+        ("app.api.wow_characters", "character_quests_limiter"),
+        ("app.api.wow_items", "item_extract_limiter"),
+        ("app.api.wow_features", "submit_hourly_limiter"),
+        ("app.api.wow_features", "submit_daily_limiter"),
+        ("app.api.wow_features", "vote_limiter"),
+        ("app.api.wow_guilds", "guild_limiter"),
+        ("app.api.wow_guilds", "guild_refresh_limiter"),
+        ("app.api.wow_chat", "turn_hourly_limiter"),
+        ("app.api.wow_chat", "turn_daily_limiter"),
+        ("app.api.wow_chat", "continuation_limiter"),
+        ("app.api.raid_web", "raid_page_limiter"),
+        ("app.api.raid_web", "raid_plan_limiter"),
+        ("app.api.wow_prices", "price_refresh_limiter"),
+        ("app.api.wow_prices", "price_refresh_state_limiter"),
+    }),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
@@ -3842,6 +3875,27 @@ class TestRateLimitsKeyOnClientNetwork:
             "inside its /64 for a fresh budget. Key them on "
             "platform_shared.core.client_network.client_network_key(request) instead:\n"
             + "\n".join(offenders)
+        )
+
+    @pytest.mark.parametrize("app", sorted(_TWO_TIER_LIMITERS))
+    def test_no_plain_limiter_is_charged_on_a_client_network(self, app: str) -> None:
+        """A plain ``RateLimiter`` on ``client_network_key`` caps one /64 and leaves the /48 uncapped."""
+        backend = _SCAFFOLD_BACKEND if app == "scaffold" else ("apps", app, "backend")
+        offenders = sorted(plain_limiters_on_a_network_key(_REPO_ROOT.joinpath(*backend, "app")))
+        assert not offenders, (
+            "These limiters are plain RateLimiters charged on the caller's network, so an IPv6 /48 "
+            "gets a fresh budget per /64. Make them ClientNetworkLimiter (limiter.check(request)) "
+            f"and list them in _TWO_TIER_LIMITERS: {offenders}"
+        )
+
+    @pytest.mark.parametrize("app", sorted(_TWO_TIER_LIMITERS))
+    def test_every_client_network_limiter_is_listed(self, app: str) -> None:
+        """The list is the app's whole set, so the app's suite must check each (and none is stale)."""
+        backend = _SCAFFOLD_BACKEND if app == "scaffold" else ("apps", app, "backend")
+        found = client_network_limiters(_REPO_ROOT.joinpath(*backend, "app"))
+        assert found == _TWO_TIER_LIMITERS[app], (
+            f"{app}: unlisted {sorted(found - _TWO_TIER_LIMITERS[app])}, "
+            f"stale {sorted(_TWO_TIER_LIMITERS[app] - found)} (in _TWO_TIER_LIMITERS)"
         )
 
     def test_every_app_lists_its_two_tier_limiters(self) -> None:

@@ -30,7 +30,7 @@ from platform_shared.core.client_network import client_network_key
 
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
-from app.core.rate_limit import RateLimiter, check_with_retry_after, require_turnstile
+from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after, require_turnstile
 from app.core.seconds_until_utc_midnight import seconds_until_utc_midnight
 from app.core.wow_feature_request_enums import ACTIVE_STORY_STATUSES, SORT_TOP
 from app.core.wow_feature_request_limits import (
@@ -80,13 +80,13 @@ _SECONDS_PER_DAY = 86400
 # Anthropic's rate-limit windows are per minute.
 _REFINER_BUSY_RETRY_AFTER_SECONDS = 60
 
-submit_hourly_limiter = RateLimiter(
+submit_hourly_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_feature_submit_rate_limit_per_hour, window_seconds=_SECONDS_PER_HOUR
 )
-submit_daily_limiter = RateLimiter(
+submit_daily_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_feature_submit_rate_limit_per_day, window_seconds=_SECONDS_PER_DAY
 )
-vote_limiter = RateLimiter(
+vote_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_feature_vote_rate_limit_per_hour, window_seconds=_SECONDS_PER_HOUR
 )
 
@@ -101,13 +101,12 @@ async def require_feature_requests_available() -> None:
 
 
 async def check_submit_ip_limits(request: Request) -> None:
-    network = client_network_key(request)
-    check_with_retry_after(submit_hourly_limiter, f"wow-feature-submit-hour:{network}")
-    check_with_retry_after(submit_daily_limiter, f"wow-feature-submit-day:{network}")
+    check_with_retry_after(submit_hourly_limiter, request)
+    check_with_retry_after(submit_daily_limiter, request)
 
 
 async def check_vote_ip_limit(request: Request) -> None:
-    check_with_retry_after(vote_limiter, f"wow-feature-vote:{client_network_key(request)}")
+    check_with_retry_after(vote_limiter, request)
 
 
 # (status, detail). ``None`` = the service's own message (input errors).

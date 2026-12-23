@@ -30,10 +30,8 @@ Errors:
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
-from platform_shared.core.client_network import client_network_key
-
 from app.core.guild_preview import CACHE_CONTROL, FALLBACK_IMAGE_PATH
-from app.core.rate_limit import RateLimiter, check_with_retry_after
+from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after
 from app.core.wow_guild import (
     FACTION_ID_MAX,
     GUILD_QUERY_FORBIDDEN,
@@ -63,8 +61,8 @@ from app.services.wow.guild.sim import sim_read_service
 
 router = APIRouter(prefix="/wow/guilds", tags=["wow"])
 
-guild_limiter = RateLimiter(max_attempts=GUILD_RATE_LIMIT, window_seconds=GUILD_RATE_WINDOW_SECONDS)
-guild_refresh_limiter = RateLimiter(max_attempts=GUILD_REFRESH_RATE_LIMIT, window_seconds=GUILD_REFRESH_RATE_WINDOW_SECONDS)
+guild_limiter = ClientNetworkLimiter(max_attempts=GUILD_RATE_LIMIT, window_seconds=GUILD_RATE_WINDOW_SECONDS)
+guild_refresh_limiter = ClientNetworkLimiter(max_attempts=GUILD_REFRESH_RATE_LIMIT, window_seconds=GUILD_REFRESH_RATE_WINDOW_SECONDS)
 
 GUILD_NOT_FOUND = "guild_not_found"
 RECIPE_QUERY_TOO_SHORT = "recipe_query_too_short"
@@ -73,7 +71,7 @@ RECIPE_QUERY_INVALID = "recipe_query_invalid"
 
 def _checked_slug(slug: str, request: Request) -> str:
     """The per-network limit, then the slug lowercased; any guild but the operator's is a 404."""
-    check_with_retry_after(guild_limiter, f"wow-guild:{client_network_key(request)}")
+    check_with_retry_after(guild_limiter, request)
     slug = slug.lower()
     if slug != GUILD_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
@@ -158,7 +156,7 @@ async def refresh_guild(
     slug: str, request: Request, response: Response, background: BackgroundTasks,
 ) -> GuildRefreshResponse:
     checked = _checked_slug(slug, request)
-    check_with_retry_after(guild_refresh_limiter, f"wow-guild-refresh:{client_network_key(request)}")
+    check_with_retry_after(guild_refresh_limiter, request)
     claim = await guild_refresh_service.claim(checked)
     if claim is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)

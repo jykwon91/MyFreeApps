@@ -25,7 +25,7 @@ ALL_LIMITERS = (turn_hourly_limiter, turn_daily_limiter, continuation_limiter)
 
 def reset_limiters() -> None:
     for limiter in ALL_LIMITERS:
-        limiter._buckets.clear()
+        limiter.reset()
 
 
 def user_text(text: str = QUESTION) -> dict[str, Any]:

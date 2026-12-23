@@ -31,8 +31,8 @@ SERVICE_NOW = datetime(2026, 11, 12, 18, 0, tzinfo=timezone.utc)
 
 @pytest.fixture(autouse=True)
 def _reset_limiters() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
-    wow_guilds.guild_refresh_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
+    wow_guilds.guild_refresh_limiter.reset()
 
 
 @pytest.fixture

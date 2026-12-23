@@ -20,12 +20,13 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.core.rate_limiter import _BucketConfig
+from platform_shared.core.rate_limit import ClientNetworkLimiter
+from platform_shared.testing.client_request import client_request
 from platform_shared.repositories.daily_quota_repo import get_daily_usage, try_consume_daily_quota_amount
 
 from app.api import wow_chat
 from app.core.config import settings
-from app.core.wow_chat_limits import GLOBAL_TOKEN_BUCKET, MAX_BODY_BYTES, TICKET_TTL_SECONDS
+from app.core.wow_chat_limits import DETAIL_TICKET_INVALID, GLOBAL_TOKEN_BUCKET, MAX_BODY_BYTES, TICKET_TTL_SECONDS
 from app.services.wow.chat import chat_quota
 from app.services.wow.chat.chat_keys import network_hash
 from app.services.wow.chat.chat_quota import estimate_tokens, ip_bucket
@@ -483,7 +484,7 @@ async def test_turnstile_runs_before_validation(client: AsyncClient, monkeypatch
 
 
 async def test_turn_hourly_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_chat.turn_hourly_limiter, "_config", _BucketConfig(2, 3600))
+    monkeypatch.setattr(wow_chat, "turn_hourly_limiter", ClientNetworkLimiter(2, 3600))
     with patch(BUILD_CLIENT, return_value=fake_client()):
         statuses = [(await _turn(client, [user_text()])).status_code for _ in range(3)]
         other_ip = await client.post(URL, json={"messages": [user_text()]}, headers={"X-Forwarded-For": "198.51.100.7"})
@@ -492,7 +493,7 @@ async def test_turn_hourly_limit(client: AsyncClient, monkeypatch: pytest.Monkey
 
 
 async def test_turn_limit_sends_retry_after(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_chat.turn_daily_limiter, "_config", _BucketConfig(1, 86400))
+    monkeypatch.setattr(wow_chat, "turn_daily_limiter", ClientNetworkLimiter(1, 86400))
     with patch(BUILD_CLIENT, return_value=fake_client()):
         await _turn(client, [user_text()])
         resp = await _turn(client, [user_text()])
@@ -502,7 +503,7 @@ async def test_turn_limit_sends_retry_after(client: AsyncClient, monkeypatch: py
 
 async def test_continuation_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     conversation, data = await _first_tool_turn(client)
-    monkeypatch.setattr(wow_chat.continuation_limiter, "_config", _BucketConfig(1, 3600))
+    monkeypatch.setattr(wow_chat, "continuation_limiter", ClientNetworkLimiter(1, 3600))
     body = [*conversation, tool_results("toolu_01")]
     with patch(BUILD_CLIENT, return_value=fake_client()):
         first = await _turn(client, body, ticket=data["ticket"])
@@ -513,9 +514,13 @@ async def test_continuation_limit(client: AsyncClient, monkeypatch: pytest.Monke
 
 async def test_ticket_is_checked_before_the_continuation_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     conversation, _ = await _first_tool_turn(client)
-    monkeypatch.setattr(wow_chat.continuation_limiter, "_config", _BucketConfig(0, 3600))
+    limiter = ClientNetworkLimiter(1, 3600)
+    monkeypatch.setattr(wow_chat, "continuation_limiter", limiter)
+    # The client's one attempt is spent, so a continuation that reached the limiter would be a 429.
+    limiter.check(client_request(client_host=LOCAL_IP))
     resp = await _turn(client, [*conversation, tool_results("toolu_01")], ticket="garbage")
     assert resp.status_code == 400
+    assert resp.json()["detail"] == DETAIL_TICKET_INVALID
 
 
 # --- Token budgets ----------------------------------------------------------------------
