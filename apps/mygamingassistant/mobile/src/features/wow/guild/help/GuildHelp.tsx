@@ -18,7 +18,7 @@ import WowScreenFooter from "../../shared/WowScreenFooter";
 import GuildHelpCard from "./GuildHelpCard";
 import GuildHelpEmptySlots from "./GuildHelpEmptySlots";
 import GuildHelpFilters from "./GuildHelpFilters";
-import GuildHelpSkeleton, { GuildHelpCardsSkeleton } from "./GuildHelpSkeleton";
+import GuildHelpSkeleton from "./GuildHelpSkeleton";
 import GuildHelpStatus from "./GuildHelpStatus";
 import { HelpOpenContext } from "./helpOpenContext";
 
@@ -97,7 +97,7 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
 
   function empty(): ReactElement | undefined {
     if (!isShowingCards) return undefined;
-    if (help.isSimLoading || isRanking) return <GuildHelpCardsSkeleton />;
+    if (help.isSimLoading || isRanking) return <GuildHelpSkeleton cardsOnly />;
     const forName = filters.forSlug === null ? null : members.find((member) => member.slug === filters.forSlug);
     let message: string = GUILD_HELP_TEXT.noneForFilter;
     if (help.totalSlots === 0) message = help.crafter ? GUILD_HELP_TEXT.madeByNone(memberFullName(help.crafter)) : GUILD_HELP_TEXT.noneAtAll;
