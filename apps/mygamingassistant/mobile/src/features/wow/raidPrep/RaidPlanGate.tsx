@@ -8,17 +8,21 @@ import { RAID_PREP_MESSAGES, RAID_PREP_TEST_IDS } from "../../../constants/wowRa
 interface RaidPlanGateProps {
   state: PreBisPlanState;
   children: (plan: PreBisPlan) => ReactNode;
+  /** What it says when the plan can't be made, where the stage's own words fit better than the gear plan's. */
+  errorMessage?: string;
+  loadingLabel?: string;
+  testID?: string;
 }
 
 /** A stage that needs the pre-raid plan: an outline while it loads, a way to try again if it doesn't, the stage's contents once it has. */
-export default function RaidPlanGate({ state, children }: RaidPlanGateProps) {
+export default function RaidPlanGate({ state, children, errorMessage = RAID_PREP_COPY.planError, loadingLabel = RAID_PREP_MESSAGES.planLoading, testID = RAID_PREP_TEST_IDS.planSkeleton }: RaidPlanGateProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   if (state.status === "error") {
-    return <SectionError isRetrying={state.retrying} message={RAID_PREP_COPY.planError} onRetry={state.retry} retryingLabel={RAID_PREP_MESSAGES.retrying} retryLabel={RAID_PREP_MESSAGES.retry} />;
+    return <SectionError isRetrying={state.retrying} message={errorMessage} onRetry={state.retry} retryingLabel={RAID_PREP_MESSAGES.retrying} retryLabel={RAID_PREP_MESSAGES.retry} />;
   }
   if (state.status === "loading") {
     return (
-      <LoadingRegion label={RAID_PREP_MESSAGES.planLoading} style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={RAID_PREP_TEST_IDS.planSkeleton}>
+      <LoadingRegion label={loadingLabel} style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={testID}>
         <Skeleton height={fontSize.lg} width="50%" />
         <Skeleton height={fontSize.md} width="90%" />
         <Skeleton height={fontSize.md} width="70%" />

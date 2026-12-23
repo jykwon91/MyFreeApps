@@ -1,6 +1,5 @@
 import { RAID_PARAM, raidFromParam } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidFromParam";
 import { readLastRaid, writeLastRaid } from "@mygamingassistant/api-client/wow/lib/raidPrep/lastRaid";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 import type { RaidPrepKey } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepKey";
 import type { RaidPrepRaid } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepRaid";
@@ -15,13 +14,12 @@ interface RaidChoice {
 }
 
 /**
- * The raid on the screen: the one `?raid=` names, else the one picked last time, else the default raid. A link naming a raid the phone doesn't have
- * (or none of the open raids) shows the first with a note saying so. Picking one is written to the link and remembered.
+ * The raid on the screen: the one `?raid=` names, else the one picked last time, else the default raid. A link naming none of the open raids shows the default with a note saying so. Picking one is written to the link and remembered.
  */
 export function useRaidPrepRaid(): RaidChoice {
   const [params, setParams] = useWowSearchParams();
   const [remembered] = useState(readLastRaid);
-  // An empty `?raid=` names nothing: the remembered raid, no note. A raid the phone lacks (Onyxia) is not swapped for the remembered one: the link asked for something else, so it says so.
+  // An empty `?raid=` names nothing: the remembered raid, no note. A name that is none of the raids is not swapped for the remembered one: the link asked for something else, so it says so.
   const named = params.get(RAID_PARAM) || null;
   const raid = raidFromParam(named ?? remembered, PHONE_RAIDS);
   const pick = useCallback(
@@ -36,6 +34,5 @@ export function useRaidPrepRaid(): RaidChoice {
     [setParams],
   );
   if (named === null || named === raid.key) return { raid, pick, note: null };
-  const known = RAID_PREP_RAIDS.find((r) => r.key === named);
-  return { raid, pick, note: known ? RAID_PREP_MESSAGES.notInApp(known.name, raid.name) : RAID_PREP_MESSAGES.unknownRaid(raid.name) };
+  return { raid, pick, note: RAID_PREP_MESSAGES.unknownRaid(raid.name) };
 }

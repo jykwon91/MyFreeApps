@@ -18,8 +18,7 @@ import RaidPrepSources from "./RaidPrepSources";
 
 /**
  * The website's /wow-forever/raid-prep page: what to do before a raid, in order, for the chosen class, spec and faction (the settings the Pre-raid BiS plan
- * shares). The website shows the eight stages one under another; the phone opens one at a time. Barrow Deeps and Hyjal Summit; Onyxia's Lair, with its
- * attunement quests and resistance gear, is not on the phone yet.
+ * shares). The website shows the eight stages one under another; the phone opens one at a time.
  */
 export default function RaidPrepScreen() {
   useStackAnchor(WOW_MENU_ROUTE);
@@ -39,7 +38,7 @@ export default function RaidPrepScreen() {
       ) : null}
       {prep.status === "ready" ? (
         <>
-          <RaidPrepChecklist key={raid.key} onChange={update} plan={plan} prep={prep.data} raid={raid} settings={settings} sources={prep.sources} />
+          <RaidPrepChecklist gear={gear} key={raid.key} onChange={update} plan={plan} prep={prep.data} raid={raid} settings={settings} sources={prep.sources} />
           <RaidPrepSources data={prep.data} />
         </>
       ) : null}

@@ -4,7 +4,7 @@ import { levelText } from "@mygamingassistant/api-client/wow/lib/raidPrep/levelT
 import type { RaidPrepData } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepData";
 import type { RaidPrepRaid } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepRaid";
 import { useTheme } from "@platform/mobile";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
 import GearLevelField from "../shared/GearLevelField";
@@ -17,10 +17,12 @@ interface RaidEntryStageProps {
   prep: RaidPrepData;
   level: number | null;
   onLevel: (level: number | null) => void;
+  /** The attunement quests (Onyxia's Lair); nothing for a raid with none. */
+  attunement?: ReactNode;
 }
 
 /** Getting in: what the raid is and where, what it asks for, and the player's level against it. */
-export default function RaidEntryStage({ raid, prep, level, onLevel }: RaidEntryStageProps) {
+export default function RaidEntryStage({ raid, prep, level, onLevel, attunement = null }: RaidEntryStageProps) {
   const { colors, spacing, fontSize } = useTheme();
   const [isListOpen, setIsListOpen] = useState(false);
   const body = { fontSize: fontSize.md, color: colors.foreground };
@@ -50,6 +52,7 @@ export default function RaidEntryStage({ raid, prep, level, onLevel }: RaidEntry
       <Text style={body} testID={RAID_PREP_TEST_IDS.level}>
         {levelText(level)}
       </Text>
+      {attunement}
     </View>
   );
 }

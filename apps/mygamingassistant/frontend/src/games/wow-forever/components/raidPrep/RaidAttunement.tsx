@@ -7,7 +7,8 @@ import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBad
 import { DRAKEFIRE_AMULET } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
 import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
-import { useAttunement } from "@mygamingassistant/api-client/wow/hooks/useAttunement";
+import { useAttunementLoad } from "@mygamingassistant/api-client/wow/hooks/useAttunementLoad";
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { stepTickId } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepIds";
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
 import type { RaidPrepAttunementStep } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepAttunementStep";
@@ -23,17 +24,19 @@ interface RaidAttunementProps {
 
 /** The Onyxia quest chain in order, one tick per quest; having the amulet finishes all of it. */
 export default function RaidAttunement({ steps, faction, ticks, hasKey, onToggleKey }: RaidAttunementProps) {
-  const details = useAttunement(steps, faction);
+  const load = useAttunementLoad(steps, faction);
+  // Until the details load (or if they never do) the quest names still show, each with its quest page.
+  const details = load.status === "ready" ? load.data : null;
   return (
     <div className="space-y-2 rounded-xl border bg-card p-3">
       <RaidPrepTick checked={hasKey} onToggle={onToggleKey}>
-        I have the Drakefire Amulet
+        {RAID_PREP_COPY.amuletTick}
       </RaidPrepTick>
       <p className="text-sm">
-        <ItemNameLink itemId={DRAKEFIRE_AMULET} name="Drakefire Amulet" withIcon /> <ProvenanceBadge {...RAID_PREP_PROOF.announced} />
+        <ItemNameLink itemId={DRAKEFIRE_AMULET} name={RAID_PREP_COPY.amuletName} withIcon /> <ProvenanceBadge {...RAID_PREP_PROOF.announced} />
       </p>
       <p className="text-xs text-muted-foreground">
-        Who gives each quest, where, and the goals: <ProvenanceBadge {...PRE_BIS_PROOF.questSteps} />
+        {RAID_PREP_COPY.questsLead} <ProvenanceBadge {...PRE_BIS_PROOF.questSteps} />
       </p>
       <ol className="space-y-2 border-t pt-2">
         {steps.map((step, index) => {
@@ -48,12 +51,12 @@ export default function RaidAttunement({ steps, faction, ticks, hasKey, onToggle
                 <p>
                   {step.questId === null ? (
                     <>
-                      <ProvenanceBadge {...RAID_PREP_PROOF.namedOnly} /> Where to pick it up isn&apos;t in the data yet.
+                      <ProvenanceBadge {...RAID_PREP_PROOF.namedOnly} /> {RAID_PREP_COPY.questNotPlaced}
                     </>
                   ) : (
                     <>
                       <Link to={`/wow-forever/quests/${step.questId}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                        Quest page
+                        {RAID_PREP_COPY.questPage}
                       </Link>{" "}
                       <ProvenanceBadge {...(step.inApi ? RAID_PREP_PROOF.apiQuest : RAID_PREP_PROOF.namedOnly)} />
                     </>
@@ -62,16 +65,16 @@ export default function RaidAttunement({ steps, faction, ticks, hasKey, onToggle
                 {detail ? (
                   <>
                     <p>
-                      Level {detail.minLevel}. Get it: {detail.giver ? detail.giver.name : "not in the data"}{" "}
-                      {detail.giver?.insideDungeon ? "(inside a dungeon) " : null}
+                      {RAID_PREP_COPY.levelGetIt(detail.minLevel)} {detail.giver ? detail.giver.name : RAID_PREP_COPY.notInDataShort}{" "}
+                      {detail.giver?.insideDungeon ? `${RAID_PREP_COPY.insideDungeon} ` : null}
                       {detail.giver && !detail.giver.insideDungeon ? <PreBisMapLink spot={detail.giver.spot} /> : null}
                     </p>
                     {detail.objectives.length > 0 ? (
-                      <p>Do: {detail.objectives.map((o) => `${o.name}${o.count > 1 ? ` x${o.count}` : ""}`).join(", ")}</p>
+                      <p>{RAID_PREP_COPY.doLabel} {detail.objectives.map((o) => RAID_PREP_COPY.objective(o.name, o.count)).join(", ")}</p>
                     ) : null}
                     {detail.turnIn ? (
                       <p>
-                        Turn in: {detail.turnIn.name} <PreBisMapLink spot={detail.turnIn.spot} />
+                        {RAID_PREP_COPY.turnInLabel} {detail.turnIn.name} <PreBisMapLink spot={detail.turnIn.spot} />
                       </p>
                     ) : null}
                   </>

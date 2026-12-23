@@ -11,7 +11,6 @@ import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/
 import { PROVENANCE_BADGE_HINT, PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
 import { RAID_DUTIES } from "@mygamingassistant/api-client/wow/data/raidPrep/raidDuties";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
 import raidPrepJson from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrep.json";
 import sourcesJson from "@mygamingassistant/api-client/wow/data/raidPrep/classic/sources.json";
 import { CLASS_MADE_NOTES } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
@@ -128,7 +127,7 @@ afterEach(() => {
 describe("opening Raid preparation", () => {
   it("is in the WoW menu with its line, and Back from it returns there", async () => {
     await renderApp("/wow-forever");
-    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready for Barrow Deeps and Hyjal Summit\./ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready for Onyxia, Barrow Deeps and Hyjal Summit\./ }));
     expect(await screen.findByTestId(T.screen, HIDDEN)).toBeTruthy();
     expect(screen).toHavePathname(PAGE);
     await act(async () => router.back());
@@ -285,14 +284,6 @@ describe("choosing the raid", () => {
     await fireEvent.press(header("group"));
     await fireEvent.press(screen.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }));
     expect(openStages()).toEqual(["gear"]);
-  });
-
-  it("says Onyxia's Lair isn't in the app yet and shows the first raid, for a link that names it", async () => {
-    const onyxia = RAID_PREP_RAIDS.find((raid) => raid.key === "onyxia")!;
-    await open("?raid=onyxia");
-    expect(screen.getByTestId(T.note, HIDDEN)).toHaveTextContent(RAID_PREP_MESSAGES.notInApp(onyxia.name, BARROW.name));
-    expect(screen.getByTestId(T.summary, HIDDEN)).toHaveTextContent(`${BARROW.name}:`, { exact: false });
-    expect(screen.queryByText(onyxia.summary.text)).toBeNull();
   });
 
   it("says so for a raid it doesn't know", async () => {

@@ -116,7 +116,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [GOLD_PAGE_PATH]: "A plan for your level, where to farm, what to sell.",
   [MAP_PAGE_PATH]: "Find an NPC, service or place and see it on the map.",
   [PRE_BIS_PAGE_PATH]: "Best pre-raid gear and enchants, and how to get them.",
-  [RAID_PREP_PAGE_PATH]: "Get ready for Barrow Deeps and Hyjal Summit.",
+  [RAID_PREP_PAGE_PATH]: "Get ready for Onyxia, Barrow Deeps and Hyjal Summit.",
   [SUGGEST_PAGE_PATH]: "Tell me what's missing, and add your vote to ideas.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
