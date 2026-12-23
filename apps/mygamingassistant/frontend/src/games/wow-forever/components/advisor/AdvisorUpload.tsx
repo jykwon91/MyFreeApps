@@ -1,5 +1,6 @@
 import { AlertBox, Button } from "@platform/ui";
 import { useReadBagFiles } from "@/games/wow-forever/hooks/useReadBagFiles";
+import { ADVISOR_UPLOAD_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 import { useAdvisorUploads } from "@mygamingassistant/api-client/wow/hooks/useAdvisorUploads";
 
 interface AdvisorUploadProps {
@@ -16,29 +17,34 @@ export default function AdvisorUpload({ fullName }: AdvisorUploadProps) {
   return (
     <section id="advisor-upload" aria-labelledby="advisor-upload-title" className="rounded-xl border bg-card p-4 space-y-3 text-sm scroll-mt-4">
       <h2 id="advisor-upload-title" className="text-lg font-semibold">
-        Add your bags and bank
+        {ADVISOR_UPLOAD_COPY.title}
       </h2>
       <p className="text-muted-foreground">
-        Blizzard doesn&apos;t send what you carry. In the game, open your bank once, then type <code>/reload</code> or log out. Then pick
-        these from your game folder under <code className="break-all">WTF\Account\&lt;account&gt;\SavedVariables\</code>:
+        {ADVISOR_UPLOAD_COPY.introBeforeReload}
+        <code>{ADVISOR_UPLOAD_COPY.reload}</code>
+        {ADVISOR_UPLOAD_COPY.introBeforePath}
+        <code className="break-all">{ADVISOR_UPLOAD_COPY.folder}</code>
+        {ADVISOR_UPLOAD_COPY.introAfterPath}
       </p>
       <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
         <li>
-          <code>Syndicator.lua</code> (from the Syndicator addon): bags, bank, mail and auctions.
+          <code>{ADVISOR_UPLOAD_COPY.syndicatorFile}</code>
+          {ADVISOR_UPLOAD_COPY.syndicatorAbout}
         </li>
         <li>
-          <code>MGAProfessions.lua</code> (optional): when your craft cooldowns are ready.
+          <code>{ADVISOR_UPLOAD_COPY.professionsFile}</code>
+          {ADVISOR_UPLOAD_COPY.professionsAbout}
         </li>
       </ul>
       <label className="block space-y-1">
-        <span className="font-medium">{reading ? "Reading…" : "Choose the files"}</span>
+        <span className="font-medium">{reading ? "Reading…" : ADVISOR_UPLOAD_COPY.choose}</span>
         <input type="file" accept=".lua,text/plain" multiple disabled={reading} onChange={(e) => void pickFiles(e)} className="block min-h-[44px] w-full" />
       </label>
-      <p className="text-muted-foreground">They are read on this device and stay here. Nothing is uploaded.</p>
+      <p className="text-muted-foreground">{ADVISOR_UPLOAD_COPY.stays}</p>
       {error ? <AlertBox variant="error">{error}</AlertBox> : null}
       {has ? (
         <Button type="button" variant="secondary" size="sm" onClick={clear} className="min-h-[44px]">
-          Forget my files
+          {ADVISOR_UPLOAD_COPY.forget}
         </Button>
       ) : null}
     </section>

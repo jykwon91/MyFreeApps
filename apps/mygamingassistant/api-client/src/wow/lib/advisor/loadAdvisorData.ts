@@ -1,5 +1,6 @@
 /** The files the checks need beyond the pre-raid plan, each in its own chunk. */
 import { loadRecipeBook } from "../recipes/loadRecipeBook";
+import { loadRecipeSpells } from "../character/loadRecipeSpells";
 import { loadReputation } from "../reputation/loadReputation";
 import { loadQuestDetail } from "../quests/loadQuestDetail";
 import { loadQuestLeads } from "./loadQuestLeads";
@@ -19,8 +20,9 @@ type ItemEffects = Readonly<Record<string, readonly ItemEffectEntry[]>>;
 
 export async function loadAdvisorData(input: QuestUpgradeInput): Promise<AdvisorData> {
   const { faction, classId } = input.settings;
-  const [recipeBook, reputation, crafts, rewards, recipes, details, services, effects] = await Promise.all([
+  const [recipeBook, recipeSpells, reputation, crafts, rewards, recipes, details, services, effects] = await Promise.all([
     loadRecipeBook(),
+    loadRecipeSpells(),
     loadReputation(),
     import("../../data/advisor/cooldownCrafts.json"),
     import("../../data/advisor/questRewards.json"),
@@ -40,5 +42,5 @@ export async function loadAdvisorData(input: QuestUpgradeInput): Promise<Advisor
       },
     ]),
   );
-  return { recipeList: recipes.default.professions as unknown as ProfessionRecipeList, recipeBook, reputation, cooldowns: crafts.default.crafts, questDetails, questLeads, services, unscoredEffects: unscoredEffects(effects.default.items as unknown as ItemEffects, classId) };
+  return { recipeList: recipes.default.professions as unknown as ProfessionRecipeList, recipeSpells, recipeBook, reputation, cooldowns: crafts.default.crafts, questDetails, questLeads, services, unscoredEffects: unscoredEffects(effects.default.items as unknown as ItemEffects, classId) };
 }

@@ -15,10 +15,11 @@ import { readPickedAdvisorFile } from "../../../utils/readPickedAdvisorFile";
 /**
  * Picks Syndicator.lua and MGAProfessions.lua for one character and keeps what the Advisor reads from them, on this phone
  * only. `forget` removes it. Picking again while one is under way does nothing, and backing out of the picker is silent.
+ * Each file is read on its own: one that can't be used is named in the problem and the others are still kept.
  * The picker's copies are let go of however it ends.
  */
 export function useImportAdvisorFiles(fullName: string) {
-  const [uploads, save, forget] = useAdvisorUploads();
+  const [uploads, save, forgetUploads] = useAdvisorUploads();
   const [phase, setPhase] = useState<AdvisorFilePhase>("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const busy = useRef(false);
@@ -50,14 +51,30 @@ export function useImportAdvisorFiles(fullName: string) {
       setPhase("reading");
       await nextFrame();
       let next = uploadsValue.read();
-      for (const asset of result.assets) next = await readPickedAdvisorFile(asset, next, fullName);
+      const skipped: string[] = [];
+      for (const asset of result.assets) {
+        try {
+          next = await readPickedAdvisorFile(asset, next, fullName);
+        } catch (error) {
+          skipped.push(`${asset.name}: ${error instanceof UploadProblem ? [error.message, error.nextStep].filter(Boolean).join(" ") : ADVISOR_FILE_COPY.unreadable}`);
+        }
+      }
+      if (skipped.length === result.assets.length) return failed(skipped.join(" "));
       save(next);
-      return { kind: "saved" };
-    } catch (error) {
-      return failed(error instanceof UploadProblem ? error.message : ADVISOR_FILE_COPY.unreadable);
+      if (skipped.length === 0) return { kind: "saved" };
+      setProblem(skipped.join(" "));
+      return { kind: "saved", skipped: skipped.join(" ") };
+    } catch {
+      return failed(ADVISOR_FILE_COPY.unreadable);
     } finally {
       result.assets.forEach((asset) => releasePickedFile(asset.uri));
     }
+  }
+
+  /** Forgetting the files leaves nothing for an earlier problem to be about. */
+  function forget(): void {
+    setProblem(null);
+    forgetUploads();
   }
 
   function failed(message: string): AdvisorFileOutcome {

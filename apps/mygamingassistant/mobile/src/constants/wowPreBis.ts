@@ -61,8 +61,10 @@ export const PRE_BIS_MESSAGES = {
   withoutPrices: "showing the plan without prices",
   auctionRow: "Auction house",
   atAuction: (name: string) => `${name} at the auction house`,
-  /** The owned-items notice: the phone can't add a bags file, so it says what it does know. */
-  wornOnly: "MGA ticks what you wear. Adding your bags and bank from a Syndicator file is on the website.",
+  /** The owned-items notice: with no bags file kept, it says what it does tick, and the Advisor is where a file is added. */
+  wornOnly: "MGA ticks what you wear.",
+  addBags: "Add your bags and bank in the Advisor",
+  updateBags: "Update your bags and bank in the Advisor",
   wornFrom: "What you wear is from Blizzard, as of your last log out.",
   stepOf: (index: number, count: number, title: string) => `Step ${index} of ${count}: ${title}`,
 } as const;

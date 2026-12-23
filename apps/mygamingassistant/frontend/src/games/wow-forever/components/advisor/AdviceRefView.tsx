@@ -3,7 +3,8 @@ import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink"
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import { ADVICE_LINK_CLASS } from "@/games/wow-forever/components/advisor/adviceStyles";
-import { adviceWowIcon } from "@/games/wow-forever/components/advisor/adviceWowIcon";
+import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
+import { adviceWowIcon } from "@mygamingassistant/api-client/wow/lib/advisor/adviceWowIcon";
 import type { AdviceRef } from "@mygamingassistant/api-client/wow/types/advisor/adviceRef";
 
 /** A named item, quest or recipe with its icon, how many, and a note. */
@@ -13,7 +14,7 @@ export default function AdviceRefView({ advice }: { advice: AdviceRef }) {
       {advice.kind === "item" ? <ItemNameLink itemId={advice.id} name={advice.name} withIcon className={ADVICE_LINK_CLASS} /> : null}
       {advice.kind === "quest" ? (
         <Link to={`/wow-forever/quests/${advice.id}`} className={ADVICE_LINK_CLASS}>
-          <GameIcon icon={advice.icon === null ? null : adviceWowIcon(advice.icon)} kind="quest" size={16} alt="" className="mr-1.5" />
+          <GameIcon icon={advice.icon === null ? null : adviceWowIcon(advice.icon, WOW_ICONS)} kind="quest" size={16} alt="" className="mr-1.5" />
           {advice.name}
         </Link>
       ) : null}

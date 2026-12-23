@@ -112,6 +112,20 @@ describe("addUpload's problems", () => {
     expect(() => addUpload(NO_UPLOADS, SYNDICATOR_FILE, 1, "Test Character 2")).toThrow(UploadProblem);
   });
 
+  it("say who the file has and what to do in the game when it has not this character", () => {
+    const problem = (() => {
+      try {
+        addUpload(NO_UPLOADS, SYNDICATOR_FILE, 1, "Test Character 2");
+      } catch (error) {
+        return error as UploadProblem;
+      }
+      throw new Error("no problem was thrown");
+    })();
+    // The website shows the message alone, so it is the one it always was.
+    expect(problem.message).toBe("That Syndicator file has no Test Character 2 (it has Test Character 1).");
+    expect(problem.nextStep).toBe("In the game, log in on Test Character 2, open your bank and type /reload, then pick the file again.");
+  });
+
   it("are LuaParseErrors, not UploadProblems, when the file isn't SavedVariables at all, so callers tell them apart by type", () => {
     expect(() => addUpload(NO_UPLOADS, "print(1)", 1, TEST_CHARACTER)).toThrow(LuaParseError);
     expect(() => addUpload(NO_UPLOADS, "print(1)", 1, TEST_CHARACTER)).not.toThrow(UploadProblem);

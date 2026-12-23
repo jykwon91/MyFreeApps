@@ -21,7 +21,7 @@ import PreBisSkeleton from "./PreBisSkeleton";
 /**
  * The website's /wow-forever/pre-bis page: the best pre-raid item and enchant per slot, every way to get each, a checklist per dungeon and a travel route,
  * for the chosen class, spec and faction (the settings Best gear and Playstyle builds share, without a level or PvP). The website shows the four parts one
- * under another; the phone shows one at a time. Adding a bags file isn't on the phone, so only what the character wears is ticked for you.
+ * under another; the phone shows one at a time. A bags file is added in the Advisor; until one is kept, only what the character wears is ticked for you.
  */
 export default function PreBisScreen() {
   useStackAnchor(WOW_MENU_ROUTE);

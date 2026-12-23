@@ -5,7 +5,7 @@ import type { AdvisorInput } from "../../types/advisor/advisorInput";
 import type { ApiQuest } from "../../types/advisor/apiQuest";
 import type { GearUpgrade } from "../../types/advisor/gearUpgrade";
 
-export type QuestUpgradeInput = Omit<AdvisorInput, "recipeBook" | "reputation" | "cooldowns" | "recipeList" | "questDetails" | "questLeads" | "services" | "unscoredEffects" | "now">;
+export type QuestUpgradeInput = Omit<AdvisorInput, "recipeBook" | "reputation" | "cooldowns" | "recipeList" | "recipeSpells" | "questDetails" | "questLeads" | "services" | "unscoredEffects" | "now">;
 
 /** Every item a quest gives (Blizzard's API, Classic data, the pre-raid plan) that would be an upgrade. */
 export function questUpgrades(input: QuestUpgradeInput, apiQuests: readonly ApiQuest[]): GearUpgrade[] {

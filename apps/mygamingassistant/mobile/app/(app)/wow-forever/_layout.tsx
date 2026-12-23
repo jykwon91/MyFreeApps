@@ -13,6 +13,7 @@ import { Platform } from "react-native";
 import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constants/wowCharacter";
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
+import { ADVISOR_TITLE } from "../../../src/constants/wowAdvisor";
 import { ASK_TITLE } from "../../../src/constants/wowAsk";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
@@ -62,6 +63,7 @@ export default function WowForeverLayout() {
           name={WOW_MENU_ROUTE}
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
+        <Stack.Screen name="advisor" options={{ title: ADVISOR_TITLE }} />
         <Stack.Screen name="ask" options={{ title: ASK_TITLE }} />
         <Stack.Screen name="auction-house" options={{ title: AUCTION_HOUSE_TITLE }} />
         <Stack.Screen name="builds/index" options={{ title: BUILDS_TITLE }} />

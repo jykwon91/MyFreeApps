@@ -2,6 +2,7 @@ import clsx from "clsx";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { ADVICE_LINK_CLASS } from "@/games/wow-forever/components/advisor/adviceStyles";
 import type { AdviceReplaces } from "@mygamingassistant/api-client/wow/types/advisor/adviceReplaces";
+import { ADVISOR_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 
 /** What the new item would take the place of, and the difference. */
 export default function AdviceReplacesBlock({ replaces }: { replaces: AdviceReplaces }) {
@@ -9,11 +10,11 @@ export default function AdviceReplacesBlock({ replaces }: { replaces: AdviceRepl
   return (
     <div data-testid="advice-replaces" className="space-y-1">
       <p>
-        <span className="font-medium mr-2">Replaces:</span>
-        {worn ? <ItemNameLink itemId={worn.id} name={worn.name} withIcon className={ADVICE_LINK_CLASS} /> : `nothing, your ${slotLabel.toLowerCase()} slot is empty`}
+        <span className="font-medium mr-2">{ADVISOR_COPY.replaces}</span>
+        {worn ? <ItemNameLink itemId={worn.id} name={worn.name} withIcon className={ADVICE_LINK_CLASS} /> : ADVISOR_COPY.replacesEmptySlot(slotLabel)}
       </p>
-      {worn && changes === null ? <p>Its stats aren&apos;t in our item data, so the difference isn&apos;t known.</p> : null}
-      {changes?.length === 0 && worn ? <p>Same stats on paper.</p> : null}
+      {worn && changes === null ? <p>{ADVISOR_COPY.replacesStatsUnknown}</p> : null}
+      {changes?.length === 0 && worn ? <p>{ADVISOR_COPY.replacesSameStats}</p> : null}
       {changes && changes.length > 0 ? (
         <ul className="flex flex-wrap gap-x-3">
           {changes.map((change) => (

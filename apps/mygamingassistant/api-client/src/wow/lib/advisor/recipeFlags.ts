@@ -6,7 +6,6 @@ import { PRE_BIS_PROOF } from "../../data/preBis/preBisProofTags";
 import { RECIPES_LISTED, RECIPE_FLAGS_PER_PROFESSION } from "../../data/advisor/advisorConfig";
 import { formatMoney } from "../../gold/goldFarms";
 import { RECIPE_PROFESSION_LABELS } from "../../data/recipes/recipesConfig";
-import { recipeSpell } from "../character/recipeSpell";
 import { allProfessions, knownRecipeNames, knownSpells, professionOf } from "./characterFacts";
 import { craftProfit } from "./craftProfit";
 import { recipeHow } from "./recipeHow";
@@ -25,7 +24,7 @@ function missingIn(input: AdvisorInput, profession: CharacterProfession): { reci
   const known = knownSpells(input);
   const knownNames = knownRecipeNames(input.character);
   const listedIds = new Set(listed.map(([id]) => id));
-  const listedSpells = new Set(listed.flatMap(([id]) => recipeSpell(id) ?? []));
+  const listedSpells = new Set(listed.flatMap(([id]) => input.recipeSpells[String(id)] ?? []));
   const listedNames = new Set(listed.map(([, name]) => name.toLowerCase()));
   const mine = input.recipeBook.filter((r) => professionOf(input.character, r.profession)?.id === profession.id);
   const spellOf = (r: RecipeEntry) => Number(r.key.split(":")[1]);
@@ -36,7 +35,7 @@ function missingIn(input: AdvisorInput, profession: CharacterProfession): { reci
   const covered = new Set(mine.map((r) => r.name.toLowerCase()));
   const spells = new Set(mine.map(spellOf));
   const unmatched = listed.filter(([id, name]) => {
-    const spell = recipeSpell(id);
+    const spell = input.recipeSpells[String(id)] ?? null;
     return !covered.has(name.toLowerCase()) && (spell === null || !spells.has(spell));
   }).length;
   return { recipes, unmatched: listedIds.size > 0 ? unmatched : 0 };
