@@ -8,7 +8,9 @@ active users and storage starts mattering.
 Lifecycle:
 
 1. Worker fetches from a source, normalizes a posting, upserts on
-   ``(user_id, source, source_external_id)``.
+   ``(user_id, source, source_external_id)`` and writes ``content_hash``
+   (``app.core.posting_fingerprint``). A twin (same hash, another id or
+   source) is not stored again: ``discovery_posting_repository``.
 2. ``score`` / ``scored_at`` populated by a separate scoring job
    triggered manually by the operator (cost gate).
 3. Operator triages: ``dismissed_at`` (won't reappear) /
@@ -42,9 +44,10 @@ Indexes:
 - ``uq_discovered_user_source_extid``: primary dedup, drives the worker
   upsert. NOT partial — covers all rows including dismissed/expired so
   a refetched posting we already dismissed stays dismissed.
-- ``uq_discovered_user_content_hash``: cross-source dedup on active
-  rows. Same posting on Greenhouse + an aggregator → keep the first;
-  the second silently drops at insert time.
+- ``uq_discovered_user_content_hash``: one undismissed row per posting
+  (expired rows included: a repost brings that row back rather than adding
+  one). Dismissed rows keep their hash outside it, so a twin of a dismissed
+  posting is recognized and kept out.
 - ``ix_discovered_inbox``: the triage view. Partial WHERE not-dismissed,
   not-saved, not-promoted keeps the index lean.
 - ``ix_discovered_dismissed``: the Dismissed view, newest-dismissed

@@ -25,7 +25,7 @@ from app.core.discovery_source_failure_messages import (
 )
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
-from app.repositories.discovery import discovery_repository
+from app.repositories.discovery import discovery_posting_repository, discovery_repository
 
 _LONG_ID = "eyJqb2JfdGl0bGUiOiJ" + "x" * 600
 _LONG_PUBLISHER = "Careers at the " + "Very Long Publisher " * 5
@@ -139,7 +139,7 @@ async def test_one_unsaveable_posting_does_not_sink_the_batch(
 
     async with await as_user(user) as authed:
         source_id = await _create_source(authed)
-        with caplog.at_level(logging.ERROR, logger=discovery_repository.__name__):
+        with caplog.at_level(logging.ERROR, logger=discovery_posting_repository.__name__):
             resp = await authed.post(f"/discover/sources/{source_id}/refresh")
         [source] = (await authed.get("/discover/sources")).json()
 
@@ -150,7 +150,7 @@ async def test_one_unsaveable_posting_does_not_sink_the_batch(
     assert (source["last_error_message"], source["consecutive_failures"]) == (expected, 1)
     [fetch] = await _fetches(db)
     assert (fetch.status, fetch.error_message) == ("partial", expected)
-    [record] = [r for r in caplog.records if r.name == discovery_repository.__name__]
+    [record] = [r for r in caplog.records if r.name == discovery_posting_repository.__name__]
     assert logged in record.getMessage()
 
 
