@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { showError } from "@platform/ui";
 import { uploadFileToPresignedUrl } from "@/lib/storage";
-
-export interface ScreenshotUploadTarget {
-  key: string;
-  url: string;
-}
+import type { ScreenshotUploadState } from "@/types/lineup/screenshotUploadState";
+import type { ScreenshotUploadTarget } from "@/types/lineup/screenshotUploadTarget";
 
 /**
  * State for one screenshot slot (stand or aim): selected file, its object-URL
@@ -14,7 +11,9 @@ export interface ScreenshotUploadTarget {
  * `resolveTarget` supplies the presigned PUT URL + object key for this slot;
  * a rejection there (or from the PUT) clears the selection.
  */
-export function useScreenshotUpload(resolveTarget: () => Promise<ScreenshotUploadTarget>) {
+export function useScreenshotUpload(
+  resolveTarget: () => Promise<ScreenshotUploadTarget>,
+): ScreenshotUploadState {
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);

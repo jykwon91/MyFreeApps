@@ -23,17 +23,10 @@ import { useGetMapDetailQuery, useGetMapsQuery } from "@mygamingassistant/api-cl
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useCreateLineupMutation, useGetUploadUrlMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { LineupCreate } from "@mygamingassistant/api-client/types/game";
+import type { UploadUrlPair } from "@/types/lineup/uploadUrlPair";
 import { useScreenshotUpload } from "@/hooks/useScreenshotUpload";
 import StandScreenshotPanel from "@/components/lineup/StandScreenshotPanel";
 import AimScreenshotPanel from "@/components/lineup/AimScreenshotPanel";
-
-interface UploadUrlPair {
-  lineup_id: string;
-  stand_upload_url: string;
-  aim_upload_url: string;
-  stand_object_key: string;
-  aim_object_key: string;
-}
 
 interface FormValues {
   game_id: string;

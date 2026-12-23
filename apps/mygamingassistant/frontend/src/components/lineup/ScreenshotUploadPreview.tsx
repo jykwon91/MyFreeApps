@@ -25,7 +25,7 @@ export default function ScreenshotUploadPreview({
   containerRef,
   onClick,
   title,
-  className = "",
+  className,
   children,
 }: ScreenshotUploadPreviewProps) {
   return (
@@ -33,7 +33,7 @@ export default function ScreenshotUploadPreview({
       ref={containerRef}
       onClick={onClick}
       title={title}
-      className={`relative rounded-md overflow-hidden border aspect-video bg-muted/20 ${className}`}
+      className={`relative rounded-md overflow-hidden border aspect-video bg-muted/20${className ? ` ${className}` : ""}`}
     >
       <img src={src} alt={alt} className="w-full h-full object-cover" />
       {uploading && (

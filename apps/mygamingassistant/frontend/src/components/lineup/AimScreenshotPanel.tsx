@@ -40,22 +40,22 @@ export default function AimScreenshotPanel({
           title="Click to set aim anchor point"
           className="cursor-crosshair"
         >
-        {anchor && (
-          <div
-            style={{
-              position: "absolute",
-              left: `calc(${anchor.x * 100}% - 6px)`,
-              top: `calc(${anchor.y * 100}% - 6px)`,
-              width: 12,
-              height: 12,
-              borderRadius: "50%",
-              border: "2px solid rgba(239, 68, 68, 0.9)",
-              background: "rgba(239, 68, 68, 0.3)",
-              boxShadow: "0 0 0 1px rgba(0,0,0,0.5)",
-              pointerEvents: "none",
-            }}
-          />
-        )}
+          {anchor && (
+            <div
+              style={{
+                position: "absolute",
+                left: `calc(${anchor.x * 100}% - 6px)`,
+                top: `calc(${anchor.y * 100}% - 6px)`,
+                width: 12,
+                height: 12,
+                borderRadius: "50%",
+                border: "2px solid rgba(239, 68, 68, 0.9)",
+                background: "rgba(239, 68, 68, 0.3)",
+                boxShadow: "0 0 0 1px rgba(0,0,0,0.5)",
+                pointerEvents: "none",
+              }}
+            />
+          )}
         </ScreenshotUploadPreview>
       ) : (
         <FileUploadDropzone
