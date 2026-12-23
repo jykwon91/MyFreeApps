@@ -22,6 +22,7 @@ from app.core.discovery_source_rank import COMPANY_BOARD_SOURCES
 from app.core.posting_fingerprint import cluster_hash, posting_fingerprint
 from app.core.posting_twin_constants import (
     DESCRIPTION_MATCH_THRESHOLD,
+    DESCRIPTION_MIN_LENGTH_RATIO,
     DESCRIPTION_MIN_WORD_PAIRS,
     TURNED_DOWN_WINDOW_DAYS,
 )
@@ -50,6 +51,10 @@ GOLDEN: tuple[tuple[tuple[str, str, str, str], str], ...] = (
      "2fa10051079f53c99d98e51bcc74188ba9e9d664a7be9fdca6b97141d23d7d4d"),
     (("The Home Depot", "Software Engineer 2", "Atlanta, GA", "unknown"),
      "d46f67d3e14b7552a102a21f117ad4675b2f0ec40d8fc25c5f9bff6184cde38c"),
+    (("Cerner Corporation", "Senior Software Engineer", "Kansas City, MO", "onsite"),
+     "7731e7d1cfe2ba40112aac8bdfc8128d7921f5e9778084093e151b008266c759"),
+    (("Cerner", "Senior Software Engineer", "Kansas City, MO", "onsite"),
+     "7731e7d1cfe2ba40112aac8bdfc8128d7921f5e9778084093e151b008266c759"),
     (("Jobot", "C# .NET Developer", "Remote", "remote"),
      "c6957b390af4e37678d19cef5ed77a8a782d308702ec4a599ccf8ff660270421"),
 )
@@ -85,11 +90,12 @@ def test_the_frozen_tables_are_the_app_s_at_v1() -> None:
     assert _FROZEN._CA_PROVINCE_NAMES == tables.CA_PROVINCE_NAMES
     assert _FROZEN._CA_PROVINCE_CODES == tables.CA_PROVINCE_CODES
     assert _FROZEN._LEGAL_SUFFIXES == company_key._LEGAL_SUFFIXES
+    assert _FROZEN._COMPANY_SUFFIXES == tables.COMPANY_SUFFIXES
     assert _FROZEN._WORK_MODE_WORDS == tables.WORK_MODE_WORDS
     assert _FROZEN._REMOTE_TITLE_WORDS == tables.REMOTE_TITLE_WORDS
     assert (_FROZEN._PLACEHOLDER_COMPANY, _FROZEN._PLACEHOLDER_TITLE) == (PLACEHOLDER_COMPANY, PLACEHOLDER_TITLE)
     assert _FROZEN._COMPANY_BOARD_SOURCES == COMPANY_BOARD_SOURCES
-    assert (_FROZEN._DESCRIPTION_MATCH_THRESHOLD, _FROZEN._DESCRIPTION_MIN_WORD_PAIRS) == (
-        DESCRIPTION_MATCH_THRESHOLD, DESCRIPTION_MIN_WORD_PAIRS,
-    )
+    assert (
+        _FROZEN._DESCRIPTION_MATCH_THRESHOLD, _FROZEN._DESCRIPTION_MIN_WORD_PAIRS, _FROZEN._DESCRIPTION_MIN_LENGTH_RATIO,
+    ) == (DESCRIPTION_MATCH_THRESHOLD, DESCRIPTION_MIN_WORD_PAIRS, DESCRIPTION_MIN_LENGTH_RATIO)
     assert _FROZEN._TURNED_DOWN_WINDOW == timedelta(days=TURNED_DOWN_WINDOW_DAYS)

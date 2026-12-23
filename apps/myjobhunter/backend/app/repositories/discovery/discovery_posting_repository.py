@@ -23,12 +23,11 @@ copy, or takes the posting over when the holder has expired or is an
 aggregator copy of this company-board row.
 
 This module loads, locks and writes; the policy decides. One user's postings are
-written one fetch at a time (an advisory lock). Each listing locks its own row,
-then the one undismissed row of its posting; dismissed rows are read without a
-lock, so a triage write (which locks a row, then that holder) can't wait on a
-fetch in the opposite order. Holding back a copy (``skip``) writes nothing, so a
-dismissal stops holding back copies under other ids 90 days after the row was
-dismissed or last refreshed under its own id.
+written by one fetch or triage write at a time (``lock_users_postings``). Each
+listing locks its own row, then the one undismissed row of its posting;
+dismissed rows are only read. Holding back a copy (``skip``) writes nothing, so
+a dismissal stops holding back copies under other ids 90 days after the row was
+last written (``posting_twin_policy.suppresses``).
 
 Split out of ``discovery_repository`` per the no-growth file-size policy.
 """
@@ -40,7 +39,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from platform_shared.repositories.audited_writes import lock_rows, upsert_row
-from sqlalchemy import Column, DefaultClause, exists, func, select
+from sqlalchemy import Column, DefaultClause, exists, select
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,7 +51,7 @@ from app.db.rejected_row import rejected_row_reason
 from app.db.unfit_columns import unfit_columns
 from app.db.violated_constraint import violated_constraint_name
 from app.models.discovery.discovered_job import DiscoveredJob
-from app.repositories.discovery.discovery_duplicate_repository import TWIN_INDEX_NAME
+from app.repositories.discovery.discovery_duplicate_repository import TWIN_INDEX_NAME, lock_users_postings
 from app.schemas.discovery.posting_upsert_counts import PostingUpsertCounts
 from app.schemas.discovery.posting_write_outcome import PostingWriteOutcome
 
@@ -75,7 +74,7 @@ _SCORE: tuple[str, ...] = ("score", "score_reason", "scored_at", "scoring_extrac
 # Every action but the inserts, which report what the upsert did.
 _OUTCOMES: dict[TwinAction, PostingWriteOutcome] = {
     "skip": "twin", "confirm": "twin", "confirm_take_over": "twin", "revive": "updated",
-    "refresh": "updated", "refresh_separate": "updated", "refresh_without_hash": "updated",
+    "refresh": "updated", "refresh_without_hash": "updated",
     "retire": "twin", "retire_confirm": "twin", "hand_over": "updated",
 }
 
@@ -96,14 +95,16 @@ async def upsert_postings(
 
     Each posting is written in its own savepoint: one whose values Postgres
     refuses is logged, counted as failed and left out, and the rest are saved.
-    A copy whose posting a triage write brought back meanwhile violates
-    ``TWIN_INDEX_NAME``: it is logged and counted as a twin. Any other
-    database error is raised.
+    A violation of ``TWIN_INDEX_NAME`` is logged and counted as a twin. It is a
+    backstop: while every writer of hashes and dismissals (fetch, Save,
+    Restore, Promote) takes ``lock_users_postings``, no write can bring a
+    holder back between the lookup and the insert. Any other database error is
+    raised.
     """
     counts = PostingUpsertCounts()
     if not postings:
         return counts
-    await _lock_users_postings(db, user_id)
+    await lock_users_postings(db, user_id)
     for raw in postings:
         posting = {**raw, "fingerprint": posting_fingerprint(
             raw.get("company_name"), raw.get("title"), raw.get("location"), raw.get("remote_type"),
@@ -114,7 +115,7 @@ async def upsert_postings(
         except DBAPIError as exc:
             if isinstance(exc, IntegrityError) and violated_constraint_name(exc) == TWIN_INDEX_NAME:
                 logger.warning(
-                    "discovery posting is a twin stored meanwhile: source=%s external_id=%.80s holders=%s",
+                    "discovery posting hit the twin index (backstop): source=%s external_id=%.80s holders=%s",
                     raw["source"], raw["source_external_id"], await _holder_external_ids(db, user_id, posting),
                 )
                 counts.twins += 1
@@ -138,12 +139,6 @@ async def upsert_postings(
         if holder_external_id is not None:
             counts.twin_holder_external_ids.append(holder_external_id)
     return counts
-
-
-async def _lock_users_postings(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Held until the transaction ends: the user's other fetches wait to write their postings."""
-    key = func.hashtextextended(f"discovered_jobs:{user_id}", 0)
-    await db.execute(select(func.pg_advisory_xact_lock(key)))
 
 
 async def _write_posting(
@@ -174,12 +169,11 @@ async def _write_posting(
         [holder] = await lock_rows(db, DiscoveredJob, DiscoveredJob.id == holder.id)
     action = decide(own, rows, source=posting["source"], content_hash=content_hash, now=now)
 
-    if action in ("insert", "refresh") and content_hash is not None:
-        # No undismissed row has it (or this one is dismissed): the posting's hash is free.
-        # (For a new row ``decide`` says insert only with no match: a matched posting
-        # with no holder was turned down, a skip. Kept for a policy change.)
+    if action == "refresh" and content_hash is not None:
+        # No undismissed row has it (or this row is dismissed): the posting's hash is free.
         return await _upsert(db, user_id, fetch_id, posting, now, content_hash=content_hash), None
-    if action in ("insert", "insert_separate", "refresh", "refresh_separate"):
+    if action in ("insert", "refresh"):
+        # A new posting: ``decide`` inserts only a listing that matched none.
         row_id = own.id if own is not None else uuid.uuid4()
         fresh = await _free_hash(db, user_id, fingerprint, row_id)
         return await _upsert(db, user_id, fetch_id, {**posting, "id": row_id}, now, content_hash=fresh), None

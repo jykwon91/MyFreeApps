@@ -52,6 +52,27 @@ def job_text(body_seed: str, company: str = "default", words: int = 220) -> str:
     return f"{body}. {_BOILERPLATE.get(company, _BOILERPLATE['default'])}"
 
 
+def template_heavy_text(body_seed: str, company: str = "acme") -> str:
+    """An employer whose postings are ~70% one template (about us, benefits, process, EEO)
+    and ~30% the opening's own section."""
+    template = random.Random(f"template-{company}")
+    intro = " ".join(template.choice(_VOCABULARY) for _ in range(90))
+    outro = " ".join(template.choice(_VOCABULARY) for _ in range(90))
+    body = random.Random(body_seed)
+    own = " ".join(body.choice(_VOCABULARY) for _ in range(78))
+    return f"{intro}. {own}. {outro}."
+
+
+def boilerplate_snippet(company: str = "acme") -> str:
+    """What an aggregator shows of such a posting: the template's opening and no body."""
+    return template_heavy_text("unused", company).split(". ")[0]
+
+
+def edited_copy(text: str, every: int = 12) -> str:
+    """A publisher's reformatted copy: every ``every``-th word changed (~16% of word pairs)."""
+    return " ".join("redacted" if i % every == every - 1 else word for i, word in enumerate(text.split()))
+
+
 def nelnet_text(publisher: str) -> str:
     """The Nelnet posting as each publisher shows it: one text, a header of their own, one cut short."""
     text = job_text("nelnet-senior-swe", "nelnet")

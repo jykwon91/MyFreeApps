@@ -147,7 +147,8 @@ async def test_one_unsaveable_posting_does_not_sink_the_batch(
     body = resp.json()
     assert (body["status"], body["new_count"], body["error_message"]) == ("partial", 2, expected)
     assert {row.source_external_id for row in await _rows(db)} == {"good-1", "good-2"}
-    assert (source["last_error_message"], source["consecutive_failures"]) == (expected, 1)
+    # A partial save keeps its message but is no failure: the "Fetch failed" badge reads consecutive_failures.
+    assert (source["last_error_message"], source["consecutive_failures"]) == (expected, 0)
     [fetch] = await _fetches(db)
     assert (fetch.status, fetch.error_message) == ("partial", expected)
     [record] = [r for r in caplog.records if r.name == discovery_posting_repository.__name__]

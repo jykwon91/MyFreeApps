@@ -129,7 +129,10 @@ def test_language_names_with_symbols_stay_distinct() -> None:
     assert len({_fp("Acme", f"{lang} Developer", None, "remote") for lang in ("C", "C++", "C#")}) == 3
 
 
-@pytest.mark.parametrize("company", ["Nelnet, Inc.", "NELNET INC", "Nelnet LLC", "Nelnet Corp.", "The Nelnet Co."])
+@pytest.mark.parametrize("company", [
+    "Nelnet, Inc.", "NELNET INC", "Nelnet LLC", "Nelnet Corp.", "The Nelnet Co.", "Nelnet Corporation",
+    "Nelnet Company", "Nelnet Limited", "Nelnet plc", "Nelnet LLP", "Nelnet Corporation, Inc.",
+])
 def test_company_suffix_and_case_variants_match(company: str) -> None:
     assert _fp(company, "Senior Software Engineer", None, "remote") == _fp(*_REMOTE)
 
@@ -194,3 +197,10 @@ def test_remote_in_two_countries_is_its_own_scope() -> None:
 @pytest.mark.parametrize("location", ["Lebanon, PA", "Peru, IN", "Mexico, MO", "Jordan, MN"])
 def test_a_us_town_named_like_a_country_is_in_the_us(location: str) -> None:
     assert posting_fingerprint(*_REMOTE[:2], f"Remote - {location}", "remote") == posting_fingerprint(*_REMOTE)
+
+
+def test_a_company_named_only_by_a_suffix_word_keeps_it() -> None:
+    assert posting_fingerprint("Company", "Engineer", "Austin, TX", "onsite") is not None
+    assert posting_fingerprint("Company", "Engineer", "Austin, TX", "onsite") != posting_fingerprint(
+        "Limited", "Engineer", "Austin, TX", "onsite",
+    )

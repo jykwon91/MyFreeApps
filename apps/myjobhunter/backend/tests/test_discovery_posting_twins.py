@@ -34,7 +34,15 @@ from app.repositories.discovery import (
 from app.schemas.discovery.posting_upsert_counts import PostingUpsertCounts
 from app.services.discovery.sources import greenhouse, jsearch
 from tests import audited_write_seeds as seeds
-from tests.discovery_twin_cases import job_text, jsearch_job, nelnet_postings, nelnet_text, realistic_inbox
+from tests.discovery_twin_cases import (
+    boilerplate_snippet,
+    job_text,
+    jsearch_job,
+    nelnet_postings,
+    nelnet_text,
+    realistic_inbox,
+    template_heavy_text,
+)
 
 NOW = datetime.now(timezone.utc)
 
@@ -357,12 +365,12 @@ async def test_a_posting_with_no_fingerprint_is_saved_as_before(db: AsyncSession
 async def test_a_twin_stored_between_the_lookup_and_the_insert_is_a_twin_not_a_failure(
     db: AsyncSession, owner: uuid.UUID, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Triage (Restore) can clear a twin's dismissal after the fetch read it unlocked: the
-    insert then violates the twin index, and that counts as a twin (logged)."""
+    """The backstop: if a decision ever rested on a stale read (every writer takes the user's
+    posting lock, so none should), the twin index refuses the write and it counts as a twin."""
     await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
 
     def holder_restored_after_the_lookup(*_: Any, **__: Any) -> str:
-        return "insert"
+        return "refresh"  # The holder looked dismissed: the posting's hash looked free.
 
     monkeypatch.setattr(discovery_posting_repository, "decide", holder_restored_after_the_lookup)
 
@@ -371,7 +379,7 @@ async def test_a_twin_stored_between_the_lookup_and_the_insert_is_a_twin_not_a_f
 
     assert _tally(counts) == (0, 0, 1, 0)
     assert [row.source_external_id for row in await _rows(db, owner)] == ["nel-0"]
-    [record] = [r for r in caplog.records if "twin stored meanwhile" in r.getMessage()]
+    [record] = [r for r in caplog.records if "hit the twin index" in r.getMessage()]
     assert record.levelno == logging.WARNING
     assert "source=jsearch external_id=nel-1 holders=['nel-0']" in record.getMessage()
 
@@ -542,3 +550,90 @@ async def test_a_new_posting_never_takes_a_hash_that_moved_to_another_row(
     await db.refresh(retired)
     hashes = {row.content_hash for row in await _rows(db, owner)}
     assert retired.expired_at is None and len(hashes) == 3 and took_its_hash.content_hash in hashes
+
+
+async def test_a_boilerplate_snippet_stored_first_does_not_absorb_full_openings(
+    db: AsyncSession, owner: uuid.UUID,
+) -> None:
+    """An aggregator's snippet of the employer's template, then two openings sharing that
+    template (70%) with bodies of their own: three postings, none retired."""
+    def acme(external_id: str, text: str) -> dict[str, Any]:
+        return jsearch._normalize(jsearch_job(
+            external_id, "Indeed", employer_name="Acme", job_title="Senior Software Engineer",
+            job_description=text,
+        ))
+
+    await _upsert(db, await _fetch(db, owner), [acme("snippet", boilerplate_snippet())])
+    counts = await _upsert(db, await _fetch(db, owner), [
+        acme("payments", template_heavy_text("payments")), acme("search", template_heavy_text("search")),
+    ])
+
+    assert _tally(counts) == (2, 0, 0, 0)
+    rows = await _rows(db, owner)
+    assert len({row.content_hash for row in rows}) == 3 and {row.expired_at for row in rows} == {None}
+
+
+async def test_an_application_from_before_the_window_does_not_hold_back_a_new_requisition(
+    db: AsyncSession, owner: uuid.UUID,
+) -> None:
+    await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
+    [applied] = await _rows(db, owner)
+    company = Company(user_id=owner, name="Nelnet")
+    db.add(company)
+    await db.flush()
+    application = Application(user_id=owner, company_id=company.id, role_title="Senior Software Engineer")
+    db.add(application)
+    await db.flush()
+    long_ago = NOW - timedelta(days=200)
+    applied.promoted_application_id, applied.promoted_at = application.id, long_ago
+    applied.expired_at = applied.updated_at = long_ago
+    await db.flush()
+
+    counts = await _upsert(db, await _fetch(db, owner), nelnet_postings(prefix="relisted")[:1])
+
+    assert _tally(counts) == (1, 0, 0, 0)
+    await db.refresh(applied)
+    new = next(row for row in await _rows(db, owner) if row.id != applied.id)
+    assert (applied.source_external_id, applied.expired_at) == ("nel-0", long_ago)
+    assert new.content_hash not in (None, applied.content_hash)
+
+
+async def test_an_expiry_sweep_renews_a_dismissal_s_window(db: AsyncSession, owner: uuid.UUID) -> None:
+    """Pinned, as documented on ``suppresses``: the sweep writes the dismissed row, so its
+    updated_at (read as "last listed") moves and the 90 days start again."""
+    await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
+    [dismissed] = await _rows(db, owner)
+    await discovery_repository.dismiss_discovered(db, dismissed)
+    dismissed.dismissed_at = dismissed.updated_at = NOW - timedelta(days=120)
+    await db.flush()
+
+    expired = await discovery_repository.mark_unseen_as_expired(
+        db, user_id=owner, source="jsearch", last_seen_before=NOW + timedelta(days=1), seen_external_ids=[],
+    )
+
+    assert expired == 1
+    await db.refresh(dismissed)
+    assert dismissed.updated_at >= NOW
+    assert _tally(await _upsert(db, await _fetch(db, owner), nelnet_postings(prefix="relisted")[:1])) == (
+        0, 0, 1, 0,
+    )
+
+
+async def test_a_copy_of_a_copy_held_back_is_not_held_back_by_it(db: AsyncSession, owner: uuid.UUID) -> None:
+    """Dismissed D (text C+X); H (C+X+Y) is a copy of it, held back; R (C+Y) matches H only,
+    and H was never stored: R is a posting of its own (the backfill decides the same)."""
+    c, x, y = (job_text(seed, words=60).split(". ")[0] for seed in ("c", "x", "y"))
+
+    def listing(external_id: str, text: str) -> dict[str, Any]:
+        return jsearch._normalize(jsearch_job(external_id, "Indeed", job_description=text))
+
+    await _upsert(db, await _fetch(db, owner), [listing("dismissed", f"{c} {x}")])
+    [dismissed] = await _rows(db, owner)
+    await discovery_repository.dismiss_discovered(db, dismissed)
+
+    counts = await _upsert(db, await _fetch(db, owner), [
+        listing("scored", f"{c} {x} {y}"), listing("inbox", f"{c} {y}"),
+    ])
+
+    assert _tally(counts) == (1, 0, 1, 0)
+    assert sorted(row.source_external_id for row in await _rows(db, owner)) == ["dismissed", "inbox"]

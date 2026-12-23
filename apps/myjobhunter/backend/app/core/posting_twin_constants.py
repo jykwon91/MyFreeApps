@@ -13,5 +13,10 @@ TURNED_DOWN_WINDOW_DAYS = 90
 # boilerplate (about us, benefits, EEO) and little else.
 DESCRIPTION_MATCH_THRESHOLD = 0.8
 
-# Fewer word pairs than this in either description: too little text to tell.
-DESCRIPTION_MIN_WORD_PAIRS = 20
+# The shorter description must have at least this many word pairs, and at
+# least this share of the longer one's, or the answer is "can't tell" (never a
+# merge). A snippet that is mostly the employer's about-us and EEO text is
+# contained in every posting of that employer, so it must not count as a copy.
+# A publisher's copy cut to 70% still passes.
+DESCRIPTION_MIN_WORD_PAIRS = 50
+DESCRIPTION_MIN_LENGTH_RATIO = 0.5

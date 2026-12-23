@@ -57,9 +57,10 @@ async def promote_discovered_job(
     same application while it keeps its dismissal, since clearing it would
     collide with the twin.
 
-    A fetch can insert that twin after the check, so the write violates the
-    content-hash index: the attempt's ``unit_of_work`` rolls back and Promote
-    runs once more, which now finds the committed twin and promotes it. That attempt clears no dismissal, so it
+    A backstop for a twin inserted after the check (a fetch writes under
+    ``lock_users_postings``, which Promote holds, so it shouldn't happen): the
+    write violates the content-hash index, the attempt's ``unit_of_work`` rolls
+    back and Promote runs once more, which finds the committed twin and promotes it. That attempt clears no dismissal, so it
     can't collide again. Any other integrity error is re-raised.
     """
     try:
@@ -100,6 +101,8 @@ async def _promote_in_transaction(
     Returns the application and the row promoted, or ``None`` for the row when
     the posting was already linked to a live application.
     """
+    # Before any row lock: a fetch takes it too, so the two can't deadlock on this row and its twin.
+    await discovery_duplicate_repository.lock_users_postings(db, user_id)
     job = await discovery_repository.get_discovered(
         db, discovered_job_id, user_id, for_update=True,
     )

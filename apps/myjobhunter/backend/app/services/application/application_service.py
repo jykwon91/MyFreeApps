@@ -29,7 +29,7 @@ from app.repositories.application import (
     application_repository,
 )
 from app.repositories.company import company_repository
-from app.repositories.discovery import discovery_promotion_repository
+from app.repositories.discovery import discovery_duplicate_repository, discovery_promotion_repository
 from app.repositories.documents import document_repo
 from app.repositories.people import person_repository
 from app.schemas.application.application_contact_response import ApplicationContactResponse
@@ -240,6 +240,8 @@ async def soft_delete_application(
     posting returns to Discover. Commits in its own ``unit_of_work``.
     """
     async with unit_of_work() as db:
+        # Before any lock: clearing the links writes discovered_jobs rows, as a fetch does.
+        await discovery_duplicate_repository.lock_users_postings(db, user_id)
         application = await application_repository.get_by_id(
             db, application_id, user_id, include_deleted=True,
         )

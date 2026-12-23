@@ -12,8 +12,8 @@ location bucket: the rows a listing may be a copy of) and, for stored rows:
 1. gives every row its fingerprint;
 2. within one user's rows of one fingerprint, groups the copies of one posting:
    a row is a copy of a posting when its description matches
-   (``descriptions_match``) that of the posting's best row or of a dismissed
-   one, as the app compares a fetched listing (``_postings``). A row whose
+   (``descriptions_match``) that of the posting's kept row or of a recent
+   dismissal of it, as the app compares a fetched listing (``_postings``). A row whose
    description is missing or too short to compare is a posting of its own, so
    it is never expired on the coarse match alone. An agency's or a big
    employer's two requisitions of one title stay two postings;
@@ -76,6 +76,9 @@ _FINGERPRINT_VERSION = "v1"
 _PLACEHOLDER_TITLE = "Untitled role"
 _PLACEHOLDER_COMPANY = "Unknown company"
 _LEGAL_SUFFIXES = frozenset({"inc", "llc", "ltd", "corp", "co", "gmbh"})
+_COMPANY_SUFFIXES = frozenset({
+    'co', 'company', 'corp', 'corporation', 'gmbh', 'inc', 'limited', 'llc', 'llp', 'ltd', 'plc',
+})
 _WORK_MODE_WORDS = frozenset({"remote", "hybrid", "onsite", "wfh"})
 _REMOTE_TITLE_WORDS = frozenset({"remote", "wfh"})
 _REMOTE_FIELD_PHRASES = {
@@ -209,7 +212,7 @@ def _company_key(name: str) -> str:
 
 
 def fingerprint(company_name, title, location, remote_type):
-    company = "" if not company_name or company_name.strip() == _PLACEHOLDER_COMPANY else _company_key(company_name)
+    company = _company_part(company_name)
     title_words = _title_words(title)
     if not company or not title_words:
         return None
@@ -222,6 +225,15 @@ def fingerprint(company_name, title, location, remote_type):
     bucket = _location_bucket(location, is_remote=remote_type == _REMOTE or title_is_remote)
     text = "\x1f".join((_FINGERPRINT_VERSION, company, kept_title, bucket))
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _company_part(company_name):
+    if not company_name or company_name.strip() == _PLACEHOLDER_COMPANY:
+        return ""
+    words = _company_key(company_name).split()
+    while len(words) > 1 and words[-1] in _COMPANY_SUFFIXES:
+        words = words[:-1]
+    return " ".join(words)
 
 
 def cluster_hash(fingerprint_value, first_row_id):
@@ -283,24 +295,28 @@ def _normalized(text):
 
 _TURNED_DOWN_WINDOW = timedelta(days=90)
 _DESCRIPTION_MATCH_THRESHOLD = 0.8
-_DESCRIPTION_MIN_WORD_PAIRS = 20
+_DESCRIPTION_MIN_WORD_PAIRS = 50
+_DESCRIPTION_MIN_LENGTH_RATIO = 0.5
 _COMPANY_BOARD_SOURCES = frozenset({"greenhouse", "lever", "ashby"})
 _DESCRIPTION_WORD = re.compile(r"[^\W_]+")
 
 
 def descriptions_match(first, second):
-    first_pairs, second_pairs = _word_pairs(first), _word_pairs(second)
-    if min(len(first_pairs), len(second_pairs)) < _DESCRIPTION_MIN_WORD_PAIRS:
+    return pairs_match(word_pairs(first), word_pairs(second))
+
+
+def pairs_match(first, second):
+    shorter, longer = sorted((first, second), key=len)
+    if len(shorter) < max(_DESCRIPTION_MIN_WORD_PAIRS, _DESCRIPTION_MIN_LENGTH_RATIO * len(longer)):
         return None
-    shorter, longer = sorted((first_pairs, second_pairs), key=len)
     return len(shorter & longer) / len(shorter) >= _DESCRIPTION_MATCH_THRESHOLD
 
 
-def _word_pairs(text):
+def word_pairs(text):
     if not text:
-        return set()
+        return frozenset()
     words = _DESCRIPTION_WORD.findall(unicodedata.normalize("NFKC", text).lower())
-    return set(zip(words, words[1:]))
+    return frozenset(zip(words, words[1:]))
 
 
 def is_kept(row):
@@ -380,30 +396,48 @@ def plan(rows: Sequence[Mapping[str, Any]], now: datetime) -> dict[Any, tuple[st
     return target
 
 
-def _postings(group: list[Mapping[str, Any]], now: datetime) -> list[list[Mapping[str, Any]]]:
+def _postings(group, now, joined=None):
     """The rows of one fingerprint grouped into postings, as the app would have stored them.
 
-    Best-ranked first, each row joins the first posting one of whose hash-holding
-    rows (its best undismissed row, or a dismissed one) its description matches,
-    as ``posting_twin_policy.matching_posting`` compares a fetched listing; rows
-    turned down before the window hold nothing back. Otherwise it starts one.
+    Each row joins the posting of the best-ranked hash-holding row its
+    description matches, as ``posting_twin_policy.matching_posting`` places a
+    fetched listing; otherwise it starts one. Hash-holding rows: dismissed ones
+    turned down within the window, and a posting's keeper. So the keeper is
+    known when a row is placed: the dismissals that turn a posting down go
+    first, then the rest best-ranked first (kept rows rank first), and a
+    posting's first undismissed row holds only if it will be kept. A copy never
+    joins through a row that ends up expired. ``joined``, if given, gets each
+    joining row's id -> the row it matched.
     """
-    postings: list[list[Mapping[str, Any]]] = []
-    holders: list[list[Mapping[str, Any]]] = []
-    for row in sorted(group, key=lambda row: keeper_rank(row, now)):
-        for posting, posting_holders in zip(postings, holders):
-            if any(
-                (suppresses(holder, now) or not is_turned_down(holder))
-                and descriptions_match(row["description"], holder["description"])
-                for holder in posting_holders
-            ):
-                break
+    postings = []
+    holders = []  # (rank, word pairs, posting index, row)
+    turned_down = []
+    ordered = sorted(group, key=lambda row: (
+        not (row["dismissed_at"] is not None and suppresses(row, now)), keeper_rank(row, now),
+    ))
+    for row in ordered:
+        pairs = word_pairs(row["description"])
+        matched = [
+            (rank, index, holder)
+            for rank, holder_pairs, index, holder in holders if pairs_match(pairs, holder_pairs)
+        ]
+        if matched:
+            _, index, holder = min(matched, key=lambda match: (match[0], match[1]))
+            if joined is not None:
+                joined[row["id"]] = holder
         else:
-            posting, posting_holders = [], []
-            postings.append(posting)
-            holders.append(posting_holders)
-        if row["dismissed_at"] is not None or all(other["dismissed_at"] is not None for other in posting):
-            posting_holders.append(row)
+            index = len(postings)
+            postings.append([])
+            turned_down.append(False)
+        posting = postings[index]
+        if row["dismissed_at"] is not None:
+            holds = suppresses(row, now)
+        else:
+            first = all(other["dismissed_at"] is not None for other in posting)
+            holds = first and (is_kept(row) or not turned_down[index])
+        turned_down[index] = turned_down[index] or suppresses(row, now)
+        if holds:
+            holders.append((keeper_rank(row, now), pairs, index, row))
         posting.append(row)
     return postings
 

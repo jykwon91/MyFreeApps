@@ -36,6 +36,7 @@ from app.core.discovery_source_failure_messages import (
 )
 from app.db.session import unit_of_work
 from app.repositories.discovery import (
+    discovery_duplicate_repository,
     discovery_posting_repository,
     discovery_repository,
     discovery_source_repository,
@@ -372,6 +373,9 @@ async def _fetch_in_transaction(
     postings = apply_post_fetch_filters(postings, source.config or {}, source_id=source.id)
 
     # ---- Upsert ----
+    # Every write below (upserts and the expiry sweeps) runs under the user's
+    # posting lock, so a triage write can't interleave its row locks.
+    await discovery_duplicate_repository.lock_users_postings(db, user_id)
     failed_count = twin_count = 0
     if postings:
         counts = await discovery_posting_repository.upsert_postings(
@@ -460,7 +464,8 @@ async def _fetch_in_transaction(
     await discovery_source_repository.mark_source_fetched(
         db,
         source,
-        success=not failed_count,
+        # A partial save is a working source: no "Fetch failed" badge (consecutive_failures), message kept.
+        success=status != "error",
         error_message=error_message,
         seen_posted_at=max_posted_at,
     )

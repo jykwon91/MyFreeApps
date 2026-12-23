@@ -73,9 +73,11 @@ async def _refuse_twin(db: AsyncSession, job: DiscoveredJob) -> None:
 def _refuse_twin_arrived(exc: IntegrityError, job_id: uuid.UUID) -> NoReturn:
     """Report a write a twin beat to the content-hash slot as ``DiscoveredJobDuplicateError``.
 
-    A fetch inserted the twin after ``_refuse_twin`` looked; the outcome is the
-    same as if it had been there first. The ``unit_of_work`` has already rolled
-    the write back. Any other integrity error is re-raised.
+    A backstop: a fetch writes twins under ``lock_users_postings``, which this
+    write holds too, so no twin can arrive after ``_refuse_twin`` looked. Should
+    one, the outcome is the same as if it had been there first. The
+    ``unit_of_work`` has already rolled the write back. Any other integrity
+    error is re-raised.
     """
     if violated_constraint_name(exc) != discovery_duplicate_repository.TWIN_INDEX_NAME:
         raise exc
@@ -87,9 +89,12 @@ async def _load_for_triage(
 ) -> DiscoveredJob | None:
     """The caller's posting, locked, for Dismiss or Save. None when not found / wrong owner.
 
+    Takes ``lock_users_postings`` first, so a fetch's row locks can't interleave.
+
     Raises ``DiscoveredJobAlreadyAppliedError`` for an applied posting. The row
     lock makes the check hold against a concurrent Promote.
     """
+    await discovery_duplicate_repository.lock_users_postings(db, user_id)
     job = await discovery_repository.get_discovered(db, job_id, user_id, for_update=True)
     if job is not None:
         _refuse_applied(job)
@@ -128,6 +133,7 @@ async def undo_dismiss_for_user(
     """
     try:
         async with unit_of_work() as db:
+            await discovery_duplicate_repository.lock_users_postings(db, user_id)
             job = await discovery_repository.get_restorable(db, job_id, user_id)
             if job is None:
                 return False

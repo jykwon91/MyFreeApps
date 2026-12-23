@@ -10,6 +10,13 @@ from __future__ import annotations
 # Part of the hashed text, so a rule change can never collide with an old hash.
 FINGERPRINT_VERSION = "v1"
 
+# Trailing legal words dropped from the company on top of ``company_key``'s own
+# (inc, llc, ltd, corp, co, gmbh). Here, not in ``company_key``: LinkedIn
+# connection matching owns that one, and the fingerprint must not move with it.
+COMPANY_SUFFIXES = frozenset({
+    "inc", "llc", "ltd", "corp", "co", "gmbh", "corporation", "company", "limited", "plc", "llp",
+})
+
 # Work-mode words dropped from a title ("Senior Engineer (Remote)"). The mode
 # is a property of the location bucket, not of the role's name.
 WORK_MODE_WORDS = frozenset({"remote", "hybrid", "onsite", "wfh"})

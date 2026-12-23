@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 
-from app.core.description_similarity import descriptions_match
+from app.core.description_similarity import pairs_match, word_pairs
 from app.core.discovery_source_rank import COMPANY_BOARD_SOURCES, outranks
 from app.core.posting_twin_constants import TURNED_DOWN_WINDOW_DAYS
 from app.core.twin_action import TwinAction
@@ -40,10 +40,20 @@ def is_listed(row: TwinCandidate, now: datetime) -> bool:
 
 
 def suppresses(row: TwinCandidate, now: datetime) -> bool:
-    """Dismissed or applied to, and decided or last listed (``updated_at``) within the window.
+    """Dismissed or applied to, and decided or last written (``updated_at``) within the window.
 
     Outside it the decision no longer speaks for a new listing: a company that
     lists the title again months later is usually hiring again.
+
+    ``updated_at`` stands in for "last listed", but every write of the row moves
+    it, so the window is really 90 days after the row's last write:
+    - a refetch under its own id, a confirm by a copy, a revive or a hand-over
+      (``discovery_posting_repository``);
+    - the expiry sweeps, which expire dismissed rows too
+      (``mark_missing_as_expired``, ``mark_unseen_as_expired``);
+    - an embedding write (``write_posting_embeddings``, re-embeds included);
+    - triage: dismiss, dismiss again, undo dismiss, save, promote, link.
+    A copy held back (``skip``) writes nothing, so it doesn't renew the window.
     """
     if not is_turned_down(row):
         return False
@@ -78,11 +88,12 @@ def matching_posting(
     months after a dismissal is a new posting. When copies of several stored
     postings match, the posting of the best-ranked one.
     """
+    pairs = word_pairs(description)
     matches = [
         row for row in candidates
         if row.content_hash is not None
         and (suppresses(row, now) or not is_turned_down(row))
-        and descriptions_match(description, row.description)
+        and pairs_match(pairs, word_pairs(row.description))
     ]
     if not matches:
         return None
@@ -102,6 +113,10 @@ def decide(
     ``own``: the listing's own row, if stored. ``posting``: the other rows of
     the posting (``content_hash`` equal), dismissed ones included; none when the
     listing matched no stored posting (``content_hash`` None).
+
+    ``posting`` is as ``matching_posting`` found it. An application is never
+    revived or handed over: one within the window makes ``turned_down``, and one
+    from before it never matches, so its posting doesn't come here.
     """
     holder = next((row for row in posting if row.dismissed_at is None), None)
     listed_holder = holder if holder is not None and is_listed(holder, now) else None
@@ -113,10 +128,7 @@ def decide(
             return "confirm_take_over" if take_over else "confirm"
         if turned_down:
             return "skip"
-        if holder is None:
-            return "insert"
-        # An application from before the window holds the hash: this is a new posting.
-        return "insert_separate" if holder.promoted_application_id is not None else "revive"
+        return "insert" if holder is None else "revive"
 
     if own.dismissed_at is not None or (content_hash is not None and own.content_hash == content_hash):
         return "refresh"
@@ -131,5 +143,5 @@ def decide(
         return "hand_over"
     if turned_down and not is_kept(own):
         return "retire"
-    # The holder has expired or closed. An application keeps its hash; any other holder hands it over.
-    return "refresh_separate" if holder.promoted_application_id is not None else "hand_over"
+    # The holder has expired or closed: it hands the posting over.
+    return "hand_over"

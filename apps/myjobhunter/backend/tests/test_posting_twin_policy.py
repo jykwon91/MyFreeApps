@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.core import company_key, description_similarity, posting_fingerprint
 from app.core.description_similarity import descriptions_match
 from app.core.posting_twin_policy import (
     decide,
@@ -20,7 +21,14 @@ from app.core.posting_twin_policy import (
     matching_posting,
     suppresses,
 )
-from tests.discovery_twin_cases import job_text, nelnet_text
+from tests.discovery_twin_cases import (
+    boilerplate_snippet,
+    edited_copy,
+    job_text,
+    nelnet_text,
+    realistic_inbox,
+    template_heavy_text,
+)
 from tests.migration_module import load_revision
 
 _FROZEN = load_revision("postfp261222_backfill_discovered_job_content_hash")
@@ -77,14 +85,106 @@ def test_the_frozen_policy_agrees_with_the_app(name: str) -> None:
     assert _FROZEN.keeper_rank(as_mapping, NOW) == keeper_rank(row, NOW)
 
 
-@pytest.mark.parametrize(("first", "second"), [
+def _words(prefix: str, count: int) -> list[str]:
+    return [f"{prefix}{i}" for i in range(count)]
+
+
+def _containment_pair(shared: int) -> tuple[str, str]:
+    """A 100-pair text and a longer one sharing exactly ``shared`` of its pairs."""
+    shorter = _words("a", 101)
+    return " ".join(shorter), " ".join(shorter[: shared + 1] + _words("b", 100))
+
+
+_ODD_TEXTS = [
+    None, "", "   ", "The", "Inc.", "C++ developer", "C# developer", "Ｓｒ． Ｅｎｇｉｎｅｅｒ", "Zu\u0308rich",
+    "Remote – US", "On-site", "Work from home", "12345", "Engineer 🚀 rocket", "مهندس برمجيات أول",
+    "高级软件工程师", "シニアソフトウェアエンジニア",
+]
+_SIMILARITY_CASES = [
     (nelnet_text("LinkedIn"), nelnet_text("Glassdoor")),
+    (nelnet_text("LinkedIn"), edited_copy(nelnet_text("Indeed"))),
     (job_text("fintech", "jobot"), job_text("health", "jobot")),
+    (template_heavy_text("one"), template_heavy_text("two")),
+    (boilerplate_snippet(), template_heavy_text("one")),
+    *(_containment_pair(shared) for shared in (79, 80, 81)),
+    *((text, text) for text in _ODD_TEXTS),
     (nelnet_text("Dice"), None),
     ("Apply now.", nelnet_text("Dice")),
-])
+]
+
+
+@pytest.mark.parametrize(("first", "second"), _SIMILARITY_CASES)
 def test_the_frozen_similarity_agrees_with_the_app(first: str | None, second: str | None) -> None:
     assert _FROZEN.descriptions_match(first, second) == descriptions_match(first, second)
+
+
+def test_the_frozen_fingerprint_agrees_with_the_app_on_every_input() -> None:
+    postings, _ = realistic_inbox()
+    inputs = [
+        (posting["company_name"], posting["title"], posting["location"], posting["remote_type"])
+        for posting in postings
+    ]
+    for odd in _ODD_TEXTS:
+        inputs += [
+            (odd, "Senior Engineer", "Austin, TX", "onsite"),
+            ("Nelnet", odd, "Austin, TX", "onsite"),
+            ("Nelnet", "Senior Engineer", odd, "onsite"),
+            ("Nelnet", "Senior Engineer", odd, "remote"),
+            ("Unknown company", odd, odd, None),
+            (odd, "Untitled role", None, "remote"),
+        ]
+    assert [_FROZEN.fingerprint(*parts) for parts in inputs] == [
+        posting_fingerprint.posting_fingerprint(*parts) for parts in inputs
+    ]
+    names = [parts[0] for parts in inputs if parts[0]]
+    assert [_FROZEN._company_key(name) for name in names] == [company_key.company_key(name) for name in names]
+
+
+def test_the_frozen_patterns_are_the_app_s() -> None:
+    assert _FROZEN._WORD.pattern == posting_fingerprint._WORD.pattern
+    assert _FROZEN._JOINING_PUNCTUATION.pattern == posting_fingerprint._JOINING_PUNCTUATION.pattern
+    assert _FROZEN._COMPANY_JOINING_PUNCTUATION.pattern == company_key._JOINING_PUNCTUATION.pattern
+    assert _FROZEN._ON_SITE.pattern == posting_fingerprint._ON_SITE.pattern
+    assert _FROZEN._WORK_FROM_HOME.pattern == posting_fingerprint._WORK_FROM_HOME.pattern
+    assert _FROZEN._LOCATION_SEPARATORS.pattern == posting_fingerprint._LOCATION_SEPARATORS.pattern
+    # Same alternatives, longest first; ones of equal length may come in another order.
+    for name in ("_PLACE", "_US_REGION", "_REMOTE_FIELD"):
+        frozen = getattr(_FROZEN, name).pattern.split("|")
+        app = getattr(posting_fingerprint, name).pattern.split("|")
+        assert sorted(frozen) == sorted(app), name
+        assert [len(part) for part in frozen] == [len(part) for part in app], name
+    assert _FROZEN._PLACE_CODES == posting_fingerprint._PLACE_CODES
+    assert _FROZEN._DESCRIPTION_WORD.pattern == description_similarity._WORD.pattern
+
+
+@pytest.mark.parametrize(("shared", "match"), [(79, False), (80, True), (81, True)])
+def test_the_containment_boundary(shared: int, match: bool) -> None:
+    assert descriptions_match(*_containment_pair(shared)) is match
+
+
+@pytest.mark.parametrize(("pairs", "match"), [(19, None), (20, None), (49, None), (50, True)])
+def test_the_word_pair_floor(pairs: int, match: bool | None) -> None:
+    text = " ".join(_words("w", pairs + 1))
+    assert descriptions_match(text, text) is match
+
+
+@pytest.mark.parametrize(("longer_pairs", "match"), [(100, True), (101, None)])
+def test_the_length_ratio(longer_pairs: int, match: bool | None) -> None:
+    """The shorter text (50 pairs) must have at least half the longer one's pairs."""
+    shorter = _words("s", 51)
+    longer = shorter + _words("t", longer_pairs - 50)
+    assert descriptions_match(" ".join(shorter), " ".join(longer)) is match
+
+
+def test_the_threshold_splits_template_heavy_openings_and_keeps_edited_copies() -> None:
+    """Fails if the threshold drifts either way: two openings sharing a 70% template are
+    ~0.70 contained (a merge at 0.3), a reformatted copy ~0.84 (apart at 0.95)."""
+    assert descriptions_match(template_heavy_text("one"), template_heavy_text("two")) is False
+    assert descriptions_match(nelnet_text("LinkedIn"), edited_copy(nelnet_text("Indeed"))) is True
+
+
+def test_a_boilerplate_snippet_is_never_a_copy_of_a_full_opening() -> None:
+    assert descriptions_match(boilerplate_snippet(), template_heavy_text("one")) is None
 
 
 @pytest.mark.parametrize("names", [
@@ -119,6 +219,11 @@ def test_too_little_text_is_undetermined(other: str | None) -> None:
     assert descriptions_match(nelnet_text("Dice"), other) is None
 
 
+def test_a_snippet_holder_does_not_absorb_full_openings() -> None:
+    snippet = Row(description=boilerplate_snippet())
+    assert matching_posting(template_heavy_text("one"), [snippet], NOW) is None
+
+
 def test_matching_posting_skips_rows_turned_down_before_the_window() -> None:
     old = Row(dismissed_at=_LONG_AGO, updated_at=_LONG_AGO)
     assert matching_posting(nelnet_text("Indeed"), [old], NOW) is None
@@ -139,8 +244,6 @@ def test_matching_posting_needs_matching_text() -> None:
     (None, [Row(dismissed_at=NOW)], "jsearch", "skip"),
     (None, [Row(promoted_application_id=_APPLICATION, promoted_at=NOW, expired_at=NOW)], "jsearch", "skip"),
     (None, [Row(expired_at=NOW)], "jsearch", "revive"),
-    (None, [Row(promoted_application_id=_APPLICATION, promoted_at=_LONG_AGO, updated_at=_LONG_AGO,
-                expired_at=_LONG_AGO)], "jsearch", "insert_separate"),
     (Row(id=uuid.UUID(int=2), dismissed_at=NOW, content_hash=None), [Row()], "jsearch", "refresh"),
     (Row(id=uuid.UUID(int=2), content_hash=None), [], "jsearch", "refresh"),
     (Row(id=uuid.UUID(int=2), content_hash=None), [Row(dismissed_at=NOW)], "jsearch", "retire"),
@@ -152,9 +255,6 @@ def test_matching_posting_needs_matching_text() -> None:
      "retire_confirm"),
     (Row(id=uuid.UUID(int=2), source="greenhouse", content_hash=None), [Row()], "greenhouse", "hand_over"),
     (Row(id=uuid.UUID(int=2), content_hash=None), [Row(expired_at=NOW)], "jsearch", "hand_over"),
-    (Row(id=uuid.UUID(int=2), content_hash=None),
-     [Row(promoted_application_id=_APPLICATION, promoted_at=_LONG_AGO, updated_at=_LONG_AGO,
-          expired_at=_LONG_AGO)], "jsearch", "refresh_separate"),
 ])
 def test_decide(own: Row | None, posting: list[Row], source: str, action: str) -> None:
     assert decide(own, posting, source=source, content_hash=HASH, now=NOW) == action

@@ -17,7 +17,14 @@ from app.models.application.application import Application
 from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
 from tests import audited_write_seeds as seeds
-from tests.discovery_twin_cases import job_text, nelnet_text, realistic_inbox
+from tests.discovery_twin_cases import (
+    boilerplate_snippet,
+    edited_copy,
+    job_text,
+    nelnet_text,
+    realistic_inbox,
+    template_heavy_text,
+)
 from tests.migration_module import load_revision
 
 NOW = datetime.now(timezone.utc)
@@ -370,4 +377,51 @@ async def test_copies_join_the_posting_their_text_matches_not_a_chain(
 
     assert {name: expired for name, (_, expired) in (await _state(db, owner)).items()} == {
         "a": False, "b": True, "c": False,
+    }
+
+
+async def test_a_saved_boilerplate_snippet_does_not_absorb_full_openings(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """The snippet ranks first (saved and scored), so it would be the keeper: two openings
+    sharing the employer's 70% template must still stay two postings, neither expired."""
+    await _seed(
+        db,
+        _copy(owner, "snippet", company_name="Acme", description=boilerplate_snippet(), saved_at=NOW, score=90),
+        _copy(owner, "payments", company_name="Acme", description=template_heavy_text("payments")),
+        _copy(owner, "search", company_name="Acme", description=template_heavy_text("search")),
+        _copy(owner, "search-copy", company_name="Acme", discovered_at=NOW - timedelta(days=4),
+              description=edited_copy(template_heavy_text("search"))),
+    )
+
+    await _run(db_engine)
+
+    rows = {row.source_external_id: row for row in (await db.execute(
+        select(DiscoveredJob).where(DiscoveredJob.user_id == owner).execution_options(populate_existing=True),
+    )).scalars()}
+    assert {name for name, row in rows.items() if row.expired_at is not None} == {"search-copy"}
+    assert len({rows[name].content_hash for name in ("snippet", "payments", "search")}) == 3
+
+
+def _segment(seed: str) -> str:
+    return job_text(seed, words=60).split(". ")[0]
+
+
+async def test_a_copy_never_joins_through_a_row_the_backfill_expires(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """Dismissed D (text C+X), scored H (C+X+Y), inbox R (C+Y). H is a copy of D and is
+    expired with it; R matches only H, so (as a fetch would) it stays a posting of its own."""
+    c, x, y = _segment("c"), _segment("x"), _segment("y")
+    await _seed(
+        db,
+        _copy(owner, "dismissed", dismissed_at=NOW - timedelta(days=1), description=f"{c} {x}"),
+        _copy(owner, "scored", score=80, scored_at=NOW, description=f"{c} {x} {y}"),
+        _copy(owner, "inbox", description=f"{c} {y}"),
+    )
+
+    await _run(db_engine)
+
+    assert {name: expired for name, (_, expired) in (await _state(db, owner)).items()} == {
+        "dismissed": False, "scored": True, "inbox": False,
     }

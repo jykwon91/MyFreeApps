@@ -34,6 +34,7 @@ from app.core.posting_fingerprint_constants import (
     CA_COUNTRY_CODE,
     CA_PROVINCE_CODES,
     CA_PROVINCE_NAMES,
+    COMPANY_SUFFIXES,
     FINGERPRINT_VERSION,
     REMOTE_FIELD_PHRASES,
     REMOTE_REGION_NAMES,
@@ -105,9 +106,13 @@ def cluster_hash(fingerprint: str, first_row_id: uuid.UUID) -> str:
 
 
 def _company_part(company_name: str | None) -> str:
+    """``company_key``, less the longer legal suffixes it keeps ("Cerner Corporation" is Cerner)."""
     if not company_name or company_name.strip() == PLACEHOLDER_COMPANY:
         return ""
-    return company_key(company_name)
+    words = company_key(company_name).split()
+    while len(words) > 1 and words[-1] in COMPANY_SUFFIXES:
+        words = words[:-1]
+    return " ".join(words)
 
 
 def _title_words(title: str | None) -> list[str]:
