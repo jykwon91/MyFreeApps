@@ -17,7 +17,9 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.applicants.applicant import Applicant
 from app.repositories.transactions import plaid_transaction_repo
+from app.services.transactions.attribution_helpers import get_tenant_roster
 from app.services.transactions.attribution_service import maybe_attribute_payment
 from app.services.transactions.bank_payer_name_parser import parse_payer_name
 
@@ -27,13 +29,20 @@ logger = logging.getLogger(__name__)
 async def attribute_untriaged_income(db: AsyncSession, *, organization_id: uuid.UUID) -> int:
     """Returns how many rows were filed as a tenant's rent."""
     attributed = 0
-    for row in await plaid_transaction_repo.list_untriaged_income(db, organization_id=organization_id):
+    rows = await plaid_transaction_repo.list_untriaged_income(db, organization_id=organization_id)
+    roster: dict[uuid.UUID, list[Applicant]] = {}
+    for row in rows:
         payer_name = parse_payer_name(row.description)
         if payer_name is None:
             continue
+        if row.user_id not in roster:
+            roster[row.user_id] = await get_tenant_roster(
+                db, organization_id=organization_id, user_id=row.user_id,
+            )
         await maybe_attribute_payment(
             db, txn=row, payer_name=payer_name,
             organization_id=organization_id, user_id=row.user_id,
+            candidates=roster[row.user_id],
         )
         if row.applicant_id is not None:
             attributed += 1
