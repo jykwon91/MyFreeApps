@@ -29,7 +29,12 @@ from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
 from app.repositories.game import game_repo
-from app.repositories.game.reference_scope_error import ReferenceScopeError
+from app.repositories.game.reference_scope_error import (
+    SCOPE_AMBIGUOUS_AGENT,
+    SCOPE_AMBIGUOUS_MAP,
+    SCOPE_NOT_LINEUP_GAME,
+    ReferenceScopeError,
+)
 
 
 async def load_reference_data(
@@ -60,7 +65,8 @@ async def load_reference_data(
     ).scalars().all()
     if not game_rows:
         raise ReferenceScopeError(
-            f"cannot load classifier reference data: game_id={game_id} is not a lineup game"
+            f"cannot load classifier reference data: game_id={game_id} is not a lineup game",
+            scope=SCOPE_NOT_LINEUP_GAME,
         )
     return await _build_reference(db, game_rows, game_filter=game_id)
 
@@ -315,7 +321,8 @@ async def get_game_slug_for_map(db: AsyncSession, map_slug: str) -> Optional[str
     if len(game_slugs) > 1:
         raise ReferenceScopeError(
             f"map slug '{map_slug}' exists in {len(game_slugs)} games "
-            f"({', '.join(sorted(game_slugs))}); it cannot scope a source"
+            f"({', '.join(sorted(game_slugs))}); it cannot scope a source",
+            scope=SCOPE_AMBIGUOUS_MAP,
         )
     return game_slugs[0] if game_slugs else None
 
@@ -344,5 +351,8 @@ async def get_game_id_for_agent_slug(db: AsyncSession, agent_slug: str) -> Optio
         await db.execute(select(Agent.game_id).where(Agent.slug == agent_slug).distinct())
     ).scalars().all()
     if len(game_ids) > 1:
-        raise ReferenceScopeError(f"agent slug '{agent_slug}' belongs to {len(game_ids)} games")
+        raise ReferenceScopeError(
+            f"agent slug '{agent_slug}' belongs to {len(game_ids)} games",
+            scope=SCOPE_AMBIGUOUS_AGENT,
+        )
     return game_ids[0] if game_ids else None
