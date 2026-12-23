@@ -19,12 +19,16 @@ import {
   showError,
   showSuccess,
 } from "@platform/ui";
-import { useGetMapDetailQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
+import { useGameMapZoneUtilityOptions } from "@/hooks/useGameMapZoneUtilityOptions";
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useCreateLineupMutation, useGetUploadUrlMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { LineupCreate } from "@mygamingassistant/api-client/types/game";
 import type { UploadUrlPair } from "@/types/lineup/uploadUrlPair";
 import { useScreenshotUpload } from "@/hooks/useScreenshotUpload";
+import { EMPTY_GAME_MAP_ZONE_UTILITY } from "@/lib/lineup/gameMapZoneUtilityCascade";
+import type { GameMapZoneUtilityValue } from "@/types/lineup/gameMapZoneUtilityValue";
+import GameMapZoneUtilitySelector from "@/components/lineup/GameMapZoneUtilitySelector";
 import StandScreenshotPanel from "@/components/lineup/StandScreenshotPanel";
 import AimScreenshotPanel from "@/components/lineup/AimScreenshotPanel";
 
@@ -43,23 +47,22 @@ interface FormValues {
 export default function LineupUpload() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const defaultGameSlug = searchParams.get("game") ?? "";
-  const defaultMapSlug = searchParams.get("map") ?? "";
+  // Read once: a later URL change must not move the user's form.
+  const [defaultGameSlug] = useState(() => searchParams.get("game") ?? "");
+  const [defaultMapSlug] = useState(() => searchParams.get("map") ?? "");
 
+  // The cascade starts from the ?game=&map= slugs; once the user picks anything
+  // their selection wins. Slugs resolve to ids as the games/maps load.
   const { data: games } = useLineupGames();
-  const [selectedGameSlug, setSelectedGameSlug] = useState(defaultGameSlug);
-  const [selectedMapSlug, setSelectedMapSlug] = useState(defaultMapSlug);
-
-  const { data: maps } = useGetMapsQuery(selectedGameSlug, {
-    skip: !selectedGameSlug,
-  });
-  const { data: mapDetail } = useGetMapDetailQuery(
-    { gameSlug: selectedGameSlug, mapSlug: selectedMapSlug },
-    { skip: !selectedGameSlug || !selectedMapSlug },
-  );
-
-  const selectedGame = games?.find((g) => g.slug === selectedGameSlug);
-  const selectedMap = maps?.find((m) => m.slug === selectedMapSlug);
+  const { data: defaultMaps } = useGetMapsQuery(defaultGameSlug, { skip: !defaultGameSlug });
+  const [picked, setPicked] = useState<GameMapZoneUtilityValue | null>(null);
+  const selection: GameMapZoneUtilityValue = picked ?? {
+    ...EMPTY_GAME_MAP_ZONE_UTILITY,
+    gameId: games?.find((g) => g.slug === defaultGameSlug)?.id ?? "",
+    mapId: defaultMaps?.find((m) => m.slug === defaultMapSlug)?.id ?? "",
+  };
+  const options = useGameMapZoneUtilityOptions(selection.gameId, selection.mapId);
+  const { selectedGame, selectedMap } = options;
 
   const [lineupIdFromUrl, setLineupIdFromUrl] = useState<string | null>(null);
 
@@ -74,7 +77,7 @@ export default function LineupUpload() {
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<FormValues>({
     defaultValues: {
       game_id: "",
@@ -89,14 +92,16 @@ export default function LineupUpload() {
     },
   });
 
-  // Sync game/map dropdowns → form values
+  // Sync the cascade selection → form values (the hidden inputs carry validation)
+  const { gameId, mapId, standZoneId, targetZoneId, utilityTypeId } = selection;
   useEffect(() => {
-    if (selectedGame) setValue("game_id", selectedGame.id);
-  }, [selectedGame, setValue]);
-
-  useEffect(() => {
-    if (selectedMap) setValue("map_id", selectedMap.id);
-  }, [selectedMap, setValue]);
+    const opts = { shouldValidate: isSubmitted };
+    setValue("game_id", gameId, opts);
+    setValue("map_id", mapId, opts);
+    setValue("stand_zone_id", standZoneId, opts);
+    setValue("target_zone_id", targetZoneId, opts);
+    setValue("utility_type_id", utilityTypeId, opts);
+  }, [gameId, mapId, standZoneId, targetZoneId, utilityTypeId, isSubmitted, setValue]);
 
   // Request the upload URL pair on first file select (both slots at once)
   const [uploadUrlData, setUploadUrlData] = useState<UploadUrlPair | null>(null);
@@ -139,6 +144,11 @@ export default function LineupUpload() {
       return;
     }
 
+    if (!selectedGame || !selectedMap) {
+      showError("Pick a game and map before saving.");
+      return;
+    }
+
     const payload: LineupCreate = {
       game_id: values.game_id,
       map_id: values.map_id,
@@ -161,10 +171,18 @@ export default function LineupUpload() {
     }).unwrap();
 
     showSuccess("Lineup saved.");
-    const targetZoneSlug = mapDetail?.zones.find((z) => z.id === values.target_zone_id)?.slug;
+    const targetZoneSlug = options.zones.find((z) => z.id === values.target_zone_id)?.slug;
     const zonePart = targetZoneSlug ? `?zone=${targetZoneSlug}` : "";
-    navigate(`/${selectedGameSlug}/${selectedMapSlug}${zonePart}`);
+    navigate(`/${selectedGame.slug}/${selectedMap.slug}${zonePart}`);
   });
+
+  const cascadeErrors = {
+    game: errors.game_id?.message,
+    map: errors.map_id?.message,
+    targetZone: errors.target_zone_id?.message,
+    standZone: errors.stand_zone_id?.message,
+    utility: errors.utility_type_id?.message,
+  };
 
   const sideOptions = selectedGame
     ? [
@@ -186,96 +204,15 @@ export default function LineupUpload() {
       <h1 className="text-2xl font-semibold">Add Lineup</h1>
 
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
-        {/* Game */}
-        <FormField label="Game">
-          {(field) => (
-            <>
-              <Select
-                value={selectedGameSlug}
-                onChange={(e) => {
-                  setSelectedGameSlug(e.target.value);
-                  setSelectedMapSlug("");
-                  setValue("map_id", "");
-                  setValue("target_zone_id", "");
-                  setValue("stand_zone_id", "");
-                  setValue("utility_type_id", "");
-                }}
-                disabled={!games}
-                {...field}
-              >
-                <option value="">Select game…</option>
-                {games?.map((g) => (
-                  <option key={g.id} value={g.slug}>{g.name}</option>
-                ))}
-              </Select>
-              <input type="hidden" {...register("game_id", { required: "Game is required" })} />
-              {errors.game_id && <p className="text-xs text-destructive mt-1">{errors.game_id.message}</p>}
-            </>
-          )}
-        </FormField>
-
-        {/* Map */}
-        <FormField label="Map">
-          {(field) => (
-            <>
-              <Select
-                value={selectedMapSlug}
-                onChange={(e) => {
-                  setSelectedMapSlug(e.target.value);
-                  setValue("target_zone_id", "");
-                  setValue("stand_zone_id", "");
-                }}
-                disabled={!selectedGameSlug || !maps}
-                {...field}
-              >
-                <option value="">Select map…</option>
-                {maps?.map((m) => (
-                  <option key={m.id} value={m.slug}>{m.name}</option>
-                ))}
-              </Select>
-              <input type="hidden" {...register("map_id", { required: "Map is required" })} />
-              {errors.map_id && <p className="text-xs text-destructive mt-1">{errors.map_id.message}</p>}
-            </>
-          )}
-        </FormField>
-
-        {/* Target zone */}
-        <FormField label="Target zone (where it lands)">
-          {(field) => (
-            <>
-              <Select
-                {...register("target_zone_id", { required: "Target zone is required" })}
-                disabled={!mapDetail}
-                {...field}
-              >
-                <option value="">Select zone…</option>
-                {mapDetail?.zones.map((z) => (
-                  <option key={z.id} value={z.id}>{z.name}</option>
-                ))}
-              </Select>
-              {errors.target_zone_id && <p className="text-xs text-destructive mt-1">{errors.target_zone_id.message}</p>}
-            </>
-          )}
-        </FormField>
-
-        {/* Stand zone */}
-        <FormField label="Stand zone (where you throw from)">
-          {(field) => (
-            <>
-              <Select
-                {...register("stand_zone_id", { required: "Stand zone is required" })}
-                disabled={!mapDetail}
-                {...field}
-              >
-                <option value="">Select zone…</option>
-                {mapDetail?.zones.map((z) => (
-                  <option key={z.id} value={z.id}>{z.name}</option>
-                ))}
-              </Select>
-              {errors.stand_zone_id && <p className="text-xs text-destructive mt-1">{errors.stand_zone_id.message}</p>}
-            </>
-          )}
-        </FormField>
+        {/* Game, map, target zone, stand zone */}
+        <GameMapZoneUtilitySelector
+          variant="form"
+          fields={["game", "map", "targetZone", "standZone"]}
+          value={selection}
+          options={options}
+          onChange={setPicked}
+          errors={cascadeErrors}
+        />
 
         {/* Side */}
         <FormField label="Side">
@@ -295,23 +232,21 @@ export default function LineupUpload() {
         </FormField>
 
         {/* Utility type */}
-        <FormField label="Utility type">
-          {(field) => (
-            <>
-              <Select
-                {...register("utility_type_id", { required: "Utility type is required" })}
-                disabled={!mapDetail}
-                {...field}
-              >
-                <option value="">Select utility…</option>
-                {mapDetail?.utility_types.map((u) => (
-                  <option key={u.id} value={u.id} className="capitalize">{u.name}</option>
-                ))}
-              </Select>
-              {errors.utility_type_id && <p className="text-xs text-destructive mt-1">{errors.utility_type_id.message}</p>}
-            </>
-          )}
-        </FormField>
+        <GameMapZoneUtilitySelector
+          variant="form"
+          fields={["utility"]}
+          value={selection}
+          options={options}
+          onChange={setPicked}
+          errors={cascadeErrors}
+        />
+
+        {/* Validation lives on hidden inputs: the selects above are controlled by the cascade. */}
+        <input type="hidden" {...register("game_id", { required: "Game is required" })} />
+        <input type="hidden" {...register("map_id", { required: "Map is required" })} />
+        <input type="hidden" {...register("target_zone_id", { required: "Target zone is required" })} />
+        <input type="hidden" {...register("stand_zone_id", { required: "Stand zone is required" })} />
+        <input type="hidden" {...register("utility_type_id", { required: "Utility type is required" })} />
 
         {/* Title */}
         <FormField label="Title" required>

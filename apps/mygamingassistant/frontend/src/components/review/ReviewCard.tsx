@@ -12,110 +12,22 @@
  */
 import { useState } from "react";
 import { AlertCircle, Check, EyeOff, RefreshCw } from "lucide-react";
+import { ConfirmDialog } from "@platform/ui";
+import type { Lineup } from "@mygamingassistant/api-client/types/game";
+import { useGameMapZoneUtilityOptions } from "@/hooks/useGameMapZoneUtilityOptions";
+import { useReviewLineupActions } from "@/hooks/useReviewLineupActions";
 import {
-  showError,
-  showSuccess,
-  extractErrorMessage,
-  ConfirmDialog,
-} from "@platform/ui";
-import {
-  useAcceptLineupMutation,
-  useHideLineupMutation,
-  useReclassifyLineupMutation,
-} from "@mygamingassistant/api-client/store/lineupsApi";
-import { useGetMapsQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
-import { useLineupGames } from "@/hooks/useLineupGames";
-import type { Lineup, LineupAcceptBody } from "@mygamingassistant/api-client/types/game";
+  applySelectorValue,
+  initFieldsFromLineup,
+  missingRequiredFieldNames,
+  selectorValueFromFields,
+} from "@/lib/review/classificationFields";
+import GameMapZoneUtilitySelector from "@/components/lineup/GameMapZoneUtilitySelector";
+import type { ClassificationFields } from "@/types/review/classificationFields";
 import ConfidenceBadge from "./ConfidenceBadge";
 import { confidenceBorderClass } from "./confidenceUtils";
 import ReviewScreenshot from "./ReviewScreenshot";
 import MinimapPinEditor from "./MinimapPinEditor";
-
-// ---------------------------------------------------------------------------
-// Classification form state helpers
-// ---------------------------------------------------------------------------
-
-interface ClassificationFields {
-  game_id: string;
-  map_id: string;
-  target_zone_id: string;
-  stand_zone_id: string;
-  side: string;
-  utility_type_id: string;
-  title: string;
-  notes: string;
-  aim_anchor_x: string;
-  aim_anchor_y: string;
-  stand_anchor_x: string;
-  stand_anchor_y: string;
-  target_anchor_x: string;
-  target_anchor_y: string;
-  setup_seconds: string;
-}
-
-function initFieldsFromLineup(lineup: Lineup): ClassificationFields {
-  return {
-    game_id: lineup.suggested_game_id ?? lineup.game_id ?? "",
-    map_id: lineup.suggested_map_id ?? lineup.map_id ?? "",
-    target_zone_id: lineup.suggested_target_zone_id ?? lineup.target_zone_id ?? "",
-    stand_zone_id: lineup.suggested_stand_zone_id ?? lineup.stand_zone_id ?? "",
-    side: lineup.suggested_side ?? lineup.side ?? "",
-    utility_type_id: lineup.suggested_utility_type_id ?? lineup.utility_type_id ?? "",
-    title: lineup.title ?? "",
-    notes: lineup.notes ?? "",
-    aim_anchor_x: lineup.aim_anchor_x != null ? String(lineup.aim_anchor_x) : "",
-    aim_anchor_y: lineup.aim_anchor_y != null ? String(lineup.aim_anchor_y) : "",
-    stand_anchor_x: lineup.stand_anchor_x != null ? String(lineup.stand_anchor_x) : "",
-    stand_anchor_y: lineup.stand_anchor_y != null ? String(lineup.stand_anchor_y) : "",
-    target_anchor_x: lineup.target_anchor_x != null ? String(lineup.target_anchor_x) : "",
-    target_anchor_y: lineup.target_anchor_y != null ? String(lineup.target_anchor_y) : "",
-    setup_seconds: lineup.setup_seconds != null ? String(lineup.setup_seconds) : "",
-  };
-}
-
-function fieldsToAcceptBody(fields: ClassificationFields): LineupAcceptBody {
-  const body: LineupAcceptBody = {};
-  if (fields.game_id) body.game_id = fields.game_id;
-  if (fields.map_id) body.map_id = fields.map_id;
-  if (fields.target_zone_id) body.target_zone_id = fields.target_zone_id;
-  if (fields.stand_zone_id) body.stand_zone_id = fields.stand_zone_id;
-  if (fields.side && ["side_a", "side_b", "any"].includes(fields.side)) {
-    body.side = fields.side as "side_a" | "side_b" | "any";
-  }
-  if (fields.utility_type_id) body.utility_type_id = fields.utility_type_id;
-  if (fields.title) body.title = fields.title;
-  if (fields.notes) body.notes = fields.notes;
-  const ax = parseFloat(fields.aim_anchor_x);
-  if (!isNaN(ax)) body.aim_anchor_x = ax;
-  const ay = parseFloat(fields.aim_anchor_y);
-  if (!isNaN(ay)) body.aim_anchor_y = ay;
-  const sax = parseFloat(fields.stand_anchor_x);
-  if (!isNaN(sax)) body.stand_anchor_x = sax;
-  const say = parseFloat(fields.stand_anchor_y);
-  if (!isNaN(say)) body.stand_anchor_y = say;
-  const tax = parseFloat(fields.target_anchor_x);
-  if (!isNaN(tax)) body.target_anchor_x = tax;
-  const tay = parseFloat(fields.target_anchor_y);
-  if (!isNaN(tay)) body.target_anchor_y = tay;
-  const sec = parseInt(fields.setup_seconds, 10);
-  if (!isNaN(sec)) body.setup_seconds = sec;
-  return body;
-}
-
-/**
- * First-<option> label for a dependent <select>: a "pick the parent first"
- * hint when blocked, a loading note while its data is in flight, otherwise
- * the normal choose-prompt.
- */
-function placeholderLabel(
-  blockedMsg: string | null,
-  loading: boolean,
-  chooseLabel: string,
-): string {
-  if (blockedMsg) return blockedMsg;
-  if (loading) return "Loading…";
-  return chooseLabel;
-}
 
 // ---------------------------------------------------------------------------
 // ReviewCard component
@@ -136,114 +48,25 @@ export default function ReviewCard({
     initFieldsFromLineup(lineup),
   );
 
-  const [acceptLineup, { isLoading: isAccepting }] = useAcceptLineupMutation();
-  const [hideLineup, { isLoading: isHiding }] = useHideLineupMutation();
-  const [reclassify, { isLoading: isReclassifying }] =
-    useReclassifyLineupMutation();
   const [hideConfirmOpen, setHideConfirmOpen] = useState(false);
 
   const setField = (key: keyof ClassificationFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
   };
 
-  // --- Classification data (cascading: game → map → zones/utility) --------
-  const { data: games = [] } = useLineupGames();
-  const gameSlug = games.find((g) => g.id === fields.game_id)?.slug ?? "";
+  const { handleAccept, handleHide, handleReclassify, isAccepting, isHiding, isReclassifying } =
+    useReviewLineupActions(lineup, {
+      onReclassified: setFields,
+      onHidden: () => setHideConfirmOpen(false),
+    });
 
-  const { data: maps = [], isFetching: isMapsFetching } = useGetMapsQuery(
-    gameSlug,
-    { skip: !gameSlug },
-  );
-  const selectedMap = maps.find((m) => m.id === fields.map_id) ?? null;
-  const mapSlug = selectedMap?.slug ?? "";
-
-  const { data: mapDetail, isFetching: isMapDetailFetching } =
-    useGetMapDetailQuery(
-      { gameSlug, mapSlug },
-      { skip: !gameSlug || !mapSlug },
-    );
+  // Classification data (cascading: game → map → zones/utility).
+  const options = useGameMapZoneUtilityOptions(fields.game_id, fields.map_id);
 
   // Minimap is resolved reactively from the operator-selected map. A pending
   // lineup's own map_id is null until accept, so it cannot drive this — see
   // the PR description for the full P1/P2 analysis.
-  const minimapUrl = selectedMap?.minimap_url ?? null;
-  const zones = mapDetail?.zones ?? [];
-  const utilityTypes = mapDetail?.utility_types ?? [];
-
-  // First-<option> hints for the dependent selects.
-  const mapBlockedMsg = gameSlug ? null : "— pick a game first —";
-  const detailBlockedMsg = mapSlug ? null : "— pick a map first —";
-
-  // A game change invalidates the chosen map (and its zones/utility); a map
-  // change invalidates the chosen zones (zones are map-scoped).
-  const handleGameChange = (gameId: string) => {
-    setFields((prev) => ({
-      ...prev,
-      game_id: gameId,
-      map_id: "",
-      stand_zone_id: "",
-      target_zone_id: "",
-      utility_type_id: "",
-    }));
-  };
-  const handleMapChange = (mapId: string) => {
-    setFields((prev) => ({
-      ...prev,
-      map_id: mapId,
-      stand_zone_id: "",
-      target_zone_id: "",
-    }));
-  };
-
-  const handleAccept = async () => {
-    const body = fieldsToAcceptBody(fields);
-    try {
-      await acceptLineup({ id: lineup.id, body }).unwrap();
-      showSuccess("Lineup accepted.");
-    } catch (err: unknown) {
-      showError(extractErrorMessage(err));
-    }
-  };
-
-  const handleHide = async () => {
-    try {
-      await hideLineup(lineup.id).unwrap();
-      showSuccess("Lineup hidden.");
-      setHideConfirmOpen(false);
-    } catch {
-      showError("Failed to hide lineup.");
-    }
-  };
-
-  const handleReclassify = async () => {
-    try {
-      const result = await reclassify(lineup.id).unwrap();
-      if (result.success) {
-        setFields(
-          initFieldsFromLineup({
-            ...lineup,
-            suggested_game_id: result.suggested_game_id,
-            suggested_map_id: result.suggested_map_id,
-            suggested_target_zone_id: result.suggested_target_zone_id,
-            suggested_stand_zone_id: result.suggested_stand_zone_id,
-            suggested_side: result.suggested_side,
-            suggested_utility_type_id: result.suggested_utility_type_id,
-            aim_anchor_x: result.aim_anchor_x,
-            aim_anchor_y: result.aim_anchor_y,
-            classification_confidence: result.confidence,
-            classification_reasoning: result.reasoning,
-          }),
-        );
-        showSuccess("Re-classified.");
-      } else {
-        showError(
-          `Classification failed: ${result.error_codes.join(", ") || "unknown error"}`,
-        );
-      }
-    } catch {
-      showError("Re-classify request failed.");
-    }
-  };
+  const minimapUrl = options.selectedMap?.minimap_url ?? null;
 
   const handleAnchorChange = (x: number, y: number) => {
     setField("aim_anchor_x", x.toFixed(4));
@@ -257,11 +80,7 @@ export default function ReviewCard({
   // Gate Accept until all four backend-required fields are populated.
   // The backend raises 422 "missing required fields: target_zone_id,
   // stand_zone_id, side, utility_type_id" when any are null.
-  const missingRequiredFields: string[] = [];
-  if (!fields.target_zone_id) missingRequiredFields.push("target zone");
-  if (!fields.stand_zone_id) missingRequiredFields.push("stand zone");
-  if (!fields.side) missingRequiredFields.push("side");
-  if (!fields.utility_type_id) missingRequiredFields.push("utility type");
+  const missingRequiredFields = missingRequiredFieldNames(fields);
   const canAccept = missingRequiredFields.length === 0;
 
   return (
@@ -387,109 +206,13 @@ export default function ReviewCard({
 
       {/* Classification fields */}
       <div className="px-3 pb-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Game</span>
-          <select
-            value={fields.game_id}
-            onChange={(e) => handleGameChange(e.target.value)}
-            className="h-8 rounded border border-input bg-background px-2 text-xs"
-          >
-            <option value="">— choose a game —</option>
-            {games.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Map</span>
-          <select
-            value={fields.map_id}
-            onChange={(e) => handleMapChange(e.target.value)}
-            disabled={!gameSlug || isMapsFetching}
-            className="h-8 rounded border border-input bg-background px-2 text-xs disabled:opacity-50"
-          >
-            <option value="">
-              {placeholderLabel(mapBlockedMsg, isMapsFetching, "— choose a map —")}
-            </option>
-            {maps.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Utility type</span>
-          <select
-            value={fields.utility_type_id}
-            onChange={(e) => setField("utility_type_id", e.target.value)}
-            disabled={!mapSlug || isMapDetailFetching}
-            className="h-8 rounded border border-input bg-background px-2 text-xs disabled:opacity-50"
-          >
-            <option value="">
-              {placeholderLabel(
-                detailBlockedMsg,
-                isMapDetailFetching,
-                "— choose a utility —",
-              )}
-            </option>
-            {utilityTypes.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Stand zone</span>
-          <select
-            value={fields.stand_zone_id}
-            onChange={(e) => setField("stand_zone_id", e.target.value)}
-            disabled={!mapSlug || isMapDetailFetching}
-            className="h-8 rounded border border-input bg-background px-2 text-xs disabled:opacity-50"
-          >
-            <option value="">
-              {placeholderLabel(
-                detailBlockedMsg,
-                isMapDetailFetching,
-                "— choose a zone —",
-              )}
-            </option>
-            {zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">Target zone</span>
-          <select
-            value={fields.target_zone_id}
-            onChange={(e) => setField("target_zone_id", e.target.value)}
-            disabled={!mapSlug || isMapDetailFetching}
-            className="h-8 rounded border border-input bg-background px-2 text-xs disabled:opacity-50"
-          >
-            <option value="">
-              {placeholderLabel(
-                detailBlockedMsg,
-                isMapDetailFetching,
-                "— choose a zone —",
-              )}
-            </option>
-            {zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GameMapZoneUtilitySelector
+          variant="compact"
+          fields={["game", "map", "utility", "standZone", "targetZone"]}
+          value={selectorValueFromFields(fields)}
+          options={options}
+          onChange={(next) => setFields((prev) => applySelectorValue(prev, next))}
+        />
 
         <label className="flex flex-col gap-0.5">
           <span className="text-xs text-muted-foreground">Side</span>
@@ -576,7 +299,7 @@ export default function ReviewCard({
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={handleAccept}
+            onClick={() => handleAccept(fields)}
             disabled={isAccepting || !canAccept}
             aria-disabled={!canAccept}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 h-8 text-xs font-medium text-primary-foreground disabled:opacity-50"

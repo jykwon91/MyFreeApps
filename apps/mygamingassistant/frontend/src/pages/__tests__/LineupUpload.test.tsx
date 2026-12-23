@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/storage", () => ({ uploadFileToPresignedUrl: mocks.uploadMock }));
 vi.mock("@/hooks/useLineupGames", () => ({ useLineupGames: () => ({ data: [] }) }));
 vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
-  useGetMapsQuery: () => ({ data: undefined }),
-  useGetMapDetailQuery: () => ({ data: undefined }),
+  useGetMapsQuery: () => ({ data: undefined, isFetching: false }),
+  useGetMapDetailQuery: () => ({ data: undefined, isFetching: false }),
 }));
 vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useGetUploadUrlMutation: () => [mocks.getUploadUrl],
