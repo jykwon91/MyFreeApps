@@ -1,6 +1,6 @@
 """Upserts of discovered jobs and parsed skills are audited.
 
-``discovery_repository.upsert_postings`` and the resume parser's skill insert
+``discovery_posting_repository.upsert_postings`` and the resume parser's skill insert
 used ``INSERT ... ON CONFLICT``, which the audit listener never sees. They now
 write through the ORM: a new row leaves INSERT audit rows naming the actor, a
 re-fetched posting leaves UPDATE rows for what changed, and a skill the user
@@ -26,7 +26,7 @@ from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.profile.profile import Profile
 from app.models.profile.skill import Skill
-from app.repositories.discovery import discovery_repository
+from app.repositories.discovery import discovery_posting_repository
 from app.repositories.profile import skill_repository
 from tests import audited_write_seeds as seeds
 
@@ -45,9 +45,10 @@ def _posting(title: str, **fields: Any) -> dict[str, Any]:
 
 
 async def _upsert(db: AsyncSession, fetch: DiscoveryFetch, posting: dict[str, Any]) -> tuple[int, int, int]:
-    return await discovery_repository.upsert_postings(
+    counts = await discovery_posting_repository.upsert_postings(
         db, user_id=fetch.user_id, fetch_id=fetch.id, postings=[posting],
     )
+    return counts.new, counts.updated, counts.failed
 
 
 async def _job(db: AsyncSession) -> DiscoveredJob:

@@ -312,6 +312,7 @@ async def test_inbox_pagination_total_is_full_count_and_has_more(
         postings = [
             _posting(
                 source_external_id=f"fake-id-{i}",
+                title=f"Senior Backend Engineer {i}",  # distinct postings, not twins
                 source_url=f"https://www.linkedin.com/jobs/view/{i}",
                 raw_payload={"job_id": f"fake-id-{i}"},
             )
@@ -354,7 +355,7 @@ async def test_inbox_coverage_counts_scored_vs_total(
             new_callable=AsyncMock,
             return_value=[
                 _posting(),
-                _posting(source_external_id="ext-2", raw_payload={"job_id": "ext-2"}),
+                _posting(source_external_id="ext-2", title="Staff Backend Engineer", raw_payload={"job_id": "ext-2"}),
             ],
         ):
             await a.post(f"/discover/sources/{source_id}/refresh")

@@ -8,7 +8,10 @@ active users and storage starts mattering.
 Lifecycle:
 
 1. Worker fetches from a source, normalizes a posting, upserts on
-   ``(user_id, source, source_external_id)``.
+   ``(user_id, source, source_external_id)`` and writes ``fingerprint``
+   and ``content_hash``. A copy of a stored posting (same fingerprint and a
+   matching description, under another id or source) is not stored again:
+   ``discovery_posting_repository``, ``app.core.posting_twin_policy``.
 2. ``score`` / ``scored_at`` populated by a separate scoring job
    triggered manually by the operator (cost gate).
 3. Operator triages: ``dismissed_at`` (won't reappear) /
@@ -42,9 +45,12 @@ Indexes:
 - ``uq_discovered_user_source_extid``: primary dedup, drives the worker
   upsert. NOT partial — covers all rows including dismissed/expired so
   a refetched posting we already dismissed stays dismissed.
-- ``uq_discovered_user_content_hash``: cross-source dedup on active
-  rows. Same posting on Greenhouse + an aggregator → keep the first;
-  the second silently drops at insert time.
+- ``ix_discovered_user_fingerprint``: the candidates a fetched listing is
+  compared with.
+- ``uq_discovered_user_content_hash``: one undismissed row per posting
+  (expired rows included: a repost brings that row back rather than adding
+  one). Dismissed rows keep their hash outside it, so a twin of a dismissed
+  posting is recognized and kept out.
 - ``ix_discovered_inbox``: the triage view. Partial WHERE not-dismissed,
   not-saved, not-promoted keeps the index lean.
 - ``ix_discovered_dismissed``: the Dismissed view, newest-dismissed
@@ -120,6 +126,10 @@ class DiscoveredJob(Base):
     description_normalized: Mapped[str | None] = mapped_column(
         Text, nullable=True,
     )
+    # Company + title + location bucket (``app.core.posting_fingerprint``): the
+    # rows a new listing may be a copy of. ``content_hash`` is the posting a row
+    # belongs to, decided by also comparing descriptions (``posting_twin_policy``).
+    fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     posted_at: Mapped[datetime | None] = mapped_column(
@@ -270,6 +280,12 @@ class DiscoveredJob(Base):
             postgresql_where=text(
                 "content_hash IS NOT NULL AND dismissed_at IS NULL",
             ),
+        ),
+        Index(
+            "ix_discovered_user_fingerprint",
+            "user_id",
+            "fingerprint",
+            postgresql_where=text("fingerprint IS NOT NULL"),
         ),
         Index(
             "ix_discovered_inbox",

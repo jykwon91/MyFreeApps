@@ -6,7 +6,8 @@ Pipeline (one HTTP call to the source, one DB transaction):
 2. Insert a DiscoveryFetch row with ``status='running'`` (audit trail).
 3. Dispatch to the per-source adapter (today: JSearch only).
 4. Bulk-upsert the normalized postings into ``discovered_jobs`` —
-   idempotent on ``(user_id, source, source_external_id)``.
+   idempotent on ``(user_id, source, source_external_id)``; a posting already
+   stored under another id or source is a twin and not saved again.
 5. Mark the fetch row complete (success / partial / error) with counts
    + duration.
 6. Update the DiscoverySource audit columns (last_fetched_at,
@@ -34,7 +35,12 @@ from app.core.discovery_source_failure_messages import (
     DISCOVERY_SAVE_FAILED_MESSAGE,
 )
 from app.db.session import unit_of_work
-from app.repositories.discovery import discovery_repository, discovery_source_repository
+from app.repositories.discovery import (
+    discovery_duplicate_repository,
+    discovery_posting_repository,
+    discovery_repository,
+    discovery_source_repository,
+)
 from app.schemas.discovery.greenhouse_source_config import GreenhouseSourceConfig
 from app.schemas.discovery.jsearch_source_config import JSearchSourceConfig
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
@@ -367,14 +373,21 @@ async def _fetch_in_transaction(
     postings = apply_post_fetch_filters(postings, source.config or {}, source_id=source.id)
 
     # ---- Upsert ----
-    failed_count = 0
+    # Every write below (upserts and the expiry sweeps) runs under the user's
+    # posting lock, so a triage write can't interleave its row locks.
+    await discovery_duplicate_repository.lock_users_postings(db, user_id)
+    failed_count = twin_count = 0
     if postings:
-        new_count, updated_count, failed_count = await discovery_repository.upsert_postings(
+        counts = await discovery_posting_repository.upsert_postings(
             db,
             user_id=user_id,
             fetch_id=fetch.id,
             postings=postings,
         )
+        new_count, updated_count = counts.new, counts.updated
+        twin_count, failed_count = counts.twins, counts.failed
+        # A stored row a twin was listed for is still listed, under its own id or not.
+        seen_external_ids.extend(counts.twin_holder_external_ids)
         # Compute the watermark candidate from the postings we just upserted.
         for p in postings:
             posted_at = p.get("posted_at")
@@ -433,7 +446,7 @@ async def _fetch_in_transaction(
 
     # ---- Audit complete + source watermark ----
     if failed_count:
-        if new_count or updated_count:
+        if new_count or updated_count or twin_count:
             status = "partial"
             error_message = DISCOVERY_PARTIAL_SAVE_MESSAGE_TEMPLATE.format(failed=failed_count)
         else:
@@ -451,14 +464,15 @@ async def _fetch_in_transaction(
     await discovery_source_repository.mark_source_fetched(
         db,
         source,
-        success=not failed_count,
+        # A partial save is a working source: no "Fetch failed" badge (consecutive_failures), message kept.
+        success=status != "error",
         error_message=error_message,
         seen_posted_at=max_posted_at,
     )
 
     logger.info(
-        "discovery fetch done: source=%s fetch_id=%s status=%s fetched=%d new=%d updated=%d failed=%d",
-        source.source, fetch.id, status, fetched_count, new_count, updated_count, failed_count,
+        "discovery fetch done: source=%s fetch_id=%s status=%s fetched=%d new=%d updated=%d twins=%d failed=%d",
+        source.source, fetch.id, status, fetched_count, new_count, updated_count, twin_count, failed_count,
     )
     if status == "error":
         return None, DiscoveryPersistenceError(

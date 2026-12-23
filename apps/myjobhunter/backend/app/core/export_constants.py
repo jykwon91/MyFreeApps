@@ -102,6 +102,7 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
         "embedded_at": _EMBEDDING,
         "raw_payload": "The job board's raw API response; third-party data, not the user's.",
         "content_hash": "Internal de-duplication hash.",
+        "fingerprint": "Internal de-duplication key, derived from company, title and location.",
         "description_normalized": "Derived normalization of description, used for hashing.",
     },
     "resume_refinement_sessions": {
