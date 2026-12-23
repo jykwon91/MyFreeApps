@@ -1,5 +1,5 @@
 import { GUILD_SLUG } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
-import { GUILD_TAB_LABELS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
+import { GUILD_TAB_LABELS, GUILD_TABS } from "@mygamingassistant/api-client/wow/data/guild/guildTabs";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 
@@ -7,9 +7,14 @@ export const GUILD_TITLE = "Guild";
 /** The route file in the WoW stack: the website's path is named for the guild, and so is the file. */
 export const GUILD_ROUTE = GUILD_SLUG;
 
-/** The website's tabs the phone has, in the website's order. The others (Who can craft?, Help each other) are not built yet. */
-export const GUILD_PHONE_TABS = ["home", "firsts", "titles", "roster"] as const satisfies readonly GuildTab[];
-export type GuildPhoneTab = (typeof GUILD_PHONE_TABS)[number];
+/** The website's tabs the phone doesn't have yet: Help each other. */
+const GUILD_UNBUILT_TABS = ["help"] as const satisfies readonly GuildTab[];
+export type GuildPhoneTab = Exclude<GuildTab, (typeof GUILD_UNBUILT_TABS)[number]>;
+function isBuilt(tab: GuildTab): tab is GuildPhoneTab {
+  return !GUILD_UNBUILT_TABS.some((each) => each === tab);
+}
+/** The website's tabs the phone has, in the website's order. The strip scrolls sideways, so the one still to come joins it with no change. */
+export const GUILD_PHONE_TABS: readonly GuildPhoneTab[] = GUILD_TABS.filter(isBuilt);
 /** What a link that names no tab opens: Home, as on the website. */
 export const GUILD_PHONE_DEFAULT_TAB: GuildPhoneTab = "home";
 export const GUILD_PHONE_SEGMENTS = GUILD_PHONE_TABS.map((value) => ({ value, label: GUILD_TAB_LABELS[value] }));
@@ -20,6 +25,9 @@ export const GUILD_MESSAGES = {
   openCharacter: "Opens their character",
   more: (count: number) => `Show ${count} more`,
   less: "Show fewer",
+  openProfession: "Opens its guide",
+  /** One crafter's row as a screen reader says it: name, class, then the skill when there is one. */
+  crafterLabel: (name: string, className: string | null, skill: string | null) => [name, className, skill === null ? null : `skill ${skill}`].filter(Boolean).join(", "),
 } as const;
 
 export const GUILD_TEST_IDS = {
@@ -51,6 +59,16 @@ export const GUILD_TEST_IDS = {
   titlesSkeleton: "wow-guild-titles-skeleton",
   titleSkeleton: "wow-guild-title-skeleton",
   unlisted: "wow-guild-unlisted",
+  crafting: "wow-guild-crafting",
+  craftingSkeleton: "wow-guild-crafting-skeleton",
+  recipeSearch: "wow-guild-recipe-search",
+  recipeCut: "wow-guild-recipe-cut",
+  recipeStatus: "wow-guild-recipe-status",
+  recipeHeld: "wow-guild-recipe-held",
+  recipeBookProblem: "wow-guild-recipe-book-problem",
+  recipe: "wow-guild-recipe",
+  recipeSkeleton: "wow-guild-recipe-skeleton",
+  crafter: "wow-guild-crafter",
 } as const;
 
 /** What the loading outline draws, matching the loaded screen: the banner's height, the roster's rows and chips, the cards. */
@@ -82,3 +100,6 @@ export const GUILD_FIELD_BASIS = 140;
 /** Members listed per screenful of the roster. */
 export const GUILD_LIST_WINDOW = { initialNumToRender: 10, maxToRenderPerBatch: 8, windowSize: 7 } as const;
 export const GUILD_COUNT_ANNOUNCE_DELAY_MS = 600;
+
+/** A recipe card whose search is being replaced by a newer one: still readable, plainly on its way out. */
+export const GUILD_STALE_OPACITY = 0.5;

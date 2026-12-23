@@ -1,3 +1,5 @@
+import { CHARACTER_PAGE_PATH } from "../../data/character/characterConfig";
+
 /** "Test Character" (or "test-character") → "test-character": Blizzard's address for a Forever character. */
 const NAME_PART = /^\p{L}{2,24}$/u;
 
@@ -13,4 +15,9 @@ export function characterNameFromSlug(slug: string): string {
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+/** A character's page, by the slug Blizzard addresses them with. */
+export function characterHref(slug: string): string {
+  return `${CHARACTER_PAGE_PATH}/${slug}`;
 }

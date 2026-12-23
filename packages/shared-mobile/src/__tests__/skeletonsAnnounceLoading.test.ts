@@ -46,6 +46,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mygamingassistant/mobile/src/features/wow/guild/GuildFirstsSkeleton.tsx": "The Firsts tab's shape; rendered only inside GuildSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/guild/GuildRosterSkeleton.tsx": "The Roster tab's shape; rendered only inside GuildSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/guild/GuildTitlesSkeleton.tsx": "The Titles tab's shape; rendered only inside GuildSkeleton's LoadingRegion.",
+  "apps/mygamingassistant/mobile/src/features/wow/guild/crafting/GuildCraftingSkeleton.tsx": "The Who can craft? tab's shape; rendered only inside GuildSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/guild/home/GuildHomeSkeleton.tsx": "The Home tab's shape; rendered only inside GuildSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/guild/home/GuildRowSkeleton.tsx": "One board row; rendered only inside GuildHomeSkeleton (GuildSkeleton's LoadingRegion) and GuildFactionSkeleton's own LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/food/FoodNameRowSkeleton.tsx": "Part of a card; rendered only inside FoodSkeleton's LoadingRegion.",

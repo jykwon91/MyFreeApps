@@ -25,7 +25,8 @@ import {
 } from "@mygamingassistant/api-client/wow/lib/featureRequests/playerSettingsPrefill";
 import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
 import { answerBody, givenContext, ideaBody } from "@mygamingassistant/api-client/wow/lib/featureRequests/submissionBody";
-import { parseRetryAfter, submitFailureFrom } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitFailure";
+import { parseRetryAfter } from "@mygamingassistant/api-client/wow/lib/http/httpError";
+import { submitFailureFrom } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitFailure";
 import { submitStageAt } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitStage";
 import {
   clearSuggestionDraft,

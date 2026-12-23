@@ -3,7 +3,7 @@ import GuildRecipeResults from "@/games/wow-forever/components/guild/GuildRecipe
 import { GUILD_CONTROL } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import {
   RECIPE_QUERY_MAX_LENGTH,
-  RECIPE_QUERY_MIN_LENGTH,
+  RECIPE_SEARCH_COPY,
   RECIPE_SEARCH_DEBOUNCE_MS,
   RECIPE_SEARCH_PARAM,
 } from "@mygamingassistant/api-client/wow/data/guild/recipeSearchConfig";
@@ -21,25 +21,25 @@ export default function GuildRecipeSearch({ slug }: { slug: string }) {
   return (
     <section aria-labelledby={headingId} className="space-y-3 rounded-xl border bg-card/50 p-3 sm:p-4">
       <h2 id={headingId} className="text-lg font-semibold">
-        Who can craft this?
+        {RECIPE_SEARCH_COPY.heading}
       </h2>
-      <div className="space-y-1" role="search" aria-label="Search the guild's recipes">
+      <div className="space-y-1" role="search" aria-label={RECIPE_SEARCH_COPY.searchLabel}>
         <label htmlFor={inputId} className="block text-sm font-medium">
-          Recipe
+          {RECIPE_SEARCH_COPY.fieldLabel}
         </label>
         <input
           id={inputId}
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="e.g. Linen, Healing Potion"
+          placeholder={RECIPE_SEARCH_COPY.placeholder}
           maxLength={RECIPE_QUERY_MAX_LENGTH}
           autoComplete="off"
           aria-describedby={hintId}
           className={`${GUILD_CONTROL} sm:max-w-md`}
         />
         <p id={hintId} className="text-xs text-muted-foreground">
-          Type at least {RECIPE_QUERY_MIN_LENGTH} letters. Gathering and fishing aren&apos;t searched.
+          {RECIPE_SEARCH_COPY.hint}
         </p>
       </div>
       {query ? <GuildRecipeResults slug={slug} query={query} /> : null}

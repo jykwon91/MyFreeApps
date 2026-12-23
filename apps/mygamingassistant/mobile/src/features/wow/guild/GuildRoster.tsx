@@ -6,10 +6,11 @@ import { classCounts, filterMembers, filtersFromParams, sortMembers, withKnownCh
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { GuildMemberFiltersChange } from "@mygamingassistant/api-client/wow/types/guild/guildMemberFiltersChange";
 import type { GuildTitle } from "@mygamingassistant/api-client/wow/types/guild/guildTitle";
-import { useTheme } from "@platform/mobile";
+import { renderKeyboardAwareScroll, useTheme } from "@platform/mobile";
 import { useCallback, useDeferredValue, useMemo, useState, type ComponentProps, type ReactElement } from "react";
 import { FlatList, Keyboard, Text, View } from "react-native";
 import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_LIST_WINDOW, GUILD_TEST_IDS } from "../../../constants/wowGuild";
+
 import { useLinkedQuery } from "../../../hooks/useLinkedQuery";
 import { clearSearchLabel } from "../../../utils/clearSearchLabel";
 import { useFilterCountAnnouncement } from "../checklists/useFilterCountAnnouncement";
@@ -104,6 +105,7 @@ export default function GuildRoster({ members, rosterUpdatedAt, titles, header, 
       }
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
       data={shown}
+      renderScrollComponent={renderKeyboardAwareScroll}
       {...GUILD_LIST_WINDOW}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

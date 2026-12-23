@@ -6,6 +6,7 @@ import type { ScrollView } from "react-native";
 import { GUILD_TEST_IDS, type GuildPhoneTab } from "../../../constants/wowGuild";
 import PlainNote from "../shared/PlainNote";
 import WowScreenScroll from "../shared/WowScreenScroll";
+import GuildCrafting from "./crafting/GuildCrafting";
 import GuildFirsts from "./GuildFirsts";
 import GuildHeader from "./GuildHeader";
 import GuildHome from "./home/GuildHome";
@@ -41,6 +42,9 @@ export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, load
   const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} onCheck={onCheck} onTab={onTab} tab={tab} />;
   if (guild.members.length > 0 && tab === "roster") {
     return <GuildRoster header={header} members={guild.members} refreshControl={refreshControl} rosterUpdatedAt={guild.roster_updated_at} titles={titles.bySlug} />;
+  }
+  if (guild.members.length > 0 && tab === "crafting") {
+    return <GuildCrafting header={header} refreshControl={refreshControl} slug={guild.slug} />;
   }
   return (
     <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>

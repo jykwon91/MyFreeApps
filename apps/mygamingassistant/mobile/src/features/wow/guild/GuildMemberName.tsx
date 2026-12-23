@@ -1,5 +1,5 @@
-import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
+import { characterHref } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
 import type { GuildMemberName as GuildMemberNameData } from "@mygamingassistant/api-client/wow/types/guild/guildMemberName";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text } from "react-native";
@@ -21,7 +21,7 @@ export default function GuildMemberName({ member, isLarge = false, testID }: Gui
   const color = useMemberClassColor(member.class_name);
   const style = { color, fontSize: isLarge ? fontSize.xl : fontSize.md, fontWeight: "700" } as const;
   return (
-    <WowLink fallback={<Text style={style}>{name}</Text>} href={`${CHARACTER_PAGE_PATH}/${member.slug}`}>
+    <WowLink fallback={<Text style={style}>{name}</Text>} href={characterHref(member.slug)}>
       {(open) => (
         <Pressable accessibilityHint={GUILD_MESSAGES.openCharacter} accessibilityRole="link" onPress={open} style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-start" }} testID={testID}>
           <Text style={style}>{name}</Text>

@@ -46,6 +46,7 @@ export { default as GroupedBarChart } from "./components/GroupedBarChart";
 export { default as HeaderKeyboardAvoidingView } from "./components/HeaderKeyboardAvoidingView";
 export { default as InAppLink } from "./components/InAppLink";
 export { default as KeyboardAwareScroll } from "./components/KeyboardAwareScroll";
+export { renderKeyboardAwareScroll } from "./components/renderKeyboardAwareScroll";
 export { default as LabelValueRow } from "./components/LabelValueRow";
 export { default as LegalDocumentScreen } from "./components/LegalDocumentScreen";
 export { default as LoadingButton } from "./components/LoadingButton";
