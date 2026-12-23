@@ -25,6 +25,7 @@ from platform_shared.services.discord import DiscordRestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core import scheduler_constants
 from app.core.config import settings
 from app.models.wow.wow_raid_event import WowRaidEvent
 from app.models.wow.wow_raid_guild import WowRaidGuild
@@ -33,10 +34,13 @@ from app.repositories.wow import (
     wow_raid_event_repo,
     wow_raid_guild_repo,
     wow_raid_member_pref_repo,
+    wow_raid_notification_delivery_repo,
     wow_raid_notification_repo,
     wow_raid_signup_repo,
 )
-from app.services.discord import rest
+from app.services.discord import raid_notifications, rest
+from app.services.wow import raid_notification_delivery, raid_notification_worker
+from app.services.wow.raid_notification_delivery import NONCE_DEDUPE_WINDOW
 from app.services.wow.raid_notification_worker import process_due_notifications
 
 _NOW = datetime(2001, 3, 1, 12, 0, tzinfo=timezone.utc)
@@ -59,7 +63,21 @@ class FakeDiscord:
     queued: dict[tuple[str, str], list[tuple[int, dict[str, Any]]]] = field(default_factory=dict)
     # (method, path) → response returned every time (after the queue).
     always: dict[tuple[str, str], tuple[int, dict[str, Any]]] = field(default_factory=dict)
+    # (method, path) → errors raised instead of a response; consumed in order.
+    # ``(exc, True)`` makes the message first, then loses the response.
+    errors: dict[tuple[str, str], list[tuple[Exception, bool]]] = field(default_factory=dict)
     delay_s: float = 0.0
+    # Like Discord, a repeated ``nonce`` with ``enforce_nonce`` returns the
+    # message it made — only while that message is younger than nonce_window
+    # by the test's clock (``now``; None = always).
+    now: datetime | None = None
+    nonce_window: timedelta = timedelta(minutes=3)
+    # Messages Discord actually made: (path, nonce, id, made at).
+    created: list[tuple[str, str | None, str, datetime | None]] = field(default_factory=list)
+    # When set, the first message POST waits for ``release`` after setting ``arrived``.
+    hold_first_post: bool = False
+    arrived: asyncio.Event = field(default_factory=asyncio.Event)
+    release: asyncio.Event = field(default_factory=asyncio.Event)
     _next_id: int = 0
 
     async def handler(self, request: httpx.Request) -> httpx.Response:
@@ -69,6 +87,14 @@ class FakeDiscord:
         body = json.loads(request.content) if request.content else None
         self.calls.append(Call(request.method, path, body))
         key = (request.method, path)
+        if self.hold_first_post and request.method == "POST" and path.endswith("/messages") and not self.arrived.is_set():
+            self.arrived.set()
+            await self.release.wait()
+        if self.errors.get(key):
+            exc, made = self.errors[key].pop(0)
+            if made:
+                self._make(path, body)
+            raise exc
         if self.queued.get(key):
             status, payload = self.queued[key].pop(0)
             return httpx.Response(status, json=payload)
@@ -78,11 +104,25 @@ class FakeDiscord:
         if key == ("POST", "/users/@me/channels"):
             assert body is not None
             return httpx.Response(200, json={"id": f"dm-{body['recipient_id']}"})
+        return httpx.Response(200, json={"id": self._make(path, body)})
+
+    def _make(self, path: str, body: dict[str, Any] | None) -> str:
+        nonce = body.get("nonce") if body and body.get("enforce_nonce") else None
+        for made_path, made_nonce, message_id, made_at in self.created:
+            fresh = self.now is None or made_at is None or self.now - made_at <= self.nonce_window
+            if nonce is not None and (made_path, made_nonce) == (path, nonce) and fresh:
+                return message_id
         self._next_id += 1
-        return httpx.Response(200, json={"id": f"m{self._next_id}"})
+        message_id = f"m{self._next_id}"
+        self.created.append((path, nonce, message_id, self.now))
+        return message_id
 
     def posts(self, channel_id: str) -> list[Call]:
         return [c for c in self.calls if c.method == "POST" and c.path == f"/channels/{channel_id}/messages"]
+
+    def messages(self, channel_id: str) -> list[str]:
+        """Ids of the messages Discord made in *channel_id* (requests deduped by nonce don't count)."""
+        return [m for path, _, m, _ in self.created if path == f"/channels/{channel_id}/messages"]
 
 
 @pytest.fixture
@@ -177,6 +217,8 @@ async def test_nudge_sent_once_with_role_ping(bound_unit_of_work: AsyncSession, 
 
     await db.refresh(nudge)
     assert nudge.sent_at is not None and nudge.last_error is None
+    assert nudge.delivered_message_ids == fake_discord.messages(CHANNEL)
+    assert nudge.send_started_at is None
 
     again = await process_due_notifications(now=_NOW + timedelta(minutes=5))
     assert again.claimed == 0
@@ -468,6 +510,192 @@ async def test_429_and_5xx_back_off_then_give_up(bound_unit_of_work: AsyncSessio
 
 
 # ---------------------------------------------------------------------------
+# Delivery: a crash after the send, a lost response, chunks
+# ---------------------------------------------------------------------------
+
+
+def _crash_once_in_bookkeeping(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The process dies after Discord made the message, before the row says so."""
+    real_record = raid_notification_worker._record
+    crashed = False
+
+    async def record(*args: Any, **kwargs: Any) -> None:
+        nonlocal crashed
+        if not crashed:
+            crashed = True
+            raise RuntimeError("worker killed")
+        await real_record(*args, **kwargs)
+
+    monkeypatch.setattr(raid_notification_worker, "_record", record)
+
+
+async def test_crash_after_send_is_not_posted_again_inside_the_nonce_window(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    _crash_once_in_bookkeeping(monkeypatch)
+
+    fake_discord.now = _NOW
+    await process_due_notifications(now=_NOW)
+    await db.refresh(row)
+    assert row.sent_at is None and row.send_started_at == _NOW  # in doubt
+    [made] = fake_discord.messages(CHANNEL)
+
+    # A live send holds the claim for the send lease.
+    assert (await process_due_notifications(now=_NOW + timedelta(seconds=10))).claimed == 0
+
+    retry_at = _NOW + timedelta(minutes=1)
+    fake_discord.now = retry_at
+    stats = await process_due_notifications(now=retry_at)
+    assert stats.sent == 1
+    first, second = fake_discord.posts(CHANNEL)
+    assert first.body is not None and second.body is not None
+    assert second.body["nonce"] == first.body["nonce"] and second.body["enforce_nonce"] is True
+    assert fake_discord.messages(CHANNEL) == [made]  # Discord returned the first message
+    await db.refresh(row)
+    assert row.sent_at is not None and row.send_started_at is None
+    assert row.delivered_message_ids == [made]
+
+
+@pytest.mark.parametrize("found_after", [timedelta(minutes=2, seconds=30), timedelta(minutes=15)])
+async def test_crash_after_send_found_late_is_closed_not_re_sent(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch,
+    found_after: timedelta,
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    _crash_once_in_bookkeeping(monkeypatch)
+
+    fake_discord.now = _NOW
+    await process_due_notifications(now=_NOW)
+    assert len(fake_discord.posts(CHANNEL)) == 1
+
+    # Back after the nonce window (15 min: the old stale-claim reclaim).
+    late = _NOW + found_after
+    fake_discord.now = late
+    stats = await process_due_notifications(now=late)
+    assert stats.delivery_unknown == 1 and stats.sent == 0
+    assert len(fake_discord.posts(CHANNEL)) == 1  # no second request at all
+    await db.refresh(row)
+    assert row.sent_at is not None and row.send_started_at is None
+    assert row.last_error == f"delivery_unknown: chunk 0 attempted {_NOW.isoformat()}"
+    assert (await process_due_notifications(now=late + timedelta(hours=1))).claimed == 0
+
+
+async def test_lost_response_is_retried_soon_with_the_same_nonce(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    route = ("POST", f"/channels/{CHANNEL}/messages")
+    fake_discord.errors[route] = [(httpx.ReadTimeout("response lost"), True)]
+
+    fake_discord.now = _NOW
+    stats = await process_due_notifications(now=_NOW)
+    assert stats.failed == 1
+    await db.refresh(row)
+    assert row.send_started_at == _NOW and row.attempts == 1
+    assert row.next_attempt_at == _NOW + wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY
+
+    retry_at = row.next_attempt_at
+    fake_discord.now = retry_at
+    assert (await process_due_notifications(now=retry_at)).sent == 1
+    assert len(fake_discord.posts(CHANNEL)) == 2 and len(fake_discord.messages(CHANNEL)) == 1
+    await db.refresh(row)
+    assert row.delivered_message_ids == fake_discord.messages(CHANNEL)
+
+
+async def test_a_clear_error_on_the_retry_keeps_the_earlier_doubt(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    """Timeout (message made), then a refused connection: the first request may still be in the channel."""
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    route = ("POST", f"/channels/{CHANNEL}/messages")
+    fake_discord.errors[route] = [
+        (httpx.ReadTimeout("response lost"), True),
+        (httpx.ConnectError("refused"), False),
+    ]
+
+    moment = _NOW
+    for _ in range(2):
+        fake_discord.now = moment
+        assert (await process_due_notifications(now=moment)).failed == 1
+        await db.refresh(row)
+        assert row.send_started_at == _NOW
+        assert row.next_attempt_at == moment + wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY
+        moment = row.next_attempt_at
+
+    late = _NOW + NONCE_DEDUPE_WINDOW + timedelta(seconds=1)
+    fake_discord.now = late
+    assert (await process_due_notifications(now=late)).delivery_unknown == 1
+    assert len(fake_discord.posts(CHANNEL)) == 2 and len(fake_discord.messages(CHANNEL)) == 1
+
+
+async def test_refused_connection_leaves_the_row_retryable_with_backoff(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    route = ("POST", f"/channels/{CHANNEL}/messages")
+    fake_discord.errors[route] = [(httpx.ConnectError("refused"), False)]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.sent_at is None and row.send_started_at is None  # nothing can be in the channel
+    assert row.claimed_at is None and row.last_error == "transport ConnectError"
+    assert row.next_attempt_at == _NOW + wow_raid_notification_delivery_repo.backoff_delay(1)
+
+    # Well past the nonce window, the retry still sends: nothing was delivered.
+    retry_at = _NOW + timedelta(minutes=30)
+    assert (await process_due_notifications(now=retry_at)).sent == 1
+    await db.refresh(row)
+    assert row.delivered_message_ids == fake_discord.messages(CHANNEL) and len(row.delivered_message_ids) == 1
+
+
+async def test_a_retry_sends_only_the_chunks_not_yet_delivered(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(minutes=55))
+    await _signup(db, event, "31")
+    row = await _row(db, event, "ready_check", _NOW - timedelta(minutes=1))
+
+    def two_chunks(**_kwargs: Any) -> list[dict[str, Any]]:
+        return [{"content": "part one"}, {"content": "part two"}]
+
+    monkeypatch.setattr(raid_notifications, "build_ready_check", two_chunks)
+    route = ("POST", f"/channels/{CHANNEL}/messages")
+    fake_discord.queued[route] = [(200, {"id": "c0"}), (503, {"message": "upstream"})]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.delivered_message_ids == ["c0"] and row.send_started_at is None and row.sent_at is None
+
+    assert (await process_due_notifications(now=row.next_attempt_at)).sent == 1
+    contents = [c.body["content"] for c in fake_discord.posts(CHANNEL) if c.body is not None]
+    assert contents == ["part one", "part two", "part two"]  # chunk one went once
+    await db.refresh(row)
+    assert row.sent_at is not None and row.delivered_message_ids == ["c0", *fake_discord.messages(CHANNEL)]
+
+
+def test_the_send_lease_fits_inside_the_nonce_window() -> None:
+    lease = wow_raid_notification_delivery_repo.SEND_LEASE
+    assert lease > timedelta(seconds=rest.REST_TIMEOUT_S)
+    # A reclaim lands within one tick after the lease, or the in-doubt retry delay.
+    tick = timedelta(seconds=scheduler_constants.RAID_NOTIFICATIONS_INTERVAL_SECONDS)
+    assert lease + tick <= NONCE_DEDUPE_WINDOW
+    assert wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY + tick <= NONCE_DEDUPE_WINDOW
+    assert len(raid_notification_delivery.nonce(uuid.uuid4(), 99)) <= raid_notification_delivery.NONCE_LEN
+
+
+# ---------------------------------------------------------------------------
 # Event state
 # ---------------------------------------------------------------------------
 
@@ -586,6 +814,49 @@ async def test_concurrent_workers_never_double_send(db_engine: AsyncEngine, fake
                 await db.execute(select(WowRaidNotification).where(WowRaidNotification.event_id == event_id))
             ).scalars().all()
             assert all(row.sent_at is not None for row in rows)
+    finally:
+        async with scope() as db:
+            await db.execute(delete(WowRaidGuild).where(WowRaidGuild.discord_guild_id == guild_discord_id))
+
+
+async def test_a_send_taken_over_after_its_lease_posts_one_message(
+    db_engine: AsyncEngine, fake_discord: FakeDiscord
+) -> None:
+    """Worker A stalls mid-send; B takes the row after the lease; one message, recorded once."""
+    maker = async_sessionmaker(db_engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def scope() -> AsyncIterator[AsyncSession]:
+        async with maker() as session:
+            async with session.begin():
+                yield session
+
+    guild_discord_id = f"lease-{uuid.uuid4().hex[:12]}"
+    try:
+        async with scope() as db:
+            event = await _raid(db, starts_at=_NOW + timedelta(hours=40), guild_discord_id=guild_discord_id)
+            row_id = (await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))).id
+
+        fake_discord.hold_first_post = True
+        worker_a = asyncio.create_task(process_due_notifications(now=_NOW, session_scope=scope))
+        await asyncio.wait_for(fake_discord.arrived.wait(), timeout=5)
+
+        later = _NOW + timedelta(seconds=45)
+        stats_b = await process_due_notifications(now=later, session_scope=scope)
+        assert stats_b.claimed == 1 and stats_b.sent == 1
+        fake_discord.release.set()
+        stats_a = await asyncio.wait_for(worker_a, timeout=5)
+        assert stats_a.claimed == 1
+
+        first, second = fake_discord.posts(CHANNEL)
+        assert first.body is not None and second.body is not None
+        assert first.body["nonce"] == second.body["nonce"]
+        [made] = fake_discord.messages(CHANNEL)
+        async with scope() as db:
+            row = await db.get(WowRaidNotification, row_id)
+            assert row is not None
+            assert row.sent_at is not None and row.send_started_at is None
+            assert row.delivered_message_ids == [made]
     finally:
         async with scope() as db:
             await db.execute(delete(WowRaidGuild).where(WowRaidGuild.discord_guild_id == guild_discord_id))
