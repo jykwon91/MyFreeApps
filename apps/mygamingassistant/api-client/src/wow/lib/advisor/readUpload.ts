@@ -11,7 +11,7 @@ export function addUpload(uploads: AdvisorUploads, text: string, savedAt: number
     const bags = readBags(file, fullName, savedAt);
     if (!bags) {
       const has = bagCharacters(file).join(", ") || "no characters";
-      throw new UploadProblem(`That Syndicator file has no ${fullName} (it has ${has}).`);
+      throw new UploadProblem(`That Syndicator file has no ${fullName} (it has ${has}).`, `In the game, log in on ${fullName}, open your bank and type /reload, then pick the file again.`);
     }
     return { ...uploads, bags: { ...uploads.bags, [fullName.toLowerCase()]: bags } };
   }

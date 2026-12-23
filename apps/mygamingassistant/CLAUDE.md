@@ -2848,14 +2848,23 @@ route, for the chosen class, spec and faction. Logic in
 #### Advisor (`/wow-forever/advisor`, "What should I be doing?")
 
 Ranked flags for the selected character: cooldown crafts, idle materials, quests for gear, gear and pre-raid gaps,
-enchants, missing recipes, skills and reputation. Web only so far (`screen-map.yaml`).
+enchants, missing recipes, skills and reputation. On the web and on the phone (`mobile/src/features/wow/advisor/AdvisorScreen.tsx`).
 
 - Checks are pure functions of one `AdvisorInput` (`api-client/src/wow/lib/advisor/*Flags.ts`, listed in `buildAdvice.ts`).
   A check that can't be made returns an `unknown` with its reason; it never guesses.
 - Bags, bank and cooldown readings aren't in Blizzard's API. The player picks `Syndicator.lua` / `MGAProfessions.lua`;
   `lib/savedVariables` parses them in the browser (literals only, nothing runs) and they stay on the device.
   Test files are made up: never commit a real SavedVariables file or anything from one.
-- Phone: the file picking is built, the screen is not yet (`mobile/src/features/wow/advisor/useImportAdvisorFiles.ts`,
+- Phone screen: `AdvisorScreen` reuses `useAdvisor`, `GearSettingsCard` and `useGearSettings`. Words shared with the website live in
+  `ADVISOR_COPY` / `ADVISOR_UPLOAD_COPY` (`data/advisor/advisorCopy.ts`): the website imports them, so its text and markup stay as they were.
+  A card shows its first 3 per group with "Show N more"; the stat difference is said in words ("better" / "worse"), and the item name
+  opens the item sheet (the website's inline tooltip isn't on the phone). Upload card above the advice when no files are kept (position fixed
+  at mount, so it doesn't jump when the files land), below it otherwise. While the files parse (the JS thread is blocked for seconds on a
+  big one) the screen shows `AdvisorReading` first: `nextFrame()` lets that paint before the parse starts. A file that fails is named
+  and the others are kept (`useImportAdvisorFiles`). `UploadProblem.nextStep` carries the "what to do in the game" line only the phone shows.
+  The recipe-id map (`recipeSpells`) is loaded with `loadAdvisorData`, not imported by the checks, so the route file stays free of the
+  big data (`wowAdvisorWithoutBigData.test.ts`). No endpoint here is rate-limited, so no hold is needed.
+- Phone file picking (`mobile/src/features/wow/advisor/useImportAdvisorFiles.ts`,
   `utils/readPickedAdvisorFile.ts`). It picks with the shared `openDocumentPicker` (`expo-document-picker` is a native
   dependency of this app: a development build made before it was added must be rebuilt before a screen that imports it
   runs), checks the name (`.lua`), the picker's size and the copy's own size (`ADVISOR_FILE_MAX_BYTES`), reads the text

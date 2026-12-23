@@ -22,6 +22,7 @@ import WowAsk from "../app/(app)/wow-forever/ask";
 import WowAuctionHouse from "../app/(app)/wow-forever/auction-house";
 import WowGear from "../app/(app)/wow-forever/gear";
 import WowMap from "../app/(app)/wow-forever/map";
+import WowAdvisor from "../app/(app)/wow-forever/advisor";
 import WowPreBis from "../app/(app)/wow-forever/pre-bis";
 import WowBuilds from "../app/(app)/wow-forever/builds/index";
 import WowBuild from "../app/(app)/wow-forever/builds/[style]";
@@ -83,6 +84,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/changes": WowChanges,
   "(app)/wow-forever/gear": WowGear,
   "(app)/wow-forever/map": WowMap,
+  "(app)/wow-forever/advisor": WowAdvisor,
   "(app)/wow-forever/pre-bis": WowPreBis,
   "(app)/wow-forever/builds/index": WowBuilds,
   "(app)/wow-forever/builds/[style]": WowBuild,

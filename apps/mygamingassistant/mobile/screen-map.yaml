@@ -47,8 +47,9 @@ routes:
   # The WoW Forever menu, listing the pages the app has.
   /wow-forever:
     screen: (app)/wow-forever/index
+  # What the selected character should be doing next, from Blizzard's data and the two SavedVariables files picked from the phone's files.
   /wow-forever/advisor:
-    not_on_mobile: Needs the game's SavedVariables files from the PC it runs on; the phone version is not built yet.
+    screen: (app)/wow-forever/advisor
   # Ask where something is, or about rares, professions, gold, macros, prices and server status.
   /wow-forever/ask:
     screen: (app)/wow-forever/ask

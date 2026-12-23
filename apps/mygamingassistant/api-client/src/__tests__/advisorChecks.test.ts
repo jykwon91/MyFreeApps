@@ -115,6 +115,18 @@ describe("quests", () => {
     const raid = lead({ api: { ...api, type: "Raid" } });
     expect(questFlags({ ...advisorInput(), questLeads: [raid] }).flags.map((f) => f.id)).toEqual(["quests:raid"]);
   });
+
+  it("lists a link once when two raid chains share their next step, so a card never has two links to the same place", () => {
+    const input = advisorInput();
+    const step = (questId: number) => ({ ...lead().steps[0], questId, title: `Quest ${questId}` });
+    const chain = (final: number) => lead({ api: { ...api, id: final, type: "Raid" }, steps: [step(900), step(final)] });
+    const sharing = [chain(901), chain(902)];
+    const [flag] = questFlags({ ...input, questLeads: sharing }).flags;
+    expect(flag.id).toBe("quests:raid");
+    const targets = flag.links.map((link) => link.to);
+    expect(targets).toEqual(["/wow-forever/quests/900"]);
+    expect(new Set(targets).size).toBe(targets.length);
+  });
 });
 
 describe("missing recipes", () => {

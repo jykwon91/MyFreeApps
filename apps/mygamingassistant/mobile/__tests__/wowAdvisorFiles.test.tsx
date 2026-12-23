@@ -9,6 +9,7 @@ import { fakeFiles, File, Paths, resetFakeFiles, setFakeFileSize } from "@platfo
 import { act, renderHook } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { nextFrame } from "../src/utils/nextFrame";
+import * as readPickedModule from "../src/utils/readPickedAdvisorFile";
 import { ADVISOR_FILE_ERROR_CODES } from "../src/constants/wowAdvisorFile";
 import { useImportAdvisorFiles } from "../src/features/wow/advisor/useImportAdvisorFiles";
 import type { AdvisorFileOutcome } from "../src/types/AdvisorFileOutcome";
@@ -175,10 +176,13 @@ describe("the files it refuses, each with its own message", () => {
   async function refused(file: Seeded): Promise<{ message: string; stored: string | null }> {
     picks(file);
     const { result } = await importer();
-    const message = problemText(await pickOnce(result));
-    expect(result.current.problem).toBe(message);
+    const named = problemText(await pickOnce(result));
+    expect(result.current.problem).toBe(named);
     expect(result.current.uploads).toEqual(NO_UPLOADS);
     expect(leftBehind()).toEqual([]);
+    // Each message says which file it is about.
+    expect(named.startsWith(`${file.name}: `)).toBe(true);
+    const message = named.slice(file.name.length + 2);
     return { message, stored: getWowPlatform().storage.read("mga.wowForever.advisor.uploads.v1") };
   }
 
@@ -195,7 +199,7 @@ describe("the files it refuses, each with its own message", () => {
       picks({ name: "Syndicator.lua", text: bigText, size: 6 });
       setFakeFileSize("cache:/DocumentPicker/Syndicator.lua", ADVISOR_FILE_MAX_BYTES + 1);
       const { result } = await importer();
-      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.tooBig);
+      expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.tooBig}`);
       expect(read).not.toHaveBeenCalled();
     } finally {
       read.mockRestore();
@@ -216,7 +220,7 @@ describe("the files it refuses, each with its own message", () => {
     try {
       picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
       const { result } = await importer();
-      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.unreadable);
+      expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.unreadable}`);
       expect(reportClientError).toHaveBeenCalledTimes(1);
       expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unreadable });
     } finally {
@@ -231,7 +235,7 @@ describe("the files it refuses, each with its own message", () => {
     try {
       picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
       const { result } = await importer();
-      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.notSavedVariables);
+      expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.notSavedVariables}`);
       expect(reportClientError).toHaveBeenCalledTimes(1);
       expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unexpected });
     } finally {
@@ -239,11 +243,40 @@ describe("the files it refuses, each with its own message", () => {
     }
   });
 
+  it("hits an error that isn't the file's own, says it couldn't be read, and reports its code alone", async () => {
+    const reading = jest.spyOn(readPickedModule, "readPickedAdvisorFile").mockRejectedValueOnce(new Error("failed at cache:/DocumentPicker/Syndicator.lua for Test Character 1"));
+    try {
+      picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
+      const { result } = await importer();
+      expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.unreadable}`);
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unexpected });
+    } finally {
+      reading.mockRestore();
+    }
+  });
+
+  it("can't keep what it read, says the files couldn't be read, and reports its code alone", async () => {
+    const writing = jest.spyOn(uploadsValue, "write").mockImplementationOnce(() => {
+      throw new Error("disk full at /private/var/Test Character 1");
+    });
+    try {
+      picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
+      const { result } = await importer();
+      expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.unreadable);
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(reportClientError).toHaveBeenCalledWith({ description: expect.any(String), code: ADVISOR_FILE_ERROR_CODES.unexpected });
+      expect(leftBehind()).toEqual([]);
+    } finally {
+      writing.mockRestore();
+    }
+  });
+
   it("is a file with no bytes in the copy, whatever the picker said", async () => {
     picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
     setFakeFileSize("cache:/DocumentPicker/Syndicator.lua", 0);
     const { result } = await importer();
-    expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.empty);
+    expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.empty}`);
     expect(reportClientError).not.toHaveBeenCalled();
   });
 
@@ -265,7 +298,7 @@ describe("the files it refuses, each with its own message", () => {
   it("is Syndicator's, without this character, and says who it has", async () => {
     const other = SYNDICATOR_FILE.replaceAll("Test Character 1", "Test Character 2");
     expect((await refused({ name: "Syndicator.lua", text: other })).message).toBe(
-      "That Syndicator file has no Test Character 1 (it has Test Character 2).",
+      "That Syndicator file has no Test Character 1 (it has Test Character 2). In the game, log in on Test Character 1, open your bank and type /reload, then pick the file again.",
     );
   });
 
@@ -286,10 +319,28 @@ describe("the files it refuses, each with its own message", () => {
     expect(leftBehind()).toEqual([]);
   });
 
-  it("saves nothing from a pick when one of its files is refused", async () => {
+  it("keeps the file that is fine and names the one that is refused", async () => {
     picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE }, { name: "MGAProfessions.lua", text: "{ cut" });
     const { result } = await importer();
-    expect(problemText(await pickOnce(result))).toBe(ADVISOR_FILE_COPY.notSavedVariables);
+    expect(await pickOnce(result)).toEqual({ kind: "saved", skipped: `MGAProfessions.lua: ${ADVISOR_FILE_COPY.notSavedVariables}` });
+    expect(result.current.problem).toBe(`MGAProfessions.lua: ${ADVISOR_FILE_COPY.notSavedVariables}`);
+    expect(Object.keys(result.current.uploads.bags)).toEqual(["test character 1"]);
+    expect(result.current.uploads.log).toBeNull();
+    expect(leftBehind()).toEqual([]);
+  });
+
+  it("keeps the second file when the first is the one refused", async () => {
+    picks({ name: "Syndicator.lua", text: "", size: 0 }, { name: "MGAProfessions.lua", text: PROFESSIONS_FILE });
+    const { result } = await importer();
+    expect(await pickOnce(result)).toEqual({ kind: "saved", skipped: `Syndicator.lua: ${ADVISOR_FILE_COPY.empty}` });
+    expect(result.current.uploads.bags).toEqual({});
+    expect(result.current.uploads.log?.known).toEqual([18560]);
+  });
+
+  it("names both files and keeps nothing when both are refused", async () => {
+    picks({ name: "Syndicator.lua", text: "{ cut" }, { name: "MGAProfessions.lua", text: "", size: 0 });
+    const { result } = await importer();
+    expect(problemText(await pickOnce(result))).toBe(`Syndicator.lua: ${ADVISOR_FILE_COPY.notSavedVariables} MGAProfessions.lua: ${ADVISOR_FILE_COPY.empty}`);
     expect(result.current.uploads).toEqual(NO_UPLOADS);
   });
 
@@ -297,7 +348,7 @@ describe("the files it refuses, each with its own message", () => {
     picks({ name: "Syndicator.txt", text: "x" });
     const { result } = await importer();
     await pickOnce(result);
-    expect(result.current.problem).toBe(ADVISOR_FILE_COPY.notLua);
+    expect(result.current.problem).toBe(`Syndicator.txt: ${ADVISOR_FILE_COPY.notLua}`);
     picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
     await pickOnce(result);
     expect(result.current.problem).toBeNull();
@@ -337,6 +388,22 @@ describe("what is kept, and forgetting it", () => {
     const onDisk = new File(Paths.document, "wow-storage.json").textSync();
     expect(onDisk).not.toContain("mga.wowForever.advisor.uploads.v1");
     expect(onDisk).not.toContain("Test Character");
+  });
+
+  it("hands back what was kept when it forgets, and puts it back with restore", async () => {
+    picks({ name: "Syndicator.lua", text: SYNDICATOR_FILE });
+    const { result } = await importer();
+    await pickOnce(result);
+    const kept = result.current.uploads;
+    let before: typeof kept | undefined;
+    await act(async () => {
+      before = result.current.forget();
+    });
+    expect(before).toEqual(kept);
+    expect(result.current.uploads).toEqual(NO_UPLOADS);
+    await act(async () => result.current.restore(kept));
+    expect(result.current.uploads).toEqual(kept);
+    expect(getWowPlatform().storage.read("mga.wowForever.advisor.uploads.v1")).toContain("test character");
   });
 
   it("never puts a name, a path or the file's text in a report, whatever failed", async () => {

@@ -12,6 +12,7 @@ import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { ADVISOR_PAGE_PATH } from "./wowAdvisor";
 import { ASK_PAGE_PATH } from "./wowAsk";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { BUILDS_PAGE_PATH } from "./wowBuilds";
@@ -39,6 +40,7 @@ export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
 export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
+  ADVISOR_PAGE_PATH,
   ASK_PAGE_PATH,
   AUCTION_HOUSE_PATH,
   BUILDS_PAGE_PATH,
@@ -86,6 +88,7 @@ export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set(
  * the row's two lines.
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
+  [ADVISOR_PAGE_PATH]: "What your character should do next, ranked.",
   [ASK_PAGE_PATH]: "Ask where things are, or about rares and gold.",
   [AUCTION_HOUSE_PATH]: "What any item sells for on the auction house.",
   [BUILDS_PAGE_PATH]: "Talents, best gear per slot and where to get it.",
@@ -126,6 +129,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
  * gives every page its own). Only the phone changes: the website's tile keeps the registry's.
  */
 export const PHONE_WOW_ICON_NAMES: Readonly<Partial<Record<GameFeature["path"], GameFeature["iconName"]>>> = {
+  [ADVISOR_PAGE_PATH]: "Compass",
   [BUILDS_PAGE_PATH]: "Shield",
   [TRAINERS_PATH]: "Swords",
 };
