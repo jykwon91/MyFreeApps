@@ -15,13 +15,13 @@ export function useGameMapZoneUtilityOptions(
   const selectedGame = games?.find((g) => g.id === gameId) ?? null;
   const gameSlug = selectedGame?.slug ?? "";
 
-  const { data: maps, isFetching: isMapsFetching = false } = useGetMapsQuery(gameSlug, {
+  const { data: maps, isFetching: isMapsFetching } = useGetMapsQuery(gameSlug, {
     skip: !gameSlug,
   });
   const selectedMap = maps?.find((m) => m.id === mapId) ?? null;
   const mapSlug = selectedMap?.slug ?? "";
 
-  const { data: mapDetail, isFetching: isMapDetailFetching = false } = useGetMapDetailQuery(
+  const { data: mapDetail, isFetching: isMapDetailFetching } = useGetMapDetailQuery(
     { gameSlug, mapSlug },
     { skip: !gameSlug || !mapSlug },
   );

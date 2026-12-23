@@ -1,11 +1,6 @@
+import type { FieldCopy } from "@/types/lineup/fieldCopy";
 import type { GameMapZoneUtilityField } from "@/types/lineup/gameMapZoneUtilityField";
 import type { GameMapZoneUtilityVariant } from "@/types/lineup/gameMapZoneUtilityVariant";
-
-interface FieldCopy {
-  label: string;
-  /** First-<option> text when the field is usable. */
-  placeholder: string;
-}
 
 /** Visible label and choose-prompt of each select, per variant. */
 export const FIELD_COPY: Record<

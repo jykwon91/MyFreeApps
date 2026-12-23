@@ -7,16 +7,10 @@ import {
 import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import { fieldsToAcceptBody, initFieldsFromLineup } from "@/lib/review/classificationFields";
 import type { ClassificationFields } from "@/types/review/classificationFields";
-
-interface Callbacks {
-  /** Called with the classifier's new suggestions after a successful Re-classify. */
-  onReclassified: (fields: ClassificationFields) => void;
-  /** Called after the lineup was hidden. */
-  onHidden: () => void;
-}
+import type { ReviewLineupActionCallbacks } from "@/types/review/reviewLineupActionCallbacks";
 
 /** Accept / Hide / Re-classify mutations of one review card, with their toasts. */
-export function useReviewLineupActions(lineup: Lineup, { onReclassified, onHidden }: Callbacks) {
+export function useReviewLineupActions(lineup: Lineup, { onReclassified, onHidden }: ReviewLineupActionCallbacks) {
   const [acceptLineup, { isLoading: isAccepting }] = useAcceptLineupMutation();
   const [hideLineup, { isLoading: isHiding }] = useHideLineupMutation();
   const [reclassify, { isLoading: isReclassifying }] = useReclassifyLineupMutation();

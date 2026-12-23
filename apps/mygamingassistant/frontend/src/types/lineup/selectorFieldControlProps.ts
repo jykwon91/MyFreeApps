@@ -1,9 +1,5 @@
 import type { GameMapZoneUtilityVariant } from "./gameMapZoneUtilityVariant";
-
-export interface SelectorFieldOption {
-  id: string;
-  label: string;
-}
+import type { SelectorFieldOption } from "./selectorFieldOption";
 
 export interface SelectorFieldControlProps {
   variant: GameMapZoneUtilityVariant;
@@ -15,5 +11,6 @@ export interface SelectorFieldControlProps {
   onChange: (value: string) => void;
   /** Class added to each `<option>` (form variant only). */
   optionClassName?: string;
+  /** Validation message under the select. The compact variant has no room for one and ignores it. */
   error?: string;
 }

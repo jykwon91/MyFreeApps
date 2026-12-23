@@ -47,8 +47,9 @@ interface FormValues {
 export default function LineupUpload() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const defaultGameSlug = searchParams.get("game") ?? "";
-  const defaultMapSlug = searchParams.get("map") ?? "";
+  // Read once: a later URL change must not move the user's form.
+  const [defaultGameSlug] = useState(() => searchParams.get("game") ?? "");
+  const [defaultMapSlug] = useState(() => searchParams.get("map") ?? "");
 
   // The cascade starts from the ?game=&map= slugs; once the user picks anything
   // their selection wins. Slugs resolve to ids as the games/maps load.
@@ -143,6 +144,11 @@ export default function LineupUpload() {
       return;
     }
 
+    if (!selectedGame || !selectedMap) {
+      showError("Pick a game and map before saving.");
+      return;
+    }
+
     const payload: LineupCreate = {
       game_id: values.game_id,
       map_id: values.map_id,
@@ -167,7 +173,7 @@ export default function LineupUpload() {
     showSuccess("Lineup saved.");
     const targetZoneSlug = options.zones.find((z) => z.id === values.target_zone_id)?.slug;
     const zonePart = targetZoneSlug ? `?zone=${targetZoneSlug}` : "";
-    navigate(`/${selectedGame?.slug}/${selectedMap?.slug}${zonePart}`);
+    navigate(`/${selectedGame.slug}/${selectedMap.slug}${zonePart}`);
   });
 
   const cascadeErrors = {

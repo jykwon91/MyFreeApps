@@ -160,3 +160,33 @@ describe("GameMapZoneUtilitySelector — form", () => {
     expect(screen.getByText("Target zone is required")).toHaveClass("text-destructive");
   });
 });
+
+describe("GameMapZoneUtilitySelector — stale or missing lists block the dependents", () => {
+  const VARIANTS = ["compact", "form"] as const;
+
+  it.each(VARIANTS)("%s: disables Map while the game's maps are not loaded", (variant) => {
+    renderSelector(variant, { ...LOADED, maps: undefined, selectedMap: null }, {
+      ...EMPTY_VALUE,
+      gameId: "g1",
+    });
+    expect(screen.getAllByRole("combobox")[1]).toBeDisabled();
+  });
+
+  it.each(VARIANTS)("%s: disables Map while maps refetch (previous game's maps still cached)", (variant) => {
+    renderSelector(variant, { ...LOADED, isMapsFetching: true }, FULL_VALUE);
+    expect(screen.getAllByRole("combobox")[1]).toBeDisabled();
+  });
+
+  it.each(VARIANTS)("%s: disables zones and utility while the map detail is not loaded", (variant) => {
+    renderSelector(variant, { ...LOADED, hasMapDetail: false, zones: [], utilityTypes: [] }, FULL_VALUE);
+    const [, map, ...dependents] = screen.getAllByRole("combobox");
+    expect(map).toBeEnabled();
+    for (const el of dependents) expect(el).toBeDisabled();
+  });
+
+  it.each(VARIANTS)("%s: disables zones and utility while the map detail refetches (old map's zones cached)", (variant) => {
+    renderSelector(variant, { ...LOADED, isMapDetailFetching: true }, FULL_VALUE);
+    const [, , ...dependents] = screen.getAllByRole("combobox");
+    for (const el of dependents) expect(el).toBeDisabled();
+  });
+});

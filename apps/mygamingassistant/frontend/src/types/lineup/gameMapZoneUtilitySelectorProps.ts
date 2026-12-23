@@ -11,6 +11,6 @@ export interface GameMapZoneUtilitySelectorProps {
   options: GameMapZoneUtilityOptions;
   /** Receives the next value with dependent ids already reset. */
   onChange: (next: GameMapZoneUtilityValue) => void;
-  /** Validation message shown under a field. */
+  /** Validation message shown under a field. The compact variant ignores it. */
   errors?: Partial<Record<GameMapZoneUtilityField, string>>;
 }
