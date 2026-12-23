@@ -25,7 +25,8 @@ from platform_shared.services.discord import DiscordRestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core import scheduler_constants
+from app.core import raid_delivery_constants, scheduler_constants
+from app.core.raid_delivery_constants import IN_DOUBT_RETRY_DELAY, NONCE_DEDUPE_WINDOW
 from app.core.config import settings
 from app.models.wow.wow_raid_event import WowRaidEvent
 from app.models.wow.wow_raid_guild import WowRaidGuild
@@ -40,7 +41,6 @@ from app.repositories.wow import (
 )
 from app.services.discord import raid_notifications, rest
 from app.services.wow import raid_notification_delivery, raid_notification_worker
-from app.services.wow.raid_notification_delivery import NONCE_DEDUPE_WINDOW
 from app.services.wow.raid_notification_worker import process_due_notifications
 
 _NOW = datetime(2001, 3, 1, 12, 0, tzinfo=timezone.utc)
@@ -599,7 +599,7 @@ async def test_lost_response_is_retried_soon_with_the_same_nonce(
     assert stats.failed == 1
     await db.refresh(row)
     assert row.send_started_at == _NOW and row.attempts == 1
-    assert row.next_attempt_at == _NOW + wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY
+    assert row.next_attempt_at == _NOW + IN_DOUBT_RETRY_DELAY
 
     retry_at = row.next_attempt_at
     fake_discord.now = retry_at
@@ -628,7 +628,7 @@ async def test_a_clear_error_on_the_retry_keeps_the_earlier_doubt(
         assert (await process_due_notifications(now=moment)).failed == 1
         await db.refresh(row)
         assert row.send_started_at == _NOW
-        assert row.next_attempt_at == moment + wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY
+        assert row.next_attempt_at == moment + IN_DOUBT_RETRY_DELAY
         moment = row.next_attempt_at
 
     late = _NOW + NONCE_DEDUPE_WINDOW + timedelta(seconds=1)
@@ -685,14 +685,120 @@ async def test_a_retry_sends_only_the_chunks_not_yet_delivered(
     assert row.sent_at is not None and row.delivered_message_ids == ["c0", *fake_discord.messages(CHANNEL)]
 
 
-def test_the_send_lease_fits_inside_the_nonce_window() -> None:
-    lease = wow_raid_notification_delivery_repo.SEND_LEASE
-    assert lease > timedelta(seconds=rest.REST_TIMEOUT_S)
-    # A reclaim lands within one tick after the lease, or the in-doubt retry delay.
+def test_the_retry_fits_inside_the_nonce_window() -> None:
+    """Worst case from the first attempt T (see app.core.raid_delivery_constants).
+
+    Crash after the send: free at T+30 s, a tick takes it by T+90 s.  Timeout:
+    the call fails at T+8 s, due at T+38 s, taken by T+98 s.  With the sweep
+    allowance that is T+113 s at worst: a 7 s margin inside the 2-minute window.
+    """
+    c = raid_delivery_constants
     tick = timedelta(seconds=scheduler_constants.RAID_NOTIFICATIONS_INTERVAL_SECONDS)
-    assert lease + tick <= NONCE_DEDUPE_WINDOW
-    assert wow_raid_notification_delivery_repo.IN_DOUBT_RETRY_DELAY + tick <= NONCE_DEDUPE_WINDOW
-    assert len(raid_notification_delivery.nonce(uuid.uuid4(), 99)) <= raid_notification_delivery.NONCE_LEN
+    call = timedelta(seconds=rest.REST_TIMEOUT_S)
+    assert c.SEND_LEASE > call  # a live send is never taken over mid-call
+    after_crash = c.SEND_LEASE + tick + c.SWEEP_ALLOWANCE
+    after_timeout = call + c.IN_DOUBT_RETRY_DELAY + tick + c.SWEEP_ALLOWANCE
+    assert max(after_crash, after_timeout) == timedelta(seconds=113)
+    assert c.NONCE_DEDUPE_WINDOW - max(after_crash, after_timeout) == timedelta(seconds=7)
+
+
+def test_nonce_is_stable_per_chunk_and_fits_discord() -> None:
+    row_id = uuid.uuid4()
+    nonce = raid_notification_delivery.nonce
+    assert nonce(row_id, 0) == nonce(row_id, 0)
+    assert nonce(row_id, 0) != nonce(row_id, 1)
+    assert nonce(row_id, 0) != nonce(uuid.uuid4(), 0)
+    assert all(len(nonce(row_id, i)) <= raid_notification_delivery.NONCE_LEN for i in (0, 1, 99))
+    with pytest.raises(ValueError):
+        nonce(row_id, raid_notification_delivery.MAX_CHUNKS)
+
+
+@pytest.mark.parametrize("status", [502, 504])
+async def test_a_gateway_error_is_in_doubt(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, status: int
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(status, {"message": "bad gateway"})]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.send_started_at == _NOW and row.next_attempt_at == _NOW + IN_DOUBT_RETRY_DELAY
+    assert row.last_error == f"discord status={status} code=None"
+
+
+async def test_the_bounded_timeout_is_in_doubt(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    monkeypatch.setattr(rest, "REST_TIMEOUT_S", 0.01)
+    fake_discord.delay_s = 0.5  # Discord never answers within rest.bounded's timeout
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.last_error == "discord timeout"
+    assert row.send_started_at == _NOW and row.next_attempt_at == _NOW + IN_DOUBT_RETRY_DELAY
+
+
+async def test_a_dm_in_doubt_is_retried_with_the_same_nonce(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    round_due = _NOW - timedelta(minutes=1)
+    event = await _raid(db, starts_at=_starts_for_round(round_due))
+    await _signup(db, event, "55")
+    dm = await _row(db, event, "consumables_reminder", round_due, target="55")
+    route = ("POST", "/channels/dm-55/messages")
+    fake_discord.errors[route] = [(httpx.ReadTimeout("response lost"), True)]
+
+    fake_discord.now = _NOW
+    await process_due_notifications(now=_NOW)
+    await db.refresh(dm)
+    assert dm.send_started_at == _NOW and dm.sent_at is None
+
+    retry_at = _NOW + IN_DOUBT_RETRY_DELAY
+    fake_discord.now = retry_at
+    await process_due_notifications(now=retry_at)
+    first, second = fake_discord.posts("dm-55")
+    assert first.body is not None and second.body is not None and first.body["nonce"] == second.body["nonce"]
+    assert len(fake_discord.messages("dm-55")) == 1
+    await db.refresh(dm)
+    assert dm.sent_at is not None and dm.delivered_message_ids == fake_discord.messages("dm-55")
+
+
+async def test_giving_up_while_in_doubt_closes_as_delivery_unknown(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    row.attempts = MAX_ATTEMPTS - 1  # earlier refusals used up the other attempts
+    await db.flush()
+    fake_discord.errors[("POST", f"/channels/{CHANNEL}/messages")] = [(httpx.ReadTimeout("lost"), True)]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.sent_at is not None and row.send_started_at is None
+    assert row.last_error == f"delivery_unknown: gave up after {MAX_ATTEMPTS} attempts, last transport ReadTimeout"
+
+
+async def test_a_chunk_another_worker_recorded_keeps_its_next_send_marker(
+    bound_unit_of_work: AsyncSession,
+) -> None:
+    """A's late record of chunk 0 must not erase B's marker for chunk 1."""
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(minutes=55))
+    row = await _row(db, event, "ready_check", _NOW - timedelta(minutes=1))
+    row.delivered_message_ids = ["c0"]
+    await db.flush()
+    await wow_raid_notification_delivery_repo.start_send(db, row, now=_NOW)  # B sends chunk 1
+
+    await wow_raid_notification_delivery_repo.record_delivered(db, row, index=0, message_id="c0")  # A, late
+    await db.refresh(row)
+    assert row.delivered_message_ids == ["c0"] and row.send_started_at == _NOW
 
 
 # ---------------------------------------------------------------------------

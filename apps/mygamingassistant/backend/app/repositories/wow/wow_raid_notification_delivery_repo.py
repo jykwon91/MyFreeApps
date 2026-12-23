@@ -19,25 +19,18 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import CTE, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.raid_delivery_constants import IN_DOUBT_RETRY_DELAY, SEND_LEASE
 from app.models.wow.wow_raid_notification import MAX_ATTEMPTS, WowRaidNotification
 
 # How long a worker may hold a claim before another worker can reclaim the row.
 _STALE_CLAIM_MINUTES: int = 10
-
-# How long a claim with a send in flight (``send_started_at`` set) is held.
-# Longer than one bounded Discord call plus its bookkeeping, and short enough
-# that the retry lands inside Discord's nonce dedupe window.
-SEND_LEASE: timedelta = timedelta(seconds=30)
-
-# Retry delay after a send whose result is unknown (a timeout): soon, so the
-# retry's nonce still dedupes against a message Discord may have made.
-IN_DOUBT_RETRY_DELAY: timedelta = timedelta(seconds=30)
 
 # Retry backoff after a failed attempt: 1, 2, 4, 8 … minutes, capped.
 _BACKOFF_BASE_MINUTES: int = 1
 _BACKOFF_CAP_MINUTES: int = 30
 
 _SKIPPED_PREFIX: str = "skipped:"
+DELIVERY_UNKNOWN_PREFIX: str = "delivery_unknown:"
 
 
 def backoff_delay(attempts: int) -> timedelta:
@@ -128,7 +121,8 @@ async def start_send(
     ``send_started_at`` keeps the time of the first attempt at this chunk: the
     nonce dedupe window runs from when Discord may have made the message.
     Both columns get the same *now*, so ``send_started_at == claimed_at``
-    means this attempt is the first at the chunk (see mark_failed).
+    means this attempt is the first at the chunk (see mark_failed).  That
+    holds because the caller reads the clock once per chunk, for this call.
     """
     if notification.send_started_at is None:
         notification.send_started_at = now
@@ -180,7 +174,7 @@ async def mark_failed(
 
     When attempts reaches MAX_ATTEMPTS the row is given up on: sent_at is
     set to the current time so claim_due no longer picks it up, and
-    last_error records why.
+    last_error records why — as ``delivery_unknown`` while a send is in doubt.
     """
     moment = now or datetime.now(timezone.utc)
     started = notification.send_started_at
@@ -195,6 +189,10 @@ async def mark_failed(
         notification.next_attempt_at = moment + backoff_delay(notification.attempts)
     if notification.attempts >= MAX_ATTEMPTS:
         # Give up — mark as sent so the row leaves the pending queue.
+        if notification.send_started_at is not None:
+            notification.last_error = (
+                f"{DELIVERY_UNKNOWN_PREFIX} gave up after {notification.attempts} attempts, last {error}"
+            )
         _close(notification)
     await db.flush()
     return notification

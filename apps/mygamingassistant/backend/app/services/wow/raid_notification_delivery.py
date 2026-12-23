@@ -27,7 +27,9 @@ the message may be in the channel.  ``claim_due`` hands the row out again once
   at ERROR.  A second role ping to the whole guild is worse than one missed
   reminder, which the log makes visible.
 
-Discord doesn't publish the window's length; two minutes stays inside "a few".
+Discord doesn't publish the window's length: two minutes is an ASSUMPTION,
+not yet probed against the real API.  The retry timing that must fit inside
+it is worked out in ``app.core.raid_delivery_constants``.
 
 Each retry plans the message again from the DB, so a roster change between
 attempts can shift who falls in a later chunk; and a raid whose ready check
@@ -38,11 +40,12 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Final
 
 import httpx
 
+from app.core.raid_delivery_constants import NONCE_DEDUPE_WINDOW
 from app.models.wow.wow_raid_notification import WowRaidNotification
 from app.repositories.wow import wow_raid_notification_delivery_repo
 from app.services.discord import rest
@@ -51,8 +54,8 @@ from app.services.wow.raid_sweeps import Clock, SessionScope
 
 logger = logging.getLogger(__name__)
 
-NONCE_DEDUPE_WINDOW: Final = timedelta(minutes=2)
 NONCE_LEN: Final = 25
+MAX_CHUNKS: Final = 100  # the nonce's two-digit chunk suffix
 
 SendOne = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
 
@@ -62,7 +65,7 @@ _NEVER_SENT: Final = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeou
 
 def nonce(notification_id: uuid.UUID, index: int) -> str:
     """Stable per (notification, chunk) so Discord drops a retried duplicate."""
-    if not 0 <= index < 100:
+    if not 0 <= index < MAX_CHUNKS:
         raise ValueError(f"chunk index {index} doesn't fit the 25-character nonce")
     suffix = f"{index:02d}"
     return f"{notification_id.hex[: NONCE_LEN - len(suffix)]}{suffix}"
@@ -81,6 +84,8 @@ async def deliver(
     clock: Clock,
 ) -> Outcome:
     """Send every chunk not yet delivered; Discord errors propagate to the caller."""
+    if len(payloads) > MAX_CHUNKS:  # before any stamp: nothing is in doubt yet
+        raise ValueError(f"{len(payloads)} chunks don't fit the nonce's chunk suffix")
     while True:
         now = clock()
         async with scope() as db:
@@ -117,5 +122,5 @@ def _next_chunk(row: WowRaidNotification | None, now: datetime, chunks: int) -> 
             "raid_notifications: delivery unknown, not re-sending id=%s kind=%s event=%s chunk=%d attempted_at=%s",
             row.id, row.kind, row.event_id, index, started.isoformat(),
         )
-        return DeliveryUnknown(f"delivery_unknown: chunk {index} attempted {started.isoformat()}")
+        return DeliveryUnknown(f"{wow_raid_notification_delivery_repo.DELIVERY_UNKNOWN_PREFIX} chunk {index} attempted {started.isoformat()}")
     return index
