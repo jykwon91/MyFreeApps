@@ -143,8 +143,8 @@ describe("one advice card", () => {
 
   it("opens a link to a screen the app has, and leaves a link to one it doesn't as plain words", async () => {
     await open(ready(FULL_FLAG));
-    expect(screen.getByText("Raid prep", HIDDEN)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Raid prep", ...HIDDEN })).toBeNull();
+    expect(screen.getByText("Goal planner", HIDDEN)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Goal planner", ...HIDDEN })).toBeNull();
     await fireEvent.press(screen.getByRole("link", { name: "Best gear", ...HIDDEN }));
     expect(screen).toHavePathname("/wow-forever/gear");
   });

@@ -1,3 +1,4 @@
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import RaidSupplyRow from "@/games/wow-forever/components/raidPrep/RaidSupplyRow";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
@@ -38,7 +39,7 @@ export default function RaidSupplies({ raid, rows, data, sources, ticks, owned }
   };
   return (
     <div className="space-y-3">
-      <PriceStatus withoutPrices="showing consumables without prices" />
+      <PriceStatus withoutPrices={RAID_PREP_COPY.withoutPrices} />
       <ul className="grid items-start gap-2 md:grid-cols-2">
         {rows.map((row) => (
           <RaidSupplyRow
@@ -58,7 +59,7 @@ export default function RaidSupplies({ raid, rows, data, sources, ticks, owned }
         disabled={!rows.some(([id]) => supplyTickState(raid, id, owned, ticks.checked).checked)}
         onClick={() => apply(supplyResetChanges(raid, rows, owned, ticks.checked))}
       >
-        Untick all for the next raid
+        {RAID_PREP_COPY.untickAll}
       </button>
     </div>
   );

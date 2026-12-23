@@ -4,6 +4,7 @@ import Award from "lucide-react-native/icons/award";
 import Backpack from "lucide-react-native/icons/backpack";
 import BookOpen from "lucide-react-native/icons/book-open";
 import Castle from "lucide-react-native/icons/castle";
+import ClipboardCheck from "lucide-react-native/icons/clipboard-check";
 import Coins from "lucide-react-native/icons/coins";
 import Compass from "lucide-react-native/icons/compass";
 import Crosshair from "lucide-react-native/icons/crosshair";
@@ -37,4 +38,4 @@ import Users from "lucide-react-native/icons/users";
 import type { LucideIcon } from "lucide-react-native";
 
 /** The phone's picture for a page, by the registry's `iconName`. Only pages the phone has need one. */
-export const WOW_FEATURE_ICONS: Readonly<Partial<Record<GameFeature["iconName"], LucideIcon>>> = { Activity, Award, Backpack, BookOpen, Castle, Coins, Compass, Crosshair, Flag, Gauge, GitCompare, GraduationCap, Hammer, Library, Lightbulb, ListChecks, Map: MapIcon, Medal, MessageCircle, NotebookText, Package, PawPrint, Scale, ScrollText, Shield, Skull, Sparkles, Store, Swords, Terminal, TrendingUp, Trophy, UserRound, Users, Utensils };
+export const WOW_FEATURE_ICONS: Readonly<Partial<Record<GameFeature["iconName"], LucideIcon>>> = { Activity, Award, Backpack, BookOpen, Castle, ClipboardCheck, Coins, Compass, Crosshair, Flag, Gauge, GitCompare, GraduationCap, Hammer, Library, Lightbulb, ListChecks, Map: MapIcon, Medal, MessageCircle, NotebookText, Package, PawPrint, Scale, ScrollText, Shield, Skull, Sparkles, Store, Swords, Terminal, TrendingUp, Trophy, UserRound, Users, Utensils };

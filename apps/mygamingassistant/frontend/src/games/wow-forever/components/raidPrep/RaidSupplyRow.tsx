@@ -1,3 +1,4 @@
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import AuctionPriceValue from "@/games/wow-forever/components/prices/AuctionPriceValue";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
@@ -44,14 +45,14 @@ export default function RaidSupplyRow({ row, item, state, heldText, onToggle, co
         {tier} · {why} <ProvenanceBadge {...RAID_PREP_PROOF.consumable} />
       </p>
       {CONJURED_ITEMS.has(itemId) ? (
-        <p className="text-muted-foreground">Can&apos;t be bought at the auction house.</p>
+        <p className="text-muted-foreground">{RAID_PREP_COPY.noAuction}</p>
       ) : (
         <p>
-          Auction house: <AuctionPriceValue copper={prices ? auctionCopper(prices, itemId) : undefined} />
+          {RAID_PREP_COPY.auctionHouse} <AuctionPriceValue copper={prices ? auctionCopper(prices, itemId) : undefined} />
         </p>
       )}
       <details>
-        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-2">How to get it</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-2">{RAID_PREP_COPY.howToGet}</summary>
         <div className="text-muted-foreground">
           <RaidSupplyHowTo itemId={itemId} item={item} context={context} />
         </div>

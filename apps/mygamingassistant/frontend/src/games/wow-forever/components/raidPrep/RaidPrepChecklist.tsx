@@ -11,6 +11,7 @@ import RaidPrepSection from "@/games/wow-forever/components/raidPrep/RaidPrepSec
 import RaidPrepSummary from "@/games/wow-forever/components/raidPrep/RaidPrepSummary";
 import RaidResistGear from "@/games/wow-forever/components/raidPrep/RaidResistGear";
 import RaidSupplies from "@/games/wow-forever/components/raidPrep/RaidSupplies";
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { levelText } from "@mygamingassistant/api-client/wow/lib/raidPrep/levelText";
 import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import OwnedBagsNotice from "@/games/wow-forever/components/owned/OwnedBagsNotice";
@@ -72,7 +73,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
   };
   const planFallback =
     plan.status === "error" ? (
-      <LoadErrorRetry message="Couldn't load your gear plan." onRetry={plan.retry} retrying={plan.retrying} />
+      <LoadErrorRetry message={RAID_PREP_COPY.planError} onRetry={plan.retry} retrying={plan.retrying} />
     ) : (
       <div className="h-32 animate-pulse rounded-xl bg-muted" data-testid="raid-prep-plan-skeleton" />
     );
@@ -88,7 +89,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
           <RaidFactLine fact={raid.entry} />
           {raid.key === "hyjal_summit" ? (
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">The {prep.hyjalBosses.length} bosses in order</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RAID_PREP_COPY.bossesInOrder(prep.hyjalBosses.length)}</summary>
               <p className="text-sm text-muted-foreground">
                 {prep.hyjalBosses.join(", ")} <ProvenanceBadge {...RAID_PREP_PROOF.client} />
               </p>
@@ -96,11 +97,11 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
           ) : null}
           {raid.key === "barrow_deeps" ? (
             <p className="text-sm text-muted-foreground">
-              Boss names and loot aren&apos;t published yet. <ProvenanceBadge {...RAID_PREP_PROOF.notAnnounced} />
+              {RAID_PREP_COPY.bossesNotPublished} <ProvenanceBadge {...RAID_PREP_PROOF.notAnnounced} />
             </p>
           ) : null}
           <div className="w-32">
-            <NumberField label="Your level" value={settings.level} min={1} max={levelCap()} onChange={(level) => onChange({ level: playerLevel(level) })} />
+            <NumberField label={RAID_PREP_COPY.yourLevel} value={settings.level} min={1} max={levelCap()} onChange={(level) => onChange({ level: playerLevel(level) })} />
             <LevelCapNote />
           </div>
           <p className="text-sm" data-testid="raid-prep-level">
@@ -121,7 +122,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
       <RaidPrepSection {...section("enchants")}>{ready ? <PreBisEnchants plan={ready} have={have} /> : planFallback}</RaidPrepSection>
       <RaidPrepSection {...section("reputation")}>
         <p className="rounded-xl border bg-card p-3 text-sm">
-          Blizzard announced no reputation requirement for this raid. <ProvenanceBadge {...RAID_PREP_PROOF.notAnnounced} />
+          {RAID_PREP_COPY.noReputation} <ProvenanceBadge {...RAID_PREP_PROOF.notAnnounced} />
         </p>
       </RaidPrepSection>
       <RaidPrepSection {...section("duties")}>
@@ -130,7 +131,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
       <RaidPrepSection {...section("group")}>
         <div className="space-y-2 rounded-xl border bg-card p-3 text-sm">
           <p>
-            Blizzard publishes no required composition. Rules of thumb: <ProvenanceBadge {...RAID_PREP_PROOF.raidingAdvice} />
+            {RAID_PREP_COPY.groupLead} <ProvenanceBadge {...RAID_PREP_PROOF.raidingAdvice} />
           </p>
           <ul className="list-disc pl-5">
             {RAID_GROUP_NOTES[raid.size].map((note) => (

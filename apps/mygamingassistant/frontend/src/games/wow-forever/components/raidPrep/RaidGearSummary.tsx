@@ -1,7 +1,8 @@
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { Link } from "react-router-dom";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
-import { heldItemIds } from "@mygamingassistant/api-client/wow/lib/owned/heldItemIds";
+import { missingPicks } from "@mygamingassistant/api-client/wow/lib/raidPrep/missingPicks";
 import { ownershipStatus } from "@mygamingassistant/api-client/wow/lib/owned/ownershipStatus";
 import type { OwnedItems } from "@mygamingassistant/api-client/wow/types/owned/ownedItems";
 import type { Checklist } from "@mygamingassistant/api-client/wow/types/checklists/checklist";
@@ -9,21 +10,17 @@ import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/
 
 /** The pre-raid best-in-slot items still missing, sharing the Pre-raid BiS page's ticks. */
 export default function RaidGearSummary({ plan, have, owned }: { plan: PreBisPlan; have: Checklist; owned: OwnedItems }) {
-  const held = heldItemIds(owned);
-  const missing = plan.slots.flatMap((slot) => {
-    const item = slot.pick?.ranked.item;
-    return item && !have.checked.has(String(item.id)) && !held.has(String(item.id)) ? [{ label: slot.label, item }] : [];
-  });
+  const missing = missingPicks(plan, have.checked, owned);
   return (
     <div className="space-y-2 rounded-xl border bg-card p-3">
       <p className="text-sm">
-        How to get each one, the dungeon runs and the route are on the{" "}
+        {RAID_PREP_COPY.gearHowBefore}{" "}
         <Link to="/wow-forever/pre-bis" className="underline underline-offset-2">
-          Pre-raid BiS plan
+          {RAID_PREP_COPY.gearHowLink}
         </Link>
-        .
+        {RAID_PREP_COPY.gearHowAfter}
       </p>
-      {missing.length === 0 ? <p className="text-sm">You have every pre-raid pick.</p> : null}
+      {missing.length === 0 ? <p className="text-sm">{RAID_PREP_COPY.everyPick}</p> : null}
       <ul className="grid gap-x-4 md:grid-cols-2">
         {missing.map(({ label, item }) => (
           <li key={label} data-testid="raid-prep-missing" className="flex flex-wrap items-center justify-between gap-2 text-sm">

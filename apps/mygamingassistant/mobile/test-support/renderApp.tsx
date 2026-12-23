@@ -24,6 +24,7 @@ import WowGear from "../app/(app)/wow-forever/gear";
 import WowMap from "../app/(app)/wow-forever/map";
 import WowAdvisor from "../app/(app)/wow-forever/advisor";
 import WowPreBis from "../app/(app)/wow-forever/pre-bis";
+import WowRaidPrep from "../app/(app)/wow-forever/raid-prep";
 import WowBuilds from "../app/(app)/wow-forever/builds/index";
 import WowBuild from "../app/(app)/wow-forever/builds/[style]";
 import WowChanges from "../app/(app)/wow-forever/changes";
@@ -86,6 +87,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/map": WowMap,
   "(app)/wow-forever/advisor": WowAdvisor,
   "(app)/wow-forever/pre-bis": WowPreBis,
+  "(app)/wow-forever/raid-prep": WowRaidPrep,
   "(app)/wow-forever/builds/index": WowBuilds,
   "(app)/wow-forever/builds/[style]": WowBuild,
   "(app)/wow-forever/downrank": WowDownrank,
