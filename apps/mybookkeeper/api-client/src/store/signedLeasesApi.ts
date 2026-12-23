@@ -2,6 +2,7 @@ import { UPLOAD_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeo
 import { LEASE_RENDER_TIMEOUT_MS } from "../constants/leaseRender";
 import { baseApi } from "@platform/core/store/baseApi";
 import { patchCacheAfterSuccess } from "@platform/core/store/patchCacheAfterSuccess";
+import type { EmailLeaseToTenantRequest } from "../types/lease/email-lease-to-tenant-request";
 import type { ExtendLeaseRequest } from "../types/lease/extend-lease-request";
 import type { LeaseAttachmentKind } from "../types/lease/lease-attachment-kind";
 import type { SignedLeaseAttachmentUploadRequest } from "../types/lease/signed-lease-attachment-upload-request";
@@ -175,14 +176,19 @@ export const signedLeasesApi = baseApi.enhanceEndpoints({
       ],
     }),
 
-    emailSignedLeaseToTenant: builder.mutation<{ queued: boolean }, string>({
-      query: (id) => ({
-        url: `/signed-leases/${id}/email-tenant`,
-        method: "POST",
-      }),
+    // A bare lease id emails every emailable file (the phone app's call).
+    emailSignedLeaseToTenant: builder.mutation<{ queued: boolean }, string | EmailLeaseToTenantRequest>({
+      query: (arg) => {
+        const { leaseId, attachmentIds } = typeof arg === "string" ? { leaseId: arg, attachmentIds: undefined } : arg;
+        return {
+          url: `/signed-leases/${leaseId}/email-tenant`,
+          method: "POST",
+          ...(attachmentIds ? { data: { attachment_ids: attachmentIds } } : {}),
+        };
+      },
       // ``last_emailed_to_tenant_at`` is stamped when the send starts, not
       // when it is delivered. Invalidate so the UI refetches and shows it.
-      invalidatesTags: (_r, _e, id) => [{ type: "SignedLease", id }],
+      invalidatesTags: (_r, _e, arg) => [{ type: "SignedLease", id: typeof arg === "string" ? arg : arg.leaseId }],
     }),
 
     extendSignedLease: builder.mutation<

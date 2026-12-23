@@ -14,6 +14,7 @@ from typing import Literal
 from fastapi import (
     APIRouter,
     BackgroundTasks,
+    Body,
     Depends,
     File,
     Form,
@@ -30,6 +31,7 @@ from app.api.signed_lease_import_files import read_import_files
 from app.core.context import RequestContext
 from app.core.lease_enums import SIGNED_LEASE_STATUSES
 from app.core.permissions import current_org_member, require_write_access
+from app.schemas.leases.email_lease_to_tenant_request import EmailLeaseToTenantRequest
 from app.schemas.leases.extend_lease_request import ExtendLeaseRequest
 from app.schemas.leases.signed_lease_add_templates_request import (
     SignedLeaseAddTemplatesRequest,
@@ -334,9 +336,14 @@ async def generate_lease(
 async def email_lease_to_tenant(
     lease_id: uuid.UUID,
     background_tasks: BackgroundTasks,
+    payload: EmailLeaseToTenantRequest | None = Body(default=None),
     ctx: RequestContext = Depends(require_write_access),
 ) -> dict[str, bool]:
     """Manually queue a tenant email for an existing lease.
+
+    The optional body's ``attachment_ids`` picks which files go out (default:
+    every emailable file). 422 with a message when an id isn't an emailable
+    file of this lease.
 
     Returns 202 ``{"queued": true}`` — the actual SMTP send happens in
     a background task. Returns 422 ``"applicant_email_missing"`` when
@@ -344,23 +351,28 @@ async def email_lease_to_tenant(
     applicant record before retrying. 404 if the lease isn't visible
     to the caller.
     """
-    await _require_tenant_email(lease_id, ctx)
+    attachment_ids = set(payload.attachment_ids) if payload and payload.attachment_ids else None
+    await _require_tenant_email(lease_id, ctx, attachment_ids)
 
     background_tasks.add_task(
         send_lease_to_tenant,
         lease_id=lease_id,
         user_id=ctx.user_id,
         organization_id=ctx.organization_id,
+        attachment_ids=attachment_ids,
     )
     return {"queued": True}
 
 
-async def _require_tenant_email(lease_id: uuid.UUID, ctx: RequestContext) -> None:
+async def _require_tenant_email(
+    lease_id: uuid.UUID, ctx: RequestContext, attachment_ids: set[uuid.UUID] | None = None,
+) -> None:
     try:
         await lease_email_service.assert_can_email_tenant(
             lease_id=lease_id,
             user_id=ctx.user_id,
             organization_id=ctx.organization_id,
+            attachment_ids=attachment_ids,
         )
     except lease_email_service.DemoWorkspaceEmailError as exc:
         raise HTTPException(
@@ -372,6 +384,8 @@ async def _require_tenant_email(lease_id: uuid.UUID, ctx: RequestContext) -> Non
         raise HTTPException(
             status_code=422, detail="applicant_email_missing",
         ) from exc
+    except lease_email_service.InvalidEmailAttachmentError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/{lease_id}/extend", response_model=SignedLeaseResponse)

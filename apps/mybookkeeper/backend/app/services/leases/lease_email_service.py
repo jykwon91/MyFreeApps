@@ -31,7 +31,7 @@ from __future__ import annotations
 import html as html_mod
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import NamedTuple
 
 from platform_shared.core import async_storage
@@ -158,21 +158,32 @@ class LeaseNotFoundError(LookupError):
     """Lease doesn't exist or isn't visible to the caller."""
 
 
+class InvalidEmailAttachmentError(ValueError):
+    """A requested attachment isn't one of this lease's emailable files.
+
+    The message is safe to show the host: it never says whether an id exists
+    on another lease.
+    """
+
+
 async def assert_can_email_tenant(
     *,
     lease_id: uuid.UUID,
     user_id: uuid.UUID,
     organization_id: uuid.UUID,
+    attachment_ids: Collection[uuid.UUID] | None = None,
 ) -> None:
-    """Validate that the lease exists and the applicant has a
-    contact_email — used by the manual ``POST /email-tenant`` endpoint
-    to fail fast before queueing a background task that would silently
-    skip.
+    """Validate that the lease exists, the applicant has a contact_email
+    and, when given, every requested attachment is an emailable file of
+    this lease — used by the manual ``POST /email-tenant`` endpoint to
+    fail fast before queueing a background task that would silently skip.
 
     Raises:
         DemoWorkspaceEmailError: a demo workspace never sends real email.
         LeaseNotFoundError: lease doesn't exist or isn't visible.
         ApplicantEmailMissingError: applicant has no contact_email.
+        InvalidEmailAttachmentError: an id isn't an attachment of this lease,
+            or is of a kind that is never emailed.
     """
     async with unit_of_work() as db:
         if await demo_repo.is_demo_org(db, organization_id):
@@ -191,10 +202,22 @@ async def assert_can_email_tenant(
             organization_id=organization_id,
             user_id=user_id,
         )
+        if attachment_ids is not None and applicant is not None and applicant.contact_email:
+            files = await signed_lease_attachment_repo.list_by_lease(db, lease_id)
+            _require_emailable(files, attachment_ids)
     if applicant is None or not applicant.contact_email:
         raise ApplicantEmailMissingError(
             f"Applicant for lease {lease_id} has no contact_email",
         )
+
+
+def _require_emailable(files: list[SignedLeaseAttachment], attachment_ids: Collection[uuid.UUID]) -> None:
+    """``files`` is this lease's own list, so an id from another lease is simply absent."""
+    by_id = {f.id: f for f in files}
+    if any(i not in by_id for i in attachment_ids):
+        raise InvalidEmailAttachmentError("One or more selected files don't belong to this lease.")
+    if any(by_id[i].kind not in LEASE_EMAIL_ATTACHMENT_KINDS for i in attachment_ids):
+        raise InvalidEmailAttachmentError("One or more selected files can't be emailed to the tenant.")
 
 
 async def send_lease_to_tenant(
@@ -202,8 +225,12 @@ async def send_lease_to_tenant(
     lease_id: uuid.UUID,
     user_id: uuid.UUID,
     organization_id: uuid.UUID,
+    attachment_ids: Collection[uuid.UUID] | None = None,
 ) -> bool:
     """Send the rendered lease attachments to the tenant.
+
+    ``attachment_ids`` narrows the send to those files (the caller has
+    validated them); ``None`` sends every emailable file.
 
     Returns True on a successful SMTP send, False on any skip (no
     email on file, SMTP unconfigured, no eligible attachments) or
@@ -224,7 +251,8 @@ async def send_lease_to_tenant(
         lease_id=lease_id,
         user_id=user_id,
         organization_id=organization_id,
-        is_eligible=lambda a: a.kind in LEASE_EMAIL_ATTACHMENT_KINDS,
+        is_eligible=lambda a: a.kind in LEASE_EMAIL_ATTACHMENT_KINDS
+        and (attachment_ids is None or a.id in attachment_ids),
         subject_for=build_subject,
         body_for=build_body_html,
     )
