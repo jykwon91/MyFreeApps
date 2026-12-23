@@ -79,10 +79,18 @@ export const GUILD_TEST_IDS = {
   helpOption: "wow-guild-help-option",
   helpGain: "wow-guild-help-gain",
   helpEmptySlots: "wow-guild-help-empty-slots",
+  helpViews: "wow-guild-help-views",
+  resistSchools: "wow-guild-resist-schools",
+  resistFight: "wow-guild-resist-fight",
+  resistFightSkeleton: "wow-guild-resist-fight-skeleton",
+  resistProblem: "wow-guild-resist-problem",
+  resistNote: "wow-guild-resist-note",
+  resistAbout: "wow-guild-resist-about",
+  resistResistance: "wow-guild-resist-resistance",
 } as const;
 
 /** What the loading outline draws, matching the loaded screen: the banner's height, the roster's rows and chips, the cards. */
-export const GUILD_SKELETON = { helpCards: 3, chips: 4, chipWidth: 96, rows: 6, firstCards: 2, titleCards: 4, bannerChips: 3, bannerChipWidth: 110 } as const;
+export const GUILD_SKELETON = { resistFightLines: 4, resistFolds: 3, helpCards: 3, chips: 4, chipWidth: 96, rows: 6, firstCards: 2, titleCards: 4, bannerChips: 3, bannerChipWidth: 110 } as const;
 
 /** The one picture size that is a game icon's; the rest are line icons and medallions. */
 export const GUILD_GAME_ICON_SIZE = 24 satisfies GameIconSize;

@@ -15,22 +15,26 @@ import GuildHelpNotes from "./GuildHelpNotes";
 interface GuildHelpStatusProps {
   help: GuildHelpData;
   filters: GuildHelpFilters;
+  /** The Resistance fights view: how the upgrades are ranked, their notes and the made-by line are about the other view. */
+  isResist?: boolean;
 }
 
 /** What sits between the filters and the cards: how the ranking works, a wait after a 429, what failed while the cards on screen are from before, the simulation notes, and who the made-by list is for. */
-export default function GuildHelpStatus({ help, filters }: GuildHelpStatusProps) {
+export default function GuildHelpStatus({ help, filters, isResist = false }: GuildHelpStatusProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { mode, forSlug } = filters;
   const { members, crafter, sim, slots, failures, retrying, msLeft } = help;
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground } as const;
   return (
     <View style={{ gap: spacing.sm }}>
-      <GuildHelpFold foldKey="ranked" label={GUILD_HELP_PHONE_COPY.rankedSummary}>
-        <Text style={small}>
-          {GUILD_HELP_TEXT.weightsNote[mode]}
-          {sim.simulated.size > 0 ? ` ${GUILD_SIM_TEXT.explainer}` : ""}
-        </Text>
-      </GuildHelpFold>
+      {isResist ? null : (
+        <GuildHelpFold foldKey="ranked" label={GUILD_HELP_PHONE_COPY.rankedSummary}>
+          <Text style={small}>
+            {GUILD_HELP_TEXT.weightsNote[mode]}
+            {sim.simulated.size > 0 ? ` ${GUILD_SIM_TEXT.explainer}` : ""}
+          </Text>
+        </GuildHelpFold>
+      )}
       {msLeft > 0 ? (
         <Text style={small} testID={GUILD_TEST_IDS.helpHeld}>
           {GUILD_HELP_PHONE_COPY.held(guildWaitText(msLeft))}
@@ -46,8 +50,8 @@ export default function GuildHelpStatus({ help, filters }: GuildHelpStatusProps)
           <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={GUILD_SIM_TEXT.problem} tone="warning" />
         </View>
       ) : null}
-      <GuildHelpNotes members={members} notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)} />
-      {crafter && help.picks.length > 0 ? (
+      {isResist ? null : <GuildHelpNotes members={members} notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)} />}
+      {crafter && !isResist && help.picks.length > 0 ? (
         <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }} testID={GUILD_TEST_IDS.helpMadeBy}>
           {GUILD_HELP_TEXT.madeBySummary(memberFullName(crafter), help.helped)}
         </Text>

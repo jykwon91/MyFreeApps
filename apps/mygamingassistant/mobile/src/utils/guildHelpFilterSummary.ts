@@ -27,7 +27,7 @@ export function helpFilterSummary(filters: GuildHelpFilters, members: readonly G
   return parts.length === 0 ? null : GUILD_HELP_PHONE_COPY.filtersSummary(parts);
 }
 
-/** A number that changes whenever any filter does, for reading the result count out again when a filter changes and the count doesn't. */
-export function helpFiltersKey({ type, mode, forSlug, bySlug, maxLevelOnly }: GuildHelpFilters): number {
-  return [...[type, mode, forSlug, bySlug, maxLevelOnly].join("|")].reduce((key, char) => (key * 31 + char.charCodeAt(0)) % 1_000_003, 7);
+/** A number that changes whenever any filter (or the resistance school the view is on, `view`) does, for reading the result count out again when a filter changes and the count doesn't. */
+export function helpFiltersKey({ type, mode, forSlug, bySlug, maxLevelOnly }: GuildHelpFilters, view = ""): number {
+  return [...[type, mode, forSlug, bySlug, maxLevelOnly, view].join("|")].reduce((key, char) => (key * 31 + char.charCodeAt(0)) % 1_000_003, 7);
 }

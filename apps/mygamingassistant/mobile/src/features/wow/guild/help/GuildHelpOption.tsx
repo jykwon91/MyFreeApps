@@ -14,6 +14,7 @@ import GuildHelpFold from "./GuildHelpFold";
 import GuildHelpGains from "./GuildHelpGains";
 import GuildHelpMaterials from "./GuildHelpMaterials";
 import GuildHelpRecipeName from "./GuildHelpRecipeName";
+import GuildHelpResistance from "./GuildHelpResistance";
 import GuildHelpSimDetails from "./GuildHelpSimDetails";
 
 interface GuildHelpOptionProps {
@@ -51,6 +52,7 @@ export default function GuildHelpOption({ match, label, foldKey, prices, sameGai
         )}
         {proposed.item_level === null ? null : <Text style={small}>{GUILD_HELP_TEXT.itemLevel(proposed.item_level)}</Text>}
       </View>
+      {sim?.resistance ? <GuildHelpResistance resistance={sim.resistance} /> : null}
       <GuildHelpGains match={match} />
       {proposed.effect ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{proposed.effect}</Text> : null}
       {proposed.needs ? <Text style={small}>{proposed.needs}</Text> : null}

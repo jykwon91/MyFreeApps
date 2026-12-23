@@ -48,7 +48,7 @@ export interface GuildHelpData {
   isFetchingHelp: boolean;
   refetchSim: () => Promise<unknown>;
   isFetchingSim: boolean;
-  /** The stored simulations have loaded. */
+  /** The stored simulations have loaded (and stay so while a later read fails). */
   isSimLoaded: boolean;
   /** Milliseconds until reads may be sent again after a 429; 0 when they may. */
   msLeft: number;
