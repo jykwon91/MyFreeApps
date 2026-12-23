@@ -1,3 +1,4 @@
+import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
 import { CHARACTER_COPY } from "@mygamingassistant/api-client/wow/data/character/characterCopy";
 import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
 import { PRE_BIS_HAVE_STORAGE_KEY, PRE_BIS_NO_AUGMENT_NOTES } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
@@ -316,7 +317,7 @@ describe("what you have", () => {
     serve({ ...noPrices(), [ASK]: () => ({ status: 200, data: testCharacter({ items: [{ ...head, item_id: pick.id, name: pick.name }] }) }) });
     await renderApp(PAGE);
     await screen.findAllByTestId(T.slot, HIDDEN);
-    const card = await screen.findByLabelText(OWNED_COPY.haveLabel(pick.name), HIDDEN);
+    const card = await screen.findByLabelText(PRE_BIS_MESSAGES.tickName(OWNED_COPY.equipped, pick.name), HIDDEN);
     expect(card.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
     expect(screen.getByTestId(T.summary, HIDDEN)).toHaveTextContent(PRE_BIS_COPY.slotsDone(1, plan.slots.length, 0), { exact: false });
     expect(screen.getByText(OWNED_COPY.equipped, HIDDEN)).toBeTruthy();
@@ -418,11 +419,15 @@ describe("the parts of the plan", () => {
     await section(PRE_BIS_TAB_LABELS.enchants);
     const enchants = screen.getAllByTestId(T.enchant, HIDDEN);
     expect(enchants).toHaveLength(plan.enchants.length);
+    expect(screen.getByRole("header", { name: PRE_BIS_COPY.sections.enchants.heading, ...HIDDEN })).toBeTruthy();
     for (const note of PRE_BIS_NO_AUGMENT_NOTES) expect(screen.getByText(note.note, { exact: false, ...HIDDEN })).toBeTruthy();
     expect(within(screen.getByTestId(T.oils, HIDDEN)).getByRole("header", { name: PRE_BIS_COPY.oilsHeading })).toBeTruthy();
     const [best] = plan.enchants;
-    await fireEvent.press(within(enchants[0]).getByRole("checkbox", { name: OWNED_COPY.haveLabel(best.best.recipe.name) }));
+    await fireEvent.press(within(enchants[0]).getByRole("checkbox", { name: PRE_BIS_MESSAGES.tickName(ownershipLabel("unknown", false), best.best.recipe.name) }));
     expect(savedHave()).toEqual([`e:${best.best.recipe.spell}`]);
+    const ticked = within(enchants[0]).getByRole("checkbox", { name: PRE_BIS_MESSAGES.tickName(ownershipLabel("unknown", false), best.best.recipe.name) });
+    expect(ticked.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(ticked).getByText(ownershipLabel("unknown", false))).toBeTruthy();
     expect(within(enchants[0]).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
   });
 });

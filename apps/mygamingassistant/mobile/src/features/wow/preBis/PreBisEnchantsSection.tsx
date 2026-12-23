@@ -14,18 +14,22 @@ interface PreBisEnchantsSectionProps {
   plan: PreBisPlan;
   have: Checklist;
   onToggle: (id: string) => void;
+  /** Leaves out the section's own heading, where something around it already says "Enchants" (a numbered stage). */
+  hideHeading?: boolean;
 }
 
 /** The best pre-raid enchant per slot with a cheaper one, the slots that have none, and weapon oils (consumables). */
-export default function PreBisEnchantsSection({ plan, have, onToggle }: PreBisEnchantsSectionProps) {
+export default function PreBisEnchantsSection({ plan, have, onToggle, hideHeading = false }: PreBisEnchantsSectionProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const card = { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card } as const;
   const heading = { fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground } as const;
   return (
     <View style={{ gap: spacing.md }}>
-      <Text accessibilityRole="header" style={heading}>
-        {PRE_BIS_COPY.sections.enchants.heading}
-      </Text>
+      {hideHeading ? null : (
+        <Text accessibilityRole="header" style={heading}>
+          {PRE_BIS_COPY.sections.enchants.heading}
+        </Text>
+      )}
       <PriceStatusLine withoutPrices={PRE_BIS_MESSAGES.withoutPrices} />
       {plan.enchants.map(({ slot, best, cheaper, raidOnlyName }) => (
         <View key={slot} style={card} testID={PRE_BIS_TEST_IDS.enchant}>

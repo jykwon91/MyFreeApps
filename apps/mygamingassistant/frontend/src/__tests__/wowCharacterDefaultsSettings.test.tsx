@@ -40,8 +40,8 @@ function wrapper({ children }: { children: ReactNode }) {
 
 function selectCharacter(on: boolean) {
   selected.value = on
-    ? { slug: "test-character", name: "Test Character", character: CHARACTER }
-    : { slug: null, name: null, character: undefined };
+    ? { slug: "test-character", name: "Test Character", character: CHARACTER, isLoading: false }
+    : { slug: null, name: null, character: undefined, isLoading: false };
   window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, characterSlug: on ? "test-character" : null }));
 }
 
@@ -134,7 +134,7 @@ describe("Downrank", () => {
     function linked({ children }: { children: ReactNode }) {
       return <MemoryRouter initialEntries={["/wow-forever/downrank?class=druid"]}>{children}</MemoryRouter>;
     }
-    selected.value = { slug: "test-character", name: "Test Character", character: CHARACTER };
+    selected.value = { slug: "test-character", name: "Test Character", character: CHARACTER, isLoading: false };
     window.localStorage.setItem(PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ ...SAVED, classId: "priest" }));
     const { result } = renderHook(() => useDownrankSettings(FAMILIES), { wrapper: linked });
     expect(result.current[0].familyId).toBe("druid-healing-touch");

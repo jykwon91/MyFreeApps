@@ -22,6 +22,7 @@ import { GEAR_TITLE } from "../../../src/constants/wowGear";
 import { GUILD_ROUTE, GUILD_TITLE } from "../../../src/constants/wowGuild";
 import { MAP_TITLE } from "../../../src/constants/wowMap";
 import { PRE_BIS_TITLE } from "../../../src/constants/wowPreBis";
+import { RAID_PREP_TITLE } from "../../../src/constants/wowRaidPrep";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
@@ -83,6 +84,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name={GUILD_ROUTE} options={{ title: GUILD_TITLE }} />
         <Stack.Screen name="map" options={{ title: MAP_TITLE }} />
         <Stack.Screen name="pre-bis" options={{ title: PRE_BIS_TITLE }} />
+        <Stack.Screen name="raid-prep" options={{ title: RAID_PREP_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
         <Stack.Screen name="items/[id]" options={{ title: ITEM_MESSAGES.itemTitle }} />

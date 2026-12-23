@@ -51,7 +51,7 @@ export const FULL_FLAG: AdviceFlag = plainFlag("full", {
   evidence: ["Head: Rod of the Sleepwalker", "Score 12.5 against 8"],
   links: [
     { label: "Best gear", to: "/wow-forever/gear" },
-    { label: "Raid prep", to: "/wow-forever/raid-prep" },
+    { label: "Goal planner", to: "/wow-forever/goal-planner" },
   ],
 });
 

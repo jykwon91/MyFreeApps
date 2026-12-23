@@ -444,13 +444,27 @@ describe("the cards under an answer", () => {
 
 describe("pointing to other pages", () => {
   it("links the pages an answer mentions that the app has, and names the ones it doesn't", async () => {
-    serve({ [TURN]: scriptedRelay(textReply("See the Professions page and Raid prep for attunement.")).route });
+    const realHref = jest.requireActual<{ wowPhoneHref: typeof wowPhoneHref }>("../src/utils/wowPhoneHref").wowPhoneHref;
+    jest.mocked(wowPhoneHref).mockImplementation((href) => (href === "/wow-forever/raid-prep" ? null : realHref(href)));
+    try {
+      serve({ [TURN]: scriptedRelay(textReply("See the Professions page and Raid prep for attunement.")).route });
+      await open();
+      await ask();
+      const links = await screen.findByTestId(T.seeAlso);
+      expect(within(links).getByRole("link", { name: "Professions" })).toBeTruthy();
+      expect(within(links).getByText("Raid preparation")).toBeTruthy();
+      expect(within(links).queryByRole("link", { name: "Raid preparation" })).toBeNull();
+    } finally {
+      jest.mocked(wowPhoneHref).mockImplementation(realHref);
+    }
+  });
+
+  it("links Raid preparation now the app has it", async () => {
+    serve({ [TURN]: scriptedRelay(textReply("Raid prep covers attunement.")).route });
     await open();
     await ask();
-    const links = await screen.findByTestId(T.seeAlso);
-    expect(within(links).getByRole("link", { name: "Professions" })).toBeTruthy();
-    expect(within(links).getByText("Raid preparation")).toBeTruthy();
-    expect(within(links).queryByRole("link", { name: "Raid preparation" })).toBeNull();
+    await fireEvent.press(within(await screen.findByTestId(T.seeAlso)).getByRole("link", { name: "Raid preparation" }));
+    expect(screen).toHavePathname("/wow-forever/raid-prep");
   });
 });
 

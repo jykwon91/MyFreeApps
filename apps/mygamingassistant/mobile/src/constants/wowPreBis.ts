@@ -60,6 +60,8 @@ export const PRE_BIS_MESSAGES = {
   sectionsLabel: "Part of the plan",
   withoutPrices: "showing the plan without prices",
   auctionRow: "Auction house",
+  /** A tick's name for a screen reader: the words shown beside the box (so Voice Control matches them), then what it is for. */
+  tickName: (label: string, name: string) => `${label}: ${name}`,
   atAuction: (name: string) => `${name} at the auction house`,
   /** The owned-items notice: with no bags file kept, it says what it does tick, and the Advisor is where a file is added. */
   wornOnly: "MGA ticks what you wear.",

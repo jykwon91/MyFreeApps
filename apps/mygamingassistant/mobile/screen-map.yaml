@@ -128,8 +128,9 @@ routes:
   # The best pre-raid item and enchant per slot, every way to get each, the dungeon runs and the route, one part at a time. Adding a bags file is still on the web.
   /wow-forever/pre-bis:
     screen: (app)/wow-forever/pre-bis
+  # What to do before each raid, stage by stage. Barrow Deeps and Hyjal Summit; Onyxia's Lair (attunement, resistance gear) comes later.
   /wow-forever/raid-prep:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/raid-prep
   # How to train each profession and the fastest route to 300, with prices.
   /wow-forever/professions:
     screen: (app)/wow-forever/professions

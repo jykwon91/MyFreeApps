@@ -1,7 +1,7 @@
-import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
 import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
 import { ownershipLocked } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLocked";
 import type { OwnershipStatus } from "@mygamingassistant/api-client/wow/types/owned/ownershipStatus";
+import { PRE_BIS_MESSAGES } from "../../../constants/wowPreBis";
 import CheckRow from "../checklists/CheckRow";
 
 interface PreBisTickProps {
@@ -17,5 +17,8 @@ interface PreBisTickProps {
 /** "I have it": the player's own tick, or what the character's gear says (then ticked and unchangeable). */
 export default function PreBisTick({ name, isChecked, status = "unknown", onToggle }: PreBisTickProps) {
   const isLocked = ownershipLocked(status);
-  return <CheckRow accessibilityLabel={OWNED_COPY.haveLabel(name)} isChecked={isChecked || isLocked} isDisabled={isLocked} label={ownershipLabel(status, isChecked)} onToggle={onToggle} />;
+  // The words beside the box say what the character's gear says, not whether the player ticked it (the box does that), so they and the name
+  // that starts with them stay the same through a tick: a phrase the player just spoke still finds it.
+  const label = ownershipLabel(status, false);
+  return <CheckRow accessibilityLabel={PRE_BIS_MESSAGES.tickName(label, name)} isChecked={isChecked || isLocked} isDisabled={isLocked} label={label} onToggle={onToggle} />;
 }
