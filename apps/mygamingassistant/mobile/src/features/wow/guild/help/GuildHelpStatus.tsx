@@ -1,5 +1,6 @@
 import { GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_HELP_PHONE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildHelpPhoneCopy";
+import { GUILD_RESIST_PHONE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildResistPhoneCopy";
 import { GUILD_NOTICE_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import { GUILD_SIM_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
@@ -47,7 +48,7 @@ export default function GuildHelpStatus({ help, filters, isResist = false }: Gui
       ) : null}
       {failures.sim ? (
         <View testID={GUILD_TEST_IDS.helpSimProblem}>
-          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={GUILD_SIM_TEXT.problem} tone="warning" />
+          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={isResist ? GUILD_RESIST_PHONE_COPY.simProblem : GUILD_SIM_TEXT.problem} tone="warning" />
         </View>
       ) : null}
       {isResist ? null : <GuildHelpNotes members={members} notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)} />}

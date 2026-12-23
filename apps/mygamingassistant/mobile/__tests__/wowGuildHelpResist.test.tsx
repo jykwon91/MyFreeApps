@@ -257,19 +257,19 @@ describe("loading and failing", () => {
   it("says the simulation didn't load with its banner and Retry, and leaves the filters out of it", async () => {
     let calls = 0;
     await openResist({ [SIM]: () => (++calls === 1 ? { status: 500, data: { detail: "no" } } : { status: 200, data: testResistSimResponse() }) });
-    expect(await screen.findByText(GUILD_SIM_TEXT.problem)).toBeTruthy();
+    expect(await screen.findByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeTruthy();
     expect(screen.queryByText(GUILD_RESIST_TEXT.noResults)).toBeNull();
     expect(screen.queryByText(GUILD_RESIST_TEXT.noneForFilter)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: GUILD_SIM_TEXT.retry }));
     expect(await screen.findAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(1);
-    expect(screen.queryByText(GUILD_SIM_TEXT.problem)).toBeNull();
+    expect(screen.queryByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeNull();
   });
 
   it("holds for a 429 on the simulation as a wait, never a failure, and shows the cards after it", async () => {
     let calls = 0;
     const sent = await openResist({ [SIM]: () => (++calls === 1 ? { status: 429, data: { detail: "no" }, headers: { "retry-after": "3" } } : { status: 200, data: testResistSimResponse() }) });
     expect(await screen.findByText(GUILD_HELP_PHONE_COPY.held("3 seconds"))).toBeTruthy();
-    expect(screen.queryByText(GUILD_SIM_TEXT.problem)).toBeNull();
+    expect(screen.queryByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeNull();
     expect(screen.queryByText(GUILD_RESIST_TEXT.noResults)).toBeNull();
     expect(screen.queryAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(0);
     await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
@@ -329,7 +329,7 @@ describe("a refresh of the simulation that fails", () => {
     await openResist({ [SIM]: () => (++calls === 1 ? { status: 200, data: testResistSimResponse() } : { status: 500, data: { detail: "no" } }) });
     await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
     await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
-    expect(await screen.findByText(GUILD_SIM_TEXT.problem)).toBeTruthy();
+    expect(await screen.findByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeTruthy();
     expect(screen.getAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(1);
   });
 });

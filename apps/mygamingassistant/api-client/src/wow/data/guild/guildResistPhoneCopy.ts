@@ -12,6 +12,8 @@ export const GUILD_RESIST_PHONE_COPY = {
     `Upgrades leave resistance out. These are the crafts that raise a level ${level} member's resistance, simulated in one boss fight: best and 2nd best per slot.`,
   loadingFight: "Loading the boss fight",
   problem: "Couldn't load the boss fight.",
+  /** The simulation is where the fights' results come from, so there are no quick picks to fall back on. */
+  simProblem: "Couldn't load the simulation results the resistance fights come from.",
   /** A link asked for PvP with this view, which is PvE only. */
   pveOnly: "Resistance fights are PvE only, so these are PvE results.",
   /** A link named a school with no fight. */
