@@ -11,6 +11,7 @@ Airbnb payouts are attributed via the cascade in ``airbnb_payout_matcher``
 → propose; else unmatched); non-auto outcomes go to the review queue, where
 the operator resolves them via the property-confirm path.
 """
+import datetime as _dt
 import logging
 import uuid
 
@@ -150,7 +151,7 @@ async def _attribute_payment(
             organization_id=organization_id,
             user_id=user_id,
         )
-        if applicant is not None:
+        if applicant is not None and not applicant_repo.is_ended(applicant, _dt.date.today()):
             property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
             txn.applicant_id = applicant.id
             txn.attribution_source = "auto_alias"
@@ -174,10 +175,10 @@ async def _attribute_payment(
                 organization_id=organization_id,
             )
             return
-        # Alias points to a missing/deleted applicant — ignore it and fall
+        # Alias points to a missing/deleted/ended applicant — ignore it and fall
         # through to name matching rather than attributing to a stale tenant.
         logger.warning(
-            "Payer alias for txn %s points to missing applicant %s — ignoring",
+            "Payer alias for txn %s points to missing or ended applicant %s — ignoring",
             txn.id, alias_applicant_id,
         )
 
