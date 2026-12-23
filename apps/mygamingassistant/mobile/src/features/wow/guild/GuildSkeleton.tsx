@@ -4,6 +4,7 @@ import GuildBannerSkeleton from "./GuildBannerSkeleton";
 import GuildFirstsSkeleton from "./GuildFirstsSkeleton";
 import GuildCraftingSkeleton from "./crafting/GuildCraftingSkeleton";
 import GuildRosterSkeleton from "./GuildRosterSkeleton";
+import GuildHelpSkeleton from "./help/GuildHelpSkeleton";
 import GuildHomeSkeleton from "./home/GuildHomeSkeleton";
 import GuildTitlesSkeleton from "./GuildTitlesSkeleton";
 
@@ -24,6 +25,7 @@ export default function GuildSkeleton({ tab }: GuildSkeletonProps) {
       {tab === "titles" ? <GuildTitlesSkeleton /> : null}
       {tab === "roster" ? <GuildRosterSkeleton /> : null}
       {tab === "crafting" ? <GuildCraftingSkeleton /> : null}
+      {tab === "help" ? <GuildHelpSkeleton /> : null}
     </LoadingRegion>
   );
 }

@@ -11,6 +11,15 @@ import type { GuildReputationsArgs } from "../types/guild/guildReputationsArgs";
 import type { GuildResponse } from "../types/guild/guildResponse";
 import type { GuildSimResponse } from "../types/guild/sim/guildSimResponse";
 
+async function getGuildData<Data>(slug: string, path: "help" | "sim", signal: AbortSignal): Promise<{ data: Data } | { error: GuildRecipeSearchError }> {
+  try {
+    const response = await api.get<Data>(`/wow/guilds/${encodeURIComponent(slug)}/${path}`, { signal });
+    return { data: response.data };
+  } catch (err) {
+    return { error: guildRecipeSearchError(err) };
+  }
+}
+
 export const wowGuildApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getGuild: build.query<GuildResponse, string>({
@@ -38,11 +47,12 @@ export const wowGuildApi = baseApi.injectEndpoints({
         params: faction === null ? {} : { faction },
       }),
     }),
+    // Not the shared base query either: both are rate limited per network, and a 429 must say how long to wait.
     getGuildHelp: build.query<GuildHelpResponse, string>({
-      query: (slug) => ({ url: `/wow/guilds/${encodeURIComponent(slug)}/help`, method: "GET" }),
+      queryFn: (slug, { signal }) => getGuildData<GuildHelpResponse>(slug, "help", signal),
     }),
     getGuildSim: build.query<GuildSimResponse, string>({
-      query: (slug) => ({ url: `/wow/guilds/${encodeURIComponent(slug)}/sim`, method: "GET" }),
+      queryFn: (slug, { signal }) => getGuildData<GuildSimResponse>(slug, "sim", signal),
     }),
   }),
 });

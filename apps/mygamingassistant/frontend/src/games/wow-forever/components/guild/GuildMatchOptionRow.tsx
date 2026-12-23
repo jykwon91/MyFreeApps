@@ -9,10 +9,9 @@ import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import RequirementBadge from "@/games/wow-forever/components/shared/RequirementBadge";
 import { ENCHANT_APPLIER_TEXT } from "@mygamingassistant/api-client/wow/data/guild/enchantApplierConfig";
 import { GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import { isSmallGain } from "@mygamingassistant/api-client/wow/lib/guild/isSmallGain";
-import { matchReagentCost } from "@mygamingassistant/api-client/wow/lib/guild/matchReagentCost";
+import { matchCost, matchCostText } from "@mygamingassistant/api-client/wow/lib/guild/matchCost";
 import { upgradeGainLabel } from "@mygamingassistant/api-client/wow/lib/guild/upgradeGainLabel";
 import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
@@ -35,13 +34,7 @@ export default function GuildMatchOptionRow({ match, label, prices, sameGain = f
   // A kit nobody makes still has a recipe to link; a quest or vendor enchant has none.
   const professionId = crafter?.profession_id ?? applier?.craft?.professionId;
   const prof = professionId === undefined ? null : recipeProfession(guideProfession(professionId));
-  // A vendor enchant with no turn-ins costs its price, not "free".
-  const cost = applier && proposed.reagents.length === 0 ? null : matchReagentCost(match, prices);
-
-  let costText: string | null = null;
-  if (cost === 0) costText = GUILD_HELP_TEXT.freeCost;
-  else if (cost !== null) costText = formatCost(cost);
-  else if (prices && proposed.reagents.length > 0) costText = GUILD_HELP_TEXT.unknownCost;
+  const cost = matchCost(match, prices);
 
   return (
     <div className="space-y-1.5 border-t pt-2 text-sm" role="group" aria-label={label} data-testid="guild-match-option">
@@ -102,10 +95,10 @@ export default function GuildMatchOptionRow({ match, label, prices, sameGain = f
         </div>
       )}
 
-      {costText !== null && (
-        <div className={clsx("flex items-center gap-1 font-medium", cost ? "text-foreground" : "text-muted-foreground")} data-testid="guild-match-cost">
+      {cost !== null && (
+        <div className={clsx("flex items-center gap-1 font-medium", cost.kind === "copper" ? "text-foreground" : "text-muted-foreground")} data-testid="guild-match-cost">
           <Coins className="h-4 w-4 shrink-0 text-amber-500" aria-hidden />
-          {GUILD_HELP_TEXT.estimatedCost} <span className="tabular-nums">{costText}</span>
+          {GUILD_HELP_TEXT.estimatedCost} <span className="tabular-nums">{matchCostText(cost)}</span>
         </div>
       )}
 

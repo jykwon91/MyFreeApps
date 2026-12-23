@@ -407,13 +407,13 @@ describe("the tab strip", () => {
     await renderApp(CRAFTING);
     await screen.findByTestId(GUILD_TEST_IDS.crafting);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((each) => within(each).getByText(/./).props.numberOfLines)).toEqual([1, 1, 1, 1, 1]);
+    expect(tabs.map((each) => within(each).getByText(/./).props.numberOfLines)).toEqual([1, 1, 1, 1, 1, 1]);
     const row = tabs[0].parent!.parent!;
     expect(row.props.horizontal).toBe(true);
     await fireEvent(row, "layout", layout(0, 3 * TAB));
-    await fireEvent(row, "contentSizeChange", 5 * TAB, 44);
+    await fireEvent(row, "contentSizeChange", 6 * TAB, 44);
     for (const [index, each] of tabs.entries()) await fireEvent(each, "layout", layout(index * TAB, TAB));
-    // Four tabs in, the fifth (Roster) still out of view: Who can craft? ends a margin short of the edge.
+    // Four tabs in, the last two (Roster, Help each other) still out of view: Who can craft? ends a margin short of the edge.
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 4 * TAB + spacing.xs - 3 * TAB, animated: false });
   });
 });

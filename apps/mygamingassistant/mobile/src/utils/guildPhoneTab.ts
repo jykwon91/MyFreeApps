@@ -1,19 +1,9 @@
 import { guildTabFromParams, withGuildTab } from "@mygamingassistant/api-client/wow/lib/guild/guildTabParams";
-import { GUILD_PHONE_DEFAULT_TAB, GUILD_PHONE_TABS, type GuildPhoneTab } from "../constants/wowGuild";
+import type { GuildPhoneTab } from "../constants/wowGuild";
 
-function isPhoneTab(tab: string): tab is GuildPhoneTab {
-  return GUILD_PHONE_TABS.some((each) => each === tab);
-}
-
-/** The tab a guild link opens on: the website's rule, then the phone's default (Home) for a tab the phone doesn't have. */
+/** The tab a guild link opens on: the website's rule, which opens Home (the default) for a tab it doesn't know. */
 export function guildPhoneTab(params: URLSearchParams): GuildPhoneTab {
-  const tab = guildTabFromParams(params);
-  return isPhoneTab(tab) ? tab : GUILD_PHONE_DEFAULT_TAB;
-}
-
-/** Whether a link opens a tab the phone doesn't have (`?tab=help`): it would open Home, which is not what the link means. A bare `?me=`, `?recipe=` or `?class=` opens a tab the phone has. */
-export function isUnbuiltGuildLink(params: URLSearchParams): boolean {
-  return !isPhoneTab(guildTabFromParams(params));
+  return guildTabFromParams(params);
 }
 
 /**
