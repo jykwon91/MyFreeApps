@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
-    RateLimiter,
     make_check_account_not_locked,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
@@ -31,7 +30,7 @@ from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
 
 __all__ = [
-    "RateLimiter",
+    "ClientNetworkLimiter",
     "check_with_retry_after",
     "RATE_LIMIT_GENERIC_DETAIL",
     "get_user_by_email",
@@ -89,12 +88,12 @@ require_wow_chat_turnstile = make_require_turnstile(
 )
 
 
-def check_with_retry_after(limiter: RateLimiter, key: str) -> None:
-    """``limiter.check(key)``, but the 429 carries ``Retry-After`` (same body)."""
+def check_with_retry_after(limiter: ClientNetworkLimiter, request: Request) -> None:
+    """``limiter.check(request)``, but the 429 carries ``Retry-After`` (same body)."""
     try:
-        limiter.check(key)
+        limiter.check(request)
     except HTTPException as exc:
-        retry_after = limiter.retry_after_seconds(key)
+        retry_after = limiter.retry_after_seconds(request)
         headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
         raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=headers) from exc
 

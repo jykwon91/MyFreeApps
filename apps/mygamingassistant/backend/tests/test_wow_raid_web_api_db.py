@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import raid_web
@@ -47,10 +48,10 @@ async def page_client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Asyn
         yield db
 
     app.dependency_overrides[get_db] = _override_get_db
-    raid_web.raid_page_limiter._buckets.clear()
+    raid_web.raid_page_limiter.reset()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
-    raid_web.raid_page_limiter._buckets.clear()
+    raid_web.raid_page_limiter.reset()
 
 
 async def _raid(
@@ -144,7 +145,7 @@ async def test_the_page_is_rate_limited_per_ip(
     page_client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     event, _ = await _raid(db)
-    monkeypatch.setattr(raid_web.raid_page_limiter._config, "max_attempts", 2)
+    monkeypatch.setattr(raid_web, "raid_page_limiter", ClientNetworkLimiter(2, raid_web.raid_page_limiter.window_seconds))
     statuses = [(await page_client.get(f"/wow/raids/{event.web_id.hex}")).status_code for _ in range(3)]
     assert statuses == [200, 200, 429]
 

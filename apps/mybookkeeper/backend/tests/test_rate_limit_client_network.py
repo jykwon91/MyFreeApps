@@ -2,21 +2,23 @@
 from __future__ import annotations
 
 import datetime as _dt
-from collections.abc import Iterator
-from unittest.mock import AsyncMock
+from collections.abc import Awaitable, Callable, Iterator
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import BackgroundTasks, Request
+from fastapi import BackgroundTasks, HTTPException, Request
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.testing.client_network_assertions import (
     assert_client_network_limiters,
     assert_one_budget_per_ipv6_48,
     assert_one_budget_per_ipv6_64,
 )
 
-from app.api import public_inquiries
+from app.api import plaid, public_inquiries, rent_reminders, sms_consents
 from app.api.public_inquiries import public_inquiry_limiter
 from app.core.config import settings
 from app.core.rate_limit import (
+    sms_signup_link_check_limiter,
     check_password_reset_rate_limit,
     check_register_rate_limit,
     admin_db_key_failure_limiter,
@@ -29,6 +31,7 @@ from app.core.rate_limit import (
     totp_limiter,
     welcome_manual_unlock_limiter,
 )
+from app.services.plaid.plaid_webhook_verification_error import PlaidWebhookVerificationError
 from app.schemas.inquiries.public_inquiry_request import PublicInquiryRequest
 from app.services.inquiries import public_inquiry_service
 from app.services.inquiries.public_inquiry_service import (
@@ -42,6 +45,10 @@ _LIMITERS = (
     password_reset_limiter,
     welcome_manual_unlock_limiter,
     public_inquiry_limiter,
+    sms_signup_link_check_limiter,
+    plaid._webhook_limiter,
+    rent_reminders._webhook_limiter,
+    rent_reminders._inbound_limiter,
 )
 
 
@@ -59,6 +66,34 @@ async def _wrong_pin(request: Request) -> None:
     """What the unlock route does for a wrong PIN."""
     await check_welcome_manual_unlock_not_blocked(request)
     record_failed_welcome_manual_unlock(request)
+
+
+async def _empty_body() -> dict[str, object]:
+    return {"type": "http.request", "body": b"", "more_body": False}
+
+
+async def _unsigned_probe(route: Callable[[Request], Awaitable[object]], request: Request) -> None:
+    """One webhook request with no signature: refused 401/403 under the limit, 429 over it."""
+    try:
+        await route(Request(request.scope, _empty_body))
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            raise
+
+
+async def _plaid_webhook(request: Request) -> None:
+    with patch.object(
+        plaid.plaid_webhook_verifier, "verify", new=AsyncMock(side_effect=PlaidWebhookVerificationError("bad")),
+    ):
+        await _unsigned_probe(lambda req: plaid.plaid_webhook(req, BackgroundTasks(), None), request)
+
+
+async def _twilio_status_webhook(request: Request) -> None:
+    await _unsigned_probe(rent_reminders.sms_webhook, request)
+
+
+async def _twilio_inbound(request: Request) -> None:
+    await _unsigned_probe(rent_reminders.sms_inbound, request)
 
 
 def _inquiry() -> PublicInquiryRequest:
@@ -136,6 +171,38 @@ async def test_public_inquiries_are_one_shared_budget_per_48() -> None:
     await assert_one_budget_per_ipv6_48(_submit_inquiry, public_inquiry_limiter.wide_max_attempts)
 
 
+async def test_signup_link_checks_are_one_budget_per_64() -> None:
+    await assert_one_budget_per_ipv6_64(
+        sms_consents._check_sms_signup_link_rate_limit, sms_signup_link_check_limiter.max_attempts,
+    )
+
+
+async def test_signup_link_checks_are_one_shared_budget_per_48() -> None:
+    await assert_one_budget_per_ipv6_48(
+        sms_consents._check_sms_signup_link_rate_limit, sms_signup_link_check_limiter.wide_max_attempts,
+    )
+
+
+@pytest.mark.parametrize(
+    "limited",
+    [
+        pytest.param((plaid._webhook_limiter, _plaid_webhook), id="plaid-webhook"),
+        pytest.param((rent_reminders._webhook_limiter, _twilio_status_webhook), id="twilio-status-webhook"),
+        pytest.param((rent_reminders._inbound_limiter, _twilio_inbound), id="twilio-inbound-webhook"),
+    ],
+)
+class TestProviderWebhooks:
+    """The provider webhooks answer anyone, so each is one budget per /64 and one shared budget per /48."""
+
+    async def test_one_budget_per_64(self, limited: tuple[ClientNetworkLimiter, Callable[[Request], Awaitable[None]]]) -> None:
+        limiter, charge = limited
+        await assert_one_budget_per_ipv6_64(charge, limiter.max_attempts)
+
+    async def test_one_shared_budget_per_48(self, limited: tuple[ClientNetworkLimiter, Callable[[Request], Awaitable[None]]]) -> None:
+        limiter, charge = limited
+        await assert_one_budget_per_ipv6_48(charge, limiter.wide_max_attempts)
+
+
 def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
     assert_client_network_limiters(
         {
@@ -147,5 +214,9 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "welcome_manual_unlock_limiter": welcome_manual_unlock_limiter,
             "public_inquiry_limiter": public_inquiry_limiter,
             "sms_signup_limiter": sms_signup_limiter,
+            "sms_signup_link_check_limiter": sms_signup_link_check_limiter,
+            "plaid._webhook_limiter": plaid._webhook_limiter,
+            "rent_reminders._webhook_limiter": rent_reminders._webhook_limiter,
+            "rent_reminders._inbound_limiter": rent_reminders._inbound_limiter,
         },
     )

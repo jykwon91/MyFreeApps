@@ -42,7 +42,7 @@ PRIVATE_KEYS = frozenset(
 
 def reset_limiters() -> None:
     for limiter in ALL_LIMITERS:
-        limiter._buckets.clear()
+        limiter.reset()
 
 
 def all_keys(value: Any) -> set[str]:

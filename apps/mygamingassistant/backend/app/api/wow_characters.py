@@ -21,9 +21,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from platform_shared.core.client_network import client_network_key
-
-from app.core.rate_limit import RateLimiter, check_with_retry_after
+from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after
 from app.core.wow_character import CHARACTER_CACHE_SECONDS, CHARACTER_RATE_LIMIT, CHARACTER_RATE_WINDOW_SECONDS
 from app.schemas.wow.character.character_completed_quests import CharacterCompletedQuests
 from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
@@ -36,14 +34,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/wow/characters", tags=["wow"])
 
-character_limiter = RateLimiter(max_attempts=CHARACTER_RATE_LIMIT, window_seconds=CHARACTER_RATE_WINDOW_SECONDS)
+character_limiter = ClientNetworkLimiter(max_attempts=CHARACTER_RATE_LIMIT, window_seconds=CHARACTER_RATE_WINDOW_SECONDS)
 # Its own budget: an uncached render is the sheet's Blizzard calls plus a download
 # and a crop, so unlimited it would bypass the sheet's limit.
-character_render_limiter = RateLimiter(
+character_render_limiter = ClientNetworkLimiter(
     max_attempts=CHARACTER_RATE_LIMIT, window_seconds=CHARACTER_RATE_WINDOW_SECONDS,
 )
 # Its own budget too: every dungeon page asks for it, so it mustn't eat the sheet's.
-character_quests_limiter = RateLimiter(
+character_quests_limiter = ClientNetworkLimiter(
     max_attempts=CHARACTER_RATE_LIMIT, window_seconds=CHARACTER_RATE_WINDOW_SECONDS,
 )
 
@@ -70,7 +68,7 @@ def _upstream_error(slug: str, exc: CharacterLookupError) -> HTTPException:
 @router.get("/{slug}", response_model=CharacterResponse)
 async def get_character(slug: str, request: Request, response: Response) -> CharacterResponse:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_limiter, f"wow-character:{client_network_key(request)}")
+    check_with_retry_after(character_limiter, request)
     try:
         character = await character_lookup_service.get_character(slug)
     except CharacterLookupError as exc:
@@ -82,7 +80,7 @@ async def get_character(slug: str, request: Request, response: Response) -> Char
 @router.get("/{slug}/render.png", response_class=Response)
 async def get_character_render(slug: str, request: Request) -> Response:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_render_limiter, f"wow-character-render:{client_network_key(request)}")
+    check_with_retry_after(character_render_limiter, request)
     try:
         png = await character_lookup_service.get_character_render(slug)
     except CharacterLookupError as exc:
@@ -95,7 +93,7 @@ async def get_character_render(slug: str, request: Request) -> Response:
 @router.get("/{slug}/quests/completed", response_model=CharacterCompletedQuests)
 async def get_completed_quests(slug: str, request: Request, response: Response) -> CharacterCompletedQuests:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_quests_limiter, f"wow-character-quests:{client_network_key(request)}")
+    check_with_retry_after(character_quests_limiter, request)
     try:
         quests = await character_lookup_service.get_completed_quests(slug)
     except CharacterLookupError as exc:
@@ -107,7 +105,7 @@ async def get_completed_quests(slug: str, request: Request, response: Response) 
 @router.get("/{slug}/quests/in-progress", response_model=CharacterQuestsInProgress)
 async def get_quests_in_progress(slug: str, request: Request, response: Response) -> CharacterQuestsInProgress:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_quests_limiter, f"wow-character-quests:{client_network_key(request)}")
+    check_with_retry_after(character_quests_limiter, request)
     try:
         quests = await character_lookup_service.get_quests_in_progress(slug)
     except CharacterLookupError as exc:

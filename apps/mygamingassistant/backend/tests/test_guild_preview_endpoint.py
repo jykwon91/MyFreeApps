@@ -21,7 +21,7 @@ URL = "/wow/guilds/topdeadcenter/preview.png"
 
 @pytest_asyncio.fixture
 async def http() -> AsyncGenerator[AsyncClient, None]:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
     guild_preview_service._cache.clear()
     app = FastAPI()
     app.include_router(wow_guilds.router)

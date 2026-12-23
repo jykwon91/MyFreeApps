@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.core.rate_limiter import _BucketConfig
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.repositories.daily_quota_repo import get_daily_usage, try_consume_daily_quota
 
 from app.api import wow_features
@@ -98,7 +98,7 @@ async def test_ip_limit_sends_retry_after(client: AsyncClient) -> None:
 
 
 async def test_daily_ip_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_features.submit_daily_limiter, "_config", _BucketConfig(2, 86400))
+    monkeypatch.setattr(wow_features, "submit_daily_limiter", ClientNetworkLimiter(2, 86400))
     with patch(BUILD_CLIENT, return_value=fake_client()):
         first = await client.post(URL, json=submit_body(text="First distinct feature request"))
         second = await client.post(URL, json=submit_body(text="Second distinct feature request"))
@@ -564,7 +564,7 @@ async def test_no_vote_on_a_hidden_story(client: AsyncClient, db: AsyncSession) 
 
 
 async def test_vote_rate_limit(client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_features.vote_limiter, "_config", _BucketConfig(2, 3600))
+    monkeypatch.setattr(wow_features, "vote_limiter", ClientNetworkLimiter(2, 3600))
     story = await make_story(db)
     me = uuid.uuid4()
     assert (await client.post(f"{URL}/{story.id}/vote", json=_vote_body(me))).status_code == 200

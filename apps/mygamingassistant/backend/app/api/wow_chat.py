@@ -27,7 +27,7 @@ from platform_shared.core.client_network import client_network_key
 
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
-from app.core.rate_limit import RateLimiter, check_with_retry_after, require_wow_chat_turnstile
+from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after, require_wow_chat_turnstile
 from app.core.seconds_until_utc_midnight import seconds_until_utc_midnight
 from app.core.wow_chat_enums import TURN_CONTINUATION
 from app.core.wow_chat_limits import (
@@ -57,11 +57,11 @@ logger = logging.getLogger(__name__)
 _SECONDS_PER_HOUR = 3600
 _SECONDS_PER_DAY = 86400
 
-turn_hourly_limiter = RateLimiter(
+turn_hourly_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_chat_turn_rate_limit_per_hour, window_seconds=_SECONDS_PER_HOUR
 )
-turn_daily_limiter = RateLimiter(max_attempts=settings.wow_chat_turn_rate_limit_per_day, window_seconds=_SECONDS_PER_DAY)
-continuation_limiter = RateLimiter(
+turn_daily_limiter = ClientNetworkLimiter(max_attempts=settings.wow_chat_turn_rate_limit_per_day, window_seconds=_SECONDS_PER_DAY)
+continuation_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_chat_continuation_rate_limit_per_hour, window_seconds=_SECONDS_PER_HOUR
 )
 
@@ -115,10 +115,10 @@ async def chat_turn(request: Request) -> ChatTurnResponse:
         if kind == TURN_CONTINUATION:
             claims = read_ticket(payload.get("ticket"), network_hash=caller)
             chat_service.check_rounds_left(claims)
-            check_with_retry_after(continuation_limiter, f"wow-chat-continue:{network}")
+            check_with_retry_after(continuation_limiter, request)
         else:
-            check_with_retry_after(turn_hourly_limiter, f"wow-chat-turn-hour:{network}")
-            check_with_retry_after(turn_daily_limiter, f"wow-chat-turn-day:{network}")
+            check_with_retry_after(turn_hourly_limiter, request)
+            check_with_retry_after(turn_daily_limiter, request)
             await require_wow_chat_turnstile(request)
         body = parse_request(payload)
         return await chat_service.run_turn(body, expected_kind=kind, network_hash=caller, claims=claims)

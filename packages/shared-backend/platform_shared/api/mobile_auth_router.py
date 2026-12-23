@@ -24,8 +24,7 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.auth.totp_route_service import TotpRouteService
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
-from platform_shared.core.client_network import client_network_key
-from platform_shared.core.rate_limit import RateLimiter
+from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from platform_shared.core.refresh_session_limits import (
     MOBILE_ACCESS_TOKEN_SECONDS,
     REFRESH_ATTEMPTS_PER_IP,
@@ -67,7 +66,7 @@ def build_mobile_auth_router(
     router = APIRouter(prefix="/auth/mobile", tags=["auth"])
     released_user = released_current_user(current_active_user, get_db)
     access_strategy = IatJWTStrategy(secret=secret_key, lifetime_seconds=MOBILE_ACCESS_TOKEN_SECONDS)
-    ip_limiter = RateLimiter(REFRESH_ATTEMPTS_PER_IP, REFRESH_IP_WINDOW_SECONDS)
+    ip_limiter = ClientNetworkLimiter(REFRESH_ATTEMPTS_PER_IP, REFRESH_IP_WINDOW_SECONDS)
     session_limiter = RateLimiter(REFRESH_ATTEMPTS_PER_SESSION, REFRESH_SESSION_WINDOW_SECONDS)
 
     async def tokens_for(refreshed: RefreshedSession) -> MobileLoginResponse:
@@ -114,7 +113,7 @@ def build_mobile_auth_router(
         Only a 401 ``refresh_invalid`` means the client should sign out.
         """
         response.headers["Cache-Control"] = "no-store"
-        ip_limiter.check(client_network_key(request))
+        ip_limiter.check(request)
         session_id = session_service.session_id_of(body.refresh_token)
         if session_id is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=REFRESH_INVALID_DETAIL)

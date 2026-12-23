@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import wow_guilds
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.models.wow.character import WowCharacter
 from app.models.wow.character_daily_metric import WowCharacterDailyMetric
 from app.models.wow.guild import WowGuild
@@ -24,7 +24,7 @@ from wow_guild_fixtures import GUILD, NOW, OTHER_GUILD, make_fetch, professions_
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 async def _guild(db: AsyncSession) -> WowGuild:
@@ -190,7 +190,7 @@ async def test_a_failed_refresh_is_flagged_and_a_gone_guild_lists_nobody(client:
 
 
 async def test_the_page_has_its_own_per_ip_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(wow_guilds, "guild_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    monkeypatch.setattr(wow_guilds, "guild_limiter", ClientNetworkLimiter(max_attempts=1, window_seconds=60))
     assert (await client.get("/wow/guilds/nobody-guild")).status_code == 404
     assert (await client.get("/wow/guilds/nobody-guild")).status_code == 429
 

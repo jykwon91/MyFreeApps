@@ -75,8 +75,8 @@ class FakeBlizzard:
 
 @pytest.fixture(autouse=True)
 def _reset_limiters() -> None:
-    wow_prices.price_refresh_limiter._buckets.clear()
-    wow_prices.price_refresh_state_limiter._buckets.clear()
+    wow_prices.price_refresh_limiter.reset()
+    wow_prices.price_refresh_state_limiter.reset()
 
 
 @pytest.fixture(autouse=True)

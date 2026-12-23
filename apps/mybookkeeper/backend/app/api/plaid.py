@@ -11,13 +11,12 @@ import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.client_network import client_network_key
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
 from app.schemas.plaid.plaid_item_response import PlaidItemResponse
 from app.schemas.plaid.plaid_link_token_request import PlaidLinkTokenRequest
@@ -46,7 +45,7 @@ _PLAID_UNAVAILABLE = "The bank connection service didn't answer. Try again in a 
 _LOGIN_REQUIRED = "login_required"
 _INVESTMENTS_UNAVAILABLE = "Investment syncing isn't turned on for this server yet"
 # Plaid sends a handful of webhooks per item per day; this only stops floods.
-_webhook_limiter = RateLimiter(max_attempts=120, window_seconds=60)
+_webhook_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=60)
 # "Sync now" calls Plaid each time.
 _sync_limiter = RateLimiter(max_attempts=30, window_seconds=3600)
 
@@ -167,7 +166,7 @@ async def plaid_webhook(
 ) -> Response:
     """Webhooks from Plaid. Public; authenticated by Plaid's signed JWT over
     the exact body bytes."""
-    _webhook_limiter.check(f"plaid-webhook:{client_network_key(request)}")
+    _webhook_limiter.check(request)
     body = await request.body()
     try:
         await plaid_webhook_verifier.verify(body, plaid_verification)

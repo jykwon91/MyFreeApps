@@ -25,11 +25,9 @@ import logging
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 
-from platform_shared.core.client_network import client_network_key
-
 from app.core.config import settings
 from app.core.public_ai_availability import missing_public_ai_config
-from app.core.rate_limit import RateLimiter, require_turnstile
+from app.core.rate_limit import ClientNetworkLimiter, require_turnstile
 from app.schemas.wow.extracted_item import ItemExtractionResponse
 from app.services.wow import item_extractor
 from app.services.wow.item_extraction_errors import (
@@ -51,7 +49,7 @@ logger = logging.getLogger(__name__)
 ITEM_READER_UNAVAILABLE = "item_reader_unavailable"
 ITEM_READER_DAILY_LIMIT_REACHED = "item_reader_daily_limit_reached"
 
-item_extract_limiter = RateLimiter(
+item_extract_limiter = ClientNetworkLimiter(
     max_attempts=settings.item_extract_rate_limit_threshold,
     window_seconds=settings.item_extract_rate_limit_window_seconds,
 )
@@ -67,7 +65,7 @@ async def require_item_reader_available() -> None:
 
 
 async def check_item_reader_ip_limit(request: Request) -> None:
-    item_extract_limiter.check(f"wow-item-extract:{client_network_key(request)}")
+    item_extract_limiter.check(request)
 
 
 router = APIRouter(
