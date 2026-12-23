@@ -98,7 +98,8 @@ export default function MapPage() {
   // Superuser write tools (zone / minimap / pin editing) call APIs that read-only
   // sessions (serve-only build, Discord Activity) don't mount: their routes redirect home.
   const { isSuperuser: operatorSignedIn } = useIsSuperuser();
-  const isSuperuser = operatorSignedIn && !isReadOnly();
+  const readOnly = isReadOnly();
+  const isSuperuser = operatorSignedIn && !readOnly;
   const game = games?.find((g) => g.slug === gameSlug);
   // Valorant gains an agent dimension above the utility chips; CS2 does not.
   const isValorant = game?.slug === "valorant";
@@ -449,7 +450,7 @@ export default function MapPage() {
             {/* Add lineup CTA at bottom if completely empty (no lineups AND
                 no filters applied) — the truly-empty-map state. Not in the
                 read-only sessions (serve-only build, Discord Activity), where /lineups/new bounces home. */}
-            {!isReadOnly() && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
+            {!readOnly && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
               <div className="mt-6 text-center">
                 <Link
                   to={`/lineups/new?game=${gameSlug}&map=${mapSlug}`}
