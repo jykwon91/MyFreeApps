@@ -23,18 +23,18 @@ from typing import Any, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reference_scope_codes import (
+    SCOPE_AMBIGUOUS_AGENT,
+    SCOPE_AMBIGUOUS_MAP,
+    SCOPE_NOT_LINEUP_GAME,
+)
 from app.models.game.agent import Agent
 from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
 from app.repositories.game import game_repo
-from app.repositories.game.reference_scope_error import (
-    SCOPE_AMBIGUOUS_AGENT,
-    SCOPE_AMBIGUOUS_MAP,
-    SCOPE_NOT_LINEUP_GAME,
-    ReferenceScopeError,
-)
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 
 
 async def load_reference_data(

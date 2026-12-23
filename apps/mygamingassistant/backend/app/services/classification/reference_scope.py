@@ -16,6 +16,11 @@ from typing import Any, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reference_scope_codes import (
+    SCOPE_AGENT_HINT,
+    SCOPE_GAME_HINT,
+    SCOPE_MAP_HINT,
+)
 from app.repositories.game import game_repo
 from app.repositories.game.reference_repo import (
     get_game_id_for_agent_slug,
@@ -23,12 +28,7 @@ from app.repositories.game.reference_repo import (
     load_all_games_reference_data,
     load_reference_data,
 )
-from app.repositories.game.reference_scope_error import (
-    SCOPE_AGENT_HINT,
-    SCOPE_GAME_HINT,
-    SCOPE_MAP_HINT,
-    ReferenceScopeError,
-)
+from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
 
 logger = logging.getLogger(__name__)

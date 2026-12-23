@@ -459,8 +459,10 @@ class TestSyncSourceHints:
                 "app.services.ingestion.ingestion_orchestrator.download_video",
                 new_callable=AsyncMock,
             ) as download,
+            patch.object(ingestion_orchestrator, "settings") as mock_settings,
             caplog.at_level(logging.ERROR),
         ):
+            mock_settings.enable_classifier = True
             stats = await ingestion_orchestrator.sync_source(src.id, db)
 
         download.assert_not_called()
@@ -475,3 +477,46 @@ class TestSyncSourceHints:
         # Visible on the source: the Sources page already shows last_sync_stats.error_count.
         last = src.config_json["last_sync_stats"]
         assert last["error_count"] == 1 and last["errors"] == stats.errors
+
+    @pytest.mark.asyncio
+    async def test_bad_hint_with_the_classifier_off_syncs_normally(
+        self, db: AsyncSession, hinted_game: Game, tmp_path: Path
+    ):
+        """Hints are only read when the classifier runs, so they are not validated otherwise."""
+        from app.services.ingestion import ingestion_orchestrator
+
+        src = await _hinted_source(db, map_hint="no-such-map")
+        video_path = tmp_path / "vid001.mp4"
+        video_path.write_bytes(b"fake video")
+
+        with (
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.list_videos",
+                new_callable=AsyncMock,
+                return_value=[FAKE_VIDEO],
+            ),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.fetch_video_detail",
+                new_callable=AsyncMock,
+                return_value=FAKE_VIDEO,
+            ),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.download_video",
+                new_callable=AsyncMock,
+                return_value=video_path,
+            ) as download,
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.extract_frames",
+                new_callable=AsyncMock,
+                return_value=[_FAKE_PNG] * 5,
+            ),
+            patch("app.services.ingestion.ingestion_orchestrator.get_storage"),
+            patch.object(ingestion_orchestrator, "settings") as mock_settings,
+        ):
+            mock_settings.ingestion_download_dir = str(tmp_path)
+            mock_settings.enable_classifier = False
+            stats = await ingestion_orchestrator.sync_source(src.id, db)
+
+        assert (stats.video_count, stats.chapter_count, stats.error_count) == (1, 2, 0)
+        assert download.await_count == 1
+        assert "errors" not in src.config_json["last_sync_stats"]

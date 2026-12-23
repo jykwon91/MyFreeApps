@@ -424,14 +424,16 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
 
     # A source whose hints cannot be scoped makes every chapter's classification
     # fail, so fail the sync once here, before any list/download/framing work.
+    # Hints are only read when the classifier runs, so validate only then.
     cfg = source.config_json or {}
     try:
-        await validate_source_hints(
-            db,
-            game_hint=cfg.get("game_hint"),
-            map_hint=cfg.get("map_hint"),
-            agent_hint=cfg.get("agent_hint"),
-        )
+        if settings.enable_classifier:
+            await validate_source_hints(
+                db,
+                game_hint=cfg.get("game_hint"),
+                map_hint=cfg.get("map_hint"),
+                agent_hint=cfg.get("agent_hint"),
+            )
     except ReferenceScopeError as exc:
         logger.error(
             "sync_source: source hints unusable, sync aborted before download: "
@@ -440,6 +442,7 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
         )
         stats.error_count += 1
         stats.errors.append(f"{exc.code}: {exc}")
+        # Only this failure persists its reasons: chapter-level errors stay counts-only.
         await _record_sync_stats(db, source, stats, errors=stats.errors)
         return stats
 
@@ -459,9 +462,7 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
 
     if not video_metas:
         logger.info("sync_source: no videos found: source_id=%s", source.id)
-        await source_repo.record_sync_stats(
-            db, source, video_count=0, chapter_count=0, error_count=0
-        )
+        await _record_sync_stats(db, source, stats)
         return stats
 
     # Dedup — filter to videos not already in the lineup table.

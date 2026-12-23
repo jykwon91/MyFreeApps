@@ -18,7 +18,9 @@ import {
   MapScopePicker,
   type MapScopeValue,
 } from "@/components/sources/MapScopePicker";
+import { readSyncStats, syncOutcome } from "@/lib/syncResult";
 import type { Source, SourceKind } from "@/types/source";
+import type { SyncStats } from "@/types/syncStats";
 
 // ---------------------------------------------------------------------------
 // Sync-status tracking
@@ -34,26 +36,11 @@ import type { Source, SourceKind } from "@/types/source";
 const SYNC_POLL_MS = 5000;
 const SYNC_TIMEOUT_MS = 5 * 60 * 1000;
 
-interface SyncStats {
-  video_count?: number;
-  chapter_count?: number;
-  error_count?: number;
-}
-
 interface SyncWatch {
   /** `last_synced_at` at the moment sync was kicked; completion = it changed. */
   baseline: string | null;
   /** Epoch ms after which we stop watching and tell the user to check back. */
   deadline: number;
-}
-
-function readSyncStats(configJson: Record<string, unknown>): SyncStats {
-  return (configJson["last_sync_stats"] as SyncStats | undefined) ?? {};
-}
-
-function formatSyncResult(s: SyncStats): string {
-  const base = `${s.video_count ?? 0} videos, ${s.chapter_count ?? 0} lineups`;
-  return (s.error_count ?? 0) > 0 ? `${base}, ${s.error_count} errors` : base;
 }
 
 // ---------------------------------------------------------------------------
@@ -476,11 +463,7 @@ export default function Sources() {
         const watch = watches[id];
         const src = srcs.find((s) => s.id === id);
         if (src && src.last_synced_at !== watch.baseline) {
-          settled.push({
-            id,
-            ok: true,
-            msg: `Sync complete — ${formatSyncResult(readSyncStats(src.config_json))}.`,
-          });
+          settled.push({ id, ...syncOutcome(readSyncStats(src.config_json)) });
         } else if (now > watch.deadline) {
           settled.push({
             id,
