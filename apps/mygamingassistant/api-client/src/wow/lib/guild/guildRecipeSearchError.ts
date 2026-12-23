@@ -1,6 +1,6 @@
 import { CANCELED_ERROR_NAME } from "@platform/core/constants/cancelledRequests";
 import { isCancel } from "axios";
-import { readHttpError, parseRetryAfter } from "../featureRequests/submitFailure";
+import { readHttpError, parseRetryAfter } from "../http/httpError";
 import type { GuildRecipeSearchError } from "../../types/guild/guildRecipeSearchError";
 
 /** A failed recipe search request (an axios rejection) as the query's error: its status and body, and the Retry-After the shared base query leaves out. */

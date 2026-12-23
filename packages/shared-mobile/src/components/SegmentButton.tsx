@@ -37,7 +37,8 @@ export default function SegmentButton({ label, accessibilityLabel, isSelected, r
         onTextLayout={onTextLayout}
         style={{
           fontSize: fontSize.sm,
-          fontWeight: isSelected ? "600" : "400",
+          // A sideways row keeps one weight: a bolder selected label would widen it and push the tabs after it along.
+          fontWeight: isSelected || fit === "label" ? "600" : "400",
           color: isSelected ? colors.foreground : colors.mutedForeground,
         }}
       >

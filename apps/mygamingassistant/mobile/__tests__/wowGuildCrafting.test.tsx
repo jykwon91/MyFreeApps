@@ -151,7 +151,7 @@ describe("the Who can craft? tab", () => {
     expect(within(cards()[0]).getAllByTestId(GUILD_TEST_IDS.crafter)).toHaveLength(1);
   });
 
-  it("opens the member's character from the crafter's row, and the recipe and profession on their own screens", async () => {
+  it("opens the member's character from the crafter's row", async () => {
     await openCrafting({ [RECIPES]: ok(answer("linen", [LINEN])) });
     await search("linen");
     await screen.findByText('1 recipe matching "linen"');
@@ -393,7 +393,11 @@ describe("the list", () => {
 });
 
 describe("the tab strip", () => {
-  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+  let scrollTo: jest.SpyInstance;
+  beforeAll(() => {
+    scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+  });
+  afterAll(() => scrollTo.mockRestore());
   const TAB = 100;
   const layout = (x: number, width: number) => ({ nativeEvent: { layout: { x, y: 0, width, height: 44 } } });
 

@@ -4,7 +4,7 @@ import { characterCounter } from "@platform/core/utils/characterCounter";
 import { companyNameProblem } from "@myjobhunter/api-client/utils/companyNameProblem";
 import { filterCompanies } from "@myjobhunter/api-client/utils/filterCompanies";
 import { findCompanyByName } from "@myjobhunter/api-client/utils/findCompanyByName";
-import { Banner, CharacterCounter, FieldError, KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, SearchField, SheetModal, useTheme } from "@platform/mobile";
+import { Banner, CharacterCounter, FieldError, LoadingButton, MIN_TOUCH_TARGET, renderKeyboardAwareScroll, SearchField, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { ADD_APPLICATION_MESSAGES as MESSAGES } from "../../constants/addApplication";
@@ -88,7 +88,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
           keyExtractor={(company) => company.id}
           keyboardShouldPersistTaps="handled"
           // The keyboard covers the bottom of the list while searching, so the last companies need room to scroll above it.
-          renderScrollComponent={(props) => <KeyboardAwareScroll {...props} />}
+          renderScrollComponent={renderKeyboardAwareScroll}
           renderItem={({ item }) => (
             <CompanyPickerRow detail={item.primary_domain} label={item.name} onPress={() => onSelect(item)} />
           )}

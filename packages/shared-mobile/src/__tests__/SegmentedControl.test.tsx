@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet } from "react-native";
 import SegmentedControl from "../components/SegmentedControl";
 import { lightColors } from "../theme/colors";
 import { SEGMENT_ROLE } from "../constants/segmentRole";
+import { LARGE_TEXT_FONT_SCALE } from "../constants/largeText";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
 
 const SEGMENTS = [
   { value: "one", label: "One" },
@@ -117,7 +119,12 @@ describe("SegmentedControl that scrolls sideways", () => {
   const GAP = 4;
   // The last tab ends the row: the row scrolls no further than that, margin or not.
   const END = TABS.length * (TAB_WIDTH + GAP) - GAP - VIEWPORT;
-  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+  let scrollTo: jest.SpyInstance;
+  beforeAll(() => {
+    scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+  });
+  afterAll(() => scrollTo.mockRestore());
+  afterEach(() => setFontScale(DEFAULT_FONT_SCALE));
 
   // The tabs sit in the row's content container, inside the scroll view.
   const row = () => screen.getByRole("tab", { name: "Home" }).parent!.parent!;
@@ -135,10 +142,17 @@ describe("SegmentedControl that scrolls sideways", () => {
   beforeEach(() => scrollTo.mockClear());
 
   it("keeps every tab on one line and never stacks them, at any text size", async () => {
+    setFontScale(LARGE_TEXT_FONT_SCALE + 1);
     await renderTabs("home");
     expect(screen.getByText("Who can craft?").props.numberOfLines).toBe(1);
     expect(StyleSheet.flatten(screen.getByLabelText("Sections").props.style).flexDirection).toBe("row");
     expect(row().props.horizontal).toBe(true);
+  });
+
+  it("gives the selected tab the weight of the others, so selecting one never moves the tabs after it", async () => {
+    await renderTabs("home");
+    const weight = (name: string) => StyleSheet.flatten(screen.getByText(name).props.style).fontWeight;
+    expect(weight("Home")).toBe(weight("Titles"));
   });
 
   it("still tells a screen reader the tabs and which is selected, and reports a press", async () => {

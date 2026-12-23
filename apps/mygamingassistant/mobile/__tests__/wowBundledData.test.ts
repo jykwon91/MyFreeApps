@@ -89,7 +89,7 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  * - Guild Home tab: no new file. The leaderboards, hero, quest and hot-race logic and words are code, the shout-out and the board tiles read the members the
  *   guild response carries, and the medallion icons are the line icons the Titles tab already draws. The total (15,255,664 B) and the ceiling are unchanged.
  * - Guild Who can craft? tab: no new file. The search is the server's; the recipe icons and links are the recipe book the Recipes and Trainers screens already
- *   load (loaded here only once something is searched), and the class icons come from classDetails.json, which the Classes screen already bundles. The total
+ *   load (loaded here only once something is searched) with the Blizzard-id map recipeSpells.json that Recipe drops already loads, and the class icons come from classDetails.json, which the Classes screen already bundles. The total
  *   (15,255,664 B) and the ceiling are unchanged.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */

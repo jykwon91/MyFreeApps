@@ -4,12 +4,13 @@ import { statusOf } from "../queryErrorStatus";
 
 const SECONDS_PER_MINUTE = 60;
 
-/** How long a failed search says to wait, in seconds, or null when it isn't a 429. No Retry-After means the limit's own window; the wait is capped. */
+/** How long a failed search says to wait, in seconds, or null when it isn't a 429. No (or a negative) Retry-After means the limit's own window; the wait is at least a second and capped. */
 export function recipeSearchWaitSeconds(error: unknown): number | null {
   if (statusOf(error) !== RECIPE_RATE_LIMITED_STATUS) return null;
   const named = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
-  const seconds = typeof named === "number" && Number.isFinite(named) && named > 0 ? named : RECIPE_RATE_WINDOW_SECONDS;
-  return Math.min(Math.ceil(seconds), RECIPE_RATE_MAX_WAIT_SECONDS);
+  const seconds = typeof named === "number" && Number.isFinite(named) && named >= 0 ? named : RECIPE_RATE_WINDOW_SECONDS;
+  // "Retry-After: 0" still holds for a second, so a limit that has already cleared isn't searched again in a tight loop.
+  return Math.min(Math.max(Math.ceil(seconds), 1), RECIPE_RATE_MAX_WAIT_SECONDS);
 }
 
 /** "42 seconds", "1 second", "3 minutes": the wait in words (whole minutes from a minute up, rounded up). */

@@ -1,5 +1,5 @@
-import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { characterClassId } from "@mygamingassistant/api-client/wow/lib/character/characterClassId";
+import { characterHref } from "@mygamingassistant/api-client/wow/lib/character/characterSlug";
 import { classIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import { crafterSkill, crafterSkillSpoken } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 import { memberFullName } from "@mygamingassistant/api-client/wow/lib/guild/guildMembers";
@@ -35,7 +35,7 @@ export default function GuildCrafterRow({ crafter }: GuildCrafterRowProps) {
     </View>
   );
   return (
-    <WowLink fallback={<View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }} testID={GUILD_TEST_IDS.crafter}>{body}</View>} href={`${CHARACTER_PAGE_PATH}/${crafter.slug}`}>
+    <WowLink fallback={<View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }} testID={GUILD_TEST_IDS.crafter}>{body}</View>} href={characterHref(crafter.slug)}>
       {(open) => (
         <Pressable
           accessibilityHint={GUILD_MESSAGES.openCharacter}

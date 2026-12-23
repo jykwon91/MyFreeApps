@@ -5,6 +5,7 @@ import { RECIPE_RATE_MAX_WAIT_SECONDS, RECIPE_RATE_WINDOW_SECONDS, RECIPE_SEARCH
 import { PROFESSION_SKILL_LINES } from "../wow/data/professions/professionSkillLines";
 import { professionGuideHref, professionHref } from "../wow/lib/character/characterProfessions";
 import { crafterSkill, crafterSkillSpoken, recipeSearchAnnouncement } from "../wow/lib/guild/guildRecipes";
+import { characterHref } from "../wow/lib/character/characterSlug";
 import { guildRecipeEntryForSpell } from "../wow/lib/guild/guildRecipeEntryForSpell";
 import { guildRecipeSearchError } from "../wow/lib/guild/guildRecipeSearchError";
 import { recipeSearchWaitMessage, recipeSearchWaitSeconds, recipeSearchWaitText } from "../wow/lib/guild/recipeSearchWait";
@@ -40,7 +41,9 @@ describe("how long a 429 holds searches back", () => {
     [{ status: 429, data: null, retryAfterSeconds: 4.2 }, 5],
     [{ status: 429, data: null, retryAfterSeconds: null }, RECIPE_RATE_WINDOW_SECONDS],
     [{ status: 429, data: null }, RECIPE_RATE_WINDOW_SECONDS],
-    [{ status: 429, data: null, retryAfterSeconds: 0 }, RECIPE_RATE_WINDOW_SECONDS],
+    [{ status: 429, data: null, retryAfterSeconds: 0 }, 1],
+    [{ status: 429, data: null, retryAfterSeconds: -5 }, RECIPE_RATE_WINDOW_SECONDS],
+    [{ status: 429, data: null, retryAfterSeconds: 0.2 }, 1],
     [{ status: 429, data: null, retryAfterSeconds: 86_400 }, RECIPE_RATE_MAX_WAIT_SECONDS],
     [{ status: 502, data: null, retryAfterSeconds: 42 }, null],
     [{ status: undefined, data: "no" }, null],
@@ -112,5 +115,11 @@ describe("the recipe data behind a guild recipe", () => {
 
   it("is not looked for in a profession the Recipes screen has no recipes for", () => {
     expect(guildRecipeEntryForSpell({ ...recipe, profession_id: PROFESSION_SKILL_LINES.mining }, 2963, lookup)).toBeNull();
+  });
+});
+
+describe("a character's page", () => {
+  it("is the character page with their slug", () => {
+    expect(characterHref("test-character-1")).toBe("/wow-forever/character/test-character-1");
   });
 });

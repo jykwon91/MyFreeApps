@@ -8,8 +8,12 @@ import GameIcon from "../../shared/GameIcon";
 import WowLink from "../../shared/WowLink";
 import { useWowIconFileContext } from "../../shared/wowIconFileContext";
 
+interface GuildRecipeProfessionProps {
+  professionId: number;
+}
+
 /** The recipe's profession as a tag with its in-game icon, opening that profession's guide. */
-export default function GuildRecipeProfession({ professionId }: { professionId: number }) {
+export default function GuildRecipeProfession({ professionId }: GuildRecipeProfessionProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const icons = useWowIconFileContext();
   const guide = guideProfession(professionId);

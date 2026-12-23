@@ -6,11 +6,11 @@ import { useRetryableLoad } from "@mygamingassistant/api-client/wow/hooks/useRet
 import { guildRecipeEntryForSpell } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipeEntryForSpell";
 import { recipeSearchAnnouncement, searchableQuery } from "@mygamingassistant/api-client/wow/lib/guild/guildRecipes";
 import { loadGuildRecipeData } from "@mygamingassistant/api-client/wow/lib/guild/loadGuildRecipeData";
-import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
-import { useState, type ComponentProps, type ReactElement } from "react";
+import { renderKeyboardAwareScroll, SectionError, useAnnouncement, useTheme } from "@platform/mobile";
+import { useMemo, useState, type ComponentProps, type ReactElement } from "react";
 import { FlatList, Keyboard, View } from "react-native";
 import { GUILD_COUNT_ANNOUNCE_DELAY_MS, GUILD_LIST_WINDOW, GUILD_TEST_IDS } from "../../../../constants/wowGuild";
-import { renderGuildListScroll } from "../GuildListScroll";
+
 import ListEmptyWithClear from "../../shared/ListEmptyWithClear";
 import WowScreenFooter from "../../shared/WowScreenFooter";
 import GuildRecipeCard from "./GuildRecipeCard";
@@ -78,6 +78,8 @@ export default function GuildCrafting({ slug, header, refreshControl }: GuildCra
     return <ListEmptyWithClear clearLabel={null} message={RECIPE_SEARCH_COPY.none(state.results.query)} onClear={clear} />;
   }
 
+  const extraData = useMemo(() => [openRecipes, data, isStale], [openRecipes, data, isStale]);
+
   return (
     <FlatList
       ListEmptyComponent={empty()}
@@ -100,8 +102,8 @@ export default function GuildCrafting({ slug, header, refreshControl }: GuildCra
       }
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
       data={recipes}
-      extraData={[openRecipes, data, isStale]}
-      renderScrollComponent={renderGuildListScroll}
+      extraData={extraData}
+      renderScrollComponent={renderKeyboardAwareScroll}
       {...GUILD_LIST_WINDOW}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

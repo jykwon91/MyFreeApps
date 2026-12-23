@@ -20,6 +20,15 @@ describe("segmentScrollTarget", () => {
     expect(segmentScrollTarget({ x: 500, width: 100 }, VIEW, 600, 40)).toBe(300);
   });
 
+  it("lines a tab wider than the row up by its start, so its label begins in view", () => {
+    expect(segmentScrollTarget({ x: 250, width: 320 }, VIEW, 900, 4)).toBe(246);
+    expect(segmentScrollTarget({ x: 250, width: 293 }, VIEW, 900, 4)).toBe(246);
+  });
+
+  it("still ends a tab that just fits a margin short of the edge", () => {
+    expect(segmentScrollTarget({ x: 250, width: 292 - 1 }, VIEW, 900, 4)).toBe(250 + 291 + 4 - 300);
+  });
+
   it("counts a tab that ends exactly at the edge as showing", () => {
     expect(segmentScrollTarget({ x: 220, width: 80 }, VIEW, 600, 4)).toBeNull();
   });
