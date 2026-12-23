@@ -79,7 +79,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 return_value=None,
             ), patch(
@@ -103,7 +103,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=LeaseNotFoundError("missing"),
             ):
@@ -124,7 +124,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=ApplicantEmailMissingError("no email"),
             ):
@@ -142,7 +142,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=DemoWorkspaceEmailError("demo"),
             ), patch(
@@ -160,7 +160,7 @@ class TestEmailLeaseToTenantManual:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=DemoWorkspaceEmailError("demo"),
             ), patch(
@@ -257,7 +257,7 @@ class TestEmailLeaseToTenantAttachmentPicker:
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
             with patch(
-                "app.api.signed_leases.lease_email_service.assert_can_email_tenant",
+                "app.api.lease_email_guard.lease_email_service.assert_can_email_tenant",
                 new_callable=AsyncMock,
                 side_effect=assert_side_effect,
             ) as check, patch(
