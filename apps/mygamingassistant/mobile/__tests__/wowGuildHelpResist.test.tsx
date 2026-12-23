@@ -13,6 +13,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import React from "react";
 import { AccessibilityInfo } from "react-native";
 import { GUILD_SKELETON, GUILD_TEST_IDS } from "../src/constants/wowGuild";
 import { store } from "../src/lib/store";
@@ -125,6 +126,37 @@ describe("the schools", () => {
     expect(screen).toHaveSearchParams({ tab: "help", help_view: "resist", help_school: "frost" });
   });
 
+  it("changes school without ranking again: the filters never lag behind (no dimmed cards or sketch), and nothing is asked of the server", async () => {
+    const sent = await openResist();
+    await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
+    // A render where the deferred filters differ from the current ones is what dims the cards and draws the sketch.
+    const lagging: boolean[] = [];
+    const real = React.useDeferredValue;
+    const spy = jest.spyOn(React, "useDeferredValue").mockImplementation(<T,>(value: T): T => {
+      const deferred = real(value);
+      lagging.push(deferred !== value);
+      return deferred;
+    });
+    await fireEvent.press(screen.getByRole("radio", { name: "Resistance to Frost" }));
+    await screen.findByText("Sapphiron, Naxxramas");
+    spy.mockRestore();
+    expect(lagging.length).toBeGreaterThan(0);
+    expect(lagging).not.toContain(true);
+    expect(screen.queryAllByTestId(GUILD_TEST_IDS.helpCardSkeleton, HIDDEN)).toHaveLength(0);
+    expect(requests(sent, SIM)).toHaveLength(1);
+    expect(requests(sent, HELP)).toHaveLength(1);
+  });
+
+  it("keeps a card's open Details in its own view: the same member and slot is shut in the other", async () => {
+    await openResist({}, HELP_PAGE);
+    const [upgradesCard] = await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
+    await fireEvent.press(within(upgradesCard).getAllByRole("button", { name: GUILD_HELP_PHONE_COPY.details })[0]);
+    expect(within(upgradesCard).getAllByRole("button", { name: GUILD_HELP_PHONE_COPY.details })[0].props.accessibilityState.expanded).toBe(true);
+    await fireEvent.press(screen.getByRole("radio", { name: `Show ${GUILD_RESIST_TEXT.heading}` }));
+    const [resistCard] = await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
+    expect(within(resistCard).getAllByRole("button", { name: GUILD_HELP_PHONE_COPY.details })[0].props.accessibilityState.expanded).toBe(false);
+  });
+
   it("opens the school a link names, and says so plainly when a school has no results", async () => {
     await openResist({}, `${RESIST_PAGE}&help_school=nature`);
     expect(await screen.findByText("Princess Huhuran, Ahn'Qiraj Temple")).toBeTruthy();
@@ -151,7 +183,7 @@ describe("the schools", () => {
 
 describe("the filters here", () => {
   it("are PvE only: a PvP link reads the PvE results, says so, offers neither score nor level, and keeps PvP for the upgrades", async () => {
-    await openResist({ [SIM]: ok(testResistSimResponse()) }, `${RESIST_PAGE}&help_mode=pvp&help_l60=1`);
+    await openResist({}, `${RESIST_PAGE}&help_mode=pvp&help_l60=1`);
     expect(await screen.findAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(1);
     expect(screen.getByTestId(GUILD_TEST_IDS.resistNote)).toHaveTextContent(GUILD_RESIST_PHONE_COPY.pveOnly);
     expect(screen.getByRole("button", { name: /^Filters\./ })).toBeTruthy();
@@ -254,7 +286,7 @@ describe("loading and failing", () => {
     expect(screen.getAllByTestId(GUILD_TEST_IDS.helpCardSkeleton, HIDDEN)).toHaveLength(GUILD_SKELETON.helpCards);
   });
 
-  it("says the simulation didn't load with its banner and Retry, and leaves the filters out of it", async () => {
+  it("says the simulation didn't load with its banner and Retry, never that nothing matched", async () => {
     let calls = 0;
     await openResist({ [SIM]: () => (++calls === 1 ? { status: 500, data: { detail: "no" } } : { status: 200, data: testResistSimResponse() }) });
     expect(await screen.findByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeTruthy();
@@ -305,11 +337,12 @@ describe("what is read aloud", () => {
   });
 
   it("says no count while the simulation failed or is held back, whatever is picked", async () => {
-    await openResist({ [SIM]: limited(30) });
+    const sent = await openResist({ [SIM]: limited(30) });
     await screen.findByText(GUILD_HELP_PHONE_COPY.held("30 seconds"));
     await fireEvent.press(screen.getByRole("radio", { name: "Resistance to Frost" }));
     await settle(1000);
     expect(counts()).toEqual([]);
+    expect(requests(sent, SIM)).toHaveLength(1);
   });
 
   it("says the resistance count, not the upgrades', when the view is picked", async () => {
@@ -329,7 +362,8 @@ describe("a refresh of the simulation that fails", () => {
     await openResist({ [SIM]: () => (++calls === 1 ? { status: 200, data: testResistSimResponse() } : { status: 500, data: { detail: "no" } }) });
     await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
     await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
-    expect(await screen.findByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeTruthy();
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.simRefreshProblem)).toBeTruthy();
+    expect(screen.queryByText(GUILD_RESIST_PHONE_COPY.simProblem)).toBeNull();
     expect(screen.getAllByTestId(GUILD_TEST_IDS.helpCard)).toHaveLength(1);
   });
 });

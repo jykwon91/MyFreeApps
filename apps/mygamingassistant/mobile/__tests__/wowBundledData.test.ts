@@ -95,7 +95,7 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   reads (the seven crafting files, the item list, gearFacts.json, the recipe-ability map recipeSpells.json, the talent-tree index, the recipe book for icons and links) was in
  *   already. The tab loads as its own chunk, opened with the tab, so the route file reads none of it. 15,296,367 B measured with every screen (15,255,664 B before it;
  *   15,336,000 B was the ceiling then); the ceiling is that plus about 80 KB.
- * - Guild Help each other, Resistance fights view: only guild/resistFights.json (5,102 B), the boss fights the guild simulation runs. It is read by a hook (`useResistFights`,
+ * - Guild Help each other, Resistance fights view: only guild/resistFights.json (5,102 B), the boss fights the guild simulation runs. It is read by a hook (`useRetryableLoad(route.isResist ? loadResistFights : null)` in `GuildHelp`,
  *   an `import()`) only once the view is open, so neither the route file nor the Upgrades view reads it (`wowGuildWithoutBigData` fails on an eager import by the route, `wowGuildHelpWithoutFights` on one by the Help tab). 15,301,469 B measured
  *   with every screen (15,296,367 B before it; 15,376,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.

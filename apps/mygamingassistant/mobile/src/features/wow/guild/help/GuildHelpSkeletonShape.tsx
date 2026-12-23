@@ -3,11 +3,9 @@ import { RESIST_SCHOOLS } from "@mygamingassistant/api-client/wow/data/guild/gui
 import { MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { GUILD_ICON_SIZES, GUILD_SKELETON, GUILD_TEST_IDS } from "../../../../constants/wowGuild";
+import { GUILD_HELP_VIEWS } from "../../../../constants/wowGuildHelpViews";
 import SkeletonLine from "../../../shared/SkeletonLine";
 import GuildResistFightSkeletonShape from "./GuildResistFightSkeletonShape";
-
-/** The Upgrades and Resistance fights chips. */
-const VIEW_COUNT = 2;
 
 interface GuildHelpSkeletonShapeProps {
   /** Only the cards, for while they are ranked or the simulation loads and the filters above them stay in place. */
@@ -28,8 +26,8 @@ export default function GuildHelpSkeletonShape({ cardsOnly = false, isResist = f
       {cardsOnly ? null : (
         <>
           <View style={{ flexDirection: "row", gap: spacing.sm, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, overflow: "hidden" }}>
-            {Array.from({ length: VIEW_COUNT }, (_, index) => (
-              <Skeleton height={MIN_TOUCH_TARGET} key={index} width={GUILD_SKELETON.chipWidth} />
+            {GUILD_HELP_VIEWS.map((view) => (
+              <Skeleton height={MIN_TOUCH_TARGET} key={view.value} width={GUILD_SKELETON.chipWidth} />
             ))}
           </View>
           <View style={{ flexDirection: "row", gap: spacing.sm, marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg, overflow: "hidden" }}>

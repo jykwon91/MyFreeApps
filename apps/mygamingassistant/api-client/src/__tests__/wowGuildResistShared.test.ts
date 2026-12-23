@@ -55,6 +55,12 @@ describe("the view in the route", () => {
     expect(route("help_view=resist&help_school=shadow")).toEqual({ isResist: true, school: "fire", unknownSchool: "shadow" });
   });
 
+  it("matches a school in any case, and cuts a long unknown one to the search's 60 characters when it is echoed", () => {
+    expect(route("help_view=resist&help_school=Frost")).toEqual({ isResist: true, school: "frost", unknownSchool: null });
+    expect(route("help_view=resist&help_school=NATURE")).toEqual({ isResist: true, school: "nature", unknownSchool: null });
+    expect(route(`help_view=resist&help_school=${"x".repeat(200)}`)).toEqual({ isResist: true, school: "fire", unknownSchool: "x".repeat(60) });
+  });
+
   it("writes both params for the resistance view, even for the first school, and neither for the cards, keeping the rest", () => {
     const open = withResistRoute(new URLSearchParams("tab=help&help_type=gear"), { isResist: true, school: "fire" });
     expect(open.toString()).toBe(`tab=help&help_type=gear&${HELP_VIEW_PARAM}=resist&${HELP_SCHOOL_PARAM}=fire`);

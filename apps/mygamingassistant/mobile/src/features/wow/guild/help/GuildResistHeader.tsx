@@ -8,7 +8,6 @@ import type { RetryableLoad } from "@mygamingassistant/api-client/wow/types/shar
 import type { ResistFights } from "@mygamingassistant/api-client/wow/types/guild/sim/resistFights";
 import type { SimResistSchool } from "@mygamingassistant/api-client/wow/types/guild/sim/simResistSchool";
 import { SectionError, useTheme } from "@platform/mobile";
-import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { GUILD_TEST_IDS } from "../../../../constants/wowGuild";
 import GuildHelpChipGroup from "./GuildHelpChipGroup";
@@ -29,7 +28,7 @@ interface GuildResistHeaderProps {
 /** What the Resistance fights view shows above its cards: what it is, the school chips (always there: the schools are known without the file), then the fight and what the numbers assume once the file is in. */
 export default function GuildResistHeader({ route, onSchool, fights, wasPvpLink }: GuildResistHeaderProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const fightsBySchool = useMemo(() => (fights.status === "ready" ? resistFightBySchool(fights.data) : null), [fights]);
+  const fightsBySchool = fights.status === "ready" ? resistFightBySchool(fights.data) : null;
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground } as const;
   const notes = [wasPvpLink ? GUILD_RESIST_PHONE_COPY.pveOnly : null, route.unknownSchool === null ? null : GUILD_RESIST_PHONE_COPY.unknownSchool(route.unknownSchool, RESIST_SCHOOL_LABELS[route.school])].filter((note): note is string => note !== null);
   return (

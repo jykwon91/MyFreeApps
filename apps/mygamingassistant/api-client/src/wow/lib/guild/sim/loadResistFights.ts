@@ -1,6 +1,6 @@
 import type { ResistFights } from "../../../types/guild/sim/resistFights";
 
-// 5 KB, read only when the Resistance fights view opens (a normal lazy chunk), then shared.
+// 5 KB, read only when the Resistance fights view opens (code that only runs when the view opens: Metro bundles an `import()` inline), then shared.
 let pending: Promise<ResistFights> | null = null;
 
 /** The resistance fights file, loaded once. A failed load is forgotten so the next call tries again. */

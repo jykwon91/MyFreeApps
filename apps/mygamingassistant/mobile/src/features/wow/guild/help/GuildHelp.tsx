@@ -52,7 +52,12 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
   const [urlFilters, change] = useGuildHelpFilters();
   const [route, setRoute] = useGuildResistRoute();
   // The fights are PvE and every member in them is at the cap, so those two controls don't apply there; the route keeps what the link said.
-  const filters = useMemo(() => (route.isResist ? { ...urlFilters, mode: "pve" as const, maxLevelOnly: false } : urlFilters), [route.isResist, urlFilters]);
+  // Built from the five fields, not the parsed object, so a change of school (which rewrites the route) is not mistaken for a new ranking.
+  const { type, mode, maxLevelOnly, bySlug, forSlug } = urlFilters;
+  const filters = useMemo<Filters>(
+    () => (route.isResist ? { type, mode: "pve", maxLevelOnly: false, bySlug, forSlug } : { type, mode, maxLevelOnly, bySlug, forSlug }),
+    [route.isResist, type, mode, maxLevelOnly, bySlug, forSlug],
+  );
   const fights = useRetryableLoad(route.isResist ? loadResistFights : null);
   // The count is read out for what the reader changed, never for the tab opening.
   const [hasChanged, setHasChanged] = useState(false);
@@ -95,18 +100,19 @@ export default function GuildHelp({ slug, header, onRefreshGuild }: GuildHelpPro
     await help.refresh();
   }, null);
   const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(new Set());
-  const folds = useMemo(
-    () => ({
-      isOpen: (key: string) => openFolds.has(key),
+  // A card is the same member and slot in both views, so a fold's key names the view too: opening one doesn't open its twin.
+  const folds = useMemo(() => {
+    const scoped = (key: string) => (route.isResist ? `view-resist:${key}` : key);
+    return {
+      isOpen: (key: string) => openFolds.has(scoped(key)),
       toggle: (key: string) =>
         setOpenFolds((current) => {
           const next = new Set(current);
-          if (!next.delete(key)) next.add(key);
+          if (!next.delete(scoped(key))) next.add(scoped(key));
           return next;
         }),
-    }),
-    [openFolds],
-  );
+    };
+  }, [openFolds, route.isResist]);
 
   const { failures, members, msLeft } = help;
   const hasMembers = members.length > 0;

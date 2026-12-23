@@ -26,6 +26,11 @@ export default function GuildHelpStatus({ help, filters, isResist = false }: Gui
   const { mode, forSlug } = filters;
   const { members, crafter, sim, slots, failures, retrying, msLeft } = help;
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground } as const;
+  // A first failure leaves quick picks (or, in the fights, nothing to rank); a failed refresh leaves cards ranked by the last read.
+  function simProblemText(): string {
+    if (help.isSimLoaded) return GUILD_HELP_PHONE_COPY.simRefreshProblem;
+    return isResist ? GUILD_RESIST_PHONE_COPY.simProblem : GUILD_SIM_TEXT.problem;
+  }
   return (
     <View style={{ gap: spacing.sm }}>
       {isResist ? null : (
@@ -48,7 +53,7 @@ export default function GuildHelpStatus({ help, filters, isResist = false }: Gui
       ) : null}
       {failures.sim ? (
         <View testID={GUILD_TEST_IDS.helpSimProblem}>
-          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={isResist ? GUILD_RESIST_PHONE_COPY.simProblem : GUILD_SIM_TEXT.problem} tone="warning" />
+          <Banner actions={[{ label: retrying.sim ? GUILD_SIM_TEXT.retrying : GUILD_SIM_TEXT.retry, onPress: help.retry, disabled: retrying.sim }]} message={simProblemText()} tone="warning" />
         </View>
       ) : null}
       {isResist ? null : <GuildHelpNotes members={members} notes={forSlug === null ? slots.notes : slots.notes.filter((note) => note.slug === forSlug)} />}
