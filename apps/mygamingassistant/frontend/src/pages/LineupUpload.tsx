@@ -9,7 +9,7 @@
  *   3. Same for aim screenshot (+ optional aim anchor click on preview)
  *   4. Submit → POST /api/lineups?lineup_id=... → redirect to map page
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import {
@@ -23,7 +23,8 @@ import { useGetMapDetailQuery, useGetMapsQuery } from "@mygamingassistant/api-cl
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useCreateLineupMutation, useGetUploadUrlMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { LineupCreate } from "@mygamingassistant/api-client/types/game";
-import { uploadFileToPresignedUrl } from "@/lib/storage";
+import type { UploadUrlPair } from "@/types/lineup/uploadUrlPair";
+import { useScreenshotUpload } from "@/hooks/useScreenshotUpload";
 import StandScreenshotPanel from "@/components/lineup/StandScreenshotPanel";
 import AimScreenshotPanel from "@/components/lineup/AimScreenshotPanel";
 
@@ -60,15 +61,6 @@ export default function LineupUpload() {
   const selectedGame = games?.find((g) => g.slug === selectedGameSlug);
   const selectedMap = maps?.find((m) => m.slug === selectedMapSlug);
 
-  // Screenshot upload state
-  const [standFile, setStandFile] = useState<File | null>(null);
-  const [aimFile, setAimFile] = useState<File | null>(null);
-  const [standProgress, setStandProgress] = useState(0);
-  const [aimProgress, setAimProgress] = useState(0);
-  const [standUploading, setStandUploading] = useState(false);
-  const [aimUploading, setAimUploading] = useState(false);
-  const [standKey, setStandKey] = useState<string | null>(null);
-  const [aimKey, setAimKey] = useState<string | null>(null);
   const [lineupIdFromUrl, setLineupIdFromUrl] = useState<string | null>(null);
 
   // Aim anchor (click on aim preview to set)
@@ -106,111 +98,27 @@ export default function LineupUpload() {
     if (selectedMap) setValue("map_id", selectedMap.id);
   }, [selectedMap, setValue]);
 
-  // Preview URLs — derived from the selected files using useMemo so object URLs
-  // are created and revoked deterministically without needing useEffect setState.
-  const standPreview = useMemo(() => {
-    if (!standFile) return null;
-    const url = URL.createObjectURL(standFile);
-    return url;
-  }, [standFile]);
-
-  const aimPreview = useMemo(() => {
-    if (!aimFile) return null;
-    const url = URL.createObjectURL(aimFile);
-    return url;
-  }, [aimFile]);
-
-  // Revoke object URLs when they change to avoid memory leaks
-  useEffect(() => {
-    return () => {
-      if (standPreview) URL.revokeObjectURL(standPreview);
-    };
-  }, [standPreview]);
-
-  useEffect(() => {
-    return () => {
-      if (aimPreview) URL.revokeObjectURL(aimPreview);
-    };
-  }, [aimPreview]);
-
-  // Upload a screenshot to MinIO via presigned PUT URL
-  async function uploadScreenshot(
-    file: File,
-    key: string,
-    putUrl: string,
-    setProgress: (n: number) => void,
-    setUploading: (b: boolean) => void,
-    setKey: (k: string) => void,
-  ) {
-    setUploading(true);
-    setProgress(0);
-    try {
-      await uploadFileToPresignedUrl(putUrl, file, setProgress);
-      setKey(key);
-    } catch (err) {
-      showError("Screenshot upload failed. Please try again.");
-      throw err;
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  // Request upload URL pair on first file select (both slots at once)
-  const uploadUrlFetched = useRef(false);
-  const [uploadUrlData, setUploadUrlData] = useState<{
-    lineup_id: string;
-    stand_upload_url: string;
-    aim_upload_url: string;
-    stand_object_key: string;
-    aim_object_key: string;
-  } | null>(null);
+  // Request the upload URL pair on first file select (both slots at once)
+  const [uploadUrlData, setUploadUrlData] = useState<UploadUrlPair | null>(null);
 
   async function ensureUploadUrls() {
     if (uploadUrlData) return uploadUrlData;
     const result = await getUploadUrl().unwrap();
     setUploadUrlData(result);
     setLineupIdFromUrl(result.lineup_id);
-    uploadUrlFetched.current = true;
     return result;
   }
 
-  async function handleStandFiles(files: File[]) {
-    const file = files[0];
-    if (!file) return;
-    setStandFile(file);
-    try {
-      const urls = await ensureUploadUrls();
-      await uploadScreenshot(
-        file,
-        urls.stand_object_key,
-        urls.stand_upload_url,
-        setStandProgress,
-        setStandUploading,
-        setStandKey,
-      );
-    } catch {
-      setStandFile(null);
-    }
-  }
-
-  async function handleAimFiles(files: File[]) {
-    const file = files[0];
-    if (!file) return;
-    setAimFile(file);
-    try {
-      const urls = await ensureUploadUrls();
-      await uploadScreenshot(
-        file,
-        urls.aim_object_key,
-        urls.aim_upload_url,
-        setAimProgress,
-        setAimUploading,
-        setAimKey,
-      );
-    } catch {
-      setAimFile(null);
-    }
-  }
+  const stand = useScreenshotUpload(async () => {
+    const urls = await ensureUploadUrls();
+    return { key: urls.stand_object_key, url: urls.stand_upload_url };
+  });
+  const aim = useScreenshotUpload(async () => {
+    const urls = await ensureUploadUrls();
+    return { key: urls.aim_object_key, url: urls.aim_upload_url };
+  });
+  const standKey = stand.key;
+  const aimKey = aim.key;
 
   // Aim anchor click handler
   const handleAimClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -270,7 +178,7 @@ export default function LineupUpload() {
         { value: "any", label: "Any" },
       ];
 
-  const isUploadBusy = standUploading || aimUploading;
+  const isUploadBusy = stand.uploading || aim.uploading;
   const canSubmit = !isCreating && !isUploadBusy && !!standKey && !!aimKey;
 
   return (
@@ -456,23 +364,23 @@ export default function LineupUpload() {
         {/* Screenshots */}
         <div className="grid sm:grid-cols-2 gap-4">
           <StandScreenshotPanel
-            preview={standPreview}
-            uploading={standUploading}
-            progress={standProgress}
-            uploaded={!!standKey}
-            onFilesSelected={handleStandFiles}
-            onChange={() => { setStandFile(null); setStandKey(null); }}
+            preview={stand.preview}
+            uploading={stand.uploading}
+            progress={stand.progress}
+            uploaded={stand.uploaded}
+            onFilesSelected={stand.onFilesSelected}
+            onChange={stand.reset}
           />
           <AimScreenshotPanel
-            preview={aimPreview}
+            preview={aim.preview}
             previewRef={aimPreviewRef}
-            uploading={aimUploading}
-            progress={aimProgress}
-            uploaded={!!aimKey}
+            uploading={aim.uploading}
+            progress={aim.progress}
+            uploaded={aim.uploaded}
             anchor={aimAnchor}
-            onFilesSelected={handleAimFiles}
+            onFilesSelected={aim.onFilesSelected}
             onPreviewClick={handleAimClick}
-            onChange={() => { setAimFile(null); setAimKey(null); setAimAnchor(null); }}
+            onChange={() => { aim.reset(); setAimAnchor(null); }}
           />
         </div>
 
