@@ -310,3 +310,13 @@ class TestEmailLeaseToTenantAttachmentPicker:
         assert resp.status_code == 422
         assert resp.json()["detail"] == "One or more selected files don't belong to this lease."
         send.assert_not_called()
+
+    def test_more_than_fifty_ids_are_refused(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": [str(uuid.uuid4()) for _ in range(51)]})
+        assert resp.status_code == 422
+        send.assert_not_called()
+
+    def test_an_unknown_field_is_refused(self) -> None:
+        resp, _, send = self._post(uuid.uuid4(), {"attachment_ids": [str(uuid.uuid4())], "to": "x@example.com"})
+        assert resp.status_code == 422
+        send.assert_not_called()

@@ -41,10 +41,12 @@ export default function EmailLeaseAttachmentsDialog({ leaseId, attachments, onCl
     });
   }
 
+  const sendableIds = attachments.filter((a) => selected.has(a.id)).map((a) => a.id);
+
   async function handleSend() {
-    if (selected.size === 0) return;
+    if (sendableIds.length === 0) return;
     try {
-      await emailLease({ leaseId, attachmentIds: attachments.filter((a) => selected.has(a.id)).map((a) => a.id) }).unwrap();
+      await emailLease({ leaseId, attachmentIds: sendableIds }).unwrap();
       showSuccess("Email queued — should arrive in a few minutes.");
       onClose();
     } catch (err) {
@@ -56,6 +58,7 @@ export default function EmailLeaseAttachmentsDialog({ leaseId, attachments, onCl
     <ModalDialog
       testId="email-lease-attachments-dialog"
       onClose={onClose}
+      preventClose={isLoading}
       hasDescription
       panelClassName="bg-card rounded-lg shadow-lg p-6 w-full max-w-md space-y-4"
     >
@@ -89,7 +92,7 @@ export default function EmailLeaseAttachmentsDialog({ leaseId, attachments, onCl
         ))}
       </ul>
 
-      {selected.size === 0 ? (
+      {sendableIds.length === 0 ? (
         <p className="text-xs text-muted-foreground" data-testid="email-lease-attachments-none">
           Select at least one document to send.
         </p>
@@ -113,7 +116,7 @@ export default function EmailLeaseAttachmentsDialog({ leaseId, attachments, onCl
           data-testid="email-lease-attachments-send"
           isLoading={isLoading}
           loadingText="Sending..."
-          disabled={selected.size === 0}
+          disabled={sendableIds.length === 0}
           onClick={() => void handleSend()}
         >
           Send email

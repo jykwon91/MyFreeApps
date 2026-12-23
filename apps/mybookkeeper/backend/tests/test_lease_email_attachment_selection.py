@@ -11,7 +11,10 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.leases.signed_lease_attachment import SignedLeaseAttachment
 
 from app.repositories.leases import signed_lease_attachment_repo, signed_lease_repo
 from app.services.leases import lease_email_service
@@ -131,3 +134,23 @@ async def test_no_selection_sends_every_emailable_file(db: AsyncSession) -> None
     with p[0], p[1], p[2], p[3], p[4], p[5]:
         await lease_email_service.send_lease_to_tenant(lease_id=lease_id, user_id=user_id, organization_id=org_id)
     assert len(send.call_args.kwargs["attachments"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_picked_file_deleted_before_the_send_skips_the_whole_email(db: AsyncSession) -> None:
+    user_id, org_id, lease_id, original, signed, _ = await _lease_with_two_emailable_files_and_an_inspection(db)
+    await db.execute(delete(SignedLeaseAttachment).where(SignedLeaseAttachment.id == signed))
+    await db.commit()
+    send = AsyncMock(return_value=True)
+    p = email_patches(storage_double(), send)
+    with p[0], p[1], p[2], p[3], p[4], p[5] as record:
+        assert await lease_email_service.send_lease_to_tenant(
+            lease_id=lease_id, user_id=user_id, organization_id=org_id, attachment_ids={original, signed},
+        ) is False
+
+    send.assert_not_called()
+    assert record.await_args.args[1:3] == ("lease_email_skipped", "warning")
+    assert record.await_args.args[4]["reason"] == "selected_attachment_unavailable"
+    db.expire_all()
+    stamps = {a.id: a.emailed_to_tenant_at for a in await signed_lease_attachment_repo.list_by_lease(db, lease_id)}
+    assert stamps[original] is None

@@ -253,6 +253,7 @@ async def send_lease_to_tenant(
         organization_id=organization_id,
         is_eligible=lambda a: a.kind in LEASE_EMAIL_ATTACHMENT_KINDS
         and (attachment_ids is None or a.id in attachment_ids),
+        requested_ids=attachment_ids,
         subject_for=build_subject,
         body_for=build_body_html,
     )
@@ -290,6 +291,7 @@ async def _send_to_tenant(
     is_eligible: Callable[[SignedLeaseAttachment], bool],
     subject_for: Callable[..., str],
     body_for: Callable[..., str],
+    requested_ids: Collection[uuid.UUID] | None = None,
 ) -> bool:
     # One transaction locks the lease, reads what will be sent and, when there
     # is something to send, stamps the lease and exactly the files being sent
@@ -349,7 +351,7 @@ async def _send_to_tenant(
         contact_email = applicant.contact_email
         storage = get_storage()
 
-        skip = _skip_reason(contact_email, eligible, storage)
+        skip = _skip_reason(contact_email, eligible, storage, requested_ids)
         if skip is None:
             previous = await stamp_email_start(
                 db, lease=lease, files=eligible, user_id=user_id, organization_id=organization_id,
@@ -467,12 +469,22 @@ class _Skip(NamedTuple):
     event_level: str
 
 
-def _skip_reason(contact_email: str | None, eligible: list, storage: object | None) -> _Skip | None:
+def _skip_reason(
+    contact_email: str | None, eligible: list, storage: object | None, requested_ids: Collection[uuid.UUID] | None = None,
+) -> _Skip | None:
     """Why nothing can be sent (checked before the lease is stamped), or None to go ahead."""
     if not contact_email:
         return _Skip("no_contact_email", "Tenant email skipped: applicant has no contact email on file.", logging.INFO, "info")
     if not email_service.is_configured():
         return _Skip("smtp_not_configured", "Tenant email skipped: SMTP is not configured on this deploy.", logging.INFO, "info")
+    if requested_ids is not None and {a.id for a in eligible} != set(requested_ids):
+        # A picked file was deleted or changed kind after the request was accepted;
+        # a partial send would leave the tenant wondering where the rest is.
+        return _Skip(
+            "selected_attachment_unavailable",
+            "Tenant email skipped: a selected document is no longer available.",
+            logging.WARNING, "warning",
+        )
     if not eligible:
         return _Skip("no_eligible_attachments", "Tenant email skipped: no documents to send.", logging.WARNING, "warning")
     if storage is None:
