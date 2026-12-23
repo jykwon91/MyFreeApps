@@ -15,13 +15,14 @@ interface RaidChoice {
 }
 
 /**
- * The raid on the screen: the one `?raid=` names, else the one picked last time, else the first. A link naming a raid the phone doesn't have
+ * The raid on the screen: the one `?raid=` names, else the one picked last time, else the default raid. A link naming a raid the phone doesn't have
  * (or none of the open raids) shows the first with a note saying so. Picking one is written to the link and remembered.
  */
 export function useRaidPrepRaid(): RaidChoice {
   const [params, setParams] = useWowSearchParams();
   const [remembered] = useState(readLastRaid);
-  const named = params.get(RAID_PARAM);
+  // An empty `?raid=` names nothing: the remembered raid, no note. A raid the phone lacks (Onyxia) is not swapped for the remembered one: the link asked for something else, so it says so.
+  const named = params.get(RAID_PARAM) || null;
   const raid = raidFromParam(named ?? remembered, PHONE_RAIDS);
   const pick = useCallback(
     (key: RaidPrepKey) => {

@@ -11,20 +11,18 @@ export const RAID_PREP_TITLE = RAID_PREP_COPY.title;
 export const PHONE_RAIDS: readonly RaidPrepRaid[] = RAID_PREP_RAIDS.filter((raid) => !raid.attunement);
 
 export const RAID_PREP_ITEM_ICON_SIZE = 24 satisfies GameIconSize;
-/** A stage's header ticks over as the player ticks: it is read out once the taps stop for this long. */
 /** The stages the loaded screen has (the skeleton draws this many shut; the screen test holds it to the list). */
 export const RAID_PREP_STAGE_COUNT = 8;
 
+/** A stage's header ticks over as the player ticks: it is read out once the taps stop for this long. */
 export const RAID_PREP_ANNOUNCE_DELAY_MS = 800;
 
 export const RAID_PREP_TEST_IDS = {
   screen: "wow-raid-prep",
   settings: "wow-raid-prep-settings",
-  picker: "wow-raid-prep-picker",
   note: "wow-raid-prep-note",
   summary: "wow-raid-prep-summary",
   stage: "wow-raid-prep-stage",
-  next: "wow-raid-prep-next-stage",
   level: "wow-raid-prep-level",
   fact: "wow-raid-prep-fact",
   gearMissing: "wow-raid-prep-missing",
@@ -50,8 +48,10 @@ export const RAID_PREP_MESSAGES = {
   loading: "Loading raid preparation",
   retry: RETRY_MESSAGES.retry,
   retrying: RETRY_MESSAGES.retrying,
-  raidLabel: "Raid",
-  raidOption: (name: string, size: number) => `${name}, ${size} players`,
+  raidLabel: "Raid size",
+  /** Short enough not to wrap in half a phone's width: the website's "10 players" line above the name would take two lines here. */
+  raidOption: (name: string, size: number) => `${name} (${size})`,
+  gearTicked: (name: string) => `Ticked ${name}`,
   notInApp: (name: string, shown: string) => `${name} isn't in the app yet. Showing ${shown}.`,
   unknownRaid: (shown: string) => `That raid isn't one of the open raids. Showing ${shown}.`,
   stageTitle: (step: number, title: string) => `${step}. ${title}`,
@@ -67,10 +67,7 @@ export const RAID_PREP_MESSAGES = {
   dutyText: (text: string, spells: readonly string[]) => (spells.length > 0 ? `${text} (${spells.join(", ")})` : text),
   nextStage: (step: number, title: string) => `Next: ${step}. ${title}`,
   stageDone: (title: string, next: string | null) => `${title} done. ${next ? `Next: ${next}.` : "Everything on the list is ticked."}`,
-  bossesLabel: (count: number) => `${count} bosses`,
   untickedAll: (count: number) => (count === 1 ? "Unticked 1 supply" : `Unticked ${count} supplies`),
   recipesFailed: "Couldn't load the recipes that make the crafted consumables.",
   loadingRecipes: "Loading recipes",
-  supplyCount: (count: number) => (count === 1 ? "1 consumable" : `${count} consumables`),
-  dutyCount: (count: number) => (count === 1 ? "1 job" : `${count} jobs`),
 } as const;

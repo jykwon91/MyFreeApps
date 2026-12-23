@@ -104,9 +104,10 @@ const NAMES = DATA.map((path) => relative(DATA_DIR, path).split("\\").join("/"))
  *   advice reads (the pre-raid plan, the recipe book, reputation, quests, trainers, prices, the icon map) was in already. 15,820,804 B measured with every
  *   screen (15,301,469 B before it; 15,382,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - Raid preparation: three files are new. raidPrep/raidPrep.json (56,308 B) is the raid list, the consumables by role and the item facts; raidPrep/classic/sources.json
- *   (20,289 B) says where each consumable's reagents come from; verification/raidPrepItems.json (302 B) is the checked-against line's item list, a static import the screen
- *   makes for the "checked" line. The first two are read by `loadRaidPrep` and `loadConsumableRecipes` (an `import()` the route file never reaches, so `wowRaidPrepWithoutBigData`
- *   holds). The recipe, crafting, item, icon, gear and plan files it reads were in already. 15,897,703 B measured with every screen (15,820,804 B before it, plus
+ *   (20,289 B) says where each consumable's reagents come from; verification/raidPrepItems.json (302 B) is the item list the "checked against" tag reads (reached through
+ *   raidPrepRaids and the proof tags, which the menu also imports). `loadRaidPrep` reads the first two (an `import()` the route file never reaches, so `wowRaidPrepWithoutBigData`
+ *   holds). About 15.8 KB of raidPrep.json is Onyxia's Lair only (13,964 B of consumables and 1,855 B of attunement steps): it ships unused until the Onyxia screen (the next PR)
+ *   reads it. The recipe, crafting, item, icon, gear and plan files the screen reads were in already. 15,897,703 B measured with every screen (15,820,804 B before it, plus
  *   56,308 + 20,289 + 302 = 76,899 B; 15,900,000 B was the ceiling then); the ceiling is that plus about 80 KB.
  * - A route that reaches an item sheet adds the 250 KB recipe item file, never the seven crafting files.
  */

@@ -67,7 +67,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
   const interact = () => setInteractions((count) => count + 1);
   const toggle = (list: Checklist) => (id: string) => {
     interact();
-    list.toggle(id);
+    return list.toggle(id);
   };
   // The counts the next stage comes from: the plan, and the worn gear the character's answer brings.
   const isSettled = plan.status !== "loading" && !character.isLoading;
@@ -88,7 +88,7 @@ export default function RaidPrepChecklist({ raid, prep, sources, settings, onCha
     ),
     gear: <RaidPlanGate state={plan}>{(ready) => <RaidGearStage have={have} onToggle={toggle(have)} owned={items} plan={ready} />}</RaidPlanGate>,
     resistance: <RaidFactStage proof={raid.resistance.proof} text={raid.resistance.text} />,
-    enchants: <RaidPlanGate state={plan}>{(ready) => <PreBisEnchantsSection have={have} onToggle={toggle(have)} plan={ready} />}</RaidPlanGate>,
+    enchants: <RaidPlanGate state={plan}>{(ready) => <PreBisEnchantsSection have={have} hideHeading onToggle={toggle(have)} plan={ready} />}</RaidPlanGate>,
     reputation: <RaidFactStage proof={RAID_PREP_PROOF.notAnnounced} text={RAID_PREP_COPY.noReputation} />,
     duties: <RaidDutiesStage classId={settings.classId} onToggle={toggle(ticks)} raid={raid.key} ticks={ticks} />,
     group: <RaidFactStage bullets={RAID_GROUP_NOTES[raid.size]} proof={RAID_PREP_PROOF.raidingAdvice} text={RAID_PREP_COPY.groupLead} />,

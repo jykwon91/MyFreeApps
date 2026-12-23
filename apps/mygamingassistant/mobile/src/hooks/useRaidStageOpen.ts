@@ -27,6 +27,7 @@ export function useRaidStageOpen(stages: readonly RaidPrepStage[], isSettled: bo
   const toTop = useRef<string | null>(null);
   const [asked, setAsked] = useState(0);
   const boxes = useRef(new Map<string, ComponentRef<typeof View>>());
+  const setters = useRef(new Map<string, (node: ComponentRef<typeof View> | null) => void>());
 
   // After the render that opened it, so the stage that was open has shut and the header is where it will stay.
   useEffect(() => {
@@ -41,12 +42,15 @@ export function useRaidStageOpen(stages: readonly RaidPrepStage[], isSettled: bo
     toTop.current = isOpen ? id : null;
     if (isOpen) setAsked((count) => count + 1);
   }, []);
-  const boxRef = useCallback(
-    (id: string) => (node: ComponentRef<typeof View> | null) => {
+  const boxRef = useCallback((id: string) => {
+    const known = setters.current.get(id);
+    if (known) return known;
+    const made = (node: ComponentRef<typeof View> | null) => {
       if (node) boxes.current.set(id, node);
       else boxes.current.delete(id);
-    },
-    [],
-  );
+    };
+    setters.current.set(id, made);
+    return made;
+  }, []);
   return { open, setOpen, boxRef };
 }

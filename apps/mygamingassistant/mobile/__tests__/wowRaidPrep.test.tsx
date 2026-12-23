@@ -1,3 +1,7 @@
+import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
+import { levelText } from "@mygamingassistant/api-client/wow/lib/raidPrep/levelText";
+import { RECIPE_PROFESSION_LABELS } from "@mygamingassistant/api-client/wow/data/recipes/recipesConfig";
 import { PRE_BIS_MESSAGES } from "../src/constants/wowPreBis";
 import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
 import { OWNED_COPY } from "@mygamingassistant/api-client/wow/data/owned/ownedCopy";
@@ -76,6 +80,7 @@ const loadPlan = jest.mocked(loadPreBisPlan);
 const loadPrep = jest.mocked(loadRaidPrep);
 const loadRecipes = jest.mocked(loadConsumableRecipes);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+const announceNow = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 
 const SETTINGS = { ...DEFAULT_GEAR_SETTINGS, classId: "warlock", specId: "demonology", faction: FACTION.alliance } as const;
@@ -110,12 +115,15 @@ let restore: () => void;
 beforeEach(() => {
   for (const key of [GEAR_SETTINGS_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY, PRE_BIS_HAVE_STORAGE_KEY, RAID_PREP_STORAGE_KEY, RAID_PREP_LAST_RAID_STORAGE_KEY]) getWowPlatform().storage.remove(key);
   store.dispatch(baseApi.util.resetApiState());
-  for (const mock of [loadGear, loadPlan, loadPrep, loadRecipes, announce, openURL]) mock.mockClear();
+  for (const mock of [loadGear, loadPlan, loadPrep, loadRecipes, announce, announceNow, openURL]) mock.mockClear();
   restore = swapArchive(memoryArchive());
   serve(noPrices());
   saveGear();
 });
-afterEach(() => restore());
+afterEach(() => {
+  restore();
+  uploadsValue.remove();
+});
 
 describe("opening Raid preparation", () => {
   it("is in the WoW menu with its line, and Back from it returns there", async () => {
@@ -250,9 +258,23 @@ describe("choosing the raid", () => {
     expect(readStored(RAID_PREP_LAST_RAID_STORAGE_KEY, (raw) => raw as string, "")).toBe("hyjal_summit");
   });
 
-  it("opens on the raid picked last time when the link names none, and on the link's when it names one", async () => {
+  it("opens on the raid picked last time when the link names none", async () => {
     writeStored(RAID_PREP_LAST_RAID_STORAGE_KEY, "hyjal_summit");
     await open();
+    expect(screen.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.queryByTestId(T.note, HIDDEN)).toBeNull();
+  });
+
+  it("opens on the raid the link names, not the one remembered", async () => {
+    writeStored(RAID_PREP_LAST_RAID_STORAGE_KEY, "hyjal_summit");
+    await open("?raid=barrow_deeps");
+    expect(screen.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(BARROW.name, BARROW.size) }).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.queryByTestId(T.note, HIDDEN)).toBeNull();
+  });
+
+  it("treats an empty ?raid= as naming nothing: the remembered raid, and no note", async () => {
+    writeStored(RAID_PREP_LAST_RAID_STORAGE_KEY, "hyjal_summit");
+    await open("?raid=");
     expect(screen.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.queryByTestId(T.note, HIDDEN)).toBeNull();
   });
@@ -273,7 +295,7 @@ describe("choosing the raid", () => {
     expect(screen.queryByText(onyxia.summary.text)).toBeNull();
   });
 
-  it("says so for a raid it doesn't know, and says nothing for one it does", async () => {
+  it("says so for a raid it doesn't know", async () => {
     await open("?raid=nowhere");
     expect(screen.getByTestId(T.note, HIDDEN)).toHaveTextContent(RAID_PREP_MESSAGES.unknownRaid(BARROW.name));
   });
@@ -424,7 +446,8 @@ describe("Consumables", () => {
     await openStage("supplies");
     const how = await howTo(MANA_POTION);
     expect(how.getByText(RAID_PREP_COPY.madeWith)).toBeTruthy();
-    expect(how.getByRole("link", { name: "alchemy" })).toBeTruthy();
+    expect(how.getByRole("link", { name: RECIPE_PROFESSION_LABELS.alchemy })).toBeTruthy();
+    expect(how.queryByText("alchemy")).toBeNull();
     for (const reagent of recipe.reagents) {
       expect(how.getAllByText(`${reagent.count}x`, HIDDEN).length).toBeGreaterThan(0);
       expect(how.getByText(reagent.name, HIDDEN)).toBeTruthy();
@@ -485,7 +508,6 @@ describe("Consumables", () => {
     await fireEvent.press(potion.getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(MANA_POTION)) }));
     expect(supply(MANA_POTION).getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(MANA_POTION)) }).props.accessibilityState).toMatchObject({ checked: false });
     expect([...ticked(RAID_PREP_STORAGE_KEY)]).toEqual([`barrow_deeps:unpacked:${MANA_POTION}:${savedAt}`]);
-    uploadsValue.remove();
   });
 
   it("unticks them all in one tap, says how many, and Undo puts back exactly those", async () => {
@@ -501,6 +523,46 @@ describe("Consumables", () => {
     expect(await screen.findByText(RAID_PREP_MESSAGES.untickedAll(2))).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     expect([...ticked(RAID_PREP_STORAGE_KEY)].sort()).toEqual(saved);
+  });
+
+  it("leaves another raid's ticks alone, both when unticking all and when undoing", async () => {
+    const elsewhere = `hyjal_summit:supply:${MANA_POTION}`;
+    stringIdStore(RAID_PREP_STORAGE_KEY).toggle(elsewhere);
+    await open();
+    await openStage("supplies");
+    await fireEvent.press(supply(MANA_POTION).getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(MANA_POTION)) }));
+    await fireEvent.press(within(stageBox("supplies")).getByTestId(T.untickAll, HIDDEN));
+    expect([...ticked(RAID_PREP_STORAGE_KEY)]).toEqual([elsewhere]);
+    await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
+    expect([...ticked(RAID_PREP_STORAGE_KEY)].sort()).toEqual([`barrow_deeps:supply:${MANA_POTION}`, elsewhere].sort());
+  });
+
+  it("puts back what was unticked even when one of them was ticked again before Undo", async () => {
+    await open();
+    await openStage("supplies");
+    for (const id of [MANA_POTION, NIGHTFIN_SOUP]) await fireEvent.press(supply(id).getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(id)) }));
+    const saved = [...ticked(RAID_PREP_STORAGE_KEY)].sort();
+    await fireEvent.press(within(stageBox("supplies")).getByTestId(T.untickAll, HIDDEN));
+    await fireEvent.press(supply(MANA_POTION).getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(MANA_POTION)) }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
+    expect([...ticked(RAID_PREP_STORAGE_KEY)].sort()).toEqual(saved);
+  });
+
+  it("unticks what the saved bags tick for you by marking it not packed, and Undo takes that mark away", async () => {
+    selectTestCharacter();
+    saveGear({ level: 60 });
+    const savedAt = Date.now() - 60_000;
+    uploadsValue.write({ ...NO_UPLOADS, bags: { "test character": { character: "Test Character", savedAt, items: { [String(MANA_POTION)]: { bags: 3, bank: 0, mail: 0, auctions: 0, unbound: 0 } } } } });
+    serve({ ...noPrices(), "GET /wow/characters/test-character": () => ({ status: 200, data: testCharacter() }) });
+    await open();
+    await openStage("supplies");
+    expect(ticked(RAID_PREP_STORAGE_KEY).size).toBe(0);
+    await fireEvent.press(within(stageBox("supplies")).getByTestId(T.untickAll, HIDDEN));
+    expect([...ticked(RAID_PREP_STORAGE_KEY)]).toEqual([`barrow_deeps:unpacked:${MANA_POTION}:${savedAt}`]);
+    expect(await screen.findByText(RAID_PREP_MESSAGES.untickedAll(1))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(ticked(RAID_PREP_STORAGE_KEY).size).toBe(0);
+    expect(supply(MANA_POTION).getByRole("checkbox", { name: OWNED_COPY.haveLabel(name(MANA_POTION)) }).props.accessibilityState).toMatchObject({ checked: true });
   });
 });
 
@@ -575,7 +637,7 @@ describe("loading and failing, each in place", () => {
     expect(loadGear).toHaveBeenCalledTimes(2);
   });
 
-  it("offers Try again in the Consumables stage when the recipes can't load, keeps the rows, and shows the materials after", async () => {
+  it("offers Try again in the Consumables stage when the recipes can't load, keeps the rows, and loads them again from there", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     loadRecipes.mockRejectedValueOnce(new Error("offline"));
     await open();
@@ -597,7 +659,7 @@ describe("loading and failing, each in place", () => {
     await openStage("supplies");
     expect(await within(stageBox("supplies")).findByText(RAID_PREP_COPY.withoutPrices, { exact: false, ...HIDDEN })).toBeTruthy();
     fail = false;
-    await fireEvent.press(within(stageBox("supplies")).getByRole("button", { name: /Try again|Retry/ }));
+    await fireEvent.press(within(stageBox("supplies")).getByRole("button", { name: RETRY_MESSAGES.retry }));
     expect(await within(stageBox("supplies")).findByText(auctionPriceText(5000).text, HIDDEN)).toBeTruthy();
   });
 });
@@ -672,7 +734,7 @@ describe("the summary and the stage to start on, while a count is on its way", (
     expect(openStages()).toEqual([]);
     answer();
     await within(stageBox("gear")).findByText(`${plan.slots.filter((slot) => slot.pick).length} / ${plan.slots.filter((slot) => slot.pick).length} done`, HIDDEN);
-    expect(openStages()).not.toContain("gear");
+    expect(openStages()).toEqual(["enchants"]);
   });
 
   it("opens the stage again for Go to it when it is already the open one", async () => {
@@ -683,5 +745,61 @@ describe("the summary and the stage to start on, while a count is on its way", (
     expect(gear).toBeTruthy();
     await fireEvent.press(within(screen.getByTestId(T.summary, HIDDEN)).getByRole("button", { name: /^Go to it/ }));
     expect(openStages()).toEqual([first]);
+  });
+});
+
+describe("the Gear tick, the level and the Enchants stage", () => {
+  const announced = () => announceNow.mock.calls.map(([message]) => message);
+
+  it("says a Gear pick was ticked, and Undo brings it back", async () => {
+    saveGear({ level: 60 });
+    await open();
+    const plan = await expectedPlan();
+    const picks = plan.slots.filter((slot) => slot.pick);
+    const first = picks[0].pick!.ranked.item;
+    const gear = within(stageBox("gear"));
+    const boxes = await gear.findAllByTestId(T.gearMissing, HIDDEN);
+    await fireEvent.press(within(boxes[0]).getByRole("checkbox", { name: PRE_BIS_MESSAGES.tickName(OWNED_COPY.unknown, first.name), ...HIDDEN }));
+    expect(await screen.findByText(RAID_PREP_MESSAGES.gearTicked(first.name))).toBeTruthy();
+    expect(gear.getAllByTestId(T.gearMissing, HIDDEN)).toHaveLength(picks.length - 1);
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(ticked(PRE_BIS_HAVE_STORAGE_KEY).size).toBe(0);
+    expect(gear.getAllByTestId(T.gearMissing, HIDDEN)).toHaveLength(picks.length);
+  });
+
+  it("keeps a tick's words and its name the same ticked or not, the name starting with the words shown", async () => {
+    saveGear({ level: 60 });
+    await open();
+    await openStage("enchants");
+    const plan = await expectedPlan();
+    const enchants = await within(stageBox("enchants")).findAllByTestId(PRE_BIS_TEST_IDS.enchant, HIDDEN);
+    const named = PRE_BIS_MESSAGES.tickName(OWNED_COPY.unknown, plan.enchants[0].best.recipe.name);
+    const tick = () => within(enchants[0]).getByRole("checkbox", { name: named });
+    expect(tick().props.accessibilityState).toMatchObject({ checked: false });
+    expect(within(tick()).getByText(OWNED_COPY.unknown)).toBeTruthy();
+    await fireEvent.press(tick());
+    expect(tick().props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(tick()).getByText(OWNED_COPY.unknown)).toBeTruthy();
+    expect(tick().props.accessibilityLabel.startsWith(OWNED_COPY.unknown)).toBe(true);
+  });
+
+  it("reads the level out when it is set, once, and when it is cleared", async () => {
+    await open();
+    const field = within(stageBox("entry")).getByLabelText(RAID_PREP_COPY.yourLevel, HIDDEN);
+    await fireEvent.changeText(field, "60");
+    await fireEvent(field, "blur");
+    await screen.findByText("You're level 60.", HIDDEN);
+    expect(announced().filter((message) => message === PLAYER_SETTINGS_COPY.levelSet(60))).toEqual([PLAYER_SETTINGS_COPY.levelSet(60)]);
+    await fireEvent.changeText(field, "");
+    await fireEvent(field, "blur");
+    await screen.findByText(levelText(null), HIDDEN);
+    expect(announced()).toContain(PLAYER_SETTINGS_COPY.levelSet(null));
+  });
+
+  it("does not draw an Enchants heading under the stage's own header", async () => {
+    await open();
+    await openStage("enchants");
+    await within(stageBox("enchants")).findAllByTestId(PRE_BIS_TEST_IDS.enchant, HIDDEN);
+    expect(within(stageBox("enchants")).queryByRole("header", { name: PRE_BIS_COPY.sections.enchants.heading, ...HIDDEN })).toBeNull();
   });
 });

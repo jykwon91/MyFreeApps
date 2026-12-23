@@ -419,11 +419,15 @@ describe("the parts of the plan", () => {
     await section(PRE_BIS_TAB_LABELS.enchants);
     const enchants = screen.getAllByTestId(T.enchant, HIDDEN);
     expect(enchants).toHaveLength(plan.enchants.length);
+    expect(screen.getByRole("header", { name: PRE_BIS_COPY.sections.enchants.heading, ...HIDDEN })).toBeTruthy();
     for (const note of PRE_BIS_NO_AUGMENT_NOTES) expect(screen.getByText(note.note, { exact: false, ...HIDDEN })).toBeTruthy();
     expect(within(screen.getByTestId(T.oils, HIDDEN)).getByRole("header", { name: PRE_BIS_COPY.oilsHeading })).toBeTruthy();
     const [best] = plan.enchants;
     await fireEvent.press(within(enchants[0]).getByRole("checkbox", { name: PRE_BIS_MESSAGES.tickName(ownershipLabel("unknown", false), best.best.recipe.name) }));
     expect(savedHave()).toEqual([`e:${best.best.recipe.spell}`]);
+    const ticked = within(enchants[0]).getByRole("checkbox", { name: PRE_BIS_MESSAGES.tickName(ownershipLabel("unknown", false), best.best.recipe.name) });
+    expect(ticked.props.accessibilityState).toMatchObject({ checked: true });
+    expect(within(ticked).getByText(ownershipLabel("unknown", false))).toBeTruthy();
     expect(within(enchants[0]).getAllByTestId(/game-icon/, HIDDEN).length).toBeGreaterThan(0);
   });
 });

@@ -62,7 +62,7 @@ describe("the picks still missing", () => {
   const item = (id: number) => ({ id, name: `Item ${id}` }) as unknown as ClientItem;
   const slot = (label: string, id: number | null) => ({ label, pick: id === null ? null : { ranked: { item: item(id) } } });
   const plan = { slots: [slot("Head", 1), slot("Neck", 2), slot("Back", 3), slot("Hands", null)] } as unknown as PreBisPlan;
-  const owned = (held: Record<string, { equipped: boolean; bags: number; bank: number }>): OwnedItems =>
+  const owned = (held: Record<string, { equipped: boolean; bags: number; bank: number; mail: number }>): OwnedItems =>
     ({ items: new Map(Object.entries(held)) }) as unknown as OwnedItems;
 
   it("is every pick for a character with nothing, in slot order, leaving a slot with no pick out", () => {
@@ -70,7 +70,7 @@ describe("the picks still missing", () => {
   });
 
   it("leaves out a pick ticked on the Pre-raid BiS page, and one worn or carried, but not one only mailed", () => {
-    const held = owned({ "2": { equipped: true, bags: 0, bank: 0 }, "3": { equipped: false, bags: 0, bank: 0 } });
+    const held = owned({ "2": { equipped: true, bags: 0, bank: 0, mail: 0 }, "3": { equipped: false, bags: 0, bank: 0, mail: 2 } });
     expect(missingPicks(plan, new Set(["1"]), held).map((p) => p.item.id)).toEqual([3]);
   });
 });

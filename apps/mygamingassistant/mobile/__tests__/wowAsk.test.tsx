@@ -466,7 +466,6 @@ describe("pointing to other pages", () => {
     await fireEvent.press(within(await screen.findByTestId(T.seeAlso)).getByRole("link", { name: "Raid preparation" }));
     expect(screen).toHavePathname("/wow-forever/raid-prep");
   });
-
 });
 
 describe("where you are", () => {

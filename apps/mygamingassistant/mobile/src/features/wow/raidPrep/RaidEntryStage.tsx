@@ -1,5 +1,3 @@
-import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
-import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/levelCap";
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
 import { levelText } from "@mygamingassistant/api-client/wow/lib/raidPrep/levelText";
@@ -8,8 +6,8 @@ import type { RaidPrepRaid } from "@mygamingassistant/api-client/wow/types/raidP
 import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import NumberField from "../../../components/NumberField";
 import { RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
+import GearLevelField from "../shared/GearLevelField";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import TextLink from "../shared/TextLink";
 import RaidFactLine from "./RaidFactLine";
@@ -25,7 +23,6 @@ interface RaidEntryStageProps {
 export default function RaidEntryStage({ raid, prep, level, onLevel }: RaidEntryStageProps) {
   const { colors, spacing, fontSize } = useTheme();
   const [isListOpen, setIsListOpen] = useState(false);
-  const cap = levelCap();
   const body = { fontSize: fontSize.md, color: colors.foreground };
   return (
     <View style={{ gap: spacing.md }}>
@@ -49,16 +46,7 @@ export default function RaidEntryStage({ raid, prep, level, onLevel }: RaidEntry
           <ProvenanceBadge {...RAID_PREP_PROOF.notAnnounced} />
         </View>
       ) : null}
-      <NumberField
-        commitOn="end"
-        hint={PLAYER_SETTINGS_COPY.levelHint(cap)}
-        invalidMessage={PLAYER_SETTINGS_COPY.levelInvalid(cap)}
-        label={RAID_PREP_COPY.yourLevel}
-        max={cap}
-        min={1}
-        onChange={(next) => onLevel(next === null ? null : playerLevel(next))}
-        value={level}
-      />
+      <GearLevelField label={RAID_PREP_COPY.yourLevel} level={level} onLevel={onLevel} />
       <Text style={body} testID={RAID_PREP_TEST_IDS.level}>
         {levelText(level)}
       </Text>

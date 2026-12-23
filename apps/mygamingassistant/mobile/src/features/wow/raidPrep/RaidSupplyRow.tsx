@@ -12,13 +12,14 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { PRE_BIS_MESSAGES } from "../../../constants/wowPreBis";
 import { RAID_PREP_ITEM_ICON_SIZE, RAID_PREP_MESSAGES, RAID_PREP_TEST_IDS } from "../../../constants/wowRaidPrep";
+import type { RaidSupplyContext } from "../../../types/RaidSupplyContext";
 import { auctionPriceText } from "../../../utils/priceText";
 import TickBox from "../checklists/TickBox";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import PriceRow from "../shared/PriceRow";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 import TextLink from "../shared/TextLink";
-import RaidSupplyHowTo, { type RaidSupplyContext } from "./RaidSupplyHowTo";
+import RaidSupplyHowTo from "./RaidSupplyHowTo";
 
 interface RaidSupplyRowProps {
   row: ConsumableRow;

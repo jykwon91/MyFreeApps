@@ -14,14 +14,14 @@ export interface SelectedCharacter {
   name: string | null;
   /** Undefined until Blizzard answers (or when it can't). */
   character: CharacterResponse | undefined;
-  /** True until Blizzard has answered the first time (or failed); false with no character selected. */
+  /** True while the selected character is being asked for and nothing for them is known yet: the first answer, or the first after switching characters. False with no character selected, once answered, and once the request has failed. */
   isLoading: boolean;
 }
 
 /** The character "Use for MGA's pages" selected, read from Blizzard (RTK's cache is shared by every caller). */
 export function useSelectedCharacter(): SelectedCharacter {
   const [{ characterSlug }] = usePlayerSettings();
-  const { data, isLoading } = useGetCharacterQuery(characterSlug ?? skipToken, {
+  const { data, isFetching } = useGetCharacterQuery(characterSlug ?? skipToken, {
     pollingInterval: CHARACTER_REFRESH_MS,
     skipPollingIfUnfocused: true,
   });
@@ -29,5 +29,7 @@ export function useSelectedCharacter(): SelectedCharacter {
   let name: string | null = null;
   if (character) name = characterFullName(character);
   else if (characterSlug) name = characterNameFromSlug(characterSlug);
+  // RTK keeps the previous character's data while the new one is fetched, so "loading" is judged from what is known for this one.
+  const isLoading = characterSlug !== null && character === undefined && isFetching;
   return { slug: characterSlug, name, character, isLoading };
 }

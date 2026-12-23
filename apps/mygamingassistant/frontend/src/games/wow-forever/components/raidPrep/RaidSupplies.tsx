@@ -1,8 +1,9 @@
+import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import RaidSupplyRow from "@/games/wow-forever/components/raidPrep/RaidSupplyRow";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
-import { useConsumableRecipes } from "@mygamingassistant/api-client/wow/hooks/useConsumableRecipes";
+import { useConsumableRecipeLoad } from "@mygamingassistant/api-client/wow/hooks/useConsumableRecipeLoad";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import { ownershipOf } from "@mygamingassistant/api-client/wow/lib/owned/ownershipOf";
@@ -16,6 +17,8 @@ import type { ConsumableRow } from "@mygamingassistant/api-client/wow/types/raid
 import type { RaidPrepData } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepData";
 import type { SupplyTickChanges } from "@mygamingassistant/api-client/wow/types/raidPrep/supplyTickChanges";
 import type { RaidPrepKey } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepKey";
+
+const NO_RECIPES: ReadonlyMap<number, CraftRecipe> = new Map();
 
 interface RaidSuppliesProps {
   raid: RaidPrepKey;
@@ -31,8 +34,9 @@ interface RaidSuppliesProps {
 export default function RaidSupplies({ raid, rows, data, sources, ticks, owned }: RaidSuppliesProps) {
   const [player] = usePlayerSettings();
   const { prices } = useAuctionPrices();
-  const recipes = useConsumableRecipes(data.items);
-  const context = { recipes, sources, prices, player };
+  const load = useConsumableRecipeLoad(data.items);
+  // Until the recipes load (or if they never do) the rows name the profession alone, as before.
+  const context = { recipes: load.status === "ready" ? load.data : NO_RECIPES, sources, prices, player };
   const apply = ({ on, off }: SupplyTickChanges) => {
     if (off.length > 0) ticks.setMany(off, false);
     if (on.length > 0) ticks.setMany(on, true);

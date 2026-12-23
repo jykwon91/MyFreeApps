@@ -17,6 +17,8 @@ interface PreBisTickProps {
 /** "I have it": the player's own tick, or what the character's gear says (then ticked and unchangeable). */
 export default function PreBisTick({ name, isChecked, status = "unknown", onToggle }: PreBisTickProps) {
   const isLocked = ownershipLocked(status);
-  const label = ownershipLabel(status, isChecked);
+  // The words beside the box say what the character's gear says, not whether the player ticked it (the box does that), so they and the name
+  // that starts with them stay the same through a tick: a phrase the player just spoke still finds it.
+  const label = ownershipLabel(status, false);
   return <CheckRow accessibilityLabel={PRE_BIS_MESSAGES.tickName(label, name)} isChecked={isChecked || isLocked} isDisabled={isLocked} label={label} onToggle={onToggle} />;
 }
