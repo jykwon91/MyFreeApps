@@ -52,7 +52,8 @@ def test_the_documented_command_runs_the_mounted_script_without_the_migrating_en
         '-v "$D/apps/myjobhunter/backend:/dryrun" --entrypoint python migrate '
         "/dryrun/scripts/ops/dedup_dry_run.py --output /dryrun/report.txt"
     ) in doc
-    assert "export IMAGE_TAG=$(docker inspect" in doc  # never a stale :latest
+    assert 'export IMAGE_TAG="${IMG##*:}" && [ -n "$IMAGE_TAG" ]' in doc  # never a stale :latest
+    assert 'git archive "$SHA" ' in doc  # the checked commit, not a FETCH_HEAD a deploy can move
     for path in ("apps/myjobhunter/backend/scripts/ops", "apps/myjobhunter/backend/alembic/frozen",
                  f"apps/myjobhunter/backend/{_REVISION_FILE}"):
         assert path in doc

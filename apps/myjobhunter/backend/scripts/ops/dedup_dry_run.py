@@ -5,15 +5,20 @@ any write fails. It reads no ``fingerprint`` column, so it runs against the
 database before the upgrade, and needs only sqlalchemy and psycopg2 from the
 image. Run it before merging, from the CURRENT image with this revision's
 files mounted at /dryrun, and without the image's entrypoint (which runs
-``alembic upgrade head`` first). ``IMAGE_TAG`` must name the running image:
-without it compose falls back to a stale or missing ``:latest``.
+``alembic upgrade head`` first). Run it as the deploy user (git refuses root
+there). ``IMAGE_TAG`` must name the running image: without it compose falls
+back to a stale or missing ``:latest``. Archive the checked SHA, not FETCH_HEAD,
+which a deploy's fetch can move meanwhile.
 
     C="docker compose --project-directory /srv/myfreeapps/apps/myjobhunter \
         -f /srv/myfreeapps/apps/myjobhunter/docker-compose.yml"
-    export IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' "$($C ps -q api)" | cut -d: -f2)
-    cd /srv/myfreeapps && git fetch origin pull/3283/head && git rev-parse FETCH_HEAD
+    IMG=$(docker inspect -f '{{.Config.Image}}' "$($C ps -q api)") && export IMAGE_TAG="${IMG##*:}" \
+        && [ -n "$IMAGE_TAG" ] && echo "running: $IMAGE_TAG"
+    HEAD_SHA=<the PR's head SHA>
+    cd /srv/myfreeapps && git fetch origin pull/3283/head && SHA=$(git rev-parse FETCH_HEAD) \
+        && [ "$SHA" = "$HEAD_SHA" ] && echo ok
     D=$(mktemp -d /tmp/dedup.XXXX)
-    git archive FETCH_HEAD apps/myjobhunter/backend/scripts/ops apps/myjobhunter/backend/alembic/frozen \
+    git archive "$SHA" apps/myjobhunter/backend/scripts/ops apps/myjobhunter/backend/alembic/frozen \
         apps/myjobhunter/backend/alembic/versions/postfp261222_backfill_discovered_job_content_hash.py \
         | tar -x -C "$D"
     $C run --rm --no-deps -v "$D/apps/myjobhunter/backend:/dryrun" --entrypoint python migrate \

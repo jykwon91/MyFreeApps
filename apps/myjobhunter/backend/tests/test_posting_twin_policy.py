@@ -73,6 +73,7 @@ SCENARIOS: dict[str, Row] = {
     "board": Row(source="greenhouse"),
     "scored": Row(score=80),
     "newer": Row(discovered_at=NOW),
+    "unknown text": Row(description=None),
 }
 
 
@@ -243,6 +244,27 @@ def test_the_backfill_folds_a_copy_in_exactly_when_the_app_would(name: str) -> N
     postings, decided = _backfill([stored, _COPY])
     assert (postings == 1) == found
     assert any(expire for _, expire in decided.values()) == found
+
+
+def test_the_backfill_matches_directly_not_through_a_chain_as_the_app_does() -> None:
+    """B matches A and C matches only B. The app stores A, folds B into it, and finds no
+    posting for C (it compares C with A, the holder); the backfill does the same."""
+    words = _words("c", 141)
+    a, b, c = (" ".join(words[start:start + 101]) for start in (0, 20, 40))
+    rows = [
+        Row(id=uuid.UUID(int=1), saved_at=NOW, description=a),
+        Row(id=uuid.UUID(int=2), content_hash=None, description=b, discovered_at=NOW - timedelta(hours=2)),
+        Row(id=uuid.UUID(int=3), content_hash=None, description=c, discovered_at=NOW - timedelta(hours=1)),
+    ]
+    assert descriptions_match(b, a) and descriptions_match(c, b) and not descriptions_match(c, a)
+    assert matching_row(b, rows[:1], NOW) == rows[0]
+    assert matching_row(c, rows[:1], NOW) is None
+
+    postings, decided = _backfill(rows)
+
+    assert postings == 2
+    assert decided[rows[1].id] == (None, True)
+    assert decided[rows[2].id][1] is False and decided[rows[2].id][0] != decided[rows[0].id][0]
 
 
 def test_an_application_older_than_the_window_does_not_hold_back_a_new_listing() -> None:
