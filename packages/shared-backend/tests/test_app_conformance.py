@@ -3786,10 +3786,11 @@ _CORE_LIMITS = "app.core.rate_limit"
 # checks it.
 #
 # The list is held to the code in both directions (TestRateLimitsKeyOnClientNetwork):
-# every module-level ClientNetworkLimiter in an app is listed, and no plain
-# RateLimiter is charged on a client network key, so a route anyone can reach
-# can't get a /64-only limit without failing here. A per-user limiter (keyed on
-# the user id) or one with a single global key stays a plain RateLimiter.
+# every module-level ClientNetworkLimiter in an app is listed, and no module-level
+# plain RateLimiter is charged on a client network key (tests/network_limiter_scan.py),
+# so a limiter that counts a caller's network can't be /64-only without failing here.
+# The scan reads the key, not the route: a plain limiter on an anonymous route with
+# a global key, or a key built in another file, passes. Per-user limiters stay plain.
 _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
     "scaffold": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
     "mybookkeeper": frozenset({

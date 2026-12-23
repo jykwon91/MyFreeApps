@@ -234,6 +234,11 @@ class TestClientNetworkLimiter:
         with pytest.raises(ValueError):
             ClientNetworkLimiter(max_attempts=5, window_seconds=60, wide_max_attempts=4)
 
+    @pytest.mark.parametrize("max_attempts", [0, -1])
+    def test_a_budget_that_refuses_every_request_is_refused(self, max_attempts: int) -> None:
+        with pytest.raises(ValueError, match="max_attempts"):
+            ClientNetworkLimiter(max_attempts=max_attempts, window_seconds=60)
+
     def test_one_64_gets_its_own_budget(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
         limiter.check(_from("2001:db8:1:2::1"))

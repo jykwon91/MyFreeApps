@@ -20,6 +20,7 @@ from platform_shared.services.twilio_webhook import (
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
+from app.core.provider_webhook_limit import check_provider_webhook_limit
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.core.rent_reminder_constants import (
     REMINDER_MAY_HAVE_BEEN_SENT_CODE,
@@ -281,7 +282,7 @@ async def _signed_twilio_params(
 @router.post("/sms/webhook", status_code=204)
 async def sms_webhook(request: Request) -> Response:
     """Twilio status callbacks (form-encoded). Public; authenticated by Twilio's signature."""
-    _webhook_limiter.check(request)
+    check_provider_webhook_limit(_webhook_limiter, request, "Twilio status webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_webhook_service.verify, what="status callback",
     )
@@ -303,7 +304,7 @@ async def sms_inbound(request: Request) -> Response:
     answer, so Twilio texts nothing back and logs no error. Replies are emailed
     to the landlord after the answer, by ``rent_reminder_reply_service``.
     """
-    _inbound_limiter.check(request)
+    check_provider_webhook_limit(_inbound_limiter, request, "Twilio inbound webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_reply_service.verify, what="inbound message",
     )

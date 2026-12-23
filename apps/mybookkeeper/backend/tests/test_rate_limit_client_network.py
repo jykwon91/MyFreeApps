@@ -13,31 +13,32 @@ from platform_shared.testing.client_network_assertions import (
     assert_one_budget_per_ipv6_48,
     assert_one_budget_per_ipv6_64,
 )
+from platform_shared.testing.client_request import client_request
 
 from app.api import plaid, public_inquiries, rent_reminders, sms_consents
 from app.api.public_inquiries import public_inquiry_limiter
 from app.core.config import settings
 from app.core.rate_limit import (
-    sms_signup_link_check_limiter,
+    admin_db_key_failure_limiter,
     check_password_reset_rate_limit,
     check_register_rate_limit,
-    admin_db_key_failure_limiter,
     check_welcome_manual_unlock_not_blocked,
     login_limiter,
     password_reset_limiter,
     record_failed_welcome_manual_unlock,
     register_limiter,
     sms_signup_limiter,
+    sms_signup_link_check_limiter,
     totp_limiter,
     welcome_manual_unlock_limiter,
 )
-from app.services.plaid.plaid_webhook_verification_error import PlaidWebhookVerificationError
 from app.schemas.inquiries.public_inquiry_request import PublicInquiryRequest
 from app.services.inquiries import public_inquiry_service
 from app.services.inquiries.public_inquiry_service import (
     PublicInquiryOutcome,
     PublicInquiryResult,
 )
+from app.services.plaid.plaid_webhook_verification_error import PlaidWebhookVerificationError
 from tests.utc_today import utc_today
 
 _LIMITERS = (
@@ -201,6 +202,32 @@ class TestProviderWebhooks:
     async def test_one_shared_budget_per_48(self, limited: tuple[ClientNetworkLimiter, Callable[[Request], Awaitable[None]]]) -> None:
         limiter, charge = limited
         await assert_one_budget_per_ipv6_48(charge, limiter.wide_max_attempts)
+
+
+_WEBHOOK_ROUTES = [
+    pytest.param(plaid._webhook_limiter, _plaid_webhook, "Plaid webhook", id="plaid-webhook"),
+    pytest.param(rent_reminders._webhook_limiter, _twilio_status_webhook, "Twilio status webhook", id="twilio-status"),
+    pytest.param(rent_reminders._inbound_limiter, _twilio_inbound, "Twilio inbound webhook", id="twilio-inbound"),
+]
+
+
+@pytest.mark.parametrize(("limiter", "charge", "route"), _WEBHOOK_ROUTES)
+async def test_a_refused_provider_webhook_is_logged_with_its_route(
+    limiter: ClientNetworkLimiter,
+    charge: Callable[[Request], Awaitable[None]],
+    route: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    request = client_request(forwarded_for="2001:db8:1:2::1")
+    for _ in range(limiter.max_attempts):
+        await charge(request)
+
+    with caplog.at_level("WARNING", logger="app.core.provider_webhook_limit"), pytest.raises(HTTPException):
+        await charge(request)
+
+    assert [r.getMessage() for r in caplog.records if r.name == "app.core.provider_webhook_limit"] == [
+        f"{route} refused by its rate limit (/64 budget full): network=2001:db8:1:2::/64",
+    ]
 
 
 def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:

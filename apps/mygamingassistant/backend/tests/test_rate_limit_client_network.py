@@ -21,6 +21,7 @@ from platform_shared.testing.client_network_assertions import (
     assert_one_budget_per_ipv6_64,
 )
 from platform_shared.testing.client_request import client_request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import raid_web, wow_characters, wow_chat, wow_features, wow_guilds, wow_items, wow_prices
 from app.core.config import settings
@@ -123,7 +124,7 @@ async def _price_refresh(request: Request) -> None:
 
 async def _price_refresh_state(request: Request) -> None:
     with patch.object(price_refresh_now_service, "state", AsyncMock(side_effect=_NOT_FOUND)):
-        await _unless_refused(wow_prices.get_price_refresh_state(request, db=None))  # type: ignore[arg-type]
+        await _unless_refused(wow_prices.get_price_refresh_state(request, db=AsyncMock(spec=AsyncSession)))
 
 
 async def _item_extract(request: Request) -> None:

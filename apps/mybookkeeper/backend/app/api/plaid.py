@@ -16,6 +16,7 @@ from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
+from app.core.provider_webhook_limit import check_provider_webhook_limit
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
 from app.schemas.plaid.plaid_item_response import PlaidItemResponse
@@ -166,7 +167,7 @@ async def plaid_webhook(
 ) -> Response:
     """Webhooks from Plaid. Public; authenticated by Plaid's signed JWT over
     the exact body bytes."""
-    _webhook_limiter.check(request)
+    check_provider_webhook_limit(_webhook_limiter, request, "Plaid webhook")
     body = await request.body()
     try:
         await plaid_webhook_verifier.verify(body, plaid_verification)

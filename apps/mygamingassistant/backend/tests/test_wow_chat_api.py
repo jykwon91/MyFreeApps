@@ -513,7 +513,7 @@ async def test_continuation_limit(client: AsyncClient, monkeypatch: pytest.Monke
 
 async def test_ticket_is_checked_before_the_continuation_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     conversation, _ = await _first_tool_turn(client)
-    monkeypatch.setattr(wow_chat, "continuation_limiter", ClientNetworkLimiter(0, 3600))
+    monkeypatch.setattr(wow_chat, "continuation_limiter", ClientNetworkLimiter(1, 3600))
     resp = await _turn(client, [*conversation, tool_results("toolu_01")], ticket="garbage")
     assert resp.status_code == 400
 
