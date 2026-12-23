@@ -1,8 +1,8 @@
 """What became of a claimed notification — the raid notification worker's outcomes.
 
 ``raid_notification_worker`` turns each claimed row into one of these and
-records it on the row (sent, skipped, retried with backoff, given up, or
-re-checked later); ``RunStats`` tallies a run for its log line.
+records it on the row (sent, skipped, retried with backoff, given up,
+closed with its delivery unknown, or re-checked later); ``RunStats`` tallies a run for its log line.
 """
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from datetime import datetime
 @dataclass(frozen=True)
 class Sent:
     detail: str = ""
+    # (chunk index, Discord message id) of the last message, stored with sent_at.
+    delivered: tuple[int, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,8 @@ class Skipped:
 @dataclass(frozen=True)
 class Failed:
     error: str
+    # Discord may have made the message anyway (a timeout, a crash mid-send).
+    in_doubt: bool = False
 
 
 @dataclass(frozen=True)
@@ -31,11 +35,16 @@ class Undeliverable:
 
 
 @dataclass(frozen=True)
+class DeliveryUnknown:
+    error: str
+
+
+@dataclass(frozen=True)
 class Deferred:
     until: datetime
 
 
-Outcome = Sent | Skipped | Failed | Undeliverable | Deferred
+Outcome = Sent | Skipped | Failed | Undeliverable | DeliveryUnknown | Deferred
 
 
 @dataclass
@@ -45,6 +54,7 @@ class RunStats:
     skipped: int = 0
     failed: int = 0
     undeliverable: int = 0
+    delivery_unknown: int = 0
     deferred: int = 0
     completed_events: int = 0
     repeats_posted: int = 0
@@ -74,5 +84,7 @@ class RunStats:
             self.failed += 1
         elif isinstance(outcome, Undeliverable):
             self.undeliverable += 1
+        elif isinstance(outcome, DeliveryUnknown):
+            self.delivery_unknown += 1
         else:
             self.deferred += 1
