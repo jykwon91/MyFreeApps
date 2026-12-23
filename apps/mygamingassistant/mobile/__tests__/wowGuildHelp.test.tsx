@@ -402,6 +402,26 @@ describe("a 429", () => {
     expect(screen.queryByText(GUILD_HELP_PHONE_COPY.craftingProblem)).toBeNull();
   });
 
+  it("never shows the read the wait holds back as a failure when another read is retried", async () => {
+    let helpCalls = 0;
+    let simCalls = 0;
+    const sent = await openHelp({
+      [HELP]: () => (++helpCalls === 2 ? { status: 500, data: { detail: "no" } } : { status: 200, data: testHelpResponse() }),
+      [SIM]: () => (++simCalls === 2 ? { status: 429, data: { detail: "no" }, headers: { "retry-after": "3" } } : { status: 200, data: testSimResponse() }),
+    });
+    await screen.findAllByTestId(GUILD_TEST_IDS.helpCard);
+    await act(async () => screen.getByTestId(GUILD_TEST_IDS.help).props.refreshControl.props.onRefresh());
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.refreshProblem)).toBeTruthy();
+    expect(await screen.findByText(GUILD_HELP_PHONE_COPY.held("3 seconds"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: GUILD_NOTICE_COPY.retry }));
+    expect(screen.queryByText(GUILD_SIM_TEXT.problem)).toBeNull();
+    await settle(3000);
+    expect(await screen.findByText(GUILD_SIM_TEXT.tag)).toBeTruthy();
+    expect(screen.queryByText(GUILD_HELP_PHONE_COPY.refreshProblem)).toBeNull();
+    expect(requests(sent, HELP)).toHaveLength(3);
+    expect(requests(sent, SIM)).toHaveLength(3);
+  });
+
   it("is told aloud once, not on every tick", async () => {
     await openHelp({ [HELP]: limited(3) });
     await screen.findByTestId(GUILD_TEST_IDS.helpHeld);

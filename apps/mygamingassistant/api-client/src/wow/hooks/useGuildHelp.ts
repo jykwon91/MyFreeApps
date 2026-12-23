@@ -104,8 +104,9 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
 
   const retry = useCallback(() => {
     // Only the two server reads wait out a 429; the recipe, item and gear loads are local files and read again at once.
-    const failedHelp = helpQuery.isError;
-    const failedSim = mode === "pve" && simQuery.isError;
+    // A read the 429 is holding back is not a failure to retry: it is sent when the wait ends anyway.
+    const failedHelp = helpQuery.isError && helpWait === null;
+    const failedSim = mode === "pve" && simQuery.isError && simWait === null;
     const reads: Promise<unknown>[] = [];
     if (msLeft > 0) {
       setQueued({ help: failedHelp, crafting: false, items: false, sim: failedSim });
@@ -118,7 +119,7 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
     if (itemsState.status === "error") itemsState.retry();
     if (gearData.status === "error") gearData.retry();
     void Promise.allSettled(reads).then(() => setRetrying(NO_FAILURES));
-  }, [msLeft, helpQuery.isError, simQuery.isError, mode, refetchHelp, refetchSim, craftingState, itemsState, gearData]);
+  }, [msLeft, helpQuery.isError, simQuery.isError, helpWait, simWait, mode, refetchHelp, refetchSim, craftingState, itemsState, gearData]);
 
   const refresh = useCallback(async () => {
     if (msLeft > 0) return;
