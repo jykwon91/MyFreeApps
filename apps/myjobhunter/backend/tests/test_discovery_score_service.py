@@ -81,8 +81,7 @@ def _restore_real_score_user_inbox(monkeypatch: pytest.MonkeyPatch) -> None:
 
 _SCORE_JD_PATH = "app.services.discovery.discovery_score_service.score_discovered_job"
 _SESSION_LOCAL_PATH = "app.services.discovery.discovery_score_service.AsyncSessionLocal"
-# PR 4b: the score loop now reads its candidate list from the prefilter
-# service rather than from ``discovery_repository.list_unscored_for_user``.
+# PR 4b: the score loop reads its candidate list from the prefilter service.
 # Tests patch the prefilter to return a fixed candidate set.
 _PREFILTER_PATH = (
     "app.services.discovery.discovery_score_service."
@@ -178,7 +177,7 @@ class TestBudgetExhausted:
 
     @pytest.mark.asyncio
     async def test_no_scoring_when_no_candidates(self) -> None:
-        """score_user_inbox is a no-op when list_unscored_for_user returns empty."""
+        """score_user_inbox is a no-op when the prefilter returns no candidates."""
         user_id = uuid.uuid4()
 
         mock_db = AsyncMock()

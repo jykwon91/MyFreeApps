@@ -2,13 +2,16 @@
 
 JSearch lists one posting once per publisher, each under its own id, and a
 repost gets a new id: on production one Nelnet posting was stored 7 times.
-Every posting now carries a ``content_hash``, and a twin (same hash, another
-id or source) is counted, not saved: what the user decided about the posting
-stands, an expired copy never blocks a live one, and nothing is scored twice.
+Every listing now carries a ``fingerprint`` and a ``content_hash``, and a twin
+(same fingerprint and a matching description, another id or source) is
+counted, not saved: what the user decided about the posting stands (for 90
+days), an expired copy never blocks a live one, and nothing is scored twice.
+Different postings that share company, title and location stay apart.
 """
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -22,11 +25,16 @@ from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.models.discovery.discovery_source import DiscoverySource
-from app.repositories.discovery import discovery_posting_repository, discovery_repository
+from app.core.posting_fingerprint import cluster_hash, posting_fingerprint
+from app.repositories.discovery import (
+    discovery_posting_repository,
+    discovery_prefilter_repository,
+    discovery_repository,
+)
 from app.schemas.discovery.posting_upsert_counts import PostingUpsertCounts
 from app.services.discovery.sources import greenhouse, jsearch
 from tests import audited_write_seeds as seeds
-from tests.discovery_twin_cases import jsearch_job, nelnet_postings, realistic_inbox
+from tests.discovery_twin_cases import job_text, jsearch_job, nelnet_postings, nelnet_text, realistic_inbox
 
 NOW = datetime.now(timezone.utc)
 
@@ -62,7 +70,8 @@ def _tally(counts: PostingUpsertCounts) -> tuple[int, int, int, int]:
 def _board_posting(**fields: Any) -> dict[str, Any]:
     return greenhouse._normalize(
         {"id": 991, "title": "Senior Software Engineer (Remote)", "location": {"name": "Remote - US"},
-         "absolute_url": "https://boards.greenhouse.io/nelnet/jobs/991", **fields},
+         "absolute_url": "https://boards.greenhouse.io/nelnet/jobs/991",
+         "content": job_text("nelnet-senior-swe", "nelnet"), **fields},
         company_name="Nelnet, Inc.",
     )
 
@@ -97,11 +106,21 @@ async def test_refetching_the_cluster_updates_its_row_and_counts_the_rest_as_twi
 
 
 async def test_twins_are_never_scored_twice(db: AsyncSession, owner: uuid.UUID) -> None:
-    """Scoring reads rows, and a twin never becomes a row, so it is never charged."""
+    """The scorer's candidate lists see one row per posting: a twin never becomes a row,
+    and a retired copy (expired, unscored) is out of the inbox."""
     await _upsert(db, await _fetch(db, owner), nelnet_postings())
+    await _seed_copy(db, owner, "nel-retired", expired_at=NOW - timedelta(days=1))
     await _upsert(db, await _fetch(db, owner), nelnet_postings(prefix="repost"))
+    [row] = [row for row in await _rows(db, owner) if row.expired_at is None]
+    row.embedding = [0.1] * 384
+    await db.flush()
 
-    assert len(await discovery_repository.list_unscored_for_user(db, owner)) == 1
+    fifo = await discovery_prefilter_repository.list_unscored_fifo_fallback(db, owner, top_n=50)
+    ranked = await discovery_prefilter_repository.list_unscored_with_embedding_ranked(
+        db, owner, profile_embedding=[0.1] * 384, top_n=50,
+    )
+
+    assert [job.id for job in fifo] == [job.id for job in ranked] == [row.id]
 
 
 async def test_realistic_inbox_merges_only_the_clusters(db: AsyncSession, owner: uuid.UUID) -> None:
@@ -109,11 +128,16 @@ async def test_realistic_inbox_merges_only_the_clusters(db: AsyncSession, owner:
 
     counts = await _upsert(db, await _fetch(db, owner), postings)
 
-    assert (len(postings), distinct) == (146, 120)
+    assert (len(postings), distinct) == (146, 116)
     assert _tally(counts) == (distinct, 0, len(postings) - distinct, 0)
     rows = await _rows(db, owner)
     dell = sorted(row.location for row in rows if row.company_name == "Dell Technologies")
     assert dell == ["Austin, TX, US", "Round Rock, TX, US"]
+    # Same company, title and location bucket, different postings: kept apart, each with its own hash.
+    for company in ("Garmin", "Cerner Corporation", "Jobot"):
+        twins = [row for row in rows if row.company_name == company]
+        assert len(twins) == 2 and len({row.fingerprint for row in twins}) == 1, company
+        assert len({row.content_hash for row in twins}) == 2, company
 
 
 async def test_the_same_title_in_another_city_is_a_separate_posting(db: AsyncSession, owner: uuid.UUID) -> None:
@@ -255,7 +279,9 @@ async def _seed_copy(db: AsyncSession, owner: uuid.UUID, external_id: str, **fie
     """A stored copy of the Nelnet posting with no hash: a row merged away by the backfill."""
     copy = DiscoveredJob(
         user_id=owner, source="jsearch", source_external_id=external_id, title="Remote Senior Software Engineer",
-        company_name="Nelnet", location="Lincoln, NE", remote_type="remote", **fields,
+        company_name="Nelnet", location="Lincoln, NE", remote_type="remote",
+        fingerprint=posting_fingerprint("Nelnet", "Remote Senior Software Engineer", "Lincoln, NE", "remote"),
+        **{"description": nelnet_text("Dice"), **fields},
     )
     db.add(copy)
     await db.flush()
@@ -329,24 +355,25 @@ async def test_a_posting_with_no_fingerprint_is_saved_as_before(db: AsyncSession
 
 
 async def test_a_twin_stored_between_the_lookup_and_the_insert_is_a_twin_not_a_failure(
-    db: AsyncSession, owner: uuid.UUID, monkeypatch: pytest.MonkeyPatch,
+    db: AsyncSession, owner: uuid.UUID, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Triage (Save / Restore) can clear a twin's dismissal after the fetch looked: the
-    insert then violates the twin index, and that counts as a twin."""
+    """Triage (Restore) can clear a twin's dismissal after the fetch read it unlocked: the
+    insert then violates the twin index, and that counts as a twin (logged)."""
     await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
-    real_lock_rows = discovery_posting_repository.lock_rows
 
-    async def lookup_misses_the_twin(session: AsyncSession, model: Any, *criteria: Any) -> list[Any]:
-        rows = await real_lock_rows(session, model, *criteria)
-        hash_lookup = any("content_hash" in str(criterion) for criterion in criteria)
-        return [] if hash_lookup else rows
+    def holder_restored_after_the_lookup(*_: Any, **__: Any) -> str:
+        return "insert"
 
-    monkeypatch.setattr(discovery_posting_repository, "lock_rows", lookup_misses_the_twin)
+    monkeypatch.setattr(discovery_posting_repository, "decide", holder_restored_after_the_lookup)
 
-    counts = await _upsert(db, await _fetch(db, owner), nelnet_postings()[1:2])
+    with caplog.at_level(logging.WARNING, logger=discovery_posting_repository.__name__):
+        counts = await _upsert(db, await _fetch(db, owner), nelnet_postings()[1:2])
 
     assert _tally(counts) == (0, 0, 1, 0)
     assert [row.source_external_id for row in await _rows(db, owner)] == ["nel-0"]
+    [record] = [r for r in caplog.records if "twin stored meanwhile" in r.getMessage()]
+    assert record.levelno == logging.WARNING
+    assert "source=jsearch external_id=nel-1 holders=['nel-0']" in record.getMessage()
 
 
 async def test_two_fetches_of_one_user_write_their_postings_one_at_a_time(
@@ -455,3 +482,63 @@ async def test_a_saved_copy_takes_the_posting_from_an_expired_holder(db: AsyncSe
     assert _tally(counts) == (0, 0, 1, 0)
     live = [row for row in await _rows(db, owner) if row.expired_at is None]
     assert [(row.id, row.saved_at) for row in live] == [(saved.id, NOW)]
+
+
+async def test_a_dismissal_older_than_the_window_does_not_hide_a_new_requisition(
+    db: AsyncSession, owner: uuid.UUID,
+) -> None:
+    await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
+    [dismissed] = await _rows(db, owner)
+    await discovery_repository.dismiss_discovered(db, dismissed)
+    dismissed.dismissed_at = dismissed.updated_at = NOW - timedelta(days=120)
+    await db.flush()
+
+    counts = await _upsert(db, await _fetch(db, owner), nelnet_postings(prefix="relisted")[:2])
+
+    assert _tally(counts) == (1, 0, 1, 0)
+    live = [row for row in await _rows(db, owner) if row.dismissed_at is None]
+    assert [row.source_external_id for row in live] == ["relisted-0"]
+    assert live[0].content_hash not in (None, dismissed.content_hash)
+
+
+async def test_a_listing_without_a_description_is_never_a_twin(db: AsyncSession, owner: uuid.UUID) -> None:
+    await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
+    bare = jsearch._normalize(jsearch_job("bare", "Indeed", job_description=None))
+
+    assert _tally(await _upsert(db, await _fetch(db, owner), [bare])) == (1, 0, 0, 0)
+    assert len({row.content_hash for row in await _rows(db, owner)}) == 2
+
+
+async def test_one_agency_s_two_clients_are_two_postings(db: AsyncSession, owner: uuid.UUID) -> None:
+    postings = [
+        jsearch._normalize(jsearch_job(
+            f"jobot-{client}", "LinkedIn", employer_name="Jobot", job_title="Senior Software Engineer",
+            job_city=None, job_state=None, job_description=job_text(client, "jobot"),
+        ))
+        for client in ("fintech", "health")
+    ]
+
+    assert _tally(await _upsert(db, await _fetch(db, owner), postings)) == (2, 0, 0, 0)
+    rows = await _rows(db, owner)
+    assert len({row.fingerprint for row in rows}) == 1 and len({row.content_hash for row in rows}) == 2
+
+
+async def test_a_new_posting_never_takes_a_hash_that_moved_to_another_row(
+    db: AsyncSession, owner: uuid.UUID,
+) -> None:
+    """A hash keyed on a row id can move away from that row (hand-over); a row refetched
+    with other text gets a fresh hash, not that one, so the twin index never refuses it."""
+    await _upsert(db, await _fetch(db, owner), nelnet_postings()[:1])
+    retired = await _seed_copy(db, owner, "nel-3", expired_at=NOW - timedelta(days=1))
+    took_its_hash = await _seed_copy(
+        db, owner, "nel-4", description=job_text("another team", "nelnet"),
+        content_hash=cluster_hash(retired.fingerprint, retired.id),
+    )
+    edited = jsearch._normalize(jsearch_job("nel-3", "Dice", job_description=job_text("rewritten", "nelnet")))
+
+    counts = await _upsert(db, await _fetch(db, owner), [edited])
+
+    assert _tally(counts) == (0, 1, 0, 0)
+    await db.refresh(retired)
+    hashes = {row.content_hash for row in await _rows(db, owner)}
+    assert retired.expired_at is None and len(hashes) == 3 and took_its_hash.content_hash in hashes

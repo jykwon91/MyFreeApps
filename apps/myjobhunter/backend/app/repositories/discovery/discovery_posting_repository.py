@@ -1,37 +1,34 @@
 """Write one fetch's normalized postings into ``discovered_jobs``: one row per posting.
 
 A row is found by its identity, ``(user_id, source, source_external_id)``. Every
-posting also gets a ``content_hash`` (``posting_fingerprint``: company, title,
-location bucket), and rows sharing one are twins: the same posting seen under
-another id (JSearch lists it once per publisher; a repost gets a new id) or
-through another source. ``uq_discovered_user_content_hash`` lets one undismissed
-row hold each hash; dismissed rows give the slot up but keep their hash.
+listing also gets a ``fingerprint`` (company, title, location bucket), and the
+stored rows sharing it are the candidates it may be a copy of: JSearch lists one
+posting once per publisher, each under its own id, and a repost gets a new id.
+``app.core.posting_twin_policy`` decides which stored posting (``content_hash``)
+a listing is a copy of, by comparing descriptions, and what to do about it:
 
-A posting with no row of its own yet:
+- a copy of a posting the user dismissed or applied to within the window is
+  not saved: that decision stands, and the posting doesn't come back under a
+  new id or get scored again;
+- a copy of a posting another row lists is not saved either; that row is
+  confirmed seen, takes the copy's salary if it had none and, when the copy
+  is the company board's listing of an aggregator row, moves to it;
+- a copy of a posting whose row has expired or closed brings that row back (a
+  repost), with its score and save;
+- anything else is a new posting.
 
-- is a twin, and not saved, when a row with its hash was dismissed or turned
-  into an application: what the user decided about the posting stands, and it
-  never comes back to the inbox (or gets scored again) under a new id;
-- is a twin when another row holding the hash is still listed. That row is
-  confirmed still listed, takes the posting's salary if it had none, and, when
-  the posting comes from the company's own board and the row from an
-  aggregator (and isn't an application), takes over the posting's source, id
-  and apply link;
-- brings back the row holding the hash when that row has expired or closed (a
-  repost). The row keeps its score and save, so the posting is not scored again;
-- is inserted otherwise.
+A listing whose own row is stored is refreshed as before, unless another row
+holds its posting: then a row the user never acted on is retired (expired) as a
+copy, or takes the posting over when the holder has expired or is an
+aggregator copy of this company-board row.
 
-A posting whose row already exists is refreshed as before, except when another
-row holds its hash. A row the user saved or applied to is still refreshed: with
-no hash while the holder is listed or an application, else taking it. Any other row is retired as a copy (expired), unless the slot should be
-its: the holder has expired or closed, or this row is the company board's
-listing of an aggregator copy. Then the holder hands the slot over, with its
-score and save, and is expired.
-
-One user's postings are written one fetch at a time (an advisory lock), so two
-fetches never lock each other's twins in opposite order. A triage write (Save /
-Restore) locks a row then its twin without that lock, so a deadlock between it
-and a fetch stays possible, if rare: Postgres fails one of them.
+This module loads, locks and writes; the policy decides. One user's postings are
+written one fetch at a time (an advisory lock). Each listing locks its own row,
+then the one undismissed row of its posting; dismissed rows are read without a
+lock, so a triage write (which locks a row, then that holder) can't wait on a
+fetch in the opposite order. Holding back a copy (``skip``) writes nothing, so a
+dismissal stops holding back copies under other ids 90 days after the row was
+dismissed or last refreshed under its own id.
 
 Split out of ``discovery_repository`` per the no-growth file-size policy.
 """
@@ -43,12 +40,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from platform_shared.repositories.audited_writes import lock_rows, upsert_row
-from sqlalchemy import Column, DefaultClause, func, select
+from sqlalchemy import Column, DefaultClause, exists, func, select
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.discovery_source_rank import outranks
-from app.core.posting_fingerprint import posting_fingerprint
+from app.core.description_similarity import descriptions_match
+from app.core.posting_fingerprint import cluster_hash, posting_fingerprint
+from app.core.posting_twin_policy import decide, matching_posting
+from app.core.twin_action import TwinAction
 from app.db.rejected_row import rejected_row_reason
 from app.db.unfit_columns import unfit_columns
 from app.db.violated_constraint import violated_constraint_name
@@ -62,17 +61,23 @@ logger = logging.getLogger(__name__)
 # Columns a re-fetch refreshes from the latest feed. Everything else (state
 # such as dismissed_at, saved_at, score) is left as the user or scorer set it.
 # source_expires_at is refreshed so a re-listed posting that pushed its close
-# date out is honored.
+# date out is honored. content_hash is set by the caller.
 _REFRESHED_ON_REFETCH: tuple[str, ...] = (
     "title", "company_name", "location", "remote_type", "description",
-    "description_normalized", "content_hash", "posted_at", "salary_min",
+    "description_normalized", "fingerprint", "posted_at", "salary_min",
     "salary_max", "salary_currency", "salary_period", "source_expires_at",
     "raw_payload",
 )
-# Where the posting is listed: what a row taking a twin's place adopts.
+# Where the posting is listed: what a row taking a copy's place adopts.
 _IDENTITY: tuple[str, ...] = ("source", "source_external_id", "source_publisher", "source_url")
 _SALARY: tuple[str, ...] = ("salary_min", "salary_max", "salary_currency", "salary_period")
 _SCORE: tuple[str, ...] = ("score", "score_reason", "scored_at", "scoring_extraction_log_id")
+# Every action but the inserts, which report what the upsert did.
+_OUTCOMES: dict[TwinAction, PostingWriteOutcome] = {
+    "skip": "twin", "confirm": "twin", "confirm_take_over": "twin", "revive": "updated",
+    "refresh": "updated", "refresh_separate": "updated", "refresh_without_hash": "updated",
+    "retire": "twin", "retire_confirm": "twin", "hand_over": "updated",
+}
 
 
 async def upsert_postings(
@@ -82,24 +87,25 @@ async def upsert_postings(
     fetch_id: uuid.UUID,
     postings: list[dict[str, Any]],
 ) -> PostingUpsertCounts:
-    """Save normalized postings, each with its ``content_hash``; return the counts.
+    """Save normalized postings, each with its ``fingerprint``; return the counts.
 
     Re-fetching a posting advances ``updated_at`` and ``raw_payload`` without
     resetting state columns (``dismissed_at``, ``saved_at``, ``score``, etc.).
-    Twins are counted, not saved, and never as failures (see the module doc);
-    the fetch service logs the counts once per fetch.
+    Copies are counted as twins, not saved, and never as failures (see the
+    module doc); the fetch service logs the counts once per fetch.
 
     Each posting is written in its own savepoint: one whose values Postgres
     refuses is logged, counted as failed and left out, and the rest are saved.
-    A twin another write stored first counts as a twin. Any other database
-    error is raised.
+    A copy whose posting a triage write brought back meanwhile violates
+    ``TWIN_INDEX_NAME``: it is logged and counted as a twin. Any other
+    database error is raised.
     """
     counts = PostingUpsertCounts()
     if not postings:
         return counts
     await _lock_users_postings(db, user_id)
     for raw in postings:
-        posting = {**raw, "content_hash": posting_fingerprint(
+        posting = {**raw, "fingerprint": posting_fingerprint(
             raw.get("company_name"), raw.get("title"), raw.get("location"), raw.get("remote_type"),
         )}
         try:
@@ -107,6 +113,10 @@ async def upsert_postings(
                 outcome, holder_external_id = await _write_posting(db, user_id, fetch_id, posting)
         except DBAPIError as exc:
             if isinstance(exc, IntegrityError) and violated_constraint_name(exc) == TWIN_INDEX_NAME:
+                logger.warning(
+                    "discovery posting is a twin stored meanwhile: source=%s external_id=%.80s holders=%s",
+                    raw["source"], raw["source_external_id"], await _holder_external_ids(db, user_id, posting),
+                )
                 counts.twins += 1
                 continue
             reason = rejected_row_reason(exc)
@@ -139,85 +149,112 @@ async def _lock_users_postings(db: AsyncSession, user_id: uuid.UUID) -> None:
 async def _write_posting(
     db: AsyncSession, user_id: uuid.UUID, fetch_id: uuid.UUID, posting: dict[str, Any],
 ) -> tuple[PostingWriteOutcome, str | None]:
-    """Save one posting. Returns what happened, and the twin row it confirmed, if any."""
+    """Save one posting. Returns what happened, and the stored row it confirmed, if any."""
     now = datetime.now(timezone.utc)
-    content_hash = posting["content_hash"]
-    own = await lock_rows(
+    fingerprint = posting["fingerprint"]
+    own_rows = await lock_rows(
         db, DiscoveredJob,
         DiscoveredJob.user_id == user_id,
         DiscoveredJob.source == posting["source"],
         DiscoveredJob.source_external_id == posting["source_external_id"],
     )
-    row = own[0] if own else None
-    if content_hash is None:
-        return await _upsert(db, user_id, fetch_id, posting, now), None
+    own = own_rows[0] if own_rows else None
+    if fingerprint is None:
+        return await _upsert(db, user_id, fetch_id, posting, now, content_hash=None), None
+    if own is not None and own.fingerprint == fingerprint and own.content_hash is not None:
+        # Still a listing of the posting it belongs to.
+        return await _upsert(db, user_id, fetch_id, posting, now, content_hash=own.content_hash), None
 
-    twins = await lock_rows(
-        db, DiscoveredJob,
-        DiscoveredJob.user_id == user_id,
-        DiscoveredJob.content_hash == content_hash,
-        *([DiscoveredJob.id != row.id] if row is not None else []),
-    )
-    holder = next((twin for twin in twins if twin.dismissed_at is None), None)
-    listed_holder = holder if holder is not None and _is_listed(holder, now) else None
-    turned_down = any(
-        twin.dismissed_at is not None or twin.promoted_application_id is not None for twin in twins
-    )
-
-    if row is not None:
-        return await _refetch(db, row, holder, listed_holder, turned_down, fetch_id, posting, now)
-    if listed_holder is not None:
-        return "twin", await _confirm(db, listed_holder, posting, fetch_id, may_take_over=True, now=now)
-    if turned_down:
-        return "twin", None
+    candidates = await _candidates(db, user_id, fingerprint, own)
+    content_hash = matching_posting(posting.get("description"), candidates, now)
+    rows = [row for row in candidates if content_hash is not None and row.content_hash == content_hash]
+    holder = next((row for row in rows if row.dismissed_at is None), None)
     if holder is not None:
-        _take_over(holder, posting, fetch_id, now)
+        # Re-read under a lock: the decision rests on its state.
+        [holder] = await lock_rows(db, DiscoveredJob, DiscoveredJob.id == holder.id)
+    action = decide(own, rows, source=posting["source"], content_hash=content_hash, now=now)
+
+    if action in ("insert", "refresh") and content_hash is not None:
+        # No undismissed row has it (or this one is dismissed): the posting's hash is free.
+        # (For a new row ``decide`` says insert only with no match: a matched posting
+        # with no holder was turned down, a skip. Kept for a policy change.)
+        return await _upsert(db, user_id, fetch_id, posting, now, content_hash=content_hash), None
+    if action in ("insert", "insert_separate", "refresh", "refresh_separate"):
+        row_id = own.id if own is not None else uuid.uuid4()
+        fresh = await _free_hash(db, user_id, fingerprint, row_id)
+        return await _upsert(db, user_id, fetch_id, {**posting, "id": row_id}, now, content_hash=fresh), None
+    if action == "refresh_without_hash":
+        return await _upsert(db, user_id, fetch_id, posting, now, content_hash=None), None
+    confirmed = None
+    if action in ("retire", "retire_confirm"):
+        await _retire(db, _named(own), now)
+    if action in ("confirm", "confirm_take_over", "retire_confirm"):
+        confirmed = await _confirm(
+            db, _named(holder), posting, fetch_id, take_over=action == "confirm_take_over", now=now,
+        )
+    elif action == "revive":
+        _take_over(_named(holder), posting, fetch_id, now)
         await db.flush()
-        return "updated", None
-    return await _upsert(db, user_id, fetch_id, posting, now), None
+    elif action == "hand_over":
+        await _hand_over(db, _named(holder), _named(own), now)
+        await _upsert(db, user_id, fetch_id, posting, now, content_hash=content_hash)
+    return _OUTCOMES[action], confirmed
 
 
-async def _refetch(
-    db: AsyncSession,
-    row: DiscoveredJob,
-    holder: DiscoveredJob | None,
-    listed_holder: DiscoveredJob | None,
-    turned_down: bool,
-    fetch_id: uuid.UUID,
-    posting: dict[str, Any],
-    now: datetime,
-) -> tuple[PostingWriteOutcome, str | None]:
-    """A posting whose own row exists: refresh it, unless another row now holds the posting."""
-    user_id = row.user_id
-    if row.dismissed_at is not None or row.content_hash == posting["content_hash"]:
-        return await _upsert(db, user_id, fetch_id, posting, now), None
-    if holder is None:
-        if _user_kept(row) or not turned_down:
-            return await _upsert(db, user_id, fetch_id, posting, now), None
-        return await _retire(db, row, now), None
-    if _user_kept(row):
-        # Never retired. It takes the hash from a holder that has expired; while
-        # the holder is listed or an application, this row has none.
-        if listed_holder is not None or turned_down:
-            return await _upsert(db, user_id, fetch_id, posting, now, with_hash=False), None
-        await _hand_over(db, holder, row, now)
-        return await _upsert(db, user_id, fetch_id, posting, now), None
-    if listed_holder is not None:
-        if _user_kept(listed_holder) or not outranks(row.source, listed_holder.source):
-            await _retire(db, row, now)
-            return "twin", await _confirm(db, listed_holder, posting, fetch_id, may_take_over=False, now=now)
-    elif turned_down:
-        return await _retire(db, row, now), None
-    await _hand_over(db, holder, row, now)
-    return await _upsert(db, user_id, fetch_id, posting, now), None
+def _named(row: DiscoveredJob | None) -> DiscoveredJob:
+    """The row ``decide`` acted on: it names a holder or own-row action only when that row exists."""
+    if row is None:
+        raise ValueError("posting_twin_policy.decide named an action on a row that isn't stored")
+    return row
 
 
-async def _retire(db: AsyncSession, row: DiscoveredJob, now: datetime) -> PostingWriteOutcome:
-    """Expire a copy of a posting another row holds (or the user turned down)."""
+async def _candidates(
+    db: AsyncSession, user_id: uuid.UUID, fingerprint: str, own: DiscoveredJob | None,
+) -> list[DiscoveredJob]:
+    """The user's other rows with ``fingerprint``, read without a lock."""
+    stmt = select(DiscoveredJob).where(
+        DiscoveredJob.user_id == user_id, DiscoveredJob.fingerprint == fingerprint,
+    )
+    if own is not None:
+        stmt = stmt.where(DiscoveredJob.id != own.id)
+    result = await db.execute(stmt.execution_options(populate_existing=True))
+    return list(result.scalars())
+
+
+async def _free_hash(db: AsyncSession, user_id: uuid.UUID, fingerprint: str, row_id: uuid.UUID) -> str:
+    """The ``content_hash`` for a new posting: the fingerprint, unless a posting already has it.
+
+    Otherwise a fresh one: a hash keyed on this row's id could be held already,
+    since a posting's hash moves to another row on a hand-over.
+    """
+    taken = await db.scalar(select(exists().where(
+        DiscoveredJob.user_id == user_id,
+        DiscoveredJob.content_hash == fingerprint,
+        DiscoveredJob.id != row_id,
+    )))
+    return cluster_hash(fingerprint, uuid.uuid4()) if taken else fingerprint
+
+
+async def _holder_external_ids(db: AsyncSession, user_id: uuid.UUID, posting: dict[str, Any]) -> list[str]:
+    """The external ids of the rows holding a posting that ``posting`` is a copy of."""
+    result = await db.execute(select(DiscoveredJob).where(
+        DiscoveredJob.user_id == user_id,
+        DiscoveredJob.fingerprint == posting["fingerprint"],
+        DiscoveredJob.dismissed_at.is_(None),
+        DiscoveredJob.content_hash.is_not(None),
+    ))
+    return [
+        row.source_external_id[:80] for row in result.scalars()
+        if descriptions_match(posting.get("description"), row.description)
+    ]
+
+
+async def _retire(db: AsyncSession, row: DiscoveredJob, now: datetime) -> None:
+    """Expire a copy of a posting another row holds (or the user turned down); it holds none."""
+    row.content_hash = None
     if row.expired_at is None:
         row.expired_at = now
-        await db.flush()
-    return "twin"
+    await db.flush()
 
 
 async def _hand_over(db: AsyncSession, holder: DiscoveredJob, row: DiscoveredJob, now: datetime) -> None:
@@ -239,15 +276,16 @@ async def _confirm(
     posting: dict[str, Any],
     fetch_id: uuid.UUID,
     *,
-    may_take_over: bool,
+    take_over: bool,
     now: datetime,
 ) -> str:
-    """Record that a twin of ``holder`` was just listed; return the holder's external id.
+    """Record that a copy of ``holder``'s posting was just listed; return the holder's external id.
 
-    ``may_take_over``: the posting has no row of its own, so the holder can take
-    its identity when the posting comes from the company's own board.
+    ``updated_at`` moves in every case: ``posting_twin_policy.suppresses`` reads it as
+    "last listed", so an applied posting listed again keeps holding back its copies.
     """
-    if may_take_over and holder.promoted_application_id is None and outranks(posting["source"], holder.source):
+    holder.updated_at = now
+    if take_over:
         _take_over(holder, posting, fetch_id, now)
     else:
         if posting["source"] == holder.source:
@@ -280,36 +318,22 @@ async def _upsert(
     posting: dict[str, Any],
     now: datetime,
     *,
-    with_hash: bool = True,
+    content_hash: str | None,
 ) -> PostingWriteOutcome:
-    """``with_hash=False``: refresh an existing row but leave it no hash (another row holds it)."""
-    update = {**_refetched_values(posting), "fetch_id": fetch_id, "updated_at": now,
+    update = {**_refetched_values(posting), "content_hash": content_hash, "fetch_id": fetch_id,
+              "updated_at": now,
               # Seen again, so it's not expired anymore (it reappeared in a fetch).
               "expired_at": None}
-    if not with_hash:
-        update["content_hash"] = None
     _, created = await upsert_row(
         db, DiscoveredJob,
         DiscoveredJob.user_id == user_id,
         DiscoveredJob.source == posting["source"],
         DiscoveredJob.source_external_id == posting["source_external_id"],
-        create={**posting, "user_id": user_id, "fetch_id": fetch_id, "created_at": now, "updated_at": now},
+        create={**posting, "content_hash": content_hash, "user_id": user_id, "fetch_id": fetch_id,
+                "created_at": now, "updated_at": now},
         update=update,
     )
     return "new" if created else "updated"
-
-
-def _is_listed(job: DiscoveredJob, now: datetime) -> bool:
-    """Not expired and not past its declared close date (``active_only_predicate`` in Python)."""
-    return job.expired_at is None and (job.source_expires_at is None or job.source_expires_at >= now)
-
-
-def _user_kept(job: DiscoveredJob) -> bool:
-    return (
-        job.saved_at is not None
-        or job.saved_before_dismissed_at is not None
-        or job.promoted_application_id is not None
-    )
 
 
 def _refetched_values(raw: dict[str, Any]) -> dict[str, Any]:

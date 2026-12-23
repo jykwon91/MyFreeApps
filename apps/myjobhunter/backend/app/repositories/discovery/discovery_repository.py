@@ -336,29 +336,3 @@ async def undo_dismiss_discovered(db: AsyncSession, job: DiscoveredJob) -> None:
     job.saved_at = job.saved_before_dismissed_at
     job.saved_before_dismissed_at = None
     await db.flush()
-
-
-async def list_unscored_for_user(
-    db: AsyncSession, user_id: uuid.UUID, *, limit: int = 20,
-) -> list[DiscoveredJob]:
-    """Return the freshest unscored postings for the user.
-
-    Used by the Phase C scoring loop after a fetch cycle. Filters out
-    rows the operator has already triaged (dismissed / saved / promoted)
-    so we don't waste tokens scoring rows the operator no longer cares
-    about.
-    """
-    stmt = (
-        select(DiscoveredJob)
-        .where(
-            DiscoveredJob.user_id == user_id,
-            DiscoveredJob.score.is_(None),
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
-        )
-        .order_by(desc(DiscoveredJob.discovered_at))
-        .limit(limit)
-    )
-    result = await db.execute(stmt)
-    return list(result.scalars().all())

@@ -19,12 +19,13 @@ from app.models.discovery.discovery_source import DiscoverySource
 from app.services.discovery import discovery_fetch_service
 from app.services.discovery.sources import greenhouse
 from tests import audited_write_seeds as seeds
-from tests.discovery_twin_cases import nelnet_postings
+from tests.discovery_twin_cases import job_text, nelnet_postings
 
 
 def _board_posting(job_id: int) -> dict:
     return greenhouse._normalize(
-        {"id": job_id, "title": "Senior Software Engineer", "location": {"name": "Lincoln, NE"}},
+        {"id": job_id, "title": "Senior Software Engineer", "location": {"name": "Lincoln, NE"},
+         "content": job_text("nelnet-onsite-swe", "nelnet")},
         company_name="Nelnet",
     )
 

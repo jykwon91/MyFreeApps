@@ -1,4 +1,4 @@
-"""``posting_fingerprint``: which listings count as one posting.
+"""``posting_fingerprint``: which listings may be one posting (descriptions decide).
 
 Every combination of the fingerprint's parts (company, title, location bucket)
 and of the parts it ignores (source, description, external id).
@@ -145,3 +145,52 @@ def test_a_blank_company_or_title_has_no_fingerprint(company: str | None, title:
 
 def test_placeholder_postings_from_an_adapter_have_no_fingerprint() -> None:
     assert _of(jsearch._normalize({"job_id": "x"})) is None
+
+
+@pytest.mark.parametrize(("first", "second", "same"), [
+    ("Software Engineer 2", "Software Engineer II", True),
+    ("Software Engineer III", "Software Engineer 3", True),
+    ("Software Engineer I", "Software Engineer", False),
+    ("Frontend Engineer", "Front End Engineer", False),
+    ("Sr. Frontend Engineer", "Senior Frontend Engineer", True),
+])
+def test_title_variants(first: str, second: str, same: bool) -> None:
+    """Recorded decisions: Roman and Arabic levels are one level; a level and no level, and
+    "Frontend" vs "Front End", stay apart (a missed merge costs a duplicate, a false one hides a job)."""
+    assert (posting_fingerprint("Nelnet", first, "Lincoln, NE", "onsite")
+            == posting_fingerprint("Nelnet", second, "Lincoln, NE", "onsite")) is same
+
+
+@pytest.mark.parametrize("title", ["Remote Sensing Engineer", "Remote Pilot"])
+def test_a_field_named_remote_does_not_make_the_posting_remote(title: str) -> None:
+    on_site = posting_fingerprint("Maxar", title, "Westminster, CO", "onsite")
+    assert on_site != posting_fingerprint("Maxar", title, "Remote", "remote")
+    assert on_site != posting_fingerprint("Maxar", title.replace("Remote ", ""), "Westminster, CO", "onsite")
+
+
+@pytest.mark.parametrize("country", [
+    "Costa Rica", "Chile", "Peru", "South Africa", "Côte d'Ivoire", "Viet Nam", "South America",
+    "Central America", "North America", "EU", "Toronto, ON", "Vancouver, British Columbia",
+])
+def test_remote_in_any_country_is_scoped_to_it(country: str) -> None:
+    abroad = posting_fingerprint(*_REMOTE[:2], f"Remote - {country}", "remote")
+    assert abroad != posting_fingerprint(*_REMOTE[:2], "Remote - US", "remote")
+    if country not in ("Toronto, ON", "Vancouver, British Columbia"):
+        assert abroad != posting_fingerprint(*_REMOTE[:2], "Remote - Canada", "remote")
+    else:
+        assert abroad == posting_fingerprint(*_REMOTE[:2], "Remote - Canada", "remote")
+
+
+def test_remote_in_two_countries_is_its_own_scope() -> None:
+    """"US or Canada" hires in both, so it is neither the US-only nor the Canada-only posting."""
+    both = posting_fingerprint(*_REMOTE[:2], "Remote - US or Canada", "remote")
+    assert both == posting_fingerprint(*_REMOTE[:2], "Remote (Canada / United States)", "remote")
+    assert both not in {
+        posting_fingerprint(*_REMOTE[:2], "Remote - US", "remote"),
+        posting_fingerprint(*_REMOTE[:2], "Remote - Canada", "remote"),
+    }
+
+
+@pytest.mark.parametrize("location", ["Lebanon, PA", "Peru, IN", "Mexico, MO", "Jordan, MN"])
+def test_a_us_town_named_like_a_country_is_in_the_us(location: str) -> None:
+    assert posting_fingerprint(*_REMOTE[:2], f"Remote - {location}", "remote") == posting_fingerprint(*_REMOTE)

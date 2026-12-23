@@ -1,17 +1,15 @@
 """The ``postfp261222`` migration fingerprints stored postings and retires duplicate copies."""
 from __future__ import annotations
 
-import importlib.util
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import Connection, select
+from sqlalchemy import Connection, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.posting_fingerprint import posting_fingerprint
@@ -19,21 +17,15 @@ from app.models.application.application import Application
 from app.models.company.company import Company
 from app.models.discovery.discovered_job import DiscoveredJob
 from tests import audited_write_seeds as seeds
-from tests.discovery_twin_cases import realistic_inbox
+from tests.discovery_twin_cases import job_text, nelnet_text, realistic_inbox
+from tests.migration_module import load_revision
 
-_MIGRATION = (
-    Path(__file__).parent.parent / "alembic" / "versions" / "postfp261222_backfill_discovered_job_content_hash.py"
-)
 NOW = datetime.now(timezone.utc)
 NELNET = posting_fingerprint("Nelnet", "Remote Senior Software Engineer", "Lincoln, NE", "remote")
 
 
 def _load_migration() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("postfp261222", _MIGRATION)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_revision("postfp261222_backfill_discovered_job_content_hash")
 
 
 def _upgrade(conn: Connection) -> None:
@@ -55,7 +47,8 @@ def _copy(user_id: uuid.UUID, external_id: str, **fields: Any) -> DiscoveredJob:
     """One stored copy of the measured posting (as fetched before fingerprints were written)."""
     values: dict[str, Any] = {
         "source": "jsearch", "title": "Remote Senior Software Engineer", "company_name": "Nelnet",
-        "location": "Lincoln, NE", "remote_type": "remote", "discovered_at": NOW - timedelta(days=1), **fields,
+        "location": "Lincoln, NE", "remote_type": "remote", "discovered_at": NOW - timedelta(days=1),
+        "description": nelnet_text(external_id), **fields,
     }
     return DiscoveredJob(user_id=user_id, source_external_id=external_id, **values)
 
@@ -90,9 +83,13 @@ async def test_the_realistic_inbox_keeps_one_row_per_posting(
 
     rows = list((await db.execute(select(DiscoveredJob).where(DiscoveredJob.user_id == owner))).scalars())
     live = [row for row in rows if row.expired_at is None]
-    assert (len(rows), len(live), len(rows) - len(live)) == (146, distinct, 146 - distinct) == (146, 120, 26)
+    assert (len(rows), len(live), len(rows) - len(live)) == (146, distinct, 146 - distinct) == (146, 116, 30)
     assert len({row.content_hash for row in live}) == distinct and None not in {row.content_hash for row in live}
     assert {row.content_hash for row in rows if row.expired_at is not None} == {None}
+    assert None not in {row.fingerprint for row in rows}
+    # An agency's two clients, two teams' remote roles, two products in one office: two postings each.
+    for company in ("Jobot", "Cerner Corporation", "Garmin"):
+        assert len({row.content_hash for row in live if row.company_name == company}) == 2, company
 
 
 async def test_the_user_s_copy_is_kept_over_a_scored_or_newer_one(
@@ -223,6 +220,7 @@ async def test_a_second_run_writes_nothing(db: AsyncSession, db_engine: AsyncEng
     await _run(db_engine)
     first = {row.id: (row.content_hash, row.expired_at, row.updated_at) for row in (
         await db.execute(select(DiscoveredJob).execution_options(populate_existing=True))).scalars()}
+    await db.commit()  # The migration's ALTER waits on any open reader.
 
     await _run(db_engine)
 
@@ -247,6 +245,129 @@ async def test_downgrade_clears_the_fingerprints(db: AsyncSession, db_engine: As
     await _run(db_engine)
 
     await _run(db_engine, _downgrade)
+    try:
+        hashes = (await db.execute(text("SELECT content_hash FROM discovered_jobs"))).scalars().all()
+        columns = (await db.execute(text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'discovered_jobs'",
+        ))).scalars().all()
+        assert set(hashes) == {None}
+        assert "fingerprint" not in columns
+        # The undo path for the expired copies, as the migration documents it: one expired_at for the run.
+        expired = (await db.execute(text(
+            "SELECT expired_at FROM discovered_jobs WHERE expired_at IS NOT NULL",
+        ))).scalars().all()
+        assert len(expired) == 1
+    finally:
+        await db.rollback()
+        await _run(db_engine)
 
-    rows = (await db.execute(select(DiscoveredJob).execution_options(populate_existing=True))).scalars().all()
-    assert {row.content_hash for row in rows} == {None}
+
+async def test_copies_of_different_requisitions_stay_apart(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """Same company, title and location bucket, different text: an agency's two clients
+    (shared agency boilerplate), or two teams' remote roles at one employer."""
+    await _seed(
+        db,
+        _copy(owner, "jobot-fintech-1", company_name="Jobot", description=job_text("fintech", "jobot")),
+        _copy(owner, "jobot-fintech-2", company_name="Jobot", discovered_at=NOW - timedelta(days=3),
+              description="Via Indeed. " + job_text("fintech", "jobot")),
+        _copy(owner, "jobot-health", company_name="Jobot", description=job_text("health", "jobot")),
+        _copy(owner, "payments-team", description=job_text("payments", "nelnet")),
+        _copy(owner, "servicing-team", description=job_text("servicing", "nelnet")),
+    )
+
+    await _run(db_engine)
+
+    rows = {row.source_external_id: row for row in (await db.execute(
+        select(DiscoveredJob).where(DiscoveredJob.user_id == owner).execution_options(populate_existing=True),
+    )).scalars()}
+    assert {name for name, row in rows.items() if row.expired_at is not None} == {"jobot-fintech-2"}
+    live = [row for row in rows.values() if row.expired_at is None]
+    assert len({row.content_hash for row in live}) == 4 and None not in {row.content_hash for row in live}
+
+
+async def test_a_copy_with_no_description_is_never_expired(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    await _seed(db, _copy(owner, "a"), _copy(owner, "blank", description=None), _copy(owner, "short", description="Apply now."))
+
+    await _run(db_engine)
+
+    rows = (await db.execute(
+        select(DiscoveredJob).where(DiscoveredJob.user_id == owner).execution_options(populate_existing=True),
+    )).scalars().all()
+    assert {row.source_external_id: row.expired_at for row in rows} == dict.fromkeys(("a", "blank", "short"))
+    assert len({row.content_hash for row in rows}) == 3
+
+
+async def test_a_dismissal_older_than_the_window_does_not_hide_a_new_requisition(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    long_ago = NOW - timedelta(days=120)
+    await _seed(
+        db,
+        _copy(owner, "dismissed", dismissed_at=long_ago, updated_at=long_ago, discovered_at=long_ago),
+        _copy(owner, "relisted"),
+        _copy(owner, "relisted-copy", discovered_at=NOW - timedelta(days=2)),
+    )
+
+    await _run(db_engine)
+
+    assert await _state(db, owner) == {
+        "dismissed": (True, False), "relisted": (True, False), "relisted-copy": (False, True),
+    }
+
+
+async def test_plan_is_a_dry_run_of_the_upgrade(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """What the PR's pre-deploy check runs: ``plan`` over a read-only SELECT, nothing written."""
+    await _seed(db, _copy(owner, "a", saved_at=NOW), _copy(owner, "b"), _copy(owner, "c", description=None))
+    async with db_engine.connect() as conn:
+        rows = (await conn.execute(text("SELECT * FROM discovered_jobs"))).mappings().all()
+        now = (await conn.execute(text("SELECT now()"))).scalar_one()
+
+    target = _load_migration().plan(rows, now)
+
+    by_name = {row["source_external_id"]: target[row["id"]] for row in rows}
+    assert {name: expire for name, (_, _, expire) in by_name.items()} == {"a": False, "b": True, "c": False}
+    assert by_name["a"][1] == NELNET and by_name["b"][1] is None and by_name["c"][1] not in (None, NELNET)
+    assert {row["content_hash"] for row in rows} == {None}
+
+
+async def test_the_backfill_leaves_updated_at_alone(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """The 90-day window reads updated_at as "last listed": a backfill write must not renew it."""
+    long_ago = NOW - timedelta(days=120)
+    await _seed(db, _copy(owner, "dismissed", dismissed_at=long_ago, updated_at=long_ago), _copy(owner, "b"))
+
+    await _run(db_engine)
+
+    rows = {row.source_external_id: row for row in (await db.execute(
+        select(DiscoveredJob).where(DiscoveredJob.user_id == owner).execution_options(populate_existing=True),
+    )).scalars()}
+    assert rows["dismissed"].updated_at == long_ago and rows["dismissed"].fingerprint is not None
+
+
+async def test_copies_join_the_posting_their_text_matches_not_a_chain(
+    db: AsyncSession, db_engine: AsyncEngine, owner: uuid.UUID,
+) -> None:
+    """A matches B and B matches C, but A and C don't: grouped as the app compares a fetched
+    listing (against the kept row), C stays a posting of its own instead of a retired copy
+    the next fetch would bring back."""
+    a_text = job_text("chain-a", words=120)
+    c_text = job_text("chain-c", words=120)
+    await _seed(
+        db,
+        _copy(owner, "a", saved_at=NOW, description=a_text),
+        _copy(owner, "b", description=f"{a_text} {c_text}"),
+        _copy(owner, "c", description=c_text),
+    )
+
+    await _run(db_engine)
+
+    assert {name: expired for name, (_, expired) in (await _state(db, owner)).items()} == {
+        "a": False, "b": True, "c": False,
+    }

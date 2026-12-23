@@ -1,4 +1,4 @@
-"""The fingerprint two listings of one job posting share: ``discovered_jobs.content_hash``.
+"""The coarse key two listings of one job posting share: ``discovered_jobs.fingerprint``.
 
 JSearch returns one posting once per publisher (LinkedIn, the company site,
 ZipRecruiter...) under a different id each time, and a repost gets a new id
@@ -6,27 +6,40 @@ too. The fingerprint is what those copies agree on:
 
 - the company, by ``company_key`` ("Nelnet, Inc." = "nelnet");
 - the title, lowercased with punctuation and work-mode tags ("(Remote)")
-  dropped and "Sr" read as "Senior". Seniority itself is kept;
-- a location bucket: ``remote`` (plus the country when a non-US one is named),
-  or, for any other posting, the city-level location with state names written
-  as codes and the US left out. Two cities never share a bucket, so a company
-  hiring one title in several offices keeps one posting per office.
+  dropped, "Sr" read as "Senior" and "II" as "2". Seniority itself is kept;
+- a location bucket: ``remote`` (plus the countries when one other than the US
+  is named), or, for any other posting, the city-level location with state
+  names written as codes and the US left out. Two cities never share a bucket.
 
-The description is left out: publishers trim, reformat and append to it.
+It is a blocking key, not proof: a staffing agency or a big employer can list
+several requisitions under one company, title and bucket. Which listings are
+really one posting is decided by also comparing descriptions
+(``posting_twin_policy``), and each such posting gets its own ``content_hash``
+(``cluster_hash``).
+
+Frozen at ``FINGERPRINT_VERSION``: the backfill migration carries its own copy
+and ``tests/test_posting_fingerprint_golden.py`` pins the digests.
 """
 from __future__ import annotations
 
 import hashlib
 import re
 import unicodedata
+import uuid
 
 from app.core.company_key import company_key
+from app.core.country_names import COUNTRY_CODES
 from app.core.discovery_placeholders import PLACEHOLDER_COMPANY, PLACEHOLDER_TITLE
 from app.core.posting_fingerprint_constants import (
+    CA_COUNTRY_CODE,
+    CA_PROVINCE_CODES,
+    CA_PROVINCE_NAMES,
     FINGERPRINT_VERSION,
-    REMOTE_COUNTRY_NAMES,
+    REMOTE_FIELD_PHRASES,
+    REMOTE_REGION_NAMES,
     REMOTE_TITLE_WORDS,
     TITLE_ABBREVIATIONS,
+    US_COUNTRY_CODE,
     US_COUNTRY_NAMES,
     US_REGION_NAMES,
     US_STATE_CODES,
@@ -40,14 +53,20 @@ _ON_SITE = re.compile(r"\bon[\s-]+site\b")
 _WORK_FROM_HOME = re.compile(r"\bwork[\s-]+from[\s-]+home\b")
 _LOCATION_SEPARATORS = re.compile(r"[,;|/()]|\s[-–—]\s")
 _REMOTE = "remote"
+_PLACE_CODES: dict[str, str] = {
+    **COUNTRY_CODES, **REMOTE_REGION_NAMES, **dict.fromkeys(US_COUNTRY_NAMES, US_COUNTRY_CODE),
+    **dict.fromkeys(CA_PROVINCE_NAMES, CA_COUNTRY_CODE),
+}
+_STATE_PARTS = frozenset({*US_STATE_CODES, *US_STATE_CODES.values()})
 
 
 def _any_word_of(names: frozenset[str] | dict[str, str]) -> re.Pattern[str]:
     return re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
 
 
-_REMOTE_COUNTRY = _any_word_of(REMOTE_COUNTRY_NAMES)
+_PLACE = _any_word_of(_PLACE_CODES)
 _US_REGION = _any_word_of(US_REGION_NAMES)
+_REMOTE_FIELD = _any_word_of(REMOTE_FIELD_PHRASES)
 
 
 def posting_fingerprint(
@@ -76,6 +95,15 @@ def posting_fingerprint(
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def cluster_hash(fingerprint: str, first_row_id: uuid.UUID) -> str:
+    """The ``content_hash`` of a posting whose fingerprint another posting already holds.
+
+    The first posting of a fingerprint uses the fingerprint itself; each further
+    distinct one is keyed by its first row, so the hash never changes after.
+    """
+    return hashlib.sha256(f"{fingerprint}:{first_row_id}".encode()).hexdigest()
+
+
 def _company_part(company_name: str | None) -> str:
     if not company_name or company_name.strip() == PLACEHOLDER_COMPANY:
         return ""
@@ -86,6 +114,7 @@ def _title_words(title: str | None) -> list[str]:
     if not title or title.strip() == PLACEHOLDER_TITLE:
         return []
     text = _normalized(title)
+    text = _REMOTE_FIELD.sub(lambda match: REMOTE_FIELD_PHRASES[match.group(1)], text)
     text = _WORK_FROM_HOME.sub("wfh", _ON_SITE.sub("onsite", text))
     return _WORD.findall(text)
 
@@ -94,19 +123,36 @@ def _location_bucket(location: str | None, *, is_remote: bool) -> str:
     parts = _location_parts(location)
     text = " ".join(parts)
     if is_remote or _REMOTE in text.split():
-        found = _REMOTE_COUNTRY.findall(_US_REGION.sub(" ", text))
-        countries = sorted({REMOTE_COUNTRY_NAMES[name] for name in found})
-        return ":".join((_REMOTE, *countries))
+        return ":".join((_REMOTE, *_remote_scope(parts, text)))
     kept = [US_STATE_CODES.get(part, part) for part in parts if part not in US_COUNTRY_NAMES]
     words = [word for part in kept for word in part.split() if word not in WORK_MODE_WORDS]
     return "site:" + " ".join(words)
 
 
+def _remote_scope(parts: list[str], text: str) -> list[str]:
+    """The countries a remote posting is limited to; none for the US alone or anywhere.
+
+    A US office ("Lebanon, PA") means a US posting, whatever its city is called.
+    The US is named only next to another country: "US or Canada" is not "Canada".
+    """
+    if not _STATE_PARTS.isdisjoint(parts):
+        return []
+    codes = {_PLACE_CODES[name] for name in _PLACE.findall(_US_REGION.sub(" ", text))}
+    if not CA_PROVINCE_CODES.isdisjoint(parts):
+        codes.add(CA_COUNTRY_CODE)
+    if codes == {US_COUNTRY_CODE}:
+        return []
+    return sorted(codes)
+
+
 def _location_parts(location: str | None) -> list[str]:
-    """The location's comma-separated parts as words, without postal codes."""
+    """The location's comma-separated parts as words, without accents or postal codes."""
     if not location:
         return []
-    text = _ON_SITE.sub("onsite", _normalized(location))
+    folded = "".join(
+        char for char in unicodedata.normalize("NFKD", location) if not unicodedata.combining(char)
+    )
+    text = _ON_SITE.sub("onsite", _normalized(folded))
     parts = []
     for segment in _LOCATION_SEPARATORS.split(text):
         words = [word for word in _WORD.findall(segment) if not word.isdigit()]
