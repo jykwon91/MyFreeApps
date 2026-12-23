@@ -1222,6 +1222,7 @@
         "rent-reminder-send-now-toast.test.ts"
       ],
       "e2e_specs": [
+        "rent-reminders.spec.ts",
         "mocked/rent-reminder-time-zone-mock.spec.ts",
         "mocked/rent-reminder-unknown-outcome-mock.spec.ts",
         "mocked/rent-reminder-text-signup-mock.spec.ts"
