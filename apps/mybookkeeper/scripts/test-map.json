@@ -2711,6 +2711,8 @@
         "backend/app/repositories/transactions/attribution_repo.py",
         "backend/app/services/transactions/attribution_service.py",
         "backend/app/services/transactions/attribution_helpers.py",
+        "backend/app/services/transactions/tenancy_window.py",
+        "backend/app/core/tenancy_window_constants.py",
         "backend/app/services/transactions/airbnb_payout_matcher.py",
         "backend/app/services/transactions/property_pnl_service.py",
         "backend/app/schemas/transactions/attribution.py",
@@ -2744,6 +2746,7 @@
         "backend/app/core/bank_payer_name_constants.py"
       ],
       "backend_tests": [
+        "test_attribution_tenancy_window.py",
         "test_attribution_matcher.py",
         "test_rent_payment_rules.py",
         "test_tax_fields_on_rescope.py",

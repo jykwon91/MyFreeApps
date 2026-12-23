@@ -6,7 +6,6 @@ fetch the org's active ``lease_signed`` applicants; both the ingestion-time
 auto-attribution pipeline and the host-facing review/manual-attribute paths
 depend on them.
 """
-import datetime as _dt
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,30 +23,28 @@ async def _get_lease_signed_applicants(
     *,
     organization_id: uuid.UUID,
     user_id: uuid.UUID,
-    today: _dt.date | None = None,
 ) -> list[Applicant]:
-    """Fetch every active (not ended) lease_signed applicant for the org/user.
+    """Fetch every non-deleted lease_signed applicant, ended ones included.
 
-    Uses the same ``list_tenants`` query as the manual tenant pickers, so a
-    tenant who moved out (manually ended, or latest lease ended before today)
-    is never an auto-attribution candidate. Pages through the whole set so a
-    large roster never silently drops active tenants.
+    Whether a tenant could have paid a given payment is decided per payment
+    date by ``tenancy_window``, so ended tenants must be loaded. Pages through
+    the whole roster and dedupes by id so a large roster is never truncated.
     """
-    effective_today = today or _dt.date.today()
-    applicants: list[Applicant] = []
+    by_id: dict[uuid.UUID, Applicant] = {}
     offset = 0
     while True:
         page = await applicant_repo.list_tenants(
             db,
             organization_id=organization_id,
             user_id=user_id,
-            today=effective_today,
+            include_ended=True,
             limit=_PAGE_SIZE,
             offset=offset,
         )
-        applicants.extend(page)
+        for applicant in page:
+            by_id.setdefault(applicant.id, applicant)
         if len(page) < _PAGE_SIZE:
-            return applicants
+            return list(by_id.values())
         offset += _PAGE_SIZE
 
 

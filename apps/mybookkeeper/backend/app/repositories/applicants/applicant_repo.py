@@ -409,7 +409,7 @@ async def list_tenants(
     *,
     organization_id: uuid.UUID,
     user_id: uuid.UUID,
-    today: _dt.date,
+    today: _dt.date | None = None,
     include_ended: bool = False,
     limit: int = 50,
     offset: int = 0,
@@ -419,8 +419,10 @@ async def list_tenants(
     By default, excludes ended tenants (both manually ended and
     contract-expired). Pass ``include_ended=True`` for the "Show ended" toggle.
     ``today`` is the host's date, so a lease ends at their midnight, not the
-    server's.
+    server's. Required unless ``include_ended`` is set (then no date is read).
     """
+    if not include_ended and today is None:
+        raise ValueError("today is required when ended tenants are excluded")
     stmt = select(Applicant).where(
         Applicant.organization_id == organization_id,
         Applicant.user_id == user_id,

@@ -11,7 +11,6 @@ Airbnb payouts are attributed via the cascade in ``airbnb_payout_matcher``
 → propose; else unmatched); non-auto outcomes go to the review queue, where
 the operator resolves them via the property-confirm path.
 """
-import datetime as _dt
 import logging
 import uuid
 
@@ -19,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
+from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo
 from app.repositories import payer_alias_repo
@@ -32,7 +32,7 @@ from app.services.transactions.attribution_helpers import (
     _get_lease_signed_applicants,
     _get_property_id_for_applicant,
 )
-from app.services.transactions import personal_transfer_service
+from app.services.transactions import personal_transfer_service, tenancy_window
 from app.services.transactions.attribution_matcher import find_best_match, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
 from app.services.transactions.placement_precedence import is_placed
@@ -55,6 +55,7 @@ async def maybe_attribute_payment(
     user_id: uuid.UUID,
     is_airbnb_payout: bool = False,
     payer_handle: str | None = None,
+    candidates: list[Applicant] | None = None,
 ) -> None:
     """Attempt to attribute a newly-created transaction to a tenant.
 
@@ -65,11 +66,17 @@ async def maybe_attribute_payment(
     This function is idempotent — it silently skips if the transaction already
     has an ``applicant_id`` set. An attribution that changes what the row adds to
     a tax return's totals marks the unfiled returns out of date.
+
+    ``candidates`` is the org's lease_signed roster (ended tenants included),
+    which a batch caller loads once; it is loaded here when omitted. Who may
+    receive the payment is decided by the transaction date
+    (``tenancy_window``), never by today's date.
     """
     old_tax_inputs = tax_total_inputs(txn)
     await _attribute_payment(
         db, txn=txn, payer_name=payer_name, organization_id=organization_id,
         user_id=user_id, is_airbnb_payout=is_airbnb_payout, payer_handle=payer_handle,
+        candidates=candidates,
     )
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
 
@@ -83,6 +90,7 @@ async def _attribute_payment(
     user_id: uuid.UUID,
     is_airbnb_payout: bool,
     payer_handle: str | None,
+    candidates: list[Applicant] | None,
 ) -> None:
     if txn.applicant_id is not None:
         return  # already attributed
@@ -120,9 +128,19 @@ async def _attribute_payment(
     # a tenant auto-attributes without review ("remember for next time"). This
     # runs BEFORE name matching and captures payers whose name differs from the
     # tenant's (a relative paying rent) — exactly what find_best_match can't do.
-    aliases = await payer_alias_repo.list_by_payer_name(
-        db, organization_id=organization_id, payer_name=payer_name
+    roster = candidates if candidates is not None else await _get_lease_signed_applicants(
+        db, organization_id=organization_id, user_id=user_id,
     )
+    tenants = tenancy_window.tenants_on(roster, txn.transaction_date)
+    tenant_ids = {t.id for t in tenants}
+    # An alias to someone who was not a tenant on the payment's date is not a
+    # candidate, so an ended sibling cannot keep an otherwise clear alias ambiguous.
+    aliases = [
+        a for a in await payer_alias_repo.list_by_payer_name(
+            db, organization_id=organization_id, payer_name=payer_name
+        )
+        if a.applicant_id in tenant_ids
+    ]
     alias_applicant_id, alias_outcome = resolve_alias(aliases, payer_handle)
 
     if alias_outcome == "ambiguous":
@@ -151,7 +169,7 @@ async def _attribute_payment(
             organization_id=organization_id,
             user_id=user_id,
         )
-        if applicant is not None and not applicant_repo.is_ended(applicant, _dt.date.today()):
+        if applicant is not None:
             property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
             txn.applicant_id = applicant.id
             txn.attribution_source = "auto_alias"
@@ -175,15 +193,21 @@ async def _attribute_payment(
                 organization_id=organization_id,
             )
             return
-        # Alias points to a missing/deleted/ended applicant — ignore it and fall
+        # Alias points to a missing/deleted applicant — ignore it and fall
         # through to name matching rather than attributing to a stale tenant.
         logger.warning(
-            "Payer alias for txn %s points to missing or ended applicant %s — ignoring",
+            "Payer alias for txn %s points to missing applicant %s — ignoring",
             txn.id, alias_applicant_id,
         )
 
-    applicants = await _get_lease_signed_applicants(db, organization_id=organization_id, user_id=user_id)
-    best, confidence = find_best_match(payer_name, applicants)
+    best, confidence = find_best_match(payer_name, tenants)
+    if confidence == "ambiguous":
+        # Same-named tenants whose windows overlap: the one whose lease term
+        # covers the payment date wins, if that settles it.
+        covering = tenancy_window.tenants_with_lease_covering(tenants, txn.transaction_date)
+        narrowed_best, narrowed_confidence = find_best_match(payer_name, covering)
+        if narrowed_confidence not in (None, "ambiguous"):
+            best, confidence = narrowed_best, narrowed_confidence
 
     if confidence == "ambiguous":
         # Two or more lease_signed tenants share this name — refuse to guess.
