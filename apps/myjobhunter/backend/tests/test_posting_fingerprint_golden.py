@@ -5,7 +5,7 @@ that moves any of these digests orphans every stored hash: rows stop matching
 their own refetches and copies come back. Such a change needs a new fingerprint
 version and a migration that rewrites the column, not a new digest here.
 
-Both copies are pinned: the app's and the frozen one in the backfill migration.
+Both copies are pinned: the app's and the frozen one the backfill migration uses (``alembic/frozen/posting_dedup_v1.py``).
 """
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ from app.core.posting_twin_constants import (
     DESCRIPTION_MIN_WORD_PAIRS,
     TURNED_DOWN_WINDOW_DAYS,
 )
-from tests.migration_module import load_revision
+from tests.migration_module import load_frozen
 
-_FROZEN = load_revision("postfp261222_backfill_discovered_job_content_hash")
+_FROZEN = load_frozen("posting_dedup_v1")
 
 GOLDEN: tuple[tuple[tuple[str, str, str, str], str], ...] = (
     (("Nelnet", "Remote Senior Software Engineer", "Lincoln, NE, US", "remote"),

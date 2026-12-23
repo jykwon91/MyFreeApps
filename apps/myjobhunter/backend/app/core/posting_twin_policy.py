@@ -7,8 +7,9 @@ copy of a stored posting when their descriptions match too
 ``content_hash``. ``uq_discovered_user_content_hash`` lets one undismissed row,
 the holder, carry each. Dismissed rows keep theirs.
 
-The backfill migration (``postfp261222``) carries a frozen copy of
-``is_kept``, ``is_listed``, ``suppresses`` and ``keeper_rank``;
+The backfill migration (``postfp261222``) uses a frozen copy of
+``is_kept``, ``is_listed``, ``suppresses`` and ``keeper_rank``
+(``alembic/frozen/posting_dedup_v1.py``);
 ``tests/test_posting_twin_policy.py`` checks the two agree.
 """
 from __future__ import annotations

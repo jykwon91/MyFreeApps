@@ -1,6 +1,6 @@
 """``posting_twin_policy`` and ``description_similarity``, and the backfill's frozen copy of them.
 
-The frozen copy in ``postfp261222`` must decide every scenario as the app does:
+The frozen copy the ``postfp261222`` backfill uses (``alembic/frozen/posting_dedup_v1.py``) must decide every scenario as the app does:
 otherwise a row the backfill kept is retired by the next fetch, or the reverse.
 """
 from __future__ import annotations
@@ -29,9 +29,10 @@ from tests.discovery_twin_cases import (
     realistic_inbox,
     template_heavy_text,
 )
-from tests.migration_module import load_revision
+from tests.migration_module import load_frozen, load_revision
 
-_FROZEN = load_revision("postfp261222_backfill_discovered_job_content_hash")
+_FROZEN = load_frozen("posting_dedup_v1")
+_REVISION = load_revision("postfp261222_backfill_discovered_job_content_hash")
 NOW = datetime(2026, 12, 22, 12, tzinfo=timezone.utc)
 HASH = "a" * 64
 
@@ -195,7 +196,7 @@ def test_a_boilerplate_snippet_is_never_a_copy_of_a_full_opening() -> None:
 def test_a_new_listing_is_held_back_exactly_when_the_backfill_keeps_no_row(names: tuple[str, ...]) -> None:
     """After the backfill, a new copy of the posting is skipped iff the backfill kept no copy."""
     rows = [replace(SCENARIOS[name], id=uuid.UUID(int=i + 1)) for i, name in enumerate(names)]
-    planned = _FROZEN._keep_one([asdict(row) for row in rows], HASH, NOW)
+    planned = _REVISION._keep_one([asdict(row) for row in rows], HASH, NOW)
     after = [replace(row, content_hash=planned[row.id][0]) for row in rows if planned[row.id][0] is not None]
     kept = [row for row in after if row.dismissed_at is None]
 
