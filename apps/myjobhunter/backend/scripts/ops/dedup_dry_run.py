@@ -1,18 +1,34 @@
-"""Dry run of the ``postfp261222`` backfill: what it would fingerprint, merge and expire.
+r"""Dry run of the ``postfp261222`` backfill: what it would fingerprint, merge and expire.
 
 Read-only: the connection is opened with ``default_transaction_read_only``, so
-any write fails. Run it before the deploy, against the database as it is
-(before the upgrade; it reads no ``fingerprint`` column), from the new image
-and without its entrypoint (which would run ``alembic upgrade head`` first):
+any write fails. It reads no ``fingerprint`` column, so it runs against the
+database before the upgrade, and needs only sqlalchemy and psycopg2 from the
+image. Run it before merging, from the CURRENT image with this revision's
+files mounted at /dryrun, and without the image's entrypoint (which runs
+``alembic upgrade head`` first). ``IMAGE_TAG`` must name the running image:
+without it compose falls back to a stale or missing ``:latest``.
 
-    IMAGE_TAG=<new tag> docker compose -f apps/myjobhunter/docker-compose.yml \\
-        run --rm --no-deps --entrypoint python migrate scripts/ops/dedup_dry_run.py
+    C="docker compose --project-directory /srv/myfreeapps/apps/myjobhunter \
+        -f /srv/myfreeapps/apps/myjobhunter/docker-compose.yml"
+    export IMAGE_TAG=$(docker inspect -f '{{.Config.Image}}' "$($C ps -q api)" | cut -d: -f2)
+    cd /srv/myfreeapps && git fetch origin pull/3283/head && git rev-parse FETCH_HEAD
+    D=$(mktemp -d /tmp/dedup.XXXX)
+    git archive FETCH_HEAD apps/myjobhunter/backend/scripts/ops apps/myjobhunter/backend/alembic/frozen \
+        apps/myjobhunter/backend/alembic/versions/postfp261222_backfill_discovered_job_content_hash.py \
+        | tar -x -C "$D"
+    $C run --rm --no-deps -v "$D/apps/myjobhunter/backend:/dryrun" --entrypoint python migrate \
+        /dryrun/scripts/ops/dedup_dry_run.py --output /dryrun/report.txt
 
-Prints one line per row (company, title, fingerprint, hash, EXPIRE), one line
-per merge with the containment it rests on, flagged ``SHORT-TEXT MERGE`` (the
-shorter text under 60 word pairs, or under half the other's) or
-``NEAR-THRESHOLD MERGE`` (containment under 0.90: an employer's template may be
-doing the matching), then a summary.
+The per-row and per-merge lines (company, title, external ids: user data) go
+only to ``--output``; stdout, which the log shipper collects from the
+container, gets just the summary. Read ``$D/apps/myjobhunter/backend/report.txt``,
+then ``rm -rf "$D"``.
+
+The report has one line per row (company, title, fingerprint, hash, EXPIRE),
+then one line per merge with the containment it rests on, flagged
+``SHORT-TEXT MERGE`` (the shorter text under 60 word pairs, or under half the
+other's) or ``NEAR-THRESHOLD MERGE`` (containment under 0.90: an employer's
+template may be doing the matching).
 
 One-off: delete it once ``postfp261222`` has run in production.
 """
@@ -22,6 +38,7 @@ import argparse
 import importlib.util
 import os
 import sys
+import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -68,9 +85,11 @@ def read_only_engine(url: str) -> sa.Engine:
     )
 
 
-def report(rows: Sequence[Mapping[str, Any]], now: Any, revision: ModuleType) -> list[str]:
-    """The dry run's lines: one per row, one per merge, then the summary."""
+def report(rows: Sequence[Mapping[str, Any]], now: Any, revision: ModuleType) -> tuple[list[str], str]:
+    """The dry run's detail lines (one per row, one per merge) and its summary line."""
+    started = time.monotonic()
     target = revision.plan(rows, now)
+    plan_seconds = time.monotonic() - started
     lines = []
     for row in rows:
         value, content_hash, expire = target[row["id"]]
@@ -89,16 +108,18 @@ def report(rows: Sequence[Mapping[str, Any]], now: Any, revision: ModuleType) ->
     for group in groups.values():
         postings += len(revision._postings(group, now, joined))
     by_id = {row["id"]: row for row in rows}
-    for row_id, holder in joined.items():
-        lines.append(_merge_line(by_id[row_id], holder, revision))
+    merges = [_merge_line(by_id[row_id], holder, revision) for row_id, holder in joined.items()]
+    lines += merges
 
     expired = sum(1 for row in rows if target[row["id"]][2] and row["expired_at"] is None)
-    lines.append(
+    summary = (
         f"rows={len(rows)} fingerprinted={sum(1 for v, _, _ in target.values() if v is not None)} "
         f"postings={postings} merged={len(joined)} would_expire={expired} "
-        f"users={len({row['user_id'] for row in rows})}"
+        f"short_text={sum(line.startswith('SHORT-TEXT') for line in merges)} "
+        f"near_threshold={sum(line.startswith('NEAR-THRESHOLD') for line in merges)} "
+        f"users={len({row['user_id'] for row in rows})} plan_seconds={plan_seconds:.2f}"
     )
-    return lines
+    return lines, summary
 
 
 def _merge_line(row: Mapping[str, Any], holder: Mapping[str, Any], revision: ModuleType) -> str:
@@ -121,6 +142,7 @@ def _merge_line(row: Mapping[str, Any], holder: Mapping[str, Any], revision: Mod
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"), help="default: $DATABASE_URL")
+    parser.add_argument("--output", required=True, type=Path, help="file for the per-row and per-merge lines")
     args = parser.parse_args(argv)
     if not args.database_url:
         parser.error("no --database-url and no DATABASE_URL in the environment")
@@ -132,8 +154,9 @@ def main(argv: list[str] | None = None) -> int:
             now = conn.execute(sa.text("SELECT now()")).scalar_one()
     finally:
         engine.dispose()
-    for line in report(rows, now, revision):
-        print(line)
+    lines, summary = report(rows, now, revision)
+    args.output.write_text("\n".join([*lines, summary]) + "\n")
+    print(summary)
     return 0
 
 

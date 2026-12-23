@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.user_advisory_lock import lock_user_scope
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.repositories.discovery.discovery_inbox_repository import active_only_predicate
 
@@ -29,8 +30,7 @@ async def lock_users_postings(db: AsyncSession, user_id: uuid.UUID) -> None:
     company deletes (which clear promotion links), so those wait for one
     another instead. The embedding batch doesn't take it yet.
     """
-    key = func.hashtextextended(f"discovered_jobs:{user_id}", 0)
-    await db.execute(select(func.pg_advisory_xact_lock(key)))
+    await lock_user_scope(db, "discovered_jobs", user_id)
 
 
 async def get_active_twin(db: AsyncSession, job: DiscoveredJob) -> DiscoveredJob | None:

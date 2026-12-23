@@ -8,7 +8,7 @@ copy of a stored posting when their descriptions match too
 the holder, carry each. Dismissed rows keep theirs.
 
 The backfill migration (``postfp261222``) uses a frozen copy of
-``is_kept``, ``is_listed``, ``suppresses`` and ``keeper_rank``
+``is_kept``, ``is_listed``, ``suppresses``, ``is_turned_down`` and ``keeper_rank``
 (``alembic/frozen/posting_dedup_v1.py``);
 ``tests/test_posting_twin_policy.py`` checks the two agree.
 """
@@ -79,10 +79,10 @@ def keeper_rank(row: TwinCandidate, now: datetime) -> tuple[object, ...]:
     )
 
 
-def matching_posting(
+def matching_row(
     description: str | None, candidates: Sequence[TwinCandidate], now: datetime,
-) -> str | None:
-    """The ``content_hash`` of the stored posting ``description`` is a copy of, if any.
+) -> TwinCandidate | None:
+    """The stored row whose posting (``content_hash``) ``description`` is a copy of, if any.
 
     Left out: candidates without a hash (retired copies), and ones turned down
     longer ago than the window (``suppresses``), so a new requisition listed
@@ -98,7 +98,7 @@ def matching_posting(
     ]
     if not matches:
         return None
-    return min(matches, key=lambda row: keeper_rank(row, now)).content_hash
+    return min(matches, key=lambda row: keeper_rank(row, now))
 
 
 def decide(
@@ -115,7 +115,7 @@ def decide(
     the posting (``content_hash`` equal), dismissed ones included; none when the
     listing matched no stored posting (``content_hash`` None).
 
-    ``posting`` is as ``matching_posting`` found it. An application is never
+    ``posting`` is as ``matching_row`` found it. An application is never
     revived or handed over: one within the window makes ``turned_down``, and one
     from before it never matches, so its posting doesn't come here.
     """

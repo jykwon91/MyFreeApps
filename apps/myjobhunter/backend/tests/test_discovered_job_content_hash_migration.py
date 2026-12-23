@@ -321,9 +321,14 @@ async def test_a_dismissal_older_than_the_window_does_not_hide_a_new_requisition
 
     await _run(db_engine)
 
+    # The stale dismissal is a posting of its own, as the app hashes a listing it no longer holds back.
     assert await _state(db, owner) == {
-        "dismissed": (True, False), "relisted": (True, False), "relisted-copy": (False, True),
+        "dismissed": (False, False), "relisted": (True, False), "relisted-copy": (False, True),
     }
+    hashes = {row.source_external_id: row.content_hash for row in (await db.execute(
+        select(DiscoveredJob).where(DiscoveredJob.user_id == owner),
+    )).scalars()}
+    assert hashes["dismissed"] is not None and hashes["dismissed"] != hashes["relisted"]
 
 
 async def test_plan_is_a_dry_run_of_the_upgrade(

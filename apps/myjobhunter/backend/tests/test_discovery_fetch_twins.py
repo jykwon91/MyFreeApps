@@ -71,12 +71,17 @@ async def test_a_fetch_of_twins_succeeds_and_logs_them_once(
     search = await _search(db, "jsearch")
     _serve(monkeypatch, "jsearch", nelnet_postings())
 
-    with caplog.at_level(logging.INFO, logger=discovery_fetch_service.__name__):
+    with caplog.at_level(logging.INFO):
         result = await discovery_fetch_service.fetch_source(search.user_id, search.id)
 
     assert (result["status"], result["new_count"], result["updated_count"]) == ("success", 1, 0)
     [done] = [r.getMessage() for r in caplog.records if "discovery fetch done" in r.getMessage()]
     assert "new=1 updated=0 twins=6 failed=0" in done
+    # Each copy judged a twin is logged with what it matched and on how much text.
+    twins = [r.getMessage() for r in caplog.records if r.getMessage().startswith("discovery twin:")]
+    assert [line.split()[2] for line in twins] == ["action=confirm"] * 6
+    assert all("matched=jsearch/nel-0 containment=" in line for line in twins)
+    assert "external_id=nel-1 " in twins[0] and " pairs=" in twins[0]
     assert len(await _rows(db, search.user_id)) == 1
 
 

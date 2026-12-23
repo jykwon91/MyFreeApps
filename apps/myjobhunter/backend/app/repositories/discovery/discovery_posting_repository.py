@@ -43,9 +43,9 @@ from sqlalchemy import Column, DefaultClause, exists, select
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.description_similarity import descriptions_match
+from app.core.description_similarity import containment, descriptions_match, word_pairs
 from app.core.posting_fingerprint import cluster_hash, posting_fingerprint
-from app.core.posting_twin_policy import decide, matching_posting
+from app.core.posting_twin_policy import decide, matching_row
 from app.core.twin_action import TwinAction
 from app.db.rejected_row import rejected_row_reason
 from app.db.unfit_columns import unfit_columns
@@ -161,13 +161,16 @@ async def _write_posting(
         return await _upsert(db, user_id, fetch_id, posting, now, content_hash=own.content_hash), None
 
     candidates = await _candidates(db, user_id, fingerprint, own)
-    content_hash = matching_posting(posting.get("description"), candidates, now)
+    matched = matching_row(posting.get("description"), candidates, now)
+    content_hash = matched.content_hash if matched is not None else None
     rows = [row for row in candidates if content_hash is not None and row.content_hash == content_hash]
     holder = next((row for row in rows if row.dismissed_at is None), None)
     if holder is not None:
         # Re-read under a lock: the decision rests on its state.
         [holder] = await lock_rows(db, DiscoveredJob, DiscoveredJob.id == holder.id)
     action = decide(own, rows, source=posting["source"], content_hash=content_hash, now=now)
+    if matched is not None:
+        _log_match(posting, matched, action)
 
     if action == "refresh" and content_hash is not None:
         # No undismissed row has it (or this row is dismissed): the posting's hash is free.
@@ -193,6 +196,18 @@ async def _write_posting(
         await _hand_over(db, _named(holder), _named(own), now)
         await _upsert(db, user_id, fetch_id, posting, now, content_hash=content_hash)
     return _OUTCOMES[action], confirmed
+
+
+def _log_match(posting: dict[str, Any], matched: DiscoveredJob, action: TwinAction) -> None:
+    """One line per listing judged a copy: a wrong merge is otherwise invisible."""
+    share, shorter, longer = containment(
+        word_pairs(posting.get("description")), word_pairs(matched.description),
+    )
+    logger.info(
+        "discovery twin: action=%s source=%s external_id=%.80s matched=%s/%.80s containment=%.2f pairs=%d/%d",
+        action, posting["source"], posting["source_external_id"], matched.source, matched.source_external_id,
+        share, shorter, longer,
+    )
 
 
 def _named(row: DiscoveredJob | None) -> DiscoveredJob:

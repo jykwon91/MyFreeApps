@@ -12,13 +12,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.core import company_key, description_similarity, posting_fingerprint
-from app.core.description_similarity import descriptions_match
+from app.core.description_similarity import containment, descriptions_match, word_pairs
 from app.core.posting_twin_policy import (
     decide,
     is_kept,
     is_listed,
+    is_turned_down,
     keeper_rank,
-    matching_posting,
+    matching_row,
     suppresses,
 )
 from tests.discovery_twin_cases import (
@@ -83,6 +84,7 @@ def test_the_frozen_policy_agrees_with_the_app(name: str) -> None:
     assert _FROZEN.is_kept(as_mapping) == is_kept(row)
     assert _FROZEN.is_listed(as_mapping, NOW) == is_listed(row, NOW)
     assert _FROZEN.suppresses(as_mapping, NOW) == suppresses(row, NOW)
+    assert _FROZEN.is_turned_down(as_mapping) == is_turned_down(row)
     assert _FROZEN.keeper_rank(as_mapping, NOW) == keeper_rank(row, NOW)
 
 
@@ -94,6 +96,17 @@ def _containment_pair(shared: int) -> tuple[str, str]:
     """A 100-pair text and a longer one sharing exactly ``shared`` of its pairs."""
     shorter = _words("a", 101)
     return " ".join(shorter), " ".join(shorter[: shared + 1] + _words("b", 100))
+
+
+def _floor_text(pairs: int) -> str:
+    """A text of exactly ``pairs`` distinct word pairs."""
+    return " ".join(_words("w", pairs + 1))
+
+
+def _ratio_pair(longer_pairs: int) -> tuple[str, str]:
+    """A 50-pair text and a ``longer_pairs``-pair text containing it."""
+    shorter = _words("s", 51)
+    return " ".join(shorter), " ".join(shorter + _words("t", longer_pairs - 50))
 
 
 _ODD_TEXTS = [
@@ -108,6 +121,8 @@ _SIMILARITY_CASES = [
     (template_heavy_text("one"), template_heavy_text("two")),
     (boilerplate_snippet(), template_heavy_text("one")),
     *(_containment_pair(shared) for shared in (79, 80, 81)),
+    *((_floor_text(pairs), _floor_text(pairs)) for pairs in (19, 20, 49, 50)),
+    *(_ratio_pair(longer) for longer in (100, 101)),
     *((text, text) for text in _ODD_TEXTS),
     (nelnet_text("Dice"), None),
     ("Apply now.", nelnet_text("Dice")),
@@ -165,16 +180,14 @@ def test_the_containment_boundary(shared: int, match: bool) -> None:
 
 @pytest.mark.parametrize(("pairs", "match"), [(19, None), (20, None), (49, None), (50, True)])
 def test_the_word_pair_floor(pairs: int, match: bool | None) -> None:
-    text = " ".join(_words("w", pairs + 1))
+    text = _floor_text(pairs)
     assert descriptions_match(text, text) is match
 
 
 @pytest.mark.parametrize(("longer_pairs", "match"), [(100, True), (101, None)])
 def test_the_length_ratio(longer_pairs: int, match: bool | None) -> None:
     """The shorter text (50 pairs) must have at least half the longer one's pairs."""
-    shorter = _words("s", 51)
-    longer = shorter + _words("t", longer_pairs - 50)
-    assert descriptions_match(" ".join(shorter), " ".join(longer)) is match
+    assert descriptions_match(*_ratio_pair(longer_pairs)) is match
 
 
 def test_the_threshold_splits_template_heavy_openings_and_keeps_edited_copies() -> None:
@@ -207,6 +220,44 @@ def test_a_new_listing_is_held_back_exactly_when_the_backfill_keeps_no_row(names
         assert action in ("confirm", "confirm_take_over")
 
 
+def _backfill(rows: list[Row]) -> tuple[int, dict[uuid.UUID, tuple[str | None, bool]]]:
+    """``plan`` on one fingerprint's rows: the number of postings, and row id ->
+    (content_hash, expired as a copy)."""
+    decided: dict[uuid.UUID, tuple[str | None, bool]] = {}
+    postings = _REVISION._postings([asdict(row) for row in rows], NOW)
+    for index, posting in enumerate(postings):
+        decided.update(_REVISION._keep_one(posting, f"posting-{index}", NOW))
+    return len(postings), decided
+
+
+_COPY = Row(id=uuid.UUID(int=2), content_hash=None, description=nelnet_text("Indeed"), discovered_at=NOW)
+
+
+@pytest.mark.parametrize("name", SCENARIOS)
+def test_the_backfill_folds_a_copy_in_exactly_when_the_app_would(name: str) -> None:
+    """A stored row plus a later listing of the same text: the backfill makes them one
+    posting, and expires one of them, iff the app, fetching that listing, would find
+    the stored row's posting."""
+    stored = SCENARIOS[name]
+    found = matching_row(_COPY.description, [stored], NOW) is not None
+    postings, decided = _backfill([stored, _COPY])
+    assert (postings == 1) == found
+    assert any(expire for _, expire in decided.values()) == found
+
+
+def test_an_application_older_than_the_window_does_not_hold_back_a_new_listing() -> None:
+    stored = SCENARIOS["applied long ago"]
+    _, decided = _backfill([stored, _COPY])
+    assert decided[stored.id][1] is False and decided[_COPY.id][1] is False
+    assert decided[stored.id][0] != decided[_COPY.id][0]
+
+
+def test_containment_is_the_shorter_text_s_share_with_both_counts() -> None:
+    shorter, longer = _containment_pair(80)
+    assert containment(word_pairs(longer), word_pairs(shorter)) == (0.8, 100, 180)
+    assert containment(frozenset(), word_pairs(shorter)) == (0.0, 0, 100)
+
+
 def test_near_identical_copies_match() -> None:
     assert descriptions_match(nelnet_text("LinkedIn"), nelnet_text("Glassdoor")) is True
 
@@ -222,19 +273,20 @@ def test_too_little_text_is_undetermined(other: str | None) -> None:
 
 def test_a_snippet_holder_does_not_absorb_full_openings() -> None:
     snippet = Row(description=boilerplate_snippet())
-    assert matching_posting(template_heavy_text("one"), [snippet], NOW) is None
+    assert matching_row(template_heavy_text("one"), [snippet], NOW) is None
 
 
-def test_matching_posting_skips_rows_turned_down_before_the_window() -> None:
+def test_matching_row_skips_rows_turned_down_before_the_window() -> None:
     old = Row(dismissed_at=_LONG_AGO, updated_at=_LONG_AGO)
-    assert matching_posting(nelnet_text("Indeed"), [old], NOW) is None
-    assert matching_posting(nelnet_text("Indeed"), [replace(old, dismissed_at=NOW)], NOW) == HASH
+    assert matching_row(nelnet_text("Indeed"), [old], NOW) is None
+    recent = replace(old, dismissed_at=NOW)
+    assert matching_row(nelnet_text("Indeed"), [recent], NOW) == recent
 
 
-def test_matching_posting_needs_matching_text() -> None:
-    assert matching_posting(job_text("other"), [Row()], NOW) is None
-    assert matching_posting(None, [Row()], NOW) is None
-    assert matching_posting(nelnet_text("Indeed"), [Row(content_hash=None)], NOW) is None
+def test_matching_row_needs_matching_text() -> None:
+    assert matching_row(job_text("other"), [Row()], NOW) is None
+    assert matching_row(None, [Row()], NOW) is None
+    assert matching_row(nelnet_text("Indeed"), [Row(content_hash=None)], NOW) is None
 
 
 @pytest.mark.parametrize(("own", "posting", "source", "action"), [

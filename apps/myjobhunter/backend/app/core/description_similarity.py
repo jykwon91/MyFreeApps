@@ -34,10 +34,19 @@ def pairs_match(first: frozenset[tuple[str, str]], second: frozenset[tuple[str, 
     backfill migration carries a frozen copy, and a library release must never
     change what was decided.
     """
-    shorter, longer = sorted((first, second), key=len)
-    if len(shorter) < max(DESCRIPTION_MIN_WORD_PAIRS, DESCRIPTION_MIN_LENGTH_RATIO * len(longer)):
+    contained, shorter, longer = containment(first, second)
+    if shorter < max(DESCRIPTION_MIN_WORD_PAIRS, DESCRIPTION_MIN_LENGTH_RATIO * longer):
         return None
-    return len(shorter & longer) / len(shorter) >= DESCRIPTION_MATCH_THRESHOLD
+    return contained >= DESCRIPTION_MATCH_THRESHOLD
+
+
+def containment(
+    first: frozenset[tuple[str, str]], second: frozenset[tuple[str, str]],
+) -> tuple[float, int, int]:
+    """The share of the shorter text's word pairs in the longer one's, and both pair counts."""
+    shorter, longer = sorted((first, second), key=len)
+    share = len(shorter & longer) / len(shorter) if shorter else 0.0
+    return share, len(shorter), len(longer)
 
 
 def word_pairs(text: str | None) -> frozenset[tuple[str, str]]:

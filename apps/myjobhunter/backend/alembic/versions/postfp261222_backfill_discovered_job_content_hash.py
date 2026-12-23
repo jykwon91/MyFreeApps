@@ -13,7 +13,10 @@ location bucket: the rows a listing may be a copy of) and, for stored rows:
 2. within one user's rows of one fingerprint, groups the copies of one posting:
    a row is a copy of a posting when its description matches
    (``descriptions_match``) that of the posting's kept row or of a recent
-   dismissal of it, as the app compares a fetched listing (``_postings``). A row whose
+   dismissal of it, as the app compares a fetched listing (``_postings``). A row
+   turned down more than 90 days ago (dismissed, or applied and not listed
+   since) holds back nothing, as in the app, and a dismissed one is a posting
+   of its own. A row whose
    description is missing or too short to compare is a posting of its own, so
    it is never expired on the coarse match alone. An agency's or a big
    employer's two requisitions of one title stay two postings;
@@ -127,28 +130,37 @@ def plan(rows: Sequence[Mapping[str, Any]], now: datetime) -> dict[Any, tuple[st
     return target
 
 
-def _postings(group, now, joined=None):
+Row = Mapping[str, Any]
+
+
+def _postings(
+    group: Sequence[Row], now: datetime, joined: dict[Any, Row] | None = None,
+) -> list[list[Row]]:
     """The rows of one fingerprint grouped into postings, as the app would have stored them.
 
     Each row joins the posting of the best-ranked hash-holding row its
-    description matches, as ``posting_twin_policy.matching_posting`` places a
+    description matches, as ``posting_twin_policy.matching_row`` places a
     fetched listing; otherwise it starts one. Hash-holding rows: dismissed ones
-    turned down within the window, and a posting's keeper. So the keeper is
-    known when a row is placed: the dismissals that turn a posting down go
-    first, then the rest best-ranked first (kept rows rank first), and a
-    posting's first undismissed row holds only if it will be kept. A copy never
-    joins through a row that ends up expired. ``joined``, if given, gets each
-    joining row's id -> the row it matched.
+    turned down within the window, and a posting's keeper unless it was turned
+    down (applied) before the window, which the app's ``matching_row`` leaves
+    out too. So the keeper is known when a row is placed: the dismissals that
+    turn a posting down go first, then the rest best-ranked first (kept rows
+    rank first), and a posting's first undismissed row holds only if it will be
+    kept. A copy never joins through a row that ends up expired. A dismissal
+    outside the window is a posting of its own: the app gave a later listing a
+    hash of its own rather than that dismissal's. ``joined``, if given, gets
+    each joining row's id -> the row it matched.
     """
-    postings = []
-    holders = []  # (rank, word pairs, posting index, row)
-    turned_down = []
+    postings: list[list[Row]] = []
+    holders: list[tuple[tuple[object, ...], frozenset[tuple[str, str]], int, Row]] = []  # rank, pairs, posting, row
+    turned_down: list[bool] = []
     ordered = sorted(group, key=lambda row: (
         not (row["dismissed_at"] is not None and suppresses(row, now)), keeper_rank(row, now),
     ))
     for row in ordered:
         pairs = word_pairs(row["description"])
-        matched = [
+        stale_dismissal = row["dismissed_at"] is not None and not suppresses(row, now)
+        matched = [] if stale_dismissal else [
             (rank, index, holder)
             for rank, holder_pairs, index, holder in holders if pairs_match(pairs, holder_pairs)
         ]
@@ -165,7 +177,9 @@ def _postings(group, now, joined=None):
             holds = suppresses(row, now)
         else:
             first = all(other["dismissed_at"] is not None for other in posting)
-            holds = first and (is_kept(row) or not turned_down[index])
+            # As the app: a row turned down before the window holds nothing back.
+            recent = not is_turned_down(row) or suppresses(row, now)
+            holds = first and recent and (is_kept(row) or not turned_down[index])
         turned_down[index] = turned_down[index] or suppresses(row, now)
         if holds:
             holders.append((keeper_rank(row, now), pairs, index, row))
@@ -173,7 +187,7 @@ def _postings(group, now, joined=None):
     return postings
 
 
-def _keep_one(posting, content_hash, now):
+def _keep_one(posting: Sequence[Row], content_hash: str, now: datetime) -> dict[Any, tuple[str | None, bool]]:
     """Row id -> (its content_hash, whether it is expired) for the rows of one posting."""
     undismissed = [row for row in posting if row["dismissed_at"] is None]
     kept_by_user = any(is_kept(row) for row in undismissed)
@@ -182,7 +196,7 @@ def _keep_one(posting, content_hash, now):
         min(undismissed, key=lambda row: keeper_rank(row, now))
         if undismissed and (kept_by_user or not turned_down) else None
     )
-    decided = {}
+    decided: dict[Any, tuple[str | None, bool]] = {}
     for row in posting:
         if row["dismissed_at"] is not None or row is keeper:
             decided[row["id"]] = (content_hash, False)
