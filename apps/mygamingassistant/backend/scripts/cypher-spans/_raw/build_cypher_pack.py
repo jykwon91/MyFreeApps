@@ -3,11 +3,14 @@
 Usage:
     python build_cypher_pack.py <workflow-output.json> <map_slug> <out.json> [note]
                                 [--video <youtube_id>] [--agent <slug>]
-                                [--author <channel name>]
+                                [--author <channel name>] [--allow-unmapped]
 
-Callouts that no table maps are a HARD FAILURE, listed by name. Silently
-defaulting an unmapped callout to a site is how a lineup ships under the wrong
-zone, so the fix is to extend the table, never to guess at runtime.
+Callouts that no table maps are listed by name and the run FAILS (non-zero exit,
+no pack written): each one would drop its row (UNMAPPED_ZONE), so a re-run would
+quietly ship fewer rows. Silently defaulting an unmapped callout to a site is how
+a lineup ships under the wrong zone, so the fix is to add the callout to
+scripts/callouts_<map>.py, never to guess at runtime. --allow-unmapped writes the
+pack anyway, without the rows it could not place, when that is what you want.
 
 --video is REQUIRED whenever the run is not the default source. video_id is the
 join key ingest_agent.py uses to find the mp4, so a pack carrying the wrong one
@@ -124,6 +127,11 @@ AGENTS = {
     },
 }
 DEFAULT_AGENT = "cypher"
+
+# The Valorant maps that used to resolve through the retired hand-written table. Only these get the
+# site-letter guard in zone(): CS2 and Abyss callouts such as "A Short", "B Apartments" or "B Banana"
+# are letter + landmark names that legitimately resolve through a bare word, and keep doing so.
+SITE_LETTER_GUARD_MAPS = frozenset({"ascent", "breeze", "haven", "lotus", "split", "summit", "sunset"})
 
 
 # Set from AGENTS[...] by main(). PLACED/AB_SHORT keep the cypher values as their
@@ -242,7 +250,7 @@ def zone_table(map_slug):
     return dict(shared)
 
 
-def zone(raw, table, unmapped):
+def zone(raw, table, unmapped, site_letter_guard=False):
     # The localizer leads with the callout and follows with prose that names NEIGHBOURS ("Mid
     # Window (the ledge between Attacker Side Spawn and ...)"). Longest-key-wins over the whole
     # string lets the neighbour win, so the leading clause is read first and the rest only
@@ -253,16 +261,18 @@ def zone(raw, table, unmapped):
             continue
         if n in table:
             return table[n]
-        # A callout written with a site letter ("a stairs") names that site's spot. The fallback below
-        # reads a name through a shorter key, and a bare single-word key ("stairs") belongs to whichever
-        # site the table gave it -- "a stairs" came back b-site that way. So a site-lettered name matches
-        # a table row by its full name or a multi-word key, never a bare word: otherwise it is unmapped,
-        # which is the loud failure this builder already uses for any callout it cannot place.
-        site_lettered = n.split()[0] in ("a", "b", "c") and " " in n
+        # Site-letter guard (see SITE_LETTER_GUARD_MAPS). "a stairs" used to be read through the bare
+        # "stairs" row and came back b-site: a bare word belongs to whichever site the table gave it.
+        # The English article "a" is also a first token ("A ledge above Market"), so the guard fires
+        # only when the first token is a site letter AND the whole remainder is exactly one bare key
+        # of this table. Anything longer is read as before. A guarded name is left unmapped, which
+        # the run reports and fails on (see main()).
+        if site_letter_guard:
+            letter, _, rest = n.partition(" ")
+            if letter in ("a", "b", "c") and rest in table and " " not in rest:
+                continue
         best = None
         for k, v in table.items():
-            if site_lettered and " " not in k:
-                continue
             if (n.startswith(k + " ") or n.endswith(" " + k) or f" {k} " in f" {n} ") \
                     and (best is None or len(k) > best[0]):
                 best = (len(k), v)
@@ -303,6 +313,7 @@ def resolve_author(agent, video, stated):
 def main():
     global AUTHOR, PLACED, AB_SHORT, GAME
     argv, video, agent, author = [], DEFAULT_VIDEO, DEFAULT_AGENT, None
+    allow_unmapped = False
     rest = list(sys.argv[1:])
     while rest:
         a = rest.pop(0)
@@ -318,6 +329,8 @@ def main():
             agent = rest.pop(0)
         elif a.startswith("--agent="):
             agent = a.split("=", 1)[1]
+        elif a == "--allow-unmapped":
+            allow_unmapped = True
         elif a == "--author":
             if not rest:
                 raise SystemExit("ABORT - --author needs a value")
@@ -338,6 +351,7 @@ def main():
     src, map_slug, out_path = argv[0], argv[1], argv[2]
     note = argv[3] if len(argv) > 3 else ""
     table = zone_table(map_slug)
+    guard = map_slug in SITE_LETTER_GUARD_MAPS
 
     raw = json.load(open(src, encoding="utf-8"))
     res = raw.get("result", raw)
@@ -379,8 +393,8 @@ def main():
         if placed and "throw" in spans:
             del spans["throw"]
 
-        tgt = zone(L.get("target"), table, unmapped)
-        std = zone(L.get("stand_loc"), table, unmapped)
+        tgt = zone(L.get("target"), table, unmapped, guard)
+        std = zone(L.get("stand_loc"), table, unmapped, guard)
         if not tgt or not std:
             excluded.append((it.get("nn"), it.get("name"), "UNMAPPED_ZONE",
                              f"target={L.get('target')!r} stand={L.get('stand_loc')!r}"))
@@ -419,9 +433,14 @@ def main():
         })
 
     if unmapped:
-        print("UNMAPPED CALLOUTS (extend the %r table -- see zone_table()):" % map_slug)
+        print("UNMAPPED CALLOUTS (add each to scripts/callouts_%s.py; their rows are dropped as "
+              "UNMAPPED_ZONE):" % map_slug)
         for c, n in Counter(norm(u) for u in unmapped).most_common():
             print("   %-38s x%d" % (c, n))
+        if not allow_unmapped:
+            raise SystemExit("ABORT - %d callout(s) unmapped, no pack written. Add them to "
+                             "scripts/callouts_%s.py, or pass --allow-unmapped to ship the pack "
+                             "without those rows." % (len(unmapped), map_slug))
 
     rows.sort(key=lambda z: z["cs"])
 

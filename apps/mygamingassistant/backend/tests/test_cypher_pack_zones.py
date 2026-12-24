@@ -5,9 +5,11 @@ per-map modules on ~40 callouts, so a row's zone depended on which table it pass
 These tests pin the single-source contract: no second table exists, and the builder's
 resolver returns the module's zone for every callout of every map.
 """
+import ast
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,7 +45,8 @@ _LEGACY_ROWS = [(m, k, z) for m, keys in _LEGACY.items() for k, z in keys.items(
 
 
 def _resolve(map_slug: str, name: str) -> str | None:
-    return _BUILDER.zone(name, _BUILDER.zone_table(map_slug), [])
+    guard = map_slug in _BUILDER.SITE_LETTER_GUARD_MAPS
+    return _BUILDER.zone(name, _BUILDER.zone_table(map_slug), [], guard)
 
 
 def test_no_second_zone_table_exists() -> None:
@@ -70,7 +73,8 @@ def test_resolver_equals_the_module_for_every_callout(map_slug: str) -> None:
     table = _BUILDER.zone_table(map_slug)
     for callout, expected in CALLOUTS_BY_MAP[map_slug]:
         unmapped: list[str] = []
-        assert _BUILDER.zone(callout, table, unmapped) == expected, (map_slug, callout)
+        assert _BUILDER.zone(callout, table, unmapped, map_slug in _BUILDER.SITE_LETTER_GUARD_MAPS) == expected, (
+            map_slug, callout)
         assert unmapped == []
 
 
@@ -91,7 +95,7 @@ def test_module_keys_survive_the_builders_normalisation() -> None:
 def test_a_name_the_legacy_table_accepted_still_resolves_or_is_documented_rejected(
     map_slug: str, key: str, legacy_zone: str,
 ) -> None:
-    """A re-run cannot abort on a previously-accepted name unless it is on the rejected list."""
+    """A re-run cannot drop a previously-accepted name as UNMAPPED_ZONE unless it is on the rejected list."""
     got = _resolve(map_slug, key)
     if key in _REJECTED.get(map_slug, {}):
         assert got is None, f"{map_slug}/{key!r} is listed rejected but resolves to {got!r}"
@@ -108,10 +112,9 @@ def test_rejected_and_changed_lists_hold_no_stale_entries() -> None:
             assert key in _LEGACY[map_slug], (map_slug, key)
             assert reason.strip(), (map_slug, key)
     for map_slug, keys in _CHANGED.items():
-        table = dict(CALLOUTS_BY_MAP[map_slug])
         for key, (legacy_zone, now) in keys.items():
             assert key not in _REJECTED.get(map_slug, {}), (map_slug, key)
-            assert table.get(key) == now != legacy_zone, (map_slug, key)
+            assert _resolve(map_slug, key) == now != legacy_zone, (map_slug, key)
 
 
 def test_a_zone_never_changes_through_the_suffix_fallback() -> None:
@@ -119,21 +122,26 @@ def test_a_zone_never_changes_through_the_suffix_fallback() -> None:
     for map_slug, key, legacy_zone in _LEGACY_ROWS:
         if key in _REJECTED.get(map_slug, {}) or key in dict(CALLOUTS_BY_MAP[map_slug]):
             continue
+        if key in _CHANGED.get(map_slug, {}):
+            continue  # a documented fallback whose zone differs (Lotus "mid bend", see the PR)
         assert _resolve(map_slug, key) == legacy_zone, (map_slug, key)
 
 
 @pytest.mark.parametrize(("map_slug", "name", "zone"), [
-    ("ascent", "A Stairs", "a-main"),
-    ("sunset", "A Stairs", "a-main"),
     ("ascent", "B Stairs", "b-site"),
-    ("lotus", "Mid Bend", "mid"),
     ("lotus", "C Bend", "c-site"),
+    ("ascent", "A ledge above Market", "market"),  # the article "a", not a site letter
 ])
 def test_the_full_name_beats_a_bare_suffix_match(map_slug: str, name: str, zone: str) -> None:
     assert _resolve(map_slug, name) == zone
 
 
-@pytest.mark.parametrize("map_slug", sorted(CALLOUTS_BY_MAP))
+@pytest.mark.parametrize(("map_slug", "name"), [("ascent", "A Stairs"), ("sunset", "A Stairs"), ("breeze", "A Cave")])
+def test_a_rejected_stairs_or_cave_is_unmapped_not_read_through_a_bare_word(map_slug: str, name: str) -> None:
+    assert _resolve(map_slug, name) is None
+
+
+@pytest.mark.parametrize("map_slug", sorted(_BUILDER.SITE_LETTER_GUARD_MAPS))
 def test_a_site_lettered_name_never_falls_back_to_a_bare_word(map_slug: str) -> None:
     """"a stairs" once zoned b-site through the bare "stairs" row. With no row of its own it is unmapped."""
     table = dict(CALLOUTS_BY_MAP[map_slug])
@@ -143,3 +151,99 @@ def test_a_site_lettered_name_never_falls_back_to_a_bare_word(map_slug: str) -> 
             if name in table:
                 continue
             assert _resolve(map_slug, name) is None, (map_slug, name)
+
+
+# The resolver exactly as it was on origin/main before the site-letter guard (no guard at all).
+def _resolver_before_the_guard(raw, table, unmapped):
+    for part in (re.split(r"\s[-–—]\s|[(,;:]", raw or "")[0], raw):
+        n = _BUILDER.norm(part)
+        if not n:
+            continue
+        if n in table:
+            return table[n]
+        best = None
+        for k, v in table.items():
+            if (n.startswith(k + " ") or n.endswith(" " + k) or f" {k} " in f" {n} ") \
+                    and (best is None or len(k) > best[0]):
+                best = (len(k), v)
+        if best:
+            return best[1]
+    if _BUILDER.norm(raw):
+        unmapped.append(raw)
+    return None
+
+
+def _prompt_strings() -> set[str]:
+    """Every string literal in the CS2 generator scripts, whole and split at the usual separators."""
+    found: set[str] = set()
+    for path in _RAW.glob("gen_cs2_*_args.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) < 400:
+                found.add(node.value)
+                found.update(p.strip() for p in re.split(r"[\n/|,;:()>\u2013\u2014]+|\s-\s", node.value) if p.strip())
+    return found
+
+
+def test_cs2_and_abyss_resolution_is_unchanged_by_the_guard() -> None:
+    """CS2 and Abyss callouts ("A Short", "B Apartments", "B Banana") resolve through bare words, as before."""
+    unguarded = sorted(set(CALLOUTS_BY_MAP) - _BUILDER.SITE_LETTER_GUARD_MAPS)
+    assert {"abyss", "ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke"} <= set(unguarded)
+    prompts = _prompt_strings()
+    assert len(prompts) > 200
+    checked = 0
+    for map_slug in unguarded:
+        table = _BUILDER.zone_table(map_slug)
+        bare = [k for k in table if " " not in k]
+        names = set(table) | prompts
+        names |= {f"{letter} {word}" for letter in "abc" for word in bare}
+        names |= {f"a ledge above {word}" for word in bare}
+        for name in sorted(names):
+            old, new = [], []
+            assert _resolve(map_slug, name) == _resolver_before_the_guard(name, table, old), (map_slug, name)
+            assert _BUILDER.zone(name, table, new, False) == _resolver_before_the_guard(name, table, []), (map_slug, name)
+            assert new == old, (map_slug, name)
+            checked += 1
+    assert checked > 5000
+
+
+def test_a_bare_word_still_zones_a_lettered_cs2_name() -> None:
+    """The very names the guard must not touch: they resolve through the bare word on CS2 maps."""
+    for map_slug in ("dust2", "mirage", "inferno"):
+        table = _BUILDER.zone_table(map_slug)
+        lettered = [f"{letter} {word}" for letter in "ab" for word in table if " " not in word
+                    and f"{letter} {word}" not in table]
+        assert any(_resolve(map_slug, name) is not None for name in lettered), map_slug
+
+
+_FAILING_RUN = {"results": [{
+    "item": {"map": "ascent", "nn": 1, "name": "x", "ability": "spycam", "caption": "c", "what": "w"},
+    "status": "GATE_PASSED",
+    "loc": {"ability": "spycam", "stand": [1.0, 2.0], "aim": [2.0, 3.0], "landing": [3.0, 4.0],
+            "target": "Nowhere In Particular", "stand_loc": "A Site", "side": "attacker",
+            "technique": "standing"},
+}]}
+
+
+def _run_builder(tmp_path: Path, *extra: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+    run = tmp_path / "run.json"
+    out = tmp_path / "pack.json"
+    run.write_text(json.dumps(_FAILING_RUN), encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(_RAW / "build_cypher_pack.py"), str(run), "ascent", str(out), *extra],
+        capture_output=True, text=True, check=False,
+    )
+    return proc, out
+
+
+def test_the_builder_fails_and_writes_nothing_when_a_callout_is_unmapped(tmp_path: Path) -> None:
+    proc, out = _run_builder(tmp_path)
+    assert proc.returncode != 0
+    assert "Nowhere In Particular".lower() in proc.stdout.lower()
+    assert "callouts_ascent.py" in proc.stdout + proc.stderr
+    assert not out.exists()
+
+
+def test_allow_unmapped_ships_the_pack_without_the_dropped_rows(tmp_path: Path) -> None:
+    proc, out = _run_builder(tmp_path, "--allow-unmapped")
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(out.read_text(encoding="utf-8"))["lineups"] == []

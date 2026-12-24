@@ -16,9 +16,8 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 # wherever the nearest box won by a small margin. Where geometry and the project's existing
 # convention disagree, the reason is written down at the entry rather than left implicit.
 SUNSET_CALLOUTS = [
-    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS). "a stairs" gets its
-    # own row for the same reason as on Ascent: the bare "stairs" row is b-site.
-    ("a back", "a-site"), ("b back", "b-site"), ("a stairs", "a-main"),
+    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS).
+    ("a back", "a-site"), ("b back", "b-site"),
     ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),
     ("attacker spawn", "t-spawn"), ("defender spawn", "ct-spawn"),
     ("ct spawn", "ct-spawn"), ("t spawn", "t-spawn"),

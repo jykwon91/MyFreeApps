@@ -17,9 +17,8 @@ ASCENT_CALLOUTS = [
     # Names the Cypher/Killjoy pack builder's old hand-written table accepted, now resolved here so the
     # builder has ONE zone table. Boat House is Riot's own spelling (callout_zones.py, b-site d=0.080);
     # "garden" bare is the form VALORANT's location readout prints for A Garden (Riot: a-site d=0.097,
-    # the only Garden on the map). "a stairs"/"a doors" carry the A they were written with: left out, the
-    # builder's suffix fallback read "a stairs" through the bare "stairs" row and zoned it b-site.
-    ("a doors", "a-main"), ("a stairs", "a-main"),
+    # the only Garden on the map). "a doors" is the plural of the row below.
+    ("a doors", "a-main"),
     ("b boat house", "b-site"), ("b boathouse", "b-site"), ("boat house", "b-site"), ("boathouse", "b-site"),
     ("garden", "a-site"),
     # Riot's own strings first — read_cards.py pulls the location readout verbatim, and VALORANT
