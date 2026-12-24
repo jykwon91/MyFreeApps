@@ -15,7 +15,7 @@ import { consumablesFor } from "@mygamingassistant/api-client/wow/lib/raidPrep/c
 import { loadAttunement } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadAttunement";
 import { loadResistGear } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear";
 import { ownershipLabel } from "@mygamingassistant/api-client/wow/lib/owned/ownershipLabel";
-import { spotMapHref } from "@mygamingassistant/api-client/wow/lib/preBis/preBisSpotText";
+import { spotPlainMapHref } from "@mygamingassistant/api-client/wow/lib/preBis/preBisSpotText";
 import { fireResistance } from "@mygamingassistant/api-client/wow/lib/raidPrep/fireResistance";
 import { stepTickId } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepIds";
 import type { PreBisPlan } from "@mygamingassistant/api-client/wow/types/preBis/preBisPlan";
@@ -196,7 +196,8 @@ describe("the attunement in Get in", () => {
     if (detail.turnIn) expect(within(shown).getByText(`${RAID_PREP_COPY.turnInLabel} ${detail.turnIn.name}`)).toBeTruthy();
     await fireEvent.press(within(shown).getAllByRole("link")[0]);
     expect(screen).toHavePathname("/wow-forever/map");
-    expect(screen).toHaveSearchParams(expect.objectContaining(Object.fromEntries(new URL(spotMapHref(detail.giver!.spot!), "https://x").searchParams)));
+    expect(screen).toHaveSearchParams(expect.objectContaining(Object.fromEntries(new URL(spotPlainMapHref(detail.giver!.spot!), "https://x").searchParams)));
+    expect(screen).toHaveSearchParams(expect.not.objectContaining({ dir: expect.anything() }));
     await act(async () => router.back());
     await fireEvent.press(quest.getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, RAID_PREP_MESSAGES.stageTitle(withDetail + 1, steps[withDetail].title)) }));
     expect(screen).toHavePathname(`/wow-forever/quests/${steps[withDetail].questId}`);

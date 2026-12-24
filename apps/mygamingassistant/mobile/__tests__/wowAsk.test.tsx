@@ -1,4 +1,5 @@
 import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { ASK_EXAMPLES } from "@mygamingassistant/api-client/wow/data/ask/askExamples";
 import { ASK_LIMITS, ASK_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/ask/askLimits";
 import { ASK_ERROR_DETAIL } from "@mygamingassistant/api-client/wow/data/ask/askErrorDetails";
@@ -7,7 +8,9 @@ import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/devi
 import { removeVisitText } from "@mygamingassistant/api-client/wow/lib/platform/visitStorage";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { isRoutablePlace } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
 import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWorldMap";
+import { buildPlaces, findPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { passChallenge } from "@platform/mobile/test-support/turnstile";
@@ -335,20 +338,22 @@ describe("the cards under an answer", () => {
     expect(JSON.stringify(relay.bodies[1])).toContain("tool_result");
   });
 
-  it("shows the nearest NPCs on a map, picks one, and opens the World Map on it", async () => {
+  it("shows the nearest NPCs on a map, picks one, and opens the World Map's directions to it", async () => {
     writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
     await askWithTool("search_npcs", { query: "warlock trainer" });
     const card = screen.getByTestId(T.card);
     expect(within(card).getByTestId(T.map, HIDDEN).props.accessibilityLabel).toMatch(/^Map of .* with the results marked, \d+ spots?$/);
     expect(within(card).queryAllByTestId(T.pin, HIDDEN).length + within(card).queryAllByTestId(T.cluster, HIDDEN).length).toBeGreaterThan(0);
-    expect(within(card).getByText(ASK_MESSAGES.pickRow)).toBeTruthy();
+    expect(within(card).getByText(ASK_COPY.pickRow)).toBeTruthy();
     const rows = within(card).getAllByTestId(T.row);
     expect(rows.length).toBeGreaterThan(0);
     await fireEvent.press(rows[0]);
     expect(rows[0].props.accessibilityState.selected).toBe(true);
-    expect(within(card).queryByText(ASK_MESSAGES.pickRow)).toBeNull();
-    await fireEvent.press(within(card).getByRole("link", { name: /^Show on map/ }));
+    expect(within(card).queryByText(ASK_COPY.pickRow)).toBeNull();
+    await fireEvent.press(within(card).getByRole("link", { name: /^Route there: / }));
     expect(await screen.findByTestId("wow-map", HIDDEN)).toBeTruthy();
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
+    expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
   });
 
   it("plans the trips over the walking routes of the continent the player is on", async () => {
@@ -366,9 +371,17 @@ describe("the cards under an answer", () => {
     expect(within(screen.getByTestId(T.card)).getAllByTestId(T.row).length).toBeGreaterThan(0);
   });
 
-  it("shows places, each with the map on it", async () => {
-    await askWithTool("find_places", { query: "Goldshire" });
-    expect(within(screen.getByTestId(T.card)).getAllByRole("link", { name: /^Show on map/ }).length).toBeGreaterThan(0);
+  it("shows places: a zone opens its map with Show on the World Map, the places in it say Route there", async () => {
+    await askWithTool("find_places", { query: "Elwynn" });
+    const names = within(screen.getByTestId(T.card)).getAllByRole("link").map((link) => String(link.props.accessibilityLabel));
+    // What the card should hold comes from the same places the tool searched, so adding a place to the zone doesn't break this.
+    const found = findPlaces("Elwynn", buildPlaces(await loadWorldMap()), ASK_LIMITS.cardRows);
+    const routable = found.filter((place) => isRoutablePlace(place)).length;
+    const [zoneLinks, routeLinks] = [names.filter((name) => name.startsWith(ASK_COPY.showOnMap)), names.filter((name) => !name.startsWith(ASK_COPY.showOnMap))];
+    expect(zoneLinks).toEqual([`${ASK_COPY.showOnMap}: Elwynn Forest`]);
+    expect(found.length - routable).toBe(zoneLinks.length);
+    expect(routeLinks).toHaveLength(routable);
+    expect(routeLinks.every((name) => name.startsWith(`${ASK_COPY.routeThere}: `))).toBe(true);
   });
 
   it("shows items with their details, opening an item sheet", async () => {
@@ -407,6 +420,18 @@ describe("the cards under an answer", () => {
     expect(within(card).getByText(ASK_COPY.raresHeading(30))).toBeTruthy();
     expect(within(card).getAllByTestId(T.row).length).toBeGreaterThan(0);
     expect(within(card).getByRole("link", { name: ASK_COPY.openRares })).toBeTruthy();
+  });
+
+  it("opens directions to a picked rare spot from Route there", async () => {
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
+    await askWithTool("find_rares", { level: 30 });
+    const card = within(screen.getByTestId(T.card));
+    expect(card.queryByRole("link", { name: /^Route there: / })).toBeNull();
+    await fireEvent.press(card.getAllByTestId(T.row)[0]);
+    expect(card.getByRole("link", { name: /^Route there: / })).toBeTruthy();
+    await fireEvent.press(card.getByRole("link", { name: /^Route there: / }));
+    expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringMatching(/^pt:/) }));
   });
 
   it("shows the next steps of a profession from a skill, with its guide", async () => {

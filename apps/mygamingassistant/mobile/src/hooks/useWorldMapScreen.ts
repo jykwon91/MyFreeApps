@@ -70,7 +70,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const [fitPoiId, setFitPoiId] = useState<string | null>(null);
   // A link's fit is used once, when its map is first on screen.
   const [isLinkFitUsed, setLinkFitUsed] = useState(false);
-  // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
+  // The user picked something, opened a map or opened directions (a link's included) before the link's NPC was found: the link no longer moves the map.
   const [isLinkDismissed, setLinkDismissed] = useState(false);
 
   const tab = mapOpenTab(params);
@@ -96,8 +96,12 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   );
 
   // Directions: the trip is in the address like the rest of the screen, so a change replaces it and Back leaves the screen.
-  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false, planInBackground: true });
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
+  // A link that opens directions is done once they are: the route is what it shows, so it neither picks its NPC nor zooms to it
+  // (not even after Close), and not once any directions have opened, a card's or the player's included. Set in the render the directions
+  // first open in, before anything reads it.
+  if (planner.directionsOpen && !isLinkDismissed) setLinkDismissed(true);
 
   const patch = usePatchParams();
 
@@ -199,14 +203,14 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [openDirectionsMap],
   );
-  // A place link opens its map; the fit then waits for it.
+  // A place link opens its map; the fit then waits for it. Not once any Directions has opened, or the player moved first (isLinkDismissed).
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
   const linkMapOpened = useRef(false);
   useEffect(() => {
-    if (linkMapId === null || linkMapOpened.current) return;
+    if (linkMapId === null || linkMapOpened.current || isLinkDismissed) return;
     linkMapOpened.current = true;
     patch({ [MAP_PARAM]: String(linkMapId), [MAP_VIEW_PARAM]: MAP_VIEW.map });
-  }, [linkMapId, patch]);
+  }, [linkMapId, isLinkDismissed, patch]);
 
   /** Directions to a place's card or row: the link's own pick no longer applies once the player chose where to go. */
   function openDirections(poiId: string) {

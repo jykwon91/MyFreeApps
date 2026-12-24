@@ -236,13 +236,6 @@ describe("opening directions", () => {
     expect(screen.getByRole("button", { name: DIRECTIONS_COPY.swap })).toBeDisabled();
   });
 
-  it("ignores a link's ?dir=1, since the phone's links open the map, until you ask for directions", async () => {
-    savePlayer(GOLDSHIRE);
-    await open(`${PAGE}?to=place:zone-${ELWYNN}&dir=1`);
-    expect(screen.queryByRole("header", { name: DIRECTIONS_COPY.heading })).toBeNull();
-    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
-  });
-
   it("closes on Close and puts the list back where it was, and Back closes it before leaving", async () => {
     savePlayer(GOLDSHIRE);
     await open();

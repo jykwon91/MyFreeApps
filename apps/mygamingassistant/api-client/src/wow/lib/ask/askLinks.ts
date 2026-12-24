@@ -5,6 +5,7 @@
  * "Your location" (their saved spot) is the start, as it would be on the map.
  */
 import { FACTION_PARAM } from "../factionParam";
+import { ASK_COPY } from "../../data/ask/askCopy";
 import { MAP_PARAM, DIR_PARAM, FROM_PARAM, TO_PARAM } from "../../data/worldMap/mapUrlParams";
 import type { AskNpcRow } from "../../types/ask/askNpcRow";
 import type { AskOrigin } from "../../types/ask/askOrigin";
@@ -49,6 +50,12 @@ export function zoneMapHref(zoneId: number): string {
   const params = new URLSearchParams();
   params.set(MAP_PARAM, String(zoneId));
   return mapHref(params);
+}
+
+/** A places row's link: a town or building routes there; a zone or city opens its map. */
+export function placeLink(row: Pick<AskPlaceRow, "kind" | "placeId" | "zoneId">): { href: string; label: string } {
+  if (isRoutablePlace(row)) return { href: routeToPlaceHref(row), label: ASK_COPY.routeThere };
+  return { href: zoneMapHref(row.zoneId), label: ASK_COPY.showOnMap };
 }
 
 export function dungeonHref(slug: string): string {

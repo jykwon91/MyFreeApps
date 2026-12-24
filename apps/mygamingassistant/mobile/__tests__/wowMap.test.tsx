@@ -426,7 +426,7 @@ describe("links", () => {
   });
 
   it("opens a place link's map on the Map tab", async () => {
-    await open(`${PAGE}?to=place:zone-${ELWYNN}&dir=1`);
+    await open(`${PAGE}?to=place:zone-${ELWYNN}`);
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
     expect(await screen.findByRole("header", { name: MAP_MESSAGES.mapTitle("Elwynn Forest") })).toBeTruthy();
     expect(screen.queryByText(WORLD_MAP_COPY.linkMissing)).toBeNull();

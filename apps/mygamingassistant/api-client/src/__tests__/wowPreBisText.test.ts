@@ -3,7 +3,7 @@ import { PRE_BIS_COPY } from "../wow/data/preBis/preBisCopy";
 import { WOW_CLASSES } from "../wow/data/classes";
 import { enchanterLine } from "../wow/lib/preBis/preBisEnchantText";
 import { preBisSlotCount } from "../wow/lib/preBis/preBisSlotCount";
-import { spotMapHref, spotText } from "../wow/lib/preBis/preBisSpotText";
+import { spotMapHref, spotPlainMapHref, spotText } from "../wow/lib/preBis/preBisSpotText";
 import { bossWayText, containerWayText, craftedLeadText, dropWayText, questStepLevelText, questStepTask, questWayText, reputationWayText, vendorWayText } from "../wow/lib/preBis/preBisWayText";
 import type { CraftedBy } from "../wow/types/itemPages/craftedBy";
 import type { InstanceInfo } from "../wow/types/itemPages/instanceInfo";
@@ -25,6 +25,7 @@ describe("a place", () => {
 
   it("links to directions there on the World Map", () => {
     expect(spotMapHref(spot)).toBe(`/wow-forever/map?to=${encodeURIComponent("pt:1429,42.1,65.9")}&dir=1`);
+    expect(spotPlainMapHref(spot)).toBe(`/wow-forever/map?to=${encodeURIComponent("pt:1429,42.1,65.9")}`);
   });
 });
 

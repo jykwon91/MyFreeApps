@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { DIR_PARAM, MAP_PARAM } from "../data/worldMap/mapUrlParams";
+import { MAP_PARAM } from "../data/worldMap/mapUrlParams";
 import type { PlayerSettings } from "./usePlayerSettings";
 import { useTrip, type TripChange } from "./useTrip";
 import { useWalkGraphs, WALK_STATUS, type WalkStatus } from "./useWalkGraphs";
@@ -57,8 +57,6 @@ interface TripPlannerInput {
   replaceHistory?: boolean;
   /** A linked trip (`?to=`) zooms the map to it when the page opens (default). The phone's screen does that itself, for a link that isn't directions. */
   fitLinkedTrip?: boolean;
-  /** A page opened with `?dir=1` shows the directions (default). The phone's links to the map say "Show on map", so it ignores the one it was opened with until the player opens directions. */
-  openLinkedDirections?: boolean;
   /**
    * Plan routes after the screen has drawn the change, and only once the walk graphs are in, never inside a tap (the phone: a
    * search takes a good part of a second on its processor). The zoom for a trip then doesn't wait for the route's stops.
@@ -109,13 +107,10 @@ export interface TripPlanner {
  * against the map data, the directions between its ends, what the map
  * draws for it, and where the map looks when it changes.
  */
-export function useTripPlanner({ data, places, faction, travel, model, updateSettings, effects, replaceHistory = false, fitLinkedTrip = true, openLinkedDirections = true, planInBackground = false }: TripPlannerInput): TripPlanner {
+export function useTripPlanner({ data, places, faction, travel, model, updateSettings, effects, replaceHistory = false, fitLinkedTrip = true, planInBackground = false }: TripPlannerInput): TripPlanner {
   const trip = useTrip();
   const [params] = useWowSearchParams();
-  // A `?dir=1` the page opened with that this app ignores, until the player opens directions themselves.
-  const [ignoredLinkedDirections] = useState(() => !openLinkedDirections && params.get(DIR_PARAM) === "1");
-  const [playerOpenedDirections, setPlayerOpenedDirections] = useState(false);
-  const isOpen = trip.directionsOpen && (!ignoredLinkedDirections || playerOpenedDirections);
+  const isOpen = trip.directionsOpen;
   const { change: changeTrip } = trip;
   const change = useCallback(
     (patch: TripChange, options: { replace?: boolean } = {}) => changeTrip(patch, { replace: replaceHistory || options.replace }),
@@ -222,12 +217,10 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
 
   function setFrom(end: TripStart) {
     setPicking(null);
-    setPlayerOpenedDirections(true);
     change({ from: end, directions: true, mapId: show(to, resolve(end), true) });
   }
 
   function openDirections() {
-    setPlayerOpenedDirections(true);
     change({ directions: true, mapId: show(to, from, true) });
     effects?.focus(from ? PLANNER_FOCUS.directionsHeading : PLANNER_FOCUS.fromField);
   }
@@ -238,7 +231,6 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
     if (!resolved) return;
     setLinkShown(true);
     setPicking(null);
-    setPlayerOpenedDirections(true);
     change({ to: end, directions: true, mapId: show(resolved, from, true) });
     effects?.focus(from ? PLANNER_FOCUS.directionsHeading : PLANNER_FOCUS.fromField);
     effects?.revealDirections();

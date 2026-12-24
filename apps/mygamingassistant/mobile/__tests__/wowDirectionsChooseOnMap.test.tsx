@@ -261,18 +261,31 @@ describe("Choose on map", () => {
     await fireEvent(screen.getByTestId(D.from), "focus");
     await fireEvent.press(await screen.findByRole("button", { name: CHOOSE_ON_MAP }));
     await layOutMap();
-    const mapName = () => String(screen.getByLabelText(/^Route /, HIDDEN).props.accessibilityLabel).split(". ").pop();
-    expect(mapName()).toBe("Darnassus");
-    // The walking routes arrive and the route settles while the player is choosing.
+    const mapName = () => String(screen.getByLabelText(/^Route /, HIDDEN).props.accessibilityLabel).split(". ").pop() ?? "";
+    // To a place on another continent: the map to choose on is the whole-world one. The player opens a continent, then a zone on it.
+    const elwynn = data.zoneById.get(ELWYNN);
+    if (!elwynn) throw new Error("no zone");
+    const openFrom = async (shown: string) => {
+      const from = [...data.maps.values()].find((each) => each.name === shown);
+      const at = from ? worldToMap(from, zoneToWorld(elwynn, 60, 40)) : null;
+      if (!at) throw new Error("no spot");
+      const fit = screen.getByRole("button", { name: MAP_MESSAGES.fitLabel });
+      if (!fit.props.accessibilityState?.disabled) await fireEvent.press(fit);
+      await tapMap({ x: (at.x / 100) * 375, y: (500 - 250) / 2 + (at.y / 100) * 250 });
+    };
+    await openFrom(mapName());
+    await waitFor(() => expect(mapName()).toBe("Eastern Kingdoms"));
+    await openFrom("Eastern Kingdoms");
+    await waitFor(() => expect(mapName()).toBe("Elwynn Forest"));
+    // The walking routes arrive and the route settles while the player is choosing: its zoom must not take the map away.
     await act(async () => release());
     await settle();
     await settle();
-    expect(mapName()).toBe("Darnassus");
-    expect(screen.getByText(DIRECTIONS_PICK_BANNER.zone.start)).toBeTruthy();
+    expect(mapName()).toBe("Elwynn Forest");
     await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_PICK_BANNER.cancel }));
     await waitFor(() => expect(screen.queryByTestId(D.stripPlanning, HIDDEN)).toBeNull());
     await settle();
-    expect(mapName()).toBe("Darnassus");
+    expect(mapName()).toBe("Elwynn Forest");
   });
 
   it("keeps the banner and Cancel inside a scrolling strip at the largest text size", async () => {

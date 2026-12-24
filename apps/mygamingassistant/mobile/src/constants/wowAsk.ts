@@ -35,10 +35,9 @@ export const ASK_TEST_IDS = {
   row: "wow-ask-row",
 } as const;
 
-/** Words only the phone's Ask has: where the website's "Route there" and its hover hints don't apply. */
+/** Words only the phone's Ask has: where the website's hover hints don't apply. */
 export const ASK_MESSAGES = {
   loading: "Loading the map Ask needs",
-  pickRow: "Pick one to see it on the map.",
   /** The picture's one spoken name: the rows below it are how a spot is picked. */
   mapLabel: (zoneName: string, spots: number): string => `${ASK_COPY.cardMapAlt(zoneName)}, ${spots} ${spots === 1 ? "spot" : "spots"}`,
   mapFailed: "The map picture didn't load. Every spot is still in the list.",
