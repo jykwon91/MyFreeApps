@@ -13,6 +13,7 @@ from platform_shared.testing.client_network_assertions import (
 )
 
 from app.api import admin_invites
+from app.core import rate_limit
 from app.core.rate_limit import login_limiter, totp_limiter
 from app.services.platform.invite_service import InviteNotFoundError
 
@@ -50,5 +51,8 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "login_limiter": login_limiter,
             "totp_limiter": totp_limiter,
             "_INVITE_INFO_LIMITER": admin_invites._INVITE_INFO_LIMITER,
+            "register_limiter": rate_limit.register_limiter,
+            "password_reset_limiter": rate_limit.password_reset_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
         },
     )

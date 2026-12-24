@@ -11,12 +11,12 @@ import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
+from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
-from app.core.provider_webhook_limit import check_provider_webhook_limit
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
 from app.schemas.plaid.plaid_item_response import PlaidItemResponse

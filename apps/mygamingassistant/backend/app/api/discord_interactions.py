@@ -63,6 +63,8 @@ from typing import Any, Final
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
+from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.services.discord import (
     CALLBACK_TYPE_PONG,
     INTERACTION_TYPE_APPLICATION_COMMAND,
@@ -94,14 +96,21 @@ router = APIRouter(prefix="/discord", tags=["discord"])
 # Discord fails an interaction it has no answer to 3 s after creating it.
 _LATE_ARRIVAL_MS: Final = 2000
 
+# Signed out until the signature is checked, so floods are refused before the Ed25519 work.
+interactions_limiter = ClientNetworkLimiter(
+    max_attempts=settings.discord_interactions_rate_limit_per_minute, window_seconds=60,
+)
+
 
 async def verify_discord(request: Request) -> Any:
     """FastAPI dependency: verify Discord Ed25519 signature + return parsed JSON.
 
     Reads ``settings.discord_public_key`` at request time so tests can
     monkeypatch the key via ``monkeypatch.setattr(settings, "discord_public_key",
-    test_key_hex)``.  Raises HTTPException(401) on any signature failure.
+    test_key_hex)``.  Raises HTTPException(401) on any signature failure, and
+    429 past ``interactions_limiter``'s per-network budget (logged, throttled).
     """
+    check_provider_webhook_limit(interactions_limiter, request, "Discord interactions")
     return await verify_discord_request(
         request, public_key_hex=settings.discord_public_key
     )

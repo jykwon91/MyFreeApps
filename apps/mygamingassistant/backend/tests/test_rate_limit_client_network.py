@@ -23,8 +23,9 @@ from platform_shared.testing.client_network_assertions import (
 from platform_shared.testing.client_request import client_request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api import raid_web, wow_characters, wow_chat, wow_features, wow_guilds, wow_items, wow_prices
+from app.api import discord_interactions, raid_web, wow_characters, wow_chat, wow_features, wow_guilds, wow_items, wow_prices
 from app.core.config import settings
+from app.core import rate_limit
 from app.core.rate_limit import check_with_retry_after, login_limiter, totp_limiter
 from app.core.wow_guild import GUILD_SLUG
 from app.services.wow.character import character_lookup_service
@@ -199,6 +200,11 @@ def test_the_sign_in_and_public_limits_also_cap_the_48() -> None:
             "raid_plan_limiter": raid_web.raid_plan_limiter,
             "price_refresh_limiter": wow_prices.price_refresh_limiter,
             "price_refresh_state_limiter": wow_prices.price_refresh_state_limiter,
+            "password_reset_limiter": rate_limit.password_reset_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
+            "public_read_limiter": rate_limit.public_read_limiter,
+            "public_asset_limiter": rate_limit.public_asset_limiter,
+            "interactions_limiter": discord_interactions.interactions_limiter,
         },
     )
 

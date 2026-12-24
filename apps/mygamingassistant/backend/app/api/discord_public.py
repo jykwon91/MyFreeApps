@@ -12,12 +12,16 @@ so the raid's web page lives and dies with it.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api import discord_interactions, discord_raid_banners, discord_raid_icons, raid_web
+from app.core.rate_limit import check_public_asset_rate_limit
+
+# The art is static files, but signed out: it shares the icons' per-network budget.
+_PUBLIC_ASSET = [Depends(check_public_asset_rate_limit)]
 
 router = APIRouter()
 router.include_router(discord_interactions.router)
-router.include_router(discord_raid_banners.router)
-router.include_router(discord_raid_icons.router)
+router.include_router(discord_raid_banners.router, dependencies=_PUBLIC_ASSET)
+router.include_router(discord_raid_icons.router, dependencies=_PUBLIC_ASSET)
 router.include_router(raid_web.router)

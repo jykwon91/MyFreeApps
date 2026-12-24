@@ -13,6 +13,7 @@ from platform_shared.testing.client_network_assertions import (
 )
 from platform_shared.testing.client_request import client_request
 
+from app.core import rate_limit
 from app.core.rate_limit import (
     check_public_lookup_rate_limit,
     check_public_order_rate_limit,
@@ -73,5 +74,8 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "totp_limiter": totp_limiter,
             "public_order_limiter": public_order_limiter,
             "public_lookup_limiter": public_lookup_limiter,
+            "password_reset_limiter": rate_limit.password_reset_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
+            "public_read_limiter": rate_limit.public_read_limiter,
         },
     )

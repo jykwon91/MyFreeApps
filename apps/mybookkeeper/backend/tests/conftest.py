@@ -1,5 +1,5 @@
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from unittest.mock import MagicMock
 
 import pytest
@@ -117,6 +117,31 @@ def _patch_storage_for_tests(monkeypatch):
 # collection order and on how pytest-xdist happened to shard the run, so the
 # breakage moved around whenever tests were added.
 patch_metadata_for_sqlite(Base.metadata)
+
+# After the patch: app.core.rate_limit reaches modules that build queries at import time.
+from app.core import rate_limit  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _reset_signed_out_read_limits() -> Iterator[None]:
+    """Clear the per-network limits on signed-out reads and account emails around every test.
+
+    They are module-level, so without this requests from one test client add up
+    across a worker's tests until an unrelated test is refused with 429.
+    """
+    limiters = (
+        rate_limit.email_verify_limiter,
+        rate_limit.invite_info_limiter,
+        rate_limit.welcome_manual_gate_limiter,
+        rate_limit.public_listing_limiter,
+        rate_limit.calendar_feed_limiter,
+        rate_limit.gmail_callback_limiter,
+    )
+    for limiter in limiters:
+        limiter.reset()
+    yield
+    for limiter in limiters:
+        limiter.reset()
 
 
 @pytest_asyncio.fixture(scope="session")

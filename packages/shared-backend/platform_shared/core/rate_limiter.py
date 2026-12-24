@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -29,7 +30,8 @@ class _BucketConfig:
 
 @dataclass
 class _Bucket:
-    timestamps: list[float] = field(default_factory=list)
+    # Oldest first: time.monotonic() never goes back, so expired attempts are always at the left.
+    timestamps: deque[float] = field(default_factory=deque)
 
 
 class RateLimiter:
@@ -61,7 +63,8 @@ class RateLimiter:
 
     def _cleanup_bucket(self, bucket: _Bucket, now: float) -> None:
         cutoff = now - self._config.window_seconds
-        bucket.timestamps = [t for t in bucket.timestamps if t > cutoff]
+        while bucket.timestamps and bucket.timestamps[0] <= cutoff:
+            bucket.timestamps.popleft()
 
     def retry_after_seconds(self, key: str) -> Optional[int]:
         """Seconds until ``key`` may try again, or None when it isn't limited.

@@ -3551,6 +3551,8 @@ public, or empty pages where they expected to see content.
 | `WOW_FEATURE_REQUEST_DAILY_CAP` | Optional | Global feature-request Claude calls per UTC day. Default 100; `0` switches submitting off (board + votes still work) |
 | `CLAUDE_FEATURE_REFINER_MODEL` | Optional | Defaults to `claude-haiku-5-5` |
 | `WOW_FEATURE_SUBMIT_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_FEATURE_VOTE_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits (each at least 1). Defaults 5 / 20 / 60 |
+| `PUBLIC_READ_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS`, `PUBLIC_ASSET_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS` | Optional | Per-network limits on the signed-out reads (games, lineups, packages, map captures, prices, server status, feature board) and assets (icons, satellite tiles, Discord raid art); each at least 1. Defaults 6000 / 300 s and 30000 / 300 s, sized for the whole Discord Activity, whose users can share one Discord proxy address; a refusal logs a throttled WARNING naming the route. Forgot/reset password share 5 / h and request-verify-token/verify 10 / h (`platform_shared.core.account_flow_limit_constants`) |
+| `DISCORD_INTERACTIONS_RATE_LIMIT_PER_MINUTE` | Optional | Per-network limit on `POST /discord/interactions`, before the signature check; a refusal logs a throttled WARNING. At least 1. Default 600 |
 | `CLAUDE_WOW_CHAT_MODEL` | Optional | "Ask" chat model. Defaults to `claude-haiku-5-5` |
 | `WOW_CHAT_MAX_TOKENS` | Optional | Output cap per chat reply. Default 800 |
 | `WOW_CHAT_DAILY_TOKEN_CAP` / `WOW_CHAT_IP_DAILY_TOKEN_CAP` | Optional | Weighted tokens per UTC day, global / per network (DB-backed). Defaults 2,500,000 / 250,000; `0` switches the chat off |

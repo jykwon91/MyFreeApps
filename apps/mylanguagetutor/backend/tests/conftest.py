@@ -61,13 +61,15 @@ def _reset_rate_limiters():
     unrelated tests' login/register calls to receive 429.
     """
     from app.core.rate_limit import (
+        email_verify_limiter,
         login_limiter,
+        password_reset_limiter,
         register_limiter,
         totp_limiter,
         turn_limiter,
     )
 
-    limiters = (login_limiter, register_limiter, totp_limiter, turn_limiter)
+    limiters = (login_limiter, register_limiter, totp_limiter, turn_limiter, password_reset_limiter, email_verify_limiter)
     for limiter in limiters:
         limiter.reset()
     yield

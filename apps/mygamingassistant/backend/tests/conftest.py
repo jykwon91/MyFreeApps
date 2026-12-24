@@ -69,13 +69,24 @@ def _no_discord_emoji_registry(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _reset_login_limiter():
-    """Reset the per-IP login limiter buckets before every test."""
-    from app.core.rate_limit import login_limiter, totp_limiter
-    login_limiter.reset()
-    totp_limiter.reset()
+    """Reset the per-network limiter buckets every test can reach before and after it."""
+    from app.api.discord_interactions import interactions_limiter
+    from app.core import rate_limit
+
+    limiters = (
+        rate_limit.login_limiter,
+        rate_limit.totp_limiter,
+        rate_limit.password_reset_limiter,
+        rate_limit.email_verify_limiter,
+        rate_limit.public_read_limiter,
+        rate_limit.public_asset_limiter,
+        interactions_limiter,
+    )
+    for limiter in limiters:
+        limiter.reset()
     yield
-    login_limiter.reset()
-    totp_limiter.reset()
+    for limiter in limiters:
+        limiter.reset()
 
 
 @pytest.fixture(autouse=True)

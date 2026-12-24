@@ -26,10 +26,15 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.account_flow_limit_constants import (
+    EMAIL_VERIFY_ATTEMPTS_PER_NETWORK,
+    EMAIL_VERIFY_WINDOW_SECONDS,
+)
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
+    make_check_client_network_limit,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
     make_require_turnstile,
@@ -93,6 +98,18 @@ __all__ = [
     "check_register_rate_limit",
     "check_account_not_locked",
     "check_totp_account_not_locked",
+    "email_verify_limiter",
+    "invite_info_limiter",
+    "welcome_manual_gate_limiter",
+    "public_listing_limiter",
+    "calendar_feed_limiter",
+    "gmail_callback_limiter",
+    "check_email_verify_rate_limit",
+    "check_invite_info_rate_limit",
+    "check_welcome_manual_gate_rate_limit",
+    "check_public_listing_rate_limit",
+    "check_calendar_feed_rate_limit",
+    "check_gmail_callback_rate_limit",
 ]
 
 
@@ -159,6 +176,30 @@ sms_signup_link_check_limiter = ClientNetworkLimiter(
     max_attempts=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_MAX,
     window_seconds=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_WINDOW_SECONDS,
 )
+# request-verify-token + verify share one budget
+# (platform_shared.core.account_flow_limit_constants): each request for a link
+# emails whatever address the caller names.
+email_verify_limiter = ClientNetworkLimiter(
+    max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
+)
+# Token lookups a signed-out caller can make: an organization invite's preview
+# and a guest guide's share gate. Tight like MJH's invite preview (30 / 5 min):
+# a real guest opens one a few times, and each answer says whether a token exists.
+invite_info_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+welcome_manual_gate_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+# Public reads: a listing's inquiry-form header, and a calendar feed polled by
+# booking channels (Airbnb, Google Calendar). A channel fetches each feed a few
+# times an hour from shared servers, so this is well above that and only stops floods.
+public_listing_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
+calendar_feed_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
+# Google's OAuth redirect back after connecting Gmail: one per connect.
+gmail_callback_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
+check_invite_info_rate_limit = make_check_client_network_limit(invite_info_limiter, "Organization invite preview")
+check_welcome_manual_gate_rate_limit = make_check_client_network_limit(welcome_manual_gate_limiter, "Guest guide share link")
+check_public_listing_rate_limit = make_check_client_network_limit(public_listing_limiter, "Public listing")
+check_calendar_feed_rate_limit = make_check_client_network_limit(calendar_feed_limiter, "Calendar feed")
+check_gmail_callback_rate_limit = make_check_client_network_limit(gmail_callback_limiter, "Gmail OAuth callback")
 # Emailing a guide sends platform mail with a PDF to any address the host types.
 welcome_manual_email_user_limiter = RateLimiter(
     max_attempts=WELCOME_MANUAL_EMAIL_USER_MAX_PER_HOUR,

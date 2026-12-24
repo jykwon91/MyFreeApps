@@ -18,11 +18,18 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.account_flow_limit_constants import (
+    EMAIL_VERIFY_ATTEMPTS_PER_NETWORK,
+    EMAIL_VERIFY_WINDOW_SECONDS,
+    PASSWORD_RESET_ATTEMPTS_PER_NETWORK,
+    PASSWORD_RESET_WINDOW_SECONDS,
+)
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
     check_user_rate_limit,
     make_check_account_not_locked,
+    make_check_client_network_limit,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
     make_require_turnstile,
@@ -55,6 +62,14 @@ __all__ = [
     "check_totp_account_not_locked",
     "verify_turnstile_token",
     "require_turnstile",
+    "password_reset_limiter",
+    "email_verify_limiter",
+    "check_password_reset_rate_limit",
+    "check_email_verify_rate_limit",
+    "public_read_limiter",
+    "check_public_read_rate_limit",
+    "image_proxy_limiter",
+    "check_image_proxy_rate_limit",
 ]
 
 
@@ -69,6 +84,32 @@ login_limiter = ClientNetworkLimiter(
 
 # Mirrors MJH's totp_limiter (20 / 300s).
 totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
+
+
+# ---------------------------------------------------------------------------
+# Signed-out account emails and links (the fastapi-users routers in app.main)
+# ---------------------------------------------------------------------------
+
+# Forgot + reset password share one budget, request-verify-token + verify another
+# (platform_shared.core.account_flow_limit_constants): each request for a link
+# emails whatever address the caller names.
+password_reset_limiter = ClientNetworkLimiter(
+    max_attempts=PASSWORD_RESET_ATTEMPTS_PER_NETWORK, window_seconds=PASSWORD_RESET_WINDOW_SECONDS,
+)
+email_verify_limiter = ClientNetworkLimiter(
+    max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
+)
+check_password_reset_rate_limit = make_check_client_network_limit(password_reset_limiter, "Password reset")
+check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
+
+# Signed-out browsing of the public library (recipes.public_router): reads, so
+# only floods are refused. A reader paging through recipes stays far below it.
+public_read_limiter = ClientNetworkLimiter(max_attempts=300, window_seconds=300)
+check_public_read_rate_limit = make_check_client_network_limit(public_read_limiter, "Public reads")
+# The discovery thumbnail proxy (GET /discovery/image): each miss fetches a
+# remote image, and one results page shows a few dozen thumbnails.
+image_proxy_limiter = ClientNetworkLimiter(max_attempts=600, window_seconds=300)
+check_image_proxy_rate_limit = make_check_client_network_limit(image_proxy_limiter, "Recipe image proxy")
 
 # Per-IP registration throttle (multi-user app). Registration is far rarer
 # than login, so the budget is tight — a burst of signups from one IP is

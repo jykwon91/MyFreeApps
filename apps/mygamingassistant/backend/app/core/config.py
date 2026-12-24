@@ -184,6 +184,9 @@ class Settings(BaseAppSettings):
     # Public key (hex) from the Developer Portal — used to verify Ed25519
     # signatures on every incoming interaction.
     discord_public_key: str = ""
+    # Interactions per client network a minute, checked before the signature.
+    # Discord sends every command from its own servers, so this only stops floods.
+    discord_interactions_rate_limit_per_minute: int = Field(600, ge=1)
     # Bot token — used by the REST client (bulk_overwrite_*_commands, follow-ups).
     # Treat as a secret: never log it. Plain str matches the existing convention
     # in this codebase (all secrets are str, not SecretStr — see minio_secret_key
@@ -200,6 +203,21 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     login_rate_limit_threshold: int = Field(10, ge=1)
     login_rate_limit_window_seconds: int = 300
+
+    # ------------------------------------------------------------------
+    # Signed-out public reads, per client network (plus 5x that shared by
+    # its IPv6 /48). Generous: they only stop a flood. Reads are the game
+    # catalogue, lineups and packages, map captures, AH prices, server
+    # status and the feature board; assets are the in-game icons, satellite
+    # tiles and Discord raid art, of which one page can load hundreds.
+    # Sized for the whole Discord Activity: its users reach the site through
+    # Discord's proxy, so many of them can arrive from one proxy address and
+    # share a budget. A refusal logs a throttled WARNING naming the route.
+    # ------------------------------------------------------------------
+    public_read_rate_limit_threshold: int = Field(6000, ge=1)
+    public_read_rate_limit_window_seconds: int = Field(300, ge=1)
+    public_asset_rate_limit_threshold: int = Field(30000, ge=1)
+    public_asset_rate_limit_window_seconds: int = Field(300, ge=1)
 
     # ------------------------------------------------------------------
     # TOTP enrollment branding — baked into the otpauth:// URI.

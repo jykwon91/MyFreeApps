@@ -118,3 +118,12 @@ def test_missing_key_is_401_and_logged(caplog: pytest.LogCaptureFixture) -> None
         response = _post(None)
     assert response.status_code == 401
     assert "203.0.113.7" in caplog.text
+
+
+def test_repeated_missing_keys_use_the_same_failure_allowance(caplog: pytest.LogCaptureFixture) -> None:
+    assert {_post(None).status_code for _ in range(admin_db_key_failure_limiter.max_attempts)} == {401}
+
+    with caplog.at_level(logging.WARNING, logger="app.api.db_admin"):
+        caplog.clear()
+        assert {_post(None).status_code for _ in range(5)} == {429}
+    assert "without API key" not in caplog.text

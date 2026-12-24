@@ -40,7 +40,7 @@ async def _require_admin_access(
 ) -> None:
     """Require a valid static admin API key (compared in constant time).
 
-    Wrong-key attempts are logged (client IP and path, never the key) and
+    Wrong-key and missing-key attempts are logged (client IP and path, never the key) and
     counted per client network and its IPv6 /48; once either is over the limit it gets 429
     before any key is compared, so the key cannot be guessed at speed.
     """
@@ -61,6 +61,7 @@ async def _require_admin_access(
         logger.warning(
             "Admin DB request without API key: ip=%s path=%s", client_ip, request.url.path,
         )
+        admin_db_key_failure_limiter.check(request)
         raise HTTPException(status_code=401, detail="X-Admin-Api-Key header required")
     if not settings.admin_api_key:
         raise HTTPException(status_code=503, detail="Admin API key not configured")

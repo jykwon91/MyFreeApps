@@ -26,6 +26,8 @@ from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
 from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from platform_shared.core.refresh_session_limits import (
+    LOGOUT_ATTEMPTS_PER_IP,
+    LOGOUT_IP_WINDOW_SECONDS,
     MOBILE_ACCESS_TOKEN_SECONDS,
     REFRESH_ATTEMPTS_PER_IP,
     REFRESH_ATTEMPTS_PER_SESSION,
@@ -68,6 +70,7 @@ def build_mobile_auth_router(
     access_strategy = IatJWTStrategy(secret=secret_key, lifetime_seconds=MOBILE_ACCESS_TOKEN_SECONDS)
     ip_limiter = ClientNetworkLimiter(REFRESH_ATTEMPTS_PER_IP, REFRESH_IP_WINDOW_SECONDS)
     session_limiter = RateLimiter(REFRESH_ATTEMPTS_PER_SESSION, REFRESH_SESSION_WINDOW_SECONDS)
+    logout_limiter = ClientNetworkLimiter(LOGOUT_ATTEMPTS_PER_IP, LOGOUT_IP_WINDOW_SECONDS)
 
     async def tokens_for(refreshed: RefreshedSession) -> MobileLoginResponse:
         access_token = await access_strategy.write_session_token(
@@ -125,8 +128,9 @@ def build_mobile_auth_router(
         return await tokens_for(refreshed)
 
     @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-    async def mobile_logout(body: RefreshRequest) -> None:
+    async def mobile_logout(request: Request, body: RefreshRequest) -> None:
         """Takes the refresh token, because the access token may have expired by now."""
+        logout_limiter.check(request)
         await session_service.end(body.refresh_token)
 
     @router.get("/sessions")

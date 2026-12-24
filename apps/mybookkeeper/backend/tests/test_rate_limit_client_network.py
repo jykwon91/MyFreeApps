@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException, Request
+from platform_shared.core import limit_refusal_log
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
 from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.testing.client_network_assertions import (
     assert_client_network_limiters,
@@ -17,9 +19,8 @@ from platform_shared.testing.client_request import client_request
 
 from app.api import plaid, public_inquiries, rent_reminders, sms_consents
 from app.api.public_inquiries import public_inquiry_limiter
-from app.core import provider_webhook_limit
+from app.core import rate_limit
 from app.core.config import settings
-from app.core.provider_webhook_log_constants import PROVIDER_WEBHOOK_REFUSAL_LOG_INTERVAL_SECONDS
 from app.core.rate_limit import (
     admin_db_key_failure_limiter,
     check_password_reset_rate_limit,
@@ -217,14 +218,14 @@ _WEBHOOK_ROUTES = [
 def _refusal_logs(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[float]]:
     """A clock the test moves (``[now]``), and no refusal remembered from another test."""
     now = [1000.0]
-    monkeypatch.setattr(provider_webhook_limit, "_clock", lambda: now[0])
-    provider_webhook_limit.reset_refusal_logs()
+    monkeypatch.setattr(limit_refusal_log.refusal_log, "clock", lambda: now[0])
+    limit_refusal_log.reset_refusal_logs()
     yield now
-    provider_webhook_limit.reset_refusal_logs()
+    limit_refusal_log.reset_refusal_logs()
 
 
 def _refusal_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [r.getMessage() for r in caplog.records if r.name == "app.core.provider_webhook_limit"]
+    return [r.getMessage() for r in caplog.records if r.name == "platform_shared.core.limit_refusal_log"]
 
 
 async def _refuse(charge: Callable[[Request], Awaitable[None]], request: Request, times: int) -> None:
@@ -246,7 +247,7 @@ async def test_a_refused_provider_webhook_is_logged_with_its_route(
     for _ in range(limiter.max_attempts):
         await charge(request)
 
-    with caplog.at_level("WARNING", logger="app.core.provider_webhook_limit"):
+    with caplog.at_level("WARNING", logger="platform_shared.core.limit_refusal_log"):
         await _refuse(charge, request, 1)
 
     assert _refusal_lines(caplog) == [
@@ -262,11 +263,11 @@ async def test_a_flood_of_refusals_logs_one_line_then_a_summary_after_the_interv
     for _ in range(limiter.max_attempts):
         await _plaid_webhook(request)
 
-    with caplog.at_level("WARNING", logger="app.core.provider_webhook_limit"):
+    with caplog.at_level("WARNING", logger="platform_shared.core.limit_refusal_log"):
         await _refuse(_plaid_webhook, request, 1000)
         assert len(_refusal_lines(caplog)) == 1
 
-        _refusal_logs[0] += PROVIDER_WEBHOOK_REFUSAL_LOG_INTERVAL_SECONDS - 1
+        _refusal_logs[0] += LIMIT_REFUSAL_LOG_INTERVAL_SECONDS - 1
         await _refuse(_plaid_webhook, request, 1)
         assert len(_refusal_lines(caplog)) == 1
 
@@ -287,7 +288,7 @@ async def test_each_route_and_budget_logs_its_own_first_refusal(
     for _ in range(rent_reminders._inbound_limiter.max_attempts):
         await _twilio_inbound(request)
 
-    with caplog.at_level("WARNING", logger="app.core.provider_webhook_limit"):
+    with caplog.at_level("WARNING", logger="platform_shared.core.limit_refusal_log"):
         await _refuse(_plaid_webhook, request, 3)
         await _refuse(_twilio_inbound, request, 3)
 
@@ -309,5 +310,11 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "plaid._webhook_limiter": plaid._webhook_limiter,
             "rent_reminders._webhook_limiter": rent_reminders._webhook_limiter,
             "rent_reminders._inbound_limiter": rent_reminders._inbound_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
+            "invite_info_limiter": rate_limit.invite_info_limiter,
+            "welcome_manual_gate_limiter": rate_limit.welcome_manual_gate_limiter,
+            "public_listing_limiter": rate_limit.public_listing_limiter,
+            "calendar_feed_limiter": rate_limit.calendar_feed_limiter,
+            "gmail_callback_limiter": rate_limit.gmail_callback_limiter,
         },
     )

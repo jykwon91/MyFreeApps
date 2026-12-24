@@ -11,6 +11,7 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
 from platform_shared.core.sms_constants import TWILIO_SIGNATURE_HEADER, TWILIO_TWIML_MEDIA_TYPE
 from platform_shared.services.twilio_webhook import (
     TwilioWebhookAuthError,
@@ -20,7 +21,6 @@ from platform_shared.services.twilio_webhook import (
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
-from app.core.provider_webhook_limit import check_provider_webhook_limit
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.core.rent_reminder_constants import (
     REMINDER_MAY_HAVE_BEEN_SENT_CODE,

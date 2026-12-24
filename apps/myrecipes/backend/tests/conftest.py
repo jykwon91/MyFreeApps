@@ -62,13 +62,27 @@ def _reset_rate_limiters():
     """
     from app.core.rate_limit import (
         discovery_limiter,
+        email_verify_limiter,
         extract_limiter,
+        image_proxy_limiter,
         login_limiter,
+        password_reset_limiter,
+        public_read_limiter,
         register_limiter,
         totp_limiter,
     )
 
-    limiters = (login_limiter, register_limiter, totp_limiter, discovery_limiter, extract_limiter)
+    limiters = (
+        login_limiter,
+        register_limiter,
+        totp_limiter,
+        discovery_limiter,
+        extract_limiter,
+        password_reset_limiter,
+        email_verify_limiter,
+        public_read_limiter,
+        image_proxy_limiter,
+    )
     for limiter in limiters:
         limiter.reset()
     yield

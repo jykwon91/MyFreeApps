@@ -32,6 +32,7 @@ from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_network import client_network_key, client_wide_network_key
 from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.json_content_type import is_json_content_type
+from platform_shared.core.limit_refusal_log import log_limit_refusal
 from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
@@ -145,6 +146,38 @@ def check_user_rate_limit(user_id: uuid.UUID, *limiters: RateLimiter) -> None:
     key = str(user_id)
     for limiter in limiters:
         limiter.check(key)
+
+
+def check_with_retry_after(limiter: ClientNetworkLimiter, request: Request) -> None:
+    """``limiter.check(request)``, but the 429 carries ``Retry-After`` (same body)."""
+    try:
+        limiter.check(request)
+    except HTTPException as exc:
+        retry_after = limiter.retry_after_seconds(request)
+        headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=headers) from exc
+
+
+def make_check_client_network_limit(
+    limiter: ClientNetworkLimiter, route: str,
+) -> Callable[[Request], Awaitable[None]]:
+    """Build a FastAPI dependency that charges ``limiter`` for the caller's network (429 when full).
+
+    For a route a signed-out caller reaches, added with ``dependencies=[Depends(...)]``
+    on the route or on ``include_router``. The 429 carries ``Retry-After`` and the
+    shared generic detail, and a refusal is logged at WARNING under ``route`` (a
+    label, never the request path, which can hold a token), throttled by
+    ``limit_refusal_log``.
+    """
+
+    async def _check_client_network_limit(request: Request) -> None:
+        try:
+            check_with_retry_after(limiter, request)
+        except HTTPException:
+            log_limit_refusal(limiter, request, route)
+            raise
+
+    return _check_client_network_limit
 
 
 # ---------------------------------------------------------------------------

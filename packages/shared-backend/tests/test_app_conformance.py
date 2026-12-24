@@ -38,6 +38,7 @@ from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
 from platform_shared.testing.scrub_proof_marker import MARKER_PREFIX, scrub_proof_marker
 
+from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
 from tests.audit_config_source import audit_config_names
 from tests.client_error_marker_source import (
     WHY as MARKER_WHY,
@@ -3794,7 +3795,12 @@ _CORE_LIMITS = "app.core.rate_limit"
 # The scan reads the key, not the route: a plain limiter on an anonymous route with
 # a global key, or a key built in another file, passes. Per-user limiters stay plain.
 _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
-    "scaffold": frozenset({(_CORE_LIMITS, "login_limiter"), (_CORE_LIMITS, "totp_limiter")}),
+    "scaffold": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+    }),
     "mybookkeeper": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
@@ -3808,11 +3814,20 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         ("app.api.rent_reminders", "_inbound_limiter"),
         ("app.api.plaid", "_webhook_limiter"),
         (_CORE_LIMITS, "sms_signup_link_check_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+        (_CORE_LIMITS, "invite_info_limiter"),
+        (_CORE_LIMITS, "welcome_manual_gate_limiter"),
+        (_CORE_LIMITS, "public_listing_limiter"),
+        (_CORE_LIMITS, "calendar_feed_limiter"),
+        (_CORE_LIMITS, "gmail_callback_limiter"),
     }),
     "myjobhunter": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
         ("app.api.admin_invites", "_INVITE_INFO_LIMITER"),
+        (_CORE_LIMITS, "register_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
     }),
     "mygamingassistant": frozenset({
         (_CORE_LIMITS, "login_limiter"),
@@ -3833,22 +3848,36 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         ("app.api.raid_web", "raid_plan_limiter"),
         ("app.api.wow_prices", "price_refresh_limiter"),
         ("app.api.wow_prices", "price_refresh_state_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+        (_CORE_LIMITS, "public_read_limiter"),
+        (_CORE_LIMITS, "public_asset_limiter"),
+        ("app.api.discord_interactions", "interactions_limiter"),
     }),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
         (_CORE_LIMITS, "register_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
     }),
     "mypizzatracker": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
         (_CORE_LIMITS, "public_order_limiter"),
         (_CORE_LIMITS, "public_lookup_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+        (_CORE_LIMITS, "public_read_limiter"),
     }),
     "myrecipes": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),
         (_CORE_LIMITS, "register_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+        (_CORE_LIMITS, "public_read_limiter"),
+        (_CORE_LIMITS, "image_proxy_limiter"),
     }),
 }
 
@@ -3914,6 +3943,29 @@ class TestRateLimitsKeyOnClientNetwork:
         checked = checked_two_tier_limiters(_read(*backend, "tests", "test_rate_limit_client_network.py"))
         missing = sorted(_TWO_TIER_LIMITERS[app] - checked)
         assert not missing, f"{app}'s tests/test_rate_limit_client_network.py must check {missing}"
+
+
+class TestAnonymousRoutesAreLimited:
+    """Every app's suite walks its routes and fails on a signed-out route with no rate limit.
+
+    ``TestRateLimitsKeyOnClientNetwork`` reads the limiters that exist, so it can't
+    see a route with none. The walk (``platform_shared.testing.anonymous_routes``)
+    reads every mounted route instead, and needs the app's own settings, so it runs
+    in each app's ``tests/test_anonymous_routes_limited.py``; this checks that file
+    is there and asserts the walk finds no problems.
+    """
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND],
+        ids=[*_ALL_APPS, "scaffold"],
+    )
+    def test_every_backend_walks_its_anonymous_routes(self, backend: tuple[str, ...]) -> None:
+        path = _REPO_ROOT.joinpath(*backend, "tests", "test_anonymous_routes_limited.py")
+        assert path.is_file() and runs_the_anonymous_route_walk(path.read_text(encoding="utf-8")), (
+            f"{'/'.join(backend)}/tests/test_anonymous_routes_limited.py must have a test asserting "
+            "anonymous_route_problems(app, exempt=...) == [] (from platform_shared.testing.anonymous_routes)"
+        )
 
 
 # The value of uvicorn's ``--workers`` in an exec-form CMD: ``"--workers", "2"``.

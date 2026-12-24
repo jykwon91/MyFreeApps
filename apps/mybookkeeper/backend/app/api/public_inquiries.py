@@ -13,10 +13,10 @@ doesn't require a logged-in user. Defense-in-depth lives in the service layer
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.core.config import settings
-from app.core.rate_limit import ClientNetworkLimiter
+from app.core.rate_limit import ClientNetworkLimiter, check_public_listing_rate_limit
 from app.core.request_utils import get_client_ip
 from app.schemas.inquiries.public_inquiry_request import (
     PUBLIC_INQUIRY_FRIENDLY_ERROR_TELL_MORE,
@@ -67,7 +67,11 @@ _CAPTCHA_UNAVAILABLE_DETAIL = (
 router = APIRouter(tags=["public-inquiries"])
 
 
-@router.get("/listings/public/{slug}", response_model=PublicListingResponse)
+@router.get(
+    "/listings/public/{slug}",
+    response_model=PublicListingResponse,
+    dependencies=[Depends(check_public_listing_rate_limit)],
+)
 async def get_public_listing(slug: str) -> PublicListingResponse:
     """Public listing lookup for the inquiry form header.
 

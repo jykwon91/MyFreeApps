@@ -18,6 +18,7 @@ auth backend, and audit listener.
 """
 from __future__ import annotations
 
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -798,3 +799,13 @@ class TestSharedModuleHasNoAppImports:
             "platform_shared.core.rate_limit must not import from `app.*`; "
             f"found: {offending}"
         )
+
+
+def test_a_large_budget_stays_fast_to_spend() -> None:
+    """Dropping expired attempts costs only what expired, so a budget of tens of thousands is cheap per request."""
+    limiter = RateLimiter(max_attempts=30_000, window_seconds=300)
+    started = time.perf_counter()
+    for _ in range(30_000):
+        limiter.check("one-network")
+    assert time.perf_counter() - started < 2
+    assert limiter.try_acquire("one-network") is False

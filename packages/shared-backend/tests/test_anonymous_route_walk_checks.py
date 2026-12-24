@@ -1,0 +1,31 @@
+"""The conformance reader that tells whether an app's suite runs the anonymous-route walk."""
+from __future__ import annotations
+
+import pytest
+
+from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
+
+_IMPORT = "from platform_shared.testing.anonymous_routes import anonymous_route_problems\n"
+
+
+def test_a_test_asserting_no_problems_counts() -> None:
+    source = _IMPORT + "def test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n"
+    assert runs_the_anonymous_route_walk(source)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("def test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="not-imported"),
+        pytest.param(_IMPORT + "def helper():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="not-a-test"),
+        pytest.param(_IMPORT + "def test_walk():\n    anonymous_route_problems(app, exempt={})\n", id="result-unchecked"),
+        pytest.param(_IMPORT + "def test_walk():\n    assert anonymous_route_problems(app, exempt={}) != ['x']\n", id="wrong-check"),
+        pytest.param(
+            "from platform_shared.testing.anonymous_routes import anonymous_route_problems as walk\n"
+            "def test_walk():\n    assert walk(app, exempt={}) == []\n",
+            id="renamed",
+        ),
+    ],
+)
+def test_anything_else_does_not(source: str) -> None:
+    assert not runs_the_anonymous_route_walk(source)

@@ -246,10 +246,14 @@ def _reset_login_limiter():
     across tests and a single test session exhausts the 10/5min budget,
     causing unrelated tests' login calls to receive 429.
     """
-    from app.core.rate_limit import login_limiter
-    login_limiter.reset()
+    from app.core.rate_limit import email_verify_limiter, login_limiter, password_reset_limiter, register_limiter
+
+    limiters = (login_limiter, register_limiter, password_reset_limiter, email_verify_limiter)
+    for limiter in limiters:
+        limiter.reset()
     yield
-    login_limiter.reset()
+    for limiter in limiters:
+        limiter.reset()
 
 
 # ---------------------------------------------------------------------------

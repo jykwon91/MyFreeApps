@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from platform_shared.core.client_network import client_network_key
 
 from app.core.rate_limit import (
+    check_welcome_manual_gate_rate_limit,
     check_welcome_manual_unlock_not_blocked,
     record_failed_welcome_manual_unlock,
 )
@@ -40,7 +41,11 @@ from app.services.welcome_manuals import welcome_manual_share_service
 router = APIRouter(prefix="/public/welcome-manuals", tags=["public-welcome-manuals"])
 
 
-@router.get("/{token}", response_model=WelcomeManualShareGateResponse)
+@router.get(
+    "/{token}",
+    response_model=WelcomeManualShareGateResponse,
+    dependencies=[Depends(check_welcome_manual_gate_rate_limit)],
+)
 async def get_share_gate(token: str) -> WelcomeManualShareGateResponse:
     """Existence check only. 404 for unknown/revoked tokens — never leaks
     the manual's title or any content before the PIN is verified."""

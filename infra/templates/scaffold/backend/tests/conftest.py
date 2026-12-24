@@ -46,11 +46,15 @@ def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _reset_login_limiter():
-    """Reset the per-IP login limiter buckets before every test."""
-    from app.core.rate_limit import login_limiter
-    login_limiter.reset()
+    """Reset the per-network sign-in and account-email limits around every test."""
+    from app.core.rate_limit import email_verify_limiter, login_limiter, password_reset_limiter
+
+    limiters = (login_limiter, password_reset_limiter, email_verify_limiter)
+    for limiter in limiters:
+        limiter.reset()
     yield
-    login_limiter.reset()
+    for limiter in limiters:
+        limiter.reset()
 
 
 @pytest_asyncio.fixture(scope="session")
