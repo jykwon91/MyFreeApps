@@ -22,19 +22,19 @@ Error handling:
   - A failure listing videos (yt-dlp network error) aborts the sync.
   - All errors are logged at ERROR with structured context and captured by Sentry.
 
-run_sync() is designed to run as a FastAPI BackgroundTask (PR 4). PR 6 replaces
-this with an APScheduler job.
+sync_source() is run by source_sync_job_service, which records each run as a
+source_sync_job row.
 """
 from __future__ import annotations
 
 import logging
 import uuid
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.source_sync_job_constants import SOURCE_GONE_ERROR
 from app.core.storage import get_storage
 from app.models.game.source import Source
 from app.repositories.game import lineup_repo, source_repo
@@ -67,6 +67,9 @@ from app.services.ingestion.frame_extractor import (
     extract_frames,
     grid_timestamps,
 )
+from app.services.ingestion.sync_progress_callback import SyncProgressCallback, ignore_progress
+from app.services.ingestion.sync_stats import SyncStats
+from app.services.ingestion.sync_stats_recorder import record_sync_stats
 from app.services.ingestion.youtube_fetcher import (
     VideoDownloadError,
     VideoMeta,
@@ -93,14 +96,6 @@ _GRID_FRAME_COUNT = 5
 # Pulled off each chapter edge before the grid is spaced, so no candidate ever
 # lands on the exact boundary (deterministic fade-in / title-card / black).
 _GRID_EDGE_PADDING_SECONDS = 0.5
-
-@dataclass
-class SyncStats:
-    source_id: uuid.UUID
-    video_count: int = 0
-    chapter_count: int = 0
-    error_count: int = 0
-    errors: list[str] = field(default_factory=list)
 
 
 async def _extract_chapter_frames(
@@ -267,6 +262,7 @@ async def _process_video(
     db: AsyncSession,
     source: Source,
     stats: SyncStats,
+    on_progress: SyncProgressCallback,
 ) -> None:
     """Fetch full metadata, parse chapters, download, and create lineup rows."""
     logger.info(
@@ -341,6 +337,8 @@ async def _process_video(
         return
 
     try:
+        # Inside the try: a raising callback (job superseded) still deletes the file.
+        await on_progress(stats)
         for chapter_idx, chapter in enumerate(chapters):
             ok = await _process_chapter(
                 video_meta=video_meta,
@@ -357,6 +355,7 @@ async def _process_video(
                 stats.errors.append(
                     f"{video_meta.video_id}[{chapter_idx}]: chapter processing failed"
                 )
+            await on_progress(stats)
 
         stats.video_count += 1
 
@@ -371,46 +370,22 @@ async def _process_video(
             )
 
 
-async def _record_sync_stats(
+async def sync_source(
+    source_id: uuid.UUID,
     db: AsyncSession,
-    source: Source,
-    stats: SyncStats,
     *,
-    errors: list[str] | None = None,
-) -> None:
-    """Persist the sync's counts (and failure reasons) onto the source row.
-
-    Atomic: if the stats flush OR commit fails we roll back so the source row
-    is not left with a half-applied config_json. The commit boundary and the
-    commit-failure rollback are owned by the repo layer (record_sync_stats).
-    """
-    try:
-        await source_repo.record_sync_stats(
-            db,
-            source,
-            video_count=stats.video_count,
-            chapter_count=stats.chapter_count,
-            error_count=stats.error_count,
-            errors=errors,
-        )
-    except Exception as exc:
-        # record_sync_stats already rolled back atomically; this catch is only
-        # the structured-logging seam.
-        logger.error(
-            "sync_source: failed to update sync stats: source_id=%s error=%s",
-            source.id, str(exc),
-            exc_info=True,
-        )
-
-
-async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
+    on_progress: SyncProgressCallback = ignore_progress,
+) -> SyncStats:
     """Run a full sync for one Source.
 
-    This is designed to run as a FastAPI BackgroundTask (PR 4). PR 6 replaces
-    this with an APScheduler background scheduler.
+    ``source_sync_job_service`` runs it, for the API's sync button (a FastAPI
+    BackgroundTask) and for the scheduler's sync_all_sources.
 
     Per-video errors are caught and logged; the sync continues past them.
-    A yt-dlp error when listing videos is fatal for this sync run.
+    A yt-dlp error when listing videos is fatal for this sync run, as are
+    unusable hints and a missing source: those set ``failure_reason``.
+    ``on_progress`` is awaited with the running counts after listing, after each
+    download, chapter and video; it may raise to stop the sync.
 
     Returns SyncStats with counts and error summaries.
     """
@@ -418,6 +393,7 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
     source = await source_repo.get_source(db, source_id)
     if source is None:
         logger.error("sync_source: source not found: source_id=%s", source_id)
+        stats.failure_reason = SOURCE_GONE_ERROR
         return stats
 
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
@@ -442,8 +418,9 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
         )
         stats.error_count += 1
         stats.errors.append(f"{exc.code}: {exc}")
+        stats.failure_reason = f"The source's classification scope can't be used ({exc.code}): {exc}"
         # Only this failure persists its reasons: chapter-level errors stay counts-only.
-        await _record_sync_stats(db, source, stats, errors=stats.errors)
+        await record_sync_stats(db, source, stats, errors=stats.errors)
         return stats
 
     download_dir = Path(settings.ingestion_download_dir)
@@ -458,11 +435,14 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
         )
         stats.errors.append(f"list_videos failed: {exc.error_type}: {exc}")
         stats.error_count += 1
+        # Only the error type: yt-dlp's message is an upstream body.
+        stats.failure_reason = f"Could not list the source's videos ({exc.error_type})."
         return stats
+    await on_progress(stats)
 
     if not video_metas:
         logger.info("sync_source: no videos found: source_id=%s", source.id)
-        await _record_sync_stats(db, source, stats)
+        await record_sync_stats(db, source, stats)
         return stats
 
     # Dedup — filter to videos not already in the lineup table.
@@ -482,9 +462,15 @@ async def sync_source(source_id: uuid.UUID, db: AsyncSession) -> SyncStats:
             db=db,
             source=source,
             stats=stats,
+            on_progress=on_progress,
         )
+        await on_progress(stats)
 
-    await _record_sync_stats(db, source, stats)
+    if new_videos and stats.video_count == 0 and stats.error_count > 0:
+        # Nothing got through (yt-dlp's extractor broke, say): a failure, not a quiet success.
+        stats.failure_reason = f"No new video could be processed ({stats.error_count} errors); see the logs."
+
+    await record_sync_stats(db, source, stats)
 
     logger.info(
         "sync_source: complete: source_id=%s videos=%d chapters=%d errors=%d",

@@ -1,3 +1,5 @@
+import type { SourceSyncJob } from "@/types/sourceSyncJob";
+
 export type SourceKind = "youtube_playlist" | "youtube_channel";
 
 export interface Source {
@@ -11,6 +13,8 @@ export interface Source {
   map_hint: string | null;
   last_synced_at: string | null;
   created_at: string;
+  /** The newest sync job (the active one while syncing); null if never synced as a job. */
+  latest_sync_job: SourceSyncJob | null;
 }
 
 export interface SourceCreate {
@@ -28,13 +32,6 @@ export interface SourceCreate {
 export interface SourceUpdate {
   game_hint?: string | null;
   map_hint?: string | null;
-}
-
-export interface SyncJobResponse {
-  job_id: string;
-  source_id: string;
-  status: string;
-  message: string;
 }
 
 /**

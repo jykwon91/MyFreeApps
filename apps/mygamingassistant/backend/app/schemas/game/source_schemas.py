@@ -6,6 +6,8 @@ from typing import Optional
 
 from pydantic import BaseModel, field_validator
 
+from app.schemas.game.source_sync_job_read import SourceSyncJobRead
+
 
 class SourceCreate(BaseModel):
     kind: str
@@ -37,6 +39,10 @@ class SourceRead(BaseModel):
     map_hint: Optional[str] = None
     last_synced_at: Optional[str] = None
     created_at: str
+    # The source's newest sync job (the active one while a sync runs), so the
+    # page shows a sync's state after a reload. None if it was never synced
+    # since jobs were recorded.
+    latest_sync_job: Optional[SourceSyncJobRead] = None
 
     model_config = {"from_attributes": True}
 
@@ -53,13 +59,6 @@ class SourceUpdate(BaseModel):
     """
     game_hint: Optional[str] = None
     map_hint: Optional[str] = None
-
-
-class SyncJobResponse(BaseModel):
-    job_id: str
-    source_id: uuid.UUID
-    status: str = "queued"
-    message: str = "Sync started — lineups will appear in pending_review when complete"
 
 
 class ReclassifySourceResult(BaseModel):

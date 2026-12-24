@@ -1,3 +1,5 @@
+import type { Source } from "@/types/source";
+import type { SourceSyncJob } from "@/types/sourceSyncJob";
 import type { SyncStats } from "@/types/syncStats";
 
 export function readSyncStats(configJson: Record<string, unknown>): SyncStats {
@@ -9,9 +11,23 @@ export function formatSyncResult(s: SyncStats): string {
   return (s.error_count ?? 0) > 0 ? `${base}, ${s.error_count} errors` : base;
 }
 
-/** The toast for a finished sync: a recorded failure reason is shown as an error. */
-export function syncOutcome(s: SyncStats): { ok: boolean; msg: string } {
-  const reason = s.errors?.[0];
-  if (reason) return { ok: false, msg: `Sync failed — ${reason}` };
-  return { ok: true, msg: `Sync complete — ${formatSyncResult(s)}.` };
+/** The toast for a sync job that just finished: a failed job shows its reason. */
+export function syncJobOutcome(job: SourceSyncJob): { ok: boolean; msg: string } {
+  if (job.status === "failed") {
+    return { ok: false, msg: `Sync failed — ${job.error ?? "no reason recorded"}` };
+  }
+  return { ok: true, msg: `Sync complete — ${formatSyncResult(job.stats)}.` };
+}
+
+/**
+ * The counts a row shows beside "Last sync": the shown job's, once it succeeded.
+ * A source with no job yet (synced before jobs were recorded) shows its stored
+ * last_sync_stats. A running job shows its progress instead, and a failed one
+ * its reason, so neither shows counts here.
+ */
+export function lastSyncCounts(source: Source, job: SourceSyncJob | null): SyncStats | null {
+  if (job === null) {
+    return source.config_json["last_sync_stats"] === undefined ? null : readSyncStats(source.config_json);
+  }
+  return job.status === "succeeded" ? job.stats : null;
 }

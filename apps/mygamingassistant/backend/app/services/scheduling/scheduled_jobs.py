@@ -7,12 +7,14 @@ it; the next run retries. They run only in the scheduler process
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from pathlib import Path
 
 from app.core.config import settings
+from app.core.source_sync_job_constants import STATUS_FAILED, STATUS_SUCCEEDED
 from app.db.session import AsyncSessionLocal
 from app.repositories.game.source_repo import list_sources
-from app.services.ingestion import ingestion_orchestrator
+from app.services.game import source_sync_job_service
 from app.services.wow import raid_notification_worker
 from app.services.wow.character import character_store_service
 from app.services.wow.guild import guild_roster_service
@@ -24,44 +26,45 @@ logger = logging.getLogger(__name__)
 
 
 async def run_sync_all_sources() -> None:
-    """Sync every active source, one at a time.
+    """Sync every active source, one at a time, each as a source sync job.
 
     Sequential (not parallel) to avoid saturating the download dir or
     hitting YouTube rate limits simultaneously. ``list_sources`` leaves
     deleted sources out, and ``sync_source`` re-checks, so one deleted after
-    the list is read is not synced either.
+    the list is read is not synced either. A source already syncing (the
+    operator pressed Sync) is skipped: its job is left to finish.
     """
     logger.info("scheduler_service: sync_all_sources: starting")
     async with AsyncSessionLocal() as db:
         sources = await list_sources(db)
 
-    synced = 0
-    errors = 0
+    outcomes: Counter[str] = Counter()
 
     for source in sources:
-        logger.info(
-            "scheduler_service: sync_all_sources: syncing source=%s kind=%s",
-            source.id, source.kind,
-        )
         try:
-            async with AsyncSessionLocal() as db:
-                stats = await ingestion_orchestrator.sync_source(source.id, db)
-            synced += 1
-            logger.info(
-                "scheduler_service: sync_all_sources: source=%s done "
-                "videos=%d chapters=%d errors=%d",
-                source.id, stats.video_count, stats.chapter_count, stats.error_count,
-            )
+            started = await source_sync_job_service.start(source.id)
         except Exception:
-            errors += 1
+            outcomes[STATUS_FAILED] += 1
             logger.exception(
-                "scheduler_service: sync_all_sources: source=%s FAILED", source.id,
+                "scheduler_service: sync_all_sources: source=%s could not queue a sync", source.id,
             )
+            continue
+        if started is None or not started.created:
+            outcomes["skipped"] += 1
+            logger.info(
+                "scheduler_service: sync_all_sources: source=%s skipped (deleted or already syncing)",
+                source.id,
+            )
+            continue
+        logger.info(
+            "scheduler_service: sync_all_sources: syncing source=%s kind=%s job=%s",
+            source.id, source.kind, started.job.id,
+        )
+        outcomes[await source_sync_job_service.run(started.job.id, source.id)] += 1
 
     logger.info(
-        "scheduler_service: sync_all_sources: complete "
-        "synced=%d errors=%d",
-        synced, errors,
+        "scheduler_service: sync_all_sources: complete succeeded=%d failed=%d skipped=%d",
+        outcomes[STATUS_SUCCEEDED], outcomes[STATUS_FAILED], outcomes["skipped"],
     )
 
 

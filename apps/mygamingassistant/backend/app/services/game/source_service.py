@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +24,9 @@ from app.repositories.game.source_repo import (
     replace_source_hints,
     soft_delete_source,
 )
-from app.schemas.game.source_schemas import SourceCreate, SourceUpdate
+from app.schemas.game.source_schemas import SourceCreate, SourceRead, SourceUpdate
+from app.services.game import source_sync_job_service
+from app.services.game.source_mapper import source_to_read
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +141,16 @@ async def update_hints(source_id: uuid.UUID, payload: SourceUpdate) -> Source | 
         source = await replace_source_hints(db, source, hints=resolved)
         await db.refresh(source)
         return source
+
+
+async def to_reads(sources: Sequence[Source]) -> list[SourceRead]:
+    """The API shape of each source, with its newest sync job."""
+    jobs = await source_sync_job_service.latest_by_source([s.id for s in sources])
+    return [source_to_read(s, jobs.get(s.id)) for s in sources]
+
+
+async def to_read(source: Source) -> SourceRead:
+    return (await to_reads([source]))[0]
 
 
 async def get(db: AsyncSession, source_id: uuid.UUID) -> Source | None:

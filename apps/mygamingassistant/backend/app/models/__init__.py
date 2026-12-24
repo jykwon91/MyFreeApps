@@ -16,6 +16,7 @@ from app.models.game.map import Map  # noqa: F401
 from app.models.game.map_zone import MapZone  # noqa: F401
 from app.models.game.site import Site  # noqa: F401
 from app.models.game.source import Source  # noqa: F401
+from app.models.game.source_sync_job import SourceSyncJob  # noqa: F401
 from app.models.game.lineup import Lineup  # noqa: F401
 from app.models.game.lineup_package import LineupPackage, LineupPackageLineup  # noqa: F401
 

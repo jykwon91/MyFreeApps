@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from io import BytesIO
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch, call
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import pytest_asyncio
@@ -19,7 +18,6 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.source import Source
 from app.models.game.lineup import Lineup
-from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 
 
@@ -81,6 +79,55 @@ _FAKE_PNG = b"\x89PNG\r\n\x1a\n"
 
 class TestSyncSource:
     @pytest.mark.asyncio
+    async def test_list_failure_sets_a_short_failure_reason(
+        self, db: AsyncSession, source: Source
+    ):
+        """The reason names yt-dlp's error type only, never its message (an upstream body)."""
+        from app.services.ingestion import ingestion_orchestrator
+        from app.services.ingestion.youtube_fetcher import YouTubeFetchError
+
+        upstream = "ERROR: [youtube:tab] PLtest: secret-looking upstream body https://x/y?token=abc"
+        with patch(
+            "app.services.ingestion.ingestion_orchestrator.list_videos",
+            new_callable=AsyncMock,
+            side_effect=YouTubeFetchError(upstream, error_type="DownloadError", original=RuntimeError()),
+        ):
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+        assert stats.failure_reason == "Could not list the source's videos (DownloadError)."
+        assert stats.error_count == 1
+
+    @pytest.mark.asyncio
+    async def test_no_video_getting_through_is_a_failure(self, db: AsyncSession, source: Source):
+        from app.services.ingestion import ingestion_orchestrator
+        from app.services.ingestion.youtube_fetcher import YouTubeFetchError
+
+        with (
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.list_videos",
+                new_callable=AsyncMock,
+                return_value=[FAKE_VIDEO],
+            ),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.fetch_video_detail",
+                new_callable=AsyncMock,
+                side_effect=YouTubeFetchError("x", error_type="ExtractorError", original=RuntimeError()),
+            ),
+        ):
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+        assert (stats.video_count, stats.error_count) == (0, 1)
+        assert stats.failure_reason == "No new video could be processed (1 errors); see the logs."
+
+    @pytest.mark.asyncio
+    async def test_missing_source_sets_a_failure_reason(self, db: AsyncSession):
+        from app.core.source_sync_job_constants import SOURCE_GONE_ERROR
+        from app.services.ingestion import ingestion_orchestrator
+
+        stats = await ingestion_orchestrator.sync_source(uuid.uuid4(), db)
+        assert stats.failure_reason == SOURCE_GONE_ERROR
+
+    @pytest.mark.asyncio
     async def test_creates_lineup_rows_for_chapters(
         self,
         db: AsyncSession,
@@ -132,11 +179,21 @@ class TestSyncSource:
             mock_storage._client = MagicMock()
             mock_storage_factory.return_value = mock_storage
 
-            stats = await ingestion_orchestrator.sync_source(source.id, db)
+            progress: list[tuple[int, int, int]] = []
+
+            async def _on_progress(st) -> None:
+                progress.append((st.video_count, st.chapter_count, st.error_count))
+
+            stats = await ingestion_orchestrator.sync_source(
+                source.id, db, on_progress=_on_progress
+            )
 
         assert stats.video_count == 1
         assert stats.chapter_count == 2
         assert stats.error_count == 0
+        assert stats.failure_reason is None
+        # After listing, the download, each chapter and the video: a long sync keeps showing it's alive.
+        assert progress == [(0, 0, 0), (0, 0, 0), (0, 1, 0), (0, 2, 0), (1, 2, 0)]
 
         result = await db.execute(
             select(Lineup).where(Lineup.youtube_video_id == "vid001")
@@ -248,7 +305,6 @@ class TestSyncSource:
     ):
         """Videos already in the lineup table should not be re-processed."""
         from app.services.ingestion import ingestion_orchestrator
-        from sqlalchemy import select
 
         # Pre-insert a lineup with the same video_id.
         existing = Lineup(
@@ -469,6 +525,8 @@ class TestSyncSourceHints:
         list_videos.assert_not_called()
         assert (stats.video_count, stats.chapter_count, stats.error_count) == (0, 0, 1)
         assert len(stats.errors) == 1 and stats.errors[0].startswith(code)
+        # The sync job's failure reason names the code.
+        assert stats.failure_reason is not None and code in stats.failure_reason
 
         errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(errors) == 1

@@ -81,7 +81,12 @@ Domain: `mygamingassistant.myfreeapps.org`
 - `utility_type` — per-game utility types (smoke, flash, molotov, recon, etc.)
 
 ### Lineup domain
-- `source` — a throwing position on a map for a utility
+- `source` — a YouTube playlist or channel that lineups are ingested from (soft-deleted via `deleted_at`)
+- `source_sync_job` — one sync of a source: queued → running → succeeded / failed, with counts and a
+  short failure reason. At most one queued/running job per source (partial unique index), so pressing
+  Sync again returns the running job. The API button and the scheduler both go through
+  `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
+  next read or started (`app/core/source_sync_job_constants.py`).
 - `lineup` — A → B trajectory (source + destination zone/site, side, description)
 - `lineup_package` — named collection of lineups
 - `lineup_package_lineup` — M2M join

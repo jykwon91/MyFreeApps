@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.source import Source
+from app.core.sync_counts import SyncCounts
 
 
 async def create_source(
@@ -158,10 +159,11 @@ async def update_sync_stats(
     """
     source.last_synced_at = synced_at or datetime.now(timezone.utc)
     config = dict(source.config_json)
+    counts = SyncCounts(
+        video_count=video_count, chapter_count=chapter_count, error_count=error_count
+    )
     config["last_sync_stats"] = {
-        "video_count": video_count,
-        "chapter_count": chapter_count,
-        "error_count": error_count,
+        **counts.as_dict(),
         "synced_at": source.last_synced_at.isoformat(),
     }
     if errors:

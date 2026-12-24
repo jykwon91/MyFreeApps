@@ -2,7 +2,8 @@
 
 - every body logs its own failure and never raises (a raise would only be
   logged by APScheduler, but the job must keep its schedule either way)
-- sync_all_sources syncs every listed source and keeps going past a failure
+- sync_all_sources syncs every listed source as a sync job, skips one already
+  syncing and keeps going past a failure
   (deleted sources are left out by source_repo: test_source_soft_delete.py)
 - cleanup_ingestion_downloads enforces the download-dir cap, oldest first
 """
@@ -52,10 +53,14 @@ class _Source:
 
 
 @dataclass
-class _Stats:
-    video_count: int = 1
-    chapter_count: int = 2
-    error_count: int = 0
+class _Job:
+    id: uuid.UUID
+
+
+@dataclass
+class _Start:
+    job: _Job
+    created: bool
 
 
 class _NoSession:
@@ -67,23 +72,29 @@ class _NoSession:
 
 
 @pytest.mark.asyncio
-async def test_sync_all_sources_survives_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    active, broken, after = (uuid.uuid4() for _ in range(3))
-    sources = [_Source(active, "youtube_channel"), _Source(broken, "youtube_channel"), _Source(after, "youtube_channel")]
-    synced: list[uuid.UUID] = []
+async def test_sync_all_sources_runs_each_as_a_job_and_keeps_going(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each source is queued and run as a sync job; a source already syncing, or one
+    whose job can't be queued, is skipped and the rest still run."""
+    ok, busy, broken, failing, after = (uuid.uuid4() for _ in range(5))
+    sources = [_Source(sid, "youtube_channel") for sid in (ok, busy, broken, failing, after)]
+    ran: list[uuid.UUID] = []
 
-    async def _sync(source_id: uuid.UUID, db: None) -> _Stats:
-        synced.append(source_id)
+    async def _start(source_id: uuid.UUID) -> _Start:
         if source_id == broken:
-            raise RuntimeError("yt-dlp failed")
-        return _Stats()
+            raise RuntimeError("db down")
+        return _Start(job=_Job(uuid.uuid4()), created=source_id != busy)
+
+    async def _run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
+        ran.append(source_id)
+        return "failed" if source_id == failing else "succeeded"
 
     monkeypatch.setattr(scheduled_jobs, "AsyncSessionLocal", _NoSession)
     monkeypatch.setattr(scheduled_jobs, "list_sources", AsyncMock(return_value=sources))
-    monkeypatch.setattr(scheduled_jobs.ingestion_orchestrator, "sync_source", _sync)
+    monkeypatch.setattr(scheduled_jobs.source_sync_job_service, "start", _start)
+    monkeypatch.setattr(scheduled_jobs.source_sync_job_service, "run", _run)
 
     await scheduled_jobs.run_sync_all_sources()
-    assert synced == [active, broken, after]
+    assert ran == [ok, failing, after]
 
 
 # ---------------------------------------------------------------------------
