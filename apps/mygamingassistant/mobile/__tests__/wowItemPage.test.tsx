@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import { propValues } from "../test-support/renderedProps";
 import { renderApp } from "../test-support/renderApp";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -31,6 +32,7 @@ function setPlayer(faction: "A" | "H") {
 }
 
 beforeEach(() => {
+  serveEmptyPrices();
   load.mockClear();
   getWowPlatform().storage.remove(PLAYER_SETTINGS_STORAGE_KEY);
 });

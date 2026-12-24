@@ -14,6 +14,7 @@ import { MAP_MESSAGES, MAP_TEST_IDS, MAP_ZOOM_BUTTON_FACTOR } from "../../../con
 import { useMapTabMarkers } from "../../../hooks/useMapTabMarkers";
 import type { MapCanvasAction } from "../../../types/MapCanvasAction";
 import type { MapPress } from "../../../types/MapPress";
+import type { MapViewed } from "../../../types/MapViewed";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
 import { mapCanvasMinHeight, mapCardMaxHeight } from "../../../utils/mapCanvasMinHeight";
 import { focusForScreenReader } from "../../../utils/screenReaderFocus";
@@ -32,13 +33,16 @@ interface MapTabViewProps {
   setLayersOpen: (open: boolean) => void;
   press: MapPress | null;
   setPress: (press: MapPress | null) => void;
+  /** The map's zoom and position, kept by the screen so they come back after the directions cover this tab. */
+  viewed: MapViewed;
+  setViewed: (viewed: MapViewed) => void;
 }
 
 /**
  * The Map tab: the map filling the screen under its header, the zoom buttons, and the picked place's card. The map's
  * zoom starts whole on every map opened, and a fit (a place picked, a link, a search's "Show all") zooms in on it.
  */
-export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, press, setPress }: MapTabViewProps) {
+export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, press, setPress, viewed, setViewed }: MapTabViewProps) {
   const { map, settings, model, selectedPoiId, mapLayers, mapSearch } = screen;
   const [isZonesOpen, setZonesOpen] = useState(false);
   const [cluster, setCluster] = useState<readonly MapMarker[] | null>(null);
@@ -61,11 +65,10 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
   const cardHeight = measuredCard && measuredCard.poiId === cardPoiId ? measuredCard.height : null;
   const cardRoom = cardPoiId !== null && cardHeight !== null ? cardHeight + bottom + spacing.sm : 0;
   const frame = useMemo(() => (canvasSize ? mapFrame(canvasSize.width, canvasSize.height, cardRoom) : null), [canvasSize, cardRoom]);
-  const [viewed, setViewed] = useState<{ mapId: number; view: MapViewport }>({ mapId: map.id, view: FULL_VIEW });
   const rawView = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
   // Kept to what can be seen: a card that opens or closes changes that.
   const view = frame ? clampView(frame, rawView, MAX_MAP_SCALE) : rawView;
-  const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id]);
+  const setView = useCallback((next: MapViewport) => setViewed({ mapId: map.id, view: next }), [map.id, setViewed]);
   // A pick is looked at only once its own card is measured, so it lands above the card: the pick reaches the address
   // after its fit, so this goes by the place the fit is for, not by the card on screen.
   const isWaitingForCard = (screen.fitPoiId !== null && measuredCard?.poiId !== screen.fitPoiId) || (isCardShown && cardHeight === null);
@@ -142,6 +145,7 @@ export default function MapTabView({ data, screen, isLayersOpen, setLayersOpen, 
             data={data}
             faction={settings.faction}
             onBackToList={screen.showList}
+            onDirections={() => screen.openDirections(selected.id)}
             onClear={screen.clearSelection}
             poi={selected}
             ranked={selectedRanked}

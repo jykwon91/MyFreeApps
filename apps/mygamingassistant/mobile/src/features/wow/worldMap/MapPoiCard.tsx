@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { MapPoi, PlayerFaction, WorldMapData, WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { areaLabel, distanceLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
@@ -21,6 +22,8 @@ interface MapPoiCardProps {
   faction: PlayerFaction;
   onClear: () => void;
   onBackToList: () => void;
+  /** Opens directions to this place. */
+  onDirections: () => void;
   /** Where a pick moves the screen reader. */
   focusRef: RefObject<ComponentRef<typeof View> | null>;
   /** How tall the card is drawn, so what sits above it can make room. */
@@ -33,7 +36,7 @@ interface MapPoiCardProps {
  * The picked place, over the bottom of the map: who and where, its coordinates large enough to read across to the
  * game (a /way line can't be pasted into it from a phone), and the way back to the list.
  */
-export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, onBackToList, focusRef, onHeight, maxHeight }: MapPoiCardProps) {
+export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, onBackToList, onDirections, focusRef, onHeight, maxHeight }: MapPoiCardProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const { bottom } = useSafeAreaInsets();
   // At large text sizes the icon goes above the name, which then has the card's full width (no word broken to fit).
@@ -60,6 +63,9 @@ export default function MapPoiCard({ poi, zone, ranked, data, faction, onClear, 
           {MAP_MESSAGES.coordinates(x, y)}
         </Text>
         <MapPoiBadges faction={faction} poi={poi} />
+        <LoadingButton accessibilityLabel={DIRECTIONS_COPY.directionsTo(poi.name)} onPress={onDirections}>
+          {DIRECTIONS_COPY.button}
+        </LoadingButton>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
             <LoadingButton accessibilityLabel={MAP_MESSAGES.clearSelection(poi.name)} onPress={onClear} variant="secondary">

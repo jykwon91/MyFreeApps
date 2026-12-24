@@ -1,8 +1,9 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { areaLabel, distanceLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
-import { LoadingButton, useTheme } from "@platform/mobile";
+import { LoadingButton, useLargeText, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { MAP_MESSAGES, MAP_ROW_ICON_SIZE, MAP_TEST_IDS } from "../../../constants/wowMap";
@@ -18,13 +19,16 @@ interface MapPoiRowProps {
   heading?: string;
   selected: boolean;
   onShowOnMap: (poiId: string) => void;
+  onDirections: (poiId: string) => void;
   /** What only this kind of place has (its quests, a dungeon's level). */
   children?: ReactNode;
 }
 
-/** A place in the list: what and who it is, where and how far, and Show on map. */
-export default function MapPoiRow({ ranked, data, faction, heading, selected, onShowOnMap, children }: MapPoiRowProps) {
+/** A place in the list: what and who it is, where and how far, and Show on map and Directions. */
+export default function MapPoiRow({ ranked, data, faction, heading, selected, onShowOnMap, onDirections, children }: MapPoiRowProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
+  // At large text sizes the two buttons stack, each with the row's full width.
+  const isLargeText = useLargeText();
   const { poi, zone } = ranked;
   return (
     <View
@@ -44,9 +48,18 @@ export default function MapPoiRow({ ranked, data, faction, heading, selected, on
       </View>
       {children}
       <MapPoiBadges faction={faction} poi={poi} />
-      <LoadingButton accessibilityLabel={MAP_MESSAGES.showOnMapLabel(poi.name)} onPress={() => onShowOnMap(poi.id)} variant="secondary">
-        {WORLD_MAP_COPY.showOnMap}
-      </LoadingButton>
+      <View style={{ flexDirection: isLargeText ? "column" : "row", gap: spacing.sm }}>
+        <View style={{ flex: isLargeText ? undefined : 1 }}>
+          <LoadingButton accessibilityLabel={MAP_MESSAGES.showOnMapLabel(poi.name)} onPress={() => onShowOnMap(poi.id)} variant="secondary">
+            {WORLD_MAP_COPY.showOnMap}
+          </LoadingButton>
+        </View>
+        <View style={{ flex: isLargeText ? undefined : 1 }}>
+          <LoadingButton accessibilityLabel={DIRECTIONS_COPY.directionsTo(poi.name)} onPress={() => onDirections(poi.id)} variant="secondary">
+            {DIRECTIONS_COPY.button}
+          </LoadingButton>
+        </View>
+      </View>
     </View>
   );
 }

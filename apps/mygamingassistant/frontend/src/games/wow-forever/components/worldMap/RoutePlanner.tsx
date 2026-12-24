@@ -4,7 +4,7 @@ import DirectionsForm from "@/games/wow-forever/components/worldMap/DirectionsFo
 import EndpointField from "@/games/wow-forever/components/worldMap/EndpointField";
 import { PLANNER_SEARCH_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
 import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
-import type { TripPlanner } from "@/games/wow-forever/hooks/useTripPlanner";
+import type { TripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { MapSearch } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";

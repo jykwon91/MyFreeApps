@@ -28,7 +28,9 @@ import { useMapView } from "@/games/wow-forever/hooks/useMapView";
 import { useSharedMapView } from "@/games/wow-forever/hooks/useSharedMapView";
 import { usePlayerSettings, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { useTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
-import { useTripPlanner } from "@/games/wow-forever/hooks/useTripPlanner";
+import { useTripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
+import { usePickEscape } from "@/games/wow-forever/hooks/usePickEscape";
+import { webPlannerEffects } from "@/games/wow-forever/hooks/webPlannerEffects";
 import { useWorldMap } from "@mygamingassistant/api-client/wow/hooks/useWorldMap";
 import { THEATER_GRID_CLASSES } from "@mygamingassistant/api-client/wow/data/worldMap/mapTheaterLayout";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
@@ -94,7 +96,8 @@ export default function WowWorldMapPage() {
 
   // A `?npc=` / `?to=` link, a search pick or a row's Directions: the trip, drawn on the map.
   const travel = useTravelSettings();
-  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings });
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, effects: webPlannerEffects });
+  usePickEscape(planner.picking !== null, planner.cancelPick);
 
   const searchContext = useMemo(
     () => ({ faction: settings.faction, player: model?.player ?? null }),

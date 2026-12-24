@@ -1,6 +1,8 @@
 import type { FindFiltersState } from "@mygamingassistant/api-client/wow/hooks/useFindFilters";
 import type { MapLayersState } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
 import type { MapSearchState } from "@mygamingassistant/api-client/wow/hooks/useMapSearch";
+import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
+import type { TripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
 import type { PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import type { MapView } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
@@ -41,6 +43,12 @@ export interface WorldMapScreenState {
   find: FindFiltersState;
   mapLayers: MapLayersState;
   mapSearch: MapSearchState;
+  /** The trip (where to, from where) and its directions, in the address. */
+  planner: TripPlanner;
+  /** Which flight paths directions may use. */
+  travel: TravelSettingsState;
+  /** Opens directions to a place's card or row. */
+  openDirections: (poiId: string) => void;
   /** What to say about the link's destination, if anything. */
   linkNote: MapLinkNote | null;
   /** Loads the NPC index again, after it failed. */

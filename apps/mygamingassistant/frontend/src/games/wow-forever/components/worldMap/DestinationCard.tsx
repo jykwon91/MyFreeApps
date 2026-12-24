@@ -1,5 +1,6 @@
 import { Map as MapIcon, Route, X } from "lucide-react";
 import { DESTINATION_DIRECTIONS_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
 
@@ -43,7 +44,7 @@ export default function DestinationCard({ destination, onDirections, onClear, on
           className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground min-h-[44px] sm:min-h-[36px]"
         >
           <Route className="h-4 w-4" aria-hidden />
-          Directions
+          {DIRECTIONS_COPY.button}
         </button>
         <button
           type="button"

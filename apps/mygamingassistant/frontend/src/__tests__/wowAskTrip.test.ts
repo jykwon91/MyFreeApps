@@ -1,12 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ASK_CARD } from "@mygamingassistant/api-client/wow/data/ask/askCardKinds";
 import { ASK_TOOL } from "@mygamingassistant/api-client/wow/data/ask/askTools";
-import { routeSummary, tripLabel } from "@mygamingassistant/api-client/wow/lib/ask/askTrip";
+import { originRouteEnd, planAndRank, routeSummary, tripLabel } from "@mygamingassistant/api-client/wow/lib/ask/askTrip";
 import { originFromMessage, originLocation } from "@mygamingassistant/api-client/wow/lib/ask/resolveAskOrigin";
 import { runAskTool } from "@mygamingassistant/api-client/wow/lib/ask/runAskTool";
 import type { AskNpcRow } from "@mygamingassistant/api-client/wow/types/ask/askNpcRow";
 import { FACTION, type PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { STEP_KIND, type DirectionStep, type Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { STEP_KIND, planDirections, type DirectionStep, type Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { poiRouteEnd } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { NEAR_GROUP, rankPois } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import { ASK_PLACES, ASK_WORLD, askToolData } from "./wowAskWorld";
 
@@ -68,6 +69,36 @@ describe("the World Map's nearest ranking: the order is the distances shown", ()
     expect(onContinent.length).toBeGreaterThan(1);
     const yards = onContinent.map((r) => r.yards ?? Infinity);
     expect(yards).toEqual([...yards].sort((a, b) => a - b));
+  });
+});
+
+describe("planning a route to each candidate", () => {
+  function candidates() {
+    const origin = originFromMessage("Desolace", ASK_PLACES);
+    const location = originLocation(origin, ASK_WORLD);
+    if (origin === null || location === null) throw new Error("Desolace should resolve");
+    const trainers = ASK_WORLD.pois.filter((p) => p.title === "Warlock Trainer" && p.faction === FACTION.horde);
+    return { start: originRouteEnd(origin, location), ranked: rankPois(trainers, location, ASK_WORLD).slice(0, 6) };
+  }
+
+  it("orders them as planning each one straight through does", async () => {
+    const { start, ranked } = candidates();
+    expect(ranked.length).toBeGreaterThan(2);
+    const straight = ranked
+      .map((r) => ({ ranked: r, directions: planDirections(start, poiRouteEnd(r), FACTION.horde, ASK_WORLD, undefined, new Map()) }))
+      .sort((a, b) => (a.directions?.seconds ?? Number.MAX_VALUE) - (b.directions?.seconds ?? Number.MAX_VALUE));
+    expect(await planAndRank(ranked, start, FACTION.horde, ASK_WORLD, new Map())).toEqual(straight);
+  });
+
+  it("gives the screen a turn between candidates, not before the first or after the last", async () => {
+    const { start, ranked } = candidates();
+    const turns = vi.spyOn(globalThis, "setTimeout");
+    try {
+      await planAndRank(ranked, start, FACTION.horde, ASK_WORLD, new Map());
+      expect(turns.mock.calls.filter(([, delay]) => delay === 0)).toHaveLength(ranked.length - 1);
+    } finally {
+      turns.mockRestore();
+    }
   });
 });
 

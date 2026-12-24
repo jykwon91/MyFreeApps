@@ -44,6 +44,7 @@ export const webPlatform: WowPlatform = {
     gearFacts: () => fetchJsonFile(gearFactsUrl),
     gearSources: () => fetchJsonFile(gearSourcesUrl),
     walkGraph: fetchWalkFile,
+    walkGraphDeadlineMs: null,
   },
   toast: { success: showSuccess, error: showError },
   priceArchive: NO_PRICE_ARCHIVE,

@@ -1,5 +1,6 @@
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
+import { hoursAgo } from "./hoursAgo";
 
 export const PRICE_COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 const HOUR_MS = 3_600_000;
@@ -8,7 +9,7 @@ export const EARLY = new Date(Date.now() - 3 * HOUR_MS).toISOString();
 export const LATER = new Date(Date.now() - 1 * HOUR_MS).toISOString();
 
 /** One house's answer: [item id, market value in copper, name] per item. */
-export function priceList(rows: readonly [number, number, string][], updatedAt: string = EARLY, faction: PriceFaction = "alliance"): PriceListResponse {
+export function priceList(rows: readonly [number, number, string][], updatedAt: string = hoursAgo(3), faction: PriceFaction = "alliance"): PriceListResponse {
   return {
     region: "us",
     server: "pvp",
