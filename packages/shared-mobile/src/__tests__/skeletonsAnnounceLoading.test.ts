@@ -56,6 +56,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mygamingassistant/mobile/src/features/wow/writs/WritRowSkeleton.tsx": "Card; rendered only inside WritListEmpty's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/preBis/PreBisCardSkeleton.tsx": "One card of PreBisSkeleton's outline, rendered only inside its LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/preBis/PreBisSlotSkeleton.tsx": "One slot card of PreBisSkeleton's outline, rendered only inside its LoadingRegion.",
+  "apps/mygamingassistant/mobile/src/features/wow/goalPlanner/GoalPlanStripSkeleton.tsx": "The totals strip's stand-in shows only above the route's loading outline (GoalPlanSkeleton), whose LoadingRegion announces the load; hidden from accessibility itself.",
   "apps/mygamingassistant/mobile/src/features/wow/changes/ChangesCountSkeleton.tsx": "The count line's stand-in shows only above ChangesListSkeleton, whose LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/AbilitiesSkeleton.tsx": "One list's shape; rendered only inside HunterPetsSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/wow/hunterPets/BeastsSkeleton.tsx": "One list's shape; rendered only inside HunterPetsSkeleton's LoadingRegion.",
