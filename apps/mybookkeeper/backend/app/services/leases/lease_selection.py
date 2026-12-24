@@ -6,32 +6,43 @@ under, the address on its receipt and the lease and period the receipt names.
 import datetime as _dt
 from collections.abc import Sequence
 
-from app.core.lease_enums import LEASE_EXECUTED_STATUSES
+from app.core.lease_enums import LEASE_EXECUTED_STATUSES, LEASE_STATUS_GROUPS
 from app.core.lease_recency import lease_recency_key
-from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
+from app.core.tenancy_window_constants import POST_END_GRACE, PRE_START_GRACE
 from app.models.leases.signed_lease import SignedLease
 
-_PRE = _dt.timedelta(days=PRE_START_GRACE_DAYS)
-_POST = _dt.timedelta(days=POST_END_GRACE_DAYS)
+LEASE_ENDED_STATUSES = LEASE_STATUS_GROUPS["ended"]
 
 _TIER_TERM, _TIER_GRACE, _TIER_BEFORE, _TIER_AFTER = range(4)
 
 TierKey = tuple[bool, int, int]
 
 
+def effective_end(lease: SignedLease) -> _dt.date | None:
+    """When the lease's term stops: ``ends_on``, or earlier if the host ended it.
+
+    Ending or terminating a lease keeps its original ``ends_on`` and only stamps
+    ``ended_at``, so an early move out must not leave the old lease holding dates
+    until its original end. An expired lease marked ended afterwards keeps ``ends_on``.
+    """
+    ended_on = lease.ended_at.date() if lease.ended_at is not None else None
+    if ended_on is None or lease.status not in LEASE_ENDED_STATUSES:
+        return lease.ends_on
+    return ended_on if lease.ends_on is None else min(lease.ends_on, ended_on)
+
+
 def lease_covers(lease: SignedLease, on: _dt.date) -> bool:
     """True when ``on`` is inside the lease's term plus the grace windows."""
-    if lease.starts_on is not None and on < lease.starts_on - _PRE:
+    if lease.starts_on is not None and on < lease.starts_on - PRE_START_GRACE:
         return False
-    return lease.ends_on is None or on <= lease.ends_on + _POST
+    end = effective_end(lease)
+    return end is None or on <= end + POST_END_GRACE
 
 
 def lease_term_holds(lease: SignedLease, on: _dt.date) -> bool:
     """True when ``on`` is inside the lease's own term (an open bound holds)."""
-    return (
-        (lease.starts_on is None or lease.starts_on <= on)
-        and (lease.ends_on is None or on <= lease.ends_on)
-    )
+    end = effective_end(lease)
+    return (lease.starts_on is None or lease.starts_on <= on) and (end is None or on <= end)
 
 
 def _tier(lease: SignedLease, on: _dt.date) -> int:

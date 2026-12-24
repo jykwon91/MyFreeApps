@@ -166,6 +166,7 @@ async def _load_context(
                 organization_id=organization_id,
                 user_id=user_id,
                 on=txn.transaction_date,
+                property_id=txn.property_id,
             )
         blocker = receipt_send_blocker(
             attributed=txn.applicant_id is not None,

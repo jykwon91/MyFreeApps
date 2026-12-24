@@ -67,7 +67,7 @@ async def owner(session: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 async def _tenant(
-    session: AsyncSession, owner: tuple[uuid.UUID, uuid.UUID], *leases: tuple[D, D | None, int] | tuple[D, D | None, int, str],
+    session: AsyncSession, owner: tuple[uuid.UUID, uuid.UUID], *leases: tuple[D | None, D | None, int] | tuple[D | None, D | None, int, str],
 ) -> Applicant:
     """A tenant with leases given as (starts_on, ends_on, created day offset[, status])."""
     org_id, user_id = owner
@@ -153,7 +153,7 @@ async def test_a_back_entered_old_fixed_lease_does_not_end_a_month_to_month_tena
     assert not applicant_repo.is_ended(reloaded, TODAY)
 
 
-async def test_a_renewal_entered_before_the_current_lease_does_not_hide_its_end(session, owner) -> None:
+async def test_a_later_starting_month_to_month_entered_first_keeps_the_tenancy_open(session, owner) -> None:
     """The month-to-month renewal starts later but was created first."""
     tenant = await _tenant(session, owner, (D(2027, 1, 1), None, 0), (D(2025, 1, 1), D(2025, 12, 31), 10))
 
@@ -178,9 +178,44 @@ async def test_a_fixed_lease_entered_first_but_starting_later_supersedes_month_t
 async def test_same_start_ties_go_to_the_lease_created_last(session, owner) -> None:
     tenant = await _tenant(session, owner, (D(2025, 1, 1), D(2025, 6, 1), 0), (D(2025, 1, 1), None, 10))
 
-    listed, _ = await _listed_and_counted(session, owner)
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
 
-    assert listed == [tenant.id]
+    assert (listed, count) == ([tenant.id], 1)
+    assert reloaded.contract_end is None
+    assert not applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_an_abandoned_draft_renewal_that_started_later_does_not_end_an_active_month_to_month(
+    session, owner,
+) -> None:
+    """The draft is the latest by start and has an expired ``ends_on``; it must not count."""
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), None, 0), (D(2025, 6, 1), D(2025, 9, 1), 10, "draft"),
+    )
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert reloaded.contract_end is None
+    assert not applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_a_running_lease_with_no_start_date_ranks_oldest(session, owner) -> None:
+    """Rule: a lease with no ``starts_on`` is the oldest, so a dated lease is the latest.
+
+    Here the dated lease is ended and expired, so the tenant reads as ended, as
+    before this change; a start date on the month-to-month lease is what opens it.
+    """
+    tenant = await _tenant(session, owner, (None, None, 0), (D(2023, 1, 1), D(2024, 1, 1), 10, "ended"))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2024, 1, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
 
 
 async def test_an_expired_fixed_lease_then_a_terminated_month_to_month_reads_as_ended(session, owner) -> None:

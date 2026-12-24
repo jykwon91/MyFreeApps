@@ -34,7 +34,7 @@ def _lease(
 ) -> SimpleNamespace:
     return SimpleNamespace(
         id=lease_id or uuid.uuid4(), starts_on=starts_on, ends_on=ends_on,
-        status="active", created_at=_CREATED,
+        status="active", created_at=_CREATED, ended_at=None,
     )
 
 
@@ -324,3 +324,15 @@ def test_period_across_a_year_end_names_both_years() -> None:
     assert format_period_long(date(2026, 12, 27), date(2027, 1, 2)) == (
         "December 27, 2026 – January 2, 2027"
     )
+
+
+@pytest.mark.asyncio
+async def test_an_open_ended_successor_lease_takes_the_eve_payment() -> None:
+    """A successor with no ``ends_on`` still holds the day after the old lease ends."""
+    old = _lease(date(2026, 5, 3), date(2026, 8, 22))
+    new = _lease(date(2026, 8, 23), None)
+    lease_id, start, end = await _resolve(
+        old, schedules=[_WEEKLY], tomorrow=new, txn_date=date(2026, 8, 22),
+    )
+    assert lease_id == new.id
+    assert (start, end) == (date(2026, 8, 23), date(2026, 8, 29))

@@ -30,6 +30,7 @@ from app.services.leases import receipt_service
 from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
 from app.services.transactions.attribution_helpers import (
     get_tenant_roster,
+    place_picked_house,
     _get_property_id_for_applicant,
     queue_if_houses_conflict,
     require_tenant,
@@ -301,6 +302,10 @@ async def confirm_review(
         only; no receipt (an Airbnb payout has no tenant to receipt).
         ``property_id`` overrides ``proposed_property_id``.
 
+    A tenant with leases at two houses on the payment date is queued for the
+    host: pass ``property_id`` with ``applicant_id`` to pick the house, or place
+    the transaction first (a placed payment keeps its house).
+
     What the person picked outranks a guess: an explicit ``applicant_id``, then
     an explicit ``property_id``, then ``proposed_applicant_id``, then
     ``proposed_property_id``.
@@ -331,6 +336,8 @@ async def confirm_review(
             if not applicant:
                 raise ValueError("Applicant not found")
             require_tenant(applicant)
+            if applicant_id and property_id:
+                await place_picked_house(db, txn, applicant, property_id, organization_id)
 
             txn.applicant_id = applicant.id
             txn.attribution_source = "auto_fuzzy_confirmed"

@@ -19,6 +19,7 @@ from app.models.leases.signed_lease import SignedLease
 from app.models.properties.property import Property
 from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.models.transactions.transaction import Transaction
+from app.repositories.transactions import payer_alias_repo
 from app.services.leases.listing_resolution import resolve_property_id_for_applicant
 from app.services.transactions.attribution_service import (
     attribute_manually,
@@ -336,3 +337,114 @@ async def test_manual_link_still_works_for_a_former_tenant(db: AsyncSession, ids
         )
 
     assert (txn.applicant_id, txn.property_id) == (tenant.id, old)
+
+
+async def test_a_draft_lease_at_a_second_house_does_not_queue_the_payment(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 12, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10, "draft"),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+
+    await _auto_attribute(db, ids, txn)
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, old)
+
+
+async def test_the_alias_path_also_queues_two_houses(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    await payer_alias_repo.upsert(
+        db, user_id=ids[1], organization_id=ids[0], payer_name="Pat Relative",
+        applicant_id=tenant.id, source="confirm",
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+
+    with patch(RECEIPT, new_callable=AsyncMock):
+        await maybe_attribute_payment(
+            db, txn=txn, payer_name="Pat Relative", organization_id=ids[0], user_id=ids[1],
+        )
+
+    assert txn.applicant_id is None
+    assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, txn)] == [(tenant.id, "fuzzy")]
+
+
+async def test_a_payment_the_host_placed_is_not_queued(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+    txn.property_id = old
+    await db.flush()
+
+    await _auto_attribute(db, ids, txn)
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, old)
+
+
+async def test_an_early_move_out_stops_holding_dates_at_the_day_it_was_ended(db: AsyncSession, ids) -> None:
+    """Terminating a lease keeps its ``ends_on``; ``ended_at`` is when the tenant left."""
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 12, 31), old, 0, "terminated"), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    lease = (await db.execute(
+        select(SignedLease).where(SignedLease.applicant_id == tenant.id, SignedLease.status == "terminated")
+    )).scalar_one()
+    lease.ended_at = _dt.datetime(2025, 6, 1, tzinfo=_dt.timezone.utc)
+    await db.flush()
+    txn = await _income(db, *ids, D(2025, 9, 1))
+
+    await _auto_attribute(db, ids, txn)
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, new)
+
+
+async def test_a_host_picks_the_earlier_house_and_confirm_files_it_there(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+    review = RentAttributionReviewQueue(
+        id=uuid.uuid4(), organization_id=ids[0], user_id=ids[1], transaction_id=txn.id,
+        proposed_applicant_id=tenant.id, confidence="fuzzy", status="pending",
+    )
+    db.add(review)
+    await db.flush()
+
+    with patch("app.services.transactions.attribution_service.unit_of_work", _fake_uow(db)), \
+            patch(RECEIPT, new_callable=AsyncMock):
+        await confirm_review(
+            review_id=review.id, organization_id=ids[0], user_id=ids[1],
+            applicant_id=tenant.id, property_id=old,
+        )
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, old)
+
+
+async def test_confirm_refuses_a_house_the_tenant_does_not_hold_on_that_date(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    elsewhere = await _property(db, *ids, "Elsewhere")
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+    review = RentAttributionReviewQueue(
+        id=uuid.uuid4(), organization_id=ids[0], user_id=ids[1], transaction_id=txn.id,
+        proposed_applicant_id=tenant.id, confidence="fuzzy", status="pending",
+    )
+    db.add(review)
+    await db.flush()
+
+    with patch("app.services.transactions.attribution_service.unit_of_work", _fake_uow(db)), \
+            patch(RECEIPT, new_callable=AsyncMock), pytest.raises(ValueError, match="not one of the tenant"):
+        await confirm_review(
+            review_id=review.id, organization_id=ids[0], user_id=ids[1],
+            applicant_id=tenant.id, property_id=elsewhere,
+        )
+
+    assert txn.applicant_id is None

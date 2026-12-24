@@ -17,6 +17,8 @@ from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo
 from app.repositories.applicants import applicant_repo
+from app.services.transactions.placement_precedence import is_placed
+from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.leases.listing_resolution import (
     houses_holding_date,
     resolve_property_id_for_applicant,
@@ -87,8 +89,12 @@ async def queue_if_houses_conflict(
 
     A tenant whose leases at different houses both hold the payment date (a
     move with overlapping terms) cannot be filed by guessing; the host picks.
-    A manual link or confirm still files under the later-starting lease.
+    A payment the host already placed under a house is not guessed at. Otherwise
+    a manual link or confirm files under the later-starting lease, unless the
+    host passes the house to ``confirm_review`` (see ``place_picked_house``).
     """
+    if is_placed(txn):
+        return False
     if len(await houses_holding_date(db, applicant, organization_id, txn.transaction_date)) < 2:
         return False
     await attribution_repo.create(
@@ -100,3 +106,23 @@ async def queue_if_houses_conflict(
         confidence="fuzzy",
     )
     return True
+
+
+async def place_picked_house(
+    db: AsyncSession,
+    txn: Transaction,
+    applicant: Applicant,
+    property_id: uuid.UUID,
+    organization_id: uuid.UUID,
+) -> None:
+    """File the payment under the house the host picked for a tenant with two.
+
+    The house must be one a signed lease of the tenant holds on the payment's
+    date. A payment already placed keeps its house.
+    """
+    houses = await houses_holding_date(db, applicant, organization_id, txn.transaction_date)
+    if property_id not in houses:
+        raise ValueError("That house is not one of the tenant's leases on the payment date")
+    if not is_placed(txn):
+        txn.property_id = property_id
+        enforce_row_invariants(txn)

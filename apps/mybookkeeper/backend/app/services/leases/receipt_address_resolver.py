@@ -19,7 +19,7 @@ from app.repositories.leases import signed_lease_repo
 from app.repositories.listings import listing_repo
 from app.repositories.properties import property_repo
 from app.services.leases.lease_selection import leases_for_date
-from app.services.leases.listing_resolution import resolve_inquiry_listing_id
+from app.services.leases.listing_resolution import leases_at_house, resolve_inquiry_listing_id
 
 ADDRESS_FALLBACK = "Address on file"
 
@@ -31,11 +31,15 @@ async def resolve_property_address(
     organization_id: uuid.UUID,
     user_id: uuid.UUID,
     on: _dt.date,
+    property_id: uuid.UUID | None = None,
 ) -> tuple[str, uuid.UUID | None]:
     """Walk applicant → signed_lease → listing → property to get the address.
 
     The lease is the one ``lease_selection.leases_for_date`` picks for ``on``,
     the payment's date: the same choice that files the rent under a property.
+    When the payment is already placed under a house (``property_id``), only
+    that house's leases are considered, so the receipt names the house the rent
+    was filed under.
 
     Returns ``(address_string, signed_lease_id)``.  The address is best-effort
     — if the chain is broken at any point, a fallback string is returned.
@@ -45,8 +49,13 @@ async def resolve_property_address(
     instead of "Address on file".
     """
     leases = leases_for_date(
-        await signed_lease_repo.list_for_applicant(
-            db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
+        await leases_at_house(
+            db,
+            await signed_lease_repo.list_for_applicant(
+                db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
+            ),
+            organization_id,
+            property_id,
         ),
         on,
     )

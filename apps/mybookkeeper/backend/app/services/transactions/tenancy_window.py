@@ -10,12 +10,10 @@ same-named tenants.
 import datetime as _dt
 from collections.abc import Sequence
 
-from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
+from app.core.tenancy_window_constants import POST_END_GRACE, PRE_START_GRACE
 from app.models.applicants.applicant import Applicant
 from app.services.leases.lease_selection import lease_covers
 
-_PRE = _dt.timedelta(days=PRE_START_GRACE_DAYS)
-_POST = _dt.timedelta(days=POST_END_GRACE_DAYS)
 
 
 # ``Applicant.signed_leases`` already excludes soft-deleted leases.
@@ -31,10 +29,10 @@ def _tenancy_start(applicant: Applicant) -> _dt.date | None:
 def is_tenant_on(applicant: Applicant, on: _dt.date) -> bool:
     """True when a payment dated ``on`` can be this applicant's rent."""
     start = _tenancy_start(applicant)
-    if start is not None and on < start - _PRE:
+    if start is not None and on < start - PRE_START_GRACE:
         return False
     ended_at = applicant.tenant_ended_at
-    return ended_at is None or on <= ended_at.date() + _POST
+    return ended_at is None or on <= ended_at.date() + POST_END_GRACE
 
 
 def tenants_on(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:

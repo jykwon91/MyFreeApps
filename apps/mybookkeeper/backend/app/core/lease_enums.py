@@ -35,10 +35,6 @@ SIGNED_LEASE_STATUSES: tuple[str, ...] = (
 # the host abandoned must not move a tenancy.
 LEASE_EXECUTED_STATUSES: tuple[str, ...] = ("signed", "active", "ended", "terminated")
 
-# Executed leases still running. ``ended`` / ``terminated`` leases are over even
-# when their ``ends_on`` was never captured (ending one only stamps ``ended_at``).
-LEASE_RUNNING_STATUSES: tuple[str, ...] = ("signed", "active")
-
 # The only states in which a lease's generated documents may be re-rendered.
 # From ``sent`` onward the rendered originals are the record of what the
 # tenant was given to sign, so they are never replaced. A ``generated`` lease
@@ -55,6 +51,11 @@ LEASE_STATUS_GROUPS: dict[str, tuple[str, ...]] = {
     "current": ("signed", "active"),
     "ended": ("ended", "terminated"),
 }
+
+# Executed leases still running: the Leases list's "current" group. ``ended`` /
+# ``terminated`` leases are over even when their ``ends_on`` was never captured
+# (ending one only stamps ``ended_at``).
+LEASE_RUNNING_STATUSES: tuple[str, ...] = LEASE_STATUS_GROUPS["current"]
 
 # Allowed input types for placeholder spec.
 LEASE_PLACEHOLDER_INPUT_TYPES: tuple[str, ...] = (

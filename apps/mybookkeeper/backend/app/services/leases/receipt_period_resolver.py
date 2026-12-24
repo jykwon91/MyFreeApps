@@ -15,6 +15,7 @@ from app.models.leases.signed_lease import SignedLease
 from app.repositories.leases import signed_lease_repo
 from app.repositories.rent import rent_schedule_repo
 from app.services.leases.lease_selection import lease_holding_date, leases_for_date
+from app.services.leases.listing_resolution import leases_at_house
 from app.services.leases.receipt_formatting import clamp_period_to_term, default_period
 from app.services.rent.rent_period_math import paid_cycle_bounds
 
@@ -57,6 +58,7 @@ async def resolve_lease_and_period(
     txn_date: _dt.date,
     period_start_date: _dt.date | None = None,
     period_end_date: _dt.date | None = None,
+    property_id: uuid.UUID | None = None,
 ) -> tuple[uuid.UUID | None, _dt.date, _dt.date]:
     """Return ``(signed_lease_id, period_start, period_end)`` for a receipt.
 
@@ -67,8 +69,13 @@ async def resolve_lease_and_period(
     clipped to the lease term so a move-in or move-out month reports the
     days actually under lease rather than the whole month.
     """
-    leases = await signed_lease_repo.list_for_applicant(
-        db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
+    leases = await leases_at_house(
+        db,
+        await signed_lease_repo.list_for_applicant(
+            db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
+        ),
+        organization_id,
+        property_id,
     )
     # The lease ``lease_selection`` picks for the date: the one the payment is
     # filed under (property, receipt address), else the nearest, else the earliest.
