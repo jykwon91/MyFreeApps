@@ -57,3 +57,13 @@ export const DIRECTIONS_COPY = {
   sketchLighterHigher: " Lighter route is higher up.",
   sketchCaption: " Levels stacked on one another overlap — the numbered lines are the directions.",
 } as const;
+
+/** The words the route layer names its marks with (screen readers on the website; the phone's marks are named in its steps). */
+export const ROUTE_LAYER_COPY = {
+  stop: (number: number, label: string) => `Step ${number}: ${label}`,
+  start: (label: string) => `Start: ${label}`,
+  destination: (label: string) => `Destination: ${label}`,
+  /** The letters on the start and destination marks. */
+  startMark: "A",
+  endMark: "B",
+} as const;

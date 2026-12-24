@@ -40,6 +40,8 @@ export interface WorldMapScreenState {
   fitTo: (fit: MapFit) => void;
   /** Directions' map looks at a trip or a leg: opens its map without leaving the tab, then zooms. */
   fitDirectionsMap: (fit: MapFit) => void;
+  /** Directions' map shows another map (a zone tapped, Up) and the tab stays as it was. */
+  openDirectionsMap: (mapId: number) => void;
   /** The canvas has looked where `fit` said: that fit is used up. */
   clearFit: (applied: MapFit) => void;
   find: FindFiltersState;

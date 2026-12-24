@@ -49,7 +49,8 @@ export const DIRECTIONS_MESSAGES = {
   stepOfTotal: (number: number, total: number) => `Step ${number} of ${total}`,
   showStepOnMapLabel: (number: number, showOnMap: string) => `${showOnMap}: step ${number}`,
   planning: "Finding the route",
-  mapLabel: (from: string, to: string) => `Route from ${from} to ${to}`,
+  /** The map's name for a screen reader: the route, then the map being shown (with no start yet, just where it goes). */
+  mapLabel: (from: string | null, to: string, mapName: string) => `${from === null ? `Route to ${to}` : `Route from ${from} to ${to}`}. ${mapName}`,
 } as const;
 
 /** The most of the screen's height the heading and the From / To boxes take before they scroll (at the largest text sizes). */
@@ -66,6 +67,10 @@ export const DIRECTIONS_STRIP_MAX_SHARE = 0.25;
 
 /** The same for the heading and the route's one line above the map, so the map keeps its room (at least the zoom buttons' column). */
 export const DIRECTIONS_MAP_HEADER_MAX_SHARE = 0.2;
+
+/** The strip under the map keeps this many lines for the step's words (a multiple of the line height), so it does not change height as the steps are walked. */
+export const DIRECTIONS_STRIP_TEXT_LINES = 2;
+export const DIRECTIONS_STRIP_LINE_HEIGHT = 1.4;
 
 /** How many steps the loading outline draws. */
 export const DIRECTIONS_SKELETON_STEPS = 3;

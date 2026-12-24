@@ -179,6 +179,14 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [openMap],
   );
+  /** Directions' map shows another map (a zone tapped, Up) without leaving the tab it was opened from. */
+  const openDirectionsMap = useCallback(
+    (id: number) => {
+      setLinkDismissed(true);
+      patch({ [MAP_PARAM]: String(id) });
+    },
+    [patch],
+  );
   /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. */
   const fitDirectionsMap = useCallback(
     (next: MapFit) => {
@@ -226,6 +234,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     fitPoiId: pickedFitPoiId(shownFit, fit, fitPoiId, linkFit, link),
     fitTo,
     fitDirectionsMap,
+    openDirectionsMap,
     clearFit,
     find,
     mapLayers,

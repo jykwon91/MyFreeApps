@@ -7,9 +7,9 @@ import { SATELLITE_LINE_HALO, SATELLITE_MARKER_RIM } from "@mygamingassistant/ap
 import type { MapView, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
 import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
-import type { ArtPixel } from "@mygamingassistant/api-client/wow/types/mapLayers/artPixel";
-import { ROUTE_LAYER_COPY, ROUTE_STROKE } from "@mygamingassistant/api-client/wow/data/worldMap/routeLayer";
-import { routeDrawing, scaledDashOf } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
+import { ROUTE_LAYER_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
+import { ROUTE_STROKE } from "@mygamingassistant/api-client/wow/data/worldMap/routeStyle";
+import { routeDrawing, routePointList, scaledDashOf } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
 import type { MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clusterLabel, clusterMarkers, type MarkerPx } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 
@@ -26,10 +26,6 @@ interface MapMarkerLayerProps {
   onOpenCluster: (members: readonly MapMarker[]) => void;
   /** The map's zoom: markers, labels and lines are drawn this much smaller so they keep their size on screen. */
   scale?: number;
-}
-
-function pointList(points: readonly ArtPixel[]): string {
-  return points.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(" ");
 }
 
 /**
@@ -68,7 +64,7 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
           {legs.map((leg) => (
             <polyline
               key={`halo-${leg.number}`}
-              points={pointList(leg.points)}
+              points={routePointList(leg.points)}
               fill="none"
               strokeWidth={(leg.number === highlight ? ROUTE_STROKE.highlightHalo : ROUTE_STROKE.halo) / scale}
               strokeLinecap="round"
@@ -80,7 +76,7 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
             <polyline
               key={`leg-${leg.number}`}
               data-testid={`route-leg-${leg.number}`}
-              points={pointList(leg.points)}
+              points={routePointList(leg.points)}
               fill="none"
               strokeWidth={(leg.number === highlight ? ROUTE_STROKE.highlightLeg : ROUTE_STROKE.leg) / scale}
               strokeLinecap="round"
@@ -172,12 +168,12 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
       )}
       {a && (
         <MapPinned at={a.at} scale={scale}>
-          <TripEndMarker at={a.at} letter="A" label={ROUTE_LAYER_COPY.start(a.end.label)} name={a.end.label} start />
+          <TripEndMarker at={a.at} letter={ROUTE_LAYER_COPY.startMark} label={ROUTE_LAYER_COPY.start(a.end.label)} name={a.end.label} start />
         </MapPinned>
       )}
       {b && (
         <MapPinned at={b.at} scale={scale}>
-          <TripEndMarker at={b.at} letter="B" label={ROUTE_LAYER_COPY.destination(b.end.label)} name={b.end.label} />
+          <TripEndMarker at={b.at} letter={ROUTE_LAYER_COPY.endMark} label={ROUTE_LAYER_COPY.destination(b.end.label)} name={b.end.label} />
         </MapPinned>
       )}
     </>

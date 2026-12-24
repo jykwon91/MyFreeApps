@@ -1,8 +1,9 @@
+import type { ArtPixel } from "../types/mapLayers/artPixel";
 import type { RouteDrawing } from "../types/mapLayers/routeDrawing";
 import type { RouteEndMark } from "../types/mapLayers/routeEndMark";
 import type { RouteLeg } from "../types/mapLayers/routeLeg";
 import type { MapView, WorldPoint } from "../types/worldMap";
-import { ROUTE_LEG_DASH } from "../data/worldMap/routeLayer";
+import { ROUTE_LEG_DASH } from "../data/worldMap/routeStyle";
 import { worldToArtPixel } from "./artPixel";
 import type { StepKind } from "./directions";
 import type { MapDestination, MapRoute } from "./mapLayers";
@@ -52,4 +53,9 @@ export function routeDrawing(map: MapView, route: MapRoute | null): RouteDrawing
 /** A leg's dash pattern at a zoom, so the dashes keep their size on screen; undefined for a solid line. */
 export function scaledDashOf(kind: StepKind, scale: number): number[] | undefined {
   return ROUTE_LEG_DASH[kind]?.map((n) => n / scale);
+}
+
+/** A leg's points as an SVG polyline's `points`, in art pixels to a tenth. */
+export function routePointList(points: readonly ArtPixel[]): string {
+  return points.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(" ");
 }

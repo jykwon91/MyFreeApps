@@ -1,3 +1,4 @@
+import { ROUTE_LAYER_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import type { RouteDrawing } from "@mygamingassistant/api-client/wow/types/mapLayers/routeDrawing";
 import type { RouteEndMark } from "@mygamingassistant/api-client/wow/types/mapLayers/routeEndMark";
 import { memo } from "react";
@@ -29,8 +30,8 @@ function RouteEndsLayer({ drawing, perPixel, textScale }: RouteEndsLayerProps) {
   }
   return (
     <G>
-      {drawing.a ? mark(drawing.a, "A", MAP_ROUTE_COLORS.start, MAP_TEST_IDS.routeStart) : null}
-      {drawing.b ? mark(drawing.b, "B", MAP_ROUTE_COLORS.end, MAP_TEST_IDS.routeEnd) : null}
+      {drawing.a ? mark(drawing.a, ROUTE_LAYER_COPY.startMark, MAP_ROUTE_COLORS.start, MAP_TEST_IDS.routeStart) : null}
+      {drawing.b ? mark(drawing.b, ROUTE_LAYER_COPY.endMark, MAP_ROUTE_COLORS.end, MAP_TEST_IDS.routeEnd) : null}
     </G>
   );
 }

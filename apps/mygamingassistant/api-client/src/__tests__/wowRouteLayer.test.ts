@@ -1,12 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { ROUTE_LEG_DASH } from "../wow/data/worldMap/routeLayer";
+import { ROUTE_LAYER_COPY } from "../wow/data/worldMap/directionsCopy";
+import { ROUTE_LEG_DASH } from "../wow/data/worldMap/routeStyle";
 import { FACTION, type WorldMapData } from "../wow/types/worldMap";
 import { ALL_FLIGHTS, planDirections, STEP_KIND } from "../wow/worldMap/directions";
 import { loadWorldMap } from "../wow/worldMap/loadWorldMap";
 import { directionStops, type MapRoute } from "../wow/worldMap/mapLayers";
 import { buildPlaces, type Place } from "../wow/worldMap/places";
 import { legFit, routeFit } from "../wow/worldMap/routeFits";
-import { routeDrawing, scaledDashOf } from "../wow/worldMap/routeLayer";
+import { routeDrawing, routePointList, scaledDashOf } from "../wow/worldMap/routeLayer";
 import { ENDPOINT_KIND, resolveEndpoint } from "../wow/worldMap/trip";
 
 const ELWYNN = 1429;
@@ -80,6 +81,19 @@ describe("scaledDashOf", () => {
     expect(scaledDashOf(STEP_KIND.walk, 4)).toBeUndefined();
     expect(scaledDashOf(STEP_KIND.fly, 2)).toEqual(ROUTE_LEG_DASH.fly?.map((n) => n / 2));
     expect(scaledDashOf(STEP_KIND.boat, 1)).toEqual([2, 10]);
+  });
+});
+
+describe("routePointList", () => {
+  it("writes a leg's points to a tenth, as an SVG polyline's points", () => {
+    expect(routePointList([{ px: 1, py: 2.25 }, { px: 30.04, py: 4 }])).toBe("1.0,2.3 30.0,4.0");
+    expect(routePointList([])).toBe("");
+  });
+});
+
+describe("the marks' letters", () => {
+  it("are A for the start and B for the destination", () => {
+    expect([ROUTE_LAYER_COPY.startMark, ROUTE_LAYER_COPY.endMark]).toEqual(["A", "B"]);
   });
 });
 

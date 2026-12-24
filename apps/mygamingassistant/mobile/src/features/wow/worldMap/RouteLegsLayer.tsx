@@ -1,11 +1,10 @@
-import { ROUTE_STROKE } from "@mygamingassistant/api-client/wow/data/worldMap/routeLayer";
+import { ROUTE_STROKE } from "@mygamingassistant/api-client/wow/data/worldMap/routeStyle";
 import type { RouteDrawing } from "@mygamingassistant/api-client/wow/types/mapLayers/routeDrawing";
-import { scaledDashOf } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
+import { routePointList, scaledDashOf } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
 import { memo } from "react";
 import { Circle, G, Polyline } from "react-native-svg";
 import { MAP_ROUTE, MAP_ROUTE_COLORS } from "../../../constants/wowMapRoute";
 import { MAP_TEST_IDS } from "../../../constants/wowMap";
-import { routePointList } from "../../../utils/routePointList";
 import OutlinedSvgText from "./OutlinedSvgText";
 
 interface RouteLegsLayerProps {

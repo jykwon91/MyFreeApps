@@ -3,8 +3,9 @@ import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapVie
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { routeFit } from "@mygamingassistant/api-client/wow/worldMap/routeFits";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type Ref } from "react";
 import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { DIRECTIONS_MESSAGES, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
@@ -27,11 +28,14 @@ interface DirectionsMapViewProps {
   setViewed: (viewed: MapViewed) => void;
   /** 1-based; null when none is picked. */
   step: number | null;
-  onStep: (step: number) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  /** The strip's step line, for a screen reader to be taken to. */
+  stepLineRef: Ref<ComponentRef<typeof View>>;
 }
 
 /** Directions' Map view: the route drawn on the pan-and-pinch map, with the strip under it that walks the route a leg at a time. */
-export default function DirectionsMapView({ data, screen, to, viewed, setViewed, step, onStep }: DirectionsMapViewProps) {
+export default function DirectionsMapView({ data, screen, to, viewed, setViewed, step, onPrev, onNext, stepLineRef }: DirectionsMapViewProps) {
   const { spacing } = useTheme();
   const { planner, map, model } = screen;
   const { from, directions, route } = planner;
@@ -39,9 +43,37 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
   const frame = useMemo(() => (canvasSize ? mapFrame(canvasSize.width, canvasSize.height) : null), [canvasSize]);
   const rawView = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
   const view = frame ? clampView(frame, rawView, MAX_MAP_SCALE) : rawView;
-  const setView = (next: MapViewport) => setViewed({ mapId: map.id, view: next });
+  // The picked step's leg is the highlighted one, drawn from the step in this very render (never from a copy that lags it).
+  const drawn = useMemo(() => (route ? { ...route, highlight: step } : null), [route, step]);
+  // A fit is worked out for the canvas as it is when it is applied. If the canvas changes size after (the strip above or under it
+  // changing height), a view nobody has moved since is fitted again for the new size.
+  const lastFit = useRef<MapFit | null>(null);
+  const isMoved = useRef(false);
+  const fittedSize = useRef<{ width: number; height: number } | null>(null);
+  const canvasSizeRef = useRef(canvasSize);
+  const measured = (size: { width: number; height: number }) => {
+    canvasSizeRef.current = size;
+    setCanvasSize(size);
+  };
+  const { fitDirectionsMap } = screen;
+  useEffect(() => {
+    const fitted = fittedSize.current;
+    if (!canvasSize || !fitted || !lastFit.current || isMoved.current || lastFit.current.mapId !== map.id) return;
+    if (fitted.width === canvasSize.width && fitted.height === canvasSize.height) return;
+    fittedSize.current = canvasSize;
+    fitDirectionsMap({ ...lastFit.current, nonce: Date.now() });
+  }, [canvasSize, map.id, fitDirectionsMap]);
+  const setView = (next: MapViewport) => {
+    isMoved.current = true;
+    setViewed({ mapId: map.id, view: next });
+  };
+  function fitApplied(applied: MapFit) {
+    isMoved.current = false;
+    lastFit.current = applied;
+    fittedSize.current = canvasSizeRef.current;
+    screen.clearFit(applied);
+  }
   const parent = map.parent === null ? null : (data.maps.get(map.parent) ?? null);
-  const total = directions?.steps.length ?? 0;
 
   function zoomBy(factor: number) {
     if (frame) setView(zoomAboutCentre(frame, view, factor, MAX_MAP_SCALE));
@@ -50,7 +82,7 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
   const actions: MapCanvasAction[] = [
     { name: "zoomIn", label: MAP_MESSAGES.zoomIn, run: () => zoomBy(MAP_ZOOM_BUTTON_FACTOR) },
     { name: "zoomOut", label: MAP_MESSAGES.zoomOut, run: () => zoomBy(1 / MAP_ZOOM_BUTTON_FACTOR) },
-    ...(parent ? [{ name: "up", label: MAP_MESSAGES.up(parent.name), run: () => screen.openMap(parent.id) }] : []),
+    ...(parent ? [{ name: "up", label: MAP_MESSAGES.up(parent.name), run: () => screen.openDirectionsMap(parent.id) }] : []),
   ];
 
   function wholeRoute() {
@@ -62,7 +94,7 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
     <View style={{ flex: 1 }} testID={DIRECTIONS_TEST_IDS.mapView}>
       <View style={{ flex: 1, overflow: "hidden", minHeight: mapZoomColumnHeight(spacing) }}>
         <MapCanvas
-          accessibilityLabel={`${DIRECTIONS_MESSAGES.mapLabel(from?.title ?? "", to.title)}. ${map.name}`}
+          accessibilityLabel={DIRECTIONS_MESSAGES.mapLabel(from?.title ?? null, to.title, map.name)}
           actions={actions}
           data={data}
           fit={screen.fit}
@@ -70,16 +102,16 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
           linkPin={null}
           map={map}
           markers={[]}
-          onCanvasSize={setCanvasSize}
+          onCanvasSize={measured}
           onClearSelection={() => undefined}
-          onFitApplied={screen.clearFit}
+          onFitApplied={fitApplied}
           onLongPress={() => undefined}
           onOpenCluster={() => undefined}
-          onOpenMap={screen.openMap}
+          onOpenMap={screen.openDirectionsMap}
           onSelect={() => undefined}
           onViewChange={setView}
           player={model?.player.world ?? null}
-          route={route}
+          route={drawn}
           selectedId={null}
           selectedName={null}
           view={view}
@@ -98,11 +130,12 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
         faction={screen.settings.faction}
         from={from}
         isPlanning={planner.isPlanning}
-        onNext={() => onStep(step === null ? 1 : Math.min(total, step + 1))}
-        onPrev={() => onStep(step === null ? 1 : Math.max(1, step - 1))}
+        onNext={onNext}
+        onPrev={onPrev}
         onRetryWalk={planner.retryWalk}
         onWholeRoute={wholeRoute}
         step={step}
+        stepLineRef={stepLineRef}
         to={to}
         walkStatus={planner.walkStatus}
       />
