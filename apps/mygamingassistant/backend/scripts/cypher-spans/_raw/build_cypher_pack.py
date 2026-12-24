@@ -57,9 +57,6 @@ AGENTS = {
             "AqbapzWItwU": "ItsFlameBTW",
         },
         "placed": {"trapwire", "spycam"},
-        # Maps whose shipped packs were built against legacy_pack_zones.ZONES, so a re-run must
-        # keep reading them. Every other (agent, map) pair resolves through callouts_<map>.py.
-        "legacy_zone_maps": {"ascent", "bind", "breeze", "haven", "lotus", "split", "summit", "sunset"},
         "short": {"spycam": "Cam", "trapwire": "Trip", "cyber-cage": "Cage"},
     },
     "killjoy": {
@@ -68,7 +65,6 @@ AGENTS = {
         # alarmbot -- it is deployed at a spot, not lobbed on an arc -- and the
         # app fixture's `placement` column agrees. Only nanoswarm is thrown.
         "placed": {"turret", "alarmbot"},
-        "legacy_zone_maps": {"ascent"},
         "short": {"turret": "Turret", "alarmbot": "Bot", "nanoswarm": "Nano"},
     },
     "viper": {
@@ -78,7 +74,6 @@ AGENTS = {
                     "hpN32V33POA": "Valomate | VALORANT Lineups App"},
         # None is placed: the toxic screen's THROW beat is its placement confirm.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"snake-bite": "Molly", "poison-cloud": "Orb", "toxic-screen": "Wall"},
     },
     "sova": {
@@ -86,21 +81,18 @@ AGENTS = {
                     "K8b5qR-bTek": "maxWELL Lineup-Larry", "rfEYg_5YvoQ": "Yolzy"},
         # Both are fired from the bow (the fixture's recon / shock), so both keep a THROW.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"recon": "Recon", "shock": "Shock"},
     },
     "fade": {
         "sources": {"7N1Q4SFvaHE": "LNX", "5yqNa4HIq5Q": "Frost LIVE", "noBoH0o5vRY": "Yolzy",
                     "ftRFbSVJg3s": "Yolzy"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"haunt": "Haunt", "seize": "Seize"},
     },
     "kay-o": {
         "sources": {"wJ7FwDO9VkA": "maxWELL Lineup-Larry", "zL9ZP3JjR5Q": "maxWELL Lineup-Larry"},
         # All three are hand-thrown, so all keep a THROW. NULL/cmd (ult) is out of scope.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"zero-point": "Knife", "flashdrive": "Flash", "fragment": "Frag"},
     },
     "brimstone": {
@@ -108,13 +100,11 @@ AGENTS = {
         # The incendiary is launched on an arc, so it keeps a THROW. Sky Smoke, Stim Beacon and
         # the ultimate are out of scope.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"brim-incendiary": "Molly"},
     },
     "phoenix": {
         "sources": {"suTAk5BOVnc": "NRG mada"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"hot-hands": "Molly"},
     },
     # CS2 grenades belong to no agent: the "agent" is the game, and its pack says so in
@@ -130,14 +120,10 @@ AGENTS = {
                     "_PQZiwcdZt4": "GettClutch", "HY85NcZMrAg": "NartOutHere",
                     "m8-yvzJTB18": "GettClutch"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"smoke": "Smoke", "flash": "Flash", "molotov": "Molly", "grenade": "HE"},
     },
 }
 DEFAULT_AGENT = "cypher"
-
-# Legacy per-map callout tables -- see legacy_pack_zones.py and zone_table().
-from legacy_pack_zones import ZONES  # noqa: E402
 
 
 # Set from AGENTS[...] by main(). PLACED/AB_SHORT keep the cypher values as their
@@ -236,18 +222,16 @@ def norm(s):
     return " ".join(n.split())
 
 
-def zone_table(map_slug, agent=DEFAULT_AGENT):
-    """The callout -> coarse-zone table for one map: legacy dict where THIS agent shipped on it.
+def zone_table(map_slug):
+    """The callout -> coarse-zone table for one map: scripts/callouts_<map>.py, nothing else.
 
-    The legacy tables are wrong in ways the shared ones are not (Haven's legacy `mid courtyard`
-    is b-site; the geometry puts it in a-lobby), so they are scoped to the (agent, map) pairs
-    already in prod rather than to the map -- a new agent on an old map gets the shared table.
+    There is no second table. The builder once carried hand-written per-map tables that
+    disagreed with these on ~40 callouts (a row's zone depended on which table it passed
+    through); they are gone, so a pack is zoned exactly as the rest of the pipeline zones it.
 
-    Fails loud on a map neither source covers: defaulting to another map's table is how a
-    lineup ships under a zone that does not exist on the map it was filmed on.
+    Fails loud on a map with no table: defaulting to another map's is how a lineup ships
+    under a zone that does not exist on the map it was filmed on.
     """
-    if map_slug in AGENTS[agent].get("legacy_zone_maps", ()):
-        return ZONES[map_slug]
     shared = CALLOUTS_BY_MAP.get(map_slug)
     if shared is None:
         raise SystemExit(
@@ -345,7 +329,7 @@ def main():
         raise SystemExit(__doc__)
     src, map_slug, out_path = argv[0], argv[1], argv[2]
     note = argv[3] if len(argv) > 3 else ""
-    table = zone_table(map_slug, agent)
+    table = zone_table(map_slug)
 
     raw = json.load(open(src, encoding="utf-8"))
     res = raw.get("result", raw)
@@ -461,4 +445,5 @@ def main():
         print("  %-5s %-46s %-24s %s" % (nn, str(name)[:44], status, why))
 
 
-main()
+if __name__ == "__main__":
+    main()
