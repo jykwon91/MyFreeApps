@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import { extractErrorMessage, showError, showSuccess } from "@platform/ui";
 import { SYNC_ALREADY_QUEUED_SKEW_MS, SYNC_JOB_STOP_AFTER_FAILURES } from "@/constants/sourceSyncJob";
-import { useRefetchOnFocus } from "@/games/wow-forever/hooks/featureRequests/useRefetchOnFocus";
+import { useRefetchOnFocus } from "@/hooks/useRefetchOnFocus";
 import { useConsecutiveReadFailures } from "@/hooks/useConsecutiveReadFailures";
 import { useDocumentVisible } from "@/hooks/useDocumentVisible";
 import { isAuthFailure } from "@/lib/httpStatus";

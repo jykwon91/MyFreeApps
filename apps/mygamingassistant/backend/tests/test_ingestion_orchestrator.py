@@ -120,10 +120,49 @@ class TestSyncSource:
 
         assert (stats.video_count, stats.error_count) == (0, 2)
         assert stats.failure_code == ERROR_CODE_ALL_VIDEOS_FAILED
-        assert stats.failure_reason == "None of the 2 new videos could be fetched; see the logs."
+        assert stats.failure_reason == "None of the 2 new videos could be processed; see the logs."
         # The run's counts are kept, but a failed run is not a recent sync.
         assert source.config_json["last_sync_stats"]["error_count"] == 2
         assert source.last_synced_at is None
+
+    @pytest.mark.asyncio
+    async def test_every_chapter_failing_fails_the_sync(self, db: AsyncSession, source: Source, tmp_path: Path):
+        """Storage or ffmpeg broken: the videos download but no lineup is saved. Not a quiet success."""
+        from app.core.source_sync_job_constants import ERROR_CODE_ALL_VIDEOS_FAILED
+        from app.services.ingestion import ingestion_orchestrator
+
+        second = VideoMeta(**{**FAKE_VIDEO.__dict__, "video_id": "vid009"})
+        by_id = {m.video_id: m for m in (FAKE_VIDEO, second)}
+        video_path = tmp_path / "v.mp4"
+
+        async def _detail(video_id: str) -> VideoMeta:
+            return by_id[video_id]
+
+        async def _download(video_id: str, download_dir: Path) -> Path:
+            video_path.write_bytes(b"fake video")
+            return video_path
+
+        with (
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.list_videos",
+                new_callable=AsyncMock,
+                return_value=[FAKE_VIDEO, second],
+            ),
+            patch("app.services.ingestion.ingestion_orchestrator.fetch_video_detail", side_effect=_detail),
+            patch("app.services.ingestion.ingestion_orchestrator.download_video", side_effect=_download),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator._process_chapter",
+                new_callable=AsyncMock,
+                return_value=False,
+            ),
+            patch.object(ingestion_orchestrator, "settings") as mock_settings,
+        ):
+            mock_settings.ingestion_download_dir = str(tmp_path)
+            mock_settings.enable_classifier = False
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+        assert (stats.video_count, stats.chapter_count, stats.error_count) == (0, 0, 4)
+        assert stats.failure_code == ERROR_CODE_ALL_VIDEOS_FAILED
 
     @pytest.mark.asyncio
     async def test_chapterless_videos_and_one_failed_download_is_not_a_failure(

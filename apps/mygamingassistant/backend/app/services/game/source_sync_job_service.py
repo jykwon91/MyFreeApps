@@ -160,18 +160,14 @@ async def _keep_alive(job_id: uuid.UUID) -> None:
 
 
 async def _stop_heartbeat(heartbeat: asyncio.Task[None]) -> None:
-    """Cancel the heartbeat and wait for it, without swallowing our own cancellation.
+    """Cancel the heartbeat and wait for it to end.
 
-    The heartbeat's CancelledError is expected; one aimed at the current task
-    (server shutdown while we wait) must propagate.
+    ``asyncio.wait`` never raises the heartbeat's own CancelledError, but a
+    cancellation aimed at the current task (server shutdown while we wait)
+    still propagates. ``_keep_alive`` catches its errors, so none is lost.
     """
     heartbeat.cancel()
-    try:
-        await heartbeat
-    except asyncio.CancelledError:
-        current = asyncio.current_task()
-        if current is not None and current.cancelling():
-            raise
+    await asyncio.wait({heartbeat})
 
 
 async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
@@ -224,8 +220,9 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
     status = STATUS_FAILED if stats.failure_code else STATUS_SUCCEEDED
     await _finish(job_id, status, error_code=stats.failure_code, error=stats.failure_reason, stats=stats)
     logger.info(
-        "source_sync_job: %s: job_id=%s source_id=%s videos=%d chapters=%d errors=%d",
+        "source_sync_job: %s: job_id=%s source_id=%s videos=%d chapters=%d errors=%d skipped=%d",
         status, job_id, source_id, stats.video_count, stats.chapter_count, stats.error_count,
+        stats.skipped_count,
     )
     return status
 

@@ -14,7 +14,7 @@ Pipeline per source sync:
         pending/{video_id}/{start}-{stand|aim}.png.
      e. Insert Lineup row with status='pending_review' + classifier suggestions.
      f. Delete downloaded video.
-  4. Update source.last_synced_at + last_sync_stats.
+  4. Update last_sync_stats, and last_synced_at if the sync succeeded.
 
 Errors: a failed chapter or video is counted and skipped; listing failures,
 unusable hints, a missing source, or every new video failing fail the sync
@@ -269,8 +269,8 @@ async def _process_video(
 ) -> VideoOutcome:
     """Fetch full metadata, parse chapters, download, and create lineup rows.
 
-    FAILED only when the video itself could not be fetched or downloaded; a
-    video with no lineup chapters is HANDLED (nothing to do is not an error).
+    FAILED when it could not be fetched or downloaded, or every lineup chapter
+    failed (ffmpeg / storage / DB). No lineup chapters is HANDLED, not an error.
     """
     logger.info(
         "Processing video: source_id=%s video_id=%s title=%r",
@@ -343,6 +343,7 @@ async def _process_video(
         stats.errors.append(f"{video_meta.video_id}: download failed ({exc.error_type})")
         return VideoOutcome.FAILED
 
+    chapters_ok = 0
     try:
         # Inside the try: a raising callback (job superseded) still deletes the file.
         await on_progress(stats)
@@ -357,6 +358,7 @@ async def _process_video(
             )
             if ok:
                 stats.chapter_count += 1
+                chapters_ok += 1
             else:
                 stats.error_count += 1
                 stats.errors.append(
@@ -364,7 +366,8 @@ async def _process_video(
                 )
             await on_progress(stats)
 
-        stats.video_count += 1
+        if chapters_ok:
+            stats.video_count += 1
 
     finally:
         # Always clean up the downloaded file regardless of success/failure.
@@ -375,7 +378,7 @@ async def _process_video(
                 "Failed to delete downloaded video: path=%s error=%s",
                 video_path, str(exc),
             )
-    return VideoOutcome.HANDLED
+    return VideoOutcome.HANDLED if chapters_ok else VideoOutcome.FAILED
 
 
 async def sync_source(
@@ -482,11 +485,10 @@ async def sync_source(
         await on_progress(stats)
 
     if new_videos and failed_videos == len(new_videos):
-        # Not one new video could be fetched (yt-dlp's extractor broke, say):
-        # a failure, not a quiet success.
+        # Not one new video got through (extractor or storage broke): a failure.
         stats.fail(
             ERROR_CODE_ALL_VIDEOS_FAILED,
-            f"None of the {len(new_videos)} new videos could be fetched; see the logs.",
+            f"None of the {len(new_videos)} new videos could be processed; see the logs.",
         )
 
     await record_sync_stats(db, source, stats)

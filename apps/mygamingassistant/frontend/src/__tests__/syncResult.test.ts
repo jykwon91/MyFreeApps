@@ -38,7 +38,10 @@ describe("syncJobOutcome", () => {
     const out = syncJobOutcome(
       job({ status: "failed", error_code: "all_videos_failed", error: "None of the 2 new videos could be fetched." }),
     );
-    expect(out).toEqual({ ok: false, msg: "Sync failed — None of the new videos could be fetched from YouTube." });
+    expect(out).toEqual({
+      ok: false,
+      msg: "Sync failed — None of the new videos could be processed (fetching, downloading or saving their lineups failed).",
+    });
   });
 
   it("has a plain reason for a failed job with no code", () => {

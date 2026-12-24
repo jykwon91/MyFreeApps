@@ -53,7 +53,10 @@ export const SYNC_FAILURE_DISPLAY: Record<SourceSyncErrorCode, SyncFailureDispla
     message: "YouTube didn't return this source's video list. It may be temporary, or the link may no longer work.",
     action: "retry",
   },
-  all_videos_failed: { message: "None of the new videos could be fetched from YouTube.", action: "retry" },
+  all_videos_failed: {
+    message: "None of the new videos could be processed (fetching, downloading or saving their lineups failed).",
+    action: "retry",
+  },
   stale: { message: "The sync stopped without finishing (the server restarted).", action: "retry" },
   cancelled: { message: "The sync was stopped when the server shut down.", action: "retry" },
   unexpected: { message: "The sync stopped on an unexpected error.", action: "retry" },

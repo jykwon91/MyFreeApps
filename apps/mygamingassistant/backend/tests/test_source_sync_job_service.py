@@ -428,7 +428,11 @@ async def test_the_database_allows_one_active_job_per_source(db: AsyncSession, s
         ({"status": "running"}, "ck_sourcesyncjob_started_at"),
         ({"status": "succeeded", "finished_at": datetime.now(timezone.utc)}, "ck_sourcesyncjob_started_at"),
         ({"status": "queued", "started_at": datetime.now(timezone.utc)}, "ck_sourcesyncjob_started_at"),
-        ({"status": "succeeded", "finished_at": datetime.now(timezone.utc), "error": "x"}, "ck_sourcesyncjob_error"),
+        (
+            {"status": "succeeded", "started_at": datetime.now(timezone.utc),
+             "finished_at": datetime.now(timezone.utc), "error": "x"},
+            "ck_sourcesyncjob_error",
+        ),
         ({"status": "queued", "video_count": -1}, "ck_sourcesyncjob_counts"),
         ({"status": "queued", "skipped_count": -1}, "ck_sourcesyncjob_counts"),
         (
