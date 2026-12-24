@@ -253,8 +253,16 @@ def zone(raw, table, unmapped):
             continue
         if n in table:
             return table[n]
+        # A callout written with a site letter ("a stairs") names that site's spot. The fallback below
+        # reads a name through a shorter key, and a bare single-word key ("stairs") belongs to whichever
+        # site the table gave it -- "a stairs" came back b-site that way. So a site-lettered name matches
+        # a table row by its full name or a multi-word key, never a bare word: otherwise it is unmapped,
+        # which is the loud failure this builder already uses for any callout it cannot place.
+        site_lettered = n.split()[0] in ("a", "b", "c") and " " in n
         best = None
         for k, v in table.items():
+            if site_lettered and " " not in k:
+                continue
             if (n.startswith(k + " ") or n.endswith(" " + k) or f" {k} " in f" {n} ") \
                     and (best is None or len(k) > best[0]):
                 best = (len(k), v)
