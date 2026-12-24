@@ -34,6 +34,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.game.lineup import Lineup
 from app.models.game.map_zone import MapZone
+from app.schemas.game.source_pack_entry import SourcePackEntry
 from app.services.game.source_pack_mapper import source_entry
 
 # Bump when the pack shape changes in a way the importer must branch on. The
@@ -138,7 +139,7 @@ async def build_pack(db: AsyncSession) -> dict:
     # pack carries each once even when many lineups share them.
     zones: dict[tuple[str, str, str], dict] = {}
     map_slugs: dict[uuid.UUID, tuple[str, str]] = {}
-    sources: dict[str, dict] = {}
+    sources: dict[str, SourcePackEntry] = {}
     lineups_out: list[dict] = []
 
     for lineup in rows:

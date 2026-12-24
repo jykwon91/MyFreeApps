@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import sys
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 import pytest_asyncio
@@ -275,6 +276,46 @@ async def test_a_source_deleted_here_is_deleted_by_the_import(db: AsyncSession, 
 
     await import_pack(db, live_pack)  # a pack without it never un-deletes
     assert source.deleted_at == deleted_at
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_source_new_to_prod_is_inserted_deleted(db: AsyncSession, seeded: dict):
+    await _make_accepted(db, seeded, title="Smoke A")
+    pack = await _scoped_pack(db)
+    new_id = uuid.uuid4()
+    pack["sources"].append({
+        "id": str(new_id),
+        "kind": "youtube_playlist",
+        "config_json": {"url": "https://www.youtube.com/playlist?list=PLnewdel"},
+        "deleted_at": "2026-12-01T10:00:00+00:00",
+    })
+
+    await import_pack(db, pack)
+
+    inserted = await db.get(Source, new_id)
+    assert inserted is not None
+    assert inserted.deleted_at == datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    assert await source_repo.get_source(db, new_id) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"config_json": {"url": "u", "deleted": True}}, "predates deleted_at"),
+        ({"deleted_at": "2026-12-01T10:00:00"}, "no UTC offset"),
+        ({"deleted_at": "yesterday"}, "not ISO 8601"),
+    ],
+)
+async def test_import_refuses_a_stale_or_bad_source_entry(
+    db: AsyncSession, seeded: dict, change: dict, message: str,
+):
+    await _make_accepted(db, seeded, title="Smoke A")
+    pack = await _scoped_pack(db)
+    pack["sources"][0].update(change)
+
+    with pytest.raises(PackError, match=message):
+        await import_pack(db, pack)
 
 
 @pytest.mark.asyncio

@@ -104,40 +104,50 @@ async def _state(db: AsyncSession, source_id: uuid.UUID) -> tuple[bool, dict]:
     return row.deleted_at is not None, row.config_json
 
 
+# The old flag's value -> whether Python bool() (the old repo check) called it deleted.
+_FLAG_VALUES: list[tuple[object, bool]] = [
+    (True, True),
+    ("yes", True),
+    ("false", True),
+    (1, True),
+    ([0], True),
+    ({"x": 0}, True),
+    (False, False),
+    (0, False),
+    (0.0, False),
+    ("", False),
+    (None, False),
+    ([], False),
+    ({}, False),
+]
+
+
 async def test_backfill_moves_the_flag_to_deleted_at_and_downgrade_restores_it(
     db: AsyncSession, migration: ModuleType,
 ) -> None:
+    assert all(bool(value) is deleted for value, deleted in _FLAG_VALUES)
     url = {"url": "https://www.youtube.com/playlist?list=PLbf"}
-    flagged, truthy, unflagged, zero, zero_float, plain, empty = [
-        (await _source(db, config)).id
-        for config in (
-            {**url, "deleted": True},
-            {**url, "deleted": "yes"},
-            {**url, "deleted": False},
-            {**url, "deleted": 0},
-            {**url, "deleted": 0.0},
-            dict(url),
-            {},
-        )
+    flagged = [
+        ((await _source(db, {**url, "deleted": value})).id, deleted)
+        for value, deleted in _FLAG_VALUES
     ]
+    plain = (await _source(db, dict(url))).id
+    empty = (await _source(db, {})).id
 
     await db.execute(migration.BACKFILL_DELETED_AT_SQL)
     await db.execute(migration.DROP_DELETED_KEY_SQL)
     db.expire_all()
 
-    assert await _state(db, flagged) == (True, url)
-    assert await _state(db, truthy) == (True, url)
-    assert await _state(db, unflagged) == (False, url)
-    assert await _state(db, zero) == (False, url)
-    assert await _state(db, zero_float) == (False, url)
+    for (source_id, deleted), (value, _) in zip(flagged, _FLAG_VALUES):
+        assert await _state(db, source_id) == (deleted, url), value
     assert await _state(db, plain) == (False, url)
     assert await _state(db, empty) == (False, {})
 
     await db.execute(migration.RESTORE_DELETED_KEY_SQL)
     db.expire_all()
 
-    assert await _state(db, flagged) == (True, {**url, "deleted": True})
-    assert await _state(db, truthy) == (True, {**url, "deleted": True})
-    for live in (unflagged, zero, zero_float, plain):
-        assert await _state(db, live) == (False, url)
+    for (source_id, deleted), (value, _) in zip(flagged, _FLAG_VALUES):
+        restored = {**url, "deleted": True} if deleted else url
+        assert await _state(db, source_id) == (deleted, restored), value
+    assert await _state(db, plain) == (False, url)
     assert await _state(db, empty) == (False, {})
