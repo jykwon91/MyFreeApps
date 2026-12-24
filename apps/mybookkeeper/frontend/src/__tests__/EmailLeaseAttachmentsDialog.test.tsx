@@ -108,6 +108,16 @@ describe("EmailLeaseAttachmentsDialog", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says the lease has been emailed too often when the send allowance is spent, and stays open", async () => {
+    emailMock.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 429, data: { detail: { code: "lease_email_rate_limited", retry_after_seconds: 1830 } } }),
+    });
+    const onClose = renderDialog();
+    await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
+    await waitFor(() => expect(showErrorMock).toHaveBeenCalledWith("That's a lot of lease emails in the last hour. Try again in about 31 minutes."));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("shows a retry message for any other failure and stays open", async () => {
     emailMock.mockReturnValue({ unwrap: () => Promise.reject({ status: 500 }) });
     const onClose = renderDialog();

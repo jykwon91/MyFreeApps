@@ -401,6 +401,21 @@ describe("extending a lease", () => {
       await waitFor(() => expect(screen.queryByLabelText(SWITCH)).toBeNull());
     });
 
+    it("says nothing changed when the lease has been emailed too often, and keeps the switch on", async () => {
+      const server = startServer();
+      await renderScreen();
+      await openSheet();
+      await pickDateAndSwitchOn();
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 600 } };
+      await fireEvent.press(submitButton());
+      await act(async () => alertButtons()[1].onPress?.());
+      expect(await screen.findByText(
+        "That's a lot of lease emails in the last hour, so nothing was changed. Try again in about 10 minutes. " +
+          "Or extend without emailing and send the addendum to the tenant yourself.",
+      )).toBeTruthy();
+      expect(screen.getByRole("switch", { name: SWITCH }).props.accessibilityState).toMatchObject({ checked: true });
+    });
+
     it("doesn't claim the email went out when only the extension can be confirmed", async () => {
       const server = startServer();
       server.commitsThenFails = true;

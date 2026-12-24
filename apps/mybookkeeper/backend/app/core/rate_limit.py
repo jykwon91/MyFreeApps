@@ -37,6 +37,12 @@ from platform_shared.core.rate_limit import (
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
 from app.core.config import settings
+from app.core.lease_email_limit_constants import (
+    LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR,
+    LEASE_EMAIL_PER_LEASE_WINDOW_SECONDS,
+    LEASE_EMAIL_PER_USER_MAX_PER_HOUR,
+    LEASE_EMAIL_PER_USER_WINDOW_SECONDS,
+)
 from app.core.sms_consent_constants import (
     SMS_SIGNUP_RATE_LIMIT_MAX,
     SMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS,
@@ -78,6 +84,8 @@ __all__ = [
     "sms_signup_link_check_limiter",
     "welcome_manual_email_user_limiter",
     "welcome_manual_email_org_limiter",
+    "lease_email_per_lease_limiter",
+    "lease_email_per_user_limiter",
     "require_turnstile",
     "check_login_rate_limit",
     "check_totp_rate_limit",
@@ -159,6 +167,15 @@ welcome_manual_email_user_limiter = RateLimiter(
 welcome_manual_email_org_limiter = RateLimiter(
     max_attempts=WELCOME_MANUAL_EMAIL_ORG_MAX_PER_DAY,
     window_seconds=WELCOME_MANUAL_EMAIL_ORG_WINDOW_SECONDS,
+)
+# Emailing a lease to its tenant (manual send or extension addendum): per lease and per user.
+lease_email_per_lease_limiter = RateLimiter(
+    max_attempts=LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR,
+    window_seconds=LEASE_EMAIL_PER_LEASE_WINDOW_SECONDS,
+)
+lease_email_per_user_limiter = RateLimiter(
+    max_attempts=LEASE_EMAIL_PER_USER_MAX_PER_HOUR,
+    window_seconds=LEASE_EMAIL_PER_USER_WINDOW_SECONDS,
 )
 
 

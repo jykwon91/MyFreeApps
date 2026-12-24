@@ -213,6 +213,16 @@ describe("emailing and deleting a lease", () => {
       expect(await screen.findByText(/I'm not sure that went out/)).toBeTruthy();
     });
 
+    it("says the lease has been emailed too often when the allowance is spent", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 3599 } };
+      await renderScreen();
+      await pressAndConfirm(EMAIL);
+
+      expect(await screen.findByText("That's a lot of lease emails in the last hour. Try again in about 60 minutes.")).toBeTruthy();
+      expect(screen.getByRole("button", EMAIL)).toBeTruthy();
+    });
+
     it("offers a retry when the server refuses", async () => {
       const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
       server.writeFailure = { status: 500 };
