@@ -24,7 +24,7 @@ from app.models.listings.listing import Listing
 from app.repositories.inquiries import inquiry_repo
 from app.repositories.listings import listing_repo
 from app.repositories.leases import signed_lease_repo
-from app.services.leases.lease_selection import leases_for_date, lease_term_holds
+from app.services.leases.lease_selection import lease_covers, lease_term_holds, leases_for_date
 
 
 async def _lease_property_id(
@@ -103,11 +103,18 @@ async def houses_holding_date(
     applicant: Applicant,
     organization_id: uuid.UUID,
     on: _dt.date,
+    *,
+    within_grace: bool = False,
 ) -> set[uuid.UUID]:
-    """The houses of every signed lease whose own term holds ``on``."""
+    """The houses of every signed lease whose own term holds ``on``.
+
+    With ``within_grace`` a lease also counts when ``on`` is inside its grace windows
+    (a deposit before the start, a late payment after the end).
+    """
+    holds = lease_covers if within_grace else lease_term_holds
     houses: set[uuid.UUID] = set()
     for lease in await _leases(db, applicant, organization_id):
-        if lease.status in LEASE_EXECUTED_STATUSES and lease_term_holds(lease, on):
+        if lease.status in LEASE_EXECUTED_STATUSES and holds(lease, on):
             property_id = await _lease_property_id(db, lease, organization_id)
             if property_id:
                 houses.add(property_id)

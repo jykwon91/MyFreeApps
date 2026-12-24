@@ -11,7 +11,9 @@ import TenantPickerSheet from "../tenants/TenantPickerSheet";
 import { shortDate } from "../transactions/transactionDisplay";
 import {
   confirmActionLabel,
+  confirmHouseActionLabel,
   confirmLabel,
+  houseChoices,
   isPayout,
   payerName,
   personalTransferActionLabel,
@@ -22,6 +24,7 @@ import {
   skipActionLabel,
   suggestionLine,
 } from "./paymentReviewDisplay";
+import PaymentReviewHouseChoice from "./PaymentReviewHouseChoice";
 import PaymentReviewPropertySheet from "./PaymentReviewPropertySheet";
 import { usePaymentReviewActions } from "./usePaymentReviewActions";
 
@@ -32,7 +35,7 @@ interface PaymentReviewRowProps {
 
 export default function PaymentReviewRow({ item, canWrite }: PaymentReviewRowProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const { isConfirming, isSkipping, isMarkingPersonal, linkTenant, bookProperty, askToLinkTenant, askToSkip, markPersonalTransfer } =
+  const { isConfirming, isSkipping, isMarkingPersonal, linkTenant, linkTenantAtHouse, bookProperty, askToLinkTenant, askToSkip, markPersonalTransfer } =
     usePaymentReviewActions(item);
   // A sheet loads its list when it first mounts, so a row nobody opens loads nothing.
   const [hasOpenedSheet, setHasOpenedSheet] = useState(false);
@@ -41,6 +44,7 @@ export default function PaymentReviewRow({ item, canWrite }: PaymentReviewRowPro
   const transaction = item.transaction;
   const payout = isPayout(item);
   const target = proposedTarget(item);
+  const houses = houseChoices(item);
   const isBusy = isConfirming || isSkipping || isMarkingPersonal;
   const amount = transaction ? formatCurrency(Number(transaction.amount)) : null;
   const dateLine = transaction
@@ -93,15 +97,25 @@ export default function PaymentReviewRow({ item, canWrite }: PaymentReviewRowPro
         <View style={{ gap: spacing.sm }}>
           {target ? (
             <>
-              <LoadingButton
-                accessibilityLabel={confirmActionLabel(item, target)}
-                disabled={isBusy}
-                isLoading={isConfirming}
-                loadingText={MESSAGES.saving}
-                onPress={() => confirmProposed(target)}
-              >
-                {confirmLabel(item, target)}
-              </LoadingButton>
+              {houses.length > 0 ? (
+                <PaymentReviewHouseChoice
+                  accessibilityLabel={confirmHouseActionLabel(item)}
+                  houses={houses}
+                  isBusy={isBusy}
+                  isConfirming={isConfirming}
+                  onConfirm={(house) => void linkTenantAtHouse(target, house)}
+                />
+              ) : (
+                <LoadingButton
+                  accessibilityLabel={confirmActionLabel(item, target)}
+                  disabled={isBusy}
+                  isLoading={isConfirming}
+                  loadingText={MESSAGES.saving}
+                  onPress={() => confirmProposed(target)}
+                >
+                  {confirmLabel(item, target)}
+                </LoadingButton>
+              )}
               <LoadingButton accessibilityLabel={pickActionLabel(item)} disabled={isBusy} onPress={openSheet} variant="secondary">
                 {pickLabel(item)}
               </LoadingButton>

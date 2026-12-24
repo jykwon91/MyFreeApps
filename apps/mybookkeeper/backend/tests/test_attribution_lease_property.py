@@ -441,7 +441,7 @@ async def test_confirm_refuses_a_house_the_tenant_does_not_hold_on_that_date(db:
     await db.flush()
 
     with patch("app.services.transactions.attribution_service.unit_of_work", _fake_uow(db)), \
-            patch(RECEIPT, new_callable=AsyncMock), pytest.raises(ValueError, match="not one of the tenant"):
+            patch(RECEIPT, new_callable=AsyncMock), pytest.raises(ValueError, match="does not hold a lease"):
         await confirm_review(
             review_id=review.id, organization_id=ids[0], user_id=ids[1],
             applicant_id=tenant.id, property_id=elsewhere,

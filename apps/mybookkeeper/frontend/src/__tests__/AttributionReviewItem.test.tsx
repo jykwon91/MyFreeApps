@@ -28,6 +28,7 @@ vi.mock("@/app/features/personal-transfer/usePersonalTransferActions", () => ({
   usePersonalTransferActions: vi.fn(),
 }));
 
+import { showError } from "@platform/ui";
 import { usePersonalTransferActions } from "@/app/features/personal-transfer/usePersonalTransferActions";
 import {
   useAttributeTransactionManuallyMutation,
@@ -72,6 +73,7 @@ function makeItem(overrides: Partial<ReviewItemType> = {}): ReviewItemType {
     },
     proposed_applicant: null,
     proposed_property: null,
+    house_choices: [],
     ...overrides,
   };
 }
@@ -431,5 +433,82 @@ describe("AttributionReviewItem", () => {
     } finally {
       process.env.TZ = originalTz;
     }
+  });
+
+  describe("tenant with leases at two houses", () => {
+    const twoHouses = (): ReviewItemType => ({
+      ...rentFuzzy(),
+      house_choices: [
+        { id: "h-early", name: "Maple House" },
+        { id: "h-late", name: "Oak House" },
+      ],
+    });
+
+    it("names the conflict and offers each house, none preselected", () => {
+      renderItem(twoHouses());
+      expect(screen.getByText(/has leases at two houses on this date/)).toBeInTheDocument();
+      expect(screen.queryByText(/Looks like/)).not.toBeInTheDocument();
+      const group = screen.getByRole("group", { name: /which house/i });
+      const radios = within(group).getAllByRole("radio");
+      expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([false, false]);
+      expect(within(group).getByLabelText("Maple House")).toBeInTheDocument();
+      expect(within(group).getByLabelText("Oak House")).toBeInTheDocument();
+    });
+
+    it("keeps confirm disabled until a house is picked", () => {
+      renderItem(twoHouses());
+      const confirm = screen.getByRole("button", { name: /Confirm house/ });
+      expect(confirm).toBeDisabled();
+      fireEvent.click(screen.getByLabelText("Maple House"));
+      expect(confirm).toBeEnabled();
+    });
+
+    it("sends the tenant and the picked house together", async () => {
+      renderItem(twoHouses());
+      fireEvent.click(screen.getByLabelText("Maple House"));
+      fireEvent.click(screen.getByRole("button", { name: /Confirm house/ }));
+      await waitFor(() =>
+        expect(confirmTrigger).toHaveBeenCalledWith({
+          review_id: "rev-1",
+          applicant_id: "app-1",
+          property_id: "h-early",
+        }),
+      );
+    });
+
+    it("shows the server's reason when it answers 422", async () => {
+      confirmTrigger.mockReturnValue({
+        unwrap: () =>
+          Promise.reject({ status: 422, data: { detail: "That house does not hold a lease on the payment date" } }),
+      });
+      renderItem(twoHouses());
+      fireEvent.click(screen.getByLabelText("Oak House"));
+      fireEvent.click(screen.getByRole("button", { name: /Confirm house/ }));
+      await waitFor(() =>
+        expect(showError).toHaveBeenCalledWith("That house does not hold a lease on the payment date"),
+      );
+    });
+
+    it("falls back to the generic message for other failures", async () => {
+      confirmTrigger.mockReturnValue({ unwrap: () => Promise.reject({ status: 500, data: { detail: "boom" } }) });
+      renderItem(twoHouses());
+      fireEvent.click(screen.getByLabelText("Oak House"));
+      fireEvent.click(screen.getByRole("button", { name: /Confirm house/ }));
+      await waitFor(() => expect(showError).toHaveBeenCalledWith("Couldn't confirm that. Try again?"));
+    });
+
+    it("disables the picker while another action is in flight", () => {
+      setMarking(true);
+      renderItem(twoHouses());
+      expect(screen.getByRole("group", { name: /which house/i })).toBeDisabled();
+    });
+
+    it("a normal fuzzy card has no picker and confirms with only the review id", async () => {
+      renderItem(rentFuzzy());
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+      expect(screen.getByText(/Looks like/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Yes, that's them/ }));
+      await waitFor(() => expect(confirmTrigger).toHaveBeenCalledWith({ review_id: "rev-1" }));
+    });
   });
 });

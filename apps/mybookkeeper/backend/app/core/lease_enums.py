@@ -56,6 +56,7 @@ LEASE_STATUS_GROUPS: dict[str, tuple[str, ...]] = {
 # ``terminated`` leases are over even when their ``ends_on`` was never captured
 # (ending one only stamps ``ended_at``).
 LEASE_RUNNING_STATUSES: tuple[str, ...] = LEASE_STATUS_GROUPS["current"]
+LEASE_ENDED_STATUSES: tuple[str, ...] = LEASE_STATUS_GROUPS["ended"]
 
 # Allowed input types for placeholder spec.
 LEASE_PLACEHOLDER_INPUT_TYPES: tuple[str, ...] = (

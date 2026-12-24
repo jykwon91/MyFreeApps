@@ -1,6 +1,8 @@
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { holdRequests } from "./fixtures/hold-requests";
-import { createProperty, deleteProperty } from "./fixtures/seed-data";
+import { createProperty, deleteListing, deleteProperty } from "./fixtures/seed-data";
+import { createListing } from "./fixtures/listing-seed";
+import { deleteSignedLease } from "./fixtures/signed-leases";
 import { toastRegion } from "@platform/ui/test-support/toast";
 import { deleteApplicant } from "./fixtures/applicants";
 
@@ -23,6 +25,7 @@ interface SeedAttributionReviewPayload {
   description?: string;
   confidence?: "fuzzy" | "unmatched";
   proposed_property_id?: string;
+  proposed_applicant_id?: string;
 }
 
 interface SeedAttributionReviewResponse {
@@ -66,6 +69,28 @@ async function getTransaction(
   const res = await api.get(`/transactions/${id}`);
   expect(res.ok(), `GET /transactions/${id}: ${res.status()}`).toBe(true);
   return res.json() as Promise<{ property_id: string | null }>;
+}
+
+const PAYMENT_DATE = "2026-03-15";
+
+async function seedLeaseAtListing(
+  api: APIRequestContext,
+  applicantId: string,
+  listingId: string,
+  startsOn: string,
+): Promise<string> {
+  const res = await api.post("/test/seed-signed-lease", {
+    data: {
+      applicant_id: applicantId,
+      listing_id: listingId,
+      kind: "imported",
+      status: "signed",
+      starts_on: startsOn,
+      ends_on: "2026-12-31",
+    },
+  });
+  expect(res.ok(), `seed-signed-lease: ${res.status()} ${await res.text()}`).toBe(true);
+  return ((await res.json()) as { id: string }).id;
 }
 
 test.describe("Attribution review — Airbnb payout UX (PR D)", () => {
@@ -230,6 +255,73 @@ test.describe("Attribution review — Airbnb payout UX (PR D)", () => {
     } finally {
       if (seeded) await deleteAttributionReview(api, seeded.id);
       await deleteProperty(api, property.id);
+    }
+  });
+
+  test("a tenant with leases at two houses: host picks the earlier house → txn filed there", async ({
+    authedPage: page,
+    api,
+  }) => {
+    const runId = Date.now();
+    const tenantName = `E2E Two House Tenant ${runId}`;
+    const earlyName = `E2E Early House ${runId}`;
+    const lateName = `E2E Late House ${runId}`;
+    const desc = `E2E two-house rent ${runId}`;
+    const propertyIds: string[] = [];
+    const listingIds: string[] = [];
+    const leaseIds: string[] = [];
+    let applicantId: string | undefined;
+    let seeded: SeedAttributionReviewResponse | undefined;
+
+    try {
+      const early = await createProperty(api, { name: earlyName });
+      propertyIds.push(early.id);
+      const late = await createProperty(api, { name: lateName });
+      propertyIds.push(late.id);
+      const earlyListing = await createListing(api, { property_id: early.id, title: `E2E Early Listing ${runId}`, monthly_rate: "1000.00" });
+      listingIds.push(earlyListing.id);
+      const lateListing = await createListing(api, { property_id: late.id, title: `E2E Late Listing ${runId}`, monthly_rate: "1000.00" });
+      listingIds.push(lateListing.id);
+
+      applicantId = await seedApplicant(api, tenantName);
+      // Both leases hold PAYMENT_DATE; the later-starting house is the one the old Confirm guessed.
+      leaseIds.push(await seedLeaseAtListing(api, applicantId, earlyListing.id, "2026-01-01"));
+      leaseIds.push(await seedLeaseAtListing(api, applicantId, lateListing.id, "2026-03-01"));
+
+      seeded = await seedAttributionReview(api, {
+        channel: null,
+        confidence: "fuzzy",
+        amount: "1500.00",
+        transaction_date: PAYMENT_DATE,
+        description: desc,
+        proposed_applicant_id: applicantId,
+      });
+      await page.goto("/payment-review");
+      await page.waitForLoadState("networkidle");
+
+      const row = page.getByTestId("attribution-review-item").filter({ hasText: desc });
+      await expect(row).toBeVisible({ timeout: 5000 });
+      await expect(row.getByText(/has leases at two houses on this date/)).toBeVisible();
+      await expect(row.getByLabel(earlyName)).toBeVisible();
+      await expect(row.getByLabel(lateName)).toBeVisible();
+
+      const confirm = row.getByRole("button", { name: /Confirm house/ });
+      await expect(confirm).toBeDisabled();
+      await row.getByLabel(earlyName).check();
+      await expect(confirm).toBeEnabled();
+      await confirm.click();
+
+      await expect(toastRegion(page).getByText(/Payment attributed/i)).toBeVisible({ timeout: 8000 });
+      await expect(row).toBeHidden({ timeout: 5000 });
+
+      const txn = await getTransaction(api, seeded.transaction_id);
+      expect(txn.property_id).toBe(early.id);
+    } finally {
+      if (seeded) await deleteAttributionReview(api, seeded.id);
+      for (const id of leaseIds) await deleteSignedLease(api, id);
+      for (const id of listingIds) await deleteListing(api, id);
+      for (const id of propertyIds) await deleteProperty(api, id);
+      if (applicantId) await deleteApplicant(api, applicantId);
     }
   });
 });

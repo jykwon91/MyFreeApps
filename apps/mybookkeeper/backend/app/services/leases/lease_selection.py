@@ -6,12 +6,10 @@ under, the address on its receipt and the lease and period the receipt names.
 import datetime as _dt
 from collections.abc import Sequence
 
-from app.core.lease_enums import LEASE_EXECUTED_STATUSES, LEASE_STATUS_GROUPS
+from app.core.lease_enums import LEASE_ENDED_STATUSES, LEASE_EXECUTED_STATUSES
 from app.core.lease_recency import lease_recency_key
 from app.core.tenancy_window_constants import POST_END_GRACE, PRE_START_GRACE
 from app.models.leases.signed_lease import SignedLease
-
-LEASE_ENDED_STATUSES = LEASE_STATUS_GROUPS["ended"]
 
 _TIER_TERM, _TIER_GRACE, _TIER_BEFORE, _TIER_AFTER = range(4)
 
@@ -22,8 +20,9 @@ def effective_end(lease: SignedLease) -> _dt.date | None:
     """When the lease's term stops: ``ends_on``, or earlier if the host ended it.
 
     Ending or terminating a lease keeps its original ``ends_on`` and only stamps
-    ``ended_at``, so an early move out must not leave the old lease holding dates
-    until its original end. An expired lease marked ended afterwards keeps ``ends_on``.
+    ``ended_at`` (the UTC day the host acted, not the day the tenant left), so a lease
+    ended early stops holding dates then, while one marked ended after it had already
+    expired keeps its ``ends_on``.
     """
     ended_on = lease.ended_at.date() if lease.ended_at is not None else None
     if ended_on is None or lease.status not in LEASE_ENDED_STATUSES:

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle, XCircle, HelpCircle, Home } from "lucide-react";
-import { LoadingButton, showError, showSuccess } from "@platform/ui";
+import { LoadingButton, extractErrorMessage, showError, showSuccess } from "@platform/ui";
+import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatLocaleDate } from "@/shared/utils/date";
 import type { AttributionReviewItem as ReviewItemType } from "@mybookkeeper/api-client/types/attribution/attribution-review-item";
@@ -11,6 +12,7 @@ import {
 } from "@mybookkeeper/api-client/store/attributionApi";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import AttributionChannelBadge from "./AttributionChannelBadge";
+import AttributionHousePicker from "./AttributionHousePicker";
 import AttributionTenantPicker from "./AttributionTenantPicker";
 import PersonalTransferButton from "../personal-transfer/PersonalTransferButton";
 import { usePersonalTransferActions } from "../personal-transfer/usePersonalTransferActions";
@@ -45,6 +47,7 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
   const [isActing, setIsActing] = useState(false);
   const [pickedApplicantId, setPickedApplicantId] = useState<string>("");
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
+  const [pickedHouseId, setPickedHouseId] = useState<string>("");
 
   const txn = item.transaction;
   const isUnmatched = item.confidence === "unmatched";
@@ -71,10 +74,16 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
   const handleConfirm = async () => {
     setIsActing(true);
     try {
-      await confirmReview({ review_id: item.id }).unwrap();
+      await confirmReview({
+        review_id: item.id,
+        ...(needsHouse && item.proposed_applicant
+          ? { applicant_id: item.proposed_applicant.id, property_id: pickedHouseId }
+          : {}),
+      }).unwrap();
       showSuccess("Payment attributed — nice, I'll remember that.");
-    } catch {
-      showError("Couldn't confirm that. Try again?");
+    } catch (err) {
+      // 422 carries the reason (e.g. the house holds no lease on that date); anything else stays generic.
+      showError(httpStatus(err) === 422 ? extractErrorMessage(err) : "Couldn't confirm that. Try again?");
     } finally {
       setIsActing(false);
     }
@@ -137,6 +146,8 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
   // ---- Row-shape resolution (mutually exclusive) ------------------------
   const isFuzzyApplicant =
     !isPropertyRow && item.confidence === "fuzzy" && proposedApplicant != null;
+  // The tenant holds leases at two houses on the payment's date: the host names the house, never the server.
+  const needsHouse = isFuzzyApplicant && item.house_choices.length >= 2;
   // Pipeline invariant (PR C): a fuzzy property row always carries a
   // proposed_property_id, so `isPropertyRow && fuzzy && proposedProperty == null`
   // is unreachable from real data — it renders the unmatched cue + reject only.
@@ -174,9 +185,26 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
           <div className="flex items-center gap-1.5 text-sm">
             <HelpCircle className="h-4 w-4 text-amber-500 shrink-0" aria-hidden="true" />
             <span>
-              Looks like <strong>{proposedApplicant?.legal_name ?? "Unknown"}</strong>?
+              {needsHouse ? (
+                <>
+                  <strong>{proposedApplicant?.legal_name ?? "Unknown"}</strong> has leases at two houses on this date
+                </>
+              ) : (
+                <>
+                  Looks like <strong>{proposedApplicant?.legal_name ?? "Unknown"}</strong>?
+                </>
+              )}
             </span>
           </div>
+        )}
+        {needsHouse && (
+          <AttributionHousePicker
+            groupId={item.id}
+            houses={item.house_choices}
+            value={pickedHouseId}
+            onChange={setPickedHouseId}
+            disabled={anyLoading}
+          />
         )}
         {!isPropertyRow && !isFuzzyApplicant && (
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -289,10 +317,10 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
             isLoading={isConfirming && isActing}
             loadingText="Saving..."
             onClick={handleConfirm}
-            disabled={((isRejecting || isAttributing) && isActing) || isMarking}
+            disabled={((isRejecting || isAttributing) && isActing) || isMarking || (needsHouse && !pickedHouseId)}
           >
             <CheckCircle className="h-4 w-4 mr-1" aria-hidden="true" />
-            Yes, that's them
+            {needsHouse ? "Confirm house" : "Yes, that's them"}
           </LoadingButton>
         )}
         {isFuzzyProperty && proposedProperty && (

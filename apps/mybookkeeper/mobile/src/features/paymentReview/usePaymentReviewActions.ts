@@ -16,7 +16,7 @@ import { useRef } from "react";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
 import type { TenantChoice } from "../../types/TenantChoice";
 import { askOnce } from "../../lib/askOnce";
-import { linkExplanation, linkQuestion, propertyBookedMessage, tenantLinkedMessage } from "./paymentReviewDisplay";
+import { houseConfirmedMessage, linkExplanation, linkQuestion, propertyBookedMessage, tenantLinkedMessage } from "./paymentReviewDisplay";
 import { reviewFailureMessage, reviewRejectionMessage, wasAlreadyHandled } from "./paymentReviewFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -51,6 +51,15 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
 
   function linkTenant(tenant: TenantChoice): Promise<void> {
     return run(() => confirmReview({ review_id: item.id, applicant_id: tenant.id }), tenantLinkedMessage(item, tenant.name));
+  }
+
+  /** Two houses held the date: send the host's pick with the tenant. The server's own 422 wording says what to do next. */
+  function linkTenantAtHouse(tenant: TenantChoice, house: TenantChoice): Promise<void> {
+    return run(
+      () => confirmReview({ review_id: item.id, applicant_id: tenant.id, property_id: house.id }),
+      houseConfirmedMessage(tenant.name, house.name),
+      reviewRejectionMessage,
+    );
   }
 
   function bookProperty(property: TenantChoice): Promise<void> {
@@ -95,5 +104,5 @@ export function usePaymentReviewActions(item: AttributionReviewItem) {
     );
   }
 
-  return { isConfirming, isSkipping, isMarkingPersonal, linkTenant, bookProperty, askToLinkTenant, askToSkip, markPersonalTransfer };
+  return { isConfirming, isSkipping, isMarkingPersonal, linkTenant, linkTenantAtHouse, bookProperty, askToLinkTenant, askToSkip, markPersonalTransfer };
 }

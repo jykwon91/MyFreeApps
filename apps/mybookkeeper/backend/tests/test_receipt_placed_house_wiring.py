@@ -1,0 +1,258 @@
+"""A payment placed under a house gets that house's receipt, end to end.
+
+Two overlapping leases at two houses both hold the payment date. The receipt row
+(lease and period), the address and filed-under lease the PDF uses at send time, and
+the preview all follow the house the payment is placed under; re-placing the payment
+moves an unsent receipt with it and never touches a sent one. Dates are fixed.
+"""
+import datetime as _dt
+import uuid
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.context import RequestContext
+from app.models.applicants.applicant import Applicant
+from app.models.leases.signed_lease import SignedLease
+from app.models.organization.organization_member import OrgRole
+from app.models.properties.property import Property
+from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
+from app.models.transactions.transaction import Transaction
+from app.models.user.user import User
+from app.repositories.leases import pending_rent_receipt_repo
+from app.services.leases import receipt_send_service, receipt_service
+from app.services.leases.receipt_service import create_pending_receipt_in_session, preview_receipt_pdf
+from app.services.transactions import transaction_service
+from app.services.transactions.attribution_service import confirm_review
+
+D = _dt.date
+_CREATED = _dt.datetime(2025, 1, 1, tzinfo=_dt.timezone.utc)
+PAID = D(2025, 7, 1)
+
+
+@pytest.fixture
+def ids() -> tuple[uuid.UUID, uuid.UUID]:
+    return uuid.uuid4(), uuid.uuid4()
+
+
+def _session_factory(db: AsyncSession):
+    @asynccontextmanager
+    async def factory():
+        yield db
+    return factory
+
+
+class Setup(SimpleNamespace):
+    first: Property
+    second: Property
+    earlier: SignedLease
+    later: SignedLease
+    applicant: Applicant
+    txn: Transaction
+
+
+async def _setup(db: AsyncSession, ids, placed: str | None) -> Setup:
+    org, user = ids
+    db.add(User(
+        id=user, email=f"host-{user.hex[:6]}@example.com", hashed_password="h",
+        is_active=True, is_superuser=False, is_verified=True,
+    ))
+    first, second = (
+        Property(id=uuid.uuid4(), organization_id=org, user_id=user, name=name, address=f"1 {name} Street")
+        for name in ("First", "Second")
+    )
+    applicant = Applicant(
+        id=uuid.uuid4(), organization_id=org, user_id=user, stage="lease_signed",
+        legal_name="Sam Rivera", contact_email="sam@example.com",
+    )
+    db.add_all([first, second, applicant])
+    await db.flush()
+    # The earlier lease ends mid-month, so its period differs from the later lease's.
+    earlier, later = (
+        SignedLease(
+            id=uuid.uuid4(), user_id=user, organization_id=org, applicant_id=applicant.id,
+            property_id=house.id, kind="imported", status="active", starts_on=starts, ends_on=ends,
+            created_at=_CREATED + _dt.timedelta(days=offset),
+        )
+        for house, starts, ends, offset in (
+            (first, D(2025, 1, 1), D(2025, 7, 15), 10), (second, D(2025, 6, 1), D(2026, 5, 31), 0),
+        )
+    )
+    txn = Transaction(
+        id=uuid.uuid4(), organization_id=org, user_id=user, transaction_date=PAID, tax_year=2025,
+        amount="1500.00", transaction_type="income", category="rental_revenue", status="approved",
+        is_manual=False, applicant_id=applicant.id,
+        property_id={"first": first.id, "second": second.id, None: None}[placed],
+    )
+    db.add_all([earlier, later, txn])
+    await db.flush()
+    return Setup(first=first, second=second, earlier=earlier, later=later, applicant=applicant, txn=txn)
+
+
+async def _receipt(db: AsyncSession, ids, txn: Transaction):
+    await create_pending_receipt_in_session(
+        db, transaction_id=txn.id, applicant_id=txn.applicant_id, user_id=ids[1], organization_id=ids[0],
+    )
+    return await pending_rent_receipt_repo.get_by_transaction_id(db, txn.id, ids[0])
+
+
+async def test_the_pending_receipt_follows_the_placed_house(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "first")
+
+    receipt = await _receipt(db, ids, s.txn)
+
+    assert receipt.signed_lease_id == s.earlier.id
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 15))
+
+
+async def test_an_unplaced_payment_gets_the_later_starting_lease(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, None)
+
+    receipt = await _receipt(db, ids, s.txn)
+
+    assert receipt.signed_lease_id == s.later.id
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 31))
+
+
+async def test_the_send_context_takes_address_and_lease_from_the_placed_house(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "first")
+    receipt = await _receipt(db, ids, s.txn)
+    integration = SimpleNamespace()
+
+    with patch.object(receipt_send_service, "AsyncSessionLocal", _session_factory(db)), \
+            patch.object(receipt_send_service.integration_repo, "get_by_org_and_provider",
+                         AsyncMock(return_value=integration)), \
+            patch.object(receipt_send_service, "receipt_gmail_state", return_value="ready"):
+        ctx = await receipt_send_service._load_context(
+            transaction_id=s.txn.id, organization_id=ids[0], user_id=ids[1],
+        )
+
+    assert (ctx.property_address, ctx.lease_id) == (s.first.address, s.earlier.id)
+    assert ctx.receipt.signed_lease_id == receipt.signed_lease_id == s.earlier.id
+
+
+async def test_the_preview_names_the_placed_house(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "first")
+    pdf = MagicMock(return_value=b"%PDF")
+
+    with patch.object(receipt_service, "AsyncSessionLocal", _session_factory(db)), \
+            patch.object(receipt_service, "generate_receipt_pdf", pdf):
+        await preview_receipt_pdf(
+            transaction_id=s.txn.id, organization_id=ids[0], user_id=ids[1],
+            period_start=PAID, period_end=PAID, payment_method=None, today=D(2025, 8, 1),
+        )
+
+    assert pdf.call_args.args[0].property_address == s.first.address
+
+
+def _ctx(ids) -> RequestContext:
+    return RequestContext(organization_id=ids[0], user_id=ids[1], org_role=OrgRole.OWNER)
+
+
+async def _replace(db: AsyncSession, ids, s: Setup, house: Property) -> None:
+    with patch.object(transaction_service, "unit_of_work", _session_factory(db)):
+        await transaction_service.update_transaction(_ctx(ids), s.txn.id, {"property_id": house.id})
+
+
+async def test_re_placing_a_payment_moves_its_unsent_receipt(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    assert receipt.signed_lease_id == s.later.id
+
+    await _replace(db, ids, s, s.first)
+
+    assert receipt.signed_lease_id == s.earlier.id
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 15))
+
+
+async def test_re_placing_a_payment_leaves_a_sent_receipt_alone(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    receipt.status = "sent"
+    await db.flush()
+
+    await _replace(db, ids, s, s.first)
+
+    assert receipt.signed_lease_id == s.later.id
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 31))
+
+
+async def _queued(db: AsyncSession, ids, s: Setup) -> RentAttributionReviewQueue:
+    s.txn.applicant_id = None
+    review = RentAttributionReviewQueue(
+        id=uuid.uuid4(), organization_id=ids[0], user_id=ids[1], transaction_id=s.txn.id,
+        proposed_applicant_id=s.applicant.id, confidence="fuzzy", status="pending",
+    )
+    db.add(review)
+    await db.flush()
+    return review
+
+
+async def _confirm(db: AsyncSession, ids, s: Setup, review, house: Property) -> None:
+    with patch("app.services.transactions.attribution_service.unit_of_work", _session_factory(db)):
+        await confirm_review(
+            review_id=review.id, organization_id=ids[0], user_id=ids[1],
+            applicant_id=s.applicant.id, property_id=house.id,
+        )
+
+
+async def test_a_pick_in_the_same_request_wins_over_the_house_already_set(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    review = await _queued(db, ids, s)
+
+    await _confirm(db, ids, s, review, s.first)
+
+    receipt = await pending_rent_receipt_repo.get_by_transaction_id(db, s.txn.id, ids[0])
+    assert (s.txn.property_id, receipt.signed_lease_id) == (s.first.id, s.earlier.id)
+
+
+async def test_a_pick_re_places_an_already_attributed_payment_and_its_receipt(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    review = await _queued(db, ids, s)
+    s.txn.applicant_id = s.applicant.id
+
+    await _confirm(db, ids, s, review, s.first)
+
+    assert (s.txn.property_id, receipt.signed_lease_id) == (s.first.id, s.earlier.id)
+
+
+@pytest.mark.parametrize("status", ["sent", "sending"])
+async def test_a_pick_is_refused_once_the_receipt_is_sent(db: AsyncSession, ids, status: str) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    receipt.status = status
+    if status == "sending":
+        receipt.send_message_id, receipt.send_claimed_at = "<m@x>", _CREATED
+        receipt.sender_gmail_address = "host@example.com"
+    review = await _queued(db, ids, s)
+    s.txn.applicant_id = s.applicant.id
+
+    with pytest.raises(ValueError, match="already sent for Second"):
+        await _confirm(db, ids, s, review, s.first)
+
+    assert s.txn.property_id == s.second.id
+
+
+async def test_a_pick_for_a_house_the_tenant_never_leased_is_refused(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, None)
+    elsewhere = Property(id=uuid.uuid4(), organization_id=ids[0], user_id=ids[1], name="Elsewhere")
+    db.add(elsewhere)
+    review = await _queued(db, ids, s)
+
+    with pytest.raises(ValueError, match="does not hold a lease on the payment date"):
+        await _confirm(db, ids, s, review, elsewhere)
+
+
+async def test_a_pick_inside_a_grace_window_is_allowed_with_one_house(db: AsyncSession, ids) -> None:
+    """A deposit a few days before the lease starts is still that house's rent."""
+    s = await _setup(db, ids, None)
+    s.txn.transaction_date = D(2024, 12, 20)
+    review = await _queued(db, ids, s)
+
+    await _confirm(db, ids, s, review, s.first)
+
+    assert s.txn.property_id == s.first.id

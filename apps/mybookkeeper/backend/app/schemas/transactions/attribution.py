@@ -55,6 +55,10 @@ class AttributionReviewItemRead(BaseModel):
     transaction: AttributionTransactionSummary | None = None
     proposed_applicant: AttributionApplicantSummary | None = None
     proposed_property: AttributionPropertySummary | None = None
+    # The houses to choose between when the proposed tenant has signed leases at
+    # two or more houses that hold the payment's date; empty otherwise. The host
+    # sends the pick as ``property_id`` with ``applicant_id`` on confirm.
+    house_choices: list[AttributionPropertySummary] = []
 
     model_config = {"from_attributes": True}
 

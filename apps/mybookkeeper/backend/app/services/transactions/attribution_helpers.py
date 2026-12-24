@@ -17,12 +17,15 @@ from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo
 from app.repositories.applicants import applicant_repo
+from app.repositories.leases import pending_rent_receipt_repo
+from app.repositories.properties import property_repo
 from app.services.transactions.placement_precedence import is_placed
 from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.leases.listing_resolution import (
     houses_holding_date,
     resolve_property_id_for_applicant,
 )
+from app.services.leases.receipt_refresh import refresh_open_receipt
 
 
 async def get_tenant_roster(
@@ -114,15 +117,29 @@ async def place_picked_house(
     applicant: Applicant,
     property_id: uuid.UUID,
     organization_id: uuid.UUID,
+    user_id: uuid.UUID,
 ) -> None:
-    """File the payment under the house the host picked for a tenant with two.
+    """File the payment under the house the host picked.
 
-    The house must be one a signed lease of the tenant holds on the payment's
-    date. A payment already placed keeps its house.
+    The pick must be a house a signed lease of the tenant holds the payment date at,
+    grace windows included. The pick in this request wins over a house the payment is
+    already filed under, and the payment's unsent receipt follows it; a payment whose
+    receipt is sending or sent, or that is split across houses, is refused.
     """
-    houses = await houses_holding_date(db, applicant, organization_id, txn.transaction_date)
+    houses = await houses_holding_date(db, applicant, organization_id, txn.transaction_date, within_grace=True)
     if property_id not in houses:
-        raise ValueError("That house is not one of the tenant's leases on the payment date")
-    if not is_placed(txn):
-        txn.property_id = property_id
-        enforce_row_invariants(txn)
+        raise ValueError("That house does not hold a lease on the payment date")
+    if txn.property_id == property_id:
+        return
+    if txn.property_splits:
+        raise ValueError("This payment is split across houses; remove the split before choosing a house")
+    receipt = await pending_rent_receipt_repo.get_by_transaction_id(db, txn.id, organization_id)
+    if receipt is not None and receipt.status in ("sending", "sent"):
+        house = await property_repo.get_by_id(db, txn.property_id, organization_id) if txn.property_id else None
+        raise ValueError(
+            f"This payment's receipt was already sent for {house.name if house else 'another house'}; "
+            "its house can no longer change"
+        )
+    txn.property_id = property_id
+    enforce_row_invariants(txn)
+    await refresh_open_receipt(db, txn=txn, user_id=user_id, organization_id=organization_id)
