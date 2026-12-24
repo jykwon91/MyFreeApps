@@ -4,17 +4,18 @@ import type { LoadStatus } from "@mygamingassistant/api-client/wow/types/loadSta
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { ENDPOINT_SUBMIT, submitEndpointText } from "@mygamingassistant/api-client/wow/worldMap/endpointSubmit";
+import { CHOOSE_ON_MAP_SHORTCUT, endpointShortcuts } from "@mygamingassistant/api-client/wow/worldMap/endpointShortcuts";
 import { searchMap, type SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
-import { ENDPOINT_KIND, MY_LOCATION, type Endpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import { ENDPOINT_KIND, MY_LOCATION, PICK_TARGET, resolveEndpoint, type Endpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { LoadingButton, MIN_TOUCH_TARGET, SegmentedControl, useLargeText, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, SegmentedControl, useLargeText, useScreenReaderEnabled, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
+import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_PICK_SAID, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TAP_PROMPTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
 import { MAP_ANNOUNCE_DELAY_MS } from "../../../../constants/wowMap";
 import { useMapSearchResults } from "../../../../hooks/useMapSearchResults";
 import { useDirectionsMapFit } from "../../../../hooks/useDirectionsMapFit";
@@ -66,13 +67,19 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   const { from, to, directions } = planner;
   const [error, setError] = useState<string | null>(null);
   const say = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
+  // A chosen spot is said by its own announcer, so the route that settles right after it never replaces it.
+  const sayPick = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
+  // A screen reader reads the map as one element, so a tap can't choose a spot on it: "Choose on map" is offered only once it is known to be off.
+  const canChooseOnMap = useScreenReaderEnabled() === false;
   const { results, isBehind } = useMapSearchResults(endpoint.draft?.text ?? "", endpoint.isEdited, data, places, context);
   const field = endpoint.draft?.field ?? null;
   // The map's zoom and position, kept here so they come back when the steps are shown and the map again.
   const [viewed, setViewed] = useState<MapViewed>({ mapId: screen.map.id, view: FULL_VIEW });
   const total = directions?.steps.length ?? 0;
   const isMap = look.view === DIRECTIONS_VIEW.map;
-  const isPickerShown = endpoint.isEdited || (field === "from" && planner.myLocationLabel !== null);
+  const shortcuts = field === null ? [] : endpointShortcuts(field === "from" ? PICK_TARGET.start : PICK_TARGET.destination, planner.myLocationLabel, DIRECTIONS_TAP_PROMPTS).filter((each) => canChooseOnMap || each.id !== CHOOSE_ON_MAP_SHORTCUT);
+  const isPickerShown = endpoint.isEdited || shortcuts.length > 0;
+  const isPicking = planner.picking !== null;
 
   // The route is said when it changes after the view opened, never for the one it opened on: the heading takes focus then, and the
   // first route to settle (at once, or once the walk files are in) is only noted, so opening reads the same whichever it was.
@@ -175,8 +182,28 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     if (field) choose(field, { kind: ENDPOINT_KIND.npc, poiId });
   }
 
-  function shortcut() {
-    choose("from", MY_LOCATION);
+  /** "Choose on map": the boxes are put away, the keyboard with them, and the map is shown to tap on. */
+  function shortcut(id: string) {
+    if (id === MY_LOCATION) {
+      choose("from", MY_LOCATION);
+      return;
+    }
+    if (id !== CHOOSE_ON_MAP_SHORTCUT || !field) return;
+    setError(null);
+    endpoint.clear();
+    Keyboard.dismiss();
+    planner.chooseOnMap(field === "from" ? PICK_TARGET.start : PICK_TARGET.destination);
+    look.setView(DIRECTIONS_VIEW.map);
+  }
+
+  /** A tap on a zone's ground while choosing: it becomes the end being chosen, and that is said once. */
+  function chooseSpot(x: number, y: number) {
+    const target = planner.picking;
+    if (!target) return;
+    const spot = { kind: ENDPOINT_KIND.point, zoneId: screen.map.id, x, y } as const;
+    const end = resolveEndpoint(spot, data, places, settings.faction);
+    planner.pickPoint(spot.zoneId, x, y);
+    if (end) sayPick(target === PICK_TARGET.start ? DIRECTIONS_PICK_SAID.start(end.title) : DIRECTIONS_PICK_SAID.destination(end.title));
   }
 
   function setAsMyLocation() {
@@ -202,11 +229,10 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     look.showStep(next);
   }
   function showSteps() {
+    planner.cancelPick();
     focusAfter.current = "top";
     look.setView(DIRECTIONS_VIEW.steps);
   }
-
-  const shortcuts = field === "from" && planner.myLocationLabel ? [{ id: MY_LOCATION, primary: DIRECTIONS_COPY.yourLocation, secondary: planner.myLocationLabel }] : [];
 
   // The fields stay where they are in the tree whether or not matches are listed under them, so the box being typed in keeps
   // its focus. They scroll if they take more than their share of a small screen at the largest text sizes.
@@ -239,13 +265,13 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
           <DirectionsEndpoints endpoint={endpoint} error={error} from={from} fromIsMe={planner.fromIsMe} onSetAsMyLocation={setAsMyLocation} onSubmit={submit} onSwap={planner.swap} onType={type} to={to} />
         )}
       </ScrollView>
-      {isPickerShown ? null : (
+      {isPickerShown || isPicking ? null : (
         <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }} testID={DIRECTIONS_TEST_IDS.tabs}>
           <SegmentedControl accessibilityLabel={DIRECTIONS_MESSAGES.tabsLabel} onChange={look.setView} segments={DIRECTIONS_TAB_SEGMENTS} value={look.view} />
         </View>
       )}
       {isMap ? (
-        <DirectionsMapView data={data} onNext={() => walkBy(1)} onPrev={() => walkBy(-1)} screen={screen} setViewed={setViewed} step={step} stepLineRef={stepLineRef} to={to} viewed={viewed} />
+        <DirectionsMapView data={data} onNext={() => walkBy(1)} onPrev={() => walkBy(-1)} onSpot={chooseSpot} screen={screen} setViewed={setViewed} step={step} stepLineRef={stepLineRef} to={to} viewed={viewed} />
       ) : isPickerShown ? (
         <MapSearchResultsList
           isLoadingNpcs={creaturesStatus === LOAD_STATUS.loading}

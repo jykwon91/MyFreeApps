@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import SearchCombobox, { type ComboGroup } from "@/games/wow-forever/components/worldMap/SearchCombobox";
+import type { EndpointShortcut } from "@mygamingassistant/api-client/wow/types/endpointShortcut";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { ENDPOINT_SUBMIT, submitEndpointText } from "@mygamingassistant/api-client/wow/worldMap/endpointSubmit";
 import { areaLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
@@ -7,13 +8,6 @@ import { defaultResultCount, type MapSearch } from "@mygamingassistant/api-clien
 import { placeLabel, PLACE_KIND, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { searchMap, type SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { ENDPOINT_KIND, type TripStart } from "@mygamingassistant/api-client/wow/worldMap/trip";
-
-/** A choice above the search results ("Your location", "Choose on map"). */
-export interface FieldShortcut {
-  id: string;
-  primary: string;
-  secondary?: string;
-}
 
 interface EndpointFieldProps {
   id: string;
@@ -27,7 +21,7 @@ interface EndpointFieldProps {
   /** The zone bare coordinates are read on. */
   currentZoneId: number | null;
   onChoose: (end: TripStart) => void;
-  shortcuts?: readonly FieldShortcut[];
+  shortcuts?: readonly EndpointShortcut[];
   onShortcut?: (id: string) => void;
   /** "Show all on the map": every NPC the words match ("warlock trainer"). Without it the box only picks one. */
   onShowAll?: (search: MapSearch) => void;

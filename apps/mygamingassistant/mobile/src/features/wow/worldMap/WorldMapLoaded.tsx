@@ -103,9 +103,11 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     if (resultCount !== null) say(MAP_MESSAGES.searchCount(resultCount));
   }, [resultCount, searchedQuery, say]);
 
-  /** Back, or Close: the matches under a box first (its words put back), then the directions. */
+  /** Back, or Close: choosing a spot on the map first, then the matches under a box (its words put back), then the directions. */
   function closeDirections() {
-    if (endpoint.draft) {
+    if (planner.picking) {
+      planner.cancelPick();
+    } else if (endpoint.draft) {
       Keyboard.dismiss();
       endpoint.clear();
     } else {
