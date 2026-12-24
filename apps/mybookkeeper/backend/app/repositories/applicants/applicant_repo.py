@@ -16,37 +16,12 @@ import datetime as _dt
 import uuid
 
 from platform_shared.repositories.audited_writes import update_rows
-from sqlalchemy import delete, desc, func, or_, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.applicants.applicant import Applicant
-from app.models.leases.signed_lease import SignedLease
-
-
-def _contract_in_force_predicate(today: _dt.date):
-    """SQL twin of ``not is_ended``'s lease half: is the contract still in force?
-
-    In force when there is no dated lease, the latest ``ends_on`` is today or
-    later, or the newest-created non-deleted lease has no ``ends_on`` (a move
-    to month-to-month is open-ended, whatever an older fixed term said).
-    """
-    live_leases = (
-        SignedLease.applicant_id == Applicant.id,
-        SignedLease.deleted_at.is_(None),
-    )
-    latest_ends_on = (
-        select(func.max(SignedLease.ends_on)).where(*live_leases)
-        .correlate(Applicant).scalar_subquery()
-    )
-    newest_ends_on = (
-        select(SignedLease.ends_on).where(*live_leases)
-        .order_by(desc(SignedLease.created_at), desc(SignedLease.id)).limit(1)
-        .correlate(Applicant).scalar_subquery()
-    )
-    return or_(
-        latest_ends_on.is_(None), latest_ends_on >= today, newest_ends_on.is_(None),
-    )
+from app.repositories.applicants.contract_in_force import contract_in_force_predicate
 
 
 async def create(
@@ -439,7 +414,7 @@ async def list_tenants(
     if not include_ended:
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            _contract_in_force_predicate(today),
+            contract_in_force_predicate(today),
         )
     stmt = (
         stmt.options(selectinload(Applicant.signed_leases))
@@ -469,7 +444,7 @@ async def count_tenants(
     if not include_ended:
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            _contract_in_force_predicate(today),
+            contract_in_force_predicate(today),
         )
     result = await db.execute(stmt)
     return int(result.scalar_one())
