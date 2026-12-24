@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
+import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
 import { MAP_ANNOUNCE_DELAY_MS } from "../../../../constants/wowMap";
 import { useMapSearchResults } from "../../../../hooks/useMapSearchResults";
 import { useDirectionsMapFit } from "../../../../hooks/useDirectionsMapFit";
@@ -110,7 +110,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     highlightStep(isMap ? step : null);
     return () => highlightStep(null);
   }, [isMap, step, highlightStep]);
-  useDirectionsMapFit(data, screen, look, routeKey);
+  useDirectionsMapFit(data, screen, look, step, routeKey);
 
   // A screen reader is taken to the heading on opening, as the controls that were pressed are gone.
   const headingRef = useRef<ComponentRef<typeof Text>>(null);
@@ -176,7 +176,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
       <ScrollView
         contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}
         keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0, flexShrink: 0, maxHeight: windowHeight * DIRECTIONS_FIELDS_MAX_SHARE }}
+        style={{ flexGrow: 0, flexShrink: 0, maxHeight: windowHeight * (isMap ? DIRECTIONS_MAP_HEADER_MAX_SHARE : DIRECTIONS_FIELDS_MAX_SHARE) }}
       >
         <View style={{ flexDirection: isLargeText ? "column" : "row", alignItems: isLargeText ? "flex-start" : "center", justifyContent: "space-between", gap: spacing.sm }}>
           <Text accessibilityRole="header" ref={headingRef} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>

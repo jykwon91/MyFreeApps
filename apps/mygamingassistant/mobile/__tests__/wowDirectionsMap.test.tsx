@@ -131,6 +131,20 @@ describe("Directions' Steps and Map views", () => {
     expect(mapsSeen.size).toBeGreaterThan(1);
   });
 
+  it("looks at the step again when Show on map is pressed for the step already picked", async () => {
+    await openLongRoute();
+    const canvasName = () => String(screen.getByLabelText(/^Route from /, HIDDEN).props.accessibilityLabel);
+    const showStepOne = () => fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(1, DIRECTIONS_COPY.showOnMap) })[0]);
+    await showStepOne();
+    await layOutMap();
+    const legMap = canvasName();
+    await fireEvent.press(screen.getByTestId(D.wholeRoute));
+    await waitFor(() => expect(canvasName()).not.toBe(legMap));
+    await showSteps();
+    await showStepOne();
+    await waitFor(() => expect(canvasName()).toBe(legMap));
+  });
+
   it("says each step once when Next is pressed, and nothing when the map opens", async () => {
     await openLongRoute();
     await settle();

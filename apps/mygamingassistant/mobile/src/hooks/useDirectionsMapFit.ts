@@ -7,9 +7,9 @@ import type { WorldMapScreenState } from "../types/WorldMapScreenState";
 
 /**
  * Directions' map looks at the whole route when the route is first on it, and at a leg when a step is picked: once per
- * route and step, never on every switch between the two views, and never for a route still being worked out.
+ * route, step and "Show on map", never on every switch between the two views, and never for a route still being worked out.
  */
-export function useDirectionsMapFit(data: WorldMapData, screen: WorldMapScreenState, look: DirectionsLookState, routeKey: string | null): void {
+export function useDirectionsMapFit(data: WorldMapData, screen: WorldMapScreenState, look: DirectionsLookState, step: number | null, routeKey: string | null): void {
   const { planner, fitDirectionsMap } = screen;
   const { route, isPlanning } = planner;
   const lastFit = useRef<string | null>(null);
@@ -17,10 +17,10 @@ export function useDirectionsMapFit(data: WorldMapData, screen: WorldMapScreenSt
   const hasStops = route !== null && route.stops.length > 0;
   useEffect(() => {
     if (!isMapShown || !route || !hasStops || isPlanning || routeKey === null) return;
-    const key = `${routeKey}|${look.step ?? ""}`;
+    const key = `${routeKey}|${step ?? ""}|${look.fitRequest}`;
     if (lastFit.current === key) return;
     lastFit.current = key;
-    const next = (look.step !== null ? legFit(data, route, look.step, Date.now()) : null) ?? routeFit(data, route, Date.now());
+    const next = (step !== null ? legFit(data, route, step, Date.now()) : null) ?? routeFit(data, route, Date.now());
     if (next) fitDirectionsMap(next);
-  }, [isMapShown, route, hasStops, isPlanning, routeKey, look.step, data, fitDirectionsMap]);
+  }, [isMapShown, route, hasStops, isPlanning, routeKey, step, look.fitRequest, data, fitDirectionsMap]);
 }

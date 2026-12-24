@@ -5,6 +5,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import { Banner, LoadingButton, LoadingRegion, Skeleton, useLargeText, useTheme } from "@platform/mobile";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { DIRECTIONS_MESSAGES, DIRECTIONS_STRIP_MAX_SHARE, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
 import TextLink from "../../shared/TextLink";
@@ -34,6 +35,7 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
   const { height } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
   const text = { fontSize: fontSize.md, color: colors.foreground } as const;
   const buttonStyle = isLargeText ? undefined : { flex: 1 };
   const steps = directions?.steps ?? [];
@@ -74,12 +76,12 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
   }
   return (
     <ScrollView
-      contentContainerStyle={{ gap: spacing.xs, padding: spacing.md }}
+      contentContainerStyle={{ gap: spacing.xs, padding: spacing.md, paddingBottom: spacing.md + bottom }}
       style={{ flexGrow: 0, maxHeight: height * DIRECTIONS_STRIP_MAX_SHARE, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}
       testID={DIRECTIONS_TEST_IDS.strip}
     >
       {body}
-      {directions ? <TextLink isAction isSmall label={DIRECTIONS_MESSAGES.wholeRoute} onPress={onWholeRoute} /> : null}
+      {directions ? <TextLink isAction isSmall label={DIRECTIONS_MESSAGES.wholeRoute} onPress={onWholeRoute} testID={DIRECTIONS_TEST_IDS.wholeRoute} /> : null}
     </ScrollView>
   );
 }

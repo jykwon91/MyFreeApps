@@ -62,7 +62,10 @@ export const DIRECTIONS_TAB_SEGMENTS: readonly { value: DirectionsView; label: s
 ];
 
 /** The most of the screen's height the strip under Directions' map takes before it scrolls (at the largest text sizes). */
-export const DIRECTIONS_STRIP_MAX_SHARE = 0.35;
+export const DIRECTIONS_STRIP_MAX_SHARE = 0.25;
+
+/** The same for the heading and the route's one line above the map, so the map keeps its room (at least the zoom buttons' column). */
+export const DIRECTIONS_MAP_HEADER_MAX_SHARE = 0.2;
 
 /** How many steps the loading outline draws. */
 export const DIRECTIONS_SKELETON_STEPS = 3;

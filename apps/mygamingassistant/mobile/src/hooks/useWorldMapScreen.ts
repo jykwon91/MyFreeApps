@@ -7,6 +7,7 @@ import { usePlayerSettings, type PlayerSettings } from "@mygamingassistant/api-c
 import { useTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import { useTrip } from "@mygamingassistant/api-client/wow/hooks/useTrip";
 import { useTripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
+import { usePatchParams } from "./usePatchParams";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { poiFit } from "@mygamingassistant/api-client/wow/worldMap/trip";
@@ -51,7 +52,7 @@ function linkNoteOf(link: MapLinkTarget | null, isDismissed: boolean): MapLinkNo
  * services and quest givers waits for the NPC index), or its place fitted.
  */
 export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex): WorldMapScreenState {
-  const [params, setParams] = useWowSearchParams();
+  const [params] = useWowSearchParams();
   const [savedSettings, updateSettings] = usePlayerSettings();
   const factionOverride = useFactionOverride();
   const overrideFaction = factionOverride.faction;
@@ -98,20 +99,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
 
-  const patch = useCallback(
-    (changes: Record<string, string | null>) =>
-      setParams(
-        (prev) => {
-          for (const [key, value] of Object.entries(changes)) {
-            if (value === null) prev.delete(key);
-            else prev.set(key, value);
-          }
-          return prev;
-        },
-        { replace: true },
-      ),
-    [setParams],
-  );
+  const patch = usePatchParams();
 
   const openMap = useCallback(
     (id: number) => {

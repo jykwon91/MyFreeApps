@@ -5,12 +5,14 @@ import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewpor
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import { routeFit } from "@mygamingassistant/api-client/wow/worldMap/routeFits";
 import { useMemo, useState } from "react";
+import { useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { DIRECTIONS_MESSAGES, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
 import { MAP_MESSAGES, MAP_ZOOM_BUTTON_FACTOR } from "../../../../constants/wowMap";
 import type { MapCanvasAction } from "../../../../types/MapCanvasAction";
 import type { MapViewed } from "../../../../types/MapViewed";
 import type { WorldMapScreenState } from "../../../../types/WorldMapScreenState";
+import { mapZoomColumnHeight } from "../../../../utils/mapCanvasMinHeight";
 import { isAtFit, isAtMaxZoom, mapFrame, clampView, zoomAboutCentre } from "../../../../utils/worldMapScreen";
 import MapCanvas from "../MapCanvas";
 import MapZoomButtons from "../MapZoomButtons";
@@ -30,6 +32,7 @@ interface DirectionsMapViewProps {
 
 /** Directions' Map view: the route drawn on the pan-and-pinch map, with the strip under it that walks the route a leg at a time. */
 export default function DirectionsMapView({ data, screen, to, viewed, setViewed, step, onStep }: DirectionsMapViewProps) {
+  const { spacing } = useTheme();
   const { planner, map, model } = screen;
   const { from, directions, route } = planner;
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
@@ -57,7 +60,7 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
 
   return (
     <View style={{ flex: 1 }} testID={DIRECTIONS_TEST_IDS.mapView}>
-      <View style={{ flex: 1, overflow: "hidden" }}>
+      <View style={{ flex: 1, overflow: "hidden", minHeight: mapZoomColumnHeight(spacing) }}>
         <MapCanvas
           accessibilityLabel={`${DIRECTIONS_MESSAGES.mapLabel(from?.title ?? "", to.title)}. ${map.name}`}
           actions={actions}
