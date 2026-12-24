@@ -1,35 +1,33 @@
-"""Map an Anthropic SDK exception onto a :class:`ClassifierFailureKind` (by class, status and error type, never by message)."""
+"""Translate the shared Anthropic failure classification into what the lineup sync does next.
+
+``platform_shared.extraction.anthropic_errors.map_anthropic_error`` decides
+what went wrong (and logs Anthropic's ``error.type``); this decides whether
+the sync retries the chapter freely, counts the attempt, or stops.
+"""
 from __future__ import annotations
 
-import anthropic
+from typing import Final
+
+from platform_shared.extraction.anthropic_errors import AnthropicFailure, AnthropicFailureKind
 
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 
-_CONFIG_STATUS_ERRORS: tuple[type[anthropic.APIStatusError], ...] = (
-    anthropic.AuthenticationError,
-    anthropic.PaymentRequiredError,
-    anthropic.PermissionDeniedError,
-    anthropic.NotFoundError,
-)
-# The body's ``error.type`` for a fault no chapter can get past, whatever the status code.
-_CONFIG_ERROR_TYPES: frozenset[str] = frozenset(
-    {"authentication_error", "permission_error", "billing_error", "not_found_error"}
-)
-_TRANSIENT_STATUS_ERRORS: tuple[type[anthropic.APIStatusError], ...] = (
-    anthropic.RateLimitError,
-    anthropic.InternalServerError,
-    anthropic.ConflictError,
-    anthropic.RequestTimeoutError,
-    anthropic.ClientClosedRequestError,
-)
+# 4xx statuses the shared mapper calls UPSTREAM because they clear on their own
+# (408 request timeout, 409 conflict, 499 client closed request).
+_TRANSIENT_CLIENT_STATUSES: Final = frozenset({408, 409, 499})
 
 
-def failure_kind_for(exc: anthropic.APIError) -> ClassifierFailureKind:
-    if isinstance(exc, _CONFIG_STATUS_ERRORS) or getattr(exc, "type", None) in _CONFIG_ERROR_TYPES:
+def failure_kind_for(failure: AnthropicFailure) -> ClassifierFailureKind:
+    if failure.kind is AnthropicFailureKind.MISCONFIGURED:
         return ClassifierFailureKind.CONFIG
-    if isinstance(exc, _TRANSIENT_STATUS_ERRORS):
-        return ClassifierFailureKind.TRANSIENT
-    if isinstance(exc, anthropic.APIStatusError):
+    if failure.kind is AnthropicFailureKind.INPUT_REJECTED:
         return ClassifierFailureKind.CHAPTER
-    # APIConnectionError / APITimeoutError and any other non-status API error.
+    # MGA's own rule: any other 4xx is about this request, so it counts.
+    if (
+        failure.kind is AnthropicFailureKind.UPSTREAM
+        and failure.status is not None
+        and 400 <= failure.status < 500
+        and failure.status not in _TRANSIENT_CLIENT_STATUSES
+    ):
+        return ClassifierFailureKind.CHAPTER
     return ClassifierFailureKind.TRANSIENT

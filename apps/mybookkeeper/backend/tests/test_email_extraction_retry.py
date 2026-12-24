@@ -86,6 +86,7 @@ def _status_error(status: int, headers: dict[str, str] | None = None) -> Extract
     # The SDK raises the status's own subclass (AuthenticationError for 401...).
     error_class = {
         401: anthropic.AuthenticationError,
+        402: anthropic.PaymentRequiredError,
         403: anthropic.PermissionDeniedError,
     }.get(status, anthropic.APIStatusError)
     response = httpx.Response(status, headers=headers or {}, request=_REQUEST)
@@ -275,6 +276,8 @@ class TestFailedReadStaysQueued:
         ("error", "kind"),
         [
             (_status_error(401), ExtractionFailureKind.MISCONFIGURED),
+            # Billing never clears on its own: fail at once, not after every retry.
+            (_status_error(402), ExtractionFailureKind.MISCONFIGURED),
             (_status_error(413), ExtractionFailureKind.REJECTED),
             (ValueError("zip at /srv/secret/path is corrupt"), ExtractionFailureKind.OTHER),
         ],

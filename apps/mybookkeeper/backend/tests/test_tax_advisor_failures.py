@@ -50,9 +50,10 @@ class TestAskTaxAdvisorClassifies:
             (_status_error(anthropic.InternalServerError, 529, "overloaded_error"), AnthropicFailureKind.UPSTREAM),
             (anthropic.APITimeoutError(request=_REQUEST), AnthropicFailureKind.UPSTREAM),
             (_status_error(anthropic.AuthenticationError, 401, "authentication_error"), AnthropicFailureKind.MISCONFIGURED),
+            (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"), AnthropicFailureKind.MISCONFIGURED),
             (_status_error(anthropic.BadRequestError, 400, "invalid_request_error"), AnthropicFailureKind.INPUT_REJECTED),
         ],
-        ids=["overloaded", "timeout", "bad-key", "bad-request"],
+        ids=["overloaded", "timeout", "bad-key", "billing", "bad-request"],
     )
     @pytest.mark.asyncio
     async def test_sdk_error_leaves_as_classified_extraction_error(

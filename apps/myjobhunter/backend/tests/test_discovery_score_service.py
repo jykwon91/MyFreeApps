@@ -893,8 +893,11 @@ class TestJobAnalysisErrorStructure:
              "authentication_error", False, AI_UNAVAILABLE_MESSAGE),
             (_status_error(anthropic.NotFoundError, 404, "not_found_error"),
              "not_found_error", False, AI_UNAVAILABLE_MESSAGE),
+            # Billing never clears on its own: final, not "try again later".
+            (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"),
+             "billing_error", False, AI_UNAVAILABLE_MESSAGE),
         ],
-        ids=["rate-limit", "overloaded", "connection", "timeout", "auth", "not-found"],
+        ids=["rate-limit", "overloaded", "connection", "timeout", "auth", "not-found", "billing"],
     )
     def test_from_ai_failure_routes_on_the_shared_kind(
         self, sdk_error, code, retryable, message,

@@ -23,6 +23,7 @@ import uuid
 from functools import partial
 from pathlib import Path
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -147,7 +148,8 @@ async def _classify_chapter(
     strictly inside the chapter, never the boundary). That keeps the
     classifier-disabled test/dev path working without resurrecting the
     discredited +3s/+7s heuristic. A call that raised is a TRANSIENT failure:
-    no unjudged row, retried next sync.
+    no unjudged row, retried next sync. A database error is re-raised (see
+    ``grid_classifier``): the chapter stays claimed until a takeover counts it.
     """
     if not settings.enable_classifier:
         return None
@@ -163,6 +165,8 @@ async def _classify_chapter(
             map_hint=cfg.get("map_hint"),
             agent_hint=cfg.get("agent_hint"),
         )
+    except SQLAlchemyError:
+        raise  # an aborted transaction: nothing can be recorded for the chapter
     except Exception as exc:
         logger.error(
             "Grid classifier unexpected error (non-fatal): source_id=%s "

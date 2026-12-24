@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 import anthropic
+from platform_shared.extraction.anthropic_errors import map_anthropic_error
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.source_sync_job_constants import ERROR_CODE_CLASSIFIER_UNAVAILABLE, ERROR_CODE_SCOPE_INVALID
@@ -47,14 +48,14 @@ async def classifier_ready(
     try:
         await classifier_access.retrieve_model(api_key, model)
     except anthropic.APIError as exc:
-        code = getattr(exc, "type", None) or type(exc).__name__
-        if failure_kind_for(exc) is ClassifierFailureKind.CONFIG:
-            await fail_classifier_unavailable(db, source, stats, [code])
+        failure = map_anthropic_error(exc, log_prefix="sync_source: classifier model check", logger=logger)
+        if failure_kind_for(failure) is ClassifierFailureKind.CONFIG:
+            await fail_classifier_unavailable(db, source, stats, [failure.error_type])
             return False
         logger.warning(
             "sync_source: classifier model check failed (not a config fault), sync goes on: "
             "source_id=%s error_type=%s",
-            source.id, code,
+            source.id, failure.error_type,
         )
     cfg = source.config_json or {}
     try:

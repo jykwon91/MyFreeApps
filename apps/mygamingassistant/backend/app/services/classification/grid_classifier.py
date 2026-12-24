@@ -28,6 +28,8 @@ from typing import Any, Optional
 
 import anthropic
 from platform_shared.core.storable_exception_text import storable_exception_text
+from platform_shared.extraction.anthropic_errors import map_anthropic_error
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -256,47 +258,22 @@ async def classify_frames_for_lineup_decision(
             ],
             messages=[{"role": "user", "content": user_content}],
         )
-    except anthropic.RateLimitError as exc:
-        error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"
-        logger.warning(
-            "classify_frames: rate limit hit: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API rate limit: {exc}",
-            failure_kind=ClassifierFailureKind.TRANSIENT,
-        )
-    except anthropic.APIStatusError as exc:
-        error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
-        logger.error(
-            "classify_frames: API status error: chapter=%r error_type=%s "
-            "status_code=%s message=%s",
-            chapter_title, error_type, exc.status_code, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error ({exc.status_code}): {exc}",
-            failure_kind=failure_kind_for(exc),
-        )
     except anthropic.APIError as exc:
-        error_type = getattr(exc, "type", "api_error") or "api_error"
-        logger.error(
-            "classify_frames: API error: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
-        )
+        # The shared mapper logs Anthropic's error.type and status.
+        failure = map_anthropic_error(exc, log_prefix="classify_frames", logger=logger)
         return ClassificationResult(
             success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error: {exc}",
-            failure_kind=failure_kind_for(exc),
+            error_codes=[failure.error_type],
+            reasoning=f"Claude API error ({failure.kind}, status={failure.status})",
+            failure_kind=failure_kind_for(failure),
         )
 
     # A response arrived: whatever goes wrong from here on is deterministic for
     # this chapter's answer (CHAPTER), unlike a failure before it (the caller's
-    # catch-all treats those as TRANSIENT).
+    # catch-all treats those as TRANSIENT). A database error (slug resolution)
+    # is neither: it has aborted the transaction, so no outcome can be recorded
+    # for the chapter. It is re-raised; the chapter stays claimed, and the
+    # lease takeover counts the attempt, so it is still abandoned after 3.
     try:
         return await _interpret_response(
             db,
@@ -308,6 +285,8 @@ async def classify_frames_for_lineup_decision(
             agent_hint=agent_hint,
             pinned_game_slug=pinned_game_slug,
         )
+    except SQLAlchemyError:
+        raise
     except Exception as exc:
         logger.error(
             "classify_frames: processing the answer failed: chapter=%r error=%s",

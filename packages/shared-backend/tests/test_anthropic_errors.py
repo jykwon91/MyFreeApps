@@ -48,6 +48,14 @@ def _status_error(
         (anthropic.NotFoundError, 404, "not_found_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
         (anthropic.APIStatusError, 408, "timeout_error", AnthropicFailureKind.UPSTREAM, logging.ERROR),
         (anthropic.ConflictError, 409, "conflict_error", AnthropicFailureKind.UPSTREAM, logging.ERROR),
+        (anthropic.RequestTimeoutError, 408, "timeout_error", AnthropicFailureKind.UPSTREAM, logging.ERROR),
+        (anthropic.ClientClosedRequestError, 499, "api_error", AnthropicFailureKind.UPSTREAM, logging.ERROR),
+        (anthropic.PaymentRequiredError, 402, "billing_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
+        # A documented credential / billing / not-found error.type is an operator problem on any status.
+        (anthropic.BadRequestError, 400, "billing_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
+        (anthropic.BadRequestError, 400, "authentication_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
+        (anthropic.APIStatusError, 418, "permission_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
+        (anthropic.InternalServerError, 500, "not_found_error", AnthropicFailureKind.MISCONFIGURED, logging.ERROR),
     ],
 )
 def test_status_errors_are_classified_and_logged(
@@ -69,6 +77,13 @@ def test_status_errors_are_classified_and_logged(
     assert record.levelno == level
     assert record.getMessage().startswith("feature x: ")
     assert error_type in record.getMessage()
+
+
+def test_a_402_without_a_body_is_still_misconfigured() -> None:
+    failure = map_anthropic_status_error(
+        _status_error(anthropic.PaymentRequiredError, 402, None), log_prefix="feature x"
+    )
+    assert (failure.kind, failure.error_type) == (AnthropicFailureKind.MISCONFIGURED, "http_402")
 
 
 def test_missing_error_type_falls_back_to_http_status() -> None:
