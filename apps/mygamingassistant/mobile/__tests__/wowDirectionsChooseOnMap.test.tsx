@@ -8,6 +8,7 @@ import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWor
 import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
 import { buildPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { ENDPOINT_KIND, resolveEndpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import { KEYBOARD_FIELD_CLEARANCE } from "@platform/mobile";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen } from "@testing-library/react-native";
@@ -101,6 +102,13 @@ describe("Choose on map", () => {
     await fireEvent(screen.getByTestId(D.to), "focus");
     expect(await screen.findByRole("button", { name: `${DIRECTIONS_COPY.chooseOnMap}, ${DIRECTIONS_TAP_PROMPTS.destination}` })).toBeTruthy();
     expect(screen.queryByRole("button", { name: new RegExp(`^${DIRECTIONS_COPY.yourLocation}`) })).toBeNull();
+  });
+
+  it("lists the rows in a scroll view that pads for the keyboard, so the last row is not left under it", async () => {
+    await openMapWithBoxFocused(D.from);
+    const list = await screen.findByTestId(T.searchResults, HIDDEN);
+    expect(list.props.bottomOffset).toBe(KEYBOARD_FIELD_CLEARANCE);
+    expect(list.props.automaticallyAdjustKeyboardInsets).toBeUndefined();
   });
 
   it("puts the keyboard and the typed words away, shows the map with the banner and Cancel, and takes the tabs and the steps off the screen", async () => {
