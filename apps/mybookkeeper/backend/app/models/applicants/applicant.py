@@ -189,10 +189,15 @@ class Applicant(Base):
           non-None result.
 
         The relationship is ordered ``ends_on DESC NULLS LAST`` so the
-        head row is the latest.
+        head row is the latest. A newest-created lease with no ``ends_on``
+        (a move to month-to-month) is open-ended, so the tenant has no end
+        date even if an older fixed-term lease carries one.
         """
         state = sa_inspect(self)
-        if "signed_leases" not in state.dict:
+        if "signed_leases" not in state.dict or not self.signed_leases:
+            return None
+        newest = max(self.signed_leases, key=lambda lease: (lease.created_at, lease.id))
+        if newest.ends_on is None:
             return None
         for lease in self.signed_leases:
             if lease.ends_on is not None:

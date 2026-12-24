@@ -81,6 +81,12 @@ async def maybe_attribute_payment(
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
 
 
+def _require_tenant(applicant: Applicant) -> None:
+    """Only a lease_signed applicant receives rent, as in the auto-attribution roster."""
+    if applicant.stage != "lease_signed":
+        raise ValueError("Applicant is not a tenant")
+
+
 async def _attribute_payment(
     db: AsyncSession,
     *,
@@ -164,7 +170,9 @@ async def _attribute_payment(
 
     if alias_outcome == "alias" and alias_applicant_id is not None:
         applicant = next(t for t in tenants if t.id == alias_applicant_id)
-        property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
+        property_id = await _get_property_id_for_applicant(
+            db, applicant, organization_id, txn.transaction_date,
+        )
         txn.applicant_id = applicant.id
         txn.attribution_source = "auto_alias"
         file_as_rent(txn)
@@ -213,7 +221,9 @@ async def _attribute_payment(
         )
 
     if confidence == "auto_exact" and best is not None:
-        property_id = await _get_property_id_for_applicant(db, best, organization_id)
+        property_id = await _get_property_id_for_applicant(
+            db, best, organization_id, txn.transaction_date,
+        )
         txn.applicant_id = best.id
         txn.attribution_source = "auto_exact"
         file_as_rent(txn)
@@ -320,6 +330,7 @@ async def confirm_review(
             )
             if not applicant:
                 raise ValueError("Applicant not found")
+            _require_tenant(applicant)
 
             txn.applicant_id = applicant.id
             txn.attribution_source = "auto_fuzzy_confirmed"
@@ -331,7 +342,7 @@ async def confirm_review(
             # Resolve property from applicant's active lease if not already set
             if not is_placed(txn):
                 resolved_property_id = await _get_property_id_for_applicant(
-                    db, applicant, organization_id
+                    db, applicant, organization_id, txn.transaction_date,
                 )
                 if resolved_property_id:
                     txn.property_id = resolved_property_id
@@ -433,6 +444,7 @@ async def attribute_manually(
         )
         if not applicant:
             raise ValueError("Applicant not found")
+        _require_tenant(applicant)
 
         txn.applicant_id = applicant.id
         txn.attribution_source = "manual"
@@ -442,7 +454,9 @@ async def attribute_manually(
         txn.status = "approved"
 
         if not is_placed(txn):
-            property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
+            property_id = await _get_property_id_for_applicant(
+                db, applicant, organization_id, txn.transaction_date,
+            )
             if property_id:
                 txn.property_id = property_id
                 enforce_row_invariants(txn)

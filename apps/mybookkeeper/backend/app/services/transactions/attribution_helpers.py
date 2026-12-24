@@ -6,6 +6,7 @@ fetch the org's active ``lease_signed`` applicants; both the ingestion-time
 auto-attribution pipeline and the host-facing review/manual-attribute paths
 depend on them.
 """
+import datetime as _dt
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,8 +51,9 @@ async def _get_property_id_for_applicant(
     db: AsyncSession,
     applicant: Applicant,
     organization_id: uuid.UUID,
+    on: _dt.date,
 ) -> uuid.UUID | None:
-    """Resolve the property an applicant's rent is filed under.
+    """Resolve the property an applicant's rent dated ``on`` is filed under.
 
     Prefers the house their lease records (``signed_leases.property_id``), so a
     tenant of a house with no listing is still tied to it; falls back to the
@@ -59,4 +61,4 @@ async def _get_property_id_for_applicant(
     names a house — the money then lands in the dashboard's "Unassigned"
     bucket.
     """
-    return await resolve_property_id_for_applicant(db, applicant, organization_id)
+    return await resolve_property_id_for_applicant(db, applicant, organization_id, on)

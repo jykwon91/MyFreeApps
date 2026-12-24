@@ -97,7 +97,7 @@ async def test_uses_the_listing_on_the_signed_lease(
         db, org_id=test_org.id, user_id=test_user.id, lease_has_listing=True,
     )
 
-    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id)
+    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert resolved == listing.property_id
 
@@ -110,7 +110,7 @@ async def test_falls_back_to_the_inquiry_listing_when_the_lease_has_none(
         db, org_id=test_org.id, user_id=test_user.id, lease_has_listing=False,
     )
 
-    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id)
+    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert resolved == listing.property_id
 
@@ -124,7 +124,7 @@ async def test_returns_none_when_neither_lease_nor_inquiry_has_a_listing(
         lease_has_listing=False, applicant_has_inquiry=False,
     )
 
-    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id)
+    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert resolved is None
 
@@ -139,7 +139,7 @@ async def test_attribution_resolves_the_property_through_the_inquiry_listing(
         db, org_id=test_org.id, user_id=test_user.id, lease_has_listing=False,
     )
 
-    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id)
+    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert property_id == listing.property_id
 
@@ -167,7 +167,7 @@ async def test_ignores_an_inquiry_listing_from_another_organization(
     inquiry.listing_id = foreign.id
     await db.flush()
 
-    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id)
+    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert resolved is None
 
@@ -182,7 +182,7 @@ async def test_keeps_a_soft_deleted_inquiry_listing_of_the_same_organization(
     listing.deleted_at = _dt.datetime.now(_dt.timezone.utc)
     await db.flush()
 
-    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id)
+    resolved = await resolve_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert resolved == listing.property_id
 
@@ -205,7 +205,7 @@ async def test_prefers_the_house_the_lease_records_over_its_listing(
         lease_has_listing=True, lease_property_id=house.id,
     )
 
-    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id)
+    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert property_id == house.id
     assert property_id != listing.property_id
@@ -221,6 +221,6 @@ async def test_ties_a_tenant_to_a_house_with_no_listing(
         lease_has_listing=False, applicant_has_inquiry=False, lease_property_id=house.id,
     )
 
-    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id)
+    property_id = await _get_property_id_for_applicant(db, applicant, test_org.id, _dt.date(2026, 3, 1))
 
     assert property_id == house.id
