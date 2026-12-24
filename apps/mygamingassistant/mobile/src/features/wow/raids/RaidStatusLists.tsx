@@ -23,7 +23,7 @@ export default function RaidStatusLists({ lists, iconsVersion }: RaidStatusLists
         const card = <RaidColumnCard count={String(list.entries.length)} entries={list.entries} heading={list.label} icon={list.icon} iconsVersion={iconsVersion} />;
         if (list.status !== LIST_STATUS.ABSENCE) return <View key={list.status}>{card}</View>;
         return (
-          <Disclosure key={list.status} label={RAID_MESSAGES.absence(list.entries.length)}>
+          <Disclosure key={list.status} label={RAID_MESSAGES.listCount(list.label, list.entries.length)}>
             {card}
           </Disclosure>
         );

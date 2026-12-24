@@ -9,6 +9,7 @@
 import { TIME_STYLE } from "../data/raidPage";
 import { LINK_WARNING_MS } from "../data/raidPlanner";
 import type { TimeStyle } from "../types/raid";
+import { englishRelativeTime } from "./englishRelativeTime";
 
 export interface TimeOptions {
   /** A BCP 47 language tag; the viewer's when left out. */
@@ -56,6 +57,12 @@ export function relativeTime(targetMs: number, nowMs: number, options: TimeOptio
   const [unit, length] = found;
   // `|| 0`: a -0 reads "now", not "0 seconds ago".
   const value = Math.round(span / length) || 0;
+  return formatRelative(value, unit, options);
+}
+
+/** Hermes, the phone's engine, has no `Intl.RelativeTimeFormat`: its English words stand in. */
+function formatRelative(value: number, unit: Intl.RelativeTimeFormatUnit, options: TimeOptions): string {
+  if (typeof Intl.RelativeTimeFormat !== "function") return englishRelativeTime(value, unit);
   return new Intl.RelativeTimeFormat(options.locale, { numeric: "auto" }).format(value, unit);
 }
 

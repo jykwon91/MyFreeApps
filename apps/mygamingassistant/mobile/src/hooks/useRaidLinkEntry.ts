@@ -19,9 +19,11 @@ export function useRaidLinkEntry() {
   const [isPlanner, setIsPlanner] = useState(false);
 
   function type(next: string) {
-    setText(next);
     setProblem(undefined);
-    setIsPlanner(false);
+    const link = isRaidPlannerLink(next) ? raidLinkFromText(next) : null;
+    // A planner link, pasted into the field itself, is cut down to its raid before the key can stay in the field.
+    setText(link === null ? next : link.webId);
+    setIsPlanner(link !== null);
   }
 
   function reject(message: string) {

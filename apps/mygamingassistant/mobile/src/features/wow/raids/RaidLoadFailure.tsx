@@ -1,7 +1,7 @@
 import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 import { SectionError, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { RAID_MESSAGES, RAID_TEST_IDS } from "../../../constants/wowRaid";
+import { RAID_TEST_IDS } from "../../../constants/wowRaid";
 
 interface RaidLoadFailureProps {
   message: string;
@@ -17,7 +17,7 @@ export default function RaidLoadFailure({ message, isRetrying, onRetry }: RaidLo
       <Text accessibilityRole="header" style={{ fontSize: fontSize.xl, fontWeight: "600", color: colors.foreground }}>
         {RAID_PAGE_COPY.loadErrorTitle}
       </Text>
-      <SectionError isRetrying={isRetrying} message={message} onRetry={async () => onRetry()} retryLabel={RAID_MESSAGES.retry} retryingLabel={RAID_MESSAGES.retrying} />
+      <SectionError isRetrying={isRetrying} message={message} onRetry={async () => onRetry()} retryLabel={RAID_PAGE_COPY.retry} retryingLabel={RAID_PAGE_COPY.retrying} />
     </View>
   );
 }

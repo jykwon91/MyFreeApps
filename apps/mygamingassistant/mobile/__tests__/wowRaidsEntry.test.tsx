@@ -69,6 +69,7 @@ describe("the raid link screen", () => {
     expect(screen).toHavePathname(`${ENTRY}/${RAID_WEB_ID}`);
     expect(screen.getByRole("header", { name: RAID_TEST_TITLE })).toBeTruthy();
     await goBack();
+    expect(field().props.value).toBe("");
   });
 
   it("opens from the keyboard's Go key too", async () => {
@@ -141,6 +142,15 @@ describe("Paste", () => {
     expect(await screen.findByText(RAID_ENTRY_COPY.notALink)).toBeTruthy();
   });
 
+  it("cuts a planner link put straight into the field down to the raid, so its key is never in the field", async () => {
+    api();
+    await renderApp(ENTRY);
+    await fireEvent.changeText(await screen.findByLabelText(LABEL), `${LINK}/plan#k=${KEY}`);
+    expect(field().props.value).toBe(RAID_WEB_ID);
+    expect(screen.getByText(RAID_ENTRY_COPY.plannerNote)).toBeTruthy();
+    expect(screen.queryByDisplayValue(new RegExp(KEY))).toBeNull();
+  });
+
   it("cuts a pasted planner link down to the raid and waits for the button, so its key is never kept", async () => {
     api();
     clipboard.mockResolvedValue(`${LINK}/plan#k=${KEY}`);
@@ -158,19 +168,7 @@ describe("Paste", () => {
 });
 
 describe("the WoW menu's raid link row", () => {
-  it("sits in the Raid preparation section and opens the entry screen", async () => {
-    api();
-    await renderApp("/wow-forever");
-    const row = await screen.findByRole("button", { name: `${RAID_MENU_ROW.label}, ${RAID_MENU_ROW.description}` });
-    await fireEvent.press(row);
-    expect(await screen.findByTestId(RAID_TEST_IDS.entry)).toBeTruthy();
-    expect(screen).toHavePathname(ENTRY);
-    await goBack();
-  });
-});
-
-describe("the WoW menu's raid link row", () => {
-  it("sits in the Raid preparation section and opens the entry screen", async () => {
+  it("sits in the Gear section, with Raid preparation, and opens the entry screen", async () => {
     api();
     await renderApp("/wow-forever");
     const row = await screen.findByRole("button", { name: `${RAID_MENU_ROW.label}, ${RAID_MENU_ROW.description}` });

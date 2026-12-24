@@ -1,6 +1,6 @@
 import { RAID_CLOCK_TICK_MS, RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
-import { isRaidWebId } from "@mygamingassistant/api-client/wow/lib/raidLink";
+import { raidWebIdFromText } from "@mygamingassistant/api-client/wow/lib/raidLink";
 import { useAnnouncement, useRefresh } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
@@ -22,7 +22,7 @@ import RaidSkeleton from "./RaidSkeleton";
 export default function RaidScreen() {
   useStackAnchor(WOW_MENU_ROUTE);
   const params = useLocalSearchParams<{ webId: string; [RAID_SECTION_PARAM]?: string }>();
-  const webId = isRaidWebId(params.webId) ? params.webId : null;
+  const webId = raidWebIdFromText(params.webId ?? "");
   const state = useRaidPage(webId);
   const now = useNow(RAID_CLOCK_TICK_MS);
   const { refreshControl } = useRefresh(state.refetch, undefined);

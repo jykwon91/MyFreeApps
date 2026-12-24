@@ -1,4 +1,3 @@
-import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 import { countLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
 import type { RaidRoleCount } from "@mygamingassistant/api-client/wow/types/raid";
 import { useTheme } from "@platform/mobile";
@@ -14,7 +13,7 @@ interface RaidRoleChipsProps {
 export default function RaidRoleChips({ roles, iconsVersion }: RaidRoleChipsProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   return (
-    <View accessibilityLabel={RAID_PAGE_COPY.rolesLabel} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       {roles.map((role) => (
         <View
           accessible

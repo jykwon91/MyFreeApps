@@ -46,3 +46,8 @@ export function isRaidWebId(webId: string | undefined): webId is string {
 function normalise(id: string): string {
   return id.replace(/-/g, "").toLowerCase();
 }
+
+/** Whether `url` is an https link: the only kind the phone opens from what the API sends. */
+export function isHttpsLink(url: string): boolean {
+  return url.startsWith("https://");
+}

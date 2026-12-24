@@ -1,4 +1,4 @@
-import { RAID_STATE_LABEL } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { RAID_POLLING, RAID_STATE_LABEL } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 import { NOT_FOUND_MESSAGE, NO_RESPONSE_MESSAGE, SERVER_PROBLEM_MESSAGE } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 import { formatRaidClock, formatRaidDay } from "@mygamingassistant/api-client/wow/lib/raidTime";
@@ -92,7 +92,7 @@ describe("the raid screen", () => {
     await renderApp(PAGE);
     await screen.findByTestId(RAID_TEST_IDS.header);
     expect(screen.queryByLabelText("Test Character 6, Protection Warrior")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: RAID_MESSAGES.absence(2) }));
+    await fireEvent.press(screen.getByRole("button", { name: RAID_MESSAGES.listCount("Absence", 2) }));
     expect(row("Test Character 6, Protection Warrior")).toBeTruthy();
     expect(row("Test Character 7, Protection Warrior")).toBeTruthy();
   });
@@ -194,7 +194,7 @@ describe("a raid that can't be read", () => {
     expect(within(failure).getByText(SERVER_PROBLEM_MESSAGE)).toBeTruthy();
     expect(within(failure).getByRole("header", { name: RAID_PAGE_COPY.loadErrorTitle })).toBeTruthy();
     answer = ok(testRaidPage());
-    await fireEvent.press(within(failure).getByRole("button", { name: RAID_MESSAGES.retry }));
+    await fireEvent.press(within(failure).getByRole("button", { name: RAID_PAGE_COPY.retry }));
     expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
     expect(screen.queryByTestId(RAID_TEST_IDS.failure)).toBeNull();
   });
@@ -235,6 +235,46 @@ describe("a raid that can't be read", () => {
     expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
     expect(reads(sent)).toBe(2);
     expect(announce).toHaveBeenCalledWith(RAID_MESSAGES.heldEnded);
+  });
+});
+
+describe("the raid screen's re-reads", () => {
+  it("reads again as soon as a wait ends that began on a refresh of a raid already on screen", async () => {
+    let answer: FakeRoute = ok(testRaidPage());
+    const sent = api(() => answer(undefined as never, undefined as never));
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    answer = fail(429);
+    await fireEvent.press(screen.getByRole("button", { name: RAID_PAGE_COPY.refresh }));
+    expect(await screen.findByText(RAID_MESSAGES.held("60 seconds"))).toBeTruthy();
+    expect(reads(sent)).toBe(2);
+    answer = ok(testRaidPage());
+    await act(async () => jest.advanceTimersByTimeAsync(61_000));
+    expect(reads(sent)).toBe(3);
+    expect(screen.queryByText(/^Too many requests/)).toBeNull();
+    expect(screen.getByTestId(RAID_TEST_IDS.header)).toBeTruthy();
+  });
+
+  it("counts 'Updated' from the latest read, though an unchanged raid comes back identical", async () => {
+    const sent = api();
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    await act(async () => jest.advanceTimersByTimeAsync(RAID_POLLING.pollingInterval + 1_000));
+    expect(reads(sent)).toBe(2);
+    expect(screen.getByText(/^Updated (just now|\d+ seconds? ago)$/)).toBeTruthy();
+  });
+
+  it("offers Open in Discord only for an https link", async () => {
+    api(ok({ ...testRaidPage(), discord_url: "intent://not-a-post" }));
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.queryByRole("button", { name: RAID_PAGE_COPY.openInDiscord })).toBeNull();
+  });
+
+  it("opens the raid from its id written with dashes, as the entry field takes it", async () => {
+    api();
+    await renderApp(`/wow-forever/raids/${RAID_WEB_ID.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")}`);
+    expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
   });
 });
 

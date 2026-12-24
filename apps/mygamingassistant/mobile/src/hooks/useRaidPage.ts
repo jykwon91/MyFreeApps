@@ -22,7 +22,19 @@ export function useRaidPage(webId: string | null): RaidPageState {
   const { msLeft, hold } = useGuildRateLimitHold();
   const isHeld = msLeft > 0;
   const polling = usePollingWhileFocused(RAID_POLLING.pollingInterval);
-  const query = useGetRaidPageQuery(webId ?? "", { skip: webId === null || isHeld, ...polling, refetchOnFocus: true });
+  // Held, nothing asks: no polling, no read on return. The query stays started, so the read the wait ends with can be forced.
+  const query = useGetRaidPageQuery(webId ?? "", { skip: webId === null, ...polling, pollingInterval: isHeld ? 0 : polling.pollingInterval, refetchOnFocus: !isHeld });
+  const { refetch } = query;
+  const wasHeld = useRef(false);
+  useEffect(() => {
+    if (isHeld) {
+      wasHeld.current = true;
+      return;
+    }
+    if (!wasHeld.current) return;
+    wasHeld.current = false;
+    void refetch();
+  }, [isHeld, refetch]);
   const [kept, setKept] = useState<Kept | null>(null);
 
   // Each failure is taken once: a held read that starts again hands back the old failure until its own answer arrives.
@@ -34,7 +46,7 @@ export function useRaidPage(webId: string | null): RaidPageState {
     if (seconds !== null) hold(seconds);
   }, [query.error, query.isFetching, hold]);
 
-  if (query.currentData && webId !== null && (kept?.webId !== webId || kept.page !== query.currentData)) {
+  if (query.currentData && webId !== null && (kept?.webId !== webId || kept.page !== query.currentData || kept.fetchedAt !== query.fulfilledTimeStamp)) {
     setKept({ webId, page: query.currentData, fetchedAt: query.fulfilledTimeStamp });
   }
   const shown = kept?.webId === webId ? kept : null;

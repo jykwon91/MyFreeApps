@@ -6,7 +6,6 @@ import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons
 export const RAIDS_ENTRY_PATH = "/wow-forever/raids";
 /** The route file the entry screen is, so a raid screen can tell whether it is in the stack. */
 export const RAIDS_ENTRY_ROUTE = "raids/index";
-export const RAID_ROUTE = "raids/[webId]";
 /** The route param that names the raid page's section to scroll to once it has loaded. */
 export const RAID_SECTION_PARAM = "section";
 export const RAID_SECTION_GROUPS = "groups";
@@ -26,18 +25,14 @@ export const RAID_ENTRY_COPY = {
   placeholder: "Paste the raid's link",
   explainer: "Tap Web view on the raid's Discord post, then copy the address from your browser.",
   open: "Open raid",
-  opening: "Opening raid",
   paste: "Paste",
   nothingToPaste: "Nothing to paste — copy the raid link first.",
   notALink: "That isn't a raid link. Copy the address of the raid's page and paste it here.",
   plannerNote: "That's your group planner link. Planning groups works on the website; this opens the read-only raid page.",
-  fieldName: "raid-link",
 } as const;
 
 export const RAID_MESSAGES = {
   openAnother: "Open another raid link",
-  retry: "Try again",
-  retrying: "Trying again…",
   invalidLink: "This link isn't a raid's. Check that you copied the whole address.",
   held: (wait: string) => `Too many requests. Reading the raid again in ${wait}.`,
   heldEnded: "Reading the raid again.",
@@ -46,7 +41,7 @@ export const RAID_MESSAGES = {
   heldStart: "Too many requests. The raid will be read again shortly.",
   showMore: "Show more",
   showLess: "Show less",
-  absence: (count: number) => `Absence (${count})`,
+  listCount: (label: string, count: number) => `${label} (${count})`,
 } as const;
 
 /** The state chip's colour: the words in it say the state, the colour only repeats it. */
@@ -88,6 +83,5 @@ export const RAID_TEST_IDS = {
   lists: "wow-raid-lists",
   footer: "wow-raid-footer",
   noSignups: "wow-raid-no-signups",
-  menuRow: "wow-menu-raid-link",
   icon: "wow-raid-icon",
 } as const;
