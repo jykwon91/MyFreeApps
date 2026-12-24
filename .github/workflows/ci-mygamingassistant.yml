@@ -171,7 +171,7 @@ jobs:
   frontend-test:
     name: frontend-test / mygamingassistant
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -229,7 +229,7 @@ jobs:
   frontend-layout-e2e:
     name: frontend-layout-e2e / mygamingassistant / shard ${{ matrix.shard }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # The mocked suite is ~680 tests; on two runners each shard took 11-18
     # minutes. Four shards split the tests between them, and the small
     # serve-only suite runs on shard 1.

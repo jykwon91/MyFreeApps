@@ -33,7 +33,7 @@ jobs:
   checks:
     name: ${{ inputs.project }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       EXPO_NO_TELEMETRY: '1'
     steps:

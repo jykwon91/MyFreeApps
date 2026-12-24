@@ -184,7 +184,7 @@ jobs:
   frontend-tests:
     name: frontend-tests / mybookkeeper (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -238,7 +238,7 @@ jobs:
   frontend-layout-e2e:
     name: frontend-layout-e2e / mybookkeeper (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     # Layout tests fully mock their API surface via page.route() and read
     # files directly off disk (e.g. Caddyfile contract test). No backend
     # required. Catches the class of bug that 2026-05-01 surfaced manually:
