@@ -3,7 +3,8 @@ import { useDeleteLinkedInConnectionsMutation, useGetLinkedInSummaryQuery } from
 import { formatShortDate } from "@myjobhunter/api-client/utils/formatShortDate";
 import { LoadingButton, SectionError, useConfirmedRemoval, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { PHONE_CONNECTIONS_MESSAGES as PHONE } from "../../constants/connections";
+import { CONNECTIONS_REMOVE_CACHE_KEY, PHONE_CONNECTIONS_MESSAGES as PHONE } from "../../constants/connections";
+import type { ConnectionsCardProps } from "../../types/ConnectionsCardProps";
 import ConnectionsFileActions from "./ConnectionsFileActions";
 import ConnectionsSkeleton from "./ConnectionsSkeleton";
 import ConnectionsSteps from "./ConnectionsSteps";
@@ -13,10 +14,10 @@ import { useConnectionsImport } from "./useConnectionsImport";
  * The website's LinkedIn connections section: what is imported, how to get the export, importing or replacing it from a file
  * picked on the phone, and deleting it. Import and delete wait for each other.
  */
-export default function ConnectionsCard() {
+export default function ConnectionsCard({ headingRef }: ConnectionsCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const summary = useGetLinkedInSummaryQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
-  const [deleteAll, { isLoading: isDeleting }] = useDeleteLinkedInConnectionsMutation();
+  const [deleteAll, { isLoading: isDeleting }] = useDeleteLinkedInConnectionsMutation({ fixedCacheKey: CONNECTIONS_REMOVE_CACHE_KEY });
   const count = summary.data?.count ?? 0;
   const hasImport = count > 0;
   const importedOn = summary.data?.imported_at ? formatShortDate(summary.data.imported_at) : null;
@@ -50,7 +51,7 @@ export default function ConnectionsCard() {
 
   return (
     <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }} testID="connections-card">
-      <Text accessibilityRole="header" style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{MESSAGES.heading}</Text>
+      <Text accessibilityRole="header" ref={headingRef} style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{MESSAGES.heading}</Text>
       {body()}
     </View>
   );

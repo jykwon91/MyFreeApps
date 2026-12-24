@@ -8,14 +8,16 @@ export default function ConnectionsImportingNote({ name }: ConnectionsImportingN
   const { colors, spacing, fontSize } = useTheme();
   useAnnouncement(`${PHONE.importingHeading} ${PHONE.importingBody}`);
   return (
-    <View accessible accessibilityLabel={`${PHONE.importingHeading} ${name}. ${PHONE.importingBody}`} accessibilityRole="progressbar" accessibilityState={{ busy: true }} style={{ gap: spacing.xs }} testID="connections-importing">
+    <View accessible accessibilityLabel={name ? `${PHONE.importingHeading} ${name}. ${PHONE.importingBody}` : `${PHONE.importingHeading} ${PHONE.importingBody}`} accessibilityRole="progressbar" accessibilityState={{ busy: true }} style={{ gap: spacing.xs }} testID="connections-importing">
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <ActivityIndicator color={colors.primary} />
         <Text style={{ flexShrink: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{PHONE.importingHeading}</Text>
       </View>
-      <ClampedText ellipsizeMode="middle" largeTextNumberOfLines={LARGE_TEXT_FILE_NAME_LINES} numberOfLines={1} style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
-        {name}
-      </ClampedText>
+      {name ? (
+        <ClampedText ellipsizeMode="middle" largeTextNumberOfLines={LARGE_TEXT_FILE_NAME_LINES} numberOfLines={1} style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
+          {name}
+        </ClampedText>
+      ) : null}
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{PHONE.importingBody}</Text>
     </View>
   );

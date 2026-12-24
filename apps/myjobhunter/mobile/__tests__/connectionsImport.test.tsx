@@ -16,7 +16,7 @@ import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
-import { AccessibilityInfo, Alert, FlatList } from "react-native";
+import ReactNative, { AccessibilityInfo, Alert, FlatList } from "react-native";
 import { PHONE_CONNECTIONS_MESSAGES as PHONE } from "../src/constants/connections";
 import { PHONE_PEOPLE_MESSAGES } from "../src/constants/people";
 import { store } from "../src/lib/store";
@@ -88,6 +88,16 @@ function pick(asset: Partial<DocumentPicker.DocumentPickerAsset> & Pick<Document
   });
 }
 
+/** The button pressed twice in one go: the screen hasn't redrawn between the taps, so only the hook's guard can stop the second. */
+async function pressTwiceBeforeRedraw(label: string): Promise<void> {
+  const { onClick } = (await button(label)).props as { onClick?: () => void };
+  if (!onClick) throw new Error(`${label} has no press handler`);
+  await act(async () => {
+    onClick();
+    onClick();
+  });
+}
+
 const importsSent = (server: Server) => server.sent.filter(({ route }) => route === "POST /linkedin-connections/import");
 const button = (name: string) => screen.findByRole("button", { name });
 
@@ -146,10 +156,9 @@ describe("importing for the first time", () => {
     const server = serveConnections({ count: 0, firstDegree: false }, { "POST /linkedin-connections/import": held.route });
     await openPeople();
     pick({ name: "Connections.csv" });
-    const choose = await button(MESSAGES.choose);
+    await button(MESSAGES.choose);
 
-    await fireEvent.press(choose);
-    await fireEvent.press(choose);
+    await pressTwiceBeforeRedraw(MESSAGES.choose);
 
     expect(await screen.findByTestId("connections-importing")).toBeTruthy();
     expect(screen.getByText(PHONE.importingBody)).toBeTruthy();
@@ -173,12 +182,14 @@ describe("checking the file before it is sent", () => {
     const server = serveConnections({ count: 0, firstDegree: false });
     await openPeople();
     pick(asset);
+    // The picked copy is on the phone's disk, so letting go of it is something that can be seen.
+    resetFakeFiles([OTHER_FILE, `file:///cache/${asset.name}`]);
 
     await fireEvent.press(await button(MESSAGES.choose));
 
     expect(await screen.findByText(message)).toBeTruthy();
     expect(importsSent(server)).toHaveLength(0);
-    expect(fakeFiles()).not.toContain(`file:///cache/${asset.name}`);
+    expect(fakeFiles()).toEqual([OTHER_FILE]);
     expect(screen.getByRole("button", { name: MESSAGES.choose })).toBeEnabled();
   });
 
@@ -194,17 +205,21 @@ describe("checking the file before it is sent", () => {
 
   it("reads a refusal out each time, even for the same kind of file twice in a row", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
-    serveConnections({ count: 0, firstDegree: false });
-    await openPeople();
-    announce.mockClear();
+    try {
+      serveConnections({ count: 0, firstDegree: false });
+      await openPeople();
+      announce.mockClear();
 
-    for (const name of ["a.xlsx", "b.xlsx"]) {
-      pick({ name });
-      await fireEvent.press(await button(MESSAGES.choose));
-      await screen.findByText(MESSAGES.wrongType);
+      for (const name of ["a.xlsx", "b.xlsx"]) {
+        pick({ name });
+        await fireEvent.press(await button(MESSAGES.choose));
+        await screen.findByText(MESSAGES.wrongType);
+      }
+
+      expect(announce.mock.calls.filter(([message]) => message === MESSAGES.wrongType)).toHaveLength(2);
+    } finally {
+      announce.mockRestore();
     }
-
-    expect(announce.mock.calls.filter(([message]) => message === MESSAGES.wrongType)).toHaveLength(2);
   });
 
   it("clears the refusal when a good file is picked next", async () => {
@@ -240,6 +255,22 @@ describe("replacing an earlier import", () => {
     expect(await screen.findByText(MESSAGES.imported(2, 1))).toBeTruthy();
     expect(importsSent(server)).toHaveLength(1);
     expect(fakeFiles()).toEqual([OTHER_FILE]);
+  });
+
+  it("sends once when Import this file is pressed twice before the screen redraws", async () => {
+    const held = heldReplies();
+    const server = serveConnections({ count: 5, firstDegree: false }, { "POST /linkedin-connections/import": held.route });
+    await openPeople();
+    pick({ name: "Connections.csv" });
+    await fireEvent.press(await button(MESSAGES.replace));
+    await button(PHONE.importFile);
+
+    await pressTwiceBeforeRedraw(PHONE.importFile);
+
+    await screen.findByTestId("connections-importing");
+    expect(importsSent(server)).toHaveLength(1);
+    await held.answer(0, { status: 200, data: { imported: 2, skipped: 0 } });
+    await screen.findByText(MESSAGES.imported(2, 0));
   });
 
   it("lets go of the first file when another is chosen, and of the last when cancelled", async () => {
@@ -342,6 +373,21 @@ describe("when the import fails", () => {
 
     await waitFor(() => expect(importsSent(server)).toHaveLength(2));
     expect((importsSent(server)[1].data as FormData).getAll("file")).toEqual((importsSent(server)[0].data as FormData).getAll("file"));
+  });
+
+  it("sends the kept file once when Try again is pressed twice before the screen redraws", async () => {
+    const server = serveConnections({ count: 0, firstDegree: false });
+    await openPeople();
+    timeOutPostsTo(/linkedin-connections\/import/);
+    pick({ name: "Connections.csv" });
+    await fireEvent.press(await button(MESSAGES.choose));
+    await button(PHONE.retryWithFile);
+
+    await pressTwiceBeforeRedraw(PHONE.retryWithFile);
+
+    await waitFor(() => expect(importsSent(server)).toHaveLength(2));
+    await screen.findByText(MESSAGES.noAnswer);
+    expect(importsSent(server)).toHaveLength(2);
   });
 
   it("lets go of a kept file when it is cancelled", async () => {
@@ -539,17 +585,106 @@ describe("loading the summary", () => {
   });
 });
 
-describe("finding the import on a long list", () => {
-  it("has a line above the list that scrolls to the card", async () => {
-    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => undefined);
-    serveConnections({ count: 0, firstDegree: false });
+describe("coming back to People while something is still running", () => {
+  async function reopenPeople(): Promise<void> {
+    await leavePeople();
+    await fireEvent.press(await screen.findByRole("button", { name: "People" }));
+    await screen.findByTestId("connections-card");
+  }
+
+  it("shows the import as running, keeps Delete, Replace and a second import away, and says the result once", async () => {
+    const held = heldReplies();
+    const state = { count: 5, firstDegree: false };
+    const server = serveConnections(state, {
+      "POST /linkedin-connections/import": async (body, params) => {
+        const reply = await held.route(body, params);
+        Object.assign(state, { count: 2, firstDegree: true });
+        return reply;
+      },
+    });
+    await openPeopleFromMore();
+    pick({ name: "Connections.csv" });
+    await fireEvent.press(await button(MESSAGES.replace));
+    await fireEvent.press(await button(PHONE.importFile));
+    await screen.findByTestId("connections-importing");
+
+    await reopenPeople();
+
+    expect(await screen.findByTestId("connections-importing")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: MESSAGES.remove })).toBeNull();
+    expect(screen.queryByRole("button", { name: MESSAGES.replace })).toBeNull();
+    expect(importsSent(server)).toHaveLength(1);
+
+    await held.answer(0, { status: 200, data: { imported: 2, skipped: 0 } });
+
+    expect(await screen.findByText(MESSAGES.count(2, IMPORTED_ON))).toBeTruthy();
+    expect(screen.queryByTestId("connections-importing")).toBeNull();
+    expect(screen.getAllByText(MESSAGES.imported(2, 0))).toHaveLength(1);
+    expect(screen.getByRole("button", { name: MESSAGES.remove })).toBeEnabled();
+    expect(importsSent(server)).toHaveLength(1);
+  });
+
+  it("keeps Replace and Delete away while a delete started on the earlier visit still runs", async () => {
+    const held = heldReplies();
+    const state = { count: 2, firstDegree: false };
+    serveConnections(state, {
+      "DELETE /linkedin-connections": async (body, params) => {
+        const reply = await held.route(body, params);
+        state.count = 0;
+        return reply;
+      },
+    });
+    await openPeopleFromMore();
+    await fireEvent.press(await button(MESSAGES.remove));
+    await act(async () => alertButton(MESSAGES.remove).onPress?.());
+    await screen.findByRole("button", { name: MESSAGES.removing });
+
+    await reopenPeople();
+
+    expect(await screen.findByRole("button", { name: MESSAGES.removing })).toBeDisabled();
+    expect(screen.getByRole("button", { name: MESSAGES.replace })).toBeDisabled();
+    await held.answer(0, { status: 204 });
+    expect(await screen.findByText(MESSAGES.intro)).toBeTruthy();
+  });
+});
+
+describe("pulling the list down", () => {
+  it("reads the connections count again as well as the people", async () => {
+    const server = serveConnections({ count: 0, firstDegree: false });
     await openPeople();
+    const summaryReads = () => server.sent.filter(({ route }) => route === "GET /linkedin-connections/summary").length;
+    await screen.findByText(MESSAGES.intro);
+    const before = summaryReads();
 
-    await fireEvent.press(await screen.findByTestId("connections-entry"));
+    await act(async () => screen.getByTestId("people-list").props.refreshControl.props.onRefresh());
 
-    expect(screen.getByText(PHONE.entryPrompt)).toBeTruthy();
-    expect(scrollToEnd).toHaveBeenCalledTimes(1);
-    scrollToEnd.mockRestore();
+    await waitFor(() => expect(summaryReads()).toBe(before + 1));
+  });
+});
+
+describe("finding the import on a long list", () => {
+  it("has a line above the list that scrolls to the card and takes the screen reader's cursor to its heading", async () => {
+    const HANDLE = 7;
+    const scrollToEnd = jest.spyOn(FlatList.prototype, "scrollToEnd").mockImplementation(() => undefined);
+    const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => undefined);
+    // The test renderer has no native views to hand out a handle for.
+    const handle = jest.spyOn(ReactNative, "findNodeHandle").mockReturnValue(HANDLE);
+    try {
+      serveConnections({ count: 0, firstDegree: false });
+      await openPeople();
+
+      await fireEvent.press(await screen.findByTestId("connections-entry"));
+
+      expect(screen.getByText(PHONE.entryPrompt)).toBeTruthy();
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      expect(focus.mock.calls).toEqual([[HANDLE]]);
+      const target = handle.mock.calls.at(-1)?.[0] as { props?: { children?: unknown } } | undefined;
+      expect(target?.props?.children).toBe(MESSAGES.heading);
+    } finally {
+      scrollToEnd.mockRestore();
+      focus.mockRestore();
+      handle.mockRestore();
+    }
   });
 
   it("is still on screen with no one saved, below the empty state", async () => {

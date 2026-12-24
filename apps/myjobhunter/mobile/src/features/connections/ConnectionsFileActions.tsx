@@ -8,7 +8,7 @@ import ConnectionsImportingNote from "./ConnectionsImportingNote";
 /** What to do with the file, by where the import is: choose one, go ahead with it, wait, or send the kept one again. */
 export default function ConnectionsFileActions({ controls, earlier, isOtherBusy }: ConnectionsFileActionsProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const { step, problem, isPicking, pick, confirm, cancel } = controls;
+  const { step, problem, isPicking, isBusy, pick, confirm, cancel } = controls;
   useAnnouncement(problem ?? undefined);
   const alert = problem ? (
     <Text accessibilityRole="alert" style={{ fontSize: fontSize.sm, color: colors.destructiveText }} testID="connections-problem">
@@ -31,7 +31,7 @@ export default function ConnectionsFileActions({ controls, earlier, isOtherBusy 
           </Text>
         ) : null}
         {alert}
-        <LoadingButton onPress={confirm}>
+        <LoadingButton disabled={isBusy || isOtherBusy} onPress={confirm}>
           {PHONE.importFile}
         </LoadingButton>
         <LoadingButton disabled={isOtherBusy} isLoading={isPicking} loadingText={PHONE.choosing} onPress={pick} variant="secondary">
@@ -51,7 +51,7 @@ export default function ConnectionsFileActions({ controls, earlier, isOtherBusy 
           {step.name}
         </ClampedText>
         {alert}
-        <LoadingButton onPress={confirm}>
+        <LoadingButton disabled={isBusy || isOtherBusy} onPress={confirm}>
           {PHONE.retryWithFile}
         </LoadingButton>
         <LoadingButton onPress={cancel} variant="secondary">

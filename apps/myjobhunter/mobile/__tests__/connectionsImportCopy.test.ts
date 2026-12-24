@@ -32,9 +32,20 @@ describe("connectionsImportFailure", () => {
     expect(connectionsImportFailure(error)).toBe(MESSAGES.noAnswer);
   });
 
-  it("says the rate limit's own line, and how to get a smaller file after a 413", () => {
+  it("says the rate limit's own line", () => {
     expect(connectionsImportFailure({ status: 429, data: { detail: "Too many requests" } })).toBe(MESSAGES.rateLimited);
-    expect(connectionsImportFailure({ status: 413, data: { detail: "x" } })).toBe(`${MESSAGES.tooLarge} ${PHONE.unzipHint}`);
+  });
+
+  it("says how to get a smaller file after a 413 for the file's size, or one a proxy sent with no reason", () => {
+    const advice = `${MESSAGES.tooLarge} ${PHONE.unzipHint}`;
+    expect(connectionsImportFailure({ status: 413, data: { detail: MESSAGES.tooLarge } })).toBe(advice);
+    expect(connectionsImportFailure({ status: 413, data: "<html>Request Entity Too Large</html>" })).toBe(advice);
+    expect(connectionsImportFailure({ status: 413 })).toBe(advice);
+  });
+
+  it("gives the server's own reason after a 413 about the .zip's contents, which unzipping can't fix", () => {
+    const reason = "Connections.csv in that .zip is too large to import.";
+    expect(connectionsImportFailure({ status: 413, data: { detail: reason } })).toBe(`${MESSAGES.importFailed}: ${reason}`);
   });
 
   it("gives the server's reason for a refusal, and never a server fault's words", () => {

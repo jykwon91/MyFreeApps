@@ -5,7 +5,7 @@ import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { filePart, releasePickedFile, useToast, type FileForUpload } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
-import { PHONE_CONNECTIONS_MESSAGES as PHONE } from "../../constants/connections";
+import { CONNECTIONS_IMPORT_CACHE_KEY, PHONE_CONNECTIONS_MESSAGES as PHONE } from "../../constants/connections";
 import { connectionsFileProblem } from "../../lib/connectionsFileProblem";
 import { connectionsImportFailure } from "../../lib/connectionsImportFailure";
 import { pickDocumentFile } from "../../lib/pickDocumentFile";
@@ -22,19 +22,26 @@ const ANY_FILE = ["*/*"];
  * for that. Nothing is kept past that: the phone's copy of the file is let go of once it is sent, refused, cancelled or
  * the screen is left (after the send ends, if one is running). Leaving the screen doesn't stop a send: it still lands, and says so.
  * One tap at a time: the ref blocks a second immediately, where state only does once the screen redraws.
+ * A send is tracked under a fixed cache key, which outlives this screen: People opened again while one still runs shows
+ * it as running, so nothing (Delete, Replace, a second import) can start beside it.
  */
 export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptions): ConnectionsImportControls {
   const { showToast } = useToast();
-  const [sendFile] = useImportLinkedInConnectionsMutation();
-  const [step, setStep] = useState<ConnectionsImportStep>({ kind: "idle" });
+  const [sendFile, { isLoading: isSending }] = useImportLinkedInConnectionsMutation({ fixedCacheKey: CONNECTIONS_IMPORT_CACHE_KEY });
+  const [ownStep, setStep] = useState<ConnectionsImportStep>({ kind: "idle" });
   const [problem, setProblem] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<number | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const fileRef = useRef<FileForUpload | null>(null);
   const inFlight = useRef(false);
   const isMounted = useRef(true);
-  // Only the latest send may change what's on screen.
-  const attempt = useRef(0);
+  // Read after the picker closes, when the earlier import may have loaded or gone since the tap.
+  const replaces = useRef(replacesEarlier);
+  useEffect(() => {
+    replaces.current = replacesEarlier;
+  }, [replacesEarlier]);
+  // A send started by an earlier visit to this screen is still on the server's side: it is running here too, by name unknown.
+  const step: ConnectionsImportStep = isSending && ownStep.kind !== "importing" ? { kind: "importing", name: null } : ownStep;
 
   useEffect(() => {
     isMounted.current = true;
@@ -73,13 +80,16 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
       }
       setProblem(null);
       keep(picked);
-      if (replacesEarlier) {
+      if (replaces.current) {
         setStep({ kind: "ready", name: picked.name, sizeText: picked.size == null ? "" : formatFileSize(picked.size) });
         return;
       }
       await send(picked);
     } catch {
-      if (isMounted.current) setProblem(PHONE.couldntPick);
+      if (isMounted.current) {
+        setProblem(PHONE.couldntPick);
+        setStep((now) => (now.kind === "importing" ? { kind: "idle" } : now));
+      }
     } finally {
       inFlight.current = false;
       // Left while the picker was up: the file kept before it has no screen to be sent from.
@@ -94,25 +104,28 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
     inFlight.current = true;
     try {
       await send(file);
+    } catch {
+      if (isMounted.current) {
+        setProblem(`${MESSAGES.importFailed}. ${PHONE.tryAgainOffer}`);
+        setStep((now) => (now.kind === "importing" ? { kind: "idle" } : now));
+      }
     } finally {
       inFlight.current = false;
     }
   }
 
   async function send(file: FileForUpload): Promise<void> {
-    const mine = ++attempt.current;
-    const isCurrent = () => isMounted.current && attempt.current === mine;
+    const form = new FormData();
+    form.append("file", filePart(file));
     setProblem(null);
     setSkipped(null);
     setStep({ kind: "importing", name: file.name });
-    const form = new FormData();
-    form.append("file", filePart(file));
     try {
       const result = await sendFile(form).unwrap();
       keep(null);
       // Said even when the screen is gone: the import happened, and the lists it changed are reloading.
       showToast(MESSAGES.imported(result.imported, result.skipped));
-      if (isCurrent()) {
+      if (isMounted.current) {
         setSkipped(result.skipped);
         setStep({ kind: "idle" });
       }
@@ -122,7 +135,7 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
       // Kept to send again, but only while there's a screen to do it from. The summary and the people are read again from the
       // server whether or not it answered (a failed mutation invalidates its tags too), so a lost answer shows what landed.
       if (!mayHaveLanded || !isMounted.current) keep(null);
-      if (!isCurrent()) return;
+      if (!isMounted.current) return;
       if (mayHaveLanded) {
         setProblem(message);
         setStep({ kind: "unsent", name: file.name });

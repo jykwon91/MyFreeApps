@@ -1,7 +1,8 @@
 import { LINKEDIN_CONNECTION_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
-import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import FoldToggle from "../../components/FoldToggle";
 import { PHONE_CONNECTIONS_MESSAGES as PHONE } from "../../constants/connections";
 import type { ConnectionsStepsProps } from "../../types/ConnectionsStepsProps";
 
@@ -11,19 +12,7 @@ export default function ConnectionsSteps({ startsOpen }: ConnectionsStepsProps) 
   const [isOpen, setIsOpen] = useState(startsOpen);
   return (
     <View>
-      <Pressable
-        accessibilityHint={PHONE.stepsToggleHint}
-        accessibilityLabel={MESSAGES.stepsHeading}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
-        onPress={() => setIsOpen((open) => !open)}
-        style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm }}
-      >
-        <Text importantForAccessibility="no" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
-          {isOpen ? "▾" : "▸"}
-        </Text>
-        <Text style={{ flexShrink: 1, fontSize: fontSize.sm, fontWeight: "600", color: colors.foreground }}>{MESSAGES.stepsHeading}</Text>
-      </Pressable>
+      <FoldToggle hint={PHONE.stepsToggleHint} isOpen={isOpen} isTitle label={MESSAGES.stepsHeading} onToggle={() => setIsOpen((open) => !open)} />
       {isOpen ? (
         <View style={{ gap: spacing.xs }}>
           {MESSAGES.steps.map((step, index) => (

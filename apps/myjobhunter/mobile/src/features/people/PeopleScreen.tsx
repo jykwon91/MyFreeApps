@@ -1,4 +1,5 @@
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { useGetLinkedInSummaryQuery } from "@myjobhunter/api-client/store/linkedinConnectionsApi";
 import { useListPeopleQuery } from "@myjobhunter/api-client/store/peopleApi";
 import type { PeopleFilter } from "@myjobhunter/api-client/types/person/people-filter";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
@@ -6,9 +7,9 @@ import { defaultPeopleFilter } from "@myjobhunter/api-client/utils/defaultPeople
 import { emptyPeopleFilterMessage } from "@myjobhunter/api-client/utils/emptyPeopleFilterMessage";
 import { filterPeople } from "@myjobhunter/api-client/utils/filterPeople";
 import { peopleFilterOptions } from "@myjobhunter/api-client/utils/peopleFilterOptions";
-import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { EmptyState, focusForScreenReader, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { FlatList, Text, View } from "react-native";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import type { PeopleScreenProps } from "../../types/PeopleScreenProps";
@@ -23,8 +24,11 @@ import PersonOutreachHost from "./PersonOutreachHost";
 export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { data, isError, isFetching, startedTimeStamp, error, refetch } = useListPeopleQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
-  const { isRefreshing, refresh, refreshControl } = useRefresh(refetch, error);
+  // Pulling down reloads the connections count too: after an import with no answer, it is how to see what landed.
+  const summary = useGetLinkedInSummaryQuery();
+  const { isRefreshing, refresh, refreshControl } = useRefresh(() => Promise.all([refetch(), summary.refetch()]), [error, summary.error]);
   const listRef = useRef<FlatList<Person>>(null);
+  const connectionsHeading = useRef<ComponentRef<typeof Text>>(null);
   const [filter, setFilter] = useState<PeopleFilter | null>(askedForDue ? "due" : null);
   const [openedAt] = useState(() => Date.now());
   // A reload already running when the screen opens is this visit's: the query doesn't start a second one beside it.
@@ -68,18 +72,24 @@ export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
     return <Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{emptyPeopleFilterMessage(selected)}</Text>;
   }
 
+  // The card is at the end of the list: the screen reader's cursor goes there too, or it stays on the line that was pressed.
+  function jumpToConnections() {
+    listRef.current?.scrollToEnd();
+    focusForScreenReader(connectionsHeading.current);
+  }
+
   return (
     <PersonOutreachHost>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <FlatList
           ref={listRef}
           ListEmptyComponent={emptyList()}
-          ListFooterComponent={data && !isSettling ? <ConnectionsCard /> : undefined}
+          ListFooterComponent={data && !isSettling ? <ConnectionsCard headingRef={connectionsHeading} /> : undefined}
           ListHeaderComponent={
             data && !isSettling ? (
               <View style={{ gap: spacing.md }}>
                 <StaleDataBanner isShown={isError} />
-                {people.length > 0 ? <ConnectionsEntry onPress={() => listRef.current?.scrollToEnd()} /> : null}
+                {people.length > 0 ? <ConnectionsEntry onPress={jumpToConnections} /> : null}
                 {people.length > 0 ? <PeopleFilterBar onChange={setFilter} options={peopleFilterOptions(people)} value={selected} /> : null}
               </View>
             ) : undefined

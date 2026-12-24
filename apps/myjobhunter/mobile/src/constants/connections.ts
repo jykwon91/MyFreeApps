@@ -24,3 +24,7 @@ export const PHONE_CONNECTIONS_MESSAGES = {
   stepsToggleHint: "Shows or hides the steps",
   stepsLarge: "If the export is over 5 MB, unzip it in your Files app and choose Connections.csv.",
 } as const;
+
+/** Where the import and delete requests are tracked, so a reopened People screen still sees one running. */
+export const CONNECTIONS_IMPORT_CACHE_KEY = "linkedin-connections-import";
+export const CONNECTIONS_REMOVE_CACHE_KEY = "linkedin-connections-remove";
