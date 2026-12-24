@@ -29,9 +29,11 @@ INGESTION_CHAPTER_OUTCOMES: Final[tuple[str, ...]] = (
 # A chapter in these is done: no sync works on it again.
 FINISHED_OUTCOMES: Final[tuple[str, ...]] = (OUTCOME_LINEUP, OUTCOME_SKIPPED, OUTCOME_ABANDONED)
 
-# Claims a chapter gets, a sync that died holding one included (a failed
-# classifier call doesn't count), before it is abandoned: a chapter that always fails can't make every sync re-download its
-# video (and fail the sync when it is the only video left) forever.
+# Claims a chapter gets before it is abandoned. A sync that died holding one,
+# and a classifier failure this chapter caused (CHAPTER), count; a passing
+# classifier outage (TRANSIENT) or config fault (CONFIG) doesn't. So a chapter
+# that always fails can't make every sync re-download its video, pay for its
+# classification, and fail the sync when it is the only video left, forever.
 MAX_CHAPTER_ATTEMPTS: Final = 3
 # Column width of ``ingestion_chapter.outcome``.
 OUTCOME_MAX_LENGTH: Final = 10

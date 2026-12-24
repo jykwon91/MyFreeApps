@@ -414,7 +414,12 @@ async def sync_source(
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
 
     if not await sync_preflight.classifier_ready(
-        db, source, stats, classifier_enabled=settings.enable_classifier, api_key=settings.anthropic_api_key
+        db,
+        source,
+        stats,
+        classifier_enabled=settings.enable_classifier,
+        api_key=settings.anthropic_api_key,
+        model=settings.claude_classifier_model,
     ):
         return stats
 

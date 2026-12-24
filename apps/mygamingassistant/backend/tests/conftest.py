@@ -33,6 +33,7 @@ os.environ["SENTRY_DSN"] = ""
 
 from app.core.config import settings
 from app.main import app
+from app.services.classification import classifier_access
 from app.services.discord import emojis as discord_emojis
 from app.services.discord import rest
 
@@ -43,6 +44,16 @@ from discord_raid_harness import APP_ID, PUBLIC_KEY_HEX, FakeDiscord, Post, sign
 def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "hibp_enabled", False)
     monkeypatch.setattr(settings, "turnstile_secret_key", "")
+
+
+@pytest.fixture(autouse=True)
+def _classifier_model_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sync's classifier model check never reaches Anthropic; tests of it patch its own answer."""
+
+    async def _available(api_key: str, model: str) -> None:
+        return None
+
+    monkeypatch.setattr(classifier_access, "retrieve_model", _available)
 
 
 @pytest.fixture(autouse=True)

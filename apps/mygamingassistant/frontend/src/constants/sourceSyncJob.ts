@@ -59,7 +59,7 @@ export const SYNC_FAILURE_DISPLAY: Record<SourceSyncErrorCode, SyncFailureDispla
   },
   classifier_unavailable: {
     message:
-      "The lineup classifier can't be used (its API key is missing or was refused, or billing failed). Fix the server's Anthropic settings, then sync.",
+      "The classifier could not run: the API key is missing or refused, billing failed, or the model isn't available.",
     action: "none",
   },
   stale: { message: "The sync stopped without finishing (the server restarted).", action: "retry" },

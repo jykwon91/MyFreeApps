@@ -15,9 +15,12 @@ INSERT ... ON CONFLICT before working on it; a chapter that keeps failing is
 abandoned after a few attempts. ``ingestion_video`` records which videos a
 sync started and which it completed, so a stopped video resumes.
 
-Additive: two new tables, and ``source_sync_job``'s error-code CHECK gains
-``classifier_unavailable`` (the classifier can't work at all, so a sync stops).
-No rows are written.
+Two new tables, and ``source_sync_job``'s error-code CHECK (from 0070) is
+dropped and re-added with ``classifier_unavailable`` (the classifier can't work
+at all, so a sync stops); that takes a brief ACCESS EXCLUSIVE lock on
+``source_sync_job``. Upgrade writes no rows. Downgrade rewrites any
+``classifier_unavailable`` job to ``unexpected`` before restoring the 0070 CHECK.
+
 The constraint is NOT put on ``lineup``: hand-made and pack lineups key
 ``chapter_start_seconds`` on frame-study spans, not YouTube chapters, and the
 pack importer inserts by id. Existing lineups (duplicates or not) are left as

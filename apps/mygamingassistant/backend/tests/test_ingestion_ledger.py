@@ -8,6 +8,7 @@ ffmpeg and MinIO are mocked; the database is real.
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -15,6 +16,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import anthropic
+import httpx
 import pytest
 import pytest_asyncio
 from sqlalchemy import delete, func, select, update
@@ -42,6 +45,7 @@ from app.models.game.utility_type import UtilityType
 from app.repositories.game import ingestion_ledger_repo
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.repositories.game.lineup.lifecycle import upsert_imported_lineup
+from app.services.classification import classifier_access
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.ingestion import ingestion_ledger
@@ -540,7 +544,7 @@ async def test_a_video_with_no_chapters_is_not_tracked(db: AsyncSession, source:
 
 @pytest.mark.asyncio
 async def test_a_chapter_that_kills_its_sync_every_time_is_abandoned(
-    db: AsyncSession, source: Source, tmp_path: Path
+    db: AsyncSession, source: Source, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Chapter 90's last attempt died holding its claim: taking it over abandons it instead of trying again."""
     video_id = _video_id()
@@ -551,28 +555,44 @@ async def test_a_chapter_that_kills_its_sync_every_time_is_abandoned(
     ))
     await db.flush()
 
-    with _mocked_sync(_video(video_id), tmp_path, extract=_frames):
+    extracted: list[float] = []
+
+    async def _record(video_path: Path, timestamps: list[float]) -> list[bytes]:
+        extracted.append(timestamps[0])
+        return list(_FRAMES)
+
+    with caplog.at_level(logging.WARNING), _mocked_sync(_video(video_id), tmp_path, extract=_record):
         stats = await ingestion_orchestrator.sync_source(source.id, db)
 
     assert (stats.chapter_count, stats.error_count, stats.failure_code) == (1, 0, None)
+    assert all(t < 90 for t in extracted)  # chapter 90 is never framed or classified
+    assert any(
+        "Chapter abandoned: its last" in r.getMessage() and "chapter_start=90" in r.getMessage()
+        for r in caplog.records if r.levelno == logging.WARNING
+    )
     assert await _lineup_starts(db, video_id) == [0]
     assert await _ledger(db, video_id) == (True, {0: OUTCOME_LINEUP, 90: OUTCOME_ABANDONED})
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("answer", ["not json", "[1, 2]", "null", "3"])
 async def test_a_chapter_the_classifier_cannot_answer_is_abandoned(
-    db: AsyncSession, source: Source, tmp_path: Path
+    db: AsyncSession, source: Source, tmp_path: Path, answer: str
 ) -> None:
-    """An unparseable answer is the chapter's fault: it uses an attempt each time, so it can't cost forever."""
+    """An answer that isn't a JSON object is the chapter's fault (through the real grid
+    classifier): it uses an attempt each time, so it can't cost forever."""
     video_id = _video_id()
-    unparseable = ClassificationResult(
-        success=False, error_codes=["json_parse_error"], failure_kind=ClassifierFailureKind.CHAPTER
-    )
     for _ in range(MAX_CHAPTER_ATTEMPTS):
         with (
             _mocked_sync(_video(video_id), tmp_path, extract=_frames),
-            patch(f"{_ORCH}._classify_chapter", new_callable=AsyncMock, return_value=unparseable),
+            patch("app.services.classification.grid_classifier.settings") as grid_settings,
+            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as client_cls,
         ):
+            ingestion_orchestrator.settings.enable_classifier = True
+            ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
+            grid_settings.anthropic_api_key = "sk-test"
+            grid_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
+            client_cls.return_value.messages.create.return_value = MagicMock(content=[MagicMock(text=answer)])
             stats = await ingestion_orchestrator.sync_source(source.id, db)
         assert (stats.error_count, stats.failure_code) == (0, None)
 
@@ -594,6 +614,60 @@ async def test_no_api_key_fails_the_sync_before_any_download(
     assert stats.failure_code == "classifier_unavailable"
     assert "missing_api_key" in stats.failure_reason
     assert await _ledger(db, video_id) == (False, {})
+
+
+def _api_error(cls: type[anthropic.APIStatusError], status: int, error_type: str) -> anthropic.APIStatusError:
+    request = httpx.Request("GET", "https://api.anthropic.com/v1/models/m")
+    body = {"type": "error", "error": {"type": error_type, "message": "no"}}
+    return cls("no", response=httpx.Response(status, request=request, json=body), body=body)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exc", "code"),
+    [
+        (_api_error(anthropic.AuthenticationError, 401, "authentication_error"), "authentication_error"),
+        (_api_error(anthropic.PermissionDeniedError, 403, "permission_error"), "permission_error"),
+        (_api_error(anthropic.NotFoundError, 404, "not_found_error"), "not_found_error"),
+    ],
+)
+async def test_a_key_or_model_anthropic_refuses_fails_the_sync_before_any_download(
+    db: AsyncSession, source: Source, tmp_path: Path, exc: anthropic.APIStatusError, code: str
+) -> None:
+    video_id = _video_id()
+    with (
+        _mocked_sync(_video(video_id), tmp_path, extract=_frames) as download,
+        patch.object(classifier_access, "retrieve_model", AsyncMock(side_effect=exc)) as retrieve,
+    ):
+        ingestion_orchestrator.settings.enable_classifier = True
+        ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
+        ingestion_orchestrator.settings.claude_classifier_model = "claude-x"
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    retrieve.assert_awaited_once_with("sk-test", "claude-x")
+    download.assert_not_called()
+    assert stats.failure_code == "classifier_unavailable"
+    assert code in stats.failure_reason
+    assert await _ledger(db, video_id) == (False, {})
+
+
+@pytest.mark.asyncio
+async def test_a_model_check_outage_lets_the_sync_go_on(db: AsyncSession, source: Source, tmp_path: Path) -> None:
+    video_id = _video_id()
+    outage = _api_error(anthropic.OverloadedError, 529, "overloaded_error")
+    not_a_lineup = ClassificationResult(success=True, is_lineup=False, confidence=0.9)
+    with (
+        _mocked_sync(_video(video_id), tmp_path, extract=_frames) as download,
+        patch.object(classifier_access, "retrieve_model", AsyncMock(side_effect=outage)),
+        patch(f"{_ORCH}._classify_chapter", new_callable=AsyncMock, return_value=not_a_lineup),
+    ):
+        ingestion_orchestrator.settings.enable_classifier = True
+        ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    download.assert_called_once()
+    assert stats.failure_code is None
+    assert await _ledger(db, video_id) == (True, {0: OUTCOME_SKIPPED, 90: OUTCOME_SKIPPED})
 
 
 @pytest.mark.asyncio

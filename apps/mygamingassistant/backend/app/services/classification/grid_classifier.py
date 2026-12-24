@@ -293,9 +293,48 @@ async def classify_frames_for_lineup_decision(
             failure_kind=failure_kind_for(exc),
         )
 
+    # A response arrived: whatever goes wrong from here on is deterministic for
+    # this chapter's answer (CHAPTER), unlike a failure before it (the caller's
+    # catch-all treats those as TRANSIENT).
+    try:
+        return await _interpret_response(
+            db,
+            response,
+            ref=ref,
+            n=n,
+            chapter_title=chapter_title,
+            map_hint=map_hint,
+            agent_hint=agent_hint,
+            pinned_game_slug=pinned_game_slug,
+        )
+    except Exception as exc:
+        logger.error(
+            "classify_frames: processing the answer failed: chapter=%r error=%s",
+            chapter_title, exc, exc_info=True,
+        )
+        return ClassificationResult(
+            success=False,
+            error_codes=["response_processing_error"],
+            reasoning=f"Could not process the classifier's answer: {exc}",
+            failure_kind=ClassifierFailureKind.CHAPTER,
+        )
+
+
+async def _interpret_response(
+    db: AsyncSession,
+    response: anthropic.types.Message,
+    *,
+    ref: dict[str, Any],
+    n: int,
+    chapter_title: Optional[str],
+    map_hint: Optional[str],
+    agent_hint: Optional[str],
+    pinned_game_slug: Optional[str],
+) -> ClassificationResult:
+    """Turn the model's answer into a result: parse, apply the scope guards, resolve slugs."""
     raw_text = response.content[0].text if response.content else ""
     try:
-        parsed: dict[str, Any] = json.loads(strip_json_fences(raw_text))
+        parsed: object = json.loads(strip_json_fences(raw_text))
     except (json.JSONDecodeError, IndexError) as exc:
         logger.error(
             "classify_frames: JSON parse failed: chapter=%r raw=%r error=%s",
@@ -305,6 +344,17 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["json_parse_error"],
             reasoning=f"Could not parse classifier JSON: {exc}",
+            failure_kind=ClassifierFailureKind.CHAPTER,
+        )
+    if not isinstance(parsed, dict):
+        logger.error(
+            "classify_frames: answer is JSON but not an object: chapter=%r raw=%r",
+            chapter_title, raw_text[:200],
+        )
+        return ClassificationResult(
+            success=False,
+            error_codes=["json_parse_error"],
+            reasoning=f"Classifier answer is not a JSON object ({type(parsed).__name__})",
             failure_kind=ClassifierFailureKind.CHAPTER,
         )
 

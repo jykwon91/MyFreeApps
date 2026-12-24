@@ -1,7 +1,9 @@
 """ClassificationResult — structured output from the Claude lineup classifier.
 
-Callers inspect success first; on failure, error_codes carries the Claude API
-error type(s) so callers can route (rate-limit vs config error vs transient).
+Callers inspect success first; on failure they route on ``failure_kind``
+(retry, count against the chapter, or stop), set from the exception class.
+``error_codes`` carries the Claude API error type(s) for logs and the operator,
+not for routing.
 
 Per rules/check-third-party-error-codes.md: never return bare bool; always
 surface error types so callers and Sentry dashboards can diagnose failures.
