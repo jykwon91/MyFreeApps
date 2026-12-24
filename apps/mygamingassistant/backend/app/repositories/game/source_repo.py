@@ -84,6 +84,22 @@ async def get_source(
     return result.scalar_one_or_none()
 
 
+async def get_active_id_by_url(db: AsyncSession, url: str) -> uuid.UUID | None:
+    """Return the id of the live (not soft-deleted) source whose config_json url is *url*.
+
+    The operator scripts that seed lineups find-or-create their video's source
+    through this, so a deleted source is never reused (or refreshed) and a new
+    one is created instead.
+    """
+    result = await db.execute(
+        select(Source.id)
+        .where(Source.config_json["url"].as_string() == url, Source.deleted_at.is_(None))
+        .order_by(Source.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def list_sources(db: AsyncSession) -> list[Source]:
     """Return all non-deleted sources, newest first.
 
