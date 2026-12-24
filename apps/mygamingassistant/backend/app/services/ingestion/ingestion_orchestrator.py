@@ -16,14 +16,10 @@ Pipeline per source sync:
      f. Delete downloaded video.
   4. Update source.last_synced_at + last_sync_stats.
 
-Error handling:
-  - A failure on one chapter skips that chapter and continues.
-  - A failure on one video (download or all chapters) skips that video and continues.
-  - A failure listing videos (yt-dlp network error) aborts the sync.
-  - All errors are logged at ERROR with structured context and captured by Sentry.
-
-sync_source() is run by source_sync_job_service, which records each run as a
-source_sync_job row.
+Errors: a failed chapter or video is counted and skipped; listing failures,
+unusable hints, a missing source, or every new video failing fail the sync
+(sync_source). All are logged at ERROR with context. source_sync_job_service
+runs sync_source and records each run as a source_sync_job row.
 """
 from __future__ import annotations
 
@@ -34,7 +30,13 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.source_sync_job_constants import SOURCE_GONE_ERROR
+from app.core.source_sync_job_constants import (
+    ERROR_CODE_ALL_VIDEOS_FAILED,
+    ERROR_CODE_LIST_FAILED,
+    ERROR_CODE_SCOPE_INVALID,
+    ERROR_CODE_SOURCE_DELETED,
+    SOURCE_GONE_ERROR,
+)
 from app.core.storage import get_storage
 from app.models.game.source import Source
 from app.repositories.game import lineup_repo, source_repo
@@ -70,6 +72,7 @@ from app.services.ingestion.frame_extractor import (
 from app.services.ingestion.sync_progress_callback import SyncProgressCallback, ignore_progress
 from app.services.ingestion.sync_stats import SyncStats
 from app.services.ingestion.sync_stats_recorder import record_sync_stats
+from app.services.ingestion.video_outcome import VideoOutcome
 from app.services.ingestion.youtube_fetcher import (
     VideoDownloadError,
     VideoMeta,
@@ -263,8 +266,12 @@ async def _process_video(
     source: Source,
     stats: SyncStats,
     on_progress: SyncProgressCallback,
-) -> None:
-    """Fetch full metadata, parse chapters, download, and create lineup rows."""
+) -> VideoOutcome:
+    """Fetch full metadata, parse chapters, download, and create lineup rows.
+
+    FAILED only when the video itself could not be fetched or downloaded; a
+    video with no lineup chapters is HANDLED (nothing to do is not an error).
+    """
     logger.info(
         "Processing video: source_id=%s video_id=%s title=%r",
         source.id, video_meta.video_id, video_meta.title,
@@ -283,7 +290,7 @@ async def _process_video(
         )
         stats.error_count += 1
         stats.errors.append(f"{video_meta.video_id}: detail fetch failed ({exc.error_type})")
-        return
+        return VideoOutcome.FAILED
 
     chapters = parse_chapters(
         description=video_meta.description,
@@ -296,7 +303,7 @@ async def _process_video(
             "No chapters found: source_id=%s video_id=%s — skipping",
             source.id, video_meta.video_id,
         )
-        return
+        return VideoOutcome.HANDLED
 
     # Drop structural chapters (intro/outro/"tip N"/subscribe/short) before
     # download + frame extraction + classifier calls — they only produce junk
@@ -316,7 +323,7 @@ async def _process_video(
             "likely not a lineup tutorial: source_id=%s video_id=%s — skipping",
             parsed_count, source.id, video_meta.video_id,
         )
-        return
+        return VideoOutcome.HANDLED
 
     logger.info(
         "Found %d lineup chapters (%d parsed, %d filtered): "
@@ -334,7 +341,7 @@ async def _process_video(
         )
         stats.error_count += 1
         stats.errors.append(f"{video_meta.video_id}: download failed ({exc.error_type})")
-        return
+        return VideoOutcome.FAILED
 
     try:
         # Inside the try: a raising callback (job superseded) still deletes the file.
@@ -368,6 +375,7 @@ async def _process_video(
                 "Failed to delete downloaded video: path=%s error=%s",
                 video_path, str(exc),
             )
+    return VideoOutcome.HANDLED
 
 
 async def sync_source(
@@ -383,7 +391,9 @@ async def sync_source(
 
     Per-video errors are caught and logged; the sync continues past them.
     A yt-dlp error when listing videos is fatal for this sync run, as are
-    unusable hints and a missing source: those set ``failure_reason``.
+    unusable hints and a missing source; so is every new video failing to
+    fetch or download. Those ``fail`` the stats. Entries YouTube lists as
+    unavailable (private, deleted, members-only) are skipped, not errors.
     ``on_progress`` is awaited with the running counts after listing, after each
     download, chapter and video; it may raise to stop the sync.
 
@@ -393,7 +403,7 @@ async def sync_source(
     source = await source_repo.get_source(db, source_id)
     if source is None:
         logger.error("sync_source: source not found: source_id=%s", source_id)
-        stats.failure_reason = SOURCE_GONE_ERROR
+        stats.fail(ERROR_CODE_SOURCE_DELETED, SOURCE_GONE_ERROR)
         return stats
 
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
@@ -418,7 +428,7 @@ async def sync_source(
         )
         stats.error_count += 1
         stats.errors.append(f"{exc.code}: {exc}")
-        stats.failure_reason = f"The source's classification scope can't be used ({exc.code}): {exc}"
+        stats.fail(ERROR_CODE_SCOPE_INVALID, f"The source's classification scope can't be used ({exc.code}): {exc}")
         # Only this failure persists its reasons: chapter-level errors stay counts-only.
         await record_sync_stats(db, source, stats, errors=stats.errors)
         return stats
@@ -436,7 +446,7 @@ async def sync_source(
         stats.errors.append(f"list_videos failed: {exc.error_type}: {exc}")
         stats.error_count += 1
         # Only the error type: yt-dlp's message is an upstream body.
-        stats.failure_reason = f"Could not list the source's videos ({exc.error_type})."
+        stats.fail(ERROR_CODE_LIST_FAILED, f"Could not list the source's videos ({exc.error_type}).")
         return stats
     await on_progress(stats)
 
@@ -448,15 +458,18 @@ async def sync_source(
     # Dedup — filter to videos not already in the lineup table.
     all_video_ids = [m.video_id for m in video_metas]
     existing_ids = await lineup_repo.get_ingested_video_ids(db, all_video_ids)
-    new_videos = [m for m in video_metas if m.video_id not in existing_ids]
+    unseen = [m for m in video_metas if m.video_id not in existing_ids]
+    new_videos = [m for m in unseen if not m.unavailable]
+    stats.skipped_count = len(unseen) - len(new_videos)
 
     logger.info(
-        "sync_source: %d total videos, %d new: source_id=%s",
-        len(video_metas), len(new_videos), source.id,
+        "sync_source: %d total videos, %d new, %d unavailable skipped: source_id=%s",
+        len(video_metas), len(new_videos), stats.skipped_count, source.id,
     )
 
+    failed_videos = 0
     for video_meta in new_videos:
-        await _process_video(
+        outcome = await _process_video(
             video_meta=video_meta,
             download_dir=download_dir,
             db=db,
@@ -464,11 +477,17 @@ async def sync_source(
             stats=stats,
             on_progress=on_progress,
         )
+        if outcome is VideoOutcome.FAILED:
+            failed_videos += 1
         await on_progress(stats)
 
-    if new_videos and stats.video_count == 0 and stats.error_count > 0:
-        # Nothing got through (yt-dlp's extractor broke, say): a failure, not a quiet success.
-        stats.failure_reason = f"No new video could be processed ({stats.error_count} errors); see the logs."
+    if new_videos and failed_videos == len(new_videos):
+        # Not one new video could be fetched (yt-dlp's extractor broke, say):
+        # a failure, not a quiet success.
+        stats.fail(
+            ERROR_CODE_ALL_VIDEOS_FAILED,
+            f"None of the {len(new_videos)} new videos could be fetched; see the logs.",
+        )
 
     await record_sync_stats(db, source, stats)
 

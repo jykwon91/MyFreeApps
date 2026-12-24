@@ -10,10 +10,9 @@ Tests verify:
 """
 from __future__ import annotations
 
-import asyncio
 import uuid
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 import yt_dlp.utils
@@ -22,7 +21,6 @@ from app.models.game.source import Source
 from app.core.config import settings
 from app.services.ingestion.youtube_fetcher import (
     VideoDownloadError,
-    VideoMeta,
     YouTubeFetchError,
     _apply_browser_cookies,
     _apply_cookies_file,
@@ -186,6 +184,35 @@ class TestListVideos:
 # ---------------------------------------------------------------------------
 
 from app.services.ingestion.youtube_fetcher import _normalize_listing_url  # noqa: E402
+
+
+class TestUnavailableEntries:
+    @pytest.mark.asyncio
+    async def test_private_deleted_and_members_only_entries_are_flagged(self):
+        """Shapes from a real flat dump: placeholder title, availability None, no channel."""
+        entries = [
+            {"id": "ETbOX50t0kw", "title": "[Private video]", "availability": None, "duration": None, "channel": None},
+            {"id": "RcUnmaanrNM", "title": "[Deleted video]", "availability": None, "duration": None, "channel": None},
+            {"id": "vid00000003", "title": "Members smoke", "availability": "subscriber_only"},
+            # A real title that merely starts with a bracket is not a placeholder.
+            {"id": "H6T1FW7qMxA", "title": "[ORIGINAL] A-site smoke", "availability": None, "duration": 67},
+            {"id": "vid00000004", "title": "Public smoke", "availability": "public"},
+        ]
+        mock_ydl = MagicMock()
+        mock_ydl.__enter__ = MagicMock(return_value=mock_ydl)
+        mock_ydl.__exit__ = MagicMock(return_value=False)
+        mock_ydl.extract_info = MagicMock(return_value={"id": "PLtest", "entries": entries})
+
+        with patch("yt_dlp.YoutubeDL", return_value=mock_ydl):
+            videos = await list_videos(_make_source())
+
+        assert [(v.video_id, v.unavailable) for v in videos] == [
+            ("ETbOX50t0kw", True),
+            ("RcUnmaanrNM", True),
+            ("vid00000003", True),
+            ("H6T1FW7qMxA", False),
+            ("vid00000004", False),
+        ]
 
 
 class TestChannelUrlNormalization:

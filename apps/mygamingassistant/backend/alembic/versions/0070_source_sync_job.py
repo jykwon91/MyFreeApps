@@ -7,7 +7,7 @@ Create Date: 2026-12-24
 ``POST /sources/{id}/sync`` used to hand back a random job id that was never
 stored, so the Sources page could not tell a slow sync from a failed one. Each
 sync now has a row: queued → running → succeeded / failed, with its counts and
-a short failure reason. A partial unique index allows one queued/running job
+a failure code and short reason. A partial unique index allows one queued/running job
 per source.
 
 Additive: a new table, nothing existing changes. Production runs serve-only,
@@ -42,6 +42,8 @@ def upgrade() -> None:
         sa.Column("video_count", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("chapter_count", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("error_count", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("skipped_count", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("error_code", sa.String(40), nullable=True),
         sa.Column("error", sa.String(300), nullable=True),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
@@ -75,7 +77,16 @@ def upgrade() -> None:
             name="ck_sourcesyncjob_error",
         ),
         sa.CheckConstraint(
-            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0",
+            "(status = 'failed') = (error_code IS NOT NULL)",
+            name="ck_sourcesyncjob_error_code_set",
+        ),
+        sa.CheckConstraint(
+            "error_code IN ('scope_invalid', 'source_deleted', 'list_failed', "
+            "'all_videos_failed', 'stale', 'cancelled', 'unexpected')",
+            name="ck_sourcesyncjob_error_code",
+        ),
+        sa.CheckConstraint(
+            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0 AND skipped_count >= 0",
             name="ck_sourcesyncjob_counts",
         ),
     )

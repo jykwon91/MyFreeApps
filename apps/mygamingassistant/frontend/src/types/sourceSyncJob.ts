@@ -1,3 +1,4 @@
+import type { SourceSyncErrorCode } from "@/types/sourceSyncErrorCode";
 import type { SourceSyncJobStatus } from "@/types/sourceSyncJobStatus";
 import type { SyncCounts } from "@/types/syncCounts";
 
@@ -8,9 +9,13 @@ export interface SourceSyncJob {
   status: SourceSyncJobStatus;
   /** Counts so far while running; the final counts once finished. */
   stats: SyncCounts;
-  /** A short reason, set only when status is "failed". */
+  /** Set only when status is "failed": what to route on. */
+  error_code: SourceSyncErrorCode | null;
+  /** Set only when status is "failed": a short reason. */
   error: string | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  /** When the job last changed or reported progress (its heartbeat). */
+  last_activity_at: string;
 }

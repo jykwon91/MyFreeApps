@@ -22,9 +22,10 @@ from app.core.source_sync_job_constants import (
     STATUS_QUEUED,
     STATUS_RUNNING,
 )
+from app.db.sql_in_list import sql_in_list
 from app.models.game.source_sync_job import SourceSyncJob
 
-_ACTIVE_WHERE = text(f"status IN {ACTIVE_STATUSES!r}")
+_ACTIVE_WHERE = text(f"status IN {sql_in_list(ACTIVE_STATUSES)}")
 
 
 async def insert_queued(
@@ -95,7 +96,7 @@ async def latest_by_source(
     newest = (
         select(SourceSyncJob.id)
         .where(SourceSyncJob.source_id == ids.c.source_id)
-        .order_by(SourceSyncJob.created_at.desc())
+        .order_by(SourceSyncJob.created_at.desc(), SourceSyncJob.id.desc())
         .limit(1)
         .correlate(ids)
         .scalar_subquery()
@@ -111,6 +112,7 @@ async def fail_stale(
     *,
     stale_before: datetime,
     now: datetime,
+    error_code: str,
     error: str,
     source_ids: Collection[uuid.UUID],
 ) -> int:
@@ -122,7 +124,7 @@ async def fail_stale(
             SourceSyncJob.status.in_(ACTIVE_STATUSES),
             SourceSyncJob.updated_at < stale_before,
         )
-        .values(status=STATUS_FAILED, error=error, finished_at=now, updated_at=now)
+        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=now, updated_at=now)
     )
     result = await db.execute(stmt)
     return result.rowcount
@@ -170,6 +172,7 @@ async def finish(
     *,
     status: str,
     now: datetime,
+    error_code: str | None,
     error: str | None,
     counts: SyncCounts | None,
 ) -> bool:
@@ -180,6 +183,7 @@ async def finish(
     """
     values: dict[str, object] = {
         "status": status,
+        "error_code": error_code,
         "error": error,
         "finished_at": now,
         "updated_at": now,

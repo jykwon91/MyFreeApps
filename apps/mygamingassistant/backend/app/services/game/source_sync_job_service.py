@@ -23,13 +23,15 @@ import asyncio
 import logging
 import uuid
 from collections.abc import Collection
-from contextlib import suppress
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.source_sync_job_constants import (
     CANCELLED_ERROR,
+    ERROR_CODE_CANCELLED,
+    ERROR_CODE_STALE,
+    ERROR_CODE_UNEXPECTED,
     ERROR_MAX_LENGTH,
     HEARTBEAT_INTERVAL,
     STALE_AFTER,
@@ -64,6 +66,7 @@ async def _fail_stale(db: AsyncSession, source_ids: Collection[uuid.UUID], now: 
         db,
         stale_before=now - STALE_AFTER,
         now=now,
+        error_code=ERROR_CODE_STALE,
         error=STALE_JOB_ERROR,
         source_ids=source_ids,
     )
@@ -115,7 +118,12 @@ async def _record_progress(job_id: uuid.UUID, stats: SyncStats) -> None:
 
 
 async def _finish(
-    job_id: uuid.UUID, status: str, error: str | None, stats: SyncStats | None
+    job_id: uuid.UUID,
+    status: str,
+    *,
+    error_code: str | None = None,
+    error: str | None = None,
+    stats: SyncStats | None = None,
 ) -> None:
     bounded = truncate_text(error, ERROR_MAX_LENGTH) if error else None
     try:
@@ -125,6 +133,7 @@ async def _finish(
                 job_id,
                 status=status,
                 now=_now(),
+                error_code=error_code,
                 error=bounded,
                 counts=sync_stats_to_counts(stats) if stats else None,
             )
@@ -148,6 +157,21 @@ async def _keep_alive(job_id: uuid.UUID) -> None:
             continue
         if not alive:
             return
+
+
+async def _stop_heartbeat(heartbeat: asyncio.Task[None]) -> None:
+    """Cancel the heartbeat and wait for it, without swallowing our own cancellation.
+
+    The heartbeat's CancelledError is expected; one aimed at the current task
+    (server shutdown while we wait) must propagate.
+    """
+    heartbeat.cancel()
+    try:
+        await heartbeat
+    except asyncio.CancelledError:
+        current = asyncio.current_task()
+        if current is not None and current.cancelling():
+            raise
 
 
 async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
@@ -178,20 +202,27 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
         logger.warning("source_sync_job: sync stopped, its job was marked stale: job_id=%s", job_id)
         return STATUS_FAILED
     except asyncio.CancelledError:
+        # Best effort: the shielded write can still be cut off when the event
+        # loop closes; the job then goes stale and reads as failed.
         logger.warning("source_sync_job: sync cancelled: job_id=%s", job_id)
-        await asyncio.shield(_finish(job_id, STATUS_FAILED, CANCELLED_ERROR, None))
+        await asyncio.shield(
+            _finish(job_id, STATUS_FAILED, error_code=ERROR_CODE_CANCELLED, error=CANCELLED_ERROR)
+        )
         raise
     except Exception as exc:
         logger.error("source_sync_job: sync raised: job_id=%s source_id=%s", job_id, source_id, exc_info=True)
-        await _finish(job_id, STATUS_FAILED, f"The sync stopped on an unexpected error ({type(exc).__name__}).", None)
+        await _finish(
+            job_id,
+            STATUS_FAILED,
+            error_code=ERROR_CODE_UNEXPECTED,
+            error=f"The sync stopped on an unexpected error ({type(exc).__name__}).",
+        )
         return STATUS_FAILED
     finally:
-        heartbeat.cancel()
-        with suppress(asyncio.CancelledError):
-            await heartbeat
+        await _stop_heartbeat(heartbeat)
 
-    status = STATUS_FAILED if stats.failure_reason else STATUS_SUCCEEDED
-    await _finish(job_id, status, stats.failure_reason, stats)
+    status = STATUS_FAILED if stats.failure_code else STATUS_SUCCEEDED
+    await _finish(job_id, status, error_code=stats.failure_code, error=stats.failure_reason, stats=stats)
     logger.info(
         "source_sync_job: %s: job_id=%s source_id=%s videos=%d chapters=%d errors=%d",
         status, job_id, source_id, stats.video_count, stats.chapter_count, stats.error_count,

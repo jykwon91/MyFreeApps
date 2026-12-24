@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PlaySquare } from "lucide-react";
-import { Button, ConfirmDialog, extractErrorMessage, showError, showSuccess } from "@platform/ui";
+import { ConfirmDialog, extractErrorMessage, showError, showSuccess } from "@platform/ui";
 import { SourceRowActions } from "@/components/sources/SourceRowActions";
 import { SourceScopeEditor } from "@/components/sources/SourceScopeEditor";
 import { SourceSyncChip } from "@/components/sources/SourceSyncChip";
 import { SyncFailureNotice } from "@/components/sources/SyncFailureNotice";
+import { SyncStatusUnavailableNotice } from "@/components/sources/SyncStatusUnavailableNotice";
 import { useSourceSyncJob } from "@/hooks/useSourceSyncJob";
 import {
   extractSourceUrl,
@@ -13,6 +14,7 @@ import {
   sourceKindLabel,
   truncateUrl,
 } from "@/lib/sourceDisplay";
+import { reclassifyResultMessage } from "@/lib/reclassifyResultMessage";
 import { lastSyncCounts } from "@/lib/syncResult";
 import { useDeleteSourceMutation, useReclassifySourceMutation } from "@/store/sourcesApi";
 import type { Source } from "@/types/source";
@@ -29,6 +31,8 @@ export function SourceRow({ source }: SourceRowProps) {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [reclassifyConfirmOpen, setReclassifyConfirmOpen] = useState(false);
   const [editingScope, setEditingScope] = useState(false);
+  // Where focus goes when Retry or Check now makes its notice go away.
+  const chipRef = useRef<HTMLSpanElement>(null);
 
   const url = extractSourceUrl(source.config_json);
   const counts = lastSyncCounts(source, sync.job);
@@ -50,22 +54,19 @@ export function SourceRow({ source }: SourceRowProps) {
     try {
       const result = await reclassifySource(source.id).unwrap();
       setReclassifyConfirmOpen(false);
-      if (result.total === 0) {
-        showSuccess("No pending lineups to reclassify for this source.");
-        return;
-      }
-      const unprocessed = result.total - result.reclassified - result.failed;
-      const remainder =
-        unprocessed > 0 ? ` (${unprocessed} still pending — run again)` : "";
-      const failedNote = result.failed > 0 ? `, ${result.failed} failed` : "";
-      showSuccess(
-        `Reclassified ${result.reclassified} of ${result.total} pending ` +
-          `lineup${result.total === 1 ? "" : "s"}${failedNote}${remainder}.`,
-      );
+      showSuccess(reclassifyResultMessage(result));
     } catch (err: unknown) {
       setReclassifyConfirmOpen(false);
       showError(extractErrorMessage(err));
     }
+  };
+
+  const handleRetry = async () => {
+    if (await sync.startSync()) chipRef.current?.focus();
+  };
+
+  const handleCheckNow = async () => {
+    if (await sync.retryStatus()) chipRef.current?.focus();
   };
 
   return (
@@ -89,7 +90,7 @@ export function SourceRow({ source }: SourceRowProps) {
               >
                 {scopeLabel(source)}
               </span>
-              {sync.job && <SourceSyncChip job={sync.job} />}
+              {sync.job && <SourceSyncChip job={sync.job} ref={chipRef} />}
               <span className="text-sm text-muted-foreground truncate" title={url}>
                 {truncateUrl(url)}
               </span>
@@ -103,6 +104,11 @@ export function SourceRow({ source }: SourceRowProps) {
                   {(counts.error_count ?? 0) > 0 && (
                     <span className="text-destructive">{counts.error_count} errors</span>
                   )}
+                  {(counts.skipped_count ?? 0) > 0 && (
+                    <span title="Private, deleted or members-only videos in the list">
+                      {counts.skipped_count} unavailable skipped
+                    </span>
+                  )}
                 </>
               )}
               {sync.job?.status === "running" && (
@@ -115,6 +121,7 @@ export function SourceRow({ source }: SourceRowProps) {
         </div>
 
         <SourceRowActions
+          sourceName={truncateUrl(url)}
           busy={busy}
           editingScope={editingScope}
           isReclassifying={isReclassifying}
@@ -128,24 +135,19 @@ export function SourceRow({ source }: SourceRowProps) {
       </div>
 
       {sync.statusUnavailable && (
-        <div
-          className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-md border p-3"
-          data-testid="sync-status-unavailable"
-        >
-          <p className="text-xs text-muted-foreground flex-1">
-            Couldn't read this sync's status. It keeps trying.
-          </p>
-          <Button variant="secondary" size="sm" onClick={sync.retryStatus}>
-            Check now
-          </Button>
-        </div>
+        <SyncStatusUnavailableNotice
+          gaveUp={sync.statusGaveUp}
+          isChecking={sync.isCheckingStatus}
+          onCheckNow={handleCheckNow}
+        />
       )}
 
       {sync.job?.status === "failed" && (
         <SyncFailureNotice
-          reason={sync.job.error}
-          onRetry={sync.startSync}
+          job={sync.job}
+          onRetry={handleRetry}
           isRetrying={sync.isStarting}
+          onEditScope={() => setEditingScope(true)}
         />
       )}
 

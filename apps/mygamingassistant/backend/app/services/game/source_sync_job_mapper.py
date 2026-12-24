@@ -13,6 +13,7 @@ def sync_stats_to_counts(stats: SyncStats) -> SyncCounts:
         video_count=stats.video_count,
         chapter_count=stats.chapter_count,
         error_count=stats.error_count,
+        skipped_count=stats.skipped_count,
     )
 
 
@@ -25,9 +26,12 @@ def source_sync_job_to_read(job: SourceSyncJob) -> SourceSyncJobRead:
             video_count=job.video_count,
             chapter_count=job.chapter_count,
             error_count=job.error_count,
+            skipped_count=job.skipped_count,
         ),
+        error_code=job.error_code,
         error=job.error,
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
+        last_activity_at=job.updated_at,
     )

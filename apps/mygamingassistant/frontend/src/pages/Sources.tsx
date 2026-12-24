@@ -1,4 +1,4 @@
-import { Button } from "@platform/ui";
+import { LoadingButton } from "@platform/ui";
 import { AddSourceForm } from "@/components/sources/AddSourceForm";
 import { SourceRow } from "@/components/sources/SourceRow";
 import { SourcesListSkeleton } from "@/components/sources/SourcesListSkeleton";
@@ -9,7 +9,10 @@ import { useGetSourcesQuery } from "@/store/sourcesApi";
  * (useSourceSyncJob), so a sync's state shows while it runs and after a reload.
  */
 export default function Sources() {
-  const { data: sources, isLoading, isError, refetch } = useGetSourcesQuery();
+  const { data: sources, isLoading, isError, isFetching, refetch } = useGetSourcesQuery();
+  // A failed refetch (the list re-reads after every sync) keeps the rows it had.
+  const loadFailed = isError && !sources;
+  const refreshFailed = isError && sources !== undefined;
 
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-3xl">
@@ -31,22 +34,47 @@ export default function Sources() {
       <section aria-label="Sources">
         {isLoading && <SourcesListSkeleton />}
 
-        {isError && (
+        {loadFailed && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-md border border-destructive/30 p-3">
             <p className="text-sm text-destructive flex-1">Failed to load sources.</p>
-            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+            <LoadingButton
+              variant="secondary"
+              size="sm"
+              onClick={() => refetch()}
+              isLoading={isFetching}
+              loadingText="Trying again…"
+            >
               Try again
-            </Button>
+            </LoadingButton>
           </div>
         )}
 
-        {!isLoading && !isError && sources && sources.length === 0 && (
+        {refreshFailed && (
+          <div
+            role="status"
+            className="mb-3 flex flex-col sm:flex-row sm:items-center gap-2 rounded-md border border-destructive/30 p-3"
+            data-testid="sources-refresh-failed"
+          >
+            <p className="text-sm text-destructive flex-1">Couldn't refresh the sources. What's shown may be out of date.</p>
+            <LoadingButton
+              variant="secondary"
+              size="sm"
+              onClick={() => refetch()}
+              isLoading={isFetching}
+              loadingText="Trying again…"
+            >
+              Try again
+            </LoadingButton>
+          </div>
+        )}
+
+        {!isLoading && sources && sources.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No sources yet. Add a YouTube playlist or channel above to get started.
           </p>
         )}
 
-        {!isLoading && !isError && sources && sources.length > 0 && (
+        {!isLoading && sources && sources.length > 0 && (
           <div className="space-y-3">
             {sources.map((source) => (
               <SourceRow key={source.id} source={source} />

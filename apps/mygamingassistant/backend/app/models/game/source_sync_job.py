@@ -14,9 +14,10 @@ failed when next read or when a new sync is asked for.
 job, so asking twice returns the running job instead of starting a second sync.
 
 The counts mirror ``config_json.last_sync_stats`` (video_count, chapter_count,
-error_count) for this one run; the source keeps the latest run's in its config.
-``error`` is a short reason for a failed job only: never a stack trace or an
-upstream error body.
+error_count, skipped_count) for this one run; the source keeps the latest run's
+in its config. A failed job has both ``error_code`` (stable, one of
+``SOURCE_SYNC_ERROR_CODES``, what the UI routes on) and ``error`` (a short
+reason: never a stack trace or an upstream error body).
 """
 import uuid
 from datetime import datetime, timezone
@@ -28,26 +29,27 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.source_sync_job_constants import (
     ACTIVE_STATUSES,
+    ERROR_CODE_MAX_LENGTH,
     ERROR_MAX_LENGTH,
+    FINISHED_STATUSES,
+    SOURCE_SYNC_ERROR_CODES,
     SOURCE_SYNC_JOB_STATUSES,
     STATUS_FAILED,
     STATUS_QUEUED,
-    STATUS_SUCCEEDED,
 )
 from app.db.base import Base
-
-_FINISHED = (STATUS_SUCCEEDED, STATUS_FAILED)
+from app.db.sql_in_list import sql_in_list
 
 
 class SourceSyncJob(Base):
     __tablename__ = "source_sync_job"
     __table_args__ = (
         CheckConstraint(
-            f"status IN {SOURCE_SYNC_JOB_STATUSES!r}",
+            f"status IN {sql_in_list(SOURCE_SYNC_JOB_STATUSES)}",
             name="ck_sourcesyncjob_status",
         ),
         CheckConstraint(
-            f"(status IN {_FINISHED!r}) = (finished_at IS NOT NULL)",
+            f"(status IN {sql_in_list(FINISHED_STATUSES)}) = (finished_at IS NOT NULL)",
             name="ck_sourcesyncjob_finished_at",
         ),
         # Queued: not started. Running/succeeded: started. Failed: either (a
@@ -63,14 +65,22 @@ class SourceSyncJob(Base):
             name="ck_sourcesyncjob_error",
         ),
         CheckConstraint(
-            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0",
+            f"(status = '{STATUS_FAILED}') = (error_code IS NOT NULL)",
+            name="ck_sourcesyncjob_error_code_set",
+        ),
+        CheckConstraint(
+            f"error_code IN {sql_in_list(SOURCE_SYNC_ERROR_CODES)}",
+            name="ck_sourcesyncjob_error_code",
+        ),
+        CheckConstraint(
+            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0 AND skipped_count >= 0",
             name="ck_sourcesyncjob_counts",
         ),
         Index(
             "uq_sourcesyncjob_one_active",
             "source_id",
             unique=True,
-            postgresql_where=text(f"status IN {ACTIVE_STATUSES!r}"),
+            postgresql_where=text(f"status IN {sql_in_list(ACTIVE_STATUSES)}"),
         ),
         # The FK's index, and the "latest job per source" read (newest first).
         Index("ix_sourcesyncjob_source_created", "source_id", text("created_at DESC")),
@@ -91,6 +101,8 @@ class SourceSyncJob(Base):
     video_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     chapter_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     error_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    skipped_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    error_code: Mapped[Optional[str]] = mapped_column(String(ERROR_CODE_MAX_LENGTH), nullable=True)
     error: Mapped[Optional[str]] = mapped_column(String(ERROR_MAX_LENGTH), nullable=True)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

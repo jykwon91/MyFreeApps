@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { showError, showSuccess, extractErrorMessage } from "@platform/ui";
+import { LoadingButton, showError, showSuccess, extractErrorMessage } from "@platform/ui";
 import { MapScopePicker, type MapScopeValue } from "@/components/sources/MapScopePicker";
 import { NO_MAP_SCOPE } from "@/constants/mapScope";
 import { useCreateSourceMutation } from "@/store/sourcesApi";
@@ -46,7 +46,7 @@ export function AddSourceForm({ onAdded }: AddSourceFormProps) {
             id="source-kind"
             value={kind}
             onChange={(e) => setKind(e.target.value as SourceKind)}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-11 sm:h-9 rounded-md border border-input bg-background px-3 text-sm"
           >
             <option value="youtube_playlist">Playlist</option>
             <option value="youtube_channel">Channel</option>
@@ -67,18 +67,20 @@ export function AddSourceForm({ onAdded }: AddSourceFormProps) {
                 ? "https://www.youtube.com/playlist?list=..."
                 : "https://www.youtube.com/@handle"
             }
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm w-full"
+            className="h-11 sm:h-9 rounded-md border border-input bg-background px-3 text-sm w-full"
             required
           />
         </div>
 
-        <button
+        <LoadingButton
           type="submit"
-          disabled={isLoading || !url.trim()}
-          className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 shrink-0"
+          disabled={!url.trim()}
+          isLoading={isLoading}
+          loadingText="Adding…"
+          className="h-11 sm:h-9 min-h-0 py-0 shrink-0"
         >
-          {isLoading ? "Adding…" : "Add source"}
-        </button>
+          Add source
+        </LoadingButton>
       </div>
 
       <div className="space-y-1">

@@ -146,26 +146,23 @@ async def update_sync_stats(
     db: AsyncSession,
     source: Source,
     *,
-    synced_at: Optional[datetime] = None,
-    video_count: int = 0,
-    chapter_count: int = 0,
-    error_count: int = 0,
+    counts: SyncCounts,
+    succeeded: bool,
+    now: Optional[datetime] = None,
     errors: Optional[list[str]] = None,
 ) -> Source:
     """Record sync results on the source row.
 
-    ``errors`` (the failure reasons) is stored only when non-empty, so a clean
-    sync keeps the stats shape it always had.
+    ``last_synced_at`` moves only for a sync that succeeded, so a failed run
+    never reads as a recent sync; ``last_sync_stats`` (with its ``synced_at``,
+    the run's time) holds the latest run either way. ``errors`` (the failure
+    reasons) is stored only when non-empty.
     """
-    source.last_synced_at = synced_at or datetime.now(timezone.utc)
+    ran_at = now or datetime.now(timezone.utc)
+    if succeeded:
+        source.last_synced_at = ran_at
     config = dict(source.config_json)
-    counts = SyncCounts(
-        video_count=video_count, chapter_count=chapter_count, error_count=error_count
-    )
-    config["last_sync_stats"] = {
-        **counts.as_dict(),
-        "synced_at": source.last_synced_at.isoformat(),
-    }
+    config["last_sync_stats"] = {**counts.as_dict(), "synced_at": ran_at.isoformat()}
     if errors:
         config["last_sync_stats"]["errors"] = errors
     source.config_json = config
@@ -177,10 +174,9 @@ async def record_sync_stats(
     db: AsyncSession,
     source: Source,
     *,
-    synced_at: Optional[datetime] = None,
-    video_count: int = 0,
-    chapter_count: int = 0,
-    error_count: int = 0,
+    counts: SyncCounts,
+    succeeded: bool,
+    now: Optional[datetime] = None,
     errors: Optional[list[str]] = None,
 ) -> Source:
     """Write sync stats onto the source row and commit atomically.
@@ -194,15 +190,7 @@ async def record_sync_stats(
     structured-logging seam can record it (with exc_info).
     """
     try:
-        await update_sync_stats(
-            db,
-            source,
-            synced_at=synced_at,
-            video_count=video_count,
-            chapter_count=chapter_count,
-            error_count=error_count,
-            errors=errors,
-        )
+        await update_sync_stats(db, source, counts=counts, succeeded=succeeded, now=now, errors=errors)
         await db.commit()
     except Exception:
         await db.rollback()

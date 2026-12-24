@@ -2,6 +2,8 @@ import { Pencil, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { Button, LoadingButton } from "@platform/ui";
 
 interface SourceRowActionsProps {
+  /** Names the source in each button's accessible name (rows look alike to a screen reader). */
+  sourceName: string;
   /** Any of the row's actions is in flight: the others wait. */
   busy: boolean;
   editingScope: boolean;
@@ -15,8 +17,17 @@ interface SourceRowActionsProps {
   onDelete: () => void;
 }
 
-/** A source row's buttons: 44px on phones, compact from `sm`. */
+function syncLabel(syncBusy: boolean, isStartingSync: boolean): string {
+  if (!syncBusy) return "Sync now";
+  return isStartingSync ? "Starting…" : "Syncing…";
+}
+
+/**
+ * A source row's buttons: 44px on phones, compact from `sm`. Each accessible
+ * name starts with the button's visible text (WCAG 2.5.3), busy text included.
+ */
 export function SourceRowActions({
+  sourceName,
   busy,
   editingScope,
   isReclassifying,
@@ -27,6 +38,9 @@ export function SourceRowActions({
   onSync,
   onDelete,
 }: SourceRowActionsProps) {
+  const reclassifyText = isReclassifying ? "Reclassifying…" : "Reclassify pending";
+  const syncText = syncLabel(syncBusy, isStartingSync);
+
   return (
     <div className="flex items-center gap-2 shrink-0 flex-wrap">
       <Button
@@ -34,7 +48,7 @@ export function SourceRowActions({
         size="sm"
         onClick={onEditScope}
         disabled={busy || editingScope}
-        aria-label="Edit classification scope"
+        aria-label={`Scope: edit classification scope of ${sourceName}`}
         className="gap-1.5"
       >
         <Pencil className="w-3.5 h-3.5" aria-hidden />
@@ -45,11 +59,11 @@ export function SourceRowActions({
         size="sm"
         onClick={onReclassify}
         disabled={busy}
-        aria-label="Reclassify pending lineups"
+        aria-label={`${reclassifyText}: ${sourceName}`}
         className="gap-1.5"
       >
         <Sparkles className={`w-3.5 h-3.5 ${isReclassifying ? "animate-pulse" : ""}`} aria-hidden />
-        {isReclassifying ? "Reclassifying…" : "Reclassify pending"}
+        {reclassifyText}
       </Button>
       <LoadingButton
         variant="secondary"
@@ -57,8 +71,8 @@ export function SourceRowActions({
         onClick={onSync}
         disabled={busy}
         isLoading={syncBusy}
-        loadingText={isStartingSync ? "Starting…" : "Syncing…"}
-        aria-label="Sync now"
+        loadingText={syncText}
+        aria-label={`${syncText}: ${sourceName}`}
         className="gap-1.5"
       >
         <RefreshCw className="w-3.5 h-3.5" aria-hidden />
@@ -69,11 +83,10 @@ export function SourceRowActions({
         size="sm"
         onClick={onDelete}
         disabled={busy}
-        aria-label="Delete source"
+        aria-label={`Delete ${sourceName}`}
         className="border-destructive/30 text-destructive hover:bg-destructive/10 min-w-[44px] sm:min-w-0"
       >
         <Trash2 className="w-3.5 h-3.5" aria-hidden />
-        <span className="sr-only">Delete</span>
       </Button>
     </div>
   );

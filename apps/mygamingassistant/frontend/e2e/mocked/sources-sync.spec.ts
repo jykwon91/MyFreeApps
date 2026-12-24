@@ -1,9 +1,9 @@
 /**
  * Sources page sync (/sources): Sync now is disabled with a spinner the moment it is clicked, the
  * row's chip follows the persisted sync job (Queued → Syncing → Succeeded / Failed), a finished
- * sync toasts its counts and refreshes the list, a failure shows its reason with a Retry, a reload
- * picks a running sync back up from the source's latest job, and the phone layout keeps 44px
- * targets. The operator is signed in with a fixture token; `/users/me`, `/sources` and the sync
+ * sync toasts its counts and refreshes the list, a failure says why by its code with the action
+ * that helps (Retry, or Edit scope), a failed list refresh keeps the rows, a reload picks a running
+ * sync back up from the source's latest job, and the phone layout keeps 44px targets. The operator is signed in with a fixture token; `/users/me`, `/sources` and the sync
  * job API are mocked; every other /api call answers 404. No backend needed.
  *
  * Run: npx playwright test --config=playwright.layout.config.ts sources-sync
@@ -40,16 +40,26 @@ function jobId(n: number): string {
   return `6b6b6b6b-0000-4000-8000-${n.toString().padStart(12, "0")}`;
 }
 
+const counts = (video_count: number, chapter_count: number, error_count = 0) => ({
+  video_count,
+  chapter_count,
+  error_count,
+  skipped_count: 0,
+});
+
 function job(patch: Partial<SourceSyncJob> = {}): SourceSyncJob {
+  const now = new Date().toISOString();
   return {
     id: jobId(0),
     source_id: SOURCE_ID,
     status: "queued",
-    stats: { video_count: 0, chapter_count: 0, error_count: 0 },
+    stats: counts(0, 0),
+    error_code: null,
     error: null,
-    created_at: new Date().toISOString(),
+    created_at: now,
     started_at: null,
     finished_at: null,
+    last_activity_at: now,
     ...patch,
   };
 }
@@ -112,14 +122,15 @@ async function mockSources(page: Page, api: Api): Promise<void> {
 }
 
 const row = (page: Page) => page.getByTestId("source-row");
-const syncButton = (page: Page) => row(page).getByRole("button", { name: "Sync now" });
+// Named "<visible text>: <source url>", the busy text included.
+const syncButton = (page: Page) => row(page).getByRole("button", { name: /^(Sync now|Starting…|Syncing…): / });
 const chip = (page: Page) => row(page).getByTestId("source-sync-chip");
 
 test("Sync: in-flight button, Syncing chip with progress, then Succeeded with a toast and a fresh list", async ({ page }) => {
   const api = newApi();
   let release = () => {};
   api.holdSync = new Promise((resolve) => (release = resolve));
-  api.jobReads = [running({ stats: { video_count: 1, chapter_count: 2, error_count: 0 } }), finished("succeeded", { stats: { video_count: 2, chapter_count: 4, error_count: 0 } })];
+  api.jobReads = [running({ stats: counts(1, 2) }), finished("succeeded", { stats: counts(2, 4) })];
   await mockSources(page, api);
 
   await page.goto(PAGE);
@@ -144,28 +155,61 @@ test("Sync: in-flight button, Syncing chip with progress, then Succeeded with a 
   await expect.poll(() => api.sourceListReads).toBeGreaterThan(1);
 });
 
-test("a failed sync shows its reason, and Retry starts a new one", async ({ page }) => {
+test("a failed sync says why by its code, and Retry starts a new one with focus on the chip", async ({ page }) => {
   const api = newApi();
   const reason = "Could not list the source's videos (DownloadError).";
-  api.jobReads = [running(), finished("failed", { error: reason })];
+  api.jobReads = [running(), finished("failed", { error_code: "list_failed", error: reason })];
   await mockSources(page, api);
 
   await page.goto(PAGE);
   await syncButton(page).click();
   await expect(chip(page)).toHaveAttribute("data-status", "failed", { timeout: FINISH_TIMEOUT_MS });
-  await expect(row(page).getByTestId("sync-failure-notice")).toContainText(`Last sync failed: ${reason}`);
-  await expect(page.getByText(`Sync failed — ${reason}`, { exact: true })).toBeVisible();
+  const notice = row(page).getByTestId("sync-failure-notice");
+  await expect(notice).toContainText("Last sync failed just now: YouTube didn't return this source's video list.");
+  await expect(notice).toContainText(`Details: ${reason}`);
+  await expect(
+    page.getByText(
+      "Sync failed — YouTube didn't return this source's video list. It may be temporary, or the link may no longer work.",
+      { exact: true },
+    ),
+  ).toBeVisible();
 
   api.jobReads = [running()];
   await row(page).getByRole("button", { name: "Retry sync" }).click();
   await expect.poll(() => api.syncPosts).toBe(2);
   await expect(chip(page)).toHaveAttribute("data-status", /queued|running/);
-  await expect(row(page).getByTestId("sync-failure-notice")).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  await expect(chip(page)).toBeFocused();
+});
+
+test("an unusable scope offers Edit scope instead of Retry", async ({ page }) => {
+  const api = newApi(finished("failed", { error_code: "scope_invalid", error: "The source's classification scope can't be used." }));
+  await mockSources(page, api);
+
+  await page.goto(PAGE);
+  await expect(chip(page)).toHaveAttribute("data-status", "failed");
+  await expect(row(page).getByRole("button", { name: "Retry sync" })).toHaveCount(0);
+  await row(page).getByRole("button", { name: "Edit scope" }).click();
+  await expect(row(page).getByRole("button", { name: "Save scope" })).toBeVisible();
+});
+
+test("a failed list refresh keeps the rows, with an inline Try again", async ({ page }) => {
+  const api = newApi(running());
+  api.jobReads = [finished("succeeded", { stats: counts(1, 1) })];
+  await mockSources(page, api);
+  await page.goto(PAGE);
+  await expect(row(page)).toHaveCount(1);
+
+  // The finished job refreshes the list; that refresh fails.
+  await page.route("**/api/sources", (route) => route.fulfill({ status: 503, json: { detail: "down" } }));
+  await expect(page.getByTestId("sources-refresh-failed")).toBeVisible({ timeout: FINISH_TIMEOUT_MS });
+  await expect(row(page)).toHaveCount(1);
+  await expect(page.getByText("Failed to load sources.")).toHaveCount(0);
 });
 
 test("a reload picks a running sync back up from the source's latest job", async ({ page }) => {
   const api = newApi(running());
-  api.jobReads = [running(), finished("succeeded", { stats: { video_count: 3, chapter_count: 6, error_count: 1 } })];
+  api.jobReads = [running(), finished("succeeded", { stats: counts(3, 6, 1) })];
   await mockSources(page, api);
 
   await page.goto(PAGE);
@@ -181,15 +225,22 @@ test("a reload picks a running sync back up from the source's latest job", async
   await expect(chip(page)).toHaveAttribute("data-status", "succeeded");
 });
 
-test("phone: Sync and Retry are full touch targets", async ({ page }) => {
+test("phone: Sync, Retry and the add form's controls are full touch targets", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const api = newApi(finished("failed", { error: "The sync stopped without finishing (the server restarted or crashed)." }));
+  const api = newApi(finished("failed", { error_code: "stale", error: "The sync stopped without finishing (the server restarted or crashed)." }));
   await mockSources(page, api);
 
   await page.goto(PAGE);
   await expect(chip(page)).toHaveAttribute("data-status", "failed");
-  for (const name of ["Sync now", "Retry sync"]) {
-    const box = await row(page).getByRole("button", { name }).boundingBox();
+  const targets = [
+    ["Sync now", syncButton(page)],
+    ["Retry sync", row(page).getByRole("button", { name: "Retry sync" })],
+    ["Type", page.getByLabel("Type")],
+    ["URL", page.getByLabel("URL")],
+    ["Add source", page.getByRole("button", { name: "Add source" })],
+  ] as const;
+  for (const [name, target] of targets) {
+    const box = await target.boundingBox();
     expect(box?.height, name).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   }
 });

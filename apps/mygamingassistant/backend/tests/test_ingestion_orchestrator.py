@@ -95,10 +95,12 @@ class TestSyncSource:
             stats = await ingestion_orchestrator.sync_source(source.id, db)
 
         assert stats.failure_reason == "Could not list the source's videos (DownloadError)."
+        assert stats.failure_code == "list_failed"
         assert stats.error_count == 1
 
     @pytest.mark.asyncio
-    async def test_no_video_getting_through_is_a_failure(self, db: AsyncSession, source: Source):
+    async def test_every_new_video_failing_to_fetch_fails_the_sync(self, db: AsyncSession, source: Source):
+        from app.core.source_sync_job_constants import ERROR_CODE_ALL_VIDEOS_FAILED
         from app.services.ingestion import ingestion_orchestrator
         from app.services.ingestion.youtube_fetcher import YouTubeFetchError
 
@@ -106,7 +108,7 @@ class TestSyncSource:
             patch(
                 "app.services.ingestion.ingestion_orchestrator.list_videos",
                 new_callable=AsyncMock,
-                return_value=[FAKE_VIDEO],
+                return_value=[FAKE_VIDEO, FILTERED_VIDEO],
             ),
             patch(
                 "app.services.ingestion.ingestion_orchestrator.fetch_video_detail",
@@ -116,8 +118,84 @@ class TestSyncSource:
         ):
             stats = await ingestion_orchestrator.sync_source(source.id, db)
 
+        assert (stats.video_count, stats.error_count) == (0, 2)
+        assert stats.failure_code == ERROR_CODE_ALL_VIDEOS_FAILED
+        assert stats.failure_reason == "None of the 2 new videos could be fetched; see the logs."
+        # The run's counts are kept, but a failed run is not a recent sync.
+        assert source.config_json["last_sync_stats"]["error_count"] == 2
+        assert source.last_synced_at is None
+
+    @pytest.mark.asyncio
+    async def test_chapterless_videos_and_one_failed_download_is_not_a_failure(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        """A video with no lineup chapters was handled, not failed: one bad download among them is no failure."""
+        from app.services.ingestion import ingestion_orchestrator
+        from app.services.ingestion.youtube_fetcher import VideoDownloadError
+
+        chapterless = [
+            VideoMeta(
+                video_id=f"plain{i:06d}", title="Vlog", description="", duration=300,
+                published_at=None, channel_name=None, url="", chapters=[],
+            )
+            for i in range(2)
+        ]
+        by_id = {m.video_id: m for m in [*chapterless, FAKE_VIDEO]}
+
+        async def _detail(video_id: str) -> VideoMeta:
+            return by_id[video_id]
+
+        with (
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.list_videos",
+                new_callable=AsyncMock,
+                return_value=[*chapterless, FAKE_VIDEO],
+            ),
+            patch("app.services.ingestion.ingestion_orchestrator.fetch_video_detail", side_effect=_detail),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.download_video",
+                new_callable=AsyncMock,
+                side_effect=VideoDownloadError(
+                    "x", video_id="vid001", error_type="DownloadError", original=RuntimeError()
+                ),
+            ),
+            patch.object(ingestion_orchestrator, "settings") as mock_settings,
+        ):
+            mock_settings.ingestion_download_dir = str(tmp_path)
+            mock_settings.enable_classifier = False
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+
         assert (stats.video_count, stats.error_count) == (0, 1)
-        assert stats.failure_reason == "No new video could be processed (1 errors); see the logs."
+        assert stats.failure_code is None and stats.failure_reason is None
+        assert source.last_synced_at is not None
+
+    @pytest.mark.asyncio
+    async def test_only_a_private_entry_is_skipped_not_failed(self, db: AsyncSession, source: Source):
+        from app.services.ingestion import ingestion_orchestrator
+
+        private = VideoMeta(
+            video_id="ETbOX50t0kw", title="[Private video]", description="", duration=0,
+            published_at=None, channel_name=None, url="", unavailable=True,
+        )
+        with (
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.list_videos",
+                new_callable=AsyncMock,
+                return_value=[private],
+            ),
+            patch(
+                "app.services.ingestion.ingestion_orchestrator.fetch_video_detail",
+                new_callable=AsyncMock,
+            ) as detail,
+            patch.object(ingestion_orchestrator, "settings") as mock_settings,
+        ):
+            mock_settings.enable_classifier = False
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+        detail.assert_not_awaited()
+        assert (stats.video_count, stats.error_count, stats.skipped_count) == (0, 0, 1)
+        assert stats.failure_code is None and stats.failure_reason is None
+        assert source.config_json["last_sync_stats"]["skipped_count"] == 1
 
     @pytest.mark.asyncio
     async def test_missing_source_sets_a_failure_reason(self, db: AsyncSession):
@@ -126,6 +204,7 @@ class TestSyncSource:
 
         stats = await ingestion_orchestrator.sync_source(uuid.uuid4(), db)
         assert stats.failure_reason == SOURCE_GONE_ERROR
+        assert stats.failure_code == "source_deleted"
 
     @pytest.mark.asyncio
     async def test_creates_lineup_rows_for_chapters(
@@ -344,6 +423,8 @@ class TestSyncSource:
         # Download should not have been called for the duplicate video.
         mock_download.assert_not_called()
         assert stats.video_count == 0
+        # An up-to-date playlist is a successful sync, not "no video got through".
+        assert stats.failure_code is None and stats.failure_reason is None
 
     @pytest.mark.asyncio
     async def test_chapter_error_is_skipped_not_fatal(
@@ -527,6 +608,8 @@ class TestSyncSourceHints:
         assert len(stats.errors) == 1 and stats.errors[0].startswith(code)
         # The sync job's failure reason names the code.
         assert stats.failure_reason is not None and code in stats.failure_reason
+        assert stats.failure_code == "scope_invalid"
+        assert src.last_synced_at is None
 
         errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(errors) == 1

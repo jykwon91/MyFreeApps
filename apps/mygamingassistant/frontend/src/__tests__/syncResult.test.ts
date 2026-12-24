@@ -1,43 +1,48 @@
 import { describe, expect, it } from "vitest";
 import { formatSyncResult, lastSyncCounts, syncJobOutcome } from "@/lib/syncResult";
+import { syncJob } from "@/test/sourceSyncFixtures";
 import type { Source } from "@/types/source";
 import type { SourceSyncJob } from "@/types/sourceSyncJob";
 
 function job(overrides: Partial<SourceSyncJob>): SourceSyncJob {
-  return {
-    id: "j1",
-    source_id: "s1",
-    status: "succeeded",
-    stats: { video_count: 0, chapter_count: 0, error_count: 0 },
-    error: null,
-    created_at: "2026-12-24T10:00:00Z",
-    started_at: "2026-12-24T10:00:01Z",
-    finished_at: "2026-12-24T10:05:00Z",
-    ...overrides,
-  };
+  return syncJob({ status: "succeeded", started_at: "2026-12-24T10:00:01Z", finished_at: "2026-12-24T10:05:00Z", ...overrides });
 }
+
+const counts = (video_count: number, chapter_count: number, error_count: number, skipped_count = 0) => ({
+  video_count,
+  chapter_count,
+  error_count,
+  skipped_count,
+});
 
 describe("syncJobOutcome", () => {
   it("reports a succeeded job as a success with its counts", () => {
     expect(
-      syncJobOutcome(job({ stats: { video_count: 2, chapter_count: 5, error_count: 0 } })),
+      syncJobOutcome(job({ stats: counts(2, 5, 0) })),
     ).toEqual({ ok: true, msg: "Sync complete — 2 videos, 5 lineups." });
   });
 
   it("includes per-chapter errors in a succeeded job's counts", () => {
     expect(
-      syncJobOutcome(job({ stats: { video_count: 1, chapter_count: 1, error_count: 2 } })).msg,
+      syncJobOutcome(job({ stats: counts(1, 1, 2) })).msg,
     ).toBe("Sync complete — 1 videos, 1 lineups, 2 errors.");
   });
 
-  it("shows a failed job's reason as an error", () => {
-    const out = syncJobOutcome(
-      job({ status: "failed", error: "Could not list the source's videos (DownloadError)." }),
+  it("includes unavailable entries it skipped", () => {
+    expect(syncJobOutcome(job({ stats: counts(0, 0, 0, 3) })).msg).toBe(
+      "Sync complete — 0 videos, 0 lineups, 3 unavailable skipped.",
     );
-    expect(out).toEqual({
-      ok: false,
-      msg: "Sync failed — Could not list the source's videos (DownloadError).",
-    });
+  });
+
+  it("says why a failed job failed from its code", () => {
+    const out = syncJobOutcome(
+      job({ status: "failed", error_code: "all_videos_failed", error: "None of the 2 new videos could be fetched." }),
+    );
+    expect(out).toEqual({ ok: false, msg: "Sync failed — None of the new videos could be fetched from YouTube." });
+  });
+
+  it("has a plain reason for a failed job with no code", () => {
+    expect(syncJobOutcome(job({ status: "failed", error: "x" })).msg).toBe("Sync failed — The sync failed.");
   });
 });
 
@@ -66,12 +71,12 @@ describe("lastSyncCounts", () => {
   });
 
   it("uses a succeeded job's counts", () => {
-    const stats = { video_count: 5, chapter_count: 6, error_count: 1 };
+    const stats = counts(5, 6, 1);
     expect(lastSyncCounts(src(stored), job({ stats }))).toEqual(stats);
   });
 
   it("shows none for an active or failed job", () => {
     expect(lastSyncCounts(src(stored), job({ status: "running" }))).toBeNull();
-    expect(lastSyncCounts(src(stored), job({ status: "failed", error: "x" }))).toBeNull();
+    expect(lastSyncCounts(src(stored), job({ status: "failed", error_code: "stale", error: "x" }))).toBeNull();
   });
 });

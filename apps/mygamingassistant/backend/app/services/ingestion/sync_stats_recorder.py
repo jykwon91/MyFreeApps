@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.source import Source
 from app.repositories.game import source_repo
+from app.services.game.source_sync_job_mapper import sync_stats_to_counts
 from app.services.ingestion.sync_stats import SyncStats
 
 logger = logging.getLogger(__name__)
@@ -29,9 +30,8 @@ async def record_sync_stats(
         await source_repo.record_sync_stats(
             db,
             source,
-            video_count=stats.video_count,
-            chapter_count=stats.chapter_count,
-            error_count=stats.error_count,
+            counts=sync_stats_to_counts(stats),
+            succeeded=stats.failure_code is None,
             errors=errors,
         )
     except Exception as exc:

@@ -207,15 +207,17 @@ async def test_sync_source_queues_a_job_and_runs_it(
     body = resp.json()
     assert body["source_id"] == str(existing_source.id)
     assert body["status"] == "queued"
-    assert body["stats"] == {"video_count": 0, "chapter_count": 0, "error_count": 0}
-    assert body["error"] is None and body["started_at"] is None and body["finished_at"] is None
+    assert body["stats"] == {"video_count": 0, "chapter_count": 0, "error_count": 0, "skipped_count": 0}
+    assert body["error"] is None and body["error_code"] is None
+    assert body["started_at"] is None and body["finished_at"] is None
+    assert body["last_activity_at"]
     sync.assert_awaited_once()
 
     job = await auth_client.get(f"/api/sources/{existing_source.id}/sync-jobs/{body['id']}")
     assert job.status_code == 200, job.text
     done = job.json()
     assert done["status"] == "succeeded"
-    assert done["stats"] == {"video_count": 2, "chapter_count": 4, "error_count": 1}
+    assert done["stats"] == {"video_count": 2, "chapter_count": 4, "error_count": 1, "skipped_count": 0}
     assert done["started_at"] and done["finished_at"]
 
 
@@ -241,7 +243,7 @@ async def test_a_failed_sync_shows_its_reason(
     auth_client: AsyncClient, existing_source: Source, monkeypatch: pytest.MonkeyPatch
 ):
     sync = AsyncMock(return_value=SyncStats(
-        source_id=existing_source.id, error_count=1,
+        source_id=existing_source.id, error_count=1, failure_code="list_failed",
         failure_reason="Could not list the source's videos (DownloadError).",
     ))
     monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", sync)
@@ -254,6 +256,7 @@ async def test_a_failed_sync_shows_its_reason(
     assert latest["id"] == job_id
     assert latest["status"] == "failed"
     assert latest["error"] == "Could not list the source's videos (DownloadError)."
+    assert latest["error_code"] == "list_failed"
 
 
 @pytest.mark.asyncio

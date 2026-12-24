@@ -3,4 +3,6 @@ export interface SyncCounts {
   video_count: number;
   chapter_count: number;
   error_count: number;
+  /** Listed entries YouTube marks private, deleted or members-only: left alone. */
+  skipped_count: number;
 }
