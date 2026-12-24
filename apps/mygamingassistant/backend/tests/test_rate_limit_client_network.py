@@ -260,3 +260,18 @@ def test_ipv4_clients_keep_their_own_key() -> None:
 
 def test_a_proxied_request_without_forwarding_keys_on_the_socket_peer() -> None:
     assert client_network_key(client_request(client_host="203.0.113.9")) == "203.0.113.9"
+
+
+@pytest.mark.parametrize("name", ["public_read_limiter", "public_asset_limiter"])
+def test_the_big_public_budgets_are_one_budget_per_48_not_per_64(name: str) -> None:
+    """At thousands per window, a per-/64 share would let one /48 make a key per request and fill the table."""
+    limiter: ClientNetworkLimiter = getattr(rate_limit, name)
+    half = limiter.max_attempts // 2
+    for _ in range(half):
+        limiter.check(client_request(forwarded_for="2001:db8:a:1::1"))
+    for _ in range(limiter.max_attempts - half):
+        limiter.check(client_request(forwarded_for="2001:db8:a:2::1"))
+    with pytest.raises(HTTPException) as refused:
+        limiter.check(client_request(forwarded_for="2001:db8:a:3::1"))
+    assert refused.value.status_code == 429
+    limiter.check(client_request(forwarded_for="2001:db8:b:1::1"))

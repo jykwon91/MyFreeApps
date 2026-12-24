@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -37,10 +37,34 @@ class _BucketConfig:
     window_seconds: int
 
 
-@dataclass
+@dataclass(slots=True)
 class _Bucket:
-    # Oldest first: time.monotonic() never goes back, so expired attempts are always at the left.
-    timestamps: deque[float] = field(default_factory=deque)
+    """One key's attempts, oldest first: time.monotonic() never goes back, so expired ones are at the left.
+
+    The live attempts are ``timestamps[start:]``. Expiring one moves ``start`` on
+    instead of shifting the list, and the dead prefix is cut once it is half the
+    list, so a large budget stays O(1) a charge. A plain list (not a deque) keeps a
+    one-attempt key small: see ``RATE_LIMITER_MAX_KEYS``.
+    """
+
+    timestamps: list[float] = field(default_factory=list)
+    start: int = 0
+
+    def live(self) -> int:
+        return len(self.timestamps) - self.start
+
+    def newest(self) -> float | None:
+        return self.timestamps[-1] if self.live() else None
+
+    def expire_through(self, cutoff: float) -> None:
+        timestamps = self.timestamps
+        start = self.start
+        while start < len(timestamps) and timestamps[start] <= cutoff:
+            start += 1
+        if start and start * 2 >= len(timestamps):
+            del timestamps[:start]
+            start = 0
+        self.start = start
 
 
 class RateLimiter:
@@ -75,9 +99,7 @@ class RateLimiter:
         return self._config.window_seconds
 
     def _cleanup_bucket(self, bucket: _Bucket, now: float) -> None:
-        cutoff = now - self._config.window_seconds
-        while bucket.timestamps and bucket.timestamps[0] <= cutoff:
-            bucket.timestamps.popleft()
+        bucket.expire_through(now - self._config.window_seconds)
 
     def retry_after_seconds(self, key: str) -> Optional[int]:
         """Seconds until ``key`` may try again, or None when it isn't limited.
@@ -91,7 +113,7 @@ class RateLimiter:
             if bucket is None:
                 return None
             self._cleanup_bucket(bucket, now)
-            if len(bucket.timestamps) < self._config.max_attempts:
+            if bucket.live() < self._config.max_attempts:
                 return None
             oldest = bucket.timestamps[-self._config.max_attempts]
             return max(1, math.ceil(oldest + self._config.window_seconds - now))
@@ -121,7 +143,7 @@ class RateLimiter:
                 while len(self._buckets) > self._max_keys:
                     self._buckets.popitem(last=False)
             self._cleanup_bucket(bucket, now)
-            if len(bucket.timestamps) >= self._config.max_attempts:
+            if bucket.live() >= self._config.max_attempts:
                 return False
             bucket.timestamps.append(now)
             self._buckets.move_to_end(key)
@@ -131,8 +153,8 @@ class RateLimiter:
         """Forget keys whose last charge is a window old. They sit at the front, so this stops at the first live one."""
         cutoff = now - self._config.window_seconds
         while self._buckets:
-            oldest = next(iter(self._buckets.values()))
-            if oldest.timestamps and oldest.timestamps[-1] > cutoff:
+            newest = next(iter(self._buckets.values())).newest()
+            if newest is not None and newest > cutoff:
                 return
             self._buckets.popitem(last=False)
 

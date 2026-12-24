@@ -28,10 +28,6 @@ _LIMITED_IN_ENDPOINT = {
         "the shared client-error router: the budget is per user when the optional sign-in finds one, "
         "else per network, and a report refused for a full table cap must not spend it"
     ),
-    "POST /public/welcome-manuals/{token}/unlock": (
-        "a wrong PIN is charged by the share service, keyed on the token and network; "
-        "a dependency refuses a client already over it without charging"
-    ),
 }
 
 
@@ -71,6 +67,7 @@ _LIMITED: list[tuple[str, str, str, dict[str, Any]]] = [
     ("POST", "/auth/verify", "email_verify_limiter", {"json": {"token": "x"}}),
     ("GET", f"/organizations/invites/{_TOKEN}/info", "invite_info_limiter", {}),
     ("GET", f"/public/welcome-manuals/{_TOKEN}", "welcome_manual_gate_limiter", {}),
+    ("POST", f"/public/welcome-manuals/{_TOKEN}/unlock", "welcome_manual_gate_limiter", {"json": {"pin": "123456"}}),
     ("GET", "/listings/public/no-such-listing", "public_listing_limiter", {}),
     ("GET", f"/calendar/{_TOKEN}.ics", "calendar_feed_limiter", {}),
     ("GET", "/integrations/gmail/callback", "gmail_callback_limiter", {"params": {"state": "x", "error": "access_denied"}}),

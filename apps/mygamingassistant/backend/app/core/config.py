@@ -209,14 +209,16 @@ class Settings(BaseAppSettings):
     login_rate_limit_window_seconds: int = 300
 
     # ------------------------------------------------------------------
-    # Signed-out public reads, per client network (plus 5x that shared by
-    # its IPv6 /48). Generous: they only stop a flood. Reads are the game
-    # catalogue, lineups and packages, map captures, AH prices, server
-    # status and the feature board; assets are the in-game icons, satellite
-    # tiles and Discord raid art, of which one page can load hundreds.
-    # Sized for the whole Discord Activity: its users reach the site through
-    # Discord's proxy, so many of them can arrive from one proxy address and
-    # share a budget. A refusal logs a throttled WARNING naming the route.
+    # Signed-out public reads: ONE budget per IPv6 /48, or per IPv4 address
+    # (``wide_network_only``, no per-/64 tier). Generous: they only stop a
+    # flood. Reads are the game catalogue, lineups and packages, map captures,
+    # AH prices, server status and the feature board; assets are the in-game
+    # icons, satellite tiles and Discord raid art, of which one page can load
+    # hundreds. Sized for the whole Discord Activity behind one address: its
+    # users reach the site through Discord's proxy, so many of them share a
+    # budget. Per /48 rather than per /64 because a per-/64 budget this large
+    # separates nobody, and would let one /48 make a key per request.
+    # A refusal logs a throttled WARNING naming the route.
     # ------------------------------------------------------------------
     public_read_rate_limit_threshold: int = Field(6000, ge=1)
     public_read_rate_limit_window_seconds: int = Field(300, ge=1)

@@ -859,3 +859,41 @@ def test_a_refused_try_does_not_keep_a_key_alive() -> None:
         clock.return_value = 1061.0
         limiter.check("late")
     assert list(limiter._buckets) == ["other", "late"]
+
+
+def test_a_one_attempt_key_stays_small() -> None:
+    """A full table is RATE_LIMITER_MAX_KEYS of these: a deque per key (about 950 bytes) tripled it."""
+    import gc
+    import tracemalloc
+
+    limiter = RateLimiter(max_attempts=6000, window_seconds=300, max_keys=20_000)
+    keys = [f"2001:db8:{n:x}::/64" for n in range(10_000)]
+    gc.collect()
+    tracemalloc.start()
+    try:
+        before = tracemalloc.take_snapshot()
+        for key in keys:
+            limiter.try_acquire(key)
+        gc.collect()
+        grown = sum(stat.size_diff for stat in tracemalloc.take_snapshot().compare_to(before, "filename"))
+    finally:
+        tracemalloc.stop()
+    assert grown / len(keys) < 400
+
+
+def test_a_large_budget_expires_in_order_after_the_list_is_compacted() -> None:
+    limiter = RateLimiter(max_attempts=1000, window_seconds=60)
+    clock = MagicMock(return_value=0.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        for n in range(1000):
+            clock.return_value = n * 0.01
+            limiter.check("busy")
+        assert not limiter.try_acquire("busy")
+        # At 65.005 s the attempts made at 0.00-5.00 s (501 of them) are a window old.
+        clock.return_value = 65.005
+        freed = 0
+        while limiter.try_acquire("busy"):
+            freed += 1
+        assert freed == 501
+        assert limiter._buckets["busy"].live() == 1000
+        assert limiter.retry_after_seconds("busy") == 1  # the oldest live one, made at 5.01 s

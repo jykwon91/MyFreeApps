@@ -58,7 +58,10 @@ async def get_share_gate(token: str) -> WelcomeManualShareGateResponse:
 @router.post(
     "/{token}/unlock",
     response_model=PublicWelcomeManualResponse,
-    dependencies=[Depends(check_welcome_manual_unlock_not_blocked)],
+    # Every try is charged to the share-link budget the gate page uses, so an unknown,
+    # revoked or frozen token (a database read each) is limited too; a wrong PIN also
+    # spends the tighter unlock budget, which the second dependency refuses on.
+    dependencies=[Depends(check_welcome_manual_gate_rate_limit), Depends(check_welcome_manual_unlock_not_blocked)],
 )
 async def unlock_share(
     token: str,

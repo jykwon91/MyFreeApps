@@ -113,6 +113,8 @@ interaction_user_limiter = RateLimiter(
     max_attempts=settings.discord_interactions_per_user_per_minute, window_seconds=60,
 )
 _user_refusal_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
+# A signed interaction with no user id (Discord always sends one, past PING) shares one key.
+_NO_USER_KEY: Final = "no-user"
 
 
 async def verify_discord(request: Request) -> Any:
@@ -142,8 +144,8 @@ def _interaction_user_id(payload: dict[str, Any]) -> str:
 
 def _user_is_over_budget(payload: dict[str, Any]) -> bool:
     """Charge the interaction to its Discord user; True (and a throttled WARNING) once their minute is spent."""
-    user_id = _interaction_user_id(payload)
-    if not user_id or interaction_user_limiter.try_acquire(user_id):
+    user_id = _interaction_user_id(payload) or _NO_USER_KEY
+    if interaction_user_limiter.try_acquire(user_id):
         return False
     _user_refusal_log.warning(logger, "discord-user", "Discord interactions refused by the per-user limit: user=%s", user_id)
     return True

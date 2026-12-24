@@ -611,6 +611,27 @@ async def test_one_discord_user_past_their_minute_gets_a_private_slow_down_and_o
     assert refused["data"]["flags"] == 64
     assert "refused by the per-user limit: user=111" in caplog.text
     assert (await _post_signed(discord_client, _unknown_command_from("222")))["data"]["content"] != TOO_FAST
+    # In a DM the payload has ``user``, not ``member.user``: the same user's budget.
+    dm = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"}, user={"id": "111"})
+    assert (await _post_signed(discord_client, dm))["data"]["content"] == TOO_FAST
+    dm_other = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"}, user={"id": "333"})
+    assert (await _post_signed(discord_client, dm_other))["data"]["content"] != TOO_FAST
     # Autocomplete can't show a message: a spent user just gets no suggestions.
     autocomplete = await _post_signed(discord_client, _unknown_command_from("111", interaction_type=4))
     assert autocomplete == {"type": 8, "data": {"choices": []}}
+
+
+@pytest.mark.asyncio
+async def test_signed_interactions_with_no_user_share_one_budget(
+    discord_client: AsyncClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import discord_interactions
+    from app.services.discord.raid_copy import TOO_FAST
+    from platform_shared.core.rate_limiter import RateLimiter
+
+    monkeypatch.setattr(discord_interactions, "interaction_user_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    no_user = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"})
+    assert (await _post_signed(discord_client, no_user))["data"]["content"] != TOO_FAST
+    assert (await _post_signed(discord_client, no_user))["data"]["content"] == TOO_FAST
+    # PING carries no user and is never charged: Discord sends it to check the endpoint.
+    assert (await _post_signed(discord_client, _discord_payload(type=1))) == {"type": 1}
