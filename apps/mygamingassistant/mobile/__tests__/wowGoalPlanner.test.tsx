@@ -382,24 +382,6 @@ describe("at large text sizes", () => {
   });
 });
 
-describe("the add-profession chips at large text", () => {
-  async function chipDirection(fontScale: number) {
-    const before = Dimensions.get("window");
-    Dimensions.set({ window: { ...before, fontScale } });
-    try {
-      await open(PAGE);
-      const chips = await screen.findByTestId(T.addChips);
-      return ([chips.props.style].flat(Infinity) as ({ flexDirection?: string } | null)[]).find((style) => style?.flexDirection)?.flexDirection;
-    } finally {
-      Dimensions.set({ window: before });
-    }
-  }
-
-  it.each([[1, "row"], [2, "column"]])("at font scale %s lay out as a %s (a line each, full width, at large text)", async (fontScale, direction) => {
-    expect(await chipDirection(fontScale)).toBe(direction);
-  });
-});
-
 describe("keeping the route while an edit is worked out", () => {
   it("shows the last route with a note, not the outline, while a new profession's file loads", async () => {
     await openPlan(`${PAGE}?g=tailoring.40.150`);

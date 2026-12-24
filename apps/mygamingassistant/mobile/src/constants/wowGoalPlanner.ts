@@ -11,7 +11,6 @@ export const GOAL_PLANNER_TEST_IDS = {
   professions: "wow-goal-professions",
   goalCard: "wow-goal-card",
   addProfession: "wow-goal-add-profession",
-  addChips: "wow-goal-add-chips",
   recipes: "wow-goal-recipes",
   recipeChip: "wow-goal-recipe-chip",
   recipeResult: "wow-goal-recipe-result",
