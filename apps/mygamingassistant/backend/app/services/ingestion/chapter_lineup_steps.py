@@ -18,8 +18,10 @@ from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.schemas.game.lineup_schemas import LineupIngestCreate
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.game.ingestion_lineup_mapper import ingestion_lineup_fields
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 
@@ -83,21 +85,27 @@ def chapter_verdict(
 ) -> ChapterOutcome | None:
     """What the classifier's answer means for the chapter; None when it is a lineup to keep.
 
-    UNJUDGED for a failed call (we cannot judge it: no row now, retried next
-    sync); SKIPPED when it is not (confidently) a lineup, which is final. Both
-    are handled successes for the caller, never errors.
+    A failed call makes no row (Strategy A never ingests unverifiable frames)
+    and is routed on its ``failure_kind``: UNJUDGED for a passing failure
+    (retried freely), UNCLASSIFIABLE for one this chapter caused (retried,
+    attempts counted), and ``ClassifierUnavailableError`` for a config fault
+    that stops the sync. SKIPPED when it is not (confidently) a lineup, which
+    is final. UNJUDGED, UNCLASSIFIABLE and SKIPPED are handled successes for
+    the caller, never errors.
     """
     start = chapter.start_seconds
     if not result.success:
-        # A failed classifier *call* (API/parse) — we cannot judge the chapter.
-        # Make no unjudged junk row; the whole point of Strategy A is to not
-        # ingest unverifiable frames.
+        kind = result.failure_kind or ClassifierFailureKind.CHAPTER
         logger.warning(
-            "Grid classifier call failed (non-fatal, chapter left for the next sync): "
-            "source_id=%s video_id=%s chapter_start=%d error_codes=%s",
-            source.id, video_meta.video_id, start, result.error_codes,
+            "Grid classifier call failed (chapter left for the next sync): "
+            "source_id=%s video_id=%s chapter_start=%d failure_kind=%s error_codes=%s",
+            source.id, video_meta.video_id, start, kind.value, result.error_codes,
         )
-        return ChapterOutcome.UNJUDGED
+        if kind is ClassifierFailureKind.CONFIG:
+            raise ClassifierUnavailableError(result.error_codes)
+        if kind is ClassifierFailureKind.TRANSIENT:
+            return ChapterOutcome.UNJUDGED
+        return ChapterOutcome.UNCLASSIFIABLE
 
     if not result.is_lineup or (
         result.confidence is not None

@@ -46,6 +46,9 @@ ERROR_CODE_SCOPE_INVALID: Final = "scope_invalid"
 ERROR_CODE_SOURCE_DELETED: Final = "source_deleted"
 ERROR_CODE_LIST_FAILED: Final = "list_failed"
 ERROR_CODE_ALL_VIDEOS_FAILED: Final = "all_videos_failed"
+# The classifier can't work at all (no API key, rejected key, billing, model
+# gone): every chapter would fail, so the sync stops (migration 0071).
+ERROR_CODE_CLASSIFIER_UNAVAILABLE: Final = "classifier_unavailable"
 ERROR_CODE_STALE: Final = "stale"
 ERROR_CODE_CANCELLED: Final = "cancelled"
 ERROR_CODE_UNEXPECTED: Final = "unexpected"
@@ -55,6 +58,7 @@ SOURCE_SYNC_ERROR_CODES: Final[tuple[str, ...]] = (
     ERROR_CODE_SOURCE_DELETED,
     ERROR_CODE_LIST_FAILED,
     ERROR_CODE_ALL_VIDEOS_FAILED,
+    ERROR_CODE_CLASSIFIER_UNAVAILABLE,
     ERROR_CODE_STALE,
     ERROR_CODE_CANCELLED,
     ERROR_CODE_UNEXPECTED,

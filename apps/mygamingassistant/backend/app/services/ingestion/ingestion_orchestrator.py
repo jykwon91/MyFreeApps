@@ -12,8 +12,8 @@ Pipeline per source sync:
   4. Update last_sync_stats, and last_synced_at if the sync succeeded.
 
 Errors: a failed chapter or video is counted and skipped; listing failures,
-unusable hints, a missing source, or every new video failing fail the sync
-(sync_source). All are logged at ERROR with context. source_sync_job_service
+an unusable classifier (``sync_preflight``), a missing source, or every new
+video failing fail the sync (sync_source). All are logged at ERROR with context. source_sync_job_service
 runs sync_source and records each run as a source_sync_job row.
 """
 from __future__ import annotations
@@ -29,20 +29,18 @@ from app.core.config import settings
 from app.core.source_sync_job_constants import (
     ERROR_CODE_ALL_VIDEOS_FAILED,
     ERROR_CODE_LIST_FAILED,
-    ERROR_CODE_SCOPE_INVALID,
     ERROR_CODE_SOURCE_DELETED,
     SOURCE_GONE_ERROR,
 )
 from app.core.storage import get_storage
 from app.models.game.source import Source
-from app.repositories.game import ingestion_ledger_repo, source_repo
+from app.repositories.game import source_repo
 from app.repositories.game.chapter_claim import ChapterClaim
-from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.grid_classifier import (
     classify_frames_for_lineup_decision,
 )
-from app.services.classification.reference_scope import validate_source_hints
 from app.services.ingestion.chapter_lineup_steps import (
     chapter_verdict,
     insert_lineup,
@@ -56,8 +54,9 @@ from app.services.ingestion.chapter_post_process_context import (
 from app.services.ingestion.chapter_post_processors import (
     run_chapter_post_processors,
 )
-from app.services.ingestion import ingestion_ledger
+from app.services.ingestion import ingestion_ledger, sync_preflight
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import (
     Chapter,
     filter_lineup_chapters,
@@ -143,11 +142,12 @@ async def _classify_chapter(
 ) -> ClassificationResult | None:
     """Strategy A core: the classifier IS the lineup detector + frame picker.
 
-    Returns None when the classifier is disabled or raised: we cannot make the
-    is_lineup judgement, so the caller keeps the chapter and uses the first and
-    last grid frames as stand/aim (still strictly inside the chapter, never the
-    boundary). That keeps the classifier-disabled test/dev path working without
-    resurrecting the discredited +3s/+7s heuristic.
+    Returns None only when the classifier is disabled: the caller keeps the
+    chapter and uses the first and last grid frames as stand/aim (still
+    strictly inside the chapter, never the boundary). That keeps the
+    classifier-disabled test/dev path working without resurrecting the
+    discredited +3s/+7s heuristic. A call that raised is a TRANSIENT failure:
+    no unjudged row, retried next sync.
     """
     if not settings.enable_classifier:
         return None
@@ -170,7 +170,9 @@ async def _classify_chapter(
             source.id, video_meta.video_id, chapter.start_seconds, str(exc),
             exc_info=True,
         )
-        return None
+        return ClassificationResult(
+            success=False, error_codes=["unexpected_error"], failure_kind=ClassifierFailureKind.TRANSIENT
+        )
 
 
 def _upload_chapter_frames(
@@ -322,7 +324,7 @@ async def _process_video(
         )
     lineup_chapters = chapters
     if lineup_chapters:  # Tracked only once there is something to ingest (see videos_to_skip).
-        await ingestion_ledger_repo.start_video(db, video_meta.video_id)
+        await ingestion_ledger.start_video(db, video_meta.video_id)
     chapters = await ingestion_ledger.chapters_to_ingest(db, video_meta.video_id, chapters)
     logger.info(
         "Found %d lineup chapters (%d parsed, %d filtered, %d done before): "
@@ -411,29 +413,9 @@ async def sync_source(
 
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
 
-    # A source whose hints cannot be scoped makes every chapter's classification
-    # fail, so fail the sync once here, before any list/download/framing work.
-    # Hints are only read when the classifier runs, so validate only then.
-    cfg = source.config_json or {}
-    try:
-        if settings.enable_classifier:
-            await validate_source_hints(
-                db,
-                game_hint=cfg.get("game_hint"),
-                map_hint=cfg.get("map_hint"),
-                agent_hint=cfg.get("agent_hint"),
-            )
-    except ReferenceScopeError as exc:
-        logger.error(
-            "sync_source: source hints unusable, sync aborted before download: "
-            "source_id=%s code=%s detail=%s",
-            source.id, exc.code, exc,
-        )
-        stats.error_count += 1
-        stats.errors.append(f"{exc.code}: {exc}")
-        stats.fail(ERROR_CODE_SCOPE_INVALID, f"The source's classification scope can't be used ({exc.code}): {exc}")
-        # Only this failure persists its reasons: chapter-level errors stay counts-only.
-        await record_sync_stats(db, source, stats, errors=stats.errors)
+    if not await sync_preflight.classifier_ready(
+        db, source, stats, classifier_enabled=settings.enable_classifier, api_key=settings.anthropic_api_key
+    ):
         return stats
 
     download_dir = Path(settings.ingestion_download_dir)
@@ -470,18 +452,15 @@ async def sync_source(
     )
 
     failed_videos = 0
-    for video_meta in new_videos:
-        outcome = await _process_video(
-            video_meta=video_meta,
-            download_dir=download_dir,
-            db=db,
-            source=source,
-            stats=stats,
-            on_progress=on_progress,
-        )
-        if outcome is VideoOutcome.FAILED:
-            failed_videos += 1
-        await on_progress(stats)
+    try:
+        for video_meta in new_videos:
+            outcome = await _process_video(video_meta, download_dir, db, source, stats, on_progress)
+            if outcome is VideoOutcome.FAILED:
+                failed_videos += 1
+            await on_progress(stats)
+    except ClassifierUnavailableError as exc:
+        await sync_preflight.fail_classifier_unavailable(db, source, stats, exc.error_codes)
+        return stats
 
     if new_videos and failed_videos == len(new_videos):
         # Not one new video got through (extractor or storage broke): a failure.

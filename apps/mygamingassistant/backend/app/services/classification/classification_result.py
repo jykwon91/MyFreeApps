@@ -12,6 +12,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 
 @dataclass
 class ClassificationResult:
@@ -58,6 +59,12 @@ class ClassificationResult:
     # Populated from anthropic.APIError / APIStatusError.type field.
     # Used by callers to distinguish rate limits from config errors.
     error_codes: list[str] = field(default_factory=list)
+
+    # On a failed call (success=False): whether to retry the chapter, count it
+    # against the chapter, or stop the sync. Set from the exception class, so
+    # callers route on this, never on the error_codes strings. None on success
+    # and on paths that predate it (treated as CHAPTER).
+    failure_kind: Optional[ClassifierFailureKind] = None
 
     # Structured, machine-readable classification failures (per
     # rules/check-third-party-error-codes.md: a wrapper that knows WHY it

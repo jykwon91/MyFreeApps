@@ -10,6 +10,11 @@ leaves ``failed`` (the next sync claims it again) until ``attempt_count``
 reaches ``MAX_CHAPTER_ATTEMPTS``, then ``abandoned``. Hiding the lineup later
 leaves the row ``lineup``: a rejected chapter is not ingested again.
 
+One row serves every source: a ``skipped`` verdict was reached with the hints
+(game/map/agent) of whichever source claimed the chapter first, and holds for
+the others. Hand-made batches (``scripts/ingest_agent.py``) and the pack
+import write lineups without touching the ledger.
+
 youtube_video_id FK → ingestion_video.youtube_video_id (ON DELETE CASCADE).
 lineup_id FK → lineup (ON DELETE SET NULL; lineups are only hidden, so in
 practice it stays set).
@@ -24,6 +29,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.ingestion_ledger_constants import (
     INGESTION_CHAPTER_OUTCOMES,
+    OUTCOME_LINEUP,
     OUTCOME_MAX_LENGTH,
     YOUTUBE_VIDEO_ID_MAX_LENGTH,
 )
@@ -43,6 +49,9 @@ class IngestionChapter(Base):
         ),
         CheckConstraint("chapter_start_seconds >= 0", name="ck_ingestionchapter_start"),
         CheckConstraint("attempt_count >= 0", name="ck_ingestionchapter_attempt_count"),
+        CheckConstraint(
+            f"outcome = '{OUTCOME_LINEUP}' OR lineup_id IS NULL", name="ck_ingestionchapter_lineup_id"
+        ),
         Index("ix_ingestionchapter_lineup_id", "lineup_id"),
     )
 

@@ -55,15 +55,21 @@ async def create_lineup(db: AsyncSession, data: dict) -> Lineup:
     Relationship attributes are only refreshed when the corresponding FK is
     set — ingestion-path rows have null FKs until the classifier runs (PR 5).
     """
-    lineup = Lineup(**data)
-    db.add(lineup)
     try:
-        await db.flush()
-        await _refresh_set_relations(db, lineup)
+        lineup = await add_lineup(db, data)
         await db.commit()
     except Exception:
         await db.rollback()
         raise
+    return lineup
+
+
+async def add_lineup(db: AsyncSession, data: dict) -> Lineup:
+    """Add and flush a new lineup row, refreshing its set relations; the caller commits."""
+    lineup = Lineup(**data)
+    db.add(lineup)
+    await db.flush()
+    await _refresh_set_relations(db, lineup)
     return lineup
 
 

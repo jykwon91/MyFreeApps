@@ -33,6 +33,8 @@ from app.core.config import settings
 from app.repositories.game.reference_repo import resolve_slugs
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
+from app.services.classification.classifier_failure_kinds import failure_kind_for
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
@@ -171,6 +173,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["missing_api_key"],
             reasoning="ANTHROPIC_API_KEY not configured",
+            failure_kind=ClassifierFailureKind.CONFIG,
         )
 
     if not frames:
@@ -178,6 +181,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["no_frames"],
             reasoning="No candidate frames supplied to grid classifier",
+            failure_kind=ClassifierFailureKind.CHAPTER,
         )
 
     n = len(frames)
@@ -261,6 +265,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=[error_type],
             reasoning=f"Claude API rate limit: {exc}",
+            failure_kind=ClassifierFailureKind.TRANSIENT,
         )
     except anthropic.APIStatusError as exc:
         error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
@@ -273,6 +278,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=[error_type],
             reasoning=f"Claude API error ({exc.status_code}): {exc}",
+            failure_kind=failure_kind_for(exc),
         )
     except anthropic.APIError as exc:
         error_type = getattr(exc, "type", "api_error") or "api_error"
@@ -284,6 +290,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=[error_type],
             reasoning=f"Claude API error: {exc}",
+            failure_kind=failure_kind_for(exc),
         )
 
     raw_text = response.content[0].text if response.content else ""
@@ -298,6 +305,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["json_parse_error"],
             reasoning=f"Could not parse classifier JSON: {exc}",
+            failure_kind=ClassifierFailureKind.CHAPTER,
         )
 
     failures: list[str] = []

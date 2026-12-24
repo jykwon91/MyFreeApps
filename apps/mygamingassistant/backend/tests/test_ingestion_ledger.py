@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -43,6 +43,9 @@ from app.repositories.game import ingestion_ledger_repo
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.repositories.game.lineup.lifecycle import upsert_imported_lineup
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
+from app.services.ingestion import ingestion_ledger
+from app.services.ingestion.chapter_outcome import ChapterOutcome
 from app.services.game.ingestion_lineup_mapper import ingestion_lineup_fields
 from app.services.game.sync_job_superseded import SyncJobSuperseded
 from app.services.ingestion import ingestion_orchestrator
@@ -444,7 +447,9 @@ async def test_a_failed_classifier_call_leaves_the_chapter_for_the_next_sync(
 ) -> None:
     """An outage is not a verdict: counted as handled (no error), but the chapter is retried."""
     video_id = _video_id()
-    outage = ClassificationResult(success=False, error_codes=["overloaded_error"])
+    outage = ClassificationResult(
+        success=False, error_codes=["overloaded_error"], failure_kind=ClassifierFailureKind.TRANSIENT
+    )
     with (
         _mocked_sync(_video(video_id), tmp_path, extract=_frames),
         patch(f"{_ORCH}._classify_chapter", new_callable=AsyncMock, return_value=outage),
@@ -531,3 +536,133 @@ async def test_a_video_with_no_chapters_is_not_tracked(db: AsyncSession, source:
     download.assert_not_called()
     assert stats.failure_code is None
     assert await ingestion_ledger_repo.video_completion(db, [video_id]) == {}
+
+
+@pytest.mark.asyncio
+async def test_a_chapter_that_kills_its_sync_every_time_is_abandoned(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """Chapter 90's last attempt died holding its claim: taking it over abandons it instead of trying again."""
+    video_id = _video_id()
+    await ingestion_ledger_repo.start_video(db, video_id)
+    db.add(IngestionChapter(
+        youtube_video_id=video_id, chapter_start_seconds=90, outcome=OUTCOME_CLAIMED,
+        attempt_count=MAX_CHAPTER_ATTEMPTS, claimed_at=datetime.now(timezone.utc) - CLAIM_LEASE - timedelta(minutes=1),
+    ))
+    await db.flush()
+
+    with _mocked_sync(_video(video_id), tmp_path, extract=_frames):
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    assert (stats.chapter_count, stats.error_count, stats.failure_code) == (1, 0, None)
+    assert await _lineup_starts(db, video_id) == [0]
+    assert await _ledger(db, video_id) == (True, {0: OUTCOME_LINEUP, 90: OUTCOME_ABANDONED})
+
+
+@pytest.mark.asyncio
+async def test_a_chapter_the_classifier_cannot_answer_is_abandoned(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """An unparseable answer is the chapter's fault: it uses an attempt each time, so it can't cost forever."""
+    video_id = _video_id()
+    unparseable = ClassificationResult(
+        success=False, error_codes=["json_parse_error"], failure_kind=ClassifierFailureKind.CHAPTER
+    )
+    for _ in range(MAX_CHAPTER_ATTEMPTS):
+        with (
+            _mocked_sync(_video(video_id), tmp_path, extract=_frames),
+            patch(f"{_ORCH}._classify_chapter", new_callable=AsyncMock, return_value=unparseable),
+        ):
+            stats = await ingestion_orchestrator.sync_source(source.id, db)
+        assert (stats.error_count, stats.failure_code) == (0, None)
+
+    assert await _ledger(db, video_id) == (True, {0: OUTCOME_ABANDONED, 90: OUTCOME_ABANDONED})
+    assert await _lineup_starts(db, video_id) == []
+
+
+@pytest.mark.asyncio
+async def test_no_api_key_fails_the_sync_before_any_download(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    video_id = _video_id()
+    with _mocked_sync(_video(video_id), tmp_path, extract=_frames) as download:
+        ingestion_orchestrator.settings.enable_classifier = True
+        ingestion_orchestrator.settings.anthropic_api_key = ""
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    download.assert_not_called()
+    assert stats.failure_code == "classifier_unavailable"
+    assert "missing_api_key" in stats.failure_reason
+    assert await _ledger(db, video_id) == (False, {})
+
+
+@pytest.mark.asyncio
+async def test_a_refused_api_key_stops_the_sync_and_uses_no_attempt(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    video_id = _video_id()
+    refused = ClassificationResult(
+        success=False, error_codes=["authentication_error"], failure_kind=ClassifierFailureKind.CONFIG
+    )
+    classify = AsyncMock(return_value=refused)
+    with (
+        _mocked_sync(_video(video_id), tmp_path, extract=_frames),
+        patch(f"{_ORCH}._classify_chapter", classify),
+    ):
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    assert classify.await_count == 1  # chapter 90 isn't tried
+    assert stats.failure_code == "classifier_unavailable"
+    assert "authentication_error" in stats.failure_reason
+    assert await _ledger(db, video_id) == (False, {0: OUTCOME_FAILED})
+    attempts = await db.scalar(select(IngestionChapter.attempt_count).where(IngestionChapter.youtube_video_id == video_id))
+    assert attempts == 0
+
+
+@pytest.mark.asyncio
+async def test_a_classifier_that_raises_leaves_the_chapter_unjudged(db: AsyncSession, source: Source) -> None:
+    """Not the classifier-disabled path: no lineup without a verdict."""
+    chapter = ingestion_orchestrator.Chapter(title="A", start_seconds=0, end_seconds=90)
+    with (
+        patch.object(ingestion_orchestrator, "settings") as settings,
+        patch(f"{_ORCH}.classify_frames_for_lineup_decision", side_effect=RuntimeError("boom")),
+    ):
+        settings.enable_classifier = True
+        result = await ingestion_orchestrator._classify_chapter(db, _FRAMES, _video(_video_id()), chapter, source)
+    assert result is not None
+    assert (result.success, result.failure_kind) == (False, ClassifierFailureKind.TRANSIENT)
+
+
+@pytest.mark.asyncio
+async def test_a_chapter_skipped_after_its_claim_was_lost_is_not_counted_as_done(db: AsyncSession) -> None:
+    video_id = _video_id()
+    await ingestion_ledger_repo.start_video(db, video_id)
+    chapter = ingestion_orchestrator.Chapter(title="A", start_seconds=0, end_seconds=90)
+
+    async def _lose_claim_then_skip(claim) -> ChapterOutcome:
+        await db.execute(
+            update(IngestionChapter)
+            .where(IngestionChapter.id == claim.chapter_id)
+            .values(claimed_at=claim.claimed_at + timedelta(seconds=1))
+        )
+        return ChapterOutcome.SKIPPED
+
+    assert await ingestion_ledger.run_claimed(db, video_id, chapter, _lose_claim_then_skip) is ChapterOutcome.TAKEN
+    assert await _ledger(db, video_id) == (False, {0: OUTCOME_CLAIMED})
+
+
+@pytest.mark.asyncio
+async def test_only_a_lineup_chapter_points_at_a_lineup(db: AsyncSession, source: Source) -> None:
+    video_id = _video_id()
+    await ingestion_ledger_repo.start_video(db, video_id)
+    lineup = Lineup(title="x", youtube_video_id=video_id, chapter_start_seconds=0, status="pending_review")
+    db.add(lineup)
+    await db.flush()
+    nested = await db.begin_nested()
+    db.add(IngestionChapter(
+        youtube_video_id=video_id, chapter_start_seconds=0, outcome=OUTCOME_SKIPPED,
+        lineup_id=lineup.id, claimed_at=datetime.now(timezone.utc),
+    ))
+    with pytest.raises(IntegrityError, match="ck_ingestionchapter_lineup_id"):
+        await db.flush()
+    await nested.rollback()

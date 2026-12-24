@@ -15,7 +15,9 @@ INSERT ... ON CONFLICT before working on it; a chapter that keeps failing is
 abandoned after a few attempts. ``ingestion_video`` records which videos a
 sync started and which it completed, so a stopped video resumes.
 
-Additive: two new tables, nothing existing changes and no rows are written.
+Additive: two new tables, and ``source_sync_job``'s error-code CHECK gains
+``classifier_unavailable`` (the classifier can't work at all, so a sync stops).
+No rows are written.
 The constraint is NOT put on ``lineup``: hand-made and pack lineups key
 ``chapter_start_seconds`` on frame-study spans, not YouTube chapters, and the
 pack importer inserts by id. Existing lineups (duplicates or not) are left as
@@ -31,6 +33,18 @@ revision = "0071"
 down_revision = "0070"
 branch_labels = None
 depends_on = None
+
+
+# source_sync_job's error codes as of 0070.
+_ERROR_CODES = (
+    "scope_invalid", "source_deleted", "list_failed", "all_videos_failed", "stale", "cancelled", "unexpected",
+)
+
+
+def _replace_error_codes(codes: tuple[str, ...]) -> None:
+    op.drop_constraint("ck_sourcesyncjob_error_code", "source_sync_job", type_="check")
+    listed = ", ".join(f"'{code}'" for code in codes)
+    op.create_check_constraint("ck_sourcesyncjob_error_code", "source_sync_job", f"error_code IN ({listed})")
 
 
 def _timestamps() -> list[sa.Column]:
@@ -88,11 +102,16 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("chapter_start_seconds >= 0", name="ck_ingestionchapter_start"),
         sa.CheckConstraint("attempt_count >= 0", name="ck_ingestionchapter_attempt_count"),
+        sa.CheckConstraint("outcome = 'lineup' OR lineup_id IS NULL", name="ck_ingestionchapter_lineup_id"),
     )
     op.create_index("ix_ingestionchapter_lineup_id", "ingestion_chapter", ["lineup_id"])
+    _replace_error_codes(_ERROR_CODES + ("classifier_unavailable",))
 
 
 def downgrade() -> None:
+    # The old CHECK doesn't know the new code: such jobs read as "unexpected".
+    op.execute("UPDATE source_sync_job SET error_code = 'unexpected' WHERE error_code = 'classifier_unavailable'")
+    _replace_error_codes(_ERROR_CODES)
     op.drop_index("ix_ingestionchapter_lineup_id", table_name="ingestion_chapter")
     op.drop_table("ingestion_chapter")
     op.drop_table("ingestion_video")

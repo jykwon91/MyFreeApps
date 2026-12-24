@@ -21,6 +21,7 @@ from app.repositories.game import ingestion_ledger_repo, lineup_repo
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import Chapter
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,11 @@ async def videos_to_skip(db: AsyncSession, video_ids: Collection[str]) -> set[st
     with_lineups = await lineup_repo.get_ingested_video_ids(db, list(video_ids))
     complete = {video_id for video_id, done in completion.items() if done}
     return complete | (with_lineups - completion.keys())
+
+
+async def start_video(db: AsyncSession, video_id: str) -> None:
+    """Track the video from its first lineup chapter on (another source may have already)."""
+    await ingestion_ledger_repo.start_video(db, video_id)
 
 
 async def chapters_to_ingest(db: AsyncSession, video_id: str, chapters: list[Chapter]) -> list[Chapter]:
@@ -75,9 +81,11 @@ async def run_claimed(
     """Claim the chapter, run ``process`` with the claim, then finish the claim.
 
     ``process`` finishes a LINEUP claim itself (with the lineup insert); a
-    SKIPPED one is finished here, and a FAILED one (or ``process`` raising) is
-    left for a retry, or abandoned at its last attempt; an UNJUDGED one is
-    always left for a retry. TAKEN,
+    SKIPPED one is finished here; a FAILED or UNCLASSIFIABLE one (or ``process``
+    raising) is left for a retry, or abandoned at its last attempt; an
+    UNJUDGED one, or ``ClassifierUnavailableError`` (re-raised to stop the
+    sync), is left for a retry without using an attempt. Any of these whose
+    claim was lost meanwhile is TAKEN, so it isn't counted as done. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
     until ``CLAIM_LEASE`` runs out.
@@ -93,31 +101,43 @@ async def run_claimed(
     try:
         outcome = await process(claim)
     except ChapterClaimLostError:
-        logger.info(
-            "Chapter taken over by another sync while this one worked on it: video_id=%s chapter_start=%d",
-            video_id, start,
-        )
-        return ChapterOutcome.TAKEN
+        return _lost(video_id, start)
+    except ClassifierUnavailableError:
+        await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
+        raise
     except Exception:
         await _fail(db, claim, video_id, start)
         raise
     if outcome is ChapterOutcome.SKIPPED:
-        await ingestion_ledger_repo.skip_chapter(db, claim)
-    elif outcome is ChapterOutcome.FAILED:
-        await _fail(db, claim, video_id, start)
+        held = await ingestion_ledger_repo.skip_chapter(db, claim)
     elif outcome is ChapterOutcome.UNJUDGED:
-        # A classifier outage is not the chapter's fault: retry it, however long the outage lasts.
-        await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
-    return outcome
+        # A passing classifier outage is not the chapter's fault: retry it, however long it lasts.
+        held = await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False) is not None
+    elif outcome in (ChapterOutcome.FAILED, ChapterOutcome.UNCLASSIFIABLE):
+        held = await _fail(db, claim, video_id, start)
+    else:
+        held = True
+    return outcome if held else _lost(video_id, start)
 
 
-async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> None:
-    if await ingestion_ledger_repo.fail_chapter(db, claim) == OUTCOME_ABANDONED:
+async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> bool:
+    """Count the failed attempt; False when the claim was no longer this sync's."""
+    written = await ingestion_ledger_repo.fail_chapter(db, claim)
+    if written == OUTCOME_ABANDONED:
         logger.warning(
             "Chapter abandoned after %d failed attempts; the sync will not try it again: "
             "video_id=%s chapter_start=%d",
             claim.attempt, video_id, start,
         )
+    return written is not None
+
+
+def _lost(video_id: str, start: int) -> ChapterOutcome:
+    logger.info(
+        "Chapter taken over by another sync while this one worked on it: video_id=%s chapter_start=%d",
+        video_id, start,
+    )
+    return ChapterOutcome.TAKEN
 
 
 def _now() -> datetime:
