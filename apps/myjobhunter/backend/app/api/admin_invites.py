@@ -34,8 +34,8 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from platform_shared.core.rate_limit import ClientNetworkLimiter
+from fastapi import APIRouter, Depends, HTTPException, status
+from platform_shared.core.rate_limit import ClientNetworkLimiter, make_check_client_network_limit
 
 from app.core.auth import current_active_user
 from app.core.permissions import current_superuser
@@ -68,6 +68,7 @@ public_router = APIRouter(prefix="/invites", tags=["invites"])
 # infeasible even before the entropy math kicks in. Pre-instantiated at module
 # import so all requests share the same sliding-window state.
 _INVITE_INFO_LIMITER = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+check_invite_info_limit = make_check_client_network_limit(_INVITE_INFO_LIMITER, "Invite preview")
 
 
 def _to_read(invite) -> InviteRead:  # type: ignore[no-untyped-def]
@@ -149,15 +150,18 @@ async def cancel_invite(
 # ---------------------------------------------------------------------------
 
 
-@public_router.get("/{token}/info", response_model=InviteInfoResponse)
-async def get_invite_info(token: str, request: Request) -> InviteInfoResponse:
+@public_router.get(
+    "/{token}/info",
+    response_model=InviteInfoResponse,
+    dependencies=[Depends(check_invite_info_limit)],
+)
+async def get_invite_info(token: str) -> InviteInfoResponse:
     """Public — no auth. Returns email + computed status + expires_at.
 
     Rate-limited per client network to prevent the endpoint becoming a token-
     validity oracle. Deliberately leaks no inviter identity / id /
     created_at — see ``InviteInfoResponse`` for the full reasoning.
     """
-    _INVITE_INFO_LIMITER.check(request)
     try:
         invite, computed_status = await invite_service.get_invite_info(token)
     except InviteNotFoundError as e:

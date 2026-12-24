@@ -31,6 +31,8 @@ def test_the_sign_in_limits_also_cap_the_48() -> None:
             "totp_limiter": totp_limiter,
             "register_limiter": register_limiter,
             "password_reset_limiter": rate_limit.password_reset_limiter,
+            "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
+            "health_limiter": rate_limit.health_limiter,
             "email_verify_limiter": rate_limit.email_verify_limiter,
         },
     )

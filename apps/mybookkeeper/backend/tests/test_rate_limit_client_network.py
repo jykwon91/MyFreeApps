@@ -76,9 +76,15 @@ async def _empty_body() -> dict[str, object]:
     return {"type": "http.request", "body": b"", "more_body": False}
 
 
-async def _unsigned_probe(route: Callable[[Request], Awaitable[object]], request: Request) -> None:
-    """One webhook request with no signature: refused 401/403 under the limit, 429 over it."""
+async def _unsigned_probe(
+    check: Callable[[Request], Awaitable[None]], route: Callable[[Request], Awaitable[object]], request: Request,
+) -> None:
+    """One webhook request with no signature: its limit dependency, then the route.
+
+    Refused 401/403 under the limit, 429 over it.
+    """
     try:
+        await check(request)
         await route(Request(request.scope, _empty_body))
     except HTTPException as exc:
         if exc.status_code == 429:
@@ -89,15 +95,17 @@ async def _plaid_webhook(request: Request) -> None:
     with patch.object(
         plaid.plaid_webhook_verifier, "verify", new=AsyncMock(side_effect=PlaidWebhookVerificationError("bad")),
     ):
-        await _unsigned_probe(lambda req: plaid.plaid_webhook(req, BackgroundTasks(), None), request)
+        await _unsigned_probe(
+            plaid.check_webhook_limit, lambda req: plaid.plaid_webhook(req, BackgroundTasks(), None), request,
+        )
 
 
 async def _twilio_status_webhook(request: Request) -> None:
-    await _unsigned_probe(rent_reminders.sms_webhook, request)
+    await _unsigned_probe(rent_reminders.check_webhook_limit, rent_reminders.sms_webhook, request)
 
 
 async def _twilio_inbound(request: Request) -> None:
-    await _unsigned_probe(rent_reminders.sms_inbound, request)
+    await _unsigned_probe(rent_reminders.check_inbound_limit, rent_reminders.sms_inbound, request)
 
 
 def _inquiry() -> PublicInquiryRequest:
@@ -134,6 +142,7 @@ def _accepted_inquiries(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def _submit_inquiry(request: Request) -> None:
     """One public inquiry submission through the route."""
+    await public_inquiries.check_public_inquiry_limit(request)
     await public_inquiries.submit_public_inquiry(_inquiry(), request, BackgroundTasks())
 
 
@@ -302,6 +311,8 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "totp_limiter": totp_limiter,
             "register_limiter": register_limiter,
             "password_reset_limiter": password_reset_limiter,
+            "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
+            "health_limiter": rate_limit.health_limiter,
             "admin_db_key_failure_limiter": admin_db_key_failure_limiter,
             "welcome_manual_unlock_limiter": welcome_manual_unlock_limiter,
             "public_inquiry_limiter": public_inquiry_limiter,

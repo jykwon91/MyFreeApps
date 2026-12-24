@@ -1,6 +1,7 @@
 """Log a repeating warning at most once per interval per key, with how many were held back."""
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections.abc import Callable
@@ -38,6 +39,12 @@ class LogThrottle:
             suppressed = seen.suppressed if seen else 0
             self._logged[key] = _Logged(at=now)
             return suppressed
+
+    def warning(self, logger: logging.Logger, key: str, message: str, *args: object) -> None:
+        """``logger.warning(message, *args)`` throttled on ``key``, with "; N more since the last line" appended."""
+        suppressed = self.suppressed_to_report(key)
+        if suppressed is not None:
+            logger.warning(f"{message}; %d more since the last line", *args, suppressed)
 
     def reset(self) -> None:
         """Forget what was logged, so the next line for every key logs at once. For tests."""

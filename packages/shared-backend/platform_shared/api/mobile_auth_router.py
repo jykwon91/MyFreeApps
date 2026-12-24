@@ -24,7 +24,7 @@ from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.auth.totp_route_service import TotpRouteService
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
-from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
+from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter, make_check_client_network_limit
 from platform_shared.core.refresh_session_limits import (
     LOGOUT_ATTEMPTS_PER_IP,
     LOGOUT_IP_WINDOW_SECONDS,
@@ -105,7 +105,11 @@ def build_mobile_auth_router(
             return MobileLoginResponse(detail="totp_required")
         return await tokens_for(await session_service.issue(user, device_name=body.device_name))
 
-    @router.post("/refresh", response_model_exclude_none=True)
+    # Route dependencies, so each network is charged before the body is parsed or a token looked up.
+    check_refresh_limit = make_check_client_network_limit(ip_limiter, "Mobile token refresh")
+    check_logout_limit = make_check_client_network_limit(logout_limiter, "Mobile sign-out")
+
+    @router.post("/refresh", response_model_exclude_none=True, dependencies=[Depends(check_refresh_limit)])
     async def mobile_refresh(
         request: Request,
         response: Response,
@@ -116,7 +120,6 @@ def build_mobile_auth_router(
         Only a 401 ``refresh_invalid`` means the client should sign out.
         """
         response.headers["Cache-Control"] = "no-store"
-        ip_limiter.check(request)
         session_id = session_service.session_id_of(body.refresh_token)
         if session_id is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=REFRESH_INVALID_DETAIL)
@@ -127,10 +130,9 @@ def build_mobile_auth_router(
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=REFRESH_INVALID_DETAIL)
         return await tokens_for(refreshed)
 
-    @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-    async def mobile_logout(request: Request, body: RefreshRequest) -> None:
+    @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(check_logout_limit)])
+    async def mobile_logout(body: RefreshRequest) -> None:
         """Takes the refresh token, because the access token may have expired by now."""
-        logout_limiter.check(request)
         await session_service.end(body.refresh_token)
 
     @router.get("/sessions")

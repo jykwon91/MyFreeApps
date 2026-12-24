@@ -119,6 +119,7 @@ def _patch_storage_for_tests(monkeypatch):
 patch_metadata_for_sqlite(Base.metadata)
 
 # After the patch: app.core.rate_limit reaches modules that build queries at import time.
+from app.api import db_admin, plaid, public_inquiries, rent_reminders  # noqa: E402
 from app.core import rate_limit  # noqa: E402
 
 
@@ -136,12 +137,25 @@ def _reset_signed_out_read_limits() -> Iterator[None]:
         rate_limit.public_listing_limiter,
         rate_limit.calendar_feed_limiter,
         rate_limit.gmail_callback_limiter,
+        rate_limit.health_limiter,
+        rate_limit.password_reset_submit_limiter,
+        # Charged as a dependency, so a 422 spends it too.
+        public_inquiries.public_inquiry_limiter,
     )
     for limiter in limiters:
         limiter.reset()
     yield
     for limiter in limiters:
         limiter.reset()
+
+
+@pytest.fixture(autouse=True)
+def _reset_throttled_warnings() -> Iterator[None]:
+    """Each test sees its own first WARNING: the throttles are module-level."""
+    throttles = (db_admin.admin_key_log, plaid.rejected_webhook_log, rent_reminders.rejected_webhook_log)
+    for throttle in throttles:
+        throttle.reset()
+    yield
 
 
 @pytest_asyncio.fixture(scope="session")

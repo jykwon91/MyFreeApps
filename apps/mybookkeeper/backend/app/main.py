@@ -106,6 +106,7 @@ from app.core.rate_limit import (
     check_account_not_locked,
     check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_health_rate_limit,
     check_password_reset_rate_limit,
     check_register_rate_limit,
     require_turnstile,
@@ -380,7 +381,7 @@ if settings.allow_test_admin_promotion:
     app.include_router(test_helpers_router)
 
 
-@app.get("/health")
+@app.get("/health", dependencies=[Depends(check_health_rate_limit)])
 async def health():
     try:
         async with AsyncSessionLocal() as db:

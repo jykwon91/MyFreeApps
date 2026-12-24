@@ -4,7 +4,15 @@ Its 429 uses the shared ``RATE_LIMIT_GENERIC_DETAIL``, so per-IP,
 account-lockout and registration gates all return a byte-identical body; any
 difference would let an attacker probe whether an account is locked.
 
-State is in-process, so each worker counts on its own. The login-throttle
+State is in-process, so each worker counts on its own. Keys are kept in the
+order they were last charged, so the ones a whole window old are always at the
+front: each charge drops those (costing only what expired, never a scan of
+every key), and past ``RATE_LIMITER_MAX_KEYS`` the key charged longest ago is
+forgotten. That eviction fails open for that key (it starts a fresh budget)
+rather than refusing every new caller once the table is full, which would let
+one caller with many addresses lock everyone else out; a ``ClientNetworkLimiter``'s
+/48 tier still caps a caller rotating /64s inside one /48, since they all share
+that one key, which stays recently charged. The login-throttle
 factories built on it are in ``platform_shared.core.rate_limit``, which also
 re-exports this class.
 """
@@ -13,13 +21,14 @@ from __future__ import annotations
 import math
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from typing import Optional
 
 from fastapi import HTTPException
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.rate_limiter_constants import RATE_LIMITER_MAX_KEYS
 
 
 @dataclass(slots=True)
@@ -47,9 +56,13 @@ class RateLimiter:
     gate fired.
     """
 
-    def __init__(self, max_attempts: int, window_seconds: int) -> None:
+    def __init__(self, max_attempts: int, window_seconds: int, *, max_keys: int = RATE_LIMITER_MAX_KEYS) -> None:
+        if max_keys < 1:
+            raise ValueError(f"max_keys must be at least 1, got {max_keys}")
         self._config = _BucketConfig(max_attempts, window_seconds)
-        self._buckets: dict[str, _Bucket] = {}
+        # Least recently charged first; a refused try doesn't count as a charge.
+        self._buckets: OrderedDict[str, _Bucket] = OrderedDict()
+        self._max_keys = max_keys
         self._lock = threading.Lock()
 
     @property
@@ -100,24 +113,28 @@ class RateLimiter:
         """
         now = time.monotonic()
         with self._lock:
+            self._drop_expired_keys(now)
             bucket = self._buckets.get(key)
             if bucket is None:
                 bucket = _Bucket()
                 self._buckets[key] = bucket
+                while len(self._buckets) > self._max_keys:
+                    self._buckets.popitem(last=False)
             self._cleanup_bucket(bucket, now)
             if len(bucket.timestamps) >= self._config.max_attempts:
                 return False
             bucket.timestamps.append(now)
-
-            # Periodic cleanup of stale keys to bound memory.
-            if len(self._buckets) > 100:
-                stale_keys = [
-                    k for k, b in self._buckets.items()
-                    if not b.timestamps or b.timestamps[-1] < now - self._config.window_seconds
-                ]
-                for k in stale_keys:
-                    del self._buckets[k]
+            self._buckets.move_to_end(key)
             return True
+
+    def _drop_expired_keys(self, now: float) -> None:
+        """Forget keys whose last charge is a window old. They sit at the front, so this stops at the first live one."""
+        cutoff = now - self._config.window_seconds
+        while self._buckets:
+            oldest = next(iter(self._buckets.values()))
+            if oldest.timestamps and oldest.timestamps[-1] > cutoff:
+                return
+            self._buckets.popitem(last=False)
 
     def check(self, key: str) -> None:
         """Record an attempt and raise 429 if over limit."""

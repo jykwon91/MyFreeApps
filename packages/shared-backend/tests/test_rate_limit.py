@@ -240,6 +240,20 @@ class TestClientNetworkLimiter:
         with pytest.raises(ValueError, match="max_attempts"):
             ClientNetworkLimiter(max_attempts=max_attempts, window_seconds=60)
 
+    def test_wide_network_only_is_one_budget_per_48(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=3, window_seconds=60, wide_network_only=True)
+        assert limiter.max_attempts == limiter.wide_max_attempts == 3
+        for n in range(3):
+            limiter.check(_from(f"2001:db8:1:{n}::1"))  # a fresh /64 each time gets no fresh budget
+        with pytest.raises(HTTPException):
+            limiter.check(_from("2001:db8:1:9::1"))
+        limiter.check(_from("2001:db8:2::1"))  # another /48
+        assert limiter.wide_network_is_full(_from("2001:db8:1::1"))
+
+    def test_wide_network_only_takes_no_second_budget(self) -> None:
+        with pytest.raises(ValueError, match="one budget"):
+            ClientNetworkLimiter(max_attempts=3, window_seconds=60, wide_max_attempts=9, wide_network_only=True)
+
     def test_one_64_gets_its_own_budget(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
         limiter.check(_from("2001:db8:1:2::1"))
@@ -809,3 +823,39 @@ def test_a_large_budget_stays_fast_to_spend() -> None:
         limiter.check("one-network")
     assert time.perf_counter() - started < 2
     assert limiter.try_acquire("one-network") is False
+
+
+def test_many_live_keys_do_not_make_each_check_slower() -> None:
+    """A fresh key per request (a new /64 each time) costs the same per check as one key: nothing scans every key."""
+    limiter = RateLimiter(max_attempts=5, window_seconds=300)
+    for n in range(20_000):
+        limiter.check(f"warm-{n}")
+    started = time.perf_counter()
+    for n in range(20_000):
+        limiter.check(f"fresh-{n}")
+    assert time.perf_counter() - started < 2
+
+
+def test_the_key_table_stays_capped_and_forgets_the_key_charged_longest_ago() -> None:
+    limiter = RateLimiter(max_attempts=1, window_seconds=300, max_keys=1_000)
+    for n in range(10_000):
+        assert limiter.try_acquire(f"key-{n}")
+    assert len(limiter._buckets) == 1_000
+    assert "key-0" not in limiter._buckets
+    # Forgotten, so it starts again: the cap fails open for the oldest key, never closed for a new one.
+    assert limiter.try_acquire("key-0")
+    assert limiter.try_acquire("brand-new")
+    assert not limiter.try_acquire("key-9999")
+
+
+def test_a_refused_try_does_not_keep_a_key_alive() -> None:
+    limiter = RateLimiter(max_attempts=1, window_seconds=60)
+    clock = MagicMock(return_value=1000.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        assert limiter.try_acquire("busy")
+        clock.return_value = 1030.0
+        assert not limiter.try_acquire("busy")
+        assert limiter.try_acquire("other")
+        clock.return_value = 1061.0
+        limiter.check("late")
+    assert list(limiter._buckets) == ["other", "late"]

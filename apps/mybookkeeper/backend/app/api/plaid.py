@@ -11,7 +11,9 @@ import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
+from platform_shared.core.provider_webhook_limit import make_check_provider_webhook_limit
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
@@ -47,6 +49,9 @@ _LOGIN_REQUIRED = "login_required"
 _INVESTMENTS_UNAVAILABLE = "Investment syncing isn't turned on for this server yet"
 # Plaid sends a handful of webhooks per item per day; this only stops floods.
 _webhook_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=60)
+# Anyone can send a badly signed webhook: one WARNING a while, with the count held back.
+rejected_webhook_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
+check_webhook_limit = make_check_provider_webhook_limit(_webhook_limiter, "Plaid webhook")
 # "Sync now" calls Plaid each time.
 _sync_limiter = RateLimiter(max_attempts=30, window_seconds=3600)
 
@@ -159,7 +164,11 @@ async def disconnect_item(
     return Response(status_code=204)
 
 
-@router.post("/webhook", status_code=200)
+@router.post(
+    "/webhook",
+    status_code=200,
+    dependencies=[Depends(check_webhook_limit)],
+)
 async def plaid_webhook(
     request: Request,
     background_tasks: BackgroundTasks,
@@ -167,12 +176,11 @@ async def plaid_webhook(
 ) -> Response:
     """Webhooks from Plaid. Public; authenticated by Plaid's signed JWT over
     the exact body bytes."""
-    check_provider_webhook_limit(_webhook_limiter, request, "Plaid webhook")
     body = await request.body()
     try:
         await plaid_webhook_verifier.verify(body, plaid_verification)
     except PlaidWebhookVerificationError as exc:
-        logger.warning("Rejected Plaid webhook: %s", exc)
+        rejected_webhook_log.warning(logger, "plaid", "Rejected Plaid webhook: %s", exc)
         raise HTTPException(status_code=401, detail="Invalid webhook signature") from exc
     except PlaidNotConfiguredError as exc:
         logger.error("Plaid webhook received but Plaid is not configured")

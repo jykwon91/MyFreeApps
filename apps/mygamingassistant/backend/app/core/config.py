@@ -184,9 +184,13 @@ class Settings(BaseAppSettings):
     # Public key (hex) from the Developer Portal — used to verify Ed25519
     # signatures on every incoming interaction.
     discord_public_key: str = ""
-    # Interactions per client network a minute, checked before the signature.
-    # Discord sends every command from its own servers, so this only stops floods.
+    # Unsigned or badly signed interactions per client network a minute. Only a
+    # request that fails the signature check is counted: every real interaction
+    # comes from Discord's servers, so a per-network budget on those would be one
+    # switch any Discord user could trip for everyone.
     discord_interactions_rate_limit_per_minute: int = Field(600, ge=1)
+    # Signed interactions per Discord user a minute (autocomplete sends one per keystroke).
+    discord_interactions_per_user_per_minute: int = Field(120, ge=1)
     # Bot token — used by the REST client (bulk_overwrite_*_commands, follow-ups).
     # Treat as a secret: never log it. Plain str matches the existing convention
     # in this codebase (all secrets are str, not SecretStr — see minio_secret_key

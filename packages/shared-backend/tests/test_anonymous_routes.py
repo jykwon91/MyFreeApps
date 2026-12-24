@@ -188,8 +188,19 @@ def test_reading_or_resetting_a_limiter_is_not_a_limit(app: FastAPI, name: str) 
     assert not route_verdict(app, name, _OWN).limited
 
 
+# The demo's routes whose only limit is charged inside the endpoint (each a way of charging one).
+_IN_ENDPOINT = {
+    name: "demo"
+    for name in ("GET /in-body", "GET /helper", "GET /alias", "POST /webhook", "GET /plain-key", "GET /user-keyed")
+}
+
+
+def _problems(app: FastAPI, exempt: dict[str, str]) -> list[str]:
+    return anonymous_route_problems(app, exempt=exempt, limited_in_endpoint=_IN_ENDPOINT, own_packages=_OWN)
+
+
 def test_each_anonymous_unlimited_route_is_a_problem_and_signed_in_or_limited_ones_are_not(app: FastAPI) -> None:
-    assert anonymous_route_problems(app, exempt={}, own_packages=_OWN) == [
+    assert _problems(app, {}) == [
         "GET /maybe: anonymous and charges no rate limiter",
         "GET /only-asks-how-long: anonymous and charges no rate limiter",
         "GET /only-checks-the-type: anonymous and charges no rate limiter",
@@ -202,13 +213,13 @@ def test_each_anonymous_unlimited_route_is_a_problem_and_signed_in_or_limited_on
 
 
 def test_an_exempt_route_with_a_reason_passes(app: FastAPI) -> None:
-    unlimited = [problem.split(":")[0] for problem in anonymous_route_problems(app, exempt={}, own_packages=_OWN)]
+    unlimited = [problem.split(":")[0] for problem in _problems(app, {})]
     exempt = {name: "test" for name in unlimited}
-    assert anonymous_route_problems(app, exempt=exempt, own_packages=_OWN) == []
+    assert _problems(app, exempt) == []
 
 
 def test_stale_or_unexplained_exemptions_are_problems(app: FastAPI) -> None:
-    unlimited = [problem.split(":")[0] for problem in anonymous_route_problems(app, exempt={}, own_packages=_OWN)]
+    unlimited = [problem.split(":")[0] for problem in _problems(app, {})]
     exempt = {
         **{name: "test" for name in unlimited},
         "GET /open": " ",
@@ -216,11 +227,33 @@ def test_stale_or_unexplained_exemptions_are_problems(app: FastAPI) -> None:
         "GET /me": "signed in anyway",
         "GET /in-body": "limited anyway",
     }
-    assert anonymous_route_problems(app, exempt=exempt, own_packages=_OWN) == [
+    assert _problems(app, exempt) == [
         "GET /gone: exempt, but the app serves no such route",
         "GET /in-body: exempt, but it is rate limited (drop the exemption)",
         "GET /me: exempt, but it needs a signed-in user (drop the exemption)",
         "GET /open: exempt with no reason",
+    ]
+
+
+def test_a_route_limited_only_inside_its_endpoint_is_a_problem_unless_listed_with_a_reason(app: FastAPI) -> None:
+    unlisted = anonymous_route_problems(app, exempt={}, own_packages=_OWN)
+    assert "GET /in-body: its only rate limit is inside the endpoint (move it to a dependency)" in unlisted
+    assert not any(problem.startswith("GET /dependency:") for problem in unlisted)
+    assert route_verdict(app, "GET /dependency", _OWN).limited_by_dependency
+    assert not route_verdict(app, "GET /in-body", _OWN).limited_by_dependency
+
+
+def test_stale_or_unexplained_in_endpoint_entries_are_problems(app: FastAPI) -> None:
+    unlimited = [problem.split(":")[0] for problem in _problems(app, {})]
+    listed = {**_IN_ENDPOINT, "GET /in-body": "", "GET /gone": "x", "GET /dependency": "x", "GET /me": "x"}
+    problems = anonymous_route_problems(
+        app, exempt={name: "test" for name in unlimited}, limited_in_endpoint=listed, own_packages=_OWN,
+    )
+    assert problems == [
+        "GET /dependency: listed as limited in the endpoint, but it isn't (drop it)",
+        "GET /gone: listed as limited in the endpoint, but the app serves no such route",
+        "GET /in-body: limited in the endpoint with no reason",
+        "GET /me: listed as limited in the endpoint, but it isn't (drop it)",
     ]
 
 

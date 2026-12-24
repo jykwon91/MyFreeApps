@@ -10,7 +10,6 @@ cap is full, until when it stays full, so a flood is refused without a query.
 from __future__ import annotations
 
 import threading
-import time
 import uuid
 from datetime import datetime
 
@@ -24,6 +23,7 @@ from platform_shared.core.client_error_constants import (
     CLIENT_ERROR_USER_MAX_PER_HOUR,
 )
 from platform_shared.core.client_error_sender_limit import ClientErrorSenderLimit
+from platform_shared.core.log_throttle import LogThrottle
 from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter
 
 
@@ -38,7 +38,7 @@ class ClientErrorLimits:
             wide_max_attempts=CLIENT_ERROR_ANONYMOUS_WIDE_MAX_PER_HOUR,
         )
         self._full_until: dict[ClientErrorCap, datetime] = {}
-        self._logged_at: dict[ClientErrorCap | ClientErrorSenderLimit, float] = {}
+        self._log = LogThrottle(CLIENT_ERROR_RATE_WINDOW_SECONDS)
         self._lock = threading.Lock()
 
     def sender_is_limited(self, user_id: uuid.UUID | None, request: Request) -> bool:
@@ -77,13 +77,7 @@ class ClientErrorLimits:
 
     def first_time_this_window(self, limit: ClientErrorCap | ClientErrorSenderLimit) -> bool:
         """True the first time ``limit`` trips in each rate window, so a flood logs one warning, not one per request."""
-        now = time.monotonic()
-        with self._lock:
-            logged_at = self._logged_at.get(limit)
-            if logged_at is not None and now - logged_at < CLIENT_ERROR_RATE_WINDOW_SECONDS:
-                return False
-            self._logged_at[limit] = now
-            return True
+        return self._log.suppressed_to_report(limit.value) is not None
 
     def reset(self) -> None:
         """Forget every sender's attempts, every remembered cap and every logged warning. For test-mode helpers."""
@@ -91,7 +85,7 @@ class ClientErrorLimits:
         self.anonymous.reset()
         with self._lock:
             self._full_until.clear()
-            self._logged_at.clear()
+        self._log.reset()
 
 
 __all__ = ["ClientErrorLimits"]

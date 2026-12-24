@@ -24,6 +24,8 @@ def _all_limiters() -> tuple[RateLimiter | ClientNetworkLimiter, ...]:
         rl.totp_limiter,
         rl.register_limiter,
         rl.password_reset_limiter,
+        rl.password_reset_submit_limiter,
+        rl.health_limiter,
         rl.email_verify_limiter,
         admin_invites._INVITE_INFO_LIMITER,
         applications._JD_PARSE_LIMITER,

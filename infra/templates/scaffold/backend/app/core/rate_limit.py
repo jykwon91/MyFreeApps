@@ -16,13 +16,17 @@ from platform_shared.core.account_flow_limit_constants import (
     EMAIL_VERIFY_ATTEMPTS_PER_NETWORK,
     EMAIL_VERIFY_WINDOW_SECONDS,
     PASSWORD_RESET_ATTEMPTS_PER_NETWORK,
+    PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+    PASSWORD_RESET_SUBMITS_PER_NETWORK,
     PASSWORD_RESET_WINDOW_SECONDS,
 )
+from platform_shared.core.health_limit_constants import HEALTH_CHECK_WINDOW_SECONDS, HEALTH_CHECKS_PER_NETWORK
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
     make_check_client_network_limit,
+    make_check_password_reset_limits,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
     make_require_turnstile,
@@ -49,8 +53,11 @@ __all__ = [
     "require_turnstile",
     "password_reset_limiter",
     "email_verify_limiter",
+    "password_reset_submit_limiter",
+    "health_limiter",
     "check_password_reset_rate_limit",
     "check_email_verify_rate_limit",
+    "check_health_rate_limit",
 ]
 
 
@@ -80,7 +87,15 @@ password_reset_limiter = ClientNetworkLimiter(
 email_verify_limiter = ClientNetworkLimiter(
     max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
 )
-check_password_reset_rate_limit = make_check_client_network_limit(password_reset_limiter, "Password reset")
+# Submitting the new password: its own, looser budget, so a reset refused for a weak or
+# breached password doesn't use up the reset email's (platform_shared account_flow_limit_constants).
+password_reset_submit_limiter = ClientNetworkLimiter(
+    max_attempts=PASSWORD_RESET_SUBMITS_PER_NETWORK, window_seconds=PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+)
+# GET /health opens a database session (platform_shared health_limit_constants).
+health_limiter = ClientNetworkLimiter(max_attempts=HEALTH_CHECKS_PER_NETWORK, window_seconds=HEALTH_CHECK_WINDOW_SECONDS)
+check_health_rate_limit = make_check_client_network_limit(health_limiter, "Health check")
+check_password_reset_rate_limit = make_check_password_reset_limits(password_reset_limiter, password_reset_submit_limiter)
 check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
 
 

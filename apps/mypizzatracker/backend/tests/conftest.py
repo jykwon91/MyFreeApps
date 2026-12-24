@@ -59,6 +59,8 @@ def _reset_login_limiter():
         email_verify_limiter,
         login_limiter,
         password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
         public_lookup_global_limiter,
         public_lookup_limiter,
         public_order_limiter,
@@ -71,6 +73,8 @@ def _reset_login_limiter():
         public_lookup_global_limiter,
         public_read_limiter,
         password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
         email_verify_limiter,
     )
     for limiter in limiters:

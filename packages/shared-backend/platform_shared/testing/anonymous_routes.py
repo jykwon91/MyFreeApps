@@ -7,7 +7,14 @@ including the ones of included routers, and returns one line per problem:
 - a route type it can't read (a ``Mount``, a plain Starlette ``Route``) that is
   not in ``exempt``, so a sub-application can't hide routes from the walk;
 - an ``exempt`` entry that names no route, or a route that is limited or signed
-  in after all, so the list can't go stale.
+  in after all, so the list can't go stale;
+- an anonymous route whose only limit is charged inside its endpoint, not in a
+  dependency, unless ``limited_in_endpoint`` lists it with a reason. A limit in
+  a dependency runs before the endpoint does any work, so nothing the endpoint
+  does first (read and parse a body, look up a token, raise) escapes it. FastAPI
+  parses a declared body parameter before any dependency runs, so for those
+  routes a dependency limit still comes after the JSON parse; it is the
+  endpoint's own work it guards.
 
 A route is **signed in** when its dependency tree (route, router and app
 dependencies, and theirs) contains a fastapi-users user dependency
@@ -121,9 +128,12 @@ class AnonymousRouteWalk:
                 dependant: Dependant = route.dependant
                 calls = [route.endpoint, *_dependency_calls(dependant)]
                 signed_in = self._signed_in(calls)
-                limited = any(self._reader.charges_a_limiter(call) for call in calls)
+                by_dependency = any(self._reader.charges_a_limiter(call) for call in calls[1:])
+                limited = by_dependency or self._reader.charges_a_limiter(route.endpoint)
                 methods = sorted(route.methods) if isinstance(original, APIRoute) else ["WEBSOCKET"]
-                found.extend(RouteVerdict(f"{method} {path}", signed_in, limited, True) for method in methods)
+                found.extend(
+                    RouteVerdict(f"{method} {path}", signed_in, limited, True, by_dependency) for method in methods
+                )
                 continue
             if path in docs:
                 continue
@@ -136,13 +146,17 @@ def anonymous_route_problems(
     app: FastAPI,
     *,
     exempt: Mapping[str, str],
+    limited_in_endpoint: Mapping[str, str] | None = None,
     own_packages: tuple[str, ...] = DEFAULT_OWN_PACKAGES,
 ) -> list[str]:
     """Each anonymous unlimited route, unreadable route and stale exemption, one line each.
 
     ``exempt`` maps ``"METHOD /path"`` to why that route needs no limit (a
-    health check, a static file). An empty reason counts as a problem.
+    health check, a static file). ``limited_in_endpoint`` maps a route whose
+    limit is charged only inside its endpoint to why it can't be a dependency
+    (the budget depends on the parsed body). An empty reason counts as a problem.
     """
+    in_endpoint = limited_in_endpoint or {}
     verdicts = {verdict.name: verdict for verdict in AnonymousRouteWalk(app, own_packages).verdicts()}
     problems: list[str] = []
     for name, verdict in sorted(verdicts.items()):
@@ -152,6 +166,8 @@ def anonymous_route_problems(
             problems.append(f"{name}: not an API route, so the walk can't read it (exempt it with a reason)")
         elif not verdict.signed_in and not verdict.limited:
             problems.append(f"{name}: anonymous and charges no rate limiter")
+        elif not verdict.signed_in and not verdict.limited_by_dependency and name not in in_endpoint:
+            problems.append(f"{name}: its only rate limit is inside the endpoint (move it to a dependency)")
     for name, reason in sorted(exempt.items()):
         verdict = verdicts.get(name)
         if not reason.strip():
@@ -162,6 +178,14 @@ def anonymous_route_problems(
             problems.append(f"{name}: exempt, but it needs a signed-in user (drop the exemption)")
         elif verdict.limited:
             problems.append(f"{name}: exempt, but it is rate limited (drop the exemption)")
+    for name, reason in sorted(in_endpoint.items()):
+        verdict = verdicts.get(name)
+        if not reason.strip():
+            problems.append(f"{name}: limited in the endpoint with no reason")
+        if verdict is None:
+            problems.append(f"{name}: listed as limited in the endpoint, but the app serves no such route")
+        elif verdict.signed_in or not verdict.limited or verdict.limited_by_dependency:
+            problems.append(f"{name}: listed as limited in the endpoint, but it isn't (drop it)")
     return problems
 
 

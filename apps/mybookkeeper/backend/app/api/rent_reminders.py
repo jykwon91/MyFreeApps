@@ -11,7 +11,9 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
+from platform_shared.core.provider_webhook_limit import make_check_provider_webhook_limit
 from platform_shared.core.sms_constants import TWILIO_SIGNATURE_HEADER, TWILIO_TWIML_MEDIA_TYPE
 from platform_shared.services.twilio_webhook import (
     TwilioWebhookAuthError,
@@ -62,9 +64,13 @@ _INVALID_WEBHOOK_SIGNATURE = "Invalid webhook signature"
 _webhook_limiter = ClientNetworkLimiter(
     max_attempts=SMS_WEBHOOK_RATE_LIMIT, window_seconds=SMS_WEBHOOK_RATE_WINDOW_SECONDS,
 )
+# Anyone can send a badly signed webhook: one WARNING per kind a while, with the count held back.
+rejected_webhook_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
 _inbound_limiter = ClientNetworkLimiter(
     max_attempts=SMS_WEBHOOK_RATE_LIMIT, window_seconds=SMS_WEBHOOK_RATE_WINDOW_SECONDS,
 )
+check_webhook_limit = make_check_provider_webhook_limit(_webhook_limiter, "Twilio status webhook")
+check_inbound_limit = make_check_provider_webhook_limit(_inbound_limiter, "Twilio inbound webhook")
 _send_now_limiter = RateLimiter(
     max_attempts=SEND_NOW_RATE_LIMIT, window_seconds=SEND_NOW_RATE_WINDOW_SECONDS,
 )
@@ -274,15 +280,18 @@ async def _signed_twilio_params(
         params = {key: value for key, value in form.items() if isinstance(value, str)}
         verify(query_string=request.url.query, params=params, signature=signature)
     except TwilioWebhookAuthError as exc:
-        logger.warning("Rejected Twilio %s: %s", what, exc)
+        rejected_webhook_log.warning(logger, what, "Rejected Twilio %s: %s", what, exc)
         raise HTTPException(status_code=403, detail=_INVALID_WEBHOOK_SIGNATURE) from exc
     return params
 
 
-@router.post("/sms/webhook", status_code=204)
+@router.post(
+    "/sms/webhook",
+    status_code=204,
+    dependencies=[Depends(check_webhook_limit)],
+)
 async def sms_webhook(request: Request) -> Response:
     """Twilio status callbacks (form-encoded). Public; authenticated by Twilio's signature."""
-    check_provider_webhook_limit(_webhook_limiter, request, "Twilio status webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_webhook_service.verify, what="status callback",
     )
@@ -293,7 +302,11 @@ async def sms_webhook(request: Request) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/sms/inbound", response_class=Response)
+@router.post(
+    "/sms/inbound",
+    response_class=Response,
+    dependencies=[Depends(check_inbound_limit)],
+)
 async def sms_inbound(request: Request) -> Response:
     """Texts sent to the reminder number (Twilio's "A message comes in" webhook). Public;
     authenticated by Twilio's signature.
@@ -304,7 +317,6 @@ async def sms_inbound(request: Request) -> Response:
     answer, so Twilio texts nothing back and logs no error. Replies are emailed
     to the landlord after the answer, by ``rent_reminder_reply_service``.
     """
-    check_provider_webhook_limit(_inbound_limiter, request, "Twilio inbound webhook")
     params = await _signed_twilio_params(
         request, rent_reminder_reply_service.verify, what="inbound message",
     )

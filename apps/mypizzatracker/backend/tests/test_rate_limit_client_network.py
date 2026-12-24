@@ -75,6 +75,8 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "public_order_limiter": public_order_limiter,
             "public_lookup_limiter": public_lookup_limiter,
             "password_reset_limiter": rate_limit.password_reset_limiter,
+            "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
+            "health_limiter": rate_limit.health_limiter,
             "email_verify_limiter": rate_limit.email_verify_limiter,
             "public_read_limiter": rate_limit.public_read_limiter,
         },

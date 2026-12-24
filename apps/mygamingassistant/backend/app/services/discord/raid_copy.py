@@ -19,6 +19,7 @@ RAID_STARTED: Final = "This raid has already started."
 CLOSED: Final = "Sign-ups are closed for this raid."
 MENU_TIMEOUT: Final = "That menu timed out. Tap your class on the raid post again."
 GUILD_ONLY: Final = "Use this in a server channel, not in DMs."
+TOO_FAST: Final = "That's a lot of commands in the last minute. Wait a moment, then try again."
 
 NEXT_TIME_ONE_TAP: Final = "Next time it's one tap."
 # How to take a seat: the class buttons, or [Tank] for a tank (one tap with the saved tank spec).

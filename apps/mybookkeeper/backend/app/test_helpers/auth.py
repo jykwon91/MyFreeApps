@@ -70,7 +70,7 @@ async def force_verify_email(email: EmailStr = Body(..., embed=True)) -> None:
 
 @router.post("/test/reset-auth-rate-limits", status_code=204)
 async def reset_auth_rate_limits() -> None:
-    """Clear the per-network sign-in, sign-up, account-email and signed-out read limits, the lease-email allowances, and the error-report limits.
+    """Clear the per-network sign-in, account-email and signed-out read limits, lease-email and error-report limits.
 
     Every E2E request comes from one IP, so without this a spec that signs in
     a few times uses up the allowance of the specs that follow it, and a rerun
@@ -84,6 +84,8 @@ async def reset_auth_rate_limits() -> None:
         rate_limit.totp_limiter,
         rate_limit.register_limiter,
         rate_limit.password_reset_limiter,
+        rate_limit.password_reset_submit_limiter,
+        rate_limit.health_limiter,
         rate_limit.email_verify_limiter,
         rate_limit.invite_info_limiter,
         rate_limit.welcome_manual_gate_limiter,

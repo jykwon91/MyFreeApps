@@ -42,7 +42,10 @@ MyFreeApps/
   `current_user(optional=True)`, webhooks, API keys and bearer secrets are anonymous; it counts as
   limited when its code calls `check`/`try_acquire` on a limiter. The walk doesn't judge the key:
   use a `ClientNetworkLimiter` (or `make_check_client_network_limit`, which also logs refusals)
-  for signed-out callers. `test_app_conformance.py` fails a backend (or the scaffold) without the test.
+  for signed-out callers. Charge it in a route dependency (`make_check_client_network_limit`,
+  `make_check_provider_webhook_limit`), so it runs before the endpoint reads the body or raises: the
+  walk fails a route whose only limit is inside its endpoint unless the test's `_LIMITED_IN_ENDPOINT`
+  gives the reason it can't be a dependency. `test_app_conformance.py` fails a backend (or the scaffold) without the test.
 - Changes to `packages/` trigger deploys for all consuming apps
 - Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Pushes to main keep each workflow's own `push` trigger, which `deploy-*.yml` chain off.
 

@@ -11,6 +11,8 @@ from app.core.rate_limit import (
     image_proxy_limiter,
     login_limiter,
     password_reset_limiter,
+    password_reset_submit_limiter,
+    health_limiter,
     public_read_limiter,
     totp_limiter,
 )
@@ -34,6 +36,8 @@ async def reset_rate_limit() -> dict[str, str]:
         login_limiter,
         totp_limiter,
         password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
         email_verify_limiter,
         public_read_limiter,
         image_proxy_limiter,

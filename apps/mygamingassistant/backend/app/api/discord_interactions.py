@@ -16,7 +16,12 @@ We MUST respond within 3 seconds.  This handler:
   1. Ed25519 signature verification — ``verify_discord`` dependency raises
      HTTPException(401) on any failure (bad signature, stale timestamp,
      missing headers).  Discord validates this on Interactions Endpoint URL
-     save; if we 401, they won't accept the URL.
+     save; if we 401, they won't accept the URL.  Only failures are charged to
+     ``interactions_limiter`` (per network, 429 once full): every real
+     interaction comes from Discord's servers, so a per-network budget on
+     those would be one bucket shared by every user.  Signed interactions
+     are limited per Discord user instead (``interaction_user_limiter``),
+     answered with a private "slow down" rather than an error.
 
   2. PING (type 1) → immediate PONG (type 1).
 
@@ -61,10 +66,13 @@ import logging
 import time
 from typing import Any, Final
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
 from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
 from platform_shared.core.rate_limit import ClientNetworkLimiter
+from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.services.discord import (
     CALLBACK_TYPE_PONG,
     INTERACTION_TYPE_APPLICATION_COMMAND,
@@ -87,7 +95,7 @@ from app.services.discord.interaction import (
     ephemeral_response,
     snowflake_created_ms,
 )
-from app.services.discord.raid_copy import GENERIC_ERROR
+from app.services.discord.raid_copy import GENERIC_ERROR, TOO_FAST
 
 logger = logging.getLogger(__name__)
 
@@ -96,10 +104,15 @@ router = APIRouter(prefix="/discord", tags=["discord"])
 # Discord fails an interaction it has no answer to 3 s after creating it.
 _LATE_ARRIVAL_MS: Final = 2000
 
-# Signed out until the signature is checked, so floods are refused before the Ed25519 work.
+# Requests that fail the signature check, per client network.
 interactions_limiter = ClientNetworkLimiter(
     max_attempts=settings.discord_interactions_rate_limit_per_minute, window_seconds=60,
 )
+# Signed interactions, per Discord user.
+interaction_user_limiter = RateLimiter(
+    max_attempts=settings.discord_interactions_per_user_per_minute, window_seconds=60,
+)
+_user_refusal_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
 
 
 async def verify_discord(request: Request) -> Any:
@@ -107,13 +120,33 @@ async def verify_discord(request: Request) -> Any:
 
     Reads ``settings.discord_public_key`` at request time so tests can
     monkeypatch the key via ``monkeypatch.setattr(settings, "discord_public_key",
-    test_key_hex)``.  Raises HTTPException(401) on any signature failure, and
-    429 past ``interactions_limiter``'s per-network budget (logged, throttled).
+    test_key_hex)``.  Raises HTTPException(401) on any signature failure, or
+    429 once ``interactions_limiter``'s per-network budget of failures is
+    spent (logged, throttled).  A signed request is never charged to it.
     """
-    check_provider_webhook_limit(interactions_limiter, request, "Discord interactions")
-    return await verify_discord_request(
-        request, public_key_hex=settings.discord_public_key
-    )
+    try:
+        return await verify_discord_request(request, public_key_hex=settings.discord_public_key)
+    except HTTPException:
+        check_provider_webhook_limit(interactions_limiter, request, "Discord interactions")
+        raise
+
+
+def _interaction_user_id(payload: dict[str, Any]) -> str:
+    """The verified payload's user: ``member.user.id`` in a server, ``user.id`` in a DM."""
+    member = payload.get("member")
+    user = member.get("user") if isinstance(member, dict) else None
+    if not isinstance(user, dict):
+        user = payload.get("user")
+    return str(user.get("id") or "") if isinstance(user, dict) else ""
+
+
+def _user_is_over_budget(payload: dict[str, Any]) -> bool:
+    """Charge the interaction to its Discord user; True (and a throttled WARNING) once their minute is spent."""
+    user_id = _interaction_user_id(payload)
+    if not user_id or interaction_user_limiter.try_acquire(user_id):
+        return False
+    _user_refusal_log.warning(logger, "discord-user", "Discord interactions refused by the per-user limit: user=%s", user_id)
+    return True
 
 
 def _log_arrival(payload: dict[str, Any]) -> None:
@@ -148,6 +181,11 @@ async def interactions(
     # --- PING: Discord uses this to verify the interactions endpoint URL ---
     if interaction_type == INTERACTION_TYPE_PING:
         return {"type": CALLBACK_TYPE_PONG}
+
+    if _user_is_over_budget(payload):
+        if interaction_type == INTERACTION_TYPE_AUTOCOMPLETE:
+            return autocomplete_response([])
+        return ephemeral_response(TOO_FAST)
 
     # --- Slash commands ---
     if interaction_type == INTERACTION_TYPE_APPLICATION_COMMAND:

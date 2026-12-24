@@ -15,6 +15,7 @@ from httpx import ASGITransport, AsyncClient
 from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.testing.anonymous_routes import AnonymousRouteWalk, anonymous_route_problems, route_verdict
 
+from platform_shared.testing.client_request import client_request
 from platform_shared.testing.route_limit_assertions import assert_route_refused_past_budget
 
 from app.api import discord_interactions
@@ -23,12 +24,19 @@ from app.core.config import settings
 from app.main import create_app
 
 _EXEMPT = {
-    "GET /health": "liveness probe for the container and the deploy; reads nothing",
     "GET /version": "the deployed commit and boot time, constants; the deploy workflow polls it",
     "GET /discord/activity-config": "the Activity's public client id, a constant",
     "GET /wow/sim-export/members": "needs the sim runner's bearer secret (compare_digest), 404 until one is set",
     "GET /wow/sim-export/cache": "needs the sim runner's bearer secret (compare_digest), 404 until one is set",
     "POST /wow/sim-export/results": "needs the sim runner's bearer secret (compare_digest), 404 until one is set",
+}
+
+# Routes whose only limit is charged inside the endpoint, each with why it can't be a dependency.
+_LIMITED_IN_ENDPOINT = {
+    "POST /errors": (
+        "the shared client-error router: the budget is per user when the optional sign-in finds one, "
+        "else per network, and a report refused for a full table cap must not spend it"
+    ),
 }
 
 
@@ -42,10 +50,10 @@ def _app(monkeypatch: pytest.MonkeyPatch, *, serve_only: bool, discord: bool) ->
 _MODES = [(False, False), (False, True), (True, False), (True, True)]
 
 
-def _served(app: FastAPI) -> dict[str, str]:
-    """The exemptions for the routes this mounting serves (the rest belong to another mounting)."""
+def _served(app: FastAPI, listed: dict[str, str] = _EXEMPT) -> dict[str, str]:
+    """The entries of ``listed`` for the routes this mounting serves (the rest belong to another mounting)."""
     names = {verdict.name for verdict in AnonymousRouteWalk(app).verdicts()}
-    return {name: reason for name, reason in _EXEMPT.items() if name in names}
+    return {name: reason for name, reason in listed.items() if name in names}
 
 
 @pytest.mark.parametrize("serve_only", [False, True], ids=["full-auth", "serve-only"])
@@ -54,7 +62,8 @@ def test_every_anonymous_route_is_rate_limited(
     monkeypatch: pytest.MonkeyPatch, serve_only: bool, discord: bool,
 ) -> None:
     app = _app(monkeypatch, serve_only=serve_only, discord=discord)
-    assert anonymous_route_problems(app, exempt=_served(app)) == []
+    in_endpoint = _served(app, _LIMITED_IN_ENDPOINT)
+    assert anonymous_route_problems(app, exempt=_served(app), limited_in_endpoint=in_endpoint) == []
 
 
 def test_every_exemption_names_a_route_some_mounting_serves(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -79,6 +88,7 @@ _ID = "00000000-0000-4000-8000-000000000001"
 
 # (method, path, the limiter's name in app.core.rate_limit, request keyword arguments)
 _LIMITED: list[tuple[str, str, str, dict[str, Any]]] = [
+    ("GET", "/health", "health_limiter", {}),
     ("GET", "/games", "public_read_limiter", {}),
     ("GET", "/games/cs2/maps", "public_read_limiter", {}),
     ("GET", "/games/cs2/maps/mirage", "public_read_limiter", {}),
@@ -97,7 +107,7 @@ _LIMITED: list[tuple[str, str, str, dict[str, Any]]] = [
     ("GET", "/wow/icons/1/inv_misc_questionmark.png", "public_asset_limiter", {}),
     ("GET", "/wow/satellite/1/tile.png", "public_asset_limiter", {}),
     ("POST", "/auth/forgot-password", "password_reset_limiter", {"json": {"email": "nobody@example.com"}}),
-    ("POST", "/auth/reset-password", "password_reset_limiter", {"json": {"token": "x", "password": "Password-123!"}}),
+    ("POST", "/auth/reset-password", "password_reset_submit_limiter", {"json": {"token": "x", "password": "Password-123!"}}),
     ("POST", "/auth/request-verify-token", "email_verify_limiter", {"json": {"email": "nobody@example.com"}}),
     ("POST", "/auth/verify", "email_verify_limiter", {"json": {"token": "x"}}),
 ]
@@ -132,3 +142,12 @@ async def test_the_bots_signed_out_routes_refuse_past_their_budget(
     bot_client: AsyncClient, method: str, path: str, limiter: ClientNetworkLimiter,
 ) -> None:
     await assert_route_refused_past_budget(bot_client, method, path, limiter)
+
+
+async def test_the_containers_own_healthcheck_is_not_refused_for_outside_traffic(client: AsyncClient) -> None:
+    """The container polls /health from loopback with no forwarded address: a key outside traffic never spends."""
+    outside = client_request(forwarded_for="2001:db8:f2::1")
+    for _ in range(rate_limit.health_limiter.max_attempts):
+        rate_limit.health_limiter.check(outside)
+    assert (await client.get("/health", headers={"X-Forwarded-For": "2001:db8:f2::1"})).status_code == 429
+    assert (await client.get("/health")).status_code != 429

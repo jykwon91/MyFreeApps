@@ -32,10 +32,11 @@ from pydantic import ValidationError
 
 from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
 from platform_shared.core.log_throttle import LogThrottle
-from platform_shared.core.provider_webhook_limit import check_provider_webhook_limit
+from platform_shared.core.provider_webhook_limit import make_check_provider_webhook_limit
 from platform_shared.core.rate_limit import ClientNetworkLimiter, make_check_client_network_limit
 from platform_shared.core.storage import STORAGE_UNAVAILABLE_ERRORS, describe_storage_error
 from platform_shared.core.transparency_limit_constants import (
+    KOFI_LOGGED_FIELD_MAX_CHARS,
     KOFI_WEBHOOK_WINDOW_SECONDS,
     KOFI_WEBHOOKS_PER_NETWORK,
     TRANSPARENCY_READ_WINDOW_SECONDS,
@@ -114,9 +115,12 @@ def build_transparency_router(settings: object) -> APIRouter:
             ) from exc
         return transparency_store.project_response(document, now, records)
 
-    @router.post("/donations/kofi-webhook", response_model=StatusResponse)
+    @router.post(
+        "/donations/kofi-webhook",
+        response_model=StatusResponse,
+        dependencies=[Depends(make_check_provider_webhook_limit(webhook_limiter, _KOFI_WEBHOOK_ROUTE))],
+    )
     async def kofi_webhook(request: Request) -> StatusResponse:
-        check_provider_webhook_limit(webhook_limiter, request, _KOFI_WEBHOOK_ROUTE)
         raw = await request.body()
         payload_dict = kofi_service.parse_kofi_form_body(raw)
         if payload_dict is None:
@@ -144,10 +148,11 @@ def build_transparency_router(settings: object) -> APIRouter:
             suppressed = kofi_rejection_log.suppressed_to_report("token_mismatch")
             if suppressed is not None:
                 logger.warning(
-                    "Ko-fi webhook verification_token mismatch: message_id=%s type=%s; "
+                    "Ko-fi webhook verification_token mismatch: message_id=%r type=%r; "
                     "%d more since the last line",
-                    payload.message_id,
-                    payload.type,
+                    # The caller wrote both, so they're quoted and cut short.
+                    payload.message_id[:KOFI_LOGGED_FIELD_MAX_CHARS],
+                    payload.type[:KOFI_LOGGED_FIELD_MAX_CHARS],
                     suppressed,
                 )
             raise HTTPException(status_code=401, detail="invalid_verification_token")
