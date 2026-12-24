@@ -270,11 +270,19 @@ async def send_receipt(
         if txn.property_id != ctx.property_id:
             # Re-filed since the address was read: raising rolls the claim back, so the receipt
             # stays pending and the next send names the new house.
-            raise ReceiptRefiledError("The payment was moved to another house while sending. Try again.")
+            raise ReceiptRefiledError("The payment was moved to another house, so the receipt's lease and period were updated. Check the period and send again.")
         lease_moved = await realign_claimed_receipt(
             db, txn=txn, claimed=claimed, user_id=user_id, organization_id=organization_id,
         )
-        if not (lease_moved and not automatic):
+        if lease_moved and not automatic:
+            # The row now names the new house's lease and period, which the host did not choose: release
+            # the claim in this same transaction (so a cancel can't strand it 'sending'; no receipt number
+            # is taken) and have the host send again from the new period.
+            await pending_rent_receipt_repo.release_claim(
+                db, receipt_id=receipt_id, organization_id=organization_id,
+                send_message_id=send_message_id, released_at=_now(),
+            )
+        else:
             if automatic:
                 # The sweep's list can be minutes old; the claimed row was read (and realigned) under the claim's lock.
                 period_start, period_end = claimed.period_start_date, claimed.period_end_date
@@ -285,13 +293,7 @@ async def send_receipt(
                 db, user_id=user_id, year=receipt_year,
             )
     if lease_moved and not automatic:
-        # The row now names the new house's lease and period, which the host did not choose: release
-        # the claim (no receipt number was taken) and let them send again.
-        await discard_attempt(
-            receipt_id=receipt_id, organization_id=organization_id,
-            send_message_id=send_message_id, attachment_id=None,
-        )
-        raise ReceiptRefiledError("The payment was moved to another house while sending. Try again.")
+        raise ReceiptRefiledError("The payment was moved to another house, so the receipt's lease and period were updated. Check the period and send again.")
     receipt_number = rent_receipt_sequence_repo.format_receipt_number(receipt_year, receipt_num)
 
     # ── File the PDF before sending ──────────────────────────────────────────

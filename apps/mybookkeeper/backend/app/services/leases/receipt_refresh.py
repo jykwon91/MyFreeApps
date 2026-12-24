@@ -44,8 +44,9 @@ async def realign_claimed_receipt(
     """Make a receipt this send just claimed match the payment as it is filed now; True if it moved to another lease.
 
     An edit made while the receipt was sending (or by a path that never refreshes) leaves the
-    row on the old house's lease, and releasing a claim does not re-resolve it. The payment
-    row is locked by the claim's transaction, so what is read here is what the send will use.
+    row on the old house's lease, and releasing a claim does not re-resolve it. Only the
+    receipt row is locked here; the payment is read as committed (locking it too would take
+    the two locks in the opposite order to an edit, which locks the payment, then the receipt).
     """
     if txn.applicant_id is None:
         return False

@@ -19,6 +19,7 @@ export function sendFailure(error: unknown): ReceiptSendFailure {
   if (status === undefined) return { kind: "unsure" };
   const code = receiptSendErrorCode(serverDetail(error));
   if (code && RECEIPT_SEND_FINISHED_CODES.has(code)) return { kind: "finished", message: RECEIPT_SEND_ERROR_MESSAGES[code] };
+  if (code === "receipt_refiled") return { kind: "reload", message: RECEIPT_SEND_ERROR_MESSAGES[code] };
   if (code === "gmail_reauth_required") return { kind: "recheck", fallback: `${RECEIPT_SEND_ERROR_MESSAGES[code]} ${RECONNECT_IN_INTEGRATIONS}` };
   if (code === "receipt_sent_from_other_gmail") return { kind: "message", message: `${receiptSendErrorMessage(code, serverDetail(error))} ${RECONNECT_IN_INTEGRATIONS}` };
   if (code) return { kind: "message", message: RECEIPT_SEND_ERROR_MESSAGES[code] };

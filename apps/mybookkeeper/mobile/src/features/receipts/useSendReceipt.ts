@@ -42,6 +42,11 @@ export function useSendReceipt(reload: () => Promise<PendingReceiptLookupRespons
       setFailure(outcome.message);
       return;
     }
+    if (outcome.kind === "reload") {
+      await reload();
+      setFailure(outcome.message);
+      return;
+    }
     const latest = await reload();
     const row = latest?.item;
     if (outcome.kind === "unsure") {

@@ -159,7 +159,7 @@ describe("SendReceiptDialog", () => {
     ["receipt_already_sent", /already went out/, true],
     ["receipt_dismissed", /was dismissed/, true],
     ["receipt_send_in_progress", /won't email it twice/, false],
-    ["receipt_refiled", /moved to another house/, false],
+    ["receipt_refiled", /lease and period were updated/, true],
     ["receipt_send_unconfirmed", /check Gmail first/, false],
     ["receipt_sent_not_recorded", /couldn't save that it was sent/, false],
   ])("explains %s instead of showing the raw code", async (detail, message, closes) => {
@@ -179,6 +179,24 @@ describe("SendReceiptDialog", () => {
     } else {
       expect(onClose).not.toHaveBeenCalled();
     }
+  });
+
+  it("after receipt_refiled it closes, and reopening sends the corrected period, not the old one", async () => {
+    mockSendReceipt.mockReturnValueOnce({
+      unwrap: () => Promise.reject({ status: 409, data: { detail: "receipt_refiled" } }),
+    });
+    const onClose = vi.fn();
+    const first = renderDialog(onClose);
+    fireEvent.click(screen.getByTestId("receipt-send-btn"));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith());
+    first.unmount();
+
+    mockSendReceipt.mockReturnValueOnce({ unwrap: () => Promise.resolve({ receipt_number: "R-1" }) });
+    renderDialog(vi.fn(), { ...mockReceipt, period_start_date: "2026-05-01", period_end_date: "2026-05-31" });
+    fireEvent.click(screen.getByTestId("receipt-send-btn"));
+
+    await waitFor(() => expect(mockSendReceipt).toHaveBeenCalledTimes(2));
+    expect(mockSendReceipt.mock.calls[1][0].data).toMatchObject({ period_start: "2026-05-01", period_end: "2026-05-31" });
   });
 
   it("names the account a stuck send went through, says where to reconnect it, and closes", async () => {

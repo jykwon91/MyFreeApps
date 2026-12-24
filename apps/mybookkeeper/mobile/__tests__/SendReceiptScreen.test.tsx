@@ -451,6 +451,21 @@ describe("when the send is refused", () => {
     expect(sendButton().props.accessibilityState.disabled).toBe(false);
   });
 
+  it("after receipt_refiled reloads the receipt, so the retry sends the corrected period", async () => {
+    const server = startReceiptServer([aReceipt()]);
+    server.beforeListRead = () => {
+      if (server.writes.length > 0) server.receipts = [aReceipt({ period_start_date: "2026-06-01", period_end_date: "2026-06-15" })];
+    };
+    await sendWith(server, { status: 409, detail: "receipt_refiled" });
+
+    expect(await screen.findByText(RECEIPT_SEND_ERROR_MESSAGES.receipt_refiled)).toBeTruthy();
+    server.sendReply = null;
+    await sendAndConfirm();
+
+    expect(server.writes).toHaveLength(2);
+    expect(server.writes[1].body).toMatchObject({ period_start: "2026-06-01", period_end: "2026-06-15" });
+  });
+
   it("reloads on a 422 and explains it by the receipt's own reason", async () => {
     const server = startReceiptServer([aReceipt()]);
     server.beforeListRead = () => {

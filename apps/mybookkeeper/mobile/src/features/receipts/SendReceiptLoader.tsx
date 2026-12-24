@@ -44,7 +44,8 @@ export default function SendReceiptLoader({ transactionId }: { transactionId: st
       gmailState={currentData.gmail_state}
       isPreviewing={isPreviewing}
       isSending={isSending}
-      key={receipt.transaction_id}
+      // A new period (the server re-resolved it) starts the form over, so a retry can't send the old one.
+      key={`${receipt.transaction_id}:${receipt.period_start_date}:${receipt.period_end_date}`}
       onPreview={(values) => void preview(receipt, values)}
       onSend={(values) => askToSend(receipt, values)}
       receipt={receipt}
