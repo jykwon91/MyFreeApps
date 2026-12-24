@@ -5,7 +5,6 @@ import type { AskSpotRow } from "@mygamingassistant/api-client/wow/types/ask/ask
 import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { ASK_MESSAGES } from "../../../../constants/wowAsk";
 import MapLink from "../../shared/MapLink";
 import ProvenanceBadge from "../../shared/ProvenanceBadge";
 import AskMiniMap from "./AskMiniMap";
@@ -48,7 +47,7 @@ export default function AskSpotsPicker({ rows, origin }: AskSpotsPickerProps) {
           {selected.mapHref ? <MapLink href={selected.mapHref} label={ASK_COPY.showOnMap} name={selected.name} /> : null}
         </View>
       ) : (
-        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ASK_MESSAGES.pickRow}</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ASK_COPY.pickRow}</Text>
       )}
     </>
   );

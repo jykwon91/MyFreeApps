@@ -13,7 +13,7 @@ import GoalPlanSkeleton from "./GoalPlanSkeleton";
 
 interface GoalRouteSectionProps {
   hasGoals: boolean;
-  /** The faction the plan was worked out for: its "Route there" links plan as it. */
+  /** The player's faction now: every stop's "Route there" link plans as it. A plan kept on screen while an update runs may have been worked out for the previous faction, so its links already carry the new one. */
   faction: PlayerFaction;
   state: GoalPlanState;
   /** A plan from before the last edit is on screen while the new one is worked out. */

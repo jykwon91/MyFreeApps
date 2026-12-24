@@ -70,7 +70,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const [fitPoiId, setFitPoiId] = useState<string | null>(null);
   // A link's fit is used once, when its map is first on screen.
   const [isLinkFitUsed, setLinkFitUsed] = useState(false);
-  // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
+  // The user picked something, opened a map or opened directions (a link's included) before the link's NPC was found: the link no longer moves the map.
   const [isLinkDismissed, setLinkDismissed] = useState(false);
 
   const tab = mapOpenTab(params);
@@ -206,10 +206,10 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
   const linkMapOpened = useRef(false);
   useEffect(() => {
-    if (linkMapId === null || linkMapOpened.current) return;
+    if (linkMapId === null || linkMapOpened.current || isLinkDismissed) return;
     linkMapOpened.current = true;
     patch({ [MAP_PARAM]: String(linkMapId), [MAP_VIEW_PARAM]: MAP_VIEW.map });
-  }, [linkMapId, patch]);
+  }, [linkMapId, isLinkDismissed, patch]);
 
   /** Directions to a place's card or row: the link's own pick no longer applies once the player chose where to go. */
   function openDirections(poiId: string) {

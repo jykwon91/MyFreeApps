@@ -5,6 +5,10 @@ import { resetLoadedWalkGraphs } from "@mygamingassistant/api-client/wow/hooks/u
 import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { loadCreatures } from "@mygamingassistant/api-client/wow/worldMap/loadCreatures";
+import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWorldMap";
+import { buildPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
+import { ENDPOINT_KIND, resolveEndpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
@@ -19,11 +23,18 @@ import { spyOnWalkGraph, walkFile } from "../test-support/wowWalkFiles";
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
+jest.mock("@mygamingassistant/api-client/wow/worldMap/loadCreatures", () => ({
+  loadCreatures: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures),
+}));
+
+const loadNpcs = jest.mocked(loadCreatures);
 const PAGE = "/wow-forever/map";
 const HIDDEN = { includeHiddenElements: true };
 const ELWYNN = 1429;
 const STORMWIND = "place:zone-1453";
 const DARNASSUS = "place:zone-1457";
+const STORMWIND_ZONE = 1453;
+const DARNASSUS_ZONE = 1457;
 const ZEPHRAS_ISLE = "place:zone-2521";
 const D = DIRECTIONS_TEST_IDS;
 const T = MAP_TEST_IDS;
@@ -35,6 +46,8 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_
 const ROUTE_WORDS = [DIRECTIONS_COPY.routeReady(1).split(":")[0], DIRECTIONS_COPY.noRoute("", "", "").split(" from")[0]];
 const routeAnnounced = (text: string) => ROUTE_WORDS.some((words) => text.startsWith(words));
 const said = () => [...announce.mock.calls, ...announceQueued.mock.calls].map(([text]) => String(text)).filter(routeAnnounced);
+/** The "Step 1 of N" heading of the step shown on the map, whatever N is. */
+const STEP_ONE = /^Step 1 of \d+$/;
 const linkTo = (to: string, extra = "") => `${PAGE}?to=${encodeURIComponent(to)}&dir=1${extra}`;
 
 function savePlayer(patch: Partial<PlayerSettings> = {}) {
@@ -81,10 +94,59 @@ describe("a Route there link", () => {
 
   it("takes the start the link names over the saved spot", async () => {
     savePlayer(GOLDSHIRE);
-    await open(linkTo(DARNASSUS, `&from=${encodeURIComponent("pt:1453,50,50")}`));
+    const start = resolveEndpoint({ kind: ENDPOINT_KIND.point, zoneId: STORMWIND_ZONE, x: 50, y: 50 }, await loadWorldMap(), buildPlaces(await loadWorldMap()), FACTION.alliance);
+    await open(linkTo(DARNASSUS, `&from=${encodeURIComponent(`pt:${STORMWIND_ZONE},50,50`)}`));
     expect(await screen.findByTestId(D.steps, HIDDEN)).toBeTruthy();
-    expect(screen.getByTestId(D.from)).not.toHaveDisplayValue(DIRECTIONS_COPY.yourLocation);
+    expect(screen.getByTestId(D.from)).toHaveDisplayValue(start?.title ?? "");
     expect(screen.getByTestId(D.to)).toHaveDisplayValue("Darnassus");
+  });
+
+  it("falls back to Your location when the link's start can't be read", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(linkTo(STORMWIND, "&from=garbage"));
+    expect(await screen.findByTestId(D.steps, HIDDEN)).toBeTruthy();
+    expect(screen.getByTestId(D.from)).toHaveDisplayValue(DIRECTIONS_COPY.yourLocation);
+  });
+
+  it("says the place isn't on the map, and opens no Directions, for a destination it can't find", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(linkTo("place:nowhere"));
+    expect(await screen.findByText(WORLD_MAP_COPY.linkMissing)).toBeTruthy();
+    expect(screen.queryByRole("header", { name: DIRECTIONS_COPY.heading })).toBeNull();
+    expect(walkGraph).not.toHaveBeenCalled();
+  });
+
+  it("finds an NPC only the NPC index has, then opens Directions with nothing picked", async () => {
+    savePlayer(GOLDSHIRE);
+    let release: () => void = () => undefined;
+    const raw = await jest.requireActual<{ loadCreatures: typeof loadCreatures }>("@mygamingassistant/api-client/wow/worldMap/loadCreatures").loadCreatures();
+    loadNpcs.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(raw))));
+    await open(linkTo("npc:448"));
+    expect(screen.getByText(MAP_MESSAGES.findingNpc)).toBeTruthy();
+    expect(screen.queryByRole("header", { name: DIRECTIONS_COPY.heading })).toBeNull();
+    await act(async () => release());
+    expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
+    expect(screen.queryByText(MAP_MESSAGES.findingNpc)).toBeNull();
+    expect(screen).toHaveSearchParams(expect.not.objectContaining({ poi: expect.anything() }));
+  });
+
+  it("leaves the map and tab alone when it opens Directions to a place", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(linkTo(STORMWIND));
+    await screen.findByTestId(D.steps, HIDDEN);
+    expect(screen).toHaveSearchParams(expect.not.objectContaining({ m: expect.anything() }));
+    expect(screen).toHaveSearchParams(expect.not.objectContaining({ view: expect.anything() }));
+  });
+
+  it("does not move the map to a place chosen inside Directions that an NPC link opened", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(linkTo("npc:906"));
+    await screen.findByTestId(D.steps, HIDDEN);
+    await fireEvent(screen.getByTestId(D.to), "focus");
+    await fireEvent.changeText(screen.getByTestId(D.to), "Darnassus");
+    await fireEvent(screen.getByTestId(D.to), "submitEditing");
+    await settle();
+    expect(screen).toHaveSearchParams(expect.not.objectContaining({ m: String(DARNASSUS_ZONE) }));
   });
 
   it("says nothing of the route on opening, and leaves a link's NPC unpicked", async () => {
@@ -139,7 +201,7 @@ describe("a plain link to a place", () => {
 });
 
 describe("a link opened while Directions is already open", () => {
-  it("opens the new route from its start on the steps, with none of the old route's view or step", async () => {
+  it("opens a new screen for the new route, on the steps, with none of the old route's view or step", async () => {
     savePlayer(GOLDSHIRE);
     await open(linkTo(STORMWIND, `&${DIRECTIONS_VIEW_PARAM}=map&${DIRECTIONS_STEP_PARAM}=1`));
     expect(await screen.findByRole("tab", { name: DIRECTIONS_MESSAGES.tabMap, selected: true })).toBeTruthy();
@@ -157,10 +219,10 @@ describe("a link opened while Directions is already open", () => {
     await open(linkTo(STORMWIND));
     await screen.findByTestId(D.steps, HIDDEN);
     await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(1, DIRECTIONS_COPY.showOnMap) })[0]);
-    expect(await screen.findByText(new RegExp(`^Step 1 of `))).toBeTruthy();
+    expect(await screen.findByText(STEP_ONE)).toBeTruthy();
     await act(async () => router.setParams({ to: DARNASSUS }));
     expect(await screen.findByText(DIRECTIONS_MESSAGES.routeEnds(DIRECTIONS_COPY.yourLocation, "Darnassus"))).toBeTruthy();
     await waitFor(() => expect(screen).toHaveSearchParams(expect.not.objectContaining({ [DIRECTIONS_STEP_PARAM]: expect.anything() })));
-    expect(screen.queryByText(/^Step 1 of /)).toBeNull();
+    expect(screen.queryByText(STEP_ONE)).toBeNull();
   });
 });

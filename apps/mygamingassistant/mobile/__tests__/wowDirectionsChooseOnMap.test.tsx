@@ -262,17 +262,17 @@ describe("Choose on map", () => {
     await fireEvent.press(await screen.findByRole("button", { name: CHOOSE_ON_MAP }));
     await layOutMap();
     const mapName = () => String(screen.getByLabelText(/^Route /, HIDDEN).props.accessibilityLabel).split(". ").pop();
-    expect(mapName()).toBe("Darnassus");
+    const chosenMap = mapName();
     // The walking routes arrive and the route settles while the player is choosing.
     await act(async () => release());
     await settle();
     await settle();
-    expect(mapName()).toBe("Darnassus");
-    expect(screen.getByText(DIRECTIONS_PICK_BANNER.zone.start)).toBeTruthy();
+    expect(mapName()).toBe(chosenMap);
+    expect(screen.getByText(DIRECTIONS_PICK_BANNER.wide.start)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_PICK_BANNER.cancel }));
     await waitFor(() => expect(screen.queryByTestId(D.stripPlanning, HIDDEN)).toBeNull());
     await settle();
-    expect(mapName()).toBe("Darnassus");
+    expect(mapName()).toBe(chosenMap);
   });
 
   it("keeps the banner and Cancel inside a scrolling strip at the largest text size", async () => {

@@ -342,12 +342,12 @@ describe("the cards under an answer", () => {
     const card = screen.getByTestId(T.card);
     expect(within(card).getByTestId(T.map, HIDDEN).props.accessibilityLabel).toMatch(/^Map of .* with the results marked, \d+ spots?$/);
     expect(within(card).queryAllByTestId(T.pin, HIDDEN).length + within(card).queryAllByTestId(T.cluster, HIDDEN).length).toBeGreaterThan(0);
-    expect(within(card).getByText(ASK_MESSAGES.pickRow)).toBeTruthy();
+    expect(within(card).getByText(ASK_COPY.pickRow)).toBeTruthy();
     const rows = within(card).getAllByTestId(T.row);
     expect(rows.length).toBeGreaterThan(0);
     await fireEvent.press(rows[0]);
     expect(rows[0].props.accessibilityState.selected).toBe(true);
-    expect(within(card).queryByText(ASK_MESSAGES.pickRow)).toBeNull();
+    expect(within(card).queryByText(ASK_COPY.pickRow)).toBeNull();
     await fireEvent.press(within(card).getByRole("link", { name: /^Route there: / }));
     expect(await screen.findByTestId("wow-map", HIDDEN)).toBeTruthy();
     expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
@@ -369,9 +369,13 @@ describe("the cards under an answer", () => {
     expect(within(screen.getByTestId(T.card)).getAllByTestId(T.row).length).toBeGreaterThan(0);
   });
 
-  it("shows places, a town with Route there and a zone with Show on map", async () => {
-    await askWithTool("find_places", { query: "Goldshire" });
-    expect(within(screen.getByTestId(T.card)).getAllByRole("link", { name: /^Route there: / }).length).toBeGreaterThan(0);
+  it("shows places: a zone opens its map with Show on the World Map, the places in it say Route there", async () => {
+    await askWithTool("find_places", { query: "Elwynn" });
+    const names = within(screen.getByTestId(T.card)).getAllByRole("link").map((link) => String(link.props.accessibilityLabel));
+    expect(names).toEqual([
+      `${ASK_COPY.showOnMap}: Elwynn Forest`,
+      ...["Brackwell Pumpkin Patch", "Crystal Lake", "Eastvale Logging Camp", "Fargodeep Mine"].map((name) => `${ASK_COPY.routeThere}: ${name}`),
+    ]);
   });
 
   it("shows items with their details, opening an item sheet", async () => {
