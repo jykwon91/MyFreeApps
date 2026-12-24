@@ -29,6 +29,7 @@ export const PHONE_PEOPLE_MESSAGES = {
   undoHint: "Puts the status and follow-up date back",
   undoing: "Putting it back…",
   undone: "Status put back.",
+  undoBlocked: "Another change is still saving, so I left the status alone.",
   couldntUndo: "I couldn't put that back. Want to try again?",
   // Opened from More or the Dashboard, so the tab name would be wrong half the time.
   backTitle: "Back",

@@ -37,6 +37,7 @@ routes:
   # On More. The Dashboard's follow-up count opens it on Due; the status menu is a choice sheet, with
   # Undo on the toast, and the follow-up date a sheet of its own. At a large text size the seven filter
   # chips are one field that opens a list. Add, edit and remove stay on a company's screen, as on the website.
+  # The phone does not draft messages or import LinkedIn connections.
   /people:
     screen: (app)/people
   # The website embeds its resume upload here; on the phone the upload is on the Resume screen

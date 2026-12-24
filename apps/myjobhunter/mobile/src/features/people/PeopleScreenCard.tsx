@@ -6,6 +6,7 @@ import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import type { PersonOutreachProps } from "../../types/PersonOutreachProps";
+import FirstDegreeBadge from "./FirstDegreeBadge";
 import PersonCompanyLink from "./PersonCompanyLink";
 import PersonCardFrame from "./PersonCardFrame";
 import PersonContactLinks from "./PersonContactLinks";
@@ -21,6 +22,7 @@ export default function PeopleScreenCard({ person }: PersonOutreachProps) {
     <PersonCardFrame testID={`people-row-${person.id}`}>
       <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{personDisplayName(person)}</Text>
       <PersonCompanyLink companyId={person.company_id} companyName={person.company_name} />
+      <FirstDegreeBadge isFirstDegree={person.is_first_degree} />
       {details ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{details}</Text> : null}
       <PersonContactLinks person={person} />
       <PersonOutreach person={person} />

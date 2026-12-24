@@ -6,6 +6,7 @@ import { Chip, ClampedText, LoadingButton, useConfirmedRemoval, useTheme } from 
 import { Text, View } from "react-native";
 import { PHONE_PEOPLE_MESSAGES as MESSAGES } from "../../constants/people";
 import type { PersonCardProps } from "../../types/PersonCardProps";
+import FirstDegreeBadge from "./FirstDegreeBadge";
 import PersonCardFrame from "./PersonCardFrame";
 import PersonContactLinks from "./PersonContactLinks";
 import PersonOutreach from "./PersonOutreach";
@@ -33,12 +34,13 @@ export default function PersonCard({ person, onEdit }: PersonCardProps) {
     <PersonCardFrame testID={`person-${person.id}`}>
       <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{name}</Text>
       {person.title ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{person.title}</Text> : null}
+      <FirstDegreeBadge isFirstDegree={person.is_first_degree} />
       {role ? (
         <View style={{ flexDirection: "row" }}>
           <Chip label={role} />
         </View>
       ) : null}
-      <PersonOutreach person={person} />
+      <PersonOutreach isLocked={isRemoving} person={person} />
       {person.notes ? (
         <ClampedText numberOfLines={2} style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
           {person.notes}

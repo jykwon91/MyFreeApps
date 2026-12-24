@@ -6,7 +6,7 @@ import { isPersonStatus } from "@myjobhunter/api-client/utils/isPersonStatus";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { statusChangedMessage } from "@myjobhunter/api-client/utils/statusChangedMessage";
 import { useToast } from "@platform/mobile";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import { writeFailure } from "../../lib/writeFailure";
 import type { PersonStatusChange } from "../../types/PersonStatusChange";
@@ -20,14 +20,21 @@ export function usePersonStatusChange(): PersonStatusChange {
   const { showToast } = useToast();
   const [updatePerson] = useUpdatePersonMutation();
   const [savingIds, setSavingIds] = useState<readonly string[]>([]);
+  // Mirrors savingIds for callbacks that outlive a render: an Undo toast holds the closure from when it was shown.
+  const savingNow = useRef<readonly string[]>([]);
+
+  function setSaving(next: (current: readonly string[]) => readonly string[]) {
+    savingNow.current = next(savingNow.current);
+    setSavingIds(savingNow.current);
+  }
 
   // One entry per save in flight, so the first of two saves to finish doesn't free a card the second still holds.
   async function whileSaving(id: string, save: () => Promise<void>): Promise<void> {
-    setSavingIds((current) => [...current, id]);
+    setSaving((current) => [...current, id]);
     try {
       await save();
     } finally {
-      setSavingIds((current) => {
+      setSaving((current) => {
         const at = current.indexOf(id);
         return [...current.slice(0, at), ...current.slice(at + 1)];
       });
@@ -35,6 +42,11 @@ export function usePersonStatusChange(): PersonStatusChange {
   }
 
   async function undo(before: Person, status: PersonStatus, name: string): Promise<void> {
+    // A newer change to this person is still saving, and putting the old status back now could undo it.
+    if (savingNow.current.includes(before.id)) {
+      showToast(PHONE_PEOPLE_MESSAGES.named(name, PHONE_PEOPLE_MESSAGES.undoBlocked), "error");
+      return;
+    }
     // The Undo toast closes on tap, so the undo can't be fired twice.
     showToast(PHONE_PEOPLE_MESSAGES.undoing);
     await whileSaving(before.id, async () => {

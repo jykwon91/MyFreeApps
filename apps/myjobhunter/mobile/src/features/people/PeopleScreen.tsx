@@ -23,10 +23,12 @@ export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
   const { isRefreshing, refresh, refreshControl } = useRefresh(refetch, error);
   const [filter, setFilter] = useState<PeopleFilter | null>(askedForDue ? "due" : null);
   const [openedAt] = useState(() => Date.now());
+  // A reload already running when the screen opens is this visit's: the query doesn't start a second one beside it.
+  const [wasLoadingAtOpen] = useState(isFetching);
   // A list cached from an earlier visit is old, whether that visit ended well or not: the first render comes before
-  // this visit's reload starts. So the list settles on a reload that started since the screen opened and has ended,
-  // and after a failed one the old list is all there is.
-  const isListSettled = data !== undefined && !isFetching && startedTimeStamp !== undefined && startedTimeStamp >= openedAt;
+  // this visit's reload starts. So the list settles on a reload that started since the screen opened (or was already
+  // running then) and has ended, and after a failed one the old list is all there is.
+  const isListSettled = data !== undefined && !isFetching && startedTimeStamp !== undefined && (startedTimeStamp >= openedAt || wasLoadingAtOpen);
 
   // Settled once on a fresh list, so changing someone's status doesn't switch filters under the person.
   if (filter === null && data && isListSettled) setFilter(defaultPeopleFilter(data.items));

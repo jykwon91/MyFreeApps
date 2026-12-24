@@ -7,7 +7,7 @@ import { showsFollowUp } from "@myjobhunter/api-client/utils/showsFollowUp";
 import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
-import type { PersonOutreachProps } from "../../types/PersonOutreachProps";
+import type { PersonOutreachControlsProps } from "../../types/PersonOutreachControlsProps";
 import { usePersonOutreachActions } from "./PersonOutreachContext";
 
 /**
@@ -15,7 +15,7 @@ import { usePersonOutreachActions } from "./PersonOutreachContext";
  * enclosing PersonOutreachHost. Both wait while the status saves, so the date sheet never opens on a date
  * the save is about to replace. "Due" shows in red once the day arrives.
  */
-export default function PersonOutreach({ person }: PersonOutreachProps) {
+export default function PersonOutreach({ person, isLocked = false }: PersonOutreachControlsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { isSaving: isAnySaving, chooseStatus, chooseDate } = usePersonOutreachActions();
   const isSaving = isAnySaving(person.id);
@@ -31,8 +31,8 @@ export default function PersonOutreach({ person }: PersonOutreachProps) {
         accessibilityHint={PHONE_PEOPLE_MESSAGES.statusHint}
         accessibilityLabel={isSaving ? PHONE_PEOPLE_MESSAGES.statusSaving(status, name) : PHONE_PEOPLE_MESSAGES.spokenName(status, name)}
         accessibilityRole="button"
-        accessibilityState={{ busy: isSaving, disabled: isSaving }}
-        disabled={isSaving}
+        accessibilityState={{ busy: isSaving, disabled: isSaving || isLocked }}
+        disabled={isSaving || isLocked}
         onPress={() => chooseStatus(person)}
         style={{ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center" }}
       >
@@ -47,8 +47,8 @@ export default function PersonOutreach({ person }: PersonOutreachProps) {
           accessibilityHint={PHONE_PEOPLE_MESSAGES.followUpHint}
           accessibilityLabel={PHONE_PEOPLE_MESSAGES.spokenName(person.follow_up_due ? PHONE_PEOPLE_MESSAGES.dueFollowUp(MESSAGES.due, followUp) : followUp, name)}
           accessibilityRole="button"
-          accessibilityState={{ disabled: isSaving }}
-          disabled={isSaving}
+          accessibilityState={{ disabled: isSaving || isLocked }}
+          disabled={isSaving || isLocked}
           onPress={() => chooseDate(person)}
           style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.xs }}
         >

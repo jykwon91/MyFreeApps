@@ -1,13 +1,17 @@
 /** Outreach status and follow-ups: the Dashboard's count, the People screen and its choice and date sheets. */
+import { LINKEDIN_CONNECTION_MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
 import { baseApi } from "@platform/core/store/baseApi";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { formatCalendarDate } from "@myjobhunter/api-client/utils/formatCalendarDate";
 import { PEOPLE_LIST_ID, PEOPLE_TAG } from "@myjobhunter/api-client/constants/peopleTag";
 import { peopleApi } from "@myjobhunter/api-client/store/peopleApi";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
+import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
@@ -36,13 +40,13 @@ jest.mock("@react-native-community/datetimepicker", () => {
 const SAM = personRecord({
   id: "p-1",
   company_id: "c-1",
-  name: "Sam Lee",
+  name: "Test Person 1",
   role: "recruiter",
   status: "requested",
   next_follow_up_on: "2026-12-01",
   follow_up_due: true,
 });
-const ADA = personRecord({ id: "p-2", company_id: "c-1", name: "Ada Byron" });
+const ADA = personRecord({ id: "p-2", company_id: "c-1", name: "Test Person 2" });
 
 beforeEach(() => {
   storedItems.clear();
@@ -73,6 +77,7 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
   });
 }
 
+jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 const patches = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => body);
 const row = (id: string) => within(screen.getByTestId(`people-row-${id}`));
 
@@ -103,11 +108,11 @@ it("changes a status from the choice sheet and moves the person out of Due", asy
   const sent = servePeople([SAM, ADA]);
   await renderApp("/people");
 
-  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
 
   expect(await screen.findByText(MESSAGES.nothingDue)).toBeTruthy();
-  expect(screen.getByText(PHONE.named("Sam Lee", MESSAGES.statusSavedWithDay("Messaged", formatCalendarDate("2099-01-05"))))).toBeTruthy();
+  expect(screen.getByText(PHONE.named("Test Person 1", MESSAGES.statusSavedWithDay("Messaged", formatCalendarDate("2099-01-05"))))).toBeTruthy();
   expect(patches(sent)).toEqual([{ status: "messaged" }]);
 
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged (1)" }));
@@ -121,7 +126,7 @@ it("clears a follow-up date in its sheet, and keeps the sheet when the save is r
       refuse ? { status: 422, data: { detail: "nope" } } : { status: 200, data: { ...SAM, next_follow_up_on: null, follow_up_due: false } },
   });
   await renderApp("/people");
-  await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^Due Follow up .*, Sam Lee$`) }));
+  await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^Due Follow up .*, Test Person 1$`) }));
   await fireEvent.press(screen.getByRole("button", { name: "Clear follow-up date" }));
 
   await fireEvent.press(screen.getByRole("button", { name: MESSAGES.save }));
@@ -152,17 +157,17 @@ it("keeps the status and says why when the change is refused", async () => {
   const sent = servePeople([SAM], { "PATCH /people/p-1": () => ({ status: 400, data: {} }) });
   await renderApp("/people");
 
-  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
 
-  expect(await screen.findByText(PHONE.named("Sam Lee", MESSAGES.statusFailed))).toBeTruthy();
+  expect(await screen.findByText(PHONE.named("Test Person 1", MESSAGES.statusFailed))).toBeTruthy();
   await waitFor(() => expect(screen.queryByTestId("status-saving")).toBeNull());
-  expect(screen.getByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") })).toBeTruthy();
+  expect(screen.getByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") })).toBeTruthy();
   expect(patches(sent)).toEqual([{ status: "messaged" }]);
 });
 
 it("opens on Due when the Dashboard's count is tapped, even with another filter already open", async () => {
-  servePeople([SAM, personRecord({ id: "p-3", company_id: "c-1", name: "Cy Young", status: "messaged" })]);
+  servePeople([SAM, personRecord({ id: "p-3", company_id: "c-1", name: "Test Person 3", status: "messaged" })]);
   await renderApp("/people");
   await fireEvent.press(await screen.findByRole("radio", { name: "Messaged (1)" }));
   expect(screen.queryByTestId("people-row-p-1")).toBeNull();
@@ -190,8 +195,8 @@ it("keeps the list under the offline banner when a refresh fails", async () => {
 
 it("shows a follow-up date on a closed person only when one was set on purpose", async () => {
   servePeople([
-    personRecord({ id: "p-1", company_id: "c-1", name: "Sam Lee", status: "closed" }),
-    personRecord({ id: "p-2", company_id: "c-1", name: "Ada Byron", status: "closed", next_follow_up_on: "2099-02-03" }),
+    personRecord({ id: "p-1", company_id: "c-1", name: "Test Person 1", status: "closed" }),
+    personRecord({ id: "p-2", company_id: "c-1", name: "Test Person 2", status: "closed", next_follow_up_on: "2099-02-03" }),
   ]);
   await renderApp("/people");
   await fireEvent.press(await screen.findByRole("radio", { name: "Closed (2)" }));
@@ -218,13 +223,13 @@ it("tells the Dashboard's follow-up check failed, and tries it again", async () 
 it("puts the status and the follow-up date back with Undo, naming who it was for", async () => {
   const sent = servePeople([SAM, ADA]);
   await renderApp("/people");
-  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
   await screen.findByText(MESSAGES.nothingDue);
 
   await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
 
-  expect(await screen.findByText(PHONE.named("Sam Lee", PHONE.undone))).toBeTruthy();
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undone))).toBeTruthy();
   expect(patches(sent)).toEqual([{ status: "messaged" }, { status: "requested", next_follow_up_on: "2026-12-01" }]);
   expect(await screen.findByTestId("people-row-p-1")).toBeTruthy();
 });
@@ -235,11 +240,11 @@ it("leaves the status and date buttons alone while the status saves, then shows 
   let list = [SAM];
   servePeople([SAM], { "PATCH /people/p-1": held.route, "GET /people": () => ({ status: 200, data: { items: list, total: 1 } }) });
   await renderApp("/people");
-  const status = await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") });
+  const status = await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") });
   await fireEvent.press(status);
   await fireEvent.press(screen.getByRole("radio", { name: "Closed" }));
 
-  const saving = await screen.findByRole("button", { name: PHONE.statusSaving("Requested", "Sam Lee") });
+  const saving = await screen.findByRole("button", { name: PHONE.statusSaving("Requested", "Test Person 1") });
   expect(saving.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
   expect(row("p-1").getByRole("button", { name: /^Due Follow up/ }).props.accessibilityState).toMatchObject({ disabled: true });
 
@@ -256,7 +261,7 @@ it("keeps an open date sheet when a reload takes the person off the list", async
     "GET /people": () => ({ status: 200, data: { items: reloaded ? [{ ...SAM, follow_up_due: false }] : [SAM], total: 1 } }),
   });
   await renderApp("/people");
-  await fireEvent.press(await screen.findByRole("button", { name: /^Due Follow up .*, Sam Lee$/ }));
+  await fireEvent.press(await screen.findByRole("button", { name: /^Due Follow up .*, Test Person 1$/ }));
   await screen.findByRole("button", { name: MESSAGES.save });
 
   reloaded = true;
@@ -270,7 +275,7 @@ it("keeps an open date sheet when a reload takes the person off the list", async
 
 it("offers the filters in one list at a large text size", async () => {
   setFontScale(2);
-  servePeople([SAM, personRecord({ id: "p-3", company_id: "c-1", name: "Cy Young", status: "messaged" })]);
+  servePeople([SAM, personRecord({ id: "p-3", company_id: "c-1", name: "Test Person 3", status: "messaged" })]);
   await renderApp("/people");
 
   await fireEvent.press(await screen.findByRole("button", { name: `${MESSAGES.filtersLabel}, ${MESSAGES.filterLabel(MESSAGES.dueFilter, 1)}` }));
@@ -282,17 +287,17 @@ it("offers the filters in one list at a large text size", async () => {
 
 it("changes the status of someone on their company's screen, where they stay in the list", async () => {
   const company = companyRecord({ id: "c-1", name: "Test Company 1" });
-  servePeople([personRecord({ id: "p-1", company_id: "c-1", name: "Sam Lee", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true })], {
+  servePeople([personRecord({ id: "p-1", company_id: "c-1", name: "Test Person 1", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true })], {
     "GET /companies/c-1": companyDetailRoutes(company)["GET /companies/c-1"],
     "GET /companies/c-1/research": companyDetailRoutes(company)["GET /companies/c-1/research"],
     "GET /applications": companyDetailRoutes(company)["GET /applications"],
   });
   await renderCompanyDetail("c-1");
 
-  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
 
-  expect(await screen.findByRole("button", { name: PHONE.spokenName("Messaged", "Sam Lee") })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: PHONE.spokenName("Messaged", "Test Person 1") })).toBeTruthy();
 });
 
 it("doesn't show cards under a filter picked from the list as it was on the last visit", async () => {
@@ -315,7 +320,7 @@ it("doesn't show cards under a filter picked from the list as it was on the last
 
 it("keeps a second person's buttons off until their own save ends, however the first one's goes", async () => {
   const held = heldReplies();
-  const second = personRecord({ id: "p-2", company_id: "c-1", name: "Ada Byron", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true });
+  const second = personRecord({ id: "p-2", company_id: "c-1", name: "Test Person 2", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true });
   let list = [SAM, second];
   servePeople([SAM, second], {
     "PATCH /people/p-1": held.route,
@@ -323,14 +328,14 @@ it("keeps a second person's buttons off until their own save ends, however the f
     "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }),
   });
   await renderApp("/people");
-  for (const [name, status] of [["Sam Lee", "Closed"], ["Ada Byron", "Closed"]] as const) {
+  for (const [name, status] of [["Test Person 1", "Closed"], ["Test Person 2", "Closed"]] as const) {
     await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", name) }));
     await fireEvent.press(screen.getByRole("radio", { name: status }));
   }
 
   // The first one finishes while the second is still saving: the second's buttons stay off.
   await held.answer(0, { status: 200, data: { ...SAM, status: "closed", next_follow_up_on: null, follow_up_due: false } });
-  expect(screen.getByRole("button", { name: PHONE.statusSaving("Requested", "Ada Byron") }).props.accessibilityState).toMatchObject({ disabled: true });
+  expect(screen.getByRole("button", { name: PHONE.statusSaving("Requested", "Test Person 2") }).props.accessibilityState).toMatchObject({ disabled: true });
 
   list = [{ ...SAM, status: "closed", follow_up_due: false }, { ...second, status: "closed", follow_up_due: false }];
   await held.answer(1, { status: 200, data: { ...second, status: "closed", next_follow_up_on: null, follow_up_due: false } });
@@ -352,17 +357,17 @@ it("keeps a person's buttons off while an Undo saves, and says so when the Undo 
     "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }),
   });
   await renderApp("/people");
-  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Sam Lee") }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
   await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
   await fireEvent.press(await screen.findByRole("radio", { name: "Messaged (1)" }));
 
   await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
 
-  const saving = await screen.findByRole("button", { name: PHONE.statusSaving("Messaged", "Sam Lee") });
+  const saving = await screen.findByRole("button", { name: PHONE.statusSaving("Messaged", "Test Person 1") });
   expect(saving.props.accessibilityState).toMatchObject({ disabled: true });
   await held.answer(0, { status: 400, data: {} });
 
-  expect(await screen.findByText(PHONE.named("Sam Lee", PHONE.couldntUndo))).toBeTruthy();
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.couldntUndo))).toBeTruthy();
   expect(patches(sent)).toHaveLength(2);
 });
 
@@ -387,4 +392,104 @@ it("settles on the reloaded list when the last visit's reload failed", async () 
 
   expect(await screen.findByTestId("people-row-p-2")).toBeTruthy();
   expect(screen.queryByTestId("people-row-p-1")).toBeNull();
+});
+
+it("shows the list when the screen is opened again while the first load is still running", async () => {
+  const held = heldReplies();
+  let loads = 0;
+  // The Dashboard's due check is answered at once; only the People list is held.
+  servePeople([], {
+    "GET /people": (body, params) => {
+      if (params.due) return { status: 200, data: { items: [], total: 0 } };
+      loads += 1;
+      return held.route(body, params);
+    },
+  });
+  await renderApp("/");
+  // Two visits in a test fall in one millisecond; real ones are minutes apart. So each clock read is later than the last.
+  const realNow = Date.now();
+  let reads = 0;
+  const clock = jest.spyOn(Date, "now").mockImplementation(() => realNow + (reads += 1));
+  try {
+    await act(async () => router.push("/people"));
+    await screen.findByTestId("people-screen-skeleton");
+    await act(async () => router.back());
+    await act(async () => router.push("/people"));
+
+    expect(loads).toBe(1);
+    await held.answer(0, { status: 200, data: { items: [SAM], total: 1 } });
+
+    expect(await screen.findByTestId("people-row-p-1")).toBeTruthy();
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("leaves an old Undo alone while a newer change to the same person is saving", async () => {
+  const held = heldReplies();
+  const messaged = { ...SAM, status: "messaged", next_follow_up_on: "2099-01-05", follow_up_due: false } as Person;
+  let patchesSent = 0;
+  let list = [SAM];
+  const sent = servePeople([SAM], {
+    "PATCH /people/p-1": (body, params) => {
+      patchesSent += 1;
+      if (patchesSent > 1) return held.route(body, params);
+      list = [messaged];
+      return { status: 200, data: messaged };
+    },
+    "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }),
+  });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await screen.findByRole("button", { name: PHONE.undo });
+  await fireEvent.press(await screen.findByRole("radio", { name: "Messaged (1)" }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Messaged", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Closed" }));
+
+  await fireEvent.press(screen.getByRole("button", { name: PHONE.undo }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undoBlocked))).toBeTruthy();
+  expect(patches(sent)).toHaveLength(2);
+});
+
+it("marks only LinkedIn connections as 1st-degree, on the People screen and on the company screen", async () => {
+  const company = companyRecord({ id: "c-1", name: "Test Company 1" });
+  const connection = personRecord({ id: "p-1", company_id: "c-1", name: "Test Person 1", is_first_degree: true });
+  const stranger = personRecord({ id: "p-2", company_id: "c-1", name: "Test Person 2", is_first_degree: false });
+  servePeople([connection, stranger], {
+    "GET /companies/c-1": companyDetailRoutes(company)["GET /companies/c-1"],
+    "GET /companies/c-1/research": companyDetailRoutes(company)["GET /companies/c-1/research"],
+    "GET /applications": companyDetailRoutes(company)["GET /applications"],
+  });
+  await renderApp("/people");
+
+  await screen.findByTestId("people-row-p-1");
+  expect(row("p-1").getByText(LINKEDIN_CONNECTION_MESSAGES.firstDegree)).toBeTruthy();
+  expect(row("p-2").queryByText(LINKEDIN_CONNECTION_MESSAGES.firstDegree)).toBeNull();
+
+  await renderCompanyDetail("c-1");
+  const onCompany = within(await screen.findByTestId("person-p-1"));
+  expect(onCompany.getByText(LINKEDIN_CONNECTION_MESSAGES.firstDegree)).toBeTruthy();
+  expect(within(screen.getByTestId("person-p-2")).queryByText(LINKEDIN_CONNECTION_MESSAGES.firstDegree)).toBeNull();
+});
+
+it("turns the status and date buttons off on a person's card while the person is being removed", async () => {
+  const held = heldReplies();
+  const company = companyRecord({ id: "c-1", name: "Test Company 1" });
+  servePeople([personRecord({ id: "p-1", company_id: "c-1", name: "Test Person 1", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true })], {
+    "GET /companies/c-1": companyDetailRoutes(company)["GET /companies/c-1"],
+    "GET /companies/c-1/research": companyDetailRoutes(company)["GET /companies/c-1/research"],
+    "GET /applications": companyDetailRoutes(company)["GET /applications"],
+    "DELETE /people/p-1": held.route,
+  });
+  await renderCompanyDetail("c-1");
+
+  await fireEvent.press(await screen.findByRole("button", { name: PERSON_MESSAGES.removeLabel("Test Person 1") }));
+  await act(async () => alertButton(PERSON_MESSAGES.remove).onPress?.());
+
+  const status = screen.getByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") });
+  expect(status.props.accessibilityState).toMatchObject({ disabled: true });
+  expect(screen.getByRole("button", { name: PHONE.spokenName(`${MESSAGES.due} ${MESSAGES.followUpOn(formatCalendarDate("2026-12-01"))}`, "Test Person 1") }).props.accessibilityState).toMatchObject({ disabled: true });
+  await held.answer(0, { status: 204 });
 });
