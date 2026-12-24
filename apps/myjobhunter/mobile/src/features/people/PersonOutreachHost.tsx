@@ -4,7 +4,10 @@ import { isPersonStatus } from "@myjobhunter/api-client/utils/isPersonStatus";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { OptionSheet } from "@platform/mobile";
 import { useState } from "react";
+import { useStore } from "react-redux";
 import { PERSON_STATUS_CHOICES } from "../../constants/personStatusChoices";
+import { cachedPerson } from "../../lib/cachedPerson";
+import type { RootState } from "../../lib/store";
 import type { OutreachSheet } from "../../types/OutreachSheet";
 import type { PersonOutreachActions } from "../../types/PersonOutreachActions";
 import type { PersonOutreachHostProps } from "../../types/PersonOutreachHostProps";
@@ -19,6 +22,7 @@ import { usePersonStatusChange } from "./usePersonStatusChange";
  */
 export default function PersonOutreachHost({ companyId, children }: PersonOutreachHostProps) {
   const { isSaving, change } = usePersonStatusChange();
+  const store = useStore<RootState>();
   const [sheet, setSheet] = useState<OutreachSheet | null>(null);
   const close = () => setSheet(null);
   const actions: PersonOutreachActions = {
@@ -38,7 +42,9 @@ export default function PersonOutreachHost({ companyId, children }: PersonOutrea
           onClose={close}
           onSelect={(next) => {
             close();
-            if (isPersonStatus(next) && next !== sheet.person.status) void change(sheet.person, next);
+            // As they are now: the card the picker was opened from may be older than the list after a reload.
+            const current = cachedPerson(store.getState(), sheet.person, companyId) ?? sheet.person;
+            if (isPersonStatus(next) && next !== current.status) void change(current, next);
           }}
           options={PERSON_STATUS_CHOICES}
           title={MESSAGES.statusTitle}

@@ -23,8 +23,9 @@ import { writeFailure } from "../../lib/writeFailure";
 import type { DraftSheetProps } from "../../types/DraftSheetProps";
 import type { OutreachDraftControls } from "../../types/OutreachDraftControls";
 import type { OutreachNotice } from "../../types/OutreachNotice";
-import type { UndoResult } from "../../types/UndoResult";
+import type { UndoHandle } from "../../types/UndoHandle";
 import { useCachedPerson } from "./useCachedPerson";
+import { useIsLatestWrite } from "./useIsLatestWrite";
 
 /**
  * Both of one person's messages as they're being edited, and writing, saving, copying and marking them sent.
@@ -55,7 +56,8 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   const [isCopying, setIsCopying] = useState(false);
   const [isUndoing, setIsUndoing] = useState(false);
   // Puts back the status just marked, while the sheet is still open (its toast is behind the sheet and gone in seconds).
-  const [undoMark, setUndoMark] = useState<{ run: () => Promise<UndoResult> } | null>(null);
+  const [undoMark, setUndoMark] = useState<UndoHandle | null>(null);
+  const isMarkLatest = useIsLatestWrite(undoMark);
   // A save that was refused because they're gone (a 404): nothing more can be saved for them.
   const [refusedAsGone, setRefusedAsGone] = useState(false);
   const [notice, setNotice] = useState<OutreachNotice | null>(null);
@@ -192,11 +194,12 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     setIsMarking(true);
     setFailure(null);
-    setUndoMark(null);
     const result = await onMarkSent(person, status);
     if (!isMounted.current) return;
     setIsMarking(false);
     if (!result.saved) {
+      // Gone: nothing more can be saved for them, and Close just closes.
+      if (result.gone) setRefusedAsGone(true);
       setFailure(result.failure);
       return;
     }
@@ -206,7 +209,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     // The sheet stays open on the edit that couldn't be saved, so the question about the message just sent is answered, and said so here.
     setCopied(null);
-    setUndoMark(result.undo ? { run: result.undo } : null);
+    setUndoMark(result.undo);
     say(PHONE_DRAFT_MESSAGES.markedOtherNotSaved);
   }
 
@@ -220,9 +223,10 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     if (result.undone) {
       setUndoMark(null);
       say(PHONE_PEOPLE_MESSAGES.undone);
-    } else {
-      setFailure(result.failure);
+      return;
     }
+    if (result.gone) setRefusedAsGone(true);
+    setFailure(result.failure);
   }
 
   async function close(): Promise<void> {
@@ -257,7 +261,8 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     isWaitAnnounced: startedHere,
     notice,
     failure: isGone ? PHONE_PEOPLE_MESSAGES.gonePerson : failure,
-    canUndoMark: undoMark !== null,
+    // Offered while it can work: not once anything newer is saved for them (the button would only ever fail), and not once they are gone.
+    canUndoMark: undoMark !== null && !isGone && (isUndoing || isMarkLatest),
     write,
     copy,
     markSent,

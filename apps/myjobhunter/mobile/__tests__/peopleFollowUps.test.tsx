@@ -235,6 +235,24 @@ it("puts the status and the follow-up date back with Undo, naming who it was for
   expect(await screen.findByTestId("people-row-p-1")).toBeTruthy();
 });
 
+it("puts back the status as it is now, not as the card was when the picker opened", async () => {
+  let list: Person[] = [SAM];
+  const sent = servePeople([SAM], { "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }) });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  // Changed elsewhere while the picker is open, and the list reloads behind it.
+  list = [{ ...SAM, status: "connected", next_follow_up_on: "2099-03-01", follow_up_due: false } as Person];
+  await act(async () => {
+    store.dispatch(peopleApi.util.invalidateTags([{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }]));
+  });
+  await waitFor(() => expect(peopleApi.endpoints.listPeople.select()(store.getState() as never).data?.items[0]?.status).toBe("connected"));
+
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+  await waitFor(() => expect(patches(sent)).toEqual([{ status: "messaged" }, { status: "connected", next_follow_up_on: "2099-03-01" }]));
+});
+
 it("leaves the status and date buttons alone while the status saves, then shows the saved one at once", async () => {
   const held = heldReplies();
   const closed = { ...SAM, status: "closed", next_follow_up_on: null, follow_up_due: false } as Person;

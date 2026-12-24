@@ -64,6 +64,8 @@ const ANSWER = (text: string) => ({ status: 200, data: { text, length: text.leng
 /** People held in memory, so what a reload returns is what the writes left. */
 function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) {
   let people = [...initial];
+  // When set, every save is answered by this instead, so a test can hold, refuse or fail the next one.
+  let refusal: FakeRoute | null = null;
   const sent = serve({
     "POST /auth/mobile/refresh": () => ({ status: 200, data: tokens(1) }),
     ...EMPTY_BOARD,
@@ -72,7 +74,8 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
     ...Object.fromEntries(
       people.map((person) => [
         `PATCH /people/${person.id}`,
-        (body: Record<string, unknown>): ReturnType<FakeRoute> => {
+        (body: Record<string, unknown>, params): ReturnType<FakeRoute> => {
+          if (refusal) return refusal(body, params);
           const next = { ...people.find((candidate) => candidate.id === person.id), ...body } as Person;
           // Each step sets its own date, so an Undo that puts back the wrong step shows.
           if (body.status !== undefined) next.next_follow_up_on = body.status === "messaged" ? "2099-01-12" : "2099-01-05";
@@ -85,6 +88,10 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
   });
   return {
     sent,
+    /** Answers every save with this route from now on, or normally again when null. */
+    refuse: (route: FakeRoute | null) => {
+      refusal = route;
+    },
     /** The person is removed on the server (a reload no longer lists them). */
     remove: (id: string) => {
       people = people.filter((person) => person.id !== id);
@@ -684,7 +691,7 @@ describe("marking it sent", () => {
     return served;
   }
 
-  it("puts the status back from the sheet when the other message is over its limit, with nothing toasted behind it", async () => {
+  it("puts the status back from the sheet when the other message is over its limit, with no failure or progress toast behind it", async () => {
     const { sent } = await markedBesideLongNote();
 
     await fireEvent.press(sheetUndo()!);
@@ -692,23 +699,107 @@ describe("marking it sent", () => {
     expect(await screen.findByText(PHONE.undone)).toBeTruthy();
     expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null });
     expect(sheetUndo()).toBeNull();
-    // A toast would show behind the sheet, and again once it closes.
-    expect(screen.queryByText(PHONE.named("Test Person 1", PHONE.undone))).toBeNull();
     expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
   });
 
-  it("says why when the status can't be put back from the sheet, and keeps Undo for another try", async () => {
+  const NOT_FOUND: FakeRoute = () => ({ status: 404, data: { detail: "Person not found" } });
+  /** Presses the toast's Undo, which sits behind the sheet: the one that isn't the sheet's. */
+  const toastUndo = () => screen.getAllByRole("button", { name: PHONE.undo }).find((button) => button !== sheetUndo());
+
+  it("replaces the toast that offered Undo, so a second Undo can't be pressed after the sheet's worked", async () => {
+    await markedBesideLongNote();
+    expect(toastUndo()).toBeTruthy();
+
+    await fireEvent.press(sheetUndo()!);
+
+    expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undone))).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: PHONE.undo })).toEqual([]);
+  });
+
+  it("takes the sheet's Undo away once anything newer is saved for them, here by saving the other message", async () => {
     const { sent } = await markedBesideLongNote();
-    // Another save for this person since, so putting the old values back would overwrite it.
+    expect(sheetUndo()).toBeTruthy();
+
+    // The note is short enough now, and copying saves it.
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    await waitFor(() => expect(patches(sent).at(-1)).toEqual({ connection_note: NOTE }));
+    await waitFor(() => expect(sheetUndo()).toBeNull());
+  });
+
+  it("takes the sheet's Undo away when another screen saves something for them", async () => {
+    await markedBesideLongNote();
+
     await act(async () => {
       await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { role: "recruiter" } })).unwrap();
     });
 
+    expect(sheetUndo()).toBeNull();
+  });
+
+  it("keeps the sheet's Undo, busy while it saves and with the reason after a failure, so it can be tried again", async () => {
+    const held = heldReplies();
+    const { sent, refuse } = await markedBesideLongNote();
+    refuse(held.route);
+
     await fireEvent.press(sheetUndo()!);
 
-    expect(await screen.findByText(PHONE.undoBlocked)).toBeTruthy();
-    expect(sheetUndo()).toBeTruthy();
-    expect(patches(sent).filter((body) => (body as { status?: string }).status === "to_contact")).toEqual([]);
+    // The button stays while its own save is the latest write, and says it is working.
+    const working = await within(screen.getByTestId(FORM_SHEET_TEST_ID)).findByRole("button", { name: PHONE.undoing });
+    expect(working.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    await held.answer(0, { status: 500, data: { detail: "boom" } });
+    expect(await screen.findByText(PHONE.couldntUndo)).toBeTruthy();
+    await waitFor(() => expect(sheetUndo()!.props.accessibilityState).not.toMatchObject({ disabled: true }));
+    refuse(null);
+    await fireEvent.press(sheetUndo()!);
+    expect(await screen.findByText(PHONE.undone)).toBeTruthy();
+    expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null });
+    expect(sheetUndo()).toBeNull();
+  });
+
+  it("takes the sheet's Undo away when the toast's Undo has put the status back", async () => {
+    const { sent } = await markedBesideLongNote();
+
+    await fireEvent.press(toastUndo()!);
+
+    await waitFor(() => expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null }));
+    await waitFor(() => expect(sheetUndo()).toBeNull());
+  });
+
+  it("says the person is gone, and closes without another request, when the sheet's Undo finds them removed", async () => {
+    const { sent, refuse } = await markedBesideLongNote();
+    refuse(NOT_FOUND);
+
+    await fireEvent.press(sheetUndo()!);
+
+    expect(await screen.findByText(PHONE.gonePerson)).toBeTruthy();
+    expect(sheetUndo()).toBeNull();
+    const before = patches(sent).length;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toHaveLength(before);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("says the person is gone, and closes without another request, when marking sent finds them removed", async () => {
+    const { sent, refuse } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    refuse(NOT_FOUND);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    expect(await screen.findByText(PHONE.gonePerson)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).toBeNull();
+    const before = patches(sent).length;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toHaveLength(before);
   });
 
   it("puts back the status as it was before the last send, not as it was when the sheet opened", async () => {
