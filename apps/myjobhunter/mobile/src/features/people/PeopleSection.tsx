@@ -8,6 +8,7 @@ import type { PeopleSectionProps } from "../../types/PeopleSectionProps";
 import SectionHeading from "../applicationDetail/SectionHeading";
 import SectionSkeletonCards from "../applicationDetail/SectionSkeletonCards";
 import PeopleList from "./PeopleList";
+import PersonOutreachHost from "./PersonOutreachHost";
 import PersonSheet from "./PersonSheet";
 
 /** The people saved at a company: add, edit and remove, split on an application, as on the website. */
@@ -35,13 +36,15 @@ export default function PeopleSection({ companyId, companyName, applicationId, p
   }
 
   return (
-    <View style={{ gap: spacing.md }} testID="people-section">
-      <SectionHeading title={MESSAGES.heading} />
-      <LoadingButton onPress={() => setSheet({ person: null })} variant="secondary">
-        {MESSAGES.add}
-      </LoadingButton>
-      {body()}
-      {sheet ? <PersonSheet applicationId={applicationId} companyId={companyId} onClose={() => setSheet(null)} person={sheet.person} /> : null}
-    </View>
+    <PersonOutreachHost>
+      <View style={{ gap: spacing.md }} testID="people-section">
+        <SectionHeading title={MESSAGES.heading} />
+        <LoadingButton onPress={() => setSheet({ person: null })} variant="secondary">
+          {MESSAGES.add}
+        </LoadingButton>
+        {body()}
+        {sheet ? <PersonSheet applicationId={applicationId} companyId={companyId} onClose={() => setSheet(null)} person={sheet.person} /> : null}
+      </View>
+    </PersonOutreachHost>
   );
 }

@@ -13,6 +13,7 @@ import { peopleApi } from "../store/peopleApi";
 
 const sent: InternalAxiosRequestConfig[] = [];
 let failReads = false;
+let patchReply: unknown = {};
 
 function makeStore() {
   return configureStore({
@@ -42,7 +43,7 @@ beforeAll(() => {
     sent.push(config);
     if (config.method === "get" && failReads) return Promise.reject(new Error("offline"));
     const status = config.method === "delete" ? 204 : config.method === "post" ? 201 : 200;
-    const data = config.method === "get" ? { items: [{ id: "p-1" }, { id: "p-2" }], total: 2 } : {};
+    const data = config.method === "get" ? { items: [{ id: "p-1" }, { id: "p-2" }], total: 2 } : config.method === "patch" ? patchReply : {};
     return Promise.resolve({ data, status, statusText: "", headers: {}, config });
   };
   api.defaults.adapter = adapter;
@@ -51,6 +52,7 @@ beforeAll(() => {
 beforeEach(() => {
   sent.length = 0;
   failReads = false;
+  patchReply = {};
 });
 
 async function primed(): Promise<Store> {
@@ -99,6 +101,21 @@ describe("peopleApi", () => {
     expect(cached(store)).toEqual({ items: [{ id: "p-2" }], total: 1 });
   });
 
+  it("takes a deleted person off the full list and the due list too, even when the reload fails", async () => {
+    const store = makeStore();
+    store.dispatch(peopleApi.endpoints.listPeople.initiate());
+    store.dispatch(peopleApi.endpoints.listDuePeople.initiate());
+    await settle(store);
+
+    failReads = true;
+    await store.dispatch(peopleApi.endpoints.deletePerson.initiate({ id: "p-1", companyId: "c-1" }));
+    await settle(store);
+
+    const state = store.getState() as never;
+    expect(peopleApi.endpoints.listPeople.select()(state).data).toEqual({ items: [{ id: "p-2" }], total: 1 });
+    expect(peopleApi.endpoints.listDuePeople.select()(state).data).toEqual({ items: [{ id: "p-2" }], total: 1 });
+  });
+
   it("asks for a draft, then refetches the list that holds it", async () => {
     const store = await primed();
     const request = { kind: "connection_note" as const };
@@ -124,5 +141,59 @@ describe("peopleApi", () => {
     await settle(store);
 
     expect(listReads()).toHaveLength(1);
+  });
+
+  describe("after a status change", () => {
+    const saved = { id: "p-1", company_id: "c-1", status: "messaged", follow_up_due: false };
+
+    async function changeWithReloadsFailing(store: Store) {
+      patchReply = saved;
+      failReads = true;
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "messaged" } }));
+      await settle(store);
+    }
+
+    it("shows the saved person in the company's list and the full list, in place, even when the reload fails", async () => {
+      const store = await primed();
+      store.dispatch(peopleApi.endpoints.listPeople.initiate());
+      await settle(store);
+
+      await changeWithReloadsFailing(store);
+
+      expect(cached(store)).toEqual({ items: [saved, { id: "p-2" }], total: 2 });
+      expect(peopleApi.endpoints.listPeople.select()(store.getState() as never).data).toEqual({ items: [saved, { id: "p-2" }], total: 2 });
+    });
+
+    it("takes the person off the due list once they are no longer due, and keeps them while they are", async () => {
+      const store = makeStore();
+      store.dispatch(peopleApi.endpoints.listDuePeople.initiate());
+      await settle(store);
+
+      await changeWithReloadsFailing(store);
+      expect(peopleApi.endpoints.listDuePeople.select()(store.getState() as never).data).toEqual({ items: [{ id: "p-2" }], total: 1 });
+
+      patchReply = { ...saved, follow_up_due: true };
+      failReads = false;
+      const kept = makeStore();
+      kept.dispatch(peopleApi.endpoints.listDuePeople.initiate());
+      await settle(kept);
+      failReads = true;
+      await kept.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { next_follow_up_on: "2026-01-01" } }));
+      await settle(kept);
+      expect(peopleApi.endpoints.listDuePeople.select()(kept.getState() as never).data?.items[0]).toEqual({ ...saved, follow_up_due: true });
+    });
+
+    it("leaves the lists alone when the change is refused", async () => {
+      const store = await primed();
+      const adapter = api.defaults.adapter;
+      api.defaults.adapter = (config) => (config.method === "patch" ? Promise.reject(new Error("refused")) : (adapter as AxiosAdapter)(config));
+      try {
+        await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "messaged" } }));
+        await settle(store);
+      } finally {
+        api.defaults.adapter = adapter;
+      }
+      expect(cached(store)).toEqual({ items: [{ id: "p-1" }, { id: "p-2" }], total: 2 });
+    });
   });
 });
