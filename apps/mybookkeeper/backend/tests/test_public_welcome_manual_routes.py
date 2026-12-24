@@ -487,8 +487,8 @@ class TestUnlockAttemptLimits:
         assert codes == [200] * 5
 
     def test_unknown_tokens_are_not_counted(self) -> None:
-        """Share tokens are unguessable and the gate check is unlimited, so a
-        404 here is no PIN guess."""
+        """Share tokens are unguessable, so a 404 here is no PIN guess: it spends the
+        share-link budget (welcome_manual_gate_limiter), never the wrong-PIN one."""
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         client = TestClient(app)
         with patch.object(

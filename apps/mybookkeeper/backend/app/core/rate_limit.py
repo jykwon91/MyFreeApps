@@ -189,11 +189,14 @@ sms_signup_link_check_limiter = ClientNetworkLimiter(
 email_verify_limiter = ClientNetworkLimiter(
     max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
 )
-# Token lookups a signed-out caller can make: an organization invite's preview
-# and a guest guide's share gate. Tight like MJH's invite preview (30 / 5 min):
-# a real guest opens one a few times, and each answer says whether a token exists.
+# Token lookups a signed-out caller can make. An organization invite's preview is
+# tight like MJH's (30 / 5 min): one invitee opens it a few times.
 invite_info_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
-welcome_manual_gate_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+# A guest guide's share gate and every PIN try. Looser: a rental's guests share its
+# Wi-Fi (one IPv4 address) and the page asks for the PIN again on every refresh. This
+# only bounds indexed token reads; PIN guessing is bounded by the per-(guide, network)
+# lockout, welcome_manual_unlock_limiter, the per-guide freeze and 192-bit tokens.
+welcome_manual_gate_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
 # Public reads: a listing's inquiry-form header, and a calendar feed polled by
 # booking channels (Airbnb, Google Calendar). A channel fetches each feed a few
 # times an hour from shared servers, so this is well above that and only stops floods.

@@ -21,7 +21,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Mapping, Optional
+from typing import Any, Awaitable, Callable, Mapping
 
 from fastapi import HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
@@ -101,7 +101,7 @@ class ClientNetworkLimiter:
     def window_seconds(self) -> int:
         return self._wide_network.window_seconds
 
-    def retry_after_seconds(self, request: Request) -> Optional[int]:
+    def retry_after_seconds(self, request: Request) -> int | None:
         """Seconds until ``request``'s client may try again, or None. Records nothing."""
         waits = [
             wait
@@ -223,7 +223,7 @@ def make_check_password_reset_limits(
 # PII-safe email domain extractor
 # ---------------------------------------------------------------------------
 
-def email_domain_from_request(request: Request) -> Optional[str]:
+def email_domain_from_request(request: Request) -> str | None:
     """Best-effort read of the submitted email domain from a login request.
 
     Pulled from ``request.state.login_email`` if a higher layer (e.g. an

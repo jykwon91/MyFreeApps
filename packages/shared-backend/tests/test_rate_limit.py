@@ -897,3 +897,29 @@ def test_a_large_budget_expires_in_order_after_the_list_is_compacted() -> None:
         assert freed == 501
         assert limiter._buckets["busy"].live() == 1000
         assert limiter.retry_after_seconds("busy") == 1  # the oldest live one, made at 5.01 s
+
+
+@pytest.mark.parametrize("max_attempts", [0, -1])
+def test_a_budget_that_refuses_every_attempt_is_refused(max_attempts: int) -> None:
+    with pytest.raises(ValueError, match="max_attempts"):
+        RateLimiter(max_attempts=max_attempts, window_seconds=60)
+
+
+def test_a_key_that_is_never_quiet_keeps_at_most_twice_its_budget() -> None:
+    """A key charged in every window (Discord's proxy address) must not grow its list forever."""
+    limiter = RateLimiter(max_attempts=50, window_seconds=10)
+    clock = MagicMock(return_value=0.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        for step in range(10_000):
+            clock.return_value = step * 0.25  # 40 attempts a window, across 250 windows
+            limiter.check("busy")
+            assert len(limiter._buckets["busy"].timestamps) <= 2 * limiter.max_attempts
+
+
+def test_charging_an_old_key_again_keeps_it_from_being_the_first_forgotten() -> None:
+    limiter = RateLimiter(max_attempts=5, window_seconds=300, max_keys=2)
+    limiter.check("first")
+    limiter.check("second")
+    limiter.check("first")  # now charged more recently than "second"
+    limiter.check("third")
+    assert list(limiter._buckets) == ["first", "third"]

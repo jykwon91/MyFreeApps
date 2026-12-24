@@ -23,7 +23,6 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Optional
 
 from fastapi import HTTPException
 
@@ -81,6 +80,8 @@ class RateLimiter:
     """
 
     def __init__(self, max_attempts: int, window_seconds: int, *, max_keys: int = RATE_LIMITER_MAX_KEYS) -> None:
+        if max_attempts < 1:
+            raise ValueError(f"max_attempts must be at least 1, got {max_attempts}")
         if max_keys < 1:
             raise ValueError(f"max_keys must be at least 1, got {max_keys}")
         self._config = _BucketConfig(max_attempts, window_seconds)
@@ -101,7 +102,7 @@ class RateLimiter:
     def _cleanup_bucket(self, bucket: _Bucket, now: float) -> None:
         bucket.expire_through(now - self._config.window_seconds)
 
-    def retry_after_seconds(self, key: str) -> Optional[int]:
+    def retry_after_seconds(self, key: str) -> int | None:
         """Seconds until ``key`` may try again, or None when it isn't limited.
 
         Read-only: records nothing. Lets a caller send ``Retry-After`` on its
