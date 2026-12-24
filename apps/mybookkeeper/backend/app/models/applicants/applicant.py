@@ -41,6 +41,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.applicant_enums import APPLICANT_STAGES_SQL
 from app.core.encrypted_string_type import EncryptedString
+from app.core.lease_recency import latest_lease_is_open_ended
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -189,10 +190,14 @@ class Applicant(Base):
           non-None result.
 
         The relationship is ordered ``ends_on DESC NULLS LAST`` so the
-        head row is the latest.
+        head row is the latest. A latest running lease with no ``ends_on``
+        (see ``lease_recency``; a move to month-to-month) is open-ended, so
+        the tenant has no end date even if an older fixed-term lease has one.
         """
         state = sa_inspect(self)
-        if "signed_leases" not in state.dict:
+        if "signed_leases" not in state.dict or not self.signed_leases:
+            return None
+        if latest_lease_is_open_ended(self.signed_leases):
             return None
         for lease in self.signed_leases:
             if lease.ends_on is not None:

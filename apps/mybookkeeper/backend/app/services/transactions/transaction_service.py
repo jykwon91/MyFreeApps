@@ -18,6 +18,7 @@ from app.schemas.transactions.transaction_filters import TransactionFilters
 from app.schemas.transactions.transaction_list_page import TransactionListPage
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.classification import rule_learning_service
+from app.services.leases.receipt_refresh import refresh_open_receipt
 from app.services.transactions.capital_improvement import placed_in_service_date_for
 from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.filed_by_person import mark_filed_by_person
@@ -215,6 +216,7 @@ async def update_transaction(
             return None
         old_category = txn.category
         old_property_id = txn.property_id
+        old_placement = (txn.property_id, txn.transaction_date, txn.applicant_id)
         old_scope = txn.transaction_scope
         old_tax_vote = tax_vote(txn)
         old_tax_inputs = tax_total_inputs(txn)
@@ -266,6 +268,10 @@ async def update_transaction(
             )
 
         await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
+        if (txn.property_id, txn.transaction_date, txn.applicant_id) != old_placement:
+            await refresh_open_receipt(
+                db, txn=txn, user_id=ctx.user_id, organization_id=ctx.organization_id,
+            )
 
         # Clearing a property teaches nothing: a rule with no property would take
         # the property off every other row from this vendor at this address.

@@ -60,6 +60,7 @@ function aRow(overrides: Partial<AttributionReviewItem> = {}): AttributionReview
     },
     proposed_applicant: { id: "a1", legal_name: "Jane Smith" },
     proposed_property: null,
+    house_choices: [],
     ...overrides,
   };
 }

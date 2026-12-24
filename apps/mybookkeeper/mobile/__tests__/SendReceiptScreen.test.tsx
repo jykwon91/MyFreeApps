@@ -434,6 +434,7 @@ describe("when the send is refused", () => {
 
   it.each([
     [409, "receipt_send_in_progress", RECEIPT_SEND_ERROR_MESSAGES.receipt_send_in_progress],
+    [409, "receipt_refiled", RECEIPT_SEND_ERROR_MESSAGES.receipt_refiled],
     [502, "receipt_send_unconfirmed", RECEIPT_SEND_ERROR_MESSAGES.receipt_send_unconfirmed],
     [500, "receipt_sent_not_recorded", RECEIPT_SEND_ERROR_MESSAGES.receipt_sent_not_recorded],
     [502, "invalid_grant: Bad Request", MESSAGES.gmailRefused],
@@ -448,6 +449,21 @@ describe("when the send is refused", () => {
     expect(screen.queryByText(detail)).toBeNull();
     expect(router.back).not.toHaveBeenCalled();
     expect(sendButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it("after receipt_refiled reloads the receipt, so the retry sends the corrected period", async () => {
+    const server = startReceiptServer([aReceipt()]);
+    server.beforeListRead = () => {
+      if (server.writes.length > 0) server.receipts = [aReceipt({ period_start_date: "2026-06-01", period_end_date: "2026-06-15" })];
+    };
+    await sendWith(server, { status: 409, detail: "receipt_refiled" });
+
+    expect(await screen.findByText(RECEIPT_SEND_ERROR_MESSAGES.receipt_refiled)).toBeTruthy();
+    server.sendReply = null;
+    await sendAndConfirm();
+
+    expect(server.writes).toHaveLength(2);
+    expect(server.writes[1].body).toMatchObject({ period_start: "2026-06-01", period_end: "2026-06-15" });
   });
 
   it("reloads on a 422 and explains it by the receipt's own reason", async () => {

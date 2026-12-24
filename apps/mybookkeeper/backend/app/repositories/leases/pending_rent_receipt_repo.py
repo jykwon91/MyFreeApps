@@ -27,15 +27,19 @@ async def get_by_transaction_id(
     db: AsyncSession,
     transaction_id: uuid.UUID,
     organization_id: uuid.UUID,
+    *,
+    for_update: bool = False,
 ) -> PendingRentReceipt | None:
-    """Return the pending receipt row for a transaction, scoped to the org."""
-    result = await db.execute(
-        select(PendingRentReceipt).where(
-            PendingRentReceipt.transaction_id == transaction_id,
-            PendingRentReceipt.organization_id == organization_id,
-            PendingRentReceipt.deleted_at.is_(None),
-        )
+    """Return the pending receipt row for a transaction, scoped to the org.
+
+    ``for_update`` takes the row lock, so a send's claim waits for the caller's write.
+    """
+    query = select(PendingRentReceipt).where(
+        PendingRentReceipt.transaction_id == transaction_id,
+        PendingRentReceipt.organization_id == organization_id,
+        PendingRentReceipt.deleted_at.is_(None),
     )
+    result = await db.execute(query.with_for_update() if for_update else query)
     return result.scalar_one_or_none()
 
 
@@ -269,6 +273,59 @@ async def claim_for_send(
         values["last_auto_send_attempt_at"] = claimed_at
     changed = await update_rows(db, PendingRentReceipt, *criteria, values=values)
     return changed[0] if changed else None
+
+
+async def set_lease_and_period_if_claimed(
+    db: AsyncSession,
+    *,
+    receipt_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    send_message_id: str,
+    signed_lease_id: uuid.UUID | None,
+    period_start_date: _dt.date,
+    period_end_date: _dt.date,
+) -> bool:
+    """Write the lease and period onto the row this attempt claimed, only while it still holds the claim."""
+    changed = await update_rows(
+        db,
+        PendingRentReceipt,
+        *_held_by(receipt_id, organization_id, send_message_id),
+        values={
+            "signed_lease_id": signed_lease_id,
+            "period_start_date": period_start_date,
+            "period_end_date": period_end_date,
+        },
+    )
+    return len(changed) == 1
+
+
+async def set_lease_and_period_if_pending(
+    db: AsyncSession,
+    *,
+    receipt_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    signed_lease_id: uuid.UUID | None,
+    period_start_date: _dt.date,
+    period_end_date: _dt.date,
+) -> bool:
+    """Write the lease and period only while the receipt is still ``pending``.
+
+    A send that claimed the row meanwhile keeps the lease and period it is sending.
+    """
+    changed = await update_rows(
+        db,
+        PendingRentReceipt,
+        PendingRentReceipt.id == receipt_id,
+        PendingRentReceipt.organization_id == organization_id,
+        PendingRentReceipt.status == "pending",
+        PendingRentReceipt.deleted_at.is_(None),
+        values={
+            "signed_lease_id": signed_lease_id,
+            "period_start_date": period_start_date,
+            "period_end_date": period_end_date,
+        },
+    )
+    return len(changed) == 1
 
 
 def _held_by(

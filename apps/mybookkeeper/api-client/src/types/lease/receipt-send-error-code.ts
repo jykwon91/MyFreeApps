@@ -2,6 +2,7 @@
 export type ReceiptSendErrorCode =
   | "receipt_already_sent"
   | "receipt_send_in_progress"
+  | "receipt_refiled"
   | "receipt_dismissed"
   | "receipt_send_unconfirmed"
   | "receipt_sent_not_recorded"

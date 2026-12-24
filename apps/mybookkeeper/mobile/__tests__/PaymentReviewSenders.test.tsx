@@ -46,6 +46,7 @@ function aRent(): AttributionReviewItem {
     },
     proposed_applicant: null,
     proposed_property: null,
+    house_choices: [],
   };
 }
 

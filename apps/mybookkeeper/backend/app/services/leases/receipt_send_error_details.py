@@ -2,6 +2,7 @@
 
 RECEIPT_ALREADY_SENT = "receipt_already_sent"
 RECEIPT_SEND_IN_PROGRESS = "receipt_send_in_progress"
+RECEIPT_REFILED = "receipt_refiled"
 RECEIPT_DISMISSED = "receipt_dismissed"
 RECEIPT_SEND_UNCONFIRMED = "receipt_send_unconfirmed"
 RECEIPT_SENT_NOT_RECORDED = "receipt_sent_not_recorded"

@@ -10,7 +10,7 @@ Repository calls are patched — no DB connection required.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -24,6 +24,9 @@ from app.services.leases.receipt_formatting import (
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
 
 
+_CREATED = datetime(2026, 1, 1)
+
+
 def _lease(
     starts_on: date | None,
     ends_on: date | None,
@@ -31,6 +34,7 @@ def _lease(
 ) -> SimpleNamespace:
     return SimpleNamespace(
         id=lease_id or uuid.uuid4(), starts_on=starts_on, ends_on=ends_on,
+        status="active", created_at=_CREATED, ended_at=None,
     )
 
 
@@ -126,19 +130,15 @@ _SAME = object()
 
 
 async def _resolve(covering, newest=None, schedules=(), tomorrow=_SAME, **overrides):
+    """Resolve with the tenant holding every lease passed in; dates pick among them."""
+    leases = [lease for lease in (covering, newest, covering if tomorrow is _SAME else tomorrow) if lease]
     with patch(
         "app.services.leases.receipt_period_resolver.signed_lease_repo",
     ) as repo, patch(
         "app.services.leases.receipt_period_resolver.rent_schedule_repo",
     ) as rent_repo:
         rent_repo.list_for_applicant = AsyncMock(return_value=list(schedules))
-        # First lookup is for the payment date, the second for the day after.
-        repo.get_covering_date = AsyncMock(
-            side_effect=[covering, covering if tomorrow is _SAME else tomorrow],
-        )
-        repo.list_for_tenant = AsyncMock(
-            return_value=[newest] if newest is not None else [],
-        )
+        repo.list_for_applicant = AsyncMock(return_value=list({lease.id: lease for lease in leases}.values()))
         result = await resolve_lease_and_period(
             AsyncMock(),
             **_IDS,
@@ -324,3 +324,15 @@ def test_period_across_a_year_end_names_both_years() -> None:
     assert format_period_long(date(2026, 12, 27), date(2027, 1, 2)) == (
         "December 27, 2026 – January 2, 2027"
     )
+
+
+@pytest.mark.asyncio
+async def test_an_open_ended_successor_lease_takes_the_eve_payment() -> None:
+    """A successor with no ``ends_on`` still holds the day after the old lease ends."""
+    old = _lease(date(2026, 5, 3), date(2026, 8, 22))
+    new = _lease(date(2026, 8, 23), None)
+    lease_id, start, end = await _resolve(
+        old, schedules=[_WEEKLY], tomorrow=new, txn_date=date(2026, 8, 22),
+    )
+    assert lease_id == new.id
+    assert (start, end) == (date(2026, 8, 23), date(2026, 8, 29))

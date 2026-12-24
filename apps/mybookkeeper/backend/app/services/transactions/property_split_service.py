@@ -27,6 +27,7 @@ from app.repositories.properties import property_repo
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
 from app.schemas.transactions.transaction_property_split_request import TransactionPropertySplitRequest
+from app.services.leases.receipt_refresh import refresh_open_receipt
 from app.services.transactions.filed_by_person import mark_filed_by_person
 from app.services.transactions.property_split_error import PropertySplitError
 from app.services.transactions.property_split_math import even_shares, rescaled_shares, validate_shares
@@ -79,6 +80,7 @@ async def set_split(
             return None
         await apply_split(db, txn, requested_shares(txn.amount, request))
         mark_filed_by_person(txn)
+        await refresh_open_receipt(db, txn=txn, user_id=ctx.user_id, organization_id=ctx.organization_id)
         return txn
 
 

@@ -14,45 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.leases.signed_lease import SignedLease
 from app.repositories.leases import signed_lease_repo
 from app.repositories.rent import rent_schedule_repo
+from app.services.leases.lease_selection import lease_holding_date, leases_for_date
+from app.services.leases.listing_resolution import leases_at_house
 from app.services.leases.receipt_formatting import clamp_period_to_term, default_period
 from app.services.rent.rent_period_math import paid_cycle_bounds
-
-
-async def _resolve_lease(
-    db: AsyncSession,
-    *,
-    user_id: uuid.UUID,
-    organization_id: uuid.UUID,
-    applicant_id: uuid.UUID,
-    txn_date: _dt.date,
-) -> SignedLease | None:
-    """Pick the lease a payment on ``txn_date`` belongs to.
-
-    Prefers the lease whose term actually contains the payment date, so a
-    payment made under a parent lease is not attributed to the successor
-    that replaced it. Falls back to the tenant's most recent lease when no
-    term covers the date — that is the pre-existing behaviour and still the
-    best guess for open-ended or off-term payments.
-    """
-    covering = await signed_lease_repo.get_covering_date(
-        db,
-        user_id=user_id,
-        organization_id=organization_id,
-        applicant_id=applicant_id,
-        on_date=txn_date,
-    )
-    if covering is not None:
-        return covering
-
-    leases = await signed_lease_repo.list_for_tenant(
-        db,
-        user_id=user_id,
-        organization_id=organization_id,
-        applicant_id=applicant_id,
-        include_deleted=False,
-        limit=1,
-    )
-    return leases[0] if leases else None
 
 
 def _lease_id(lease: SignedLease | None) -> uuid.UUID | None:
@@ -93,6 +58,7 @@ async def resolve_lease_and_period(
     txn_date: _dt.date,
     period_start_date: _dt.date | None = None,
     period_end_date: _dt.date | None = None,
+    property_id: uuid.UUID | None = None,
 ) -> tuple[uuid.UUID | None, _dt.date, _dt.date]:
     """Return ``(signed_lease_id, period_start, period_end)`` for a receipt.
 
@@ -103,25 +69,23 @@ async def resolve_lease_and_period(
     clipped to the lease term so a move-in or move-out month reports the
     days actually under lease rather than the whole month.
     """
-    lease = await _resolve_lease(
+    leases = await leases_at_house(
         db,
-        user_id=user_id,
-        organization_id=organization_id,
-        applicant_id=applicant_id,
-        txn_date=txn_date,
+        await signed_lease_repo.list_for_applicant(
+            db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
+        ),
+        organization_id,
+        property_id,
     )
+    # The lease ``lease_selection`` picks for the date: the one the payment is
+    # filed under (property, receipt address), else the nearest, else the earliest.
+    lease = next(iter(leases_for_date(leases, txn_date)), None)
 
     if period_start_date and period_end_date:
         return _lease_id(lease), period_start_date, period_end_date
 
     # A successor lease starting tomorrow means there are lease days ahead.
-    ahead = await signed_lease_repo.get_covering_date(
-        db,
-        user_id=user_id,
-        organization_id=organization_id,
-        applicant_id=applicant_id,
-        on_date=txn_date + _dt.timedelta(days=1),
-    )
+    ahead = lease_holding_date(leases, txn_date + _dt.timedelta(days=1))
     cycle = await _rent_cycle(
         db,
         organization_id=organization_id,

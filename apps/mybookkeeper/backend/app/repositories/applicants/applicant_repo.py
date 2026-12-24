@@ -16,30 +16,12 @@ import datetime as _dt
 import uuid
 
 from platform_shared.repositories.audited_writes import update_rows
-from sqlalchemy import delete, desc, func, or_, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.applicants.applicant import Applicant
-from app.models.leases.signed_lease import SignedLease
-
-
-def _latest_lease_ends_on_subquery():
-    """Scalar subquery: max ``ends_on`` from non-deleted signed leases.
-
-    Used by tenant-list filters that need to know "is this applicant's
-    contract still in force?" — replaces the old ``Applicant.contract_end``
-    column predicate after the column was dropped in PR 1b.
-    """
-    return (
-        select(func.max(SignedLease.ends_on))
-        .where(
-            SignedLease.applicant_id == Applicant.id,
-            SignedLease.deleted_at.is_(None),
-        )
-        .correlate(Applicant)
-        .scalar_subquery()
-    )
+from app.repositories.applicants.contract_in_force import contract_in_force_predicate
 
 
 async def create(
@@ -430,10 +412,9 @@ async def list_tenants(
         Applicant.deleted_at.is_(None),
     )
     if not include_ended:
-        latest_ends_on = _latest_lease_ends_on_subquery()
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            or_(latest_ends_on.is_(None), latest_ends_on >= today),
+            contract_in_force_predicate(today),
         )
     stmt = (
         stmt.options(selectinload(Applicant.signed_leases))
@@ -461,10 +442,9 @@ async def count_tenants(
         Applicant.deleted_at.is_(None),
     )
     if not include_ended:
-        latest_ends_on = _latest_lease_ends_on_subquery()
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            or_(latest_ends_on.is_(None), latest_ends_on >= today),
+            contract_in_force_predicate(today),
         )
     result = await db.execute(stmt)
     return int(result.scalar_one())

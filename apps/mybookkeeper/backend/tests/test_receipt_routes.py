@@ -298,6 +298,7 @@ class TestSendReceipt:
         [
             (exc.ReceiptAlreadySentError("x"), 409, "receipt_already_sent"),
             (exc.ReceiptSendInProgressError("x"), 409, "receipt_send_in_progress"),
+            (exc.ReceiptRefiledError("x"), 409, "receipt_refiled"),
             (exc.ReceiptDismissedError("x"), 409, "receipt_dismissed"),
             (exc.ReceiptSendUnconfirmedError("x"), 502, "receipt_send_unconfirmed"),
             (exc.ReceiptSentNotRecordedError("x"), 500, "receipt_sent_not_recorded"),
@@ -483,3 +484,8 @@ class TestPreviewReceipt:
             )
         assert resp.status_code == 422
         preview.assert_not_awaited()
+
+
+def test_a_refiled_send_is_a_send_in_progress_to_the_sweep() -> None:
+    """The scheduler treats it as nothing to do (and retries next sweep) because it is one."""
+    assert issubclass(exc.ReceiptRefiledError, exc.ReceiptSendInProgressError)

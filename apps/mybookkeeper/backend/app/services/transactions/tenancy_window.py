@@ -10,12 +10,9 @@ same-named tenants.
 import datetime as _dt
 from collections.abc import Sequence
 
-from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
+from app.core.tenancy_window_constants import POST_END_GRACE, PRE_START_GRACE
 from app.models.applicants.applicant import Applicant
-from app.models.leases.signed_lease import SignedLease
-
-_PRE = _dt.timedelta(days=PRE_START_GRACE_DAYS)
-_POST = _dt.timedelta(days=POST_END_GRACE_DAYS)
+from app.services.leases.lease_selection import lease_covers
 
 
 # ``Applicant.signed_leases`` already excludes soft-deleted leases.
@@ -31,22 +28,16 @@ def _tenancy_start(applicant: Applicant) -> _dt.date | None:
 def is_tenant_on(applicant: Applicant, on: _dt.date) -> bool:
     """True when a payment dated ``on`` can be this applicant's rent."""
     start = _tenancy_start(applicant)
-    if start is not None and on < start - _PRE:
+    if start is not None and on < start - PRE_START_GRACE:
         return False
     ended_at = applicant.tenant_ended_at
-    return ended_at is None or on <= ended_at.date() + _POST
+    return ended_at is None or on <= ended_at.date() + POST_END_GRACE
 
 
 def tenants_on(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:
     return [a for a in applicants if is_tenant_on(a, on)]
 
 
-def _lease_covers(lease: SignedLease, on: _dt.date) -> bool:
-    if lease.starts_on is not None and on < lease.starts_on - _PRE:
-        return False
-    return lease.ends_on is None or on <= lease.ends_on + _POST
-
-
 def tenants_with_lease_covering(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:
     """Tie-breaker: applicants holding a lease whose term plus grace covers ``on``."""
-    return [a for a in applicants if any(_lease_covers(lease, on) for lease in a.signed_leases)]
+    return [a for a in applicants if any(lease_covers(lease, on) for lease in a.signed_leases)]

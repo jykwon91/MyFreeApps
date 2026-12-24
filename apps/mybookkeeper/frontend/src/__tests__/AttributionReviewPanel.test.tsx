@@ -42,6 +42,7 @@ const queueWithItems: AttributionReviewQueueResponse = {
         legal_name: "Alice Johnson",
       },
       proposed_property: null,
+      house_choices: [],
     },
     {
       id: "review-2",
@@ -64,6 +65,7 @@ const queueWithItems: AttributionReviewQueueResponse = {
       },
       proposed_applicant: null,
       proposed_property: null,
+      house_choices: [],
     },
   ],
 };
