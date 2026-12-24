@@ -25,7 +25,7 @@ from fastapi import (
 )
 from platform_shared.api.storage_http import storage_not_configured_http_exception
 
-from app.api.lease_email_guard import require_tenant_email
+from app.api.lease_email_guard import record_lease_email, refuse_if_lease_email_limited, require_tenant_email
 from app.api.lease_reference_error_mapping import lease_reference_errors
 from app.api.lease_render_error_mapping import lease_render_errors
 from app.api.signed_lease_import_files import read_import_files
@@ -343,7 +343,8 @@ async def email_lease_to_tenant(
 
     The optional body's ``attachment_ids`` picks which files go out (default:
     every emailable file). 422 with a message when an id isn't an emailable
-    file of this lease.
+    file of this lease. 429 ``lease_email_rate_limited`` (with Retry-After)
+    past the per-lease or per-user allowance; nothing is queued.
 
     Returns 202 ``{"queued": true}`` — the actual SMTP send happens in
     a background task. Returns 422 ``"applicant_email_missing"`` when
@@ -353,6 +354,8 @@ async def email_lease_to_tenant(
     """
     attachment_ids = set(payload.attachment_ids) if payload and payload.attachment_ids else None
     await require_tenant_email(lease_id, ctx, attachment_ids)
+    refuse_if_lease_email_limited(lease_id, ctx)
+    record_lease_email(lease_id, ctx)
 
     background_tasks.add_task(
         send_lease_to_tenant,
@@ -387,9 +390,12 @@ async def extend_lease(
         422 — request body validation (missing date, bad format, ``notes``
               over the length cap, unknown field), or ``email_tenant`` with no
               email on file (``applicant_email_missing``; nothing is extended).
+        429 — ``email_tenant`` past the per-lease or per-user email allowance
+              (``lease_email_rate_limited``, with Retry-After); nothing is extended.
     """
     if payload.email_tenant:
         await require_tenant_email(lease_id, ctx)
+        refuse_if_lease_email_limited(lease_id, ctx)
 
     try:
         detail, addendum_attachment_id = await lease_extension_service.extend_lease(
@@ -418,6 +424,7 @@ async def extend_lease(
         ) from exc
 
     if payload.email_tenant:
+        record_lease_email(lease_id, ctx)
         background_tasks.add_task(
             send_extension_addendum_to_tenant,
             lease_id=lease_id,

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { store } from "@/shared/store";
 import ExtendLeaseDialog from "@/app/features/leases/ExtendLeaseDialog";
+import { LEASE_EXTEND_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 
 const mockExtendLease = vi.fn();
 
@@ -209,6 +210,25 @@ describe("ExtendLeaseDialog", () => {
     await waitFor(() => {
       expect(showError).toHaveBeenCalledWith("Demo accounts can't send email. Nothing was changed.");
     });
+  });
+
+  it("says nothing changed when the lease has been emailed too often, and keeps the email choice", async () => {
+    const onClose = vi.fn();
+    mockExtendLease.mockReturnValueOnce({
+      unwrap: () => Promise.reject({ status: 429, data: { detail: "lease_email_rate_limited" } }),
+    });
+    renderDialog(onClose, "2026-12-31", true, vi.fn());
+    fireEvent.change(screen.getByTestId("extend-lease-new-end"), {
+      target: { value: "2027-06-30" },
+    });
+    fireEvent.click(screen.getByTestId("extend-lease-email-tenant"));
+    fireEvent.click(screen.getByTestId("extend-lease-confirm"));
+
+    await waitFor(() => {
+      expect(showError).toHaveBeenCalledWith(LEASE_EXTEND_EMAIL_TOO_MANY);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("extend-lease-email-tenant")).toBeChecked();
   });
 
   it("says nothing changed when the address has gone since the page loaded", async () => {

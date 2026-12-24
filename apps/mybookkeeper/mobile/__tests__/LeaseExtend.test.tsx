@@ -1,3 +1,4 @@
+import { LEASE_EXTEND_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import type { LeaseExtensionSummary } from "@mybookkeeper/api-client/types/lease/lease-extension-summary";
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
 import type { SignedLeaseStatus } from "@mybookkeeper/api-client/types/lease/signed-lease-status";
@@ -399,6 +400,18 @@ describe("extending a lease", () => {
       await act(async () => alertButtons()[1].onPress?.());
       expect(await screen.findByText("This tenant has no email on file. Nothing was changed.")).toBeTruthy();
       await waitFor(() => expect(screen.queryByLabelText(SWITCH)).toBeNull());
+    });
+
+    it("says nothing changed when the lease has been emailed too often, and keeps the switch on", async () => {
+      const server = startServer();
+      await renderScreen();
+      await openSheet();
+      await pickDateAndSwitchOn();
+      server.writeFailure = { status: 429, detail: "lease_email_rate_limited" };
+      await fireEvent.press(submitButton());
+      await act(async () => alertButtons()[1].onPress?.());
+      expect(await screen.findByText(LEASE_EXTEND_EMAIL_TOO_MANY)).toBeTruthy();
+      expect(screen.getByRole("switch", { name: SWITCH }).props.accessibilityState).toMatchObject({ checked: true });
     });
 
     it("doesn't claim the email went out when only the extension can be confirmed", async () => {

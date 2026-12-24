@@ -16,8 +16,8 @@ from app.core.context import RequestContext
 from app.core.permissions import require_write_access
 from app.main import app
 from app.models.organization.organization_member import OrgRole
-from app.schemas.leases.signed_lease_response import SignedLeaseResponse
 from app.services.leases import lease_email_service, lease_extension_service
+from tests.signed_lease_stub import stub_signed_lease
 
 
 ADDENDUM_ID = uuid.uuid4()
@@ -29,31 +29,12 @@ def _ctx(org_id: uuid.UUID, user_id: uuid.UUID) -> RequestContext:
     )
 
 
-def _stub_detail(lease_id: uuid.UUID, ends_on: _dt.date) -> SignedLeaseResponse:
-    now = _dt.datetime.now(_dt.timezone.utc)
-    return SignedLeaseResponse(
-        id=lease_id,
-        user_id=uuid.uuid4(),
-        organization_id=uuid.uuid4(),
-        templates=[],
-        applicant_id=uuid.uuid4(),
-        kind="generated",
-        values={},
-        status="active",
-        starts_on=_dt.date(2026, 1, 1),
-        ends_on=ends_on,
-        created_at=now,
-        updated_at=now,
-        attachments=[],
-    )
-
-
 class TestExtendLeaseRoute:
     def test_happy_path_returns_200_with_updated_lease(self) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
         lease_id = uuid.uuid4()
         new_end = _dt.date(2027, 6, 30)
-        detail = _stub_detail(lease_id, new_end)
+        detail = stub_signed_lease(lease_id, new_end)
 
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
@@ -201,7 +182,7 @@ class TestExtendLeaseRoute:
     def test_email_tenant_true_sends_this_extensions_addendum(self) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
         lease_id = uuid.uuid4()
-        detail = _stub_detail(lease_id, _dt.date(2027, 6, 30))
+        detail = stub_signed_lease(lease_id, _dt.date(2027, 6, 30))
 
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:
@@ -265,7 +246,7 @@ class TestExtendLeaseRoute:
     def test_email_tenant_false_sends_nothing(self) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
         lease_id = uuid.uuid4()
-        detail = _stub_detail(lease_id, _dt.date(2027, 6, 30))
+        detail = stub_signed_lease(lease_id, _dt.date(2027, 6, 30))
 
         app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
         try:

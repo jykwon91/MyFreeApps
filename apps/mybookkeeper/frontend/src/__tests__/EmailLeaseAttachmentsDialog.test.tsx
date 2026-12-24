@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EmailLeaseAttachmentsDialog from "@/app/features/leases/EmailLeaseAttachmentsDialog";
+import { LEASE_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import type { SignedLeaseAttachment } from "@mybookkeeper/api-client/types/lease/signed-lease-attachment";
 
 const emailMock = vi.fn();
@@ -105,6 +106,16 @@ describe("EmailLeaseAttachmentsDialog", () => {
     const onClose = renderDialog();
     await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
     await waitFor(() => expect(showErrorMock).toHaveBeenCalledWith("One or more selected files don't belong to this lease."));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("says the lease has been emailed too often when the send allowance is spent, and stays open", async () => {
+    emailMock.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 429, data: { detail: "lease_email_rate_limited" } }),
+    });
+    const onClose = renderDialog();
+    await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
+    await waitFor(() => expect(showErrorMock).toHaveBeenCalledWith(LEASE_EMAIL_TOO_MANY));
     expect(onClose).not.toHaveBeenCalled();
   });
 

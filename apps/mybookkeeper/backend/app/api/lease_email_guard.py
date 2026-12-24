@@ -1,12 +1,17 @@
-"""Pre-queue checks for emailing a lease to its tenant, mapped to HTTP errors."""
+"""Pre-queue checks for emailing a lease to its tenant, mapped to HTTP errors, and its send allowance."""
 from __future__ import annotations
 
+import logging
 import uuid
 
 from fastapi import HTTPException
 
 from app.core.context import RequestContext
+from app.core.lease_email_limit_constants import LEASE_EMAIL_RATE_LIMITED
+from app.core.rate_limit import RateLimiter, lease_email_per_lease_limiter, lease_email_per_user_limiter
 from app.services.leases import lease_email_service
+
+logger = logging.getLogger(__name__)
 
 
 async def require_tenant_email(
@@ -32,3 +37,37 @@ async def require_tenant_email(
         ) from exc
     except lease_email_service.InvalidEmailAttachmentError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _lease_email_buckets(lease_id: uuid.UUID, ctx: RequestContext) -> tuple[tuple[RateLimiter, str], ...]:
+    return (
+        (lease_email_per_lease_limiter, f"lease-email-lease:{lease_id}"),
+        (lease_email_per_user_limiter, f"lease-email-user:{ctx.user_id}"),
+    )
+
+
+def refuse_if_lease_email_limited(lease_id: uuid.UUID, ctx: RequestContext) -> None:
+    """Raise 429 ``lease_email_rate_limited`` (with Retry-After) when either allowance is spent. Records nothing.
+
+    Checked before anything changes, so a refused extension extends nothing.
+    """
+    waits = [
+        wait
+        for limiter, key in _lease_email_buckets(lease_id, ctx)
+        if (wait := limiter.retry_after_seconds(key)) is not None
+    ]
+    if waits:
+        raise HTTPException(
+            status_code=429, detail=LEASE_EMAIL_RATE_LIMITED, headers={"Retry-After": str(max(waits))},
+        )
+
+
+def record_lease_email(lease_id: uuid.UUID, ctx: RequestContext) -> None:
+    """Count one queued send against the lease's and the user's allowance.
+
+    Sends that passed the check together can overshoot by a few; that is logged, never refused here,
+    because the send is already decided.
+    """
+    for limiter, key in _lease_email_buckets(lease_id, ctx):
+        if not limiter.try_acquire(key):
+            logger.warning("Lease email allowance overshot by a concurrent send: lease=%s", lease_id)
