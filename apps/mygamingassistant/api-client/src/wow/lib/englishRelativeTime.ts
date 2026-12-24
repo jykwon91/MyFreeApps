@@ -11,12 +11,18 @@ const SPECIAL: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   year: { [-1]: "last year", 0: "this year", 1: "next year" },
 };
 
+/** The count with thousands separated, as Intl writes it: "1,000". */
+function grouped(count: number): string {
+  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 export function englishRelativeTime(value: number, unit: Intl.RelativeTimeFormatUnit): string {
   const special = SPECIAL[unit]?.[value];
   if (special !== undefined) return special;
   const count = Math.abs(value);
+  const shown = grouped(count);
   let name: string = unit;
   if (count !== 1) name = `${unit}s`;
-  if (value < 0) return `${count} ${name} ago`;
-  return `in ${count} ${name}`;
+  if (value < 0) return `${shown} ${name} ago`;
+  return `in ${shown} ${name}`;
 }

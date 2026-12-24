@@ -1,3 +1,4 @@
+import type { FeatureCategoryId } from "@mygamingassistant/api-client/types/featureCategoryId";
 import type { RaidState } from "@mygamingassistant/api-client/wow/types/raid";
 import type { ChipTone } from "@platform/mobile";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
@@ -8,14 +9,13 @@ export const RAIDS_ENTRY_PATH = "/wow-forever/raids";
 export const RAIDS_ENTRY_ROUTE = "raids/index";
 /** The route param that names the raid page's section to scroll to once it has loaded. */
 export const RAID_SECTION_PARAM = "section";
-export const RAID_SECTION_GROUPS = "groups";
 
 export const RAID_ENTRY_TITLE = "Raid sign-ups";
 export const RAID_TITLE = "Raid";
 
 /** The WoW menu's row for the entry screen: it sits in the section of the website page the menu row follows. */
 export const RAID_MENU_ROW = {
-  category: "gear",
+  category: "gear" satisfies FeatureCategoryId,
   label: RAID_ENTRY_TITLE,
   description: "Open a raid link from Discord",
 } as const;
@@ -27,6 +27,7 @@ export const RAID_ENTRY_COPY = {
   open: "Open raid",
   paste: "Paste",
   nothingToPaste: "Nothing to paste — copy the raid link first.",
+  clipboardFailed: "Couldn't read the clipboard. Paste the link into the field instead.",
   notALink: "That isn't a raid link. Copy the address of the raid's page and paste it here.",
   plannerNote: "That's your group planner link. Planning groups works on the website; this opens the read-only raid page.",
 } as const;
@@ -59,8 +60,6 @@ export const RAID_COLUMN_ACCENT_WIDTH = 3;
 export const RAID_BANNER_ASPECT_RATIO = 4;
 /** Lines of the leader's description shown before "Show more". */
 export const RAID_DESCRIPTION_LINES = 6;
-export const RAID_SKELETON_CARDS = 3;
-export const RAID_SKELETON_ROWS = 4;
 export const RAID_LOADING_LABEL = "Loading the raid";
 export const RAID_ORDER_MIN_WIDTH = 24;
 

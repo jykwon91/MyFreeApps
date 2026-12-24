@@ -1,10 +1,10 @@
-import { RAID_CLOCK_TICK_MS, RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { RAID_CLOCK_TICK_MS, RAID_GROUPS_ANCHOR, RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
 import { raidWebIdFromText } from "@mygamingassistant/api-client/wow/lib/raidLink";
 import { useAnnouncement, useRefresh } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
-import { RAID_SECTION_GROUPS, RAID_SECTION_PARAM, RAID_TEST_IDS, RAID_TITLE } from "../../../constants/wowRaid";
+import { RAID_SECTION_PARAM, RAID_TEST_IDS, RAID_TITLE } from "../../../constants/wowRaid";
 import { useRaidHoldAnnouncement } from "../../../hooks/useRaidHoldAnnouncement";
 import { useRaidPage } from "../../../hooks/useRaidPage";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
@@ -41,7 +41,7 @@ export default function RaidScreen() {
           onRefresh={() => void state.refetch()}
           page={state.page}
           problem={state.problem}
-          showGroups={params[RAID_SECTION_PARAM] === RAID_SECTION_GROUPS}
+          showGroups={params[RAID_SECTION_PARAM] === RAID_GROUPS_ANCHOR}
         />
       );
     }

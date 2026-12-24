@@ -88,7 +88,28 @@ export function formatRaidDay(iso: string, options: TimeOptions = {}): string {
 
 /** "8:00 PM CDT" — with the zone, since every raider reads it in their own. */
 export function formatRaidClock(iso: string, options: TimeOptions = {}): string {
-  return formatIso(iso, { ...CLOCK, timeZoneName: "short" }, options);
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const withZone = { ...CLOCK, timeZoneName: "short" } satisfies Intl.DateTimeFormatOptions;
+  if (namesZone(date, withZone, options)) return formatDate(date, withZone, options);
+  // An engine that ignores `timeZoneName` (Hermes may): the zone is still said, as the phone's offset from GMT, when it is the phone's own zone.
+  const clock = formatDate(date, CLOCK, options);
+  return options.timeZone === undefined ? `${clock} ${gmtOffset(date)}` : clock;
+}
+
+function namesZone(date: Date, format: Intl.DateTimeFormatOptions, options: TimeOptions): boolean {
+  const formatter = new Intl.DateTimeFormat(options.locale, { ...format, timeZone: options.timeZone });
+  if (typeof formatter.formatToParts !== "function") return false;
+  return formatter.formatToParts(date).some((part) => part.type === "timeZoneName");
+}
+
+/** "GMT-6", "GMT+5:30": the phone's offset from GMT at that time. */
+function gmtOffset(date: Date): string {
+  const minutes = -date.getTimezoneOffset();
+  const sign = minutes < 0 ? "-" : "+";
+  const hours = Math.floor(Math.abs(minutes) / 60);
+  const rest = Math.abs(minutes) % 60;
+  return `GMT${sign}${hours}${rest === 0 ? "" : `:${String(rest).padStart(2, "0")}`}`;
 }
 
 /** "in 3 days", from an ISO time. */

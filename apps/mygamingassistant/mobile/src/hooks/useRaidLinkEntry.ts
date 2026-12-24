@@ -57,7 +57,13 @@ export function useRaidLinkEntry() {
   }
 
   async function paste() {
-    const pasted = await Clipboard.getStringAsync();
+    let pasted: string;
+    try {
+      pasted = await Clipboard.getStringAsync();
+    } catch {
+      reject(RAID_ENTRY_COPY.clipboardFailed);
+      return;
+    }
     if (!pasted.trim()) {
       reject(RAID_ENTRY_COPY.nothingToPaste);
       return;

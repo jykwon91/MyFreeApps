@@ -1,4 +1,4 @@
-import { FIELD_PRESETS, FormField, LoadingButton, useTheme } from "@platform/mobile";
+import { FIELD_PRESETS, FormField, LoadingButton, useAnnouncement, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { RAID_ENTRY_COPY, RAID_TEST_IDS } from "../../../constants/wowRaid";
 import { useRaidLinkEntry } from "../../../hooks/useRaidLinkEntry";
@@ -7,6 +7,8 @@ import { useRaidLinkEntry } from "../../../hooks/useRaidLinkEntry";
 export default function RaidLinkCard() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { input, text, problem, isPlanner, type, submit, paste } = useRaidLinkEntry();
+  // Said once each time the field turns into a planner link, since the text under the field changes without the reader touching it.
+  useAnnouncement(isPlanner ? RAID_ENTRY_COPY.plannerNote : undefined, "polite");
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
     <View style={{ gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card }} testID={RAID_TEST_IDS.entry}>

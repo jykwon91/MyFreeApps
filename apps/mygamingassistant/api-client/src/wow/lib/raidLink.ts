@@ -3,21 +3,15 @@
  * the leader's planner link (only its raid is taken: the planner's key is never read), or the bare id.
  */
 import { RAID_GROUPS_ANCHOR } from "../data/raidPage";
+import type { RaidLink } from "../types/raidLink";
 
 const HEX_ID = "[0-9a-f]{32}";
 const DASHED_ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const ID = `(?:${HEX_ID}|${DASHED_ID})`;
 const BARE_ID = new RegExp(`^${ID}$`, "i");
-const PAGE_LINK = new RegExp(`/wow-forever/raids/(${ID})(?=[/?#]|$)`, "i");
+const PAGE_LINK = new RegExp(`/wow-forever/raids/(${ID})(?=[/?#\\s>)]|$)`, "i");
 const PLANNER_LINK = new RegExp(`/wow-forever/raids/${ID}/plan(?:\\?[^#\\s]*)?#(?:[^\\s]*&)?k=`, "i");
-const NORMAL_ID = new RegExp(`^${HEX_ID}$`);
 const GROUPS_ANCHOR = new RegExp(`#${RAID_GROUPS_ANCHOR}(?:$|[&\\s])`);
-
-/** A raid found in pasted text: its id as the page's address carries it, and whether the link pointed at its groups. */
-export interface RaidLink {
-  webId: string;
-  showGroups: boolean;
-}
 
 /** The raid in pasted text; null when the text holds none. */
 export function raidLinkFromText(text: string): RaidLink | null {
@@ -38,16 +32,6 @@ export function isRaidPlannerLink(text: string): boolean {
   return PLANNER_LINK.test(text.trim());
 }
 
-/** Whether `webId` is a raid id as the page's address carries it: 32 lowercase hex. */
-export function isRaidWebId(webId: string | undefined): webId is string {
-  return webId !== undefined && NORMAL_ID.test(webId);
-}
-
 function normalise(id: string): string {
   return id.replace(/-/g, "").toLowerCase();
-}
-
-/** Whether `url` is an https link: the only kind the phone opens from what the API sends. */
-export function isHttpsLink(url: string): boolean {
-  return url.startsWith("https://");
 }

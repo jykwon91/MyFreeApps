@@ -4,13 +4,16 @@ import { NOT_FOUND_MESSAGE, NO_RESPONSE_MESSAGE, SERVER_PROBLEM_MESSAGE } from "
 import { formatRaidClock, formatRaidDay } from "@mygamingassistant/api-client/wow/lib/raidTime";
 import { seatsLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
 import { baseApi } from "@platform/core/store/baseApi";
+import { ToastProvider } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import type { ReactTestRendererJSON } from "react-test-renderer";
 import { AccessibilityInfo, Linking } from "react-native";
-import { RAID_MESSAGES, RAID_TEST_IDS, RAID_TITLE } from "../src/constants/wowRaid";
+import { RAID_DESCRIPTION_LINES, RAID_MESSAGES, RAID_TEST_IDS, RAID_TITLE } from "../src/constants/wowRaid";
+import RaidBody from "../src/features/wow/raids/RaidBody";
 import RaidGroupsSection from "../src/features/wow/raids/RaidGroupsSection";
 import { ScrollBackContext } from "../src/features/wow/shared/ScrollBackContext";
 import { store } from "../src/lib/store";
@@ -27,6 +30,12 @@ const fail = (status: number): FakeRoute => () => ({ status, data: { detail: "no
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 const announcePolite = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+
+afterAll(() => {
+  openURL.mockRestore();
+  announce.mockRestore();
+  announcePolite.mockRestore();
+});
 const reads = (sent: SentRequest[]) => sent.filter((request) => request.route === ASK).length;
 const row = (label: string) => screen.getByLabelText(label);
 
@@ -35,11 +44,11 @@ function api(route: FakeRoute = ok(testRaidPage())) {
 }
 
 /** The titles the native navigation headers carry, which show up only as a prop of the header's native view. */
-function headerTitles(node = screen.toJSON()): string[] {
+function headerTitles(node: ReactTestRendererJSON | ReactTestRendererJSON[] | null = screen.toJSON()): string[] {
   if (node === null) return [];
-  if (Array.isArray(node)) return node.flatMap((each) => headerTitles(each as never));
+  if (Array.isArray(node)) return node.flatMap((each) => headerTitles(each));
   const own = typeof node.props.title === "string" ? [node.props.title] : [];
-  return [...own, ...(node.children ?? []).flatMap((child) => (typeof child === "string" ? [] : headerTitles(child as never)))];
+  return [...own, ...(node.children ?? []).flatMap((child) => (typeof child === "string" ? [] : headerTitles(child)))];
 }
 
 beforeEach(() => {
@@ -188,7 +197,7 @@ describe("a link to the screen that isn't a raid", () => {
 describe("a raid that can't be read", () => {
   it("says so with a try again that stays put, and shows the raid when it answers", async () => {
     let answer: FakeRoute = fail(500);
-    api(() => answer(undefined as never, undefined as never));
+    api(() => answer({}, {}));
     await renderApp(PAGE);
     const failure = await screen.findByTestId(RAID_TEST_IDS.failure);
     expect(within(failure).getByText(SERVER_PROBLEM_MESSAGE)).toBeTruthy();
@@ -199,6 +208,14 @@ describe("a raid that can't be read", () => {
     expect(screen.queryByTestId(RAID_TEST_IDS.failure)).toBeNull();
   });
 
+  it("says the server had a problem for any other 4xx, never the words the server sent", async () => {
+    api(fail(403));
+    await renderApp(PAGE);
+    const failure = await screen.findByTestId(RAID_TEST_IDS.failure);
+    expect(within(failure).getByText(SERVER_PROBLEM_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText("no")).toBeNull();
+  });
+
   it("says the server can't be reached when no answer comes", async () => {
     api(() => Promise.reject(new Error("Network Error")));
     await renderApp(PAGE);
@@ -207,7 +224,7 @@ describe("a raid that can't be read", () => {
 
   it("keeps the raid on screen when a refresh fails, and says what happened once", async () => {
     let answer: FakeRoute = ok(testRaidPage());
-    const sent = api(() => answer(undefined as never, undefined as never));
+    const sent = api(() => answer({}, {}));
     await renderApp(PAGE);
     await screen.findByTestId(RAID_TEST_IDS.header);
     answer = fail(500);
@@ -221,7 +238,7 @@ describe("a raid that can't be read", () => {
 
   it("holds every read back after too many requests, says so once aloud, and reads again by itself", async () => {
     let answer: FakeRoute = fail(429);
-    const sent = api(() => answer(undefined as never, undefined as never));
+    const sent = api(() => answer({}, {}));
     await renderApp(PAGE);
     expect(await screen.findByText(RAID_MESSAGES.held("60 seconds"))).toBeTruthy();
     expect(reads(sent)).toBe(1);
@@ -239,9 +256,34 @@ describe("a raid that can't be read", () => {
 });
 
 describe("the raid screen's re-reads", () => {
+  it("sends nothing when the network comes back during a wait, and reads again when the wait ends", async () => {
+    let answer: FakeRoute = fail(429);
+    const sent = api(() => answer({}, {}));
+    await renderApp(PAGE);
+    expect(await screen.findByText(RAID_MESSAGES.held("60 seconds"))).toBeTruthy();
+    expect(reads(sent)).toBe(1);
+    await act(async () => {
+      store.dispatch(baseApi.internalActions.onOnline());
+    });
+    expect(reads(sent)).toBe(1);
+    answer = ok(testRaidPage());
+    await act(async () => jest.advanceTimersByTimeAsync(61_000));
+    expect(reads(sent)).toBe(2);
+  });
+
+  it("reads again at once when the network comes back, outside a wait", async () => {
+    const sent = api();
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    await act(async () => {
+      store.dispatch(baseApi.internalActions.onOnline());
+    });
+    expect(reads(sent)).toBe(2);
+  });
+
   it("reads again as soon as a wait ends that began on a refresh of a raid already on screen", async () => {
     let answer: FakeRoute = ok(testRaidPage());
-    const sent = api(() => answer(undefined as never, undefined as never));
+    const sent = api(() => answer({}, {}));
     await renderApp(PAGE);
     await screen.findByTestId(RAID_TEST_IDS.header);
     answer = fail(429);
@@ -299,6 +341,50 @@ describe("the groups section", () => {
       </ScrollBackContext.Provider>,
     );
     expect(scrollBack).not.toHaveBeenCalled();
+  });
+});
+
+describe("the description above the groups", () => {
+  const lines = (count: number) => ({ nativeEvent: { lines: Array.from({ length: count }, () => ({})) } });
+  const long = testRaidPage({ description: [{ kind: "text", text: "A long description." }], groups: testRaidGroups() });
+  const body = (page: typeof long, scrollBack: jest.Mock) => (
+    <ToastProvider bottomOffset={0}>
+      <ScrollBackContext.Provider value={scrollBack}>
+        <RaidBody fetchedAt={undefined} isFetching={false} msLeft={0} now={Date.now()} onRefresh={() => {}} page={page} problem={null} showGroups />
+      </ScrollBackContext.Provider>
+    </ToastProvider>
+  );
+
+  it("scrolls to the groups only once it has its final height, after it is held to a few lines", async () => {
+    const scrollBack = jest.fn();
+    await render(body(long, scrollBack));
+    expect(scrollBack).not.toHaveBeenCalled();
+    await fireEvent(screen.getByTestId(RAID_TEST_IDS.description), "textLayout", lines(RAID_DESCRIPTION_LINES + 4));
+    expect(scrollBack).not.toHaveBeenCalled();
+    await fireEvent(screen.getByTestId(RAID_TEST_IDS.description), "textLayout", lines(RAID_DESCRIPTION_LINES));
+    expect(scrollBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls at the first layout when the description is short, and at once when there is none", async () => {
+    const scrollBack = jest.fn();
+    const view = await render(body(long, scrollBack));
+    await fireEvent(screen.getByTestId(RAID_TEST_IDS.description), "textLayout", lines(2));
+    expect(scrollBack).toHaveBeenCalledTimes(1);
+    const none = jest.fn();
+    await view.unmount();
+    await render(body({ ...long, description: [] }, none));
+    expect(none).toHaveBeenCalledTimes(1);
+  });
+
+  it("is held to a few lines again only while it is long: a shorter description after a poll shows in full", async () => {
+    const scrollBack = jest.fn();
+    const view = await render(body(long, scrollBack));
+    await fireEvent(screen.getByTestId(RAID_TEST_IDS.description), "textLayout", lines(RAID_DESCRIPTION_LINES + 4));
+    expect(screen.getByTestId(RAID_TEST_IDS.description).props.numberOfLines).toBe(RAID_DESCRIPTION_LINES);
+    expect(screen.getByText(RAID_MESSAGES.showMore)).toBeTruthy();
+    await view.rerender(body({ ...long, description: [{ kind: "text", text: "Short." }] }, scrollBack));
+    expect(screen.getByTestId(RAID_TEST_IDS.description).props.numberOfLines).toBeUndefined();
+    expect(screen.queryByText(RAID_MESSAGES.showMore)).toBeNull();
   });
 });
 

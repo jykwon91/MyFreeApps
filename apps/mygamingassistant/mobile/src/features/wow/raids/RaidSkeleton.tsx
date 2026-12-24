@@ -1,9 +1,10 @@
+import { RAID_SKELETON } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { RAID_BANNER_ASPECT_RATIO, RAID_LOADING_LABEL, RAID_SKELETON_CARDS, RAID_SKELETON_ROWS, RAID_TEST_IDS } from "../../../constants/wowRaid";
+import { RAID_BANNER_ASPECT_RATIO, RAID_LOADING_LABEL, RAID_TEST_IDS } from "../../../constants/wowRaid";
 
-const CARDS = Array.from({ length: RAID_SKELETON_CARDS }, (_, index) => index);
-const ROWS = Array.from({ length: RAID_SKELETON_ROWS }, (_, index) => index);
+const CARDS = Array.from({ length: RAID_SKELETON.CARDS }, (_, index) => index);
+const ROWS = Array.from({ length: RAID_SKELETON.ROWS }, (_, index) => index);
 
 /** The screen's shape while the raid loads: the header card, then cards of rows, so nothing jumps when it lands. */
 export default function RaidSkeleton() {

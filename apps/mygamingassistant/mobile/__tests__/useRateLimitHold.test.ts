@@ -1,4 +1,4 @@
-import { useGuildRateLimitHold } from "@mygamingassistant/api-client/wow/hooks/useGuildRateLimitHold";
+import { useRateLimitHold } from "@mygamingassistant/api-client/wow/hooks/useRateLimitHold";
 import { act, renderHook } from "@testing-library/react-native";
 
 /** The clock moves a few milliseconds between two calls, so the wait is checked to the second. */
@@ -9,21 +9,21 @@ function expectAbout30Seconds(msLeft: number) {
 
 describe("the wait after a 429", () => {
   it("counts down from the wait it was given", async () => {
-    const { result } = await renderHook(() => useGuildRateLimitHold());
+    const { result } = await renderHook(() => useRateLimitHold());
     expect(result.current.msLeft).toBe(0);
     await act(async () => result.current.hold(30));
     expectAbout30Seconds(result.current.msLeft);
   });
 
   it("is not cut short by a later, shorter wait", async () => {
-    const { result } = await renderHook(() => useGuildRateLimitHold());
+    const { result } = await renderHook(() => useRateLimitHold());
     await act(async () => result.current.hold(30));
     await act(async () => result.current.hold(3));
     expectAbout30Seconds(result.current.msLeft);
   });
 
   it("is lengthened by a later, longer one", async () => {
-    const { result } = await renderHook(() => useGuildRateLimitHold());
+    const { result } = await renderHook(() => useRateLimitHold());
     await act(async () => result.current.hold(3));
     await act(async () => result.current.hold(30));
     expectAbout30Seconds(result.current.msLeft);

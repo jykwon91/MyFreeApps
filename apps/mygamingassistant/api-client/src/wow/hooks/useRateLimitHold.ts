@@ -3,15 +3,15 @@ import { GUILD_RATE_WAIT_TICK_MS } from "../data/guild/guildRateLimitConfig";
 
 const MS_PER_SECOND = 1_000;
 
-interface GuildRateLimitHold {
+interface RateLimitHold {
   /** Milliseconds until reads may be sent again; 0 when they may. */
   msLeft: number;
   /** The server said "too many": hold reads for this many seconds, counted from now on this device's clock. */
   hold: (seconds: number) => void;
 }
 
-/** Holds guild reads (recipe search, Help each other) back after a 429, counting down each second so the words follow and the read starts again by itself. */
-export function useGuildRateLimitHold(): GuildRateLimitHold {
+/** Holds reads (guild recipe search, Help each other, the raid page) back after a 429, counting down each second so the words follow and the read starts again by itself. */
+export function useRateLimitHold(): RateLimitHold {
   const [now, setNow] = useState(() => Date.now());
   const [until, setUntil] = useState(0);
   const hold = useCallback((seconds: number) => {

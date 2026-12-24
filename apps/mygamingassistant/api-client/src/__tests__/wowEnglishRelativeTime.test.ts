@@ -3,7 +3,7 @@ import { englishRelativeTime } from "../wow/lib/englishRelativeTime";
 import { relativeTime } from "../wow/lib/raidTime";
 
 const UNITS: readonly Intl.RelativeTimeFormatUnit[] = ["second", "minute", "hour", "day", "month", "year"];
-const VALUES = [-400, -45, -3, -2, -1, 0, 1, 2, 3, 45, 400];
+const VALUES = [-1_000_000, -1_000, -400, -45, -3, -2, -1, 0, 1, 2, 3, 45, 400, 1_000, 1_000_000];
 
 describe("englishRelativeTime", () => {
   it.each(UNITS.flatMap((unit) => VALUES.map((value) => [unit, value] as const)))(

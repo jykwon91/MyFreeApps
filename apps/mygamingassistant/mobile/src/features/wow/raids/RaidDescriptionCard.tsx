@@ -12,20 +12,31 @@ import TextLink from "../shared/TextLink";
 interface RaidDescriptionCardProps {
   segments: Segment[];
   now: number;
+  /** The card has its final height (held to a few lines when it is long): what sits below it will not move again until the text changes. */
+  onSettled?: () => void;
 }
 
 /** The leader's description: text as typed, mentions without their ids, Discord timestamps in the phone's zone. A long one is held to a few lines until "Show more". Left out when there is none. */
-export default function RaidDescriptionCard({ segments, now }: RaidDescriptionCardProps) {
+export default function RaidDescriptionCard({ segments, now, onSettled }: RaidDescriptionCardProps) {
   const { colors, fontSize } = useTheme();
   const [isLong, setIsLong] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  // A poll that brings other words is measured afresh: a description that got shorter is no longer held to a few lines.
+  const [measured, setMeasured] = useState(segments);
+  if (measured !== segments) {
+    setMeasured(segments);
+    setIsLong(false);
+    setIsOpen(false);
+  }
   if (segments.length === 0) return null;
   return (
     <SectionCard title={RAID_PAGE_COPY.aboutHeading}>
       <Text
         numberOfLines={isLong && !isOpen ? RAID_DESCRIPTION_LINES : undefined}
         onTextLayout={(event) => {
-          if (event.nativeEvent.lines.length > RAID_DESCRIPTION_LINES) setIsLong(true);
+          // Too long at full height: it is held to a few lines, which lays it out once more.
+          if (!isLong && event.nativeEvent.lines.length > RAID_DESCRIPTION_LINES) setIsLong(true);
+          else onSettled?.();
         }}
         style={{ fontSize: fontSize.md, color: colors.foreground }}
         testID={RAID_TEST_IDS.description}

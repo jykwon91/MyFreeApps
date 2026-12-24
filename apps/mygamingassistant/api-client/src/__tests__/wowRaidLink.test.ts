@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRaidPlannerLink, isRaidWebId, raidLinkFromText, raidWebIdFromText } from "../wow/lib/raidLink";
+import { isRaidPlannerLink, raidLinkFromText, raidWebIdFromText } from "../wow/lib/raidLink";
 
 const ID = "0123456789abcdef0123456789abcdef";
 const DASHED = "01234567-89ab-cdef-0123-456789abcdef";
@@ -16,6 +16,10 @@ describe("raidWebIdFromText", () => {
     ["the link with a trailing slash", `https://mga.example/wow-forever/raids/${ID}/`],
     ["the app's own scheme", `mygamingassistant://wow-forever/raids/${ID}`],
     ["the leader's planner link, taking the raid and not the key", `https://mga.example/wow-forever/raids/${ID}/plan#k=${"A".repeat(43)}`],
+    ["a link inside a sentence", `Raid on Saturday: https://mga.example/wow-forever/raids/${ID} see you there`],
+    ["a link followed by a line break", `https://mga.example/wow-forever/raids/${ID}\nSign up there`],
+    ["a link in angle brackets, as Discord copies it", `<https://mga.example/wow-forever/raids/${ID}>`],
+    ["a link in a Markdown link's brackets", `[the raid](https://mga.example/wow-forever/raids/${ID})`],
     ["a link with a dashed id", `https://mga.example/wow-forever/raids/${DASHED}`],
   ])("finds the raid in %s", (_name, text) => {
     expect(raidWebIdFromText(text)).toBe(ID);
@@ -32,16 +36,6 @@ describe("raidWebIdFromText", () => {
     ["a link with no id", "https://mga.example/wow-forever/raids/"],
   ])("finds none in %s", (_name, text) => {
     expect(raidWebIdFromText(text)).toBeNull();
-  });
-});
-
-describe("isRaidWebId", () => {
-  it("accepts 32 lowercase hex", () => {
-    expect(isRaidWebId(ID)).toBe(true);
-  });
-
-  it.each([undefined, "", ID.toUpperCase(), DASHED, ID.slice(1)])("refuses %s", (webId) => {
-    expect(isRaidWebId(webId)).toBe(false);
   });
 });
 

@@ -1,11 +1,11 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
-import { RAID_ENTRY_COPY, RAID_MENU_ROW, RAID_TEST_IDS } from "../src/constants/wowRaid";
+import { RAID_ENTRY_COPY, RAID_MENU_ROW, RAID_MESSAGES, RAID_TEST_IDS } from "../src/constants/wowRaid";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { RAID_TEST_TITLE, RAID_WEB_ID, testRaidPage } from "../test-support/wowRaidFixtures";
@@ -19,6 +19,8 @@ const KEY = "A".repeat(43);
 const ASK = `GET /wow/raids/${RAID_WEB_ID}`;
 const clipboard = jest.mocked(Clipboard.getStringAsync);
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+
+afterAll(() => announce.mockRestore());
 
 const raidReads = (sent: SentRequest[]) => sent.filter((request) => request.route.includes("/wow/raids/"));
 const LABEL = new RegExp(`^${RAID_ENTRY_COPY.label}`);
@@ -151,8 +153,27 @@ describe("Paste", () => {
     expect(screen.queryByDisplayValue(new RegExp(KEY))).toBeNull();
   });
 
-  it("cuts a pasted planner link down to the raid and waits for the button, so its key is never kept", async () => {
+  it("says aloud, once, that the field became a planner link", async () => {
     api();
+    await renderApp(ENTRY);
+    await fireEvent.changeText(await screen.findByLabelText(LABEL), `${LINK}/plan#k=${KEY}`);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(RAID_ENTRY_COPY.plannerNote, { queue: true }));
+    await fireEvent.changeText(field(), `${LINK}/plan#k=${KEY}x`);
+    expect(announce.mock.calls.filter(([message]) => message === RAID_ENTRY_COPY.plannerNote)).toHaveLength(1);
+  });
+
+  it("says so, aloud too, when the clipboard can't be read", async () => {
+    api();
+    clipboard.mockRejectedValue(new Error("denied"));
+    await renderApp(ENTRY);
+    await fireEvent.press(await screen.findByRole("button", { name: RAID_ENTRY_COPY.paste }));
+    expect(await screen.findByText(RAID_ENTRY_COPY.clipboardFailed)).toBeTruthy();
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(RAID_ENTRY_COPY.clipboardFailed, { queue: true }));
+    expect(screen).toHavePathname(ENTRY);
+  });
+
+  it("cuts a pasted planner link down to the raid and waits for the button, so its key is never kept", async () => {
+    const sent = api();
     clipboard.mockResolvedValue(`${LINK}/plan#k=${KEY}`);
     await renderApp(ENTRY);
     await fireEvent.press(await screen.findByRole("button", { name: RAID_ENTRY_COPY.paste }));
@@ -163,7 +184,25 @@ describe("Paste", () => {
     expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
     expect(screen.queryByDisplayValue(new RegExp(KEY))).toBeNull();
     expect(screen.queryByText(new RegExp(KEY))).toBeNull();
+    expect(raidReads(sent)).toHaveLength(1);
+    // Nothing that was sent (route, body, query, headers) carries the leader's key.
+    expect(JSON.stringify(sent)).not.toContain(KEY);
+    expect(JSON.stringify(sent)).not.toContain("#k=");
     await goBack();
+  });
+});
+
+describe("a link the server doesn't know", () => {
+  it("goes back to the one link screen it came from, not on top of another", async () => {
+    serve({ [ASK]: () => ({ status: 404, data: { detail: "no" } }) });
+    await renderApp(ENTRY);
+    await fireEvent.changeText(await screen.findByLabelText(LABEL), LINK);
+    await fireEvent.press(screen.getByRole("button", { name: RAID_ENTRY_COPY.open }));
+    await fireEvent.press(await screen.findByRole("button", { name: RAID_MESSAGES.openAnother }));
+    await waitFor(() => expect(screen).toHavePathname(ENTRY));
+    expect(screen.getAllByTestId(RAID_TEST_IDS.entry, { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.queryByTestId(RAID_TEST_IDS.notFound)).toBeNull();
+    expect(field().props.value).toBe("");
   });
 });
 
@@ -172,6 +211,9 @@ describe("the WoW menu's raid link row", () => {
     api();
     await renderApp("/wow-forever");
     const row = await screen.findByRole("button", { name: `${RAID_MENU_ROW.label}, ${RAID_MENU_ROW.description}` });
+    const gear = screen.getByRole("header", { name: "Gear" }).parent;
+    expect(gear).toBeTruthy();
+    expect(within(gear as NonNullable<typeof gear>).getByRole("button", { name: `${RAID_MENU_ROW.label}, ${RAID_MENU_ROW.description}` })).toBe(row);
     await fireEvent.press(row);
     expect(await screen.findByTestId(RAID_TEST_IDS.entry)).toBeTruthy();
     expect(screen).toHavePathname(ENTRY);
