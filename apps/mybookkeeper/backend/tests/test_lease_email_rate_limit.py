@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from app.core.context import RequestContext
 from app.core.lease_email_limit_constants import (
     LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR,
+    LEASE_EMAIL_PER_LEASE_WINDOW_SECONDS,
     LEASE_EMAIL_PER_USER_MAX_PER_HOUR,
     LEASE_EMAIL_RATE_LIMITED,
 )
@@ -90,9 +91,27 @@ def test_a_lease_past_its_allowance_is_refused_and_nothing_is_queued(sends: _Sen
     response = sends.client.post(f"/signed-leases/{lease_id}/email-tenant")
 
     assert response.status_code == 429
-    assert response.json() == {"detail": LEASE_EMAIL_RATE_LIMITED}
-    assert int(response.headers["Retry-After"]) > 0
+    detail = response.json()["detail"]
+    assert detail["code"] == LEASE_EMAIL_RATE_LIMITED
+    assert 0 < detail["retry_after_seconds"] <= LEASE_EMAIL_PER_LEASE_WINDOW_SECONDS
+    assert response.headers["Retry-After"] == str(detail["retry_after_seconds"])
     assert sends.send_lease.await_count == LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR
+
+
+def test_when_both_allowances_are_spent_the_longer_wait_is_given(sends: _Sends) -> None:
+    now = [0.0]
+    lease_id = uuid.uuid4()
+    with patch("platform_shared.core.rate_limiter.time.monotonic", lambda: now[0]):
+        for _ in range(LEASE_EMAIL_PER_USER_MAX_PER_HOUR - LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR):
+            assert sends.email(uuid.uuid4()) == 202
+        now[0] = 1000.0
+        _spend_lease_allowance(sends, lease_id)
+        now[0] = 1500.0
+        response = sends.client.post(f"/signed-leases/{lease_id}/email-tenant")
+
+    # The user's allowance frees up at 3600 s, the lease's at 4600 s: the later one is when a send can go.
+    assert response.status_code == 429
+    assert response.json()["detail"]["retry_after_seconds"] == 1000 + LEASE_EMAIL_PER_LEASE_WINDOW_SECONDS - 1500
 
 
 def test_another_lease_of_the_same_user_still_sends(sends: _Sends) -> None:
@@ -119,6 +138,19 @@ def test_the_lease_allowance_holds_whoever_sends_it() -> None:
         assert _Sends(stack, uuid.uuid4()).email(uuid.uuid4()) == 202
 
 
+def test_a_lease_the_caller_cannot_see_spends_nothing(sends: _Sends) -> None:
+    """The limit runs after the lease lookup, so nobody can use up another workspace's lease allowance."""
+    lease_id = uuid.uuid4()
+    sends.can_email.side_effect = lease_email_service.LeaseNotFoundError("not yours")
+    for _ in range(LEASE_EMAIL_PER_LEASE_MAX_PER_HOUR + 1):
+        assert sends.email(lease_id) == 404
+        assert sends.extend_lease(lease_id).status_code == 404
+
+    sends.can_email.side_effect = None
+    assert sends.email(lease_id) == 202
+    assert sends.extend.await_count == 0
+
+
 def test_a_refused_check_spends_nothing(sends: _Sends) -> None:
     lease_id = uuid.uuid4()
     sends.can_email.side_effect = lease_email_service.ApplicantEmailMissingError("none")
@@ -136,7 +168,7 @@ def test_an_extension_that_would_email_past_the_allowance_extends_nothing(sends:
     response = sends.extend_lease(lease_id)
 
     assert response.status_code == 429
-    assert response.json() == {"detail": LEASE_EMAIL_RATE_LIMITED}
+    assert response.json()["detail"]["code"] == LEASE_EMAIL_RATE_LIMITED
     assert sends.extend.await_count == 0
     assert sends.send_addendum.await_count == 0
 

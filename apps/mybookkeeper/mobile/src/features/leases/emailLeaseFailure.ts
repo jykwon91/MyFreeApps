@@ -1,7 +1,7 @@
 import { DEMO_EMAIL_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
-import { LEASE_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
+import { leaseEmailTooMany } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
-import { isLeaseEmailRateLimited } from "@mybookkeeper/api-client/utils/isLeaseEmailRateLimited";
+import { leaseEmailRateLimit } from "@mybookkeeper/api-client/utils/leaseEmailRateLimit";
 import { LEASE_MESSAGES, noEmailForLease } from "../../constants/leases";
 import { UPLOAD_MESSAGES } from "../../constants/uploads";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
@@ -9,7 +9,8 @@ import { isMissingTenantEmail } from "./extendLeaseFailure";
 
 export function emailLeaseFailure(error: unknown, tenantName: string | null): string {
   if (isMissingTenantEmail(error)) return noEmailForLease(tenantName);
-  if (isLeaseEmailRateLimited(error)) return LEASE_EMAIL_TOO_MANY;
+  const limit = leaseEmailRateLimit(error);
+  if (limit) return leaseEmailTooMany(limit.retryAfterSeconds);
   switch (httpStatus(error)) {
     case undefined:
       return LEASE_MESSAGES.emailUnsure;

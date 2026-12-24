@@ -6,7 +6,14 @@ from pydantic import EmailStr
 from app.api import client_errors
 from app.core.auth import current_active_user
 from app.core.config import settings
-from app.core.rate_limit import login_limiter, password_reset_limiter, register_limiter, totp_limiter
+from app.core.rate_limit import (
+    lease_email_per_lease_limiter,
+    lease_email_per_user_limiter,
+    login_limiter,
+    password_reset_limiter,
+    register_limiter,
+    totp_limiter,
+)
 from app.db.session import unit_of_work
 from app.models.user.user import Role, User
 from app.repositories.user import user_repo
@@ -70,13 +77,22 @@ async def force_verify_email(email: EmailStr = Body(..., embed=True)) -> None:
 
 @router.post("/test/reset-auth-rate-limits", status_code=204)
 async def reset_auth_rate_limits() -> None:
-    """Clear the per-IP sign-in, sign-up and password-reset limits, and the error-report limits.
+    """Clear the per-IP sign-in, sign-up and password-reset limits, the lease-email allowances, and the error-report limits.
 
     Every E2E request comes from one IP, so without this a spec that signs in
     a few times uses up the allowance of the specs that follow it, and a rerun
-    of the error-reporting spec is refused with a 429.
+    of the error-reporting spec is refused with a 429. The lease-email
+    allowances are per user and per lease, but a local e2e user is reused
+    across runs, so repeated runs would reach its hourly cap.
     """
     _require_test_mode()
-    for limiter in (login_limiter, totp_limiter, register_limiter, password_reset_limiter):
+    for limiter in (
+        login_limiter,
+        totp_limiter,
+        register_limiter,
+        password_reset_limiter,
+        lease_email_per_lease_limiter,
+        lease_email_per_user_limiter,
+    ):
         limiter.reset()
     client_errors.limits.reset()

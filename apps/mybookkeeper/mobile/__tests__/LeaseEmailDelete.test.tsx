@@ -1,4 +1,3 @@
-import { LEASE_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { signedLeasesApi } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { SignedLeaseAttachment } from "@mybookkeeper/api-client/types/lease/signed-lease-attachment";
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
@@ -216,11 +215,11 @@ describe("emailing and deleting a lease", () => {
 
     it("says the lease has been emailed too often when the allowance is spent", async () => {
       const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
-      server.writeFailure = { status: 429, detail: "lease_email_rate_limited" };
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 3599 } };
       await renderScreen();
       await pressAndConfirm(EMAIL);
 
-      expect(await screen.findByText(LEASE_EMAIL_TOO_MANY)).toBeTruthy();
+      expect(await screen.findByText("That's a lot of lease emails in the last hour. Try again in about 60 minutes.")).toBeTruthy();
       expect(screen.getByRole("button", EMAIL)).toBeTruthy();
     });
 

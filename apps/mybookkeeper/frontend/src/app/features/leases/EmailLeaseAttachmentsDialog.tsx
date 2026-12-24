@@ -1,7 +1,7 @@
 import { DEMO_EMAIL_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
-import { LEASE_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
+import { leaseEmailTooMany } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
-import { isLeaseEmailRateLimited } from "@mybookkeeper/api-client/utils/isLeaseEmailRateLimited";
+import { leaseEmailRateLimit } from "@mybookkeeper/api-client/utils/leaseEmailRateLimit";
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, LoadingButton, ModalDialog, showError, showSuccess } from "@platform/ui";
@@ -17,7 +17,8 @@ export interface EmailLeaseAttachmentsDialogProps {
 const FALLBACK_ERROR = "Couldn't queue the tenant email. Want to try again?";
 
 function rejectionMessage(err: unknown): string | null {
-  if (isLeaseEmailRateLimited(err)) return LEASE_EMAIL_TOO_MANY;
+  const limit = leaseEmailRateLimit(err);
+  if (limit) return leaseEmailTooMany(limit.retryAfterSeconds);
   const e = err as { status?: number; data?: { detail?: unknown } } | null;
   const detail = e?.data?.detail;
   return e?.status === 422 && typeof detail === "string" && detail !== "applicant_email_missing" ? detail : null;

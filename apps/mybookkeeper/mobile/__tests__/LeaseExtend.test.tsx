@@ -1,4 +1,3 @@
-import { LEASE_EXTEND_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import type { LeaseExtensionSummary } from "@mybookkeeper/api-client/types/lease/lease-extension-summary";
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
 import type { SignedLeaseStatus } from "@mybookkeeper/api-client/types/lease/signed-lease-status";
@@ -407,10 +406,13 @@ describe("extending a lease", () => {
       await renderScreen();
       await openSheet();
       await pickDateAndSwitchOn();
-      server.writeFailure = { status: 429, detail: "lease_email_rate_limited" };
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 600 } };
       await fireEvent.press(submitButton());
       await act(async () => alertButtons()[1].onPress?.());
-      expect(await screen.findByText(LEASE_EXTEND_EMAIL_TOO_MANY)).toBeTruthy();
+      expect(await screen.findByText(
+        "That's a lot of lease emails in the last hour, so nothing was changed. Try again in about 10 minutes. " +
+          "Or extend without emailing and send the addendum to the tenant yourself.",
+      )).toBeTruthy();
       expect(screen.getByRole("switch", { name: SWITCH }).props.accessibilityState).toMatchObject({ checked: true });
     });
 

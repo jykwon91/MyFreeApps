@@ -47,9 +47,12 @@ def _lease_email_buckets(lease_id: uuid.UUID, ctx: RequestContext) -> tuple[tupl
 
 
 def refuse_if_lease_email_limited(lease_id: uuid.UUID, ctx: RequestContext) -> None:
-    """Raise 429 ``lease_email_rate_limited`` (with Retry-After) when either allowance is spent. Records nothing.
+    """Raise 429 when either allowance is spent. Records nothing.
 
-    Checked before anything changes, so a refused extension extends nothing.
+    The body's detail is ``{"code": "lease_email_rate_limited", "retry_after_seconds": N}``,
+    the longer of the two waits; the same number goes in ``Retry-After``. The body is what
+    the web and phone apps read (their base query keeps no headers). Checked before anything
+    changes, so a refused extension extends nothing.
     """
     waits = [
         wait
@@ -57,16 +60,21 @@ def refuse_if_lease_email_limited(lease_id: uuid.UUID, ctx: RequestContext) -> N
         if (wait := limiter.retry_after_seconds(key)) is not None
     ]
     if waits:
+        wait = max(waits)
         raise HTTPException(
-            status_code=429, detail=LEASE_EMAIL_RATE_LIMITED, headers={"Retry-After": str(max(waits))},
+            status_code=429,
+            detail={"code": LEASE_EMAIL_RATE_LIMITED, "retry_after_seconds": wait},
+            headers={"Retry-After": str(wait)},
         )
 
 
 def record_lease_email(lease_id: uuid.UUID, ctx: RequestContext) -> None:
     """Count one queued send against the lease's and the user's allowance.
 
-    Sends that passed the check together can overshoot by a few; that is logged, never refused here,
-    because the send is already decided.
+    ``email-tenant`` checks and records with no await between, so on one worker it never
+    overshoots. ``/extend`` checks before extending and records after, so extensions running at
+    the same time can each pass the check and overshoot by a few; that is logged, never refused
+    here, because the send is already decided.
     """
     for limiter, key in _lease_email_buckets(lease_id, ctx):
         if not limiter.try_acquire(key):

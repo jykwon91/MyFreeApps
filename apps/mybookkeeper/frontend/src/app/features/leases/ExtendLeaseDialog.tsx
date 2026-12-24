@@ -1,7 +1,7 @@
 import { DEMO_EXTEND_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
-import { LEASE_EXTEND_EMAIL_TOO_MANY } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
+import { leaseExtendEmailTooMany } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
-import { isLeaseEmailRateLimited } from "@mybookkeeper/api-client/utils/isLeaseEmailRateLimited";
+import { leaseEmailRateLimit } from "@mybookkeeper/api-client/utils/leaseEmailRateLimit";
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, FieldFeedback, fieldFeedbackAria, LoadingButton, ModalDialog, showError, showSuccess } from "@platform/ui";
@@ -110,8 +110,9 @@ export default function ExtendLeaseDialog({
         showError(describeConflict(conflict));
         return;
       }
-      if (isLeaseEmailRateLimited(err)) {
-        showError(LEASE_EXTEND_EMAIL_TOO_MANY);
+      const limit = leaseEmailRateLimit(err);
+      if (limit) {
+        showError(leaseExtendEmailTooMany(limit.retryAfterSeconds));
         return;
       }
       if (isMissingTenantEmail(err)) {
