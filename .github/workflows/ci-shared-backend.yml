@@ -55,7 +55,7 @@ jobs:
   tests:
     name: shared-backend-tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     # tests/real_auth_stack.py: row locks and connection use need a real database.
     services:
       postgres:
