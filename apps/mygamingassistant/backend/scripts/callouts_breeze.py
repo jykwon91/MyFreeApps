@@ -19,6 +19,9 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 # determine a position table (18 unambiguous phrases vs 16+ ambiguous, with "site" n=40 splitting
 # four ways).
 BREEZE_CALLOUTS = [
+    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS): the back of a site
+    # is that site.
+    ("a back", "a-site"),
     # Riot's verbatim spawn strings first (read_cards.py pulls the location readout as-is).
     ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),
     ("attacker spawn", "t-spawn"), ("defender spawn", "ct-spawn"),

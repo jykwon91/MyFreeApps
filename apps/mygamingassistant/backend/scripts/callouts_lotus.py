@@ -23,6 +23,10 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 # be plainly wrong. Same for A Lobby (0.113) and C Gravel (0.140, where the top three are within
 # 0.015 of each other and thus a coin flip).
 LOTUS_CALLOUTS = [
+    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS). "b pillar" is the
+    # singular of Riot's B Pillars.
+    ("a back", "a-site"), ("b back", "b-site"), ("c back", "c-site"),
+    ("b pillar", "b-main"),
     ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),
     ("attacker spawn", "t-spawn"), ("defender spawn", "ct-spawn"),
     ("ct spawn", "ct-spawn"), ("t spawn", "t-spawn"),

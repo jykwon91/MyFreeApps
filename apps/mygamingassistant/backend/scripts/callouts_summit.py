@@ -16,6 +16,10 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 #
 # Zones seeded for Summit: a-site b-site a-main b-main mid t-spawn ct-spawn.
 SUMMIT_CALLOUTS = [
+    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS). B Tower and B Trophy
+    # are Riot callouts (b-site d=0.047 / 0.098); the two side-spawn strings are Riot's verbatim readout.
+    ("a back", "a-site"), ("b back", "b-site"), ("b tower", "b-site"), ("b trophy", "b-site"),
+    ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),
     ("attacker spawn", "t-spawn"), ("defender spawn", "ct-spawn"), ("ct spawn", "ct-spawn"),
     ("t spawn", "t-spawn"), ("b heaven", "b-site"), ("a heaven", "a-site"),
     ("mid fountain", "mid"), ("mid bottom", "mid"), ("bottom mid", "mid"),
