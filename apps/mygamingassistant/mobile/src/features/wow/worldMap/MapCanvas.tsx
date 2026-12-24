@@ -3,9 +3,10 @@ import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapVie
 import type { MapView, WorldMapData, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fitTarget } from "@mygamingassistant/api-client/wow/worldMap/fitTarget";
 import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { routeDrawing } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
 import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
 import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
-import type { MapFit, MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import type { MapFit, MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { placeZoneLabels, zoneLabels } from "@mygamingassistant/api-client/wow/worldMap/zoneLabels";
 import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
@@ -47,6 +48,8 @@ import MapArtFailed from "./MapArtFailed";
 import MapGridLines from "./MapGridLines";
 import MapPins from "./MapPins";
 import MapZoneNames from "./MapZoneNames";
+import RouteEndsLayer from "./RouteEndsLayer";
+import RouteLegsLayer from "./RouteLegsLayer";
 
 interface MapCanvasProps {
   data: WorldMapData;
@@ -57,6 +60,8 @@ interface MapCanvasProps {
   player: WorldPoint | null;
   /** A link's spot, drawn as its own pin with its name. */
   linkPin: MapLinkPin | null;
+  /** The trip to draw (directions' map): its legs, numbered stops, A and B. */
+  route?: MapRoute | null;
   view: MapViewport;
   onViewChange: (view: MapViewport) => void;
   /** The canvas and the picture fitted in it, once laid out (with how much of it the card covers). */
@@ -136,6 +141,8 @@ export default function MapCanvas(props: MapCanvasProps) {
     () => (frame && !isZoneView(map) ? placeZoneLabels(zoneLabels(data, map), (frame.frameWidth * view.scale) / textScale, (frame.frameHeight * view.scale) / textScale) : []),
     [frame, data, map, view.scale, textScale],
   );
+  const { route = null } = props;
+  const drawing = useMemo(() => (route ? routeDrawing(map, route) : null), [map, route]);
   const you = props.player && mapShows(map, props.player) ? worldToArtPixel(map, props.player) : null;
   const linked = props.linkPin && mapShows(map, props.linkPin.world) ? worldToArtPixel(map, props.linkPin.world) : null;
   const destination = linked && props.linkPin ? { ...linked, label: props.linkPin.label } : null;
@@ -277,7 +284,9 @@ export default function MapCanvas(props: MapCanvasProps) {
             <Svg height="100%" viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%">
               {artFailed ? <MapGridLines perPixel={perPixel} /> : null}
               <MapZoneNames labels={labels} perPixel={perPixel} textScale={textScale} />
+              {drawing ? <RouteLegsLayer drawing={drawing} perPixel={perPixel} /> : null}
               <MapPins destination={destination} perPixel={perPixel} pins={pins} selectedId={props.selectedId} selectedName={props.selectedName} textScale={textScale} you={you} />
+              {drawing ? <RouteEndsLayer drawing={drawing} perPixel={perPixel} textScale={textScale} /> : null}
             </Svg>
           </Animated.View>
         ) : null}

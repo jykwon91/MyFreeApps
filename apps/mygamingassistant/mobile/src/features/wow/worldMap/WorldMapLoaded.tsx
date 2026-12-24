@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, ScrollView, View } from "react-native";
 import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { useDirectionsLook } from "../../../hooks/useDirectionsLook";
 import { useEndpointDraft } from "../../../hooks/useEndpointDraft";
 import { useMapSearchResults } from "../../../hooks/useMapSearchResults";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
@@ -70,6 +71,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   );
   const { planner } = screen;
   const isDirectionsShown = planner.directionsOpen;
+  const look = useDirectionsLook();
   const endpoint = useEndpointDraft(useMemo(() => ({ from: planner.from?.title ?? "", to: planner.to?.title ?? "" }), [planner.from?.title, planner.to?.title]));
   const [query, setQuery] = useState("");
   // What's typed lists its matches in place of the tabs until one is picked, "Show all" is pressed or it's cleared.
@@ -106,7 +108,10 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     if (endpoint.draft) {
       Keyboard.dismiss();
       endpoint.clear();
-    } else planner.closeDirections();
+    } else {
+      look.reset();
+      planner.closeDirections();
+    }
   }
 
   function type(text: string) {
@@ -193,6 +198,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           creaturesStatus={creaturesStatus}
           data={data}
           endpoint={endpoint}
+          look={look}
           onClose={closeDirections}
           onRetryNpcs={onRetryNpcs}
           onSearchWanted={onSearchWanted}

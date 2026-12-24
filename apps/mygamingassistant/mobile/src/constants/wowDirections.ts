@@ -1,3 +1,5 @@
+import type { DirectionsView } from "../types/DirectionsView";
+
 export const DIRECTIONS_TEST_IDS = {
   view: "wow-map-directions",
   fields: "wow-map-directions-fields",
@@ -13,7 +15,21 @@ export const DIRECTIONS_TEST_IDS = {
   skeletonStep: "wow-map-directions-skeleton-step",
   sketch: "wow-map-directions-sketch",
   insideLine: "wow-map-directions-inside-line",
+  tabs: "wow-map-directions-tabs",
+  mapView: "wow-map-directions-map-view",
+  summary: "wow-map-directions-summary",
+  strip: "wow-map-directions-strip",
+  stripPlanning: "wow-map-directions-strip-planning",
+  prev: "wow-map-directions-prev",
+  next: "wow-map-directions-next",
+  wholeRoute: "wow-map-directions-whole-route",
+  showStepOnMap: "wow-map-directions-show-step-on-map",
 } as const;
+
+/** `?dv=` — which of Directions' two views is open; `?ds=` — the step picked (1-based). Both replace the address, never add to Back. */
+export const DIRECTIONS_VIEW_PARAM = "dv";
+export const DIRECTIONS_STEP_PARAM = "ds";
+export const DIRECTIONS_VIEW = { steps: "steps", map: "map" } as const;
 
 /** The phone's own words for directions; those the website says too are in the shared `DIRECTIONS_COPY`. */
 export const DIRECTIONS_MESSAGES = {
@@ -21,10 +37,32 @@ export const DIRECTIONS_MESSAGES = {
   locationSet: (title: string) => `Your location is now ${title}`,
   routeEnds: (from: string, to: string) => `From ${from}, to ${to}`,
   insideLineLabel: (number: number, text: string) => `${number}. ${text}`,
+  tabSteps: "Steps",
+  tabMap: "Map",
+  tabsLabel: "Directions view",
+  /** The Map view's one line of where the route goes; it takes you back to the steps. */
+  summaryHint: "Shows the steps",
+  prev: "Previous step",
+  next: "Next step",
+  wholeRoute: "Whole route",
+  stepCount: (total: number) => (total === 1 ? "1 step" : `${total} steps`),
+  stepOfTotal: (number: number, total: number) => `Step ${number} of ${total}`,
+  showStepOnMapLabel: (number: number, showOnMap: string) => `${showOnMap}: step ${number}`,
+  planning: "Finding the route",
+  mapLabel: (from: string, to: string) => `Route from ${from} to ${to}`,
 } as const;
 
 /** The most of the screen's height the heading and the From / To boxes take before they scroll (at the largest text sizes). */
 export const DIRECTIONS_FIELDS_MAX_SHARE = 0.5;
+
+/** The two views' segments. */
+export const DIRECTIONS_TAB_SEGMENTS: readonly { value: DirectionsView; label: string }[] = [
+  { value: DIRECTIONS_VIEW.steps, label: DIRECTIONS_MESSAGES.tabSteps },
+  { value: DIRECTIONS_VIEW.map, label: DIRECTIONS_MESSAGES.tabMap },
+];
+
+/** The most of the screen's height the strip under Directions' map takes before it scrolls (at the largest text sizes). */
+export const DIRECTIONS_STRIP_MAX_SHARE = 0.35;
 
 /** How many steps the loading outline draws. */
 export const DIRECTIONS_SKELETON_STEPS = 3;

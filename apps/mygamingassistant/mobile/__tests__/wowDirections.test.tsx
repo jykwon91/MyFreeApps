@@ -207,7 +207,9 @@ describe("opening directions", () => {
     await openDirectionsToMaximillian();
     expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
     expect(screen.queryByLabelText(MAP_MESSAGES.searchLabel)).toBeNull();
-    expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabMap })).toBeNull();
+    // The screen's Map / List tabs give way to Directions' own Steps / Map.
+    expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabList })).toBeNull();
+    expect(screen.getByRole("tab", { name: DIRECTIONS_MESSAGES.tabSteps, selected: true })).toBeTruthy();
     // From already says where you are, so the row that does leaves the room to the route.
     expect(screen.queryByTestId(MAP_TEST_IDS.where, HIDDEN)).toBeNull();
     expect(screen.getByTestId(D.from)).toHaveDisplayValue(DIRECTIONS_COPY.yourLocation);

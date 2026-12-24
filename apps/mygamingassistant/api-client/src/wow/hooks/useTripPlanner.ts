@@ -165,10 +165,10 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
 
   const route = useMemo<MapRoute | null>(() => {
     if (!data || !to) return null;
-    const origin = isOpen && from ? { world: from.route.world, label: from.title } : null;
+    const origin = isOpen && from ? { world: from.route.world, zoneId: from.route.place.zoneId, label: from.title } : null;
     return {
       origin,
-      destination: { world: to.route.world, label: to.title },
+      destination: { world: to.route.world, zoneId: to.route.place.zoneId, label: to.title },
       // The steps drawn while the route is worked out are the last trip's: they put none of its stops on the map.
       stops: origin && !isPlanning ? directionStops(directions ?? null, data) : [],
       highlight,

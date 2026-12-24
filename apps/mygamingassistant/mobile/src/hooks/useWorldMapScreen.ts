@@ -191,6 +191,16 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [openMap],
   );
+  /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. */
+  const fitDirectionsMap = useCallback(
+    (next: MapFit) => {
+      setLinkDismissed(true);
+      patch({ [MAP_PARAM]: String(next.mapId) });
+      setFit(next);
+      setFitPoiId(null);
+    },
+    [patch],
+  );
   // A place link opens its map; the fit then waits for it.
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
   const linkMapOpened = useRef(false);
@@ -227,6 +237,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     fit: shownFit,
     fitPoiId: pickedFitPoiId(shownFit, fit, fitPoiId, linkFit, link),
     fitTo,
+    fitDirectionsMap,
     clearFit,
     find,
     mapLayers,

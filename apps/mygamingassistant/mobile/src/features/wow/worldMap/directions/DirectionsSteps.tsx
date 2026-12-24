@@ -20,10 +20,12 @@ interface DirectionsStepsProps {
   /** The route is still being worked out, so what is below is not it yet. */
   isPlanning: boolean;
   onRetryWalk: () => void;
+  /** Shows a step's leg on the map. */
+  onShowStepOnMap: (step: number) => void;
 }
 
 /** What's under the fields: why there are no steps yet, the walking routes loading, or the numbered steps with what to know on the way. */
-export default function DirectionsSteps({ faction, from, to, directions, walkStatus, isPlanning, onRetryWalk }: DirectionsStepsProps) {
+export default function DirectionsSteps({ faction, from, to, directions, walkStatus, isPlanning, onRetryWalk, onShowStepOnMap }: DirectionsStepsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground } as const;
   if (!from) return <Text style={muted}>{DIRECTIONS_COPY.needStart}</Text>;
@@ -36,7 +38,7 @@ export default function DirectionsSteps({ faction, from, to, directions, walkSta
       {walkStatus === WALK_STATUS.error ? <Banner actions={[{ label: DIRECTIONS_COPY.retry, onPress: onRetryWalk }]} message={DIRECTIONS_COPY.walkLoadFailed} tone="warning" /> : null}
       <View style={{ gap: spacing.md }} testID={DIRECTIONS_TEST_IDS.steps}>
         {directions.steps.map((step, i) => (
-          <DirectionStepRow key={`${i}-${step.text}`} number={i + 1} step={step} total={directions.steps.length} />
+          <DirectionStepRow key={`${i}-${step.text}`} number={i + 1} onShowOnMap={() => onShowStepOnMap(i + 1)} step={step} total={directions.steps.length} />
         ))}
       </View>
       <View style={{ gap: spacing.xs }}>

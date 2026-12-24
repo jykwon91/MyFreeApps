@@ -38,6 +38,8 @@ export interface WorldMapScreenState {
   fitPoiId: string | null;
   /** Opens the fit's map and looks there. */
   fitTo: (fit: MapFit) => void;
+  /** Directions' map looks at a trip or a leg: opens its map without leaving the tab, then zooms. */
+  fitDirectionsMap: (fit: MapFit) => void;
   /** The canvas has looked where `fit` said: that fit is used up. */
   clearFit: (applied: MapFit) => void;
   find: FindFiltersState;
