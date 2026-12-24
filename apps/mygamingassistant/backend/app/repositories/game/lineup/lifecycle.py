@@ -221,7 +221,8 @@ async def get_ingested_video_ids(
 ) -> set[str]:
     """Return the subset of video_ids that already have lineup rows.
 
-    Used by the ingestion orchestrator to skip already-processed videos.
+    ``ingestion_ledger.videos_to_skip`` uses it to leave alone videos whose
+    lineups were made outside the source sync.
     Returns an empty set when video_ids is empty.
     """
     if not video_ids:

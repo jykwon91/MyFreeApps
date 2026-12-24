@@ -18,6 +18,7 @@ from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.source import Source
 from app.models.game.lineup import Lineup
+from app.services.ingestion.chapter_outcome import ChapterOutcome
 from app.services.ingestion.youtube_fetcher import VideoMeta
 
 
@@ -153,7 +154,7 @@ class TestSyncSource:
             patch(
                 "app.services.ingestion.ingestion_orchestrator._process_chapter",
                 new_callable=AsyncMock,
-                return_value=False,
+                return_value=ChapterOutcome.FAILED,
             ),
             patch.object(ingestion_orchestrator, "settings") as mock_settings,
         ):

@@ -1,0 +1,120 @@
+"""Which videos and chapters a sync still has to ingest, and the claim around each chapter.
+
+Ingestion works per chapter, so its dedup does too: ``ingestion_chapter``
+holds one row per (video, chapter start) across every source. A sync claims a
+chapter before any frame or Claude work and finishes the claim when the
+chapter is done, so two sources listing the same video never both ingest a
+chapter, and a sync that dies partway through a video leaves the rest of its
+chapters for the next sync. A chapter that keeps failing is abandoned after
+``MAX_CHAPTER_ATTEMPTS``. See ``app/models/game/ingestion_chapter.py``.
+"""
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable, Collection
+from datetime import datetime, timezone
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.ingestion_ledger_constants import OUTCOME_ABANDONED
+from app.repositories.game import ingestion_ledger_repo, lineup_repo
+from app.repositories.game.chapter_claim import ChapterClaim
+from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
+from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.chapter_parser import Chapter
+
+logger = logging.getLogger(__name__)
+
+
+async def videos_to_skip(db: AsyncSession, video_ids: Collection[str]) -> set[str]:
+    """The listed videos a sync leaves alone.
+
+    A complete video, and a video that has lineups but no ``ingestion_video``
+    row: its lineups came some other way (ingested before the ledger existed,
+    a hand-made batch, the pack), whose chapter starts need not match the
+    video's YouTube chapters, so ingesting it again would duplicate them.
+    """
+    completion = await ingestion_ledger_repo.video_completion(db, video_ids)
+    with_lineups = await lineup_repo.get_ingested_video_ids(db, list(video_ids))
+    complete = {video_id for video_id, done in completion.items() if done}
+    return complete | (with_lineups - completion.keys())
+
+
+async def chapters_to_ingest(db: AsyncSession, video_id: str, chapters: list[Chapter]) -> list[Chapter]:
+    """The chapters still to do: not finished by an earlier sync, nor held by a live one."""
+    unavailable = await ingestion_ledger_repo.unavailable_chapter_starts(db, video_id, now=_now())
+    return [chapter for chapter in chapters if chapter.start_seconds not in unavailable]
+
+
+async def complete_if_done(db: AsyncSession, video_id: str, chapters: list[Chapter]) -> None:
+    """Mark the video complete when every one of its lineup chapters is done.
+
+    A video with no lineup chapters stays incomplete: its creator may add
+    chapters later, and the next sync looks again.
+    """
+    if not chapters:
+        return
+    done = await ingestion_ledger_repo.finished_chapter_starts(db, video_id)
+    if all(chapter.start_seconds in done for chapter in chapters):
+        await ingestion_ledger_repo.complete_video(db, video_id, now=_now())
+
+
+async def renew(db: AsyncSession, claim: ChapterClaim) -> None:
+    """Restart the claim's lease before the uploads, so no other sync can take the chapter over
+    while this one writes its frames (their keys are per chapter). Raises
+    ``ChapterClaimLostError`` when it was already taken over."""
+    await ingestion_ledger_repo.renew_claim(db, claim, now=_now())
+
+
+async def run_claimed(
+    db: AsyncSession,
+    video_id: str,
+    chapter: Chapter,
+    process: Callable[[ChapterClaim], Awaitable[ChapterOutcome]],
+) -> ChapterOutcome:
+    """Claim the chapter, run ``process`` with the claim, then finish the claim.
+
+    ``process`` finishes a LINEUP claim itself (with the lineup insert); a
+    SKIPPED one is finished here, and a FAILED or UNJUDGED one (or ``process``
+    raising) is left for a retry, or abandoned at its last attempt. TAKEN,
+    without running ``process``, when the chapter isn't ours to do, and when
+    another sync took it over meanwhile. A cancelled sync leaves its claim
+    until ``CLAIM_LEASE`` runs out.
+    """
+    start = chapter.start_seconds
+    claim = await ingestion_ledger_repo.claim_chapter(db, video_id, start, now=_now())
+    if claim is None:
+        logger.info(
+            "Chapter already ingested or claimed by another sync, skipping: video_id=%s chapter_start=%d",
+            video_id, start,
+        )
+        return ChapterOutcome.TAKEN
+    try:
+        outcome = await process(claim)
+    except ChapterClaimLostError:
+        logger.info(
+            "Chapter taken over by another sync while this one worked on it: video_id=%s chapter_start=%d",
+            video_id, start,
+        )
+        return ChapterOutcome.TAKEN
+    except Exception:
+        await _fail(db, claim, video_id, start)
+        raise
+    if outcome is ChapterOutcome.SKIPPED:
+        await ingestion_ledger_repo.skip_chapter(db, claim)
+    elif outcome in (ChapterOutcome.FAILED, ChapterOutcome.UNJUDGED):
+        await _fail(db, claim, video_id, start)
+    return outcome
+
+
+async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> None:
+    if await ingestion_ledger_repo.fail_chapter(db, claim) == OUTCOME_ABANDONED:
+        logger.warning(
+            "Chapter abandoned after %d failed attempts; the sync will not try it again: "
+            "video_id=%s chapter_start=%d",
+            claim.attempt, video_id, start,
+        )
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)

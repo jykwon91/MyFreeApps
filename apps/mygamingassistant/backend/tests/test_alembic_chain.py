@@ -37,8 +37,8 @@ def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -
         "Orphan heads usually mean a migration's down_revision is stale "
         "after a merge — rebase and re-point the down_revision."
     )
-    assert heads[0] == "0070", (
-        f"Expected head 0070 (source_sync_job), "
+    assert heads[0] == "0071", (
+        f"Expected head 0071 (ingestion_ledger), "
         f"got {heads[0]}."
     )
 
@@ -484,3 +484,11 @@ def test_0070_down_revision_points_at_0069(
     """0070 (source_sync_job) chains off 0069."""
     rev = script_directory.get_revision("0070")
     assert rev.down_revision == "0069"
+
+
+def test_0071_down_revision_points_at_0070(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0071 (ingestion_ledger) chains off 0070."""
+    rev = script_directory.get_revision("0071")
+    assert rev.down_revision == "0070"

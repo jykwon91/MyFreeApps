@@ -1,0 +1,223 @@
+"""Ingestion ledger repository — ``ingestion_video`` and ``ingestion_chapter``.
+
+Every write commits (rolling back and re-raising on failure), like the rest of
+the ingestion path: a sync's progress must survive the sync dying. Claims and
+their outcomes are conditional statements on the row's ``claimed_at``, so a
+sync whose claim was taken over changes nothing. ``record_lineup`` works in a
+SAVEPOINT, so a lost claim or a failed insert expires only the new row, never
+the caller's other loaded objects (the source the sync goes on reading).
+"""
+from __future__ import annotations
+
+from collections.abc import Collection
+from datetime import datetime
+
+from sqlalchemy import ColumnElement, Result, case, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Executable
+
+from app.core.ingestion_ledger_constants import (
+    CLAIM_LEASE,
+    FINISHED_OUTCOMES,
+    MAX_CHAPTER_ATTEMPTS,
+    OUTCOME_ABANDONED,
+    OUTCOME_CLAIMED,
+    OUTCOME_FAILED,
+    OUTCOME_LINEUP,
+    OUTCOME_SKIPPED,
+)
+from app.models.game.ingestion_chapter import IngestionChapter
+from app.models.game.ingestion_video import IngestionVideo
+from app.models.game.lineup import Lineup
+from app.repositories.game.chapter_claim import ChapterClaim
+from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
+
+
+async def _commit(db: AsyncSession) -> None:
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+
+async def _write(db: AsyncSession, stmt: Executable) -> Result:
+    """Run one statement and commit; the result is buffered, so it reads after the commit."""
+    try:
+        result = await db.execute(stmt)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+    return result
+
+
+async def video_completion(db: AsyncSession, video_ids: Collection[str]) -> dict[str, bool]:
+    """For each of the videos that has an ``ingestion_video`` row: whether it is complete."""
+    if not video_ids:
+        return {}
+    rows = await db.execute(
+        select(IngestionVideo.youtube_video_id, IngestionVideo.completed_at).where(
+            IngestionVideo.youtube_video_id.in_(list(video_ids))
+        )
+    )
+    return {video_id: completed_at is not None for video_id, completed_at in rows.all()}
+
+
+async def start_video(db: AsyncSession, video_id: str) -> None:
+    """Add the video's row unless one exists (another source may have started it)."""
+    stmt = (
+        insert(IngestionVideo)
+        .values(youtube_video_id=video_id)
+        .on_conflict_do_nothing(index_elements=["youtube_video_id"])
+    )
+    await _write(db, stmt)
+
+
+async def complete_video(db: AsyncSession, video_id: str, *, now: datetime) -> None:
+    """Mark the video complete (a no-op when it already is)."""
+    stmt = (
+        update(IngestionVideo)
+        .where(IngestionVideo.youtube_video_id == video_id, IngestionVideo.completed_at.is_(None))
+        .values(completed_at=now, updated_at=now)
+    )
+    await _write(db, stmt)
+
+
+async def finished_chapter_starts(db: AsyncSession, video_id: str) -> set[int]:
+    """Start seconds of the video's chapters that are done (lineup, skipped or abandoned)."""
+    rows = await db.execute(
+        select(IngestionChapter.chapter_start_seconds).where(
+            IngestionChapter.youtube_video_id == video_id,
+            IngestionChapter.outcome.in_(FINISHED_OUTCOMES),
+        )
+    )
+    return set(rows.scalars().all())
+
+
+async def unavailable_chapter_starts(db: AsyncSession, video_id: str, *, now: datetime) -> set[int]:
+    """Start seconds of the chapters that are done or that a live sync holds right now."""
+    rows = await db.execute(
+        select(IngestionChapter.chapter_start_seconds).where(
+            IngestionChapter.youtube_video_id == video_id,
+            IngestionChapter.outcome.in_(FINISHED_OUTCOMES) | _live_claim(now),
+        )
+    )
+    return set(rows.scalars().all())
+
+
+def _live_claim(now: datetime) -> ColumnElement[bool]:
+    return (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at >= now - CLAIM_LEASE)
+
+
+async def claim_chapter(
+    db: AsyncSession, video_id: str, start_seconds: int, *, now: datetime
+) -> ChapterClaim | None:
+    """Claim the chapter for this sync; None when it is done or another live sync holds it.
+
+    ``ON CONFLICT DO UPDATE ... WHERE`` claims again a chapter whose last
+    attempt failed, or takes over a claim older than ``CLAIM_LEASE`` (its sync
+    died); either way the attempt is counted. A concurrent claim waits on the
+    other transaction's row and then re-checks it, so exactly one sync wins.
+    """
+    excluded = insert(IngestionChapter).excluded
+    stmt = (
+        insert(IngestionChapter)
+        .values(
+            youtube_video_id=video_id,
+            chapter_start_seconds=start_seconds,
+            outcome=OUTCOME_CLAIMED,
+            attempt_count=1,
+            claimed_at=now,
+            created_at=now,
+            updated_at=now,
+        )
+        .on_conflict_do_update(
+            constraint="uq_ingestionchapter_video_start",
+            set_={
+                "outcome": OUTCOME_CLAIMED,
+                "attempt_count": IngestionChapter.attempt_count + 1,
+                "claimed_at": excluded.claimed_at,
+                "updated_at": excluded.updated_at,
+            },
+            where=(IngestionChapter.outcome == OUTCOME_FAILED)
+            | ((IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at < now - CLAIM_LEASE)),
+        )
+        .returning(IngestionChapter.id, IngestionChapter.claimed_at, IngestionChapter.attempt_count)
+    )
+    row = (await _write(db, stmt)).one_or_none()
+    if row is None:
+        return None
+    return ChapterClaim(chapter_id=row.id, claimed_at=row.claimed_at, attempt=row.attempt_count)
+
+
+def _held(claim: ChapterClaim) -> ColumnElement[bool]:
+    return (
+        (IngestionChapter.id == claim.chapter_id)
+        & (IngestionChapter.outcome == OUTCOME_CLAIMED)
+        & (IngestionChapter.claimed_at == claim.claimed_at)
+    )
+
+
+async def renew_claim(db: AsyncSession, claim: ChapterClaim, *, now: datetime) -> None:
+    """Restart the claim's lease, so no sync can take it over for another ``CLAIM_LEASE``.
+
+    Moves ``claim.claimed_at`` to the new token. Raises ``ChapterClaimLostError``
+    when another sync already took it over.
+    """
+    stmt = (
+        update(IngestionChapter)
+        .where(_held(claim))
+        .values(claimed_at=now, updated_at=now)
+        .returning(IngestionChapter.claimed_at)
+    )
+    claimed_at = (await _write(db, stmt)).scalar_one_or_none()
+    if claimed_at is None:
+        raise ChapterClaimLostError(f"chapter {claim.chapter_id} was claimed by another sync")
+    claim.claimed_at = claimed_at
+
+
+async def record_lineup(db: AsyncSession, claim: ChapterClaim, fields: dict[str, object]) -> Lineup:
+    """Insert the chapter's lineup and finish the claim in one transaction.
+
+    Raises ``ChapterClaimLostError`` (nothing written) when the claim was taken
+    over, so a chapter never gets a lineup from two syncs.
+    """
+    lineup = Lineup(**fields)
+    try:
+        async with db.begin_nested():
+            db.add(lineup)
+            await db.flush()
+            finished = await db.execute(
+                update(IngestionChapter)
+                .where(_held(claim))
+                .values(outcome=OUTCOME_LINEUP, lineup_id=lineup.id)
+                .returning(IngestionChapter.id)
+            )
+            if finished.scalar_one_or_none() is None:
+                raise ChapterClaimLostError(f"chapter {claim.chapter_id} was claimed by another sync")
+    except Exception:
+        # The SAVEPOINT rolled back the insert; end the (read-only) transaction around it.
+        await _commit(db)
+        raise
+    await _commit(db)
+    return lineup
+
+
+async def skip_chapter(db: AsyncSession, claim: ChapterClaim) -> None:
+    """Finish the claim with no lineup (judged not a lineup)."""
+    await _write(db, update(IngestionChapter).where(_held(claim)).values(outcome=OUTCOME_SKIPPED))
+
+
+async def fail_chapter(db: AsyncSession, claim: ChapterClaim) -> str | None:
+    """End a failed attempt: ``failed`` for a retry, or ``abandoned`` at the last attempt.
+
+    The outcome written, or None when the claim was no longer this sync's.
+    """
+    outcome = case(
+        (IngestionChapter.attempt_count >= MAX_CHAPTER_ATTEMPTS, OUTCOME_ABANDONED),
+        else_=OUTCOME_FAILED,
+    )
+    stmt = update(IngestionChapter).where(_held(claim)).values(outcome=outcome).returning(IngestionChapter.outcome)
+    return (await _write(db, stmt)).scalar_one_or_none()

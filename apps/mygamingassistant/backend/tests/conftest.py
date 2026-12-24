@@ -21,7 +21,6 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from platform_shared.services.discord import DiscordRestClient
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -102,11 +101,12 @@ async def db(db_engine) -> AsyncGenerator[AsyncSession, None]:
 
     The SAVEPOINT-joining pattern (per SQLAlchemy docs "Joining a Session
     into an external transaction") keeps the outer transaction open on the
-    underlying connection and translates inner ``session.commit()`` calls
-    into SAVEPOINT releases. An ``after_transaction_end`` listener
-    reopens a fresh SAVEPOINT so subsequent commits inside the same test
-    work too. The outer connection rollback at teardown discards
-    everything regardless of how many commits ran inside.
+    underlying connection: ``join_transaction_mode="create_savepoint"`` runs
+    each of the session's transactions in a SAVEPOINT, so ``session.commit()``
+    releases one and ``session.rollback()`` rolls back only it, and code
+    under test may open its own ``begin_nested()`` inside. The outer
+    connection rollback at teardown discards everything regardless of how
+    many commits ran inside.
     """
     async with db_engine.connect() as connection:
         outer_trans = await connection.begin()
@@ -114,19 +114,9 @@ async def db(db_engine) -> AsyncGenerator[AsyncSession, None]:
         # Bind a session to this specific connection so service-level
         # commits land on the same transaction we control.
         session_factory = async_sessionmaker(
-            bind=connection, expire_on_commit=False
+            bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
         )
         async with session_factory() as session:
-            await session.begin_nested()
-
-            @event.listens_for(session.sync_session, "after_transaction_end")
-            def _restart_savepoint(sess, trans):
-                # When the SAVEPOINT ends (via session.commit() / rollback),
-                # open a fresh one so the test can keep using `db` without
-                # the outer transaction closing.
-                if trans.nested and not trans._parent.nested:
-                    sess.begin_nested()
-
             try:
                 yield session
             finally:
