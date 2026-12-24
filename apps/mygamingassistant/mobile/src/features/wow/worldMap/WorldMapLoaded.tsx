@@ -116,6 +116,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     }
   }
 
+  /** Close while choosing a spot leaves the directions at once (Back still steps back from the choosing first). */
+  function leaveDirections() {
+    Keyboard.dismiss();
+    endpoint.clear();
+    look.reset();
+    planner.closeDirections();
+  }
+
   function type(text: string) {
     setQuery(text);
     setResultsOpen(true);
@@ -201,7 +209,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           data={data}
           endpoint={endpoint}
           look={look}
-          onClose={closeDirections}
+          onClose={planner.picking ? leaveDirections : closeDirections}
           onRetryNpcs={onRetryNpcs}
           onSearchWanted={onSearchWanted}
           screen={screen}

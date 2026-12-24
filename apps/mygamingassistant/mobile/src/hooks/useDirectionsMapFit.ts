@@ -7,20 +7,25 @@ import type { WorldMapScreenState } from "../types/WorldMapScreenState";
 
 /**
  * Directions' map looks at the whole route when the route is first on it, and at a leg when a step is picked: once per
- * route, step and "Show on map", never on every switch between the two views, and never for a route still being worked out.
+ * route, step and "Show on map", never on every switch between the two views, never for a route still being worked out, and never
+ * while a spot is being chosen on the map.
  */
 export function useDirectionsMapFit(data: WorldMapData, screen: WorldMapScreenState, look: DirectionsLookState, step: number | null, routeKey: string | null): void {
   const { planner, fitDirectionsMap } = screen;
-  const { route, isPlanning } = planner;
+  const { route, isPlanning, picking } = planner;
   const lastFit = useRef<string | null>(null);
   const isMapShown = look.view === DIRECTIONS_VIEW.map;
+  const isPicking = picking !== null;
   const hasStops = route !== null && route.stops.length > 0;
   useEffect(() => {
     if (!isMapShown || !route || !hasStops || isPlanning || routeKey === null) return;
     const key = `${routeKey}|${step ?? ""}|${look.fitRequest}`;
     if (lastFit.current === key) return;
     lastFit.current = key;
+    // While a spot is being chosen the map is the player's: a route that settles meanwhile is noted, not zoomed to, so its zoom lands
+    // neither during the choosing nor after Cancel (a pick that makes a new route zooms to that one as usual).
+    if (isPicking) return;
     const next = (step !== null ? legFit(data, route, step, Date.now()) : null) ?? routeFit(data, route, Date.now());
     if (next) fitDirectionsMap(next);
-  }, [isMapShown, route, hasStops, isPlanning, routeKey, step, look.fitRequest, data, fitDirectionsMap]);
+  }, [isMapShown, route, hasStops, isPlanning, routeKey, step, look.fitRequest, isPicking, data, fitDirectionsMap]);
 }

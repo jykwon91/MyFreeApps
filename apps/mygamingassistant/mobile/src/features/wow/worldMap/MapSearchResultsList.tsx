@@ -1,3 +1,4 @@
+import type { EndpointShortcut } from "@mygamingassistant/api-client/wow/types/endpointShortcut";
 import type { MapSearchResults } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { Banner, KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
@@ -9,17 +10,10 @@ import { mapPoiGlyph } from "../../../utils/mapPoiGlyph";
 import GameIcon from "../shared/GameIcon";
 import MapSearchBusy from "./MapSearchBusy";
 
-/** A pick above the matches ("Your location"). */
-interface MapSearchShortcut {
-  id: string;
-  primary: string;
-  secondary: string;
-}
-
 interface MapSearchResultsListProps {
   /** The matches; null while there is nothing to match (only the shortcuts show). */
   results: MapSearchResults | null;
-  shortcuts?: readonly MapSearchShortcut[];
+  shortcuts?: readonly EndpointShortcut[];
   onShortcut?: (id: string) => void;
   /** What's typed has moved on: these are the matches for an earlier text, until the search catches up. */
   isUpdating: boolean;

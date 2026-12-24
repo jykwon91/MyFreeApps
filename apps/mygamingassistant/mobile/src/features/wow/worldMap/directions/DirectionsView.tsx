@@ -6,7 +6,7 @@ import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/world
 import { ENDPOINT_SUBMIT, submitEndpointText } from "@mygamingassistant/api-client/wow/worldMap/endpointSubmit";
 import { CHOOSE_ON_MAP_SHORTCUT, endpointShortcuts } from "@mygamingassistant/api-client/wow/worldMap/endpointShortcuts";
 import { searchMap, type SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
-import { ENDPOINT_KIND, MY_LOCATION, PICK_TARGET, resolveEndpoint, type Endpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
+import { ENDPOINT_KIND, MY_LOCATION, PICK_TARGET, type Endpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_PICK_SAID, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TAP_PROMPTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
+import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TAP_PROMPTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
 import { MAP_ANNOUNCE_DELAY_MS } from "../../../../constants/wowMap";
 import { useMapSearchResults } from "../../../../hooks/useMapSearchResults";
 import { useDirectionsMapFit } from "../../../../hooks/useDirectionsMapFit";
@@ -67,8 +67,6 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   const { from, to, directions } = planner;
   const [error, setError] = useState<string | null>(null);
   const say = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
-  // A chosen spot is said by its own announcer, so the route that settles right after it never replaces it.
-  const sayPick = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
   // A screen reader reads the map as one element, so a tap can't choose a spot on it: "Choose on map" is offered only once it is known to be off.
   const canChooseOnMap = useScreenReaderEnabled() === false;
   const { results, isBehind } = useMapSearchResults(endpoint.draft?.text ?? "", endpoint.isEdited, data, places, context);
@@ -79,7 +77,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   const isMap = look.view === DIRECTIONS_VIEW.map;
   const shortcuts = field === null ? [] : endpointShortcuts(field === "from" ? PICK_TARGET.start : PICK_TARGET.destination, planner.myLocationLabel, DIRECTIONS_TAP_PROMPTS).filter((each) => canChooseOnMap || each.id !== CHOOSE_ON_MAP_SHORTCUT);
   const isPickerShown = endpoint.isEdited || shortcuts.length > 0;
-  const isPicking = planner.picking !== null;
+  const isPicking = planner.picking !== null && isMap;
 
   // The route is said when it changes after the view opened, never for the one it opened on: the heading takes focus then, and the
   // first route to settle (at once, or once the walk files are in) is only noted, so opening reads the same whichever it was.
@@ -130,6 +128,13 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     latestStep.current = step;
   }, [step, routeKey, addressStep]);
   useDirectionsMapFit(data, screen, look, step, routeKey);
+
+  // Choosing a spot belongs to the Map view: it ends when another view is shown (a link changed it) and when Directions go away.
+  const { cancelPick } = planner;
+  useEffect(() => {
+    if (!isMap) cancelPick();
+  }, [isMap, cancelPick]);
+  useEffect(() => cancelPick, [cancelPick]);
 
   // A screen reader is taken to the heading on opening, as the controls that were pressed are gone.
   const headingRef = useRef<ComponentRef<typeof Text>>(null);
@@ -196,14 +201,9 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     look.setView(DIRECTIONS_VIEW.map);
   }
 
-  /** A tap on a zone's ground while choosing: it becomes the end being chosen, and that is said once. */
+  /** A tap on a zone's ground while choosing: it becomes the end being chosen. */
   function chooseSpot(x: number, y: number) {
-    const target = planner.picking;
-    if (!target) return;
-    const spot = { kind: ENDPOINT_KIND.point, zoneId: screen.map.id, x, y } as const;
-    const end = resolveEndpoint(spot, data, places, settings.faction);
-    planner.pickPoint(spot.zoneId, x, y);
-    if (end) sayPick(target === PICK_TARGET.start ? DIRECTIONS_PICK_SAID.start(end.title) : DIRECTIONS_PICK_SAID.destination(end.title));
+    planner.pickPoint(screen.map.id, x, y);
   }
 
   function setAsMyLocation() {

@@ -66,12 +66,6 @@ export const DIRECTIONS_PICK_BANNER = {
   cancelHint: "Stops choosing a spot on the map",
 } as const;
 
-/** What a screen reader hears once a spot is chosen, said once for each choice and never when the directions open. */
-export const DIRECTIONS_PICK_SAID = {
-  start: (title: string) => `Start set to ${title}`,
-  destination: (title: string) => `Destination set to ${title}`,
-} as const;
-
 /** The most of the screen's height the heading and the From / To boxes take before they scroll (at the largest text sizes). */
 export const DIRECTIONS_FIELDS_MAX_SHARE = 0.5;
 
