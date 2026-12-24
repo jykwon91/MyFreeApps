@@ -57,6 +57,11 @@ export const SYNC_FAILURE_DISPLAY: Record<SourceSyncErrorCode, SyncFailureDispla
     message: "None of the new videos could be processed (fetching, downloading or saving their lineups failed).",
     action: "retry",
   },
+  classifier_unavailable: {
+    message:
+      "The classifier could not run: the API key is missing or refused, billing failed, or the model isn't available. Fix the server's Anthropic settings, then sync again.",
+    action: "none",
+  },
   stale: { message: "The sync stopped without finishing (the server restarted).", action: "retry" },
   cancelled: { message: "The sync was stopped when the server shut down.", action: "retry" },
   unexpected: { message: "The sync stopped on an unexpected error.", action: "retry" },

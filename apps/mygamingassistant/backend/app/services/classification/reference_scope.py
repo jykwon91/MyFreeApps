@@ -30,6 +30,7 @@ from app.repositories.game.reference_repo import (
 )
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 
 logger = logging.getLogger(__name__)
 
@@ -126,4 +127,5 @@ def scope_failure_result(exc: ReferenceScopeError, *, context: str) -> Classific
         success=False,
         error_codes=[exc.code],
         reasoning=f"Classifier scope hint is unusable: {exc}",
+        failure_kind=ClassifierFailureKind.CONFIG,
     )

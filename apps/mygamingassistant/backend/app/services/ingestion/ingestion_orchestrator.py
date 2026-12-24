@@ -2,55 +2,51 @@
 
 Pipeline per source sync:
   1. List video metadata via yt-dlp (no download yet).
-  2. Filter to videos not already in the lineup table (dedup by youtube_video_id).
-  3. For each new video:
-     a. Download video to INGESTION_DOWNLOAD_DIR.
-     b. Parse chapter timestamps (native yt-dlp or description regex).
-     c. For each chapter (Strategy A): extract an evenly-spaced grid of
-        candidate frames; the Claude classifier decides is_lineup and picks the
-        best stand/aim frames. Chapters judged "not a lineup" are skipped with
-        no row created.
-     d. Upload the two Claude-chosen frames to MinIO under
-        pending/{video_id}/{start}-{stand|aim}.png.
-     e. Insert Lineup row with status='pending_review' + classifier suggestions.
-     f. Delete downloaded video.
+  2. Leave out videos the ledger says are done (``ingestion_ledger``).
+  3. For each other video: parse its chapters, drop the ones already done,
+     download it, and for each chapter, under a claim (one sync per chapter
+     across sources): extract a grid of frames (Strategy A); the classifier
+     decides is_lineup and picks stand/aim; upload the two frames to
+     pending/{video_id}/{start}-{stand|aim}.png; insert a pending_review row.
+     A "not a lineup" chapter makes no row. Then delete the download.
   4. Update last_sync_stats, and last_synced_at if the sync succeeded.
 
 Errors: a failed chapter or video is counted and skipped; listing failures,
-unusable hints, a missing source, or every new video failing fail the sync
-(sync_source). All are logged at ERROR with context. source_sync_job_service
+an unusable classifier (``sync_preflight``), a missing source, or every new
+video failing fail the sync (sync_source). All are logged at ERROR with context. source_sync_job_service
 runs sync_source and records each run as a source_sync_job row.
 """
 from __future__ import annotations
 
 import logging
 import uuid
+from functools import partial
 from pathlib import Path
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.source_sync_job_constants import (
     ERROR_CODE_ALL_VIDEOS_FAILED,
     ERROR_CODE_LIST_FAILED,
-    ERROR_CODE_SCOPE_INVALID,
     ERROR_CODE_SOURCE_DELETED,
     SOURCE_GONE_ERROR,
 )
 from app.core.storage import get_storage
 from app.models.game.source import Source
-from app.repositories.game import lineup_repo, source_repo
-from app.repositories.game.reference_scope_error import ReferenceScopeError
+from app.repositories.game import source_repo
+from app.repositories.game.chapter_claim import ChapterClaim
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.grid_classifier import (
     classify_frames_for_lineup_decision,
 )
-from app.services.classification.reference_scope import validate_source_hints
 from app.services.ingestion.chapter_lineup_steps import (
+    chapter_verdict,
     insert_lineup,
     pending_screenshot_key,
     pick_frame_indices,
-    should_skip_chapter,
     upload_frame,
 )
 from app.services.ingestion.chapter_post_process_context import (
@@ -59,6 +55,9 @@ from app.services.ingestion.chapter_post_process_context import (
 from app.services.ingestion.chapter_post_processors import (
     run_chapter_post_processors,
 )
+from app.services.ingestion import ingestion_ledger, sync_preflight
+from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import (
     Chapter,
     filter_lineup_chapters,
@@ -144,11 +143,13 @@ async def _classify_chapter(
 ) -> ClassificationResult | None:
     """Strategy A core: the classifier IS the lineup detector + frame picker.
 
-    Returns None when the classifier is disabled or raised: we cannot make the
-    is_lineup judgement, so the caller keeps the chapter and uses the first and
-    last grid frames as stand/aim (still strictly inside the chapter, never the
-    boundary). That keeps the classifier-disabled test/dev path working without
-    resurrecting the discredited +3s/+7s heuristic.
+    Returns None only when the classifier is disabled: the caller keeps the
+    chapter and uses the first and last grid frames as stand/aim (still
+    strictly inside the chapter, never the boundary). That keeps the
+    classifier-disabled test/dev path working without resurrecting the
+    discredited +3s/+7s heuristic. A call that raised is a TRANSIENT failure:
+    no unjudged row, retried next sync. A database error is re-raised (see
+    ``grid_classifier``): the chapter stays claimed until a takeover counts it.
     """
     if not settings.enable_classifier:
         return None
@@ -164,6 +165,8 @@ async def _classify_chapter(
             map_hint=cfg.get("map_hint"),
             agent_hint=cfg.get("agent_hint"),
         )
+    except SQLAlchemyError:
+        raise  # an aborted transaction: nothing can be recorded for the chapter
     except Exception as exc:
         logger.error(
             "Grid classifier unexpected error (non-fatal): source_id=%s "
@@ -171,7 +174,9 @@ async def _classify_chapter(
             source.id, video_meta.video_id, chapter.start_seconds, str(exc),
             exc_info=True,
         )
-        return None
+        return ClassificationResult(
+            success=False, error_codes=["unexpected_error"], failure_kind=ClassifierFailureKind.TRANSIENT
+        )
 
 
 def _upload_chapter_frames(
@@ -202,16 +207,16 @@ def _upload_chapter_frames(
 async def _process_chapter(
     video_meta: VideoMeta,
     chapter: Chapter,
-    download_dir: Path,
     video_path: Path,
     db: AsyncSession,
     source: Source,
-) -> bool:
+    claim: ChapterClaim,
+) -> ChapterOutcome:
     """Strategy A: grid-extract, let Claude detect+pick, then create the row.
 
-    Returns True when the chapter was handled successfully (including a
-    deliberate "not a lineup" skip — that is a success, not an error). Returns
-    False only on an unexpected handled failure (ffmpeg / MinIO / DB).
+    SKIPPED for a deliberate "not a lineup" skip and UNJUDGED for a failed
+    classifier call (successes, not errors); FAILED only on an unexpected
+    handled failure (ffmpeg / MinIO / DB).
 
     A chapter judged not a lineup (or whose classifier call failed) is skipped
     before any DB write or MinIO upload: no pending row is created. That is the
@@ -219,22 +224,24 @@ async def _process_chapter(
     """
     frames = await _extract_chapter_frames(video_meta, chapter, video_path, source)
     if frames is None:
-        return False
+        return ChapterOutcome.FAILED
 
     result = await _classify_chapter(db, frames, video_meta, chapter, source)
-    if result is not None and should_skip_chapter(result, video_meta, chapter, source):
-        return True
+    verdict = chapter_verdict(result, video_meta, chapter, source) if result is not None else None
+    if verdict is not None:
+        return verdict
 
+    await ingestion_ledger.renew(db, claim)
     stand_idx, aim_idx = pick_frame_indices(result, len(frames))
     keys = _upload_chapter_frames(
         video_meta, chapter, source, frames[stand_idx], frames[aim_idx]
     )
     if keys is None:
-        return False
+        return ChapterOutcome.FAILED
 
-    lineup = await insert_lineup(db, video_meta, chapter, source, *keys, result)
+    lineup = await insert_lineup(db, video_meta, chapter, source, claim, *keys, result)
     if lineup is None:
-        return False
+        return ChapterOutcome.FAILED
 
     if result is not None:
         logger.info(
@@ -256,7 +263,7 @@ async def _process_chapter(
             )
         )
 
-    return True
+    return ChapterOutcome.LINEUP
 
 
 async def _process_video(
@@ -269,8 +276,10 @@ async def _process_video(
 ) -> VideoOutcome:
     """Fetch full metadata, parse chapters, download, and create lineup rows.
 
-    FAILED when it could not be fetched or downloaded, or every lineup chapter
-    failed (ffmpeg / storage / DB). No lineup chapters is HANDLED, not an error.
+    FAILED when it could not be fetched or downloaded, or every chapter it
+    tried failed (ffmpeg / storage / DB). No lineup chapters, or none left to
+    do, is HANDLED, not an error; only a video whose chapters are all done is
+    marked complete.
     """
     logger.info(
         "Processing video: source_id=%s video_id=%s title=%r",
@@ -317,19 +326,20 @@ async def _process_video(
             "source_id=%s video_id=%s",
             dropped, parsed_count, source.id, video_meta.video_id,
         )
-    if not chapters:
-        logger.info(
-            "All %d parsed chapters were non-lineup structure — source is "
-            "likely not a lineup tutorial: source_id=%s video_id=%s — skipping",
-            parsed_count, source.id, video_meta.video_id,
-        )
-        return VideoOutcome.HANDLED
-
+    lineup_chapters = chapters
+    if lineup_chapters:  # Tracked only once there is something to ingest (see videos_to_skip).
+        await ingestion_ledger.start_video(db, video_meta.video_id)
+    chapters = await ingestion_ledger.chapters_to_ingest(db, video_meta.video_id, chapters)
     logger.info(
-        "Found %d lineup chapters (%d parsed, %d filtered): "
+        "Found %d lineup chapters (%d parsed, %d filtered, %d done before): "
         "source_id=%s video_id=%s",
-        len(chapters), parsed_count, dropped, source.id, video_meta.video_id,
+        len(lineup_chapters), parsed_count, dropped, len(lineup_chapters) - len(chapters),
+        source.id, video_meta.video_id,
     )
+    if not chapters:
+        # Every parsed chapter was intro/outro structure, or an earlier sync did them all.
+        await ingestion_ledger.complete_if_done(db, video_meta.video_id, lineup_chapters)
+        return VideoOutcome.HANDLED
 
     # Download only now that we know there are chapters worth extracting.
     try:
@@ -343,31 +353,27 @@ async def _process_video(
         stats.errors.append(f"{video_meta.video_id}: download failed ({exc.error_type})")
         return VideoOutcome.FAILED
 
-    chapters_ok = 0
+    chapters_failed = chapters_done = 0
     try:
         # Inside the try: a raising callback (job superseded) still deletes the file.
         await on_progress(stats)
         for chapter_idx, chapter in enumerate(chapters):
-            ok = await _process_chapter(
-                video_meta=video_meta,
-                chapter=chapter,
-                download_dir=download_dir,
-                video_path=video_path,
-                db=db,
-                source=source,
+            outcome = await ingestion_ledger.run_claimed(
+                db, video_meta.video_id, chapter,
+                partial(_process_chapter, video_meta, chapter, video_path, db, source),
             )
-            if ok:
-                stats.chapter_count += 1
-                chapters_ok += 1
-            else:
+            if outcome is ChapterOutcome.FAILED:
+                chapters_failed += 1
                 stats.error_count += 1
-                stats.errors.append(
-                    f"{video_meta.video_id}[{chapter_idx}]: chapter processing failed"
-                )
+                stats.errors.append(f"{video_meta.video_id}[{chapter_idx}]: chapter processing failed")
+            elif outcome is not ChapterOutcome.TAKEN:
+                chapters_done += 1
+                stats.chapter_count += 1
             await on_progress(stats)
 
-        if chapters_ok:
+        if chapters_done:
             stats.video_count += 1
+        await ingestion_ledger.complete_if_done(db, video_meta.video_id, lineup_chapters)
 
     finally:
         # Always clean up the downloaded file regardless of success/failure.
@@ -378,7 +384,7 @@ async def _process_video(
                 "Failed to delete downloaded video: path=%s error=%s",
                 video_path, str(exc),
             )
-    return VideoOutcome.HANDLED if chapters_ok else VideoOutcome.FAILED
+    return VideoOutcome.FAILED if chapters_failed == len(chapters) else VideoOutcome.HANDLED
 
 
 async def sync_source(
@@ -411,29 +417,14 @@ async def sync_source(
 
     logger.info("sync_source: starting: source_id=%s kind=%s", source.id, source.kind)
 
-    # A source whose hints cannot be scoped makes every chapter's classification
-    # fail, so fail the sync once here, before any list/download/framing work.
-    # Hints are only read when the classifier runs, so validate only then.
-    cfg = source.config_json or {}
-    try:
-        if settings.enable_classifier:
-            await validate_source_hints(
-                db,
-                game_hint=cfg.get("game_hint"),
-                map_hint=cfg.get("map_hint"),
-                agent_hint=cfg.get("agent_hint"),
-            )
-    except ReferenceScopeError as exc:
-        logger.error(
-            "sync_source: source hints unusable, sync aborted before download: "
-            "source_id=%s code=%s detail=%s",
-            source.id, exc.code, exc,
-        )
-        stats.error_count += 1
-        stats.errors.append(f"{exc.code}: {exc}")
-        stats.fail(ERROR_CODE_SCOPE_INVALID, f"The source's classification scope can't be used ({exc.code}): {exc}")
-        # Only this failure persists its reasons: chapter-level errors stay counts-only.
-        await record_sync_stats(db, source, stats, errors=stats.errors)
+    if not await sync_preflight.classifier_ready(
+        db,
+        source,
+        stats,
+        classifier_enabled=settings.enable_classifier,
+        api_key=settings.anthropic_api_key,
+        model=settings.claude_classifier_model,
+    ):
         return stats
 
     download_dir = Path(settings.ingestion_download_dir)
@@ -458,10 +449,9 @@ async def sync_source(
         await record_sync_stats(db, source, stats)
         return stats
 
-    # Dedup — filter to videos not already in the lineup table.
-    all_video_ids = [m.video_id for m in video_metas]
-    existing_ids = await lineup_repo.get_ingested_video_ids(db, all_video_ids)
-    unseen = [m for m in video_metas if m.video_id not in existing_ids]
+    # Dedup: leave out the videos the ledger says are done.
+    done_ids = await ingestion_ledger.videos_to_skip(db, [m.video_id for m in video_metas])
+    unseen = [m for m in video_metas if m.video_id not in done_ids]
     new_videos = [m for m in unseen if not m.unavailable]
     stats.skipped_count = len(unseen) - len(new_videos)
 
@@ -471,18 +461,15 @@ async def sync_source(
     )
 
     failed_videos = 0
-    for video_meta in new_videos:
-        outcome = await _process_video(
-            video_meta=video_meta,
-            download_dir=download_dir,
-            db=db,
-            source=source,
-            stats=stats,
-            on_progress=on_progress,
-        )
-        if outcome is VideoOutcome.FAILED:
-            failed_videos += 1
-        await on_progress(stats)
+    try:
+        for video_meta in new_videos:
+            outcome = await _process_video(video_meta, download_dir, db, source, stats, on_progress)
+            if outcome is VideoOutcome.FAILED:
+                failed_videos += 1
+            await on_progress(stats)
+    except ClassifierUnavailableError as exc:
+        await sync_preflight.fail_classifier_unavailable(db, source, stats, exc.error_codes)
+        return stats
 
     if new_videos and failed_videos == len(new_videos):
         # Not one new video got through (extractor or storage broke): a failure.

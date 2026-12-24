@@ -13,11 +13,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
 from app.models.game.source import Source
-from app.repositories.game import lineup_repo
-from app.repositories.game.lineup_repo import write_classifier_suggestions
+from app.repositories.game import ingestion_ledger_repo
+from app.repositories.game.chapter_claim import ChapterClaim
+from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.schemas.game.lineup_schemas import LineupIngestCreate
 from app.services.classification.classification_result import ClassificationResult
-from app.services.game import lineup_service
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
+from app.services.game.ingestion_lineup_mapper import ingestion_lineup_fields
+from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 
@@ -73,29 +77,35 @@ def classifier_suggestion_fields(result: ClassificationResult) -> dict[str, obje
     }
 
 
-def should_skip_chapter(
+def chapter_verdict(
     result: ClassificationResult,
     video_meta: VideoMeta,
     chapter: Chapter,
     source: Source,
-) -> bool:
-    """True when the verdict means no row: a failed call, or not (confidently) a lineup.
+) -> ChapterOutcome | None:
+    """What the classifier's answer means for the chapter; None when it is a lineup to keep.
 
-    Skipping is a handled success for the caller, never an error. Dedup is keyed
-    by ``youtube_video_id`` (whole video), so skipping a chapter does not break
-    re-sync dedup.
+    A failed call makes no row (Strategy A never ingests unverifiable frames)
+    and is routed on its ``failure_kind``: UNJUDGED for a passing failure
+    (retried freely), UNCLASSIFIABLE for one this chapter caused (retried,
+    attempts counted), and ``ClassifierUnavailableError`` for a config fault
+    that stops the sync. SKIPPED when it is not (confidently) a lineup, which
+    is final. UNJUDGED, UNCLASSIFIABLE and SKIPPED are handled successes for
+    the caller, never errors.
     """
     start = chapter.start_seconds
     if not result.success:
-        # A failed classifier *call* (API/parse) — we cannot judge the chapter.
-        # Skip it rather than create an unjudged junk row; the whole point of
-        # Strategy A is to not ingest unverifiable frames.
+        kind = result.failure_kind or ClassifierFailureKind.CHAPTER
         logger.warning(
-            "Grid classifier call failed (non-fatal, skipping chapter): "
-            "source_id=%s video_id=%s chapter_start=%d error_codes=%s",
-            source.id, video_meta.video_id, start, result.error_codes,
+            "Grid classifier call failed (chapter left for the next sync): "
+            "source_id=%s video_id=%s chapter_start=%d failure_kind=%s error_codes=%s",
+            source.id, video_meta.video_id, start, kind.value, result.error_codes,
         )
-        return True
+        if kind is ClassifierFailureKind.CONFIG:
+            raise ClassifierUnavailableError(result.error_codes)
+        if kind is ClassifierFailureKind.TRANSIENT:
+            return ChapterOutcome.UNJUDGED
+        return ChapterOutcome.UNCLASSIFIABLE
 
     if not result.is_lineup or (
         result.confidence is not None
@@ -108,8 +118,8 @@ def should_skip_chapter(
             source.id, video_meta.video_id, start, result.is_lineup,
             result.confidence or 0.0, chapter.title,
         )
-        return True
-    return False
+        return ChapterOutcome.SKIPPED
+    return None
 
 
 def pick_frame_indices(
@@ -135,15 +145,17 @@ async def insert_lineup(
     video_meta: VideoMeta,
     chapter: Chapter,
     source: Source,
+    claim: ChapterClaim,
     stand_key: str,
     aim_key: str,
     result: ClassificationResult | None,
 ) -> Lineup | None:
     """Create the pending_review row, with the classifier suggestions if any.
 
-    The commit boundary (with rollback-on-failure) is owned by the repo layer
-    per PR #687 — the orchestrator never calls db.commit()/db.rollback()
-    directly. None when the insert failed.
+    One transaction with finishing the chapter's claim (the repo owns the
+    commit and the rollback), so the chapter can't end up with a lineup and an
+    open claim another sync would take over. None when the insert failed;
+    ``ChapterClaimLostError`` goes up when another sync took the claim over.
     """
     payload = LineupIngestCreate(
         source_id=source.id,
@@ -156,18 +168,16 @@ async def insert_lineup(
         attribution_url=video_meta.url,
         attribution_author=video_meta.channel_name,
     )
+    suggestions = classifier_suggestion_fields(result) if result is not None else {}
 
     try:
-        lineup = await lineup_service.create_from_ingestion(db, payload)
-        if result is not None:
-            await write_classifier_suggestions(
-                db, lineup, classifier_suggestion_fields(result)
-            )
-        await lineup_repo.commit_classifier_run(db)
+        return await ingestion_ledger_repo.record_lineup(
+            db, claim, ingestion_lineup_fields(payload, suggestions)
+        )
+    except ChapterClaimLostError:
+        raise
     except Exception as exc:
-        # commit_classifier_run already rolled back on a commit failure;
-        # create_from_ingestion rolls back on its own failure. This catch is
-        # the structured-logging seam — the diagnostic context (source/video/
+        # The structured-logging seam: the diagnostic context (source/video/
         # chapter + exc_info) must survive, so keep it.
         logger.error(
             "DB insert failed: source_id=%s video_id=%s chapter_start=%d error=%s",
@@ -175,4 +185,3 @@ async def insert_lineup(
             exc_info=True,
         )
         return None
-    return lineup

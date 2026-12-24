@@ -55,15 +55,21 @@ async def create_lineup(db: AsyncSession, data: dict) -> Lineup:
     Relationship attributes are only refreshed when the corresponding FK is
     set — ingestion-path rows have null FKs until the classifier runs (PR 5).
     """
-    lineup = Lineup(**data)
-    db.add(lineup)
     try:
-        await db.flush()
-        await _refresh_set_relations(db, lineup)
+        lineup = await add_lineup(db, data)
         await db.commit()
     except Exception:
         await db.rollback()
         raise
+    return lineup
+
+
+async def add_lineup(db: AsyncSession, data: dict) -> Lineup:
+    """Add and flush a new lineup row, refreshing its set relations; the caller commits."""
+    lineup = Lineup(**data)
+    db.add(lineup)
+    await db.flush()
+    await _refresh_set_relations(db, lineup)
     return lineup
 
 
@@ -221,7 +227,8 @@ async def get_ingested_video_ids(
 ) -> set[str]:
     """Return the subset of video_ids that already have lineup rows.
 
-    Used by the ingestion orchestrator to skip already-processed videos.
+    ``ingestion_ledger.videos_to_skip`` uses it to leave alone videos whose
+    lineups were made outside the source sync.
     Returns an empty set when video_ids is empty.
     """
     if not video_ids:

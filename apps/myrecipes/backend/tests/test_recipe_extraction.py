@@ -171,6 +171,7 @@ class TestExtractRecipePhoto:
             anthropic.APIConnectionError(request=_ANTHROPIC_REQUEST),
             _anthropic_status_error(anthropic.InternalServerError, 529, "overloaded_error"),
             _anthropic_status_error(anthropic.AuthenticationError, 401, "authentication_error"),
+            _anthropic_status_error(anthropic.PaymentRequiredError, 402, "billing_error"),
         ],
     )
     @pytest.mark.asyncio

@@ -85,10 +85,11 @@ class TestClaudeServiceClassifiesFailures:
             (anthropic.APIConnectionError(request=_REQUEST), AnthropicFailureKind.UPSTREAM),
             (_overloaded(), AnthropicFailureKind.UPSTREAM),
             (_bad_key(), AnthropicFailureKind.MISCONFIGURED),
+            (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"), AnthropicFailureKind.MISCONFIGURED),
             (_status_error(anthropic.BadRequestError, 400, "invalid_request_error"),
              AnthropicFailureKind.INPUT_REJECTED),
         ],
-        ids=["timeout", "connection", "overloaded", "auth", "invalid-request"],
+        ids=["timeout", "connection", "overloaded", "auth", "billing", "invalid-request"],
     )
     @pytest.mark.asyncio
     async def test_sdk_error_becomes_classified_extraction_error(

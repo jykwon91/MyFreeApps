@@ -32,6 +32,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.ingestion_ledger_constants import YOUTUBE_VIDEO_ID_MAX_LENGTH
 from app.db.base import Base
 
 _LINEUP_STATUSES = ("pending_review", "accepted", "hidden")
@@ -224,7 +225,7 @@ class Lineup(Base):
     technique: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     # YouTube ingestion metadata
-    youtube_video_id: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    youtube_video_id: Mapped[str | None] = mapped_column(String(YOUTUBE_VIDEO_ID_MAX_LENGTH), nullable=True)
     chapter_start_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     chapter_title: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
