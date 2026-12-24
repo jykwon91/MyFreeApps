@@ -22,6 +22,7 @@ import type { MapLinkTarget } from "../types/MapLinkTarget";
 import type { MapTab } from "../types/MapTab";
 import { mapLinkTarget } from "../utils/mapLinkTarget";
 import { mapOpenTab } from "../utils/mapOpenTab";
+import { newestFit } from "../utils/newestFit";
 import type { WorldMapScreenState } from "../types/WorldMapScreenState";
 
 /** The place the shown fit zooms to when it's a pick (yours or a link's NPC), whose card the map waits for. */
@@ -94,7 +95,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   );
 
   // Directions: the trip is in the address like the rest of the screen, so a change replaces it and Back leaves the screen.
-  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false });
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
 
   const patch = useCallback(
@@ -127,15 +128,13 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
       if (!poi) return;
       const next = poiFit(data, poi);
       setLinkDismissed(true);
-      // The zoom a closed Directions left waiting must not land after this pick's.
-      clearPlannerFit();
       patch({ [MAP_POI_PARAM]: poiId, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(next ? { [MAP_PARAM]: String(next.mapId) } : {}) });
       if (next) {
         setFit(next);
         setFitPoiId(poiId);
       }
     },
-    [data, patch, clearPlannerFit],
+    [data, patch],
   );
   const clearSelection = useCallback(() => patch({ [MAP_POI_PARAM]: null }), [patch]);
   // Back to the list lets go of the pick, so Back (or the swipe) from the list leaves the screen.
@@ -163,28 +162,31 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   }, [link, isLinkDismissed, creatures.status, requestNpcIndex, patch]);
   const isLinkLive = !isLinkFitUsed && !isLinkDismissed;
   const linkFit = isLinkLive && link && (link.kind === "npc" || link.kind === "place") ? link.fit : null;
-  const shownFit = fit ?? mapSearch.fit ?? plannerFit ?? linkFit;
-  // Only the fit that was applied is used up: a link's fit still waits while an earlier one is shown.
+  // Zooms wait for their map to be on screen. The newest request is the one shown (ties go to the one listed first), and
+  // applying one retires every older one still waiting, so a zoom asked for earlier can't land after a later one, or linger
+  // and land on some other map later.
+  const waitingFits = [fit, mapSearch.fit, plannerFit, linkFit];
+  const shownFit = newestFit(waitingFits);
   const clearFit = useCallback(
     (applied: MapFit) => {
-      if (applied === fit) {
+      const retired = (waiting: MapFit | null) => waiting !== null && waiting.nonce <= applied.nonce;
+      if (retired(fit)) {
         setFit(null);
         setFitPoiId(null);
       }
-      else if (applied === mapSearch.fit) clearSearchFit();
-      else if (applied === plannerFit) clearPlannerFit();
-      else if (applied === linkFit) setLinkFitUsed(true);
+      if (retired(mapSearch.fit)) clearSearchFit();
+      if (retired(plannerFit)) clearPlannerFit();
+      if (retired(linkFit)) setLinkFitUsed(true);
     },
     [fit, mapSearch.fit, plannerFit, clearPlannerFit, linkFit, clearSearchFit],
   );
   const fitTo = useCallback(
     (next: MapFit) => {
-      clearPlannerFit();
       openMap(next.mapId);
       setFit(next);
       setFitPoiId(null);
     },
-    [openMap, clearPlannerFit],
+    [openMap],
   );
   // A place link opens its map; the fit then waits for it.
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;

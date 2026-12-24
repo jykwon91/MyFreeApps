@@ -116,6 +116,8 @@ export const MAP_CARD_ICON_SIZE = 40 satisfies GameIconSize;
 /** What the loading outline draws: the rows of the open list. */
 export const MAP_SKELETON = { rows: 4 } as const;
 
+/** How many layouts of the list a scroll restore waits through for the rows to be tall enough before it scrolls as far as it can. */
+export const MAP_SCROLL_RESTORE_TRIES = 4;
 /** How often the list's scroll position is noted, to put it back after the directions cover it. */
 export const MAP_SCROLL_THROTTLE_MS = 100;
 

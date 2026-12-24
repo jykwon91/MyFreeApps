@@ -13,4 +13,4 @@ export const WALK_CACHE_FOLDER = "wow-walk";
 /** How long a walk file's fetch may take before it counts as failed. */
 export const WALK_FETCH_TIMEOUT_MS = 30000;
 /** How much of a gzipped walk file is inflated before the thread is let go, so a touch is never kept waiting for a whole continent. */
-export const WALK_INFLATE_CHUNK_BYTES = 128 * 1024;
+export const WALK_INFLATE_CHUNK_BYTES = 16 * 1024;

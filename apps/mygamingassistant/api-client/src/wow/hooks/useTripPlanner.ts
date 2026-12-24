@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { DIR_PARAM, MAP_PARAM } from "../data/worldMap/mapUrlParams";
 import type { PlayerSettings } from "./usePlayerSettings";
 import { useTrip, type TripChange } from "./useTrip";
-import { useWalkGraphs, type WalkStatus } from "./useWalkGraphs";
+import { useWalkGraphs, WALK_STATUS, type WalkStatus } from "./useWalkGraphs";
 import { useWowSearchParams } from "./useWowSearchParams";
 import type { PlayerFaction, WorldMapData, WorldPoint } from "../types/worldMap";
 import { planDirections, type Directions, type TravelOptions } from "../worldMap/directions";
+import type { PlanCache } from "../types/planCache";
+import { cachedPlan, hasPlan } from "../worldMap/planCache";
 import { directionStops, type MapFit, type MapRoute } from "../worldMap/mapLayers";
 import type { Place } from "../worldMap/places";
 import {
@@ -57,6 +59,11 @@ interface TripPlannerInput {
   fitLinkedTrip?: boolean;
   /** A page opened with `?dir=1` shows the directions (default). The phone's links to the map say "Show on map", so it ignores the one it was opened with until the player opens directions. */
   openLinkedDirections?: boolean;
+  /**
+   * Plan routes after the screen has drawn the change, and only once the walk graphs are in, never inside a tap (the phone: a
+   * search takes a good part of a second on its processor). The zoom for a trip then doesn't wait for the route's stops.
+   */
+  planInBackground?: boolean;
 }
 
 export interface TripPlanner {
@@ -70,6 +77,8 @@ export interface TripPlanner {
   directionsOpen: boolean;
   /** undefined until directions are open with a start; null when nothing connects the ends. */
   directions: Directions | null | undefined;
+  /** The route is still being worked out (`planInBackground`): the steps are not yet the ones for the trip. */
+  isPlanning: boolean;
   /** The walk graphs behind the directions' walking steps. */
   walkStatus: WalkStatus;
   retryWalk: () => void;
@@ -100,7 +109,7 @@ export interface TripPlanner {
  * against the map data, the directions between its ends, what the map
  * draws for it, and where the map looks when it changes.
  */
-export function useTripPlanner({ data, places, faction, travel, model, updateSettings, effects, replaceHistory = false, fitLinkedTrip = true, openLinkedDirections = true }: TripPlannerInput): TripPlanner {
+export function useTripPlanner({ data, places, faction, travel, model, updateSettings, effects, replaceHistory = false, fitLinkedTrip = true, openLinkedDirections = true, planInBackground = false }: TripPlannerInput): TripPlanner {
   const trip = useTrip();
   const [params] = useWowSearchParams();
   // A `?dir=1` the page opened with that this app ignores, until the player opens directions themselves.
@@ -131,15 +140,27 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
     isOpen && from && to ? [from.route.world.continent, to.route.world.continent] : [],
   );
   const walkGraphs = walk.graphs;
-  const plan = useCallback(
-    (start: ResolvedEnd | null, end: ResolvedEnd | null) =>
-      data && start && end ? planDirections(start.route, end.route, faction, data, travel, walkGraphs) : undefined,
-    [data, faction, travel, walkGraphs],
-  );
-  const directions = useMemo(
-    () => (isOpen ? plan(from, to) : undefined),
-    [isOpen, plan, from, to],
-  );
+  // A route is planned once for these options and graphs, however many times the zoom and the steps ask for it.
+  const planning = useMemo(() => {
+    const planned: PlanCache = new Map();
+    return {
+      planned,
+      plan: (start: ResolvedEnd | null, end: ResolvedEnd | null) =>
+        data && start && end
+          ? cachedPlan(planned, start.route, end.route, () => planDirections(start.route, end.route, faction, data, travel, walkGraphs))
+          : undefined,
+    };
+  }, [data, faction, travel, walkGraphs]);
+  const { plan } = planning;
+  // In the background the route waits for the graphs, then for the change to be drawn: the steps show their outline meanwhile.
+  const isWaitingForGraphs = planInBackground && walk.status === WALK_STATUS.loading;
+  const wanted = useMemo(() => ({ isOpen: isOpen && !isWaitingForGraphs, plan, from, to }), [isOpen, isWaitingForGraphs, plan, from, to]);
+  const deferred = useDeferredValue(wanted);
+  const planned = planInBackground ? deferred : wanted;
+  const directions = useMemo(() => (planned.isOpen ? planned.plan(planned.from, planned.to) : undefined), [planned]);
+  // Behind only if the route wanted isn't planned yet: one planned already (by the zoom, or a swap back) is ready at once.
+  const isRouteKnown = Boolean(from && to && hasPlan(planning.planned, from.route, to.route));
+  const isPlanning = planInBackground && isOpen && (isWaitingForGraphs || (planned !== wanted && !isRouteKnown));
 
   const route = useMemo<MapRoute | null>(() => {
     if (!data || !to) return null;
@@ -157,12 +178,12 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
     (end: ResolvedEnd | null, start: ResolvedEnd | null, open: boolean): MapFit | null => {
       if (!data || !end) return null;
       if (!open || !start) return endpointFit(data, end);
-      const stops = directionStops(plan(start, end) ?? null, data).map((s) => s.world);
+      const stops = planInBackground ? [] : directionStops(plan(start, end) ?? null, data).map((s) => s.world);
       const points: WorldPoint[] = [start.route.world, end.route.world, ...stops];
       const mapId = commonMap(data, start.route.place.zoneId, end.route.place.zoneId, points);
       return data.maps.has(mapId) ? { mapId, points, nonce: Date.now() } : null;
     },
-    [data, plan],
+    [data, plan, planInBackground],
   );
 
   /** Fit the map to the trip; the map to put in the URL with the trip change. */
@@ -268,6 +289,7 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
     linkMissing: Boolean(data && trip.to && !to),
     directionsOpen: isOpen && to !== null,
     directions,
+    isPlanning,
     walkStatus: walk.status,
     retryWalk: walk.retry,
     highlightStep: setHighlight,

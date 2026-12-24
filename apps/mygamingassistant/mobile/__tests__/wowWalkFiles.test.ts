@@ -1,9 +1,11 @@
 import { decodeWalkGraph } from "@mygamingassistant/api-client/wow/worldMap/walkGraph";
-import { MAX_WALK_FILE_BYTES } from "@mygamingassistant/api-client/wow/worldMap/walkFile";
+import { MAX_WALK_FILE_BYTES, MAX_WALK_GRAPH_BYTES } from "@mygamingassistant/api-client/wow/worldMap/walkFile";
+import { WalkFileVersionError } from "@mygamingassistant/api-client/wow/worldMap/WalkFileVersionError";
 import { reportClientError } from "@platform/mobile";
 import { readFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { WEB_BASE_URL } from "../src/constants/api";
+import { WALK_INFLATE_CHUNK_BYTES } from "../src/constants/wowPlatform";
 import { loadWalkFile, resetWalkFileRevalidation, settleWalkFileRefreshes } from "../src/lib/wowPlatform/loadWalkFile";
 import { inflateWalkFile } from "../src/utils/inflateWalkFile";
 import { fakeByteFile, fakeByteFileUris, failFakeWritesTo, putFakeByteFile, resetFakeByteFiles } from "../test-support/fakeByteFileSystem";
@@ -49,7 +51,7 @@ afterEach(() => {
 describe("inflating a walk file", () => {
   it("gives back exactly what gunzip does, for a file longer than one piece", async () => {
     const whole = walkFile(0);
-    expect(whole.length).toBeGreaterThan(128 * 1024 * 2);
+    expect(whole.length).toBeGreaterThan(WALK_INFLATE_CHUNK_BYTES * 2);
     expect(sameBytes(await inflateWalkFile(whole, 0), inflated(0))).toBe(true);
   });
 
@@ -66,6 +68,14 @@ describe("inflating a walk file", () => {
     await expect(inflateWalkFile(new TextEncoder().encode("<html>not found</html>"), 2991)).rejects.toThrow("too short");
     await expect(inflateWalkFile(new Uint8Array(MAX_WALK_FILE_BYTES + 1), 2991)).rejects.toThrow("too big");
     await expect(inflateWalkFile(walkFile(309), 2991)).rejects.toThrow("another map");
+  });
+});
+
+describe("a file that inflates far past its size", () => {
+  it("is refused once it has inflated past the cap, though its download is a few kilobytes", async () => {
+    const bomb = new Uint8Array(gzipSync(new Uint8Array(MAX_WALK_GRAPH_BYTES + 1024 * 1024)));
+    expect(bomb.length).toBeLessThan(WALK_INFLATE_CHUNK_BYTES * 4);
+    await expect(inflateWalkFile(bomb, 2991)).rejects.toThrow("inflates too big");
   });
 });
 
@@ -128,17 +138,81 @@ describe("loading a walk file", () => {
     expect(reportClientError).not.toHaveBeenCalled();
   });
 
+  it("says so when the website answers a check of a kept file with one that can't be used, and keeps the kept one", async () => {
+    fetchMock.mockResolvedValueOnce(answer(BODY_2991, { ETag: '"a1"' }));
+    await loadWalkFile(2991);
+    resetWalkFileRevalidation();
+    fetchMock.mockResolvedValueOnce(answer(BODY_2991.slice(0, 600), { ETag: '"a2"' }));
+    expect(sameBytes(await loadWalkFile(2991), inflated(2991))).toBe(true);
+    await settleWalkFileRefreshes();
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "wow_walk_refresh_failed" }));
+    expect(fakeByteFile("cache:/wow-walk/2991.walk")).toEqual(BODY_2991);
+  });
+
+  it("says nothing when the website is failing on its own side during a check of a kept file, nor of a layout it can't read", async () => {
+    fetchMock.mockResolvedValueOnce(answer(BODY_2991, { ETag: '"a1"' }));
+    await loadWalkFile(2991);
+    resetWalkFileRevalidation();
+    fetchMock.mockResolvedValueOnce(answer(new Uint8Array(), {}, 503));
+    await loadWalkFile(2991);
+    await settleWalkFileRefreshes();
+    resetWalkFileRevalidation();
+    const newer = new Uint8Array(inflated(2991));
+    new DataView(newer.buffer).setUint16(4, 99, true);
+    fetchMock.mockResolvedValueOnce(answer(newer));
+    await loadWalkFile(2991);
+    await settleWalkFileRefreshes();
+    expect(reportClientError).not.toHaveBeenCalled();
+    expect(fakeByteFile("cache:/wow-walk/2991.walk")).toEqual(BODY_2991);
+  });
+
+  it("says nothing when a check of a kept file times out", async () => {
+    fetchMock.mockResolvedValueOnce(answer(BODY_2991, { ETag: '"a1"' }));
+    await loadWalkFile(2991);
+    resetWalkFileRevalidation();
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error("aborted"), { name: "AbortError" }));
+    await loadWalkFile(2991);
+    await settleWalkFileRefreshes();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
   it("fails when there is nothing kept and the network fails, and tries again the next time", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
-    await expect(loadWalkFile(2991)).rejects.toThrow("Network request failed");
+    await expect(loadWalkFile(2991)).rejects.toThrow("the website didn't answer");
     expect(fakeByteFileUris()).toEqual([]);
     fetchMock.mockResolvedValueOnce(answer(BODY_2991));
     expect(sameBytes(await loadWalkFile(2991), inflated(2991))).toBe(true);
   });
 
+  it("fails with the layout error, not a generic one, on a file of a layout newer than the app reads", async () => {
+    const newer = new Uint8Array(inflated(2991));
+    new DataView(newer.buffer).setUint16(4, 99, true);
+    fetchMock.mockResolvedValueOnce(answer(newer));
+    await expect(loadWalkFile(2991)).rejects.toBeInstanceOf(WalkFileVersionError);
+    expect(fakeByteFileUris()).toEqual([]);
+  });
+
+  it("refuses a file its Content-Length says is past the cap without reading it", async () => {
+    const body = jest.fn(async () => new ArrayBuffer(0));
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: new Headers({ "Content-Length": String(MAX_WALK_FILE_BYTES + 1) }), arrayBuffer: body } as unknown as Response);
+    await expect(loadWalkFile(2991)).rejects.toThrow("too big");
+    expect(body).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a body of unannounced length at the cap", async () => {
+    const piece = new Uint8Array(MAX_WALK_FILE_BYTES / 2 + 1);
+    const read = jest.fn().mockResolvedValue({ done: false, value: piece });
+    const cancel = jest.fn(async () => undefined);
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, headers: new Headers(), body: { getReader: () => ({ read, cancel }) } } as unknown as Response);
+    await expect(loadWalkFile(2991)).rejects.toThrow("too big");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("fails on an HTTP error and on a file past the size cap, keeping nothing", async () => {
-    fetchMock.mockResolvedValueOnce(answer(new Uint8Array(), {}, 500));
-    await expect(loadWalkFile(2991)).rejects.toThrow("HTTP 500");
+    fetchMock.mockResolvedValueOnce(answer(new Uint8Array(), {}, 404));
+    await expect(loadWalkFile(2991)).rejects.toThrow("HTTP 404");
     fetchMock.mockResolvedValueOnce(answer(new Uint8Array(MAX_WALK_FILE_BYTES + 1)));
     await expect(loadWalkFile(2991)).rejects.toThrow("too big");
     expect(fakeByteFileUris()).toEqual([]);

@@ -1,3 +1,4 @@
+import { WalkFileVersionError } from "./WalkFileVersionError";
 import { WALK_FILE_VERSION } from "./walkGraph";
 
 /**
@@ -36,7 +37,7 @@ export function checkWalkFile(buffer: ArrayBuffer, mapId?: number): void {
   const bytes = new Uint8Array(buffer, 0, 4);
   if (String.fromCharCode(...bytes) !== "MGWK") throw new Error("walk graph: not a walk file");
   const header = new DataView(buffer);
-  if (header.getUint16(4, true) !== WALK_FILE_VERSION) throw new Error("walk graph: file is of a layout this app can't read");
+  if (header.getUint16(4, true) !== WALK_FILE_VERSION) throw new WalkFileVersionError();
   if (mapId !== undefined && header.getUint16(6, true) !== mapId) throw new Error("walk graph: file is for another map");
   if (walkFileLength(header) !== buffer.byteLength) throw new Error("walk graph: file is cut short or damaged");
 }

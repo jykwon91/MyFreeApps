@@ -7,7 +7,7 @@ import { Banner, EmptyState, ListSeparator, LoadingButton, useTheme } from "@pla
 import { useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { SectionList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_MESSAGES, MAP_SCROLL_THROTTLE_MS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { MAP_MESSAGES, MAP_SCROLL_RESTORE_TRIES, MAP_SCROLL_THROTTLE_MS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { LEVEL_BAND_TONE } from "../../../constants/wowMapLevelTones";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
 import type { MapListItem } from "../../../types/MapListItem";
@@ -45,13 +45,16 @@ export default function MapListView({ data, screen, notes, onSetWhere, limits, s
   const { bottom } = useSafeAreaInsets();
   const { model, settings, mapSearch, selectedPoiId } = screen;
   const list = useRef<SectionList<MapListItem>>(null);
-  // Back from the directions: down the list where it was.
-  const isRestored = useRef(false);
-  // ...once the rows are laid out, which a scroll can't go past.
-  const restoreScroll = () => {
-    if (isRestored.current) return;
-    isRestored.current = true;
+  // Back from the directions, or from the Map tab: down the list where it was...
+  const restore = useRef({ done: false, tries: 0, viewport: 0 });
+  // ...once the rows are laid out far enough that a scroll can reach it (the first layout may be only some of them), for a few layouts.
+  const restoreScroll = (_width: number, contentHeight: number) => {
+    const state = restore.current;
+    if (state.done) return;
     const y = scrollOffset.read();
+    state.tries += 1;
+    if (y > 0 && contentHeight - state.viewport < y && state.tries < MAP_SCROLL_RESTORE_TRIES) return;
+    state.done = true;
     if (y > 0) list.current?.getScrollResponder()?.scrollTo({ y, animated: false });
   };
   const search = mapSearch.search && mapSearch.view ? { query: mapSearch.search.query, view: mapSearch.view } : null;
@@ -92,8 +95,14 @@ export default function MapListView({ data, screen, notes, onSetWhere, limits, s
       }
       case "questGiver":
         return (
-          <MapPoiRow data={data} faction={settings.faction} onDirections={screen.openDirections}
-        onShowOnMap={screen.select} ranked={item.giver.ranked} selected={item.giver.ranked.poi.id === selectedPoiId}>
+          <MapPoiRow
+            data={data}
+            faction={settings.faction}
+            onDirections={screen.openDirections}
+            onShowOnMap={screen.select}
+            ranked={item.giver.ranked}
+            selected={item.giver.ranked.poi.id === selectedPoiId}
+          >
             <MapQuestList giverName={item.giver.ranked.poi.name} level={settings.level} quests={item.giver.quests} />
           </MapPoiRow>
         );
@@ -133,6 +142,13 @@ export default function MapListView({ data, screen, notes, onSetWhere, limits, s
       keyboardShouldPersistTaps="handled"
       keyExtractor={(item) => item.key}
       onContentSizeChange={restoreScroll}
+      // A list the player has taken hold of is theirs: the place it was kept at no longer applies.
+      onScrollBeginDrag={() => {
+        restore.current.done = true;
+      }}
+      onLayout={(event) => {
+        restore.current.viewport = event.nativeEvent.layout.height;
+      }}
       onScroll={(event) => {
         scrollOffset.write(event.nativeEvent.contentOffset.y);
       }}

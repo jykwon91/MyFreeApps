@@ -1,10 +1,8 @@
 import { MAX_WALK_FILE_BYTES, MAX_WALK_GRAPH_BYTES, isGzip, checkWalkFile } from "@mygamingassistant/api-client/wow/worldMap/walkFile";
+import { yieldToUi } from "@mygamingassistant/api-client/wow/lib/yieldToUi";
 import { Gunzip } from "fflate";
 import { WALK_INFLATE_CHUNK_BYTES } from "../constants/wowPlatform";
-
-function letGo(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
+import { concatBytes } from "./concatBytes";
 
 /**
  * A walk file's bytes, inflated a piece at a time with the thread let go between pieces (Hermes has no
@@ -13,28 +11,25 @@ function letGo(): Promise<void> {
  */
 export async function inflateWalkFile(bytes: Uint8Array, mapId: number): Promise<ArrayBuffer> {
   if (bytes.length > MAX_WALK_FILE_BYTES) throw new Error("walk graph: file is too big");
-  let inflated: Uint8Array = bytes;
+  let buffer: ArrayBuffer;
   if (isGzip(bytes)) {
     const pieces: Uint8Array[] = [];
     let total = 0;
+    // The size is counted as each piece comes out, so a file that inflates far past its size is stopped at the cap, not after it.
     const gunzip = new Gunzip((piece) => {
       total += piece.length;
+      if (total > MAX_WALK_GRAPH_BYTES) throw new Error("walk graph: inflates too big");
       pieces.push(piece);
     });
     for (let at = 0; at < bytes.length; at += WALK_INFLATE_CHUNK_BYTES) {
       const end = Math.min(at + WALK_INFLATE_CHUNK_BYTES, bytes.length);
       gunzip.push(bytes.subarray(at, end), end === bytes.length);
-      if (total > MAX_WALK_GRAPH_BYTES) throw new Error("walk graph: inflates too big");
-      await letGo();
+      await yieldToUi();
     }
-    inflated = new Uint8Array(total);
-    let offset = 0;
-    for (const piece of pieces) {
-      inflated.set(piece, offset);
-      offset += piece.length;
-    }
+    buffer = concatBytes(pieces, total).buffer as ArrayBuffer;
+  } else {
+    buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   }
-  const buffer = inflated.buffer.slice(inflated.byteOffset, inflated.byteOffset + inflated.byteLength) as ArrayBuffer;
   checkWalkFile(buffer, mapId);
   return buffer;
 }

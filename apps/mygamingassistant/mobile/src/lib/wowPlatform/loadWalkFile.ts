@@ -1,12 +1,16 @@
 import { MAX_WALK_FILE_BYTES } from "@mygamingassistant/api-client/wow/worldMap/walkFile";
 import { reportClientError } from "@platform/mobile";
+import { WalkFileVersionError } from "@mygamingassistant/api-client/wow/worldMap/WalkFileVersionError";
 import { WEB_BASE_URL } from "../../constants/api";
 import { WALK_FETCH_TIMEOUT_MS, WALK_FILE_PATH } from "../../constants/wowPlatform";
 import type { WalkFileValidators } from "../../types/WalkFileCacheEntry";
+import { concatBytes } from "../../utils/concatBytes";
 import { inflateWalkFile } from "../../utils/inflateWalkFile";
 import { dropCachedWalkFile, readCachedWalkFile, writeCachedWalkFile } from "./walkFileCache";
+import { WalkNetworkError } from "./WalkNetworkError";
 
 const HTTP_NOT_MODIFIED = 304;
+const HTTP_SERVER_ERROR = 500;
 
 /** The continents whose cached file was already checked against the website this run, so it is asked about once. */
 const revalidated = new Set<number>();
@@ -29,6 +33,33 @@ interface Fetched {
   validators: WalkFileValidators;
 }
 
+function tooBig(mapId: number): Error {
+  return new Error(`walk graph ${mapId}: file is too big`);
+}
+
+/** The body, read a piece at a time where the platform allows so a body of unknown length stops at the cap, not after it. */
+async function readCapped(response: Response, mapId: number): Promise<Uint8Array> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > MAX_WALK_FILE_BYTES) throw tooBig(mapId);
+    return new Uint8Array(buffer);
+  }
+  const pieces: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_WALK_FILE_BYTES) {
+      await reader.cancel();
+      throw tooBig(mapId);
+    }
+    pieces.push(value);
+  }
+  return concatBytes(pieces, total);
+}
+
 async function fetchWalkBytes(mapId: number, known: WalkFileValidators | null): Promise<Fetched | "unchanged"> {
   const headers: Record<string, string> = {};
   if (known?.etag) headers["If-None-Match"] = known.etag;
@@ -36,12 +67,26 @@ async function fetchWalkBytes(mapId: number, known: WalkFileValidators | null): 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WALK_FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(`${WEB_BASE_URL}${WALK_FILE_PATH}/${mapId}.walk`, { headers, signal: controller.signal });
+    let response: Response;
+    try {
+      response = await fetch(`${WEB_BASE_URL}${WALK_FILE_PATH}/${mapId}.walk`, { headers, signal: controller.signal });
+    } catch (error) {
+      throw new WalkNetworkError(error);
+    }
     if (response.status === HTTP_NOT_MODIFIED && known) return "unchanged";
+    // The website failing on its own side is an outage, as is not answering; a 4xx is a file that isn't where it should be.
+    if (response.status >= HTTP_SERVER_ERROR) throw new WalkNetworkError(new Error(`HTTP ${response.status}`));
     if (!response.ok) throw new Error(`walk graph ${mapId}: HTTP ${response.status}`);
-    const buffer = await response.arrayBuffer();
-    if (buffer.byteLength > MAX_WALK_FILE_BYTES) throw new Error(`walk graph ${mapId}: file is too big`);
-    return { bytes: new Uint8Array(buffer), validators: { etag: response.headers.get("ETag"), lastModified: response.headers.get("Last-Modified") } };
+    const announced = Number(response.headers.get("Content-Length"));
+    if (announced > MAX_WALK_FILE_BYTES) throw tooBig(mapId);
+    let bytes: Uint8Array;
+    try {
+      bytes = await readCapped(response, mapId);
+    } catch (error) {
+      // The timeout cut the body off: the website was too slow, which is the network's trouble, not the file's.
+      throw controller.signal.aborted ? new WalkNetworkError(error) : error;
+    }
+    return { bytes, validators: { etag: response.headers.get("ETag"), lastModified: response.headers.get("Last-Modified") } };
   } finally {
     clearTimeout(timer);
   }
@@ -65,8 +110,12 @@ async function refreshKept(mapId: number, validators: WalkFileValidators): Promi
     if (fetched === "unchanged") return;
     await inflateWalkFile(fetched.bytes, mapId);
     await writeCachedWalkFile(mapId, fetched);
-  } catch {
-    // The kept file is still good: the website not answering is no reason to say anything.
+  } catch (error) {
+    // The kept file is still good, and the website not answering is no reason to say anything. A file it did answer with that
+    // can't be used (damaged, another layout, an HTTP error) is something to know about.
+    // A layout this app can't read is told to the player when a trip needs it, and not by a report from everyone on an older app.
+    if (error instanceof WalkNetworkError || error instanceof WalkFileVersionError) return;
+    reportClientError({ description: "The website's newer walk file couldn't be used, so the kept one stays", error, code: "wow_walk_refresh_failed" });
   }
 }
 

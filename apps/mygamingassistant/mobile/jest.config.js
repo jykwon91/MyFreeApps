@@ -30,6 +30,7 @@ module.exports = {
   ],
   setupFilesAfterEnv: [
     "<rootDir>/test-support/mockExpoVideo.ts",
+    "<rootDir>/test-support/failOnUnmockedFetch.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/flushTimersAfterEach.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetStoresAfterAll.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetMockKeyboardBeforeEach.ts",

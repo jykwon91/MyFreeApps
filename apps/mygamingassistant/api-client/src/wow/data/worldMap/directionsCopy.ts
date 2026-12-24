@@ -24,6 +24,7 @@ export const DIRECTIONS_COPY = {
   noKnownRoute: "No known route from here — this area's travel isn't in the game data yet.",
   findingWalk: "Finding the walking route…",
   walkLoadFailed: "Couldn't load the walking routes, so walks are straight lines.",
+  walkAppOutdated: "The walking routes have changed in a way this version of the app can't read, so walks are straight lines. Update the app to get them.",
   retry: "Retry",
   stepsLabel: "Directions",
   stepByStep: (count: number) => `Step by step (${count})`,

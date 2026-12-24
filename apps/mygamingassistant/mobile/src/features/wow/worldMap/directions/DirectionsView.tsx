@@ -63,15 +63,25 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   const field = endpoint.draft?.field ?? null;
   const isPickerShown = endpoint.isEdited || (field === "from" && planner.myLocationLabel !== null);
 
-  // The route is said when it settles after a change, never when the view opens on one already shown.
+  // The route is said when it changes after the view opened, never for the one it opened on: the heading takes focus then, and the
+  // first route to settle (at once, or once the walk files are in) is only noted, so opening reads the same whichever it was.
   // By what it says, not by the object: a change of how the start is written (your own spot, set as your location) is not a new route.
   const routeKey = directions ? directions.steps.map((step) => step.text).join("\n") : null;
-  const lastSaid = useRef(routeKey);
+  const lastSaid = useRef<string | null | undefined>(undefined);
+  const openedWithoutStart = useRef(false);
   useEffect(() => {
-    if (planner.walkStatus === WALK_STATUS.loading || routeKey === lastSaid.current) return;
+    if (planner.walkStatus === WALK_STATUS.loading || planner.isPlanning) return;
+    // No start yet: the first route to appear is a change after opening, and is said (even if it is that none connects the ends).
+    if (directions === undefined) {
+      openedWithoutStart.current = true;
+      lastSaid.current = undefined;
+      return;
+    }
+    const previous = lastSaid.current;
     lastSaid.current = routeKey;
-    if (from && directions !== undefined) say(routeMessage(directions, from.title, to?.title ?? "", FACTION_NAME[settings.faction]));
-  }, [routeKey, directions, planner.walkStatus, from, to, settings.faction, say]);
+    if ((previous === undefined && !openedWithoutStart.current) || previous === routeKey || !from) return;
+    say(routeMessage(directions, from.title, to?.title ?? "", FACTION_NAME[settings.faction]));
+  }, [routeKey, directions, planner.walkStatus, planner.isPlanning, from, to, settings.faction, say]);
 
   // A screen reader is taken to the heading on opening, as the controls that were pressed are gone.
   const headingRef = useRef<ComponentRef<typeof Text>>(null);
@@ -133,16 +143,14 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
         keyboardShouldPersistTaps="handled"
         style={{ flexGrow: 0, flexShrink: 0, maxHeight: windowHeight * DIRECTIONS_FIELDS_MAX_SHARE }}
       >
-        {field === null ? (
-          <View style={{ flexDirection: isLargeText ? "column" : "row", alignItems: isLargeText ? "flex-start" : "center", justifyContent: "space-between", gap: spacing.sm }}>
-            <Text accessibilityRole="header" ref={headingRef} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-              {DIRECTIONS_COPY.heading}
-            </Text>
-            <LoadingButton accessibilityLabel={DIRECTIONS_COPY.closeLabel} onPress={onClose} variant="ghost">
-              {DIRECTIONS_COPY.close}
-            </LoadingButton>
-          </View>
-        ) : null}
+        <View style={{ flexDirection: isLargeText ? "column" : "row", alignItems: isLargeText ? "flex-start" : "center", justifyContent: "space-between", gap: spacing.sm }}>
+          <Text accessibilityRole="header" ref={headingRef} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
+            {DIRECTIONS_COPY.heading}
+          </Text>
+          <LoadingButton accessibilityLabel={DIRECTIONS_COPY.closeLabel} onPress={onClose} variant="ghost">
+            {DIRECTIONS_COPY.close}
+          </LoadingButton>
+        </View>
         <DirectionsEndpoints endpoint={endpoint} error={error} from={from} fromIsMe={planner.fromIsMe} onSetAsMyLocation={setAsMyLocation} onSubmit={submit} onSwap={planner.swap} onType={type} to={to} />
       </ScrollView>
       {isPickerShown ? (
@@ -162,7 +170,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
       ) : (
         <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg, paddingBottom: bottom + spacing.xl }} keyboardShouldPersistTaps="handled" testID={DIRECTIONS_TEST_IDS.body}>
           <FlightPathChoice data={data} faction={settings.faction} travel={travel} />
-          <DirectionsSteps directions={directions} faction={settings.faction} from={from} onRetryWalk={planner.retryWalk} to={to} walkStatus={planner.walkStatus} />
+          <DirectionsSteps directions={directions} faction={settings.faction} from={from} isPlanning={planner.isPlanning} onRetryWalk={planner.retryWalk} to={to} walkStatus={planner.walkStatus} />
         </ScrollView>
       )}
     </View>

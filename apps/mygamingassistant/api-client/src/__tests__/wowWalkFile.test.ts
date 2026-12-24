@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { checkWalkFile, GZIP_MAGIC, isGzip, walkFileLength } from "../wow/worldMap/walkFile";
+import { WalkFileVersionError } from "../wow/worldMap/WalkFileVersionError";
 
 const FILE = new URL("../../../frontend/public/wow-walk/2991.walk", import.meta.url);
 
@@ -48,5 +49,6 @@ describe("walk file checks", () => {
     const old = Buffer.from(inflated());
     old.writeUInt16LE(2, 4);
     expect(() => checkWalkFile(toArrayBuffer(old))).toThrow("layout");
+    expect(() => checkWalkFile(toArrayBuffer(old))).toThrow(WalkFileVersionError);
   });
 });

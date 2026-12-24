@@ -20,6 +20,8 @@ import { store } from "../src/lib/store";
 import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 import { failureReply, scriptedRelay, textReply, toolReply } from "../test-support/wowAskRelay";
 import { renderApp } from "../test-support/renderApp";
+import { spyOnWalkGraph, walkFile } from "../test-support/wowWalkFiles";
+import { resetLoadedWalkGraphs } from "@mygamingassistant/api-client/wow/hooks/useWalkGraphs";
 import { SERVER_STATUS_COPY } from "@mygamingassistant/api-client/wow/data/serverStatus/serverStatusCopy";
 import { liveStatus } from "../test-support/wowStatusFixtures";
 import { priceList } from "../test-support/wowPriceFixtures";
@@ -42,6 +44,9 @@ const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 const announceQueued = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const dismissKeyboard = jest.spyOn(Keyboard, "dismiss");
 const loadMap = jest.mocked(loadWorldMap);
+const walkGraph = spyOnWalkGraph();
+const DESOLACE_PLAYER = { faction: FACTION.alliance, classId: "warlock", zoneId: DESOLACE, level: 20, position: { x: 50, y: 50 }, characterSlug: null };
+const KALIMDOR = 1;
 
 async function open() {
   await renderApp(PAGE);
@@ -80,6 +85,9 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   webViewMounts.count = 0;
   loadMap.mockClear();
+  resetLoadedWalkGraphs();
+  walkGraph.mockReset();
+  walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
   announce.mockClear();
   announceQueued.mockClear();
   dismissKeyboard.mockClear();
@@ -328,7 +336,7 @@ describe("the cards under an answer", () => {
   });
 
   it("shows the nearest NPCs on a map, picks one, and opens the World Map on it", async () => {
-    writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", zoneId: DESOLACE, level: 20, position: { x: 50, y: 50 }, characterSlug: null });
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
     await askWithTool("search_npcs", { query: "warlock trainer" });
     const card = screen.getByTestId(T.card);
     expect(within(card).getByTestId(T.map, HIDDEN).props.accessibilityLabel).toMatch(/^Map of .* with the results marked, \d+ spots?$/);
@@ -341,6 +349,21 @@ describe("the cards under an answer", () => {
     expect(within(card).queryByText(ASK_MESSAGES.pickRow)).toBeNull();
     await fireEvent.press(within(card).getByRole("link", { name: /^Show on map/ }));
     expect(await screen.findByTestId("wow-map", HIDDEN)).toBeTruthy();
+  });
+
+  it("plans the trips over the walking routes of the continent the player is on", async () => {
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
+    await askWithTool("search_npcs", { query: "warlock trainer" });
+    expect(walkGraph).toHaveBeenCalledWith(KALIMDOR);
+    expect(within(screen.getByTestId(T.card)).getAllByTestId(T.row).length).toBeGreaterThan(0);
+  });
+
+  it("still answers, with straight lines, when the walking routes fail to load in the middle of the chat", async () => {
+    walkGraph.mockRejectedValue(new Error("offline"));
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
+    await askWithTool("search_npcs", { query: "warlock trainer" });
+    expect(walkGraph).toHaveBeenCalledWith(KALIMDOR);
+    expect(within(screen.getByTestId(T.card)).getAllByTestId(T.row).length).toBeGreaterThan(0);
   });
 
   it("shows places, each with the map on it", async () => {
@@ -664,7 +687,7 @@ describe("leaving the screen", () => {
 
 describe("the map picture", () => {
   async function askForNpcs() {
-    writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", zoneId: DESOLACE, level: 20, position: { x: 50, y: 50 }, characterSlug: null });
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, DESOLACE_PLAYER);
     serve({ [TURN]: scriptedRelay(toolReply("search_npcs", { query: "warlock trainer" }), textReply("Found them.")).route });
     await open();
     await ask();
