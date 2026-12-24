@@ -120,7 +120,7 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   `mobile/src/features/wow/raids/RaidScreen.tsx` (route `raids/[webId]`), its words in `data/raidPageCopy.ts`, its time and error wording in
   `lib/raidTime.ts` and `lib/raidPageError.ts` (the website passes `extractErrorMessage` as the fallback), its icon and banner addresses in
   `lib/raidIconUrl.ts`. The phone can't open the raid's website link, so a phone-only screen (`raids/index`, a "Raid sign-ups" row on the WoW menu in
-  the Raid preparation section) takes the pasted link or id (`lib/raidLink.ts`; a pasted leader planner link is cut down to the raid, its key never kept).
+  the Gear section, next to Raid preparation) takes the pasted link or id (`lib/raidLink.ts`; a pasted leader planner link is cut down to the raid, its key never kept).
   Nothing is persisted: a raid id is a capability link. Reads pause while the screen is out of view, and a 429 holds them (`useGuildRateLimitHold`).
   The group planner (`/raids/:webId/plan`) stays `not_on_mobile`: it needs the leader's two-hour Discord link and saves. Tests: `wowRaid.test.tsx`,
   `wowRaidsEntry.test.tsx`, `wowRaidLink.test.ts`, `wowRaidIconUrl.test.ts`.
