@@ -46,7 +46,7 @@ export default function PlanStopCard({ ordered, number }: PlanStopCardProps) {
         </View>
       </View>
       <View testID={GOAL_PLANNER_TEST_IDS.stopMap}>
-        <MapLink href={mapThereHref(ordered.to)} label={GOAL_PLANNER_MESSAGES.showOnMap} name={`${stop.title}, ${option.name}`} />
+        <MapLink href={mapThereHref(ordered.to)} name={`${stop.title}, ${option.name}`} />
       </View>
     </View>
   );

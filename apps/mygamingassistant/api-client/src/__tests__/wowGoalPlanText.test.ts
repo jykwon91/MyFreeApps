@@ -127,10 +127,20 @@ describe("the map links", () => {
 });
 
 describe("planSummaryLine", () => {
+  const summaryOf = (gold: string, travel: string, crafts: number) => ({
+    gold: { value: gold, detail: "" },
+    travel: { value: travel, detail: "" },
+    crafts: { value: String(crafts), detail: "" },
+    craftCount: crafts,
+  });
   it("puts the three totals on one line", () => {
-    expect(planSummaryLine({ gold: { value: "~1g 20s", detail: "" }, travel: { value: "about 5 min", detail: "" }, crafts: { value: "12", detail: "" } })).toBe("Gold ~1g 20s · Travel about 5 min · 12 crafts");
+    expect(planSummaryLine(summaryOf("~1g 20s", "about 5 min", 12))).toBe("Gold ~1g 20s · Travel about 5 min · 12 crafts");
   });
   it("keeps the dash where there are no prices", () => {
-    expect(planSummaryLine({ gold: { value: "—", detail: "" }, travel: { value: "about 1 min", detail: "" }, crafts: { value: "0", detail: "" } })).toBe("Gold — · Travel about 1 min · 0 crafts");
+    expect(planSummaryLine(summaryOf("—", "about 1 min", 0))).toBe("Gold — · Travel about 1 min · 0 crafts");
+  });
+  it("says one craft in the singular", () => {
+    expect(planSummaryLine(summaryOf("~1g", "about 1 min", 1))).toBe("Gold ~1g · Travel about 1 min · 1 craft");
+    expect(planSummaryLine(summaryOf("~1g", "about 1 min", 2))).toContain("2 crafts");
   });
 });

@@ -36,6 +36,7 @@ export default function RecipeGoalsSection({ book, chosen, edits }: RecipeGoalsS
     () => (typed ? searchRecipes(entries, { query: deferred, profession: undefined, category: undefined }).slice(0, RECIPE_RESULT_LIMIT) : []),
     [entries, deferred, typed],
   );
+  const isLoading = book.status === LOAD_STATUS.loading;
   const picked = chosen.flatMap((key) => byKey.get(key) ?? []);
   const notListed = book.status === LOAD_STATUS.ready ? chosen.length - picked.length : 0;
   useAnnouncement(hasTyped && typed && book.status === LOAD_STATUS.ready ? (matches.length ? GOAL_PLANNER_MESSAGES.recipeMatches(matches.length) : GOAL_PLANNER_TEXT.recipeNoMatch) : undefined, "polite", { delayMs: ITEM_COUNT_ANNOUNCE_DELAY_MS });
@@ -69,10 +70,11 @@ export default function RecipeGoalsSection({ book, chosen, edits }: RecipeGoalsS
         ) : null}
         <SearchField
           accessibilityLabel={GOAL_PLANNER_TEXT.recipeSearchLabel}
+          accessibilityHint={isLoading ? GOAL_PLANNER_TEXT.recipesLoading : undefined}
           editable={book.status === LOAD_STATUS.ready}
           onChangeText={change}
           onClear={() => change("")}
-          placeholder={GOAL_PLANNER_TEXT.recipeSearchPlaceholder}
+          placeholder={isLoading ? GOAL_PLANNER_TEXT.recipesLoading : GOAL_PLANNER_TEXT.recipeSearchPlaceholder}
           value={query}
         />
         <View style={{ gap: spacing.xs }}>

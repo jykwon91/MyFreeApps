@@ -32,7 +32,7 @@ export default function GoalRouteSection({ hasGoals, state, isUpdating, containe
         {hasGoals && state.status === LOAD_STATUS.error ? (
           <View testID={GOAL_PLANNER_TEST_IDS.error}>
             <SectionError
-              isRetrying={false}
+              isRetrying={state.retrying}
               message={GOAL_PLANNER_TEXT.loadError}
               onRetry={state.retry}
               retryLabel={GOAL_PLANNER_MESSAGES.retry}

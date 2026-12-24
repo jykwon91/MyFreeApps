@@ -71,10 +71,11 @@ export function useGoalPlan(liveGoals: GoalPlannerGoals, book: RecipeBookState):
     });
   }, [ready, world.data, player, goals, crafting.data, foodData, entries, auction.prices, overrides.prices, knownFormulas, excludedSlots, travel.options]);
 
-  if (world.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: world.retry };
-  if (crafting.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: crafting.retry };
-  if (food.status === LOAD_STATUS.error && !food.retrying) return { status: LOAD_STATUS.error, retry: food.retry };
-  if (needsBook && book.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: book.retry };
+  // The World Map and the food data drop back to loading the moment they retry, so only the crafting files and the recipe list show an error while retrying.
+  if (world.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: world.retry, retrying: false };
+  if (crafting.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: crafting.retry, retrying: crafting.retrying };
+  if (food.status === LOAD_STATUS.error && !food.retrying) return { status: LOAD_STATUS.error, retry: food.retry, retrying: false };
+  if (needsBook && book.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: book.retry, retrying: book.retrying };
   if (!plan) return { status: LOAD_STATUS.loading };
-  return { status: LOAD_STATUS.ready, plan, withoutPrices: auction.prices === null };
+  return { status: LOAD_STATUS.ready, plan, withoutPrices: auction.prices === null, isCurrent: goals === liveGoals };
 }

@@ -11,6 +11,8 @@ export interface CraftingDataSetState {
   /** Every profession asked for that has loaded. */
   data: ReadonlyMap<CraftingProfession, CraftingData>;
   retry: () => void;
+  /** A retry after a failure is under way; the failure stays until it ends. */
+  retrying: boolean;
 }
 
 function statusOf(failed: boolean, loaded: number, wanted: number): LoadStatus {
@@ -23,6 +25,7 @@ export function useCraftingDataSet(professions: readonly CraftingProfession[]): 
   const [loaded, setLoaded] = useState<ReadonlyMap<CraftingProfession, CraftingData>>(() => new Map());
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   // A stable key, so a new array with the same professions doesn't reload.
   const key = professions.join(",");
   const wanted = useMemo(() => key.split(",").filter(isCraftingProfession), [key]);
@@ -33,17 +36,23 @@ export function useCraftingDataSet(professions: readonly CraftingProfession[]): 
       .then((pairs) => {
         if (!active) return;
         setFailed(false);
+        setRetrying(false);
         setLoaded((prev) => new Map([...prev, ...pairs]));
       })
       .catch(() => {
-        if (active) setFailed(true);
+        if (!active) return;
+        setFailed(true);
+        setRetrying(false);
       });
     return () => {
       active = false;
     };
   }, [wanted, attempt]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = useCallback(() => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  }, []);
   const data = useMemo(
     () => new Map(wanted.flatMap((p) => {
       const d = loaded.get(p);
@@ -51,5 +60,5 @@ export function useCraftingDataSet(professions: readonly CraftingProfession[]): 
     })),
     [loaded, wanted],
   );
-  return { status: statusOf(failed, data.size, wanted.length), data, retry };
+  return { status: statusOf(failed, data.size, wanted.length), data, retry, retrying };
 }

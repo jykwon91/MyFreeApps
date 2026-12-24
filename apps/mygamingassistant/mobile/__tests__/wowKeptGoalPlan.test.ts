@@ -5,9 +5,9 @@ import { renderHook } from "@testing-library/react-native";
 import { useKeptGoalPlan } from "../src/hooks/useKeptGoalPlan";
 
 const plan = (crafts: number) => ({ crafts }) as GoalPlan;
-const ready = (made: GoalPlan, withoutPrices = false): GoalPlanState => ({ status: LOAD_STATUS.ready, plan: made, withoutPrices });
+const ready = (made: GoalPlan, withoutPrices = false): GoalPlanState => ({ status: LOAD_STATUS.ready, plan: made, withoutPrices, isCurrent: true });
 const LOADING: GoalPlanState = { status: LOAD_STATUS.loading };
-const FAILED: GoalPlanState = { status: LOAD_STATUS.error, retry: jest.fn() };
+const FAILED: GoalPlanState = { status: LOAD_STATUS.error, retry: jest.fn(), retrying: false };
 
 describe("keeping the last route while the next is worked out", () => {
   it("shows the outline, not an update, on the first load", async () => {

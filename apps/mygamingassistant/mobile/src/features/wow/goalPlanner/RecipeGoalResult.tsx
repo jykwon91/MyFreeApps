@@ -4,7 +4,7 @@ import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import Check from "lucide-react-native/icons/check";
 import Plus from "lucide-react-native/icons/plus";
 import { Pressable, Text, View } from "react-native";
-import { GOAL_PLANNER_ICON_SIZE, GOAL_PLANNER_MESSAGES, GOAL_PLANNER_TEST_IDS } from "../../../constants/wowGoalPlanner";
+import { GOAL_PLANNER_ADDED_OPACITY, GOAL_PLANNER_ICON_SIZE, GOAL_PLANNER_MESSAGES, GOAL_PLANNER_TEST_IDS } from "../../../constants/wowGoalPlanner";
 import GameIcon from "../shared/GameIcon";
 
 interface RecipeGoalResultProps {
@@ -26,7 +26,7 @@ export default function RecipeGoalResult({ entry, added, onAdd }: RecipeGoalResu
       accessibilityState={{ disabled: added }}
       disabled={added}
       onPress={onAdd}
-      style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.background, opacity: added ? 0.6 : 1 }}
+      style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.background, opacity: added ? GOAL_PLANNER_ADDED_OPACITY : 1 }}
       testID={GOAL_PLANNER_TEST_IDS.recipeResult}
     >
       <GameIcon icon={entry.icon} kind="recipe" size={GOAL_PLANNER_ICON_SIZE.row} />

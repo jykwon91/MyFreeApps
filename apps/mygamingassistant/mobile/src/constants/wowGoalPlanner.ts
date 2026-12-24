@@ -11,6 +11,7 @@ export const GOAL_PLANNER_TEST_IDS = {
   professions: "wow-goal-professions",
   goalCard: "wow-goal-card",
   addProfession: "wow-goal-add-profession",
+  addChips: "wow-goal-add-chips",
   recipes: "wow-goal-recipes",
   recipeChip: "wow-goal-recipe-chip",
   recipeResult: "wow-goal-recipe-result",
@@ -18,6 +19,7 @@ export const GOAL_PLANNER_TEST_IDS = {
   linkNote: "wow-goal-link-note",
   recipesNotListed: "wow-goal-recipes-not-listed",
   strip: "wow-goal-strip",
+  stripSkeleton: "wow-goal-strip-skeleton",
   route: "wow-goal-route",
   empty: "wow-goal-empty",
   skeleton: "wow-goal-skeleton",
@@ -43,7 +45,9 @@ export const GOAL_PLANNER_TEST_IDS = {
 export const GOAL_PLANNER_ICON_SIZE = { profession: 32, row: 24, taught: 16 } as const;
 export const GOAL_PLANNER_NOTE_ICON_SIZE = 16;
 /** What the loading outline draws: the stop cards of one trip and the crafting rows under them. */
-export const GOAL_PLANNER_SKELETON = { stops: 3, craftRows: 4 } as const;
+export const GOAL_PLANNER_SKELETON = { tiles: 3, stops: 3, craftRows: 4 } as const;
+/** A recipe already on the plan is dimmed in the search results. */
+export const GOAL_PLANNER_ADDED_OPACITY = 0.6;
 /** An add, a remove or a changed goal is read out with the new totals once the taps stop. */
 export const GOAL_PLANNER_ANNOUNCE_DELAY_MS = 800;
 
@@ -74,9 +78,10 @@ export const GOAL_PLANNER_MESSAGES = {
   },
   recipesNotListed: (count: number) => `${count} ${count === 1 ? "recipe" : "recipes"} you picked ${count === 1 ? "isn't" : "aren't"} in the recipe list, so ${count === 1 ? "it was" : "they were"} left out.`,
   stripLabel: (summary: string) => `${GOAL_PLANNER_TEXT.planHeading}: ${summary}`,
+  shoppingLabel: (count: number) => `${GOAL_PLANNER_TEXT.shoppingHeading}, ${count}`,
+  switchedFaction: (faction: string) => `Switched to ${faction}`,
   shoppingCount: (count: number) => `${count} ${count === 1 ? "material" : "materials"}`,
   stripHint: "Scrolls to your route",
-  showOnMap: "Show on map",
   pricesRetry: "Try the prices again",
   pricesRetrying: "Trying again…",
   stopNumber: (n: number) => `${n}.`,

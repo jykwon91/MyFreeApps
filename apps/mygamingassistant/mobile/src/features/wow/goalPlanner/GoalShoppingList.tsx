@@ -11,7 +11,7 @@ export default function GoalShoppingList({ lines }: { lines: readonly PlanShoppi
   const { colors, fontSize } = useTheme();
   return (
     <FoldingSection
-      actionLabel={`${GOAL_PLANNER_TEXT.shoppingHeading}, ${lines.length}`}
+      actionLabel={GOAL_PLANNER_MESSAGES.shoppingLabel(lines.length)}
       defaultOpen
       summary={lines.length ? GOAL_PLANNER_MESSAGES.shoppingCount(lines.length) : GOAL_PLANNER_TEXT.shoppingEmpty}
       testID={GOAL_PLANNER_TEST_IDS.shopping}

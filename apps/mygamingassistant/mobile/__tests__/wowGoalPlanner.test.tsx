@@ -13,9 +13,10 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import React from "react";
 import { AccessibilityInfo, Dimensions } from "react-native";
 import { router } from "expo-router";
-import { GOAL_PLANNER_MESSAGES, GOAL_PLANNER_TEST_ID, GOAL_PLANNER_TEST_IDS as T } from "../src/constants/wowGoalPlanner";
+import { GOAL_PLANNER_ANNOUNCE_DELAY_MS, GOAL_PLANNER_MESSAGES, GOAL_PLANNER_TEST_ID, GOAL_PLANNER_TEST_IDS as T } from "../src/constants/wowGoalPlanner";
 import { MAP_TEST_IDS } from "../src/constants/wowMap";
 import { store } from "../src/lib/store";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
@@ -149,7 +150,7 @@ describe("the goals", () => {
     for (const label of ["Tailoring", "Cooking"]) {
       const card = within(screen.getByTestId(`${T.goalCard}-${label.toLowerCase()}`));
       expect(card.getByLabelText(`${label} skill now`)).toBeTruthy();
-      expect(card.getByRole("button", { name: new RegExp(`^${label} goal, `) })).toBeTruthy();
+      expect(card.getAllByRole("button").some((button) => String(button.props.accessibilityLabel).startsWith(`${label} goal, `))).toBe(true);
       expect(card.getByRole("button", { name: `Remove ${label}` })).toBeTruthy();
     }
   });
@@ -196,6 +197,20 @@ describe("the recipes", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Remove Bolt of Linen Cloth" }));
     expect(screen.queryByTestId(T.recipeChip)).toBeNull();
     expect(screen).toHaveSearchParams({ g: "" });
+  });
+
+  it("say the recipe list is loading in the search box, and turn it into the usual hint when it is in", async () => {
+    let release = () => undefined as void;
+    jest.mocked(loadRecipeBook).mockImplementation(() => new Promise((resolve) => { release = () => resolve(book); }));
+    await open(PAGE);
+    const box = await screen.findByLabelText(GOAL_PLANNER_TEXT.recipeSearchLabel);
+    expect(box).toHaveProp("placeholder", GOAL_PLANNER_TEXT.recipesLoading);
+    expect(box).toHaveProp("accessibilityHint", GOAL_PLANNER_TEXT.recipesLoading);
+    expect(box).toHaveProp("editable", false);
+    await act(async () => release());
+    await waitFor(() => expect(screen.getByLabelText(GOAL_PLANNER_TEXT.recipeSearchLabel)).toHaveProp("placeholder", GOAL_PLANNER_TEXT.recipeSearchPlaceholder));
+    expect(screen.getByLabelText(GOAL_PLANNER_TEXT.recipeSearchLabel).props.accessibilityHint).toBeUndefined();
+    expect(screen.getByLabelText(GOAL_PLANNER_TEXT.recipeSearchLabel)).toHaveProp("editable", true);
   });
 
   it("say when nothing matches, and clear the search", async () => {
@@ -263,11 +278,16 @@ describe("the route", () => {
     jest.mocked(loadCraftingData).mockImplementation((profession) => new Promise((resolve) => { held.push(() => resolve(realCrafting(profession))); }));
     await open(`${PAGE}?g=tailoring.40.150`);
     expect(await screen.findByTestId(T.skeleton, HIDDEN)).toBeTruthy();
+    // The totals strip has its place held too, outside the one loading region.
+    expect(screen.getByTestId(T.stripSkeleton, HIDDEN)).toBeTruthy();
+    expect(screen.queryByTestId(T.strip)).toBeNull();
     expect(screen.getAllByRole("progressbar")).toHaveLength(1);
     expect(screen.getByRole("progressbar")).toHaveProp("accessibilityLabel", GOAL_PLANNER_MESSAGES.loadingPlan);
     await act(async () => held.forEach((release) => release()));
     expect(await screen.findByTestId(T.summary, HIDDEN, SLOW)).toBeTruthy();
     expect(screen.queryByTestId(T.skeleton, HIDDEN)).toBeNull();
+    expect(screen.queryByTestId(T.stripSkeleton, HIDDEN)).toBeNull();
+    expect(screen.getByTestId(T.strip)).toBeTruthy();
   });
 
   it("numbers the stops straight through every trip, each with its leg, an icon, its place and a map link", async () => {
@@ -362,6 +382,24 @@ describe("at large text sizes", () => {
   });
 });
 
+describe("the add-profession chips at large text", () => {
+  async function chipDirection(fontScale: number) {
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { ...before, fontScale } });
+    try {
+      await open(PAGE);
+      const chips = await screen.findByTestId(T.addChips);
+      return ([chips.props.style].flat(Infinity) as ({ flexDirection?: string } | null)[]).find((style) => style?.flexDirection)?.flexDirection;
+    } finally {
+      Dimensions.set({ window: before });
+    }
+  }
+
+  it.each([[1, "row"], [2, "column"]])("at font scale %s lay out as a %s (a line each, full width, at large text)", async (fontScale, direction) => {
+    expect(await chipDirection(fontScale)).toBe(direction);
+  });
+});
+
 describe("keeping the route while an edit is worked out", () => {
   it("shows the last route with a note, not the outline, while a new profession's file loads", async () => {
     await openPlan(`${PAGE}?g=tailoring.40.150`);
@@ -392,14 +430,63 @@ describe("reading it out", () => {
   });
 
   it("doesn't read the edit again when the totals change for another reason", async () => {
-    await openPlan(`${PAGE}?g=tailoring.40.150`);
+    let fail = true;
+    await open(`${PAGE}?g=tailoring.40.150`, () => (fail ? { status: 500, data: null } : { status: 200, data: LINEN_PRICES }));
+    await screen.findByTestId(T.summary, HIDDEN, SLOW);
     await fireEvent.press(screen.getByRole("button", { name: "Add Cooking" }));
     await waitFor(() => expect(said().length).toBe(1), SLOW);
     const before = screen.getByTestId(T.strip).props.accessibilityLabel;
-    await fireEvent.press(screen.getByRole("radio", { name: "Horde" }));
+    fail = false;
+    await fireEvent.press(within(screen.getByTestId(T.gold, HIDDEN)).getByTestId(T.pricesRetry, HIDDEN));
     await waitFor(() => expect(screen.getByTestId(T.strip).props.accessibilityLabel).not.toBe(before), SLOW);
     await waitFor(() => expect(screen.queryByTestId(T.updating, HIDDEN)).toBeNull(), SLOW);
     expect(said()).toHaveLength(1);
+  });
+
+  it("reads a faction switch as an edit of its own, once, with the new totals", async () => {
+    await openPlan(`${PAGE}?g=tailoring.40.150`);
+    await fireEvent.press(screen.getByRole("radio", { name: "Horde" }));
+    await waitFor(() => expect(said().length).toBeGreaterThan(0), SLOW);
+    await waitFor(() => expect(screen.queryByTestId(T.updating, HIDDEN)).toBeNull(), SLOW);
+    expect(said()).toEqual([expect.stringMatching(/^Switched to Horde\. Gold .+ · Travel about \d+ min · \d+ crafts$/)]);
+    expect(said()[0]).toBe(`Switched to Horde. ${(screen.getByTestId(T.strip).props.accessibilityLabel as string).replace("Your route: ", "")}`);
+  });
+
+  it("never reads the totals of the plan before an edit that is still being worked out, then reads the new ones once", async () => {
+    // The re-plan runs from a deferred copy of the goals; hold it back as it is on a slow phone.
+    const real = React.useDeferredValue;
+    let held = false;
+    let frozen: unknown;
+    let release = () => undefined as void;
+    const spy = jest.spyOn(React, "useDeferredValue").mockImplementation((value) => {
+      const deferred = real(value);
+      if (typeof value !== "object" || value === null || !("professions" in value)) return deferred;
+      const [, tick] = React.useState(0);
+      React.useEffect(() => {
+        release = () => {
+          held = false;
+          tick((n) => n + 1);
+        };
+      }, []);
+      if (!held) frozen = value;
+      return (held ? frozen : value) as typeof value;
+    });
+    try {
+      await openPlan(`${PAGE}?g=tailoring.40.150`);
+      const oldTotals = (screen.getByTestId(T.strip).props.accessibilityLabel as string).replace("Your route: ", "");
+      held = true;
+      await fireEvent.press(screen.getByRole("button", { name: "Add Cooking" }));
+      await act(async () => jest.advanceTimersByTimeAsync(GOAL_PLANNER_ANNOUNCE_DELAY_MS + 300));
+      expect(said()).toEqual([]);
+      expect((screen.getByTestId(T.strip).props.accessibilityLabel as string).replace("Your route: ", "")).toBe(oldTotals);
+      await act(async () => release());
+      await waitFor(() => expect(said().length).toBeGreaterThan(0), SLOW);
+      const newTotals = (screen.getByTestId(T.strip).props.accessibilityLabel as string).replace("Your route: ", "");
+      expect(newTotals).not.toBe(oldTotals);
+      expect(said()).toEqual([`Added Cooking. ${newTotals}`]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("reads nothing for choosing the goal a profession already has", async () => {
@@ -408,6 +495,17 @@ describe("reading it out", () => {
     await fireEvent.press(await screen.findByRole("radio", { name: "150 · Journeyman" }));
     await act(async () => undefined);
     expect(announce.mock.calls.map(([message]) => message).filter((message) => message.startsWith("Changed"))).toEqual([]);
+  });
+
+  it("reads Removed, not Changed, for a profession taken off while its skill is still being typed", async () => {
+    await openPlan(`${PAGE}?g=tailoring.40.150`);
+    // Typed, not yet left: Remove keeps the field focused, and the field hands its number over as its card goes away.
+    await fireEvent.changeText(screen.getByLabelText("Tailoring skill now"), "55");
+    await fireEvent.press(screen.getByRole("button", { name: "Remove Tailoring" }));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith("Removed Tailoring", { queue: true }));
+    expect(screen.queryByTestId(`${T.goalCard}-tailoring`)).toBeNull();
+    expect(announce.mock.calls.map(([message]) => message).filter((message) => message.startsWith("Changed"))).toEqual([]);
+    expect(readStored(GOAL_PLANNER_STORAGE_KEY, parseStoredGoals, null)).toEqual({ professions: [], recipes: [] });
   });
 
   it("reads a removal with no totals once nothing is left to total", async () => {
@@ -427,6 +525,22 @@ describe("when something doesn't load", () => {
     expect(screen.queryByTestId(T.summary, HIDDEN)).toBeNull();
     jest.mocked(loadCraftingData).mockImplementation(realCrafting);
     await fireEvent.press(within(error).getByRole("button", { name: GOAL_PLANNER_MESSAGES.retry }));
+    expect(await screen.findByTestId(T.summary, HIDDEN, SLOW)).toBeTruthy();
+    expect(screen.queryByTestId(T.error, HIDDEN)).toBeNull();
+  });
+
+  it("shows a retry of the crafting files as busy, and ignores a second tap while it runs", async () => {
+    jest.mocked(loadCraftingData).mockRejectedValue(new Error("offline"));
+    await open(`${PAGE}?g=tailoring.40.150`);
+    const error = await screen.findByTestId(T.error, HIDDEN, SLOW);
+    const release: (() => void)[] = [];
+    jest.mocked(loadCraftingData).mockReset().mockImplementation((profession) => new Promise((resolve) => { release.push(() => resolve(realCrafting(profession))); }));
+    await fireEvent.press(within(error).getByRole("button", { name: GOAL_PLANNER_MESSAGES.retry }));
+    const busy = await within(screen.getByTestId(T.error, HIDDEN)).findByRole("button", { name: GOAL_PLANNER_MESSAGES.retrying });
+    expect(busy.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(busy);
+    expect(jest.mocked(loadCraftingData)).toHaveBeenCalledTimes(1);
+    await act(async () => release.forEach((go) => go()));
     expect(await screen.findByTestId(T.summary, HIDDEN, SLOW)).toBeTruthy();
     expect(screen.queryByTestId(T.error, HIDDEN)).toBeNull();
   });
