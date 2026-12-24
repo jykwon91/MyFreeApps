@@ -1,0 +1,11 @@
+import type { Person } from "@myjobhunter/api-client/types/person/person";
+import type { PersonStatus } from "@myjobhunter/api-client/types/person/person-status";
+import type { StatusChangeResult } from "./StatusChangeResult";
+
+export interface DraftSheetProps {
+  /** As they were when the sheet opened. */
+  person: Person;
+  onClose: () => void;
+  /** Saves the status through the screen's own save, so its toast, Undo and "saving" state are the one every status change has. */
+  onMarkSent: (status: PersonStatus) => Promise<StatusChangeResult>;
+}

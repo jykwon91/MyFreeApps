@@ -11,6 +11,7 @@ import { useState } from "react";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import { writeFailure } from "../../lib/writeFailure";
 import type { PersonStatusChange } from "../../types/PersonStatusChange";
+import type { StatusChangeResult } from "../../types/StatusChangeResult";
 
 /**
  * Saves a new outreach status, says who it was for, and offers Undo, which puts the status and the
@@ -54,8 +55,9 @@ export function usePersonStatusChange(): PersonStatusChange {
     });
   }
 
-  async function change(person: Person, status: PersonStatus): Promise<void> {
+  async function change(person: Person, status: PersonStatus, reportFailure = true): Promise<StatusChangeResult> {
     const name = personDisplayName(person);
+    let result: StatusChangeResult = { saved: false, failure: null };
     await whileSaving(person.id, async () => {
       try {
         const request = updatePerson({ id: person.id, patch: { status } });
@@ -66,11 +68,14 @@ export function usePersonStatusChange(): PersonStatusChange {
           ? { label: PHONE_PEOPLE_MESSAGES.undo, accessibilityHint: PHONE_PEOPLE_MESSAGES.undoHint, onPress: () => void undo(person, before, name, request.requestId) }
           : undefined;
         showToast(PHONE_PEOPLE_MESSAGES.named(name, statusChangedMessage(saved)), "success", action);
+        result = { saved: true };
       } catch (error) {
         const message = writeFailure(error, MESSAGES.statusFailed, PHONE_PEOPLE_MESSAGES.gonePerson);
-        if (message) showToast(PHONE_PEOPLE_MESSAGES.named(name, message), "error");
+        if (message && reportFailure) showToast(PHONE_PEOPLE_MESSAGES.named(name, message), "error");
+        result = { saved: false, failure: message };
       }
     });
+    return result;
   }
 
   return { isSaving: (id) => savingIds.includes(id), change };

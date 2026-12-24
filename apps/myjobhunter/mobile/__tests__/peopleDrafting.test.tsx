@@ -1,0 +1,566 @@
+/** Writing, editing and copying a message to a person from the People screen, and marking it sent. */
+import { FOLLOW_UP_MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { AI_REFUSAL_MESSAGES } from "@myjobhunter/api-client/constants/aiRefusalMessages";
+import { CONNECTION_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/outreachDraftLimits";
+import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
+import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
+import { baseApi } from "@platform/core/store/baseApi";
+import { alertButton } from "@platform/mobile/test-support/alertButton";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
+import { storeSession, tokens } from "@platform/mobile/test-support/storedSession";
+import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
+import { Alert, Linking } from "react-native";
+import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
+import { PHONE_PEOPLE_MESSAGES as PHONE } from "../src/constants/people";
+import { store } from "../src/lib/store";
+import { EMPTY_BOARD } from "../test-support/emptyBoard";
+import { heldReplies } from "../test-support/heldReplies";
+import { personRecord } from "../test-support/personRecord";
+import { renderApp } from "../test-support/renderApp";
+
+jest.mock("expo-secure-store", () => jest.requireActual("@platform/mobile/test-support/memorySecureStore"));
+jest.mock("expo-application", () => jest.requireActual("@platform/mobile/test-support/fakeApplication"));
+jest.mock("expo-device", () => ({ deviceName: "Test Phone", modelName: "iPhone" }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-crypto", () => ({ randomUUID: jest.fn(() => "key-1") }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
+jest.mock("@react-native-community/datetimepicker", () => {
+  const { View } = jest.requireActual("react-native");
+  return { __esModule: true, default: View, DateTimePickerAndroid: { open: jest.fn() } };
+});
+
+const PROFILE = "https://www.linkedin.com/in/test-person-1";
+const ONE = personRecord({ id: "p-1", company_id: "c-1", name: "Test Person 1", linkedin_url: PROFILE });
+const TWO = personRecord({ id: "p-2", company_id: "c-1", name: "Test Person 2" });
+const NOTE = "Hello Test Person 1, I would like to connect.";
+const FOLLOW_UP = "Thanks for connecting, Test Person 1.";
+const clipboard = jest.mocked(Clipboard.setStringAsync);
+
+const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+afterAll(() => {
+  alert.mockRestore();
+  openURL.mockRestore();
+});
+
+beforeEach(() => {
+  storedItems.clear();
+  storeSession();
+  jest.clearAllMocks();
+  clipboard.mockResolvedValue(true);
+  store.dispatch(baseApi.util.resetApiState());
+});
+
+const ANSWER = (text: string) => ({ status: 200, data: { text, length: text.length, limit: CONNECTION_NOTE_MAX_LENGTH } });
+
+/** People held in memory, so what a reload returns is what the writes left. */
+function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) {
+  let people = [...initial];
+  const sent = serve({
+    "POST /auth/mobile/refresh": () => ({ status: 200, data: tokens(1) }),
+    ...EMPTY_BOARD,
+    "GET /users/me": () => ({ status: 200, data: { id: "u1", email: "me@example.com", ai_enabled: true } }),
+    "GET /people": () => ({ status: 200, data: { items: people, total: people.length } }),
+    ...Object.fromEntries(
+      people.map((person) => [
+        `PATCH /people/${person.id}`,
+        (body: Record<string, unknown>): ReturnType<FakeRoute> => {
+          const next = { ...people.find((candidate) => candidate.id === person.id), ...body } as Person;
+          if (body.status !== undefined) next.next_follow_up_on = "2099-01-05";
+          people = people.map((candidate) => (candidate.id === next.id ? next : candidate));
+          return { status: 200, data: next };
+        },
+      ]),
+    ),
+    ...writes,
+  });
+  return {
+    sent,
+    /** What the server now holds for a person. */
+    set: (id: string, change: Partial<Person>) => {
+      people = people.map((person) => (person.id === id ? { ...person, ...change } : person));
+    },
+  };
+}
+
+const drafts = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route.startsWith("POST /people/") && route.endsWith("/draft"));
+const patches = (sent: ReturnType<typeof serve>, id = "p-1") => sent.filter(({ route }) => route === `PATCH /people/${id}`).map(({ body }) => body);
+
+async function openDrafting(name: string) {
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName(MESSAGES.open, name) }));
+  await screen.findByText(MESSAGES.title(name));
+}
+
+/** The counter is for the eye only, so screen readers (and role queries) never see it. */
+const counter = () => screen.getByTestId("character-counter", { includeHiddenElements: true }).props.children as string;
+const noteField = () => screen.getByPlaceholderText(MESSAGES.notePlaceholder);
+
+describe("writing a draft", () => {
+  it("opens from the person, shows the wait while the draft is written, then the draft with its length", async () => {
+    const held = heldReplies();
+    const { sent, set } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    expect(counter()).toBe("0 / 200");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+
+    expect(await screen.findByTestId("draft-wait")).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.writing }).props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(screen.getByRole("tab", { name: MESSAGES.followUpTab }).props.accessibilityState).toMatchObject({ disabled: true });
+    set("p-1", { connection_note: NOTE });
+    await held.answer(0, ANSWER(NOTE));
+
+    expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
+    expect(screen.queryByTestId("draft-wait")).toBeNull();
+    expect(counter()).toBe(`${NOTE.length} / 200`);
+    expect(screen.getByText(MESSAGES.drafted)).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.regenerate })).toBeTruthy();
+    expect(drafts(sent).map(({ body }) => body)).toEqual([{ kind: "connection_note" }]);
+  });
+
+  it("starts on the follow-up for someone already connected", async () => {
+    servePeople([{ ...ONE, status: "connected", follow_up_message: FOLLOW_UP }]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    expect(screen.getByDisplayValue(FOLLOW_UP)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.followUpAim(500))).toBeTruthy();
+    expect(counter()).toBe(`${FOLLOW_UP.length} / 500`);
+  });
+
+  it("sends one request however often Write is pressed", async () => {
+    const held = heldReplies();
+    const { sent } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    const write = screen.getByRole("button", { name: MESSAGES.write });
+    await fireEvent.press(write);
+    await fireEvent.press(write);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writing }));
+
+    expect(drafts(sent)).toHaveLength(1);
+  });
+
+  it("shows the failure in the sheet, keeps what was there, and writes again on retry", async () => {
+    let failing = true;
+    const { sent } = servePeople([{ ...ONE, connection_note: "Old note" }], {
+      "POST /people/p-1/draft": () => (failing ? { status: 500, data: { detail: "model failed" } } : ANSWER(NOTE)),
+    });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(await screen.findByText(PHONE_DRAFT_MESSAGES.couldntDraft)).toBeTruthy();
+    expect(screen.getByDisplayValue("Old note")).toBeTruthy();
+    failing = false;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
+    expect(screen.queryByText(PHONE_DRAFT_MESSAGES.couldntDraft)).toBeNull();
+    expect(drafts(sent)).toHaveLength(2);
+  });
+
+  it("says in the server's words when the daily limit is spent, and in ours when it is the short window", async () => {
+    let reply: ReturnType<FakeRoute> = { status: 429, data: { detail: { code: "ai_daily_limit_reached", reason: "You have used today's AI drafts. It resets at 00:00 UTC." } } };
+    servePeople([ONE], { "POST /people/p-1/draft": () => reply });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    expect(await screen.findByText("You have used today's AI drafts. It resets at 00:00 UTC.")).toBeTruthy();
+
+    reply = { status: 429, data: {} };
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+
+    expect(await screen.findByText(RATE_LIMITED_MESSAGES.outreachDraft)).toBeTruthy();
+  });
+
+  it("offers no Write for someone outside private testing, and still takes their own message", async () => {
+    const { sent } = servePeople([ONE], { "GET /users/me": () => ({ status: 200, data: { id: "u1", email: "me@example.com", ai_enabled: false } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    expect(await screen.findByText(AI_REFUSAL_MESSAGES.ai_not_enabled)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: MESSAGES.write })).toBeNull();
+    await fireEvent.changeText(noteField(), "My own words");
+    expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: false });
+    expect(drafts(sent)).toHaveLength(0);
+  });
+
+  it("asks before a new draft replaces an edit, and leaves the edit when told to keep it", async () => {
+    const { sent } = servePeople([{ ...ONE, connection_note: "Saved note" }], { "POST /people/p-1/draft": () => ANSWER(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(screen.getByDisplayValue("Saved note"), "Saved note, edited");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(alert).toHaveBeenLastCalledWith(REPLACE_EDIT_COPY.discardTitle, REPLACE_EDIT_COPY.discardBody, expect.anything());
+    expect(drafts(sent)).toHaveLength(0);
+    expect(screen.getByDisplayValue("Saved note, edited")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
+    await alertButton(REPLACE_EDIT_COPY.discard).onPress?.();
+
+    expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
+    expect(patches(sent)).toEqual([]);
+  });
+});
+
+describe("a draft that outlives the sheet", () => {
+  it("never fills another person's sheet", async () => {
+    const held = heldReplies();
+    const { sent, set } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByTestId("draft-wait");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+
+    await openDrafting("Test Person 2");
+    set("p-1", { connection_note: NOTE });
+    const before = sent.filter(({ route }) => route === "GET /people").length;
+    await held.answer(0, ANSWER(NOTE));
+    // The answer reloads the list, so nothing is left to arrive for the sheet that is open.
+    await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(before));
+
+    expect(noteField().props.value).toBe("");
+    expect(screen.queryByTestId("draft-wait")).toBeNull();
+    expect(screen.queryByText(MESSAGES.drafted)).toBeNull();
+    expect(drafts(sent)).toHaveLength(1);
+  });
+
+  it("shows the wait again when the sheet is opened for the same person meanwhile, then the draft, and starts no second one", async () => {
+    const held = heldReplies();
+    const { sent, set } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByTestId("draft-wait");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+
+    await openDrafting("Test Person 1");
+
+    expect(await screen.findByTestId("draft-wait")).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.writing }).props.accessibilityState).toMatchObject({ disabled: true });
+    set("p-1", { connection_note: NOTE });
+    await held.answer(0, ANSWER(NOTE));
+
+    expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.drafted)).toBeTruthy();
+    expect(drafts(sent)).toHaveLength(1);
+  });
+
+  it("does not show an old draft's answer again when the sheet is opened later", async () => {
+    const { sent } = servePeople([ONE], { "POST /people/p-1/draft": () => ANSWER(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByDisplayValue(NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+
+    await openDrafting("Test Person 1");
+
+    expect(screen.queryByText(MESSAGES.drafted)).toBeNull();
+    expect(drafts(sent)).toHaveLength(1);
+  });
+
+  it("opens on an answer that landed while closed, before the person's list has reloaded, and keeps edits of it", async () => {
+    const held = heldReplies();
+    // The list never shows the draft, as when the reload hasn't landed yet.
+    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByTestId("draft-wait");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    await held.answer(0, ANSWER(NOTE));
+
+    await openDrafting("Test Person 1");
+
+    expect(screen.getByDisplayValue(NOTE)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await waitFor(() => expect(clipboard).toHaveBeenCalledWith(NOTE));
+  });
+
+  it("keeps a person's Draft button off while their status saves", async () => {
+    const held = heldReplies();
+    servePeople([ONE], { "PATCH /people/p-1": held.route });
+    await renderApp("/people");
+    await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("To contact", "Test Person 1") }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Closed" }));
+
+    const open = await screen.findByRole("button", { name: PHONE.spokenName(MESSAGES.open, "Test Person 1") });
+
+    expect(open.props.accessibilityState).toMatchObject({ disabled: true });
+    await held.answer(0, { status: 200, data: { ...ONE, status: "closed" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: PHONE.spokenName(MESSAGES.open, "Test Person 1") }).props.accessibilityState).toMatchObject({ disabled: false }));
+  });
+});
+
+describe("editing and copying", () => {
+  it("copies the edited text, keeps it on the person, and offers to mark it sent", async () => {
+    const { sent } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    expect(await screen.findByText(MESSAGES.sentQuestion)).toBeTruthy();
+    expect(clipboard).toHaveBeenCalledWith(NOTE);
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }]);
+    expect(screen.getByText(MESSAGES.copied)).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("opens the profile only after the copy worked and the edit was kept", async () => {
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAndOpen }));
+
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(PROFILE));
+    expect(clipboard).toHaveBeenCalledWith(NOTE);
+  });
+
+  it("says so, and opens nothing, when the phone won't take the copy", async () => {
+    clipboard.mockRejectedValue(new Error("no clipboard"));
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAndOpen }));
+
+    expect(await screen.findByText(MESSAGES.copyFailed)).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
+    expect(screen.queryByText(MESSAGES.sentQuestion)).toBeNull();
+  });
+
+  it("holds Write off while the copy is being made, so a draft can't start under it", async () => {
+    let finish: (value: boolean) => void = () => undefined;
+    clipboard.mockReturnValueOnce(new Promise<boolean>((resolve) => { finish = resolve; }));
+    const { sent } = servePeople([{ ...ONE, connection_note: NOTE }]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(drafts(sent)).toHaveLength(0);
+    await act(async () => finish(true));
+    await screen.findByText(MESSAGES.sentQuestion);
+  });
+
+  it("offers no Copy & open profile for someone with no profile link", async () => {
+    servePeople([TWO]);
+    await renderApp("/people");
+    await openDrafting("Test Person 2");
+
+    expect(screen.queryByRole("button", { name: MESSAGES.copyAndOpen })).toBeNull();
+  });
+
+  it("keeps a note over its limit on screen, unsaved and uncopyable, and asks before closing on it", async () => {
+    const { sent } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    const tooLong = "x".repeat(CONNECTION_NOTE_MAX_LENGTH + 1);
+
+    await fireEvent.changeText(noteField(), tooLong);
+
+    expect(counter()).toBe("201 / 200");
+    expect(screen.getAllByText(MESSAGES.noteTooLong).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    expect(alert).toHaveBeenCalled();
+    expect(clipboard).not.toHaveBeenCalled();
+    expect(patches(sent)).toEqual([]);
+  });
+
+  it("keeps an empty message from being copied, and says why", async () => {
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    const copy = screen.getByRole("button", { name: MESSAGES.copy });
+
+    expect(copy.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(copy.props.accessibilityHint).toBe(PHONE_DRAFT_MESSAGES.writeFirst);
+  });
+
+  it("saves an edit when the sheet is closed, and stays open with the reason when it can't", async () => {
+    let refuse = true;
+    const { sent } = servePeople([ONE], { "PATCH /people/p-1": (body) => (refuse ? { status: 422, data: { detail: "nope" } } : { status: 200, data: { ...ONE, ...body } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    expect(await screen.findByText("nope")).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+
+    refuse = false;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { connection_note: NOTE }]);
+  });
+
+  it("saves the follow-up before asking about an over-long note on close", async () => {
+    const { sent } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), "x".repeat(CONNECTION_NOTE_MAX_LENGTH + 1));
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }]);
+  });
+
+  it("keeps the follow-up and the note as two messages", async () => {
+    const { sent } = servePeople([{ ...ONE, connection_note: "The note" }]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    expect(screen.getByDisplayValue("The note")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }]);
+  });
+});
+
+describe("marking it sent", () => {
+  async function copied() {
+    const served = servePeople([ONE, TWO]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    return served;
+  }
+
+  it("moves the status on, closes the sheet, names the person with Undo, and Undo puts it back", async () => {
+    const { sent } = await copied();
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    expect(await screen.findByText(PHONE.named("Test Person 1", FOLLOW_UP_MESSAGES.statusSavedWithDay("Requested", "Jan 5, 2099")))).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { status: "requested" }]);
+
+    await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+    expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undone))).toBeTruthy();
+    expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null });
+  });
+
+  it("keeps an edit of the other message when this one is marked sent", async () => {
+    const { sent } = await copied();
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { follow_up_message: FOLLOW_UP }, { status: "requested" }]);
+  });
+
+  it("keeps what was typed after the copy when the message is marked sent", async () => {
+    const { sent } = await copied();
+    await fireEvent.changeText(noteField(), `${NOTE} Thanks!`);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { connection_note: `${NOTE} Thanks!` }, { status: "requested" }]);
+  });
+
+  it("keeps the sheet open and says why when the status can't be saved, and marks it on retry", async () => {
+    let refuse = true;
+    const { sent } = servePeople([ONE], {
+      "PATCH /people/p-1": (body) => (body.status !== undefined && refuse ? { status: 422, data: { detail: "not now" } } : { status: 200, data: { ...ONE, ...body } }),
+    });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    expect(await screen.findByText("not now")).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    refuse = false;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent).filter((body) => body.status !== undefined)).toHaveLength(2);
+  });
+
+  it("holds the person's other buttons off while the status saves, and saves it once however often it is pressed", async () => {
+    const held = heldReplies();
+    const { sent } = servePeople([ONE], { "PATCH /people/p-1": (body, params) => (body.status === undefined ? { status: 200, data: { ...ONE, ...body } } : held.route(body, params)) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+
+    const mark = screen.getByRole("button", { name: MESSAGES.markRequested });
+    await fireEvent.press(mark);
+    await fireEvent.press(mark);
+
+    expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByRole("tab", { name: MESSAGES.followUpTab }).props.accessibilityState).toMatchObject({ disabled: true });
+    await held.answer(0, { status: 200, data: { ...ONE, status: "requested", next_follow_up_on: "2099-01-05" } });
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent).filter((body) => body.status !== undefined)).toHaveLength(1);
+  });
+
+  it("offers nothing to mark for someone already past that step", async () => {
+    servePeople([{ ...ONE, status: "requested" }]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    expect(await screen.findByText(MESSAGES.copied)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.sentQuestion)).toBeNull();
+  });
+});
+
+describe("at the largest text size", () => {
+  it("still has every action", async () => {
+    setFontScale(2);
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    for (const name of [MESSAGES.write, MESSAGES.copy, MESSAGES.copyAndOpen, MESSAGES.close]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: MESSAGES.followUpTab })).toBeTruthy();
+  });
+});

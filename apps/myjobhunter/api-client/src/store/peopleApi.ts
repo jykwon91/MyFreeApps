@@ -1,3 +1,4 @@
+import { MODEL_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { baseApi } from "@platform/core/store/baseApi";
 import { PEOPLE_LIST_ID, PEOPLE_TAG } from "../constants/peopleTag";
 import type { OutreachDraft } from "../types/person/outreach-draft";
@@ -68,7 +69,7 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
 
     /** POST /people/{id}/draft: Claude writes a message, which the server saves on the person. */
     draftPersonMessage: build.mutation<OutreachDraft, { id: string; request: OutreachDraftRequest }>({
-      query: ({ id, request }) => ({ url: `/people/${id}/draft`, method: "POST", data: request }),
+      query: ({ id, request }) => ({ url: `/people/${id}/draft`, method: "POST", data: request, timeout: MODEL_REQUEST_TIMEOUT_MS }),
       invalidatesTags: (_result, _err, { id }) => [
         { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
         { type: PEOPLE_TAG, id },

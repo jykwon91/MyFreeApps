@@ -19,6 +19,7 @@ export { clearPickerCopies, releasePickedFile } from "./utils/pickerCopies";
 export { requiredFieldLabel } from "./utils/requiredFieldLabel";
 export { deviceDecimalSeparator } from "./utils/deviceDecimalSeparator";
 export { confirmDiscard } from "./utils/confirmDiscard";
+export { copyText } from "./utils/copyText";
 export { discardFile } from "./utils/discardFile";
 export { downloadFailureMessage } from "./utils/downloadFailureMessage";
 export { shareDownloadedFile } from "./utils/shareDownloadedFile";

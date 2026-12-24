@@ -8,12 +8,13 @@ import { PERSON_STATUS_CHOICES } from "../../constants/personStatusChoices";
 import type { OutreachSheet } from "../../types/OutreachSheet";
 import type { PersonOutreachActions } from "../../types/PersonOutreachActions";
 import type { PersonOutreachHostProps } from "../../types/PersonOutreachHostProps";
+import DraftSheet from "./DraftSheet";
 import FollowUpSheet from "./FollowUpSheet";
 import { PersonOutreachContext } from "./PersonOutreachContext";
 import { usePersonStatusChange } from "./usePersonStatusChange";
 
 /**
- * Owns the status and follow-up date sheets for every person card inside it, so a card that leaves
+ * Owns the status, follow-up date and message drafting sheets for every person card inside it, so a card that leaves
  * the list (a reload, or a status that no filter shows) doesn't take an open sheet with it.
  */
 export default function PersonOutreachHost({ children }: PersonOutreachHostProps) {
@@ -24,6 +25,7 @@ export default function PersonOutreachHost({ children }: PersonOutreachHostProps
     isSaving,
     chooseStatus: (person: Person) => setSheet({ kind: "status", person }),
     chooseDate: (person: Person) => setSheet({ kind: "date", person }),
+    chooseDraft: (person: Person) => setSheet({ kind: "draft", person }),
   };
 
   return (
@@ -44,6 +46,7 @@ export default function PersonOutreachHost({ children }: PersonOutreachHostProps
         />
       ) : null}
       {sheet?.kind === "date" ? <FollowUpSheet onClose={close} person={sheet.person} /> : null}
+      {sheet?.kind === "draft" ? <DraftSheet key={sheet.person.id} onClose={close} onMarkSent={(status) => change(sheet.person, status, false)} person={sheet.person} /> : null}
     </PersonOutreachContext.Provider>
   );
 }

@@ -1,6 +1,6 @@
 import { useIsAuthenticated } from "@platform/ui";
 import { useGetCurrentUserQuery } from "@platform/ui/store/userApi";
-import type { MjhCurrentUser } from "@myjobhunter/api-client/types/user/mjh-current-user";
+import { isAiEnabled } from "@myjobhunter/api-client/utils/isAiEnabled";
 
 /**
  * False only once `/users/me` says this user may not use AI features (private testing). True while
@@ -10,6 +10,5 @@ import type { MjhCurrentUser } from "@myjobhunter/api-client/types/user/mjh-curr
 export function useAiEnabled(): boolean {
   const isAuthenticated = useIsAuthenticated();
   const { data } = useGetCurrentUserQuery(undefined, { skip: !isAuthenticated });
-  // The shared query types the base user; this app's /users/me adds `ai_enabled`.
-  return (data as MjhCurrentUser | undefined)?.ai_enabled !== false;
+  return isAiEnabled(data);
 }
