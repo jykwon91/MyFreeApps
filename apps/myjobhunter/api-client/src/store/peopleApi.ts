@@ -6,7 +6,11 @@ import type { Person } from "../types/person/person";
 import type { PersonCreateRequest } from "../types/person/person-create-request";
 import type { PersonListResponse } from "../types/person/person-list-response";
 import type { PersonUpdateRequest } from "../types/person/person-update-request";
+import { dueListWithPerson } from "../utils/dueListWithPerson";
+import { listWithPerson } from "../utils/listWithPerson";
+import { noteWrite } from "../utils/personWrites";
 import { removalIsDone } from "../utils/removalIsDone";
+import { withoutListItem } from "../utils/withoutListItem";
 
 const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).injectEndpoints({
   endpoints: (build) => ({
@@ -45,6 +49,21 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
         { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
         { type: PEOPLE_TAG, id },
       ],
+      // The saved person replaces the old one in every list that holds them at once, so a screen never
+      // shows the old status between the save and the reload, or after a reload that fails.
+      async onQueryStarted({ id }, { dispatch, queryFulfilled, requestId }) {
+        noteWrite(id, requestId);
+        let saved: Person;
+        try {
+          saved = (await queryFulfilled).data;
+        } catch {
+          return;
+        }
+        dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => listWithPerson(list, saved)));
+        dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => dueListWithPerson(list, saved)));
+        dispatch(peopleApi.util.updateQueryData("listCompanyPeople", saved.company_id, (list) => listWithPerson(list, saved)));
+        dispatch(peopleApi.util.updateQueryData("getPerson", id, () => saved));
+      },
     }),
 
     /** POST /people/{id}/draft: Claude writes a message, which the server saves on the person. */
@@ -63,12 +82,9 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       // drop off the screen even if the reload that follows fails.
       async onQueryStarted({ id, companyId }, { dispatch, queryFulfilled }) {
         if (!(await removalIsDone(queryFulfilled))) return;
-        dispatch(
-          peopleApi.util.updateQueryData("listCompanyPeople", companyId, (list) => ({
-            items: list.items.filter((person) => person.id !== id),
-            total: list.items.filter((person) => person.id !== id).length,
-          })),
-        );
+        dispatch(peopleApi.util.updateQueryData("listCompanyPeople", companyId, (list) => withoutListItem(list, id)));
+        dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => withoutListItem(list, id)));
+        dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => withoutListItem(list, id)));
       },
     }),
   }),

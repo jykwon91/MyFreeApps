@@ -14,4 +14,24 @@ export const PHONE_PEOPLE_MESSAGES = {
   added: "Person added.",
   updated: "Changes saved.",
   removed: "Person removed.",
+  // Spoken names start with what is on screen, then who it is for; what a tap does is the hint.
+  spokenName: (shown: string, name: string) => `${shown}, ${name}`,
+  statusSaving: (status: string, name: string) => `${status}, ${name}. Saving`,
+  statusHint: "Changes the outreach status",
+  dueFollowUp: (due: string, followUp: string) => `${due} ${followUp}`,
+  followUpHint: "Changes the follow-up date",
+  companyHint: "Opens the company",
+  dueHint: "Shows who is due for a follow-up",
+  detailsSeparator: " · ",
+  // Toasts name the person: on a filtered list the card leaves, and the toast is what is left.
+  named: (name: string, text: string) => `${name}: ${text}`,
+  undo: "Undo",
+  undoHint: "Puts the status and follow-up date back",
+  undoing: "Putting it back…",
+  undone: "Status put back.",
+  undoBlocked: "Another change is still saving, so I left the status alone.",
+  couldntUndo: "I couldn't put that back. Want to try again?",
+  // Opened from More or the Dashboard, so the tab name would be wrong half the time.
+  backTitle: "Back",
+  tryAgainOffer: "Check your connection, then try again.",
 } as const;
