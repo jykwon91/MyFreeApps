@@ -2,11 +2,12 @@ import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constant
 import { useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import type { PersonStatus } from "@myjobhunter/api-client/types/person/person-status";
+import { isLatestWrite } from "@myjobhunter/api-client/utils/personWrites";
 import { isPersonStatus } from "@myjobhunter/api-client/utils/isPersonStatus";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { statusChangedMessage } from "@myjobhunter/api-client/utils/statusChangedMessage";
 import { useToast } from "@platform/mobile";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import { writeFailure } from "../../lib/writeFailure";
 import type { PersonStatusChange } from "../../types/PersonStatusChange";
@@ -20,30 +21,23 @@ export function usePersonStatusChange(): PersonStatusChange {
   const { showToast } = useToast();
   const [updatePerson] = useUpdatePersonMutation();
   const [savingIds, setSavingIds] = useState<readonly string[]>([]);
-  // Mirrors savingIds for callbacks that outlive a render: an Undo toast holds the closure from when it was shown.
-  const savingNow = useRef<readonly string[]>([]);
-
-  function setSaving(next: (current: readonly string[]) => readonly string[]) {
-    savingNow.current = next(savingNow.current);
-    setSavingIds(savingNow.current);
-  }
 
   // One entry per save in flight, so the first of two saves to finish doesn't free a card the second still holds.
   async function whileSaving(id: string, save: () => Promise<void>): Promise<void> {
-    setSaving((current) => [...current, id]);
+    setSavingIds((current) => [...current, id]);
     try {
       await save();
     } finally {
-      setSaving((current) => {
+      setSavingIds((current) => {
         const at = current.indexOf(id);
-        return [...current.slice(0, at), ...current.slice(at + 1)];
+        return at < 0 ? current : [...current.slice(0, at), ...current.slice(at + 1)];
       });
     }
   }
 
-  async function undo(before: Person, status: PersonStatus, name: string): Promise<void> {
-    // A newer change to this person is still saving, and putting the old status back now could undo it.
-    if (savingNow.current.includes(before.id)) {
+  async function undo(before: Person, status: PersonStatus, name: string, changeRequestId: string): Promise<void> {
+    // Anything saved for this person since this change, on any screen, would be overwritten by putting the old values back.
+    if (!isLatestWrite(before.id, changeRequestId)) {
       showToast(PHONE_PEOPLE_MESSAGES.named(name, PHONE_PEOPLE_MESSAGES.undoBlocked), "error");
       return;
     }
@@ -64,11 +58,12 @@ export function usePersonStatusChange(): PersonStatusChange {
     const name = personDisplayName(person);
     await whileSaving(person.id, async () => {
       try {
-        const saved = await updatePerson({ id: person.id, patch: { status } }).unwrap();
+        const request = updatePerson({ id: person.id, patch: { status } });
+        const saved = await request.unwrap();
         // An unknown old status can't be put back, so it gets no Undo.
         const before = person.status;
         const action = isPersonStatus(before)
-          ? { label: PHONE_PEOPLE_MESSAGES.undo, accessibilityHint: PHONE_PEOPLE_MESSAGES.undoHint, onPress: () => void undo(person, before, name) }
+          ? { label: PHONE_PEOPLE_MESSAGES.undo, accessibilityHint: PHONE_PEOPLE_MESSAGES.undoHint, onPress: () => void undo(person, before, name, request.requestId) }
           : undefined;
         showToast(PHONE_PEOPLE_MESSAGES.named(name, statusChangedMessage(saved)), "success", action);
       } catch (error) {

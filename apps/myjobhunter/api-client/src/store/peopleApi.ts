@@ -8,6 +8,7 @@ import type { PersonListResponse } from "../types/person/person-list-response";
 import type { PersonUpdateRequest } from "../types/person/person-update-request";
 import { dueListWithPerson } from "../utils/dueListWithPerson";
 import { listWithPerson } from "../utils/listWithPerson";
+import { noteWrite } from "../utils/personWrites";
 import { removalIsDone } from "../utils/removalIsDone";
 import { withoutListItem } from "../utils/withoutListItem";
 
@@ -50,7 +51,8 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       ],
       // The saved person replaces the old one in every list that holds them at once, so a screen never
       // shows the old status between the save and the reload, or after a reload that fails.
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id }, { dispatch, queryFulfilled, requestId }) {
+        noteWrite(id, requestId);
         let saved: Person;
         try {
           saved = (await queryFulfilled).data;

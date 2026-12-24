@@ -77,7 +77,8 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
   });
 }
 
-jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+afterAll(() => alert.mockRestore());
 const patches = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => body);
 const row = (id: string) => within(screen.getByTestId(`people-row-${id}`));
 
@@ -451,6 +452,72 @@ it("leaves an old Undo alone while a newer change to the same person is saving",
 
   expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undoBlocked))).toBeTruthy();
   expect(patches(sent)).toHaveLength(2);
+  await held.answer(0, { status: 200, data: { ...messaged, status: "closed", next_follow_up_on: null } });
+});
+
+it("leaves an old Undo alone after a follow-up date was saved for the same person, even while that save runs", async () => {
+  const held = heldReplies();
+  const messaged = { ...SAM, status: "messaged", next_follow_up_on: "2099-01-05", follow_up_due: false } as Person;
+  let patchesSent = 0;
+  let list = [SAM];
+  const sent = servePeople([SAM], {
+    "PATCH /people/p-1": (body, params) => {
+      patchesSent += 1;
+      if (patchesSent > 1) return held.route(body, params);
+      list = [messaged];
+      return { status: 200, data: messaged };
+    },
+    "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }),
+  });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await screen.findByRole("button", { name: PHONE.undo });
+  await fireEvent.press(await screen.findByRole("radio", { name: "Messaged (1)" }));
+  await fireEvent.press(await screen.findByRole("button", { name: new RegExp("^Follow up .*, Test Person 1$") }));
+  await fireEvent.press(screen.getByRole("button", { name: "Clear follow-up date" }));
+  await fireEvent.press(screen.getByRole("button", { name: MESSAGES.save }));
+
+  await fireEvent.press(screen.getByRole("button", { name: PHONE.undo }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undoBlocked))).toBeTruthy();
+  expect(patches(sent)).toEqual([{ status: "messaged" }, { next_follow_up_on: null }]);
+  await held.answer(0, { status: 200, data: { ...messaged, next_follow_up_on: null } });
+});
+
+it("leaves an old Undo alone when the same person is changed on another screen", async () => {
+  const held = heldReplies();
+  const companyId = "00000000-0000-4000-8000-000000000001";
+  const company = companyRecord({ id: companyId, name: "Test Company 1" });
+  const first = personRecord({ id: "p-1", company_id: companyId, name: "Test Person 1", status: "requested", next_follow_up_on: "2026-12-01", follow_up_due: true });
+  const messaged = { ...first, status: "messaged", next_follow_up_on: "2099-01-05", follow_up_due: false } as Person;
+  let patchesSent = 0;
+  let list = [first];
+  const sent = servePeople([first], {
+    [`GET /companies/${companyId}`]: companyDetailRoutes(company)[`GET /companies/${companyId}`],
+    [`GET /companies/${companyId}/research`]: companyDetailRoutes(company)[`GET /companies/${companyId}/research`],
+    "GET /applications": companyDetailRoutes(company)["GET /applications"],
+    "PATCH /people/p-1": (body, params) => {
+      patchesSent += 1;
+      if (patchesSent > 1) return held.route(body, params);
+      list = [messaged];
+      return { status: 200, data: messaged };
+    },
+    "GET /people": () => ({ status: 200, data: { items: list, total: list.length } }),
+  });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await screen.findByRole("button", { name: PHONE.undo });
+
+  await act(async () => router.push(`/companies/${companyId}`));
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Messaged", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Closed" }));
+  await fireEvent.press(screen.getByRole("button", { name: PHONE.undo }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undoBlocked))).toBeTruthy();
+  expect(patches(sent)).toEqual([{ status: "messaged" }, { status: "closed" }]);
+  await held.answer(0, { status: 200, data: { ...messaged, status: "closed", next_follow_up_on: null } });
 });
 
 it("marks only LinkedIn connections as 1st-degree, on the People screen and on the company screen", async () => {
