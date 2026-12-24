@@ -39,14 +39,14 @@ _BUILDER = _load_builder()
 # map, no per-map module), with the zone it gave; the keys the modules now deliberately reject, with
 # the reason; and the keys whose zone the modules changed, as [legacy, now].
 _LEGACY = json.loads((_DATA / "cypher_legacy_pack_zones.json").read_text(encoding="utf-8"))
-_REJECTED = json.loads((_DATA / "cypher_legacy_rejected.json").read_text(encoding="utf-8"))
+_REJECTED = _BUILDER.REJECTED_CALLOUTS  # the deny list the builder itself consults
 _CHANGED = json.loads((_DATA / "cypher_legacy_zone_changes.json").read_text(encoding="utf-8"))
 _LEGACY_ROWS = [(m, k, z) for m, keys in _LEGACY.items() for k, z in keys.items()]
 
 
 def _resolve(map_slug: str, name: str) -> str | None:
     guard = map_slug in _BUILDER.SITE_LETTER_GUARD_MAPS
-    return _BUILDER.zone(name, _BUILDER.zone_table(map_slug), [], guard)
+    return _BUILDER.zone(name, _BUILDER.zone_table(map_slug), [], guard, _BUILDER.REJECTED_CALLOUTS.get(map_slug, {}))
 
 
 def test_no_second_zone_table_exists() -> None:
@@ -73,8 +73,8 @@ def test_resolver_equals_the_module_for_every_callout(map_slug: str) -> None:
     table = _BUILDER.zone_table(map_slug)
     for callout, expected in CALLOUTS_BY_MAP[map_slug]:
         unmapped: list[str] = []
-        assert _BUILDER.zone(callout, table, unmapped, map_slug in _BUILDER.SITE_LETTER_GUARD_MAPS) == expected, (
-            map_slug, callout)
+        assert _resolve(map_slug, callout) == expected, (map_slug, callout)
+        assert _BUILDER.zone(callout, table, unmapped) == expected, (map_slug, callout)
         assert unmapped == []
 
 
@@ -114,6 +114,7 @@ def test_rejected_and_changed_lists_hold_no_stale_entries() -> None:
     for map_slug, keys in _CHANGED.items():
         for key, (legacy_zone, now) in keys.items():
             assert key not in _REJECTED.get(map_slug, {}), (map_slug, key)
+            assert key in dict(CALLOUTS_BY_MAP[map_slug]), f"{map_slug}/{key!r}: a documented change must be a module row, not a fallback"
             assert _resolve(map_slug, key) == now != legacy_zone, (map_slug, key)
 
 
@@ -122,8 +123,6 @@ def test_a_zone_never_changes_through_the_suffix_fallback() -> None:
     for map_slug, key, legacy_zone in _LEGACY_ROWS:
         if key in _REJECTED.get(map_slug, {}) or key in dict(CALLOUTS_BY_MAP[map_slug]):
             continue
-        if key in _CHANGED.get(map_slug, {}):
-            continue  # a documented fallback whose zone differs (Lotus "mid bend", see the PR)
         assert _resolve(map_slug, key) == legacy_zone, (map_slug, key)
 
 
@@ -247,3 +246,32 @@ def test_allow_unmapped_ships_the_pack_without_the_dropped_rows(tmp_path: Path) 
     proc, out = _run_builder(tmp_path, "--allow-unmapped")
     assert proc.returncode == 0, proc.stderr
     assert json.loads(out.read_text(encoding="utf-8"))["lineups"] == []
+
+
+def test_every_rejected_name_is_unmapped_through_the_real_resolver() -> None:
+    """All of them, in every map: the deny list is what keeps a fallback from zoning one somewhere else."""
+    assert sum(len(v) for v in _REJECTED.values()) == 84
+    for map_slug, names in _REJECTED.items():
+        for name in names:
+            unmapped: list[str] = []
+            guard = map_slug in _BUILDER.SITE_LETTER_GUARD_MAPS
+            got = _BUILDER.zone(name, _BUILDER.zone_table(map_slug), unmapped, guard, names)
+            assert got is None and unmapped == [name], (map_slug, name, got)
+
+
+def test_the_deny_list_is_what_stops_lotus_mid_bend_reading_as_c_site() -> None:
+    """Without it "mid bend" falls through the bare "bend" row (C Bend): a silently wrong zone."""
+    table = _BUILDER.zone_table("lotus")
+    assert _BUILDER.zone("Mid Bend", table, [], True) == "c-site"
+    assert _resolve("lotus", "Mid Bend") is None
+
+
+def test_no_legacy_name_changes_zone_unless_it_is_a_documented_module_row_or_rejected() -> None:
+    """The scan: a legacy key reaching a DIFFERENT zone by fallback is a silent mis-zone."""
+    for map_slug, key, legacy_zone in _LEGACY_ROWS:
+        if key in _REJECTED.get(map_slug, {}):
+            continue
+        got = _resolve(map_slug, key)
+        if got != legacy_zone:
+            assert key in dict(CALLOUTS_BY_MAP[map_slug]) and key in _CHANGED.get(map_slug, {}), (
+                map_slug, key, legacy_zone, got)

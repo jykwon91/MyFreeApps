@@ -32,6 +32,10 @@ from collections import Counter
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 from lineup_callout_tables import CALLOUTS_BY_MAP  # noqa: E402
 
+# This file's own directory is sys.path[0] when it runs as a script, but not when it is imported.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pack_rejected_callouts import REJECTED_CALLOUTS
+
 DEFAULT_VIDEO = "UsfCu5uL3Qs"
 
 # Per-agent facts. The expensive, reusable asset in this file is the per-MAP
@@ -250,7 +254,7 @@ def zone_table(map_slug):
     return dict(shared)
 
 
-def zone(raw, table, unmapped, site_letter_guard=False):
+def zone(raw, table, unmapped, site_letter_guard=False, rejected=()):
     # The localizer leads with the callout and follows with prose that names NEIGHBOURS ("Mid
     # Window (the ledge between Attacker Side Spawn and ...)"). Longest-key-wins over the whole
     # string lets the neighbour win, so the leading clause is read first and the rest only
@@ -261,6 +265,10 @@ def zone(raw, table, unmapped, site_letter_guard=False):
             continue
         if n in table:
             return table[n]
+        # A name on the map's rejected list (pack_rejected_callouts.py) is never read through a shorter
+        # row: it stays unmapped, so it is reported and fails the run instead of landing somewhere else.
+        if n in rejected:
+            continue
         # Site-letter guard (see SITE_LETTER_GUARD_MAPS). "a stairs" used to be read through the bare
         # "stairs" row and came back b-site: a bare word belongs to whichever site the table gave it.
         # The English article "a" is also a first token ("A ledge above Market"), so the guard fires
@@ -352,6 +360,7 @@ def main():
     note = argv[3] if len(argv) > 3 else ""
     table = zone_table(map_slug)
     guard = map_slug in SITE_LETTER_GUARD_MAPS
+    rejected = REJECTED_CALLOUTS.get(map_slug, {})
 
     raw = json.load(open(src, encoding="utf-8"))
     res = raw.get("result", raw)
@@ -393,8 +402,8 @@ def main():
         if placed and "throw" in spans:
             del spans["throw"]
 
-        tgt = zone(L.get("target"), table, unmapped, guard)
-        std = zone(L.get("stand_loc"), table, unmapped, guard)
+        tgt = zone(L.get("target"), table, unmapped, guard, rejected)
+        std = zone(L.get("stand_loc"), table, unmapped, guard, rejected)
         if not tgt or not std:
             excluded.append((it.get("nn"), it.get("name"), "UNMAPPED_ZONE",
                              f"target={L.get('target')!r} stand={L.get('stand_loc')!r}"))
@@ -433,14 +442,14 @@ def main():
         })
 
     if unmapped:
-        print("UNMAPPED CALLOUTS (add each to scripts/callouts_%s.py; their rows are dropped as "
-              "UNMAPPED_ZONE):" % map_slug)
+        print(f"UNMAPPED CALLOUTS (add each to scripts/callouts_{map_slug}.py; their rows are dropped as "
+              "UNMAPPED_ZONE):")
         for c, n in Counter(norm(u) for u in unmapped).most_common():
             print("   %-38s x%d" % (c, n))
         if not allow_unmapped:
-            raise SystemExit("ABORT - %d callout(s) unmapped, no pack written. Add them to "
-                             "scripts/callouts_%s.py, or pass --allow-unmapped to ship the pack "
-                             "without those rows." % (len(unmapped), map_slug))
+            raise SystemExit(f"ABORT - {len(unmapped)} callout(s) unmapped, no pack written. Add them to "
+                             f"scripts/callouts_{map_slug}.py, or pass --allow-unmapped to ship the pack "
+                             "without those rows.")
 
     rows.sort(key=lambda z: z["cs"])
 
