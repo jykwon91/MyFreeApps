@@ -6,4 +6,5 @@ export interface PersonOutreachActions {
   isSaving: (personId: string) => boolean;
   chooseStatus: (person: Person) => void;
   chooseDate: (person: Person) => void;
+  chooseDraft: (person: Person) => void;
 }

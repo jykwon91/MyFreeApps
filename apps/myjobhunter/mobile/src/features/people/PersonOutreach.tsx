@@ -1,4 +1,5 @@
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { OUTREACH_DRAFT_MESSAGES as DRAFT_MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
 import { formatCalendarDate } from "@myjobhunter/api-client/utils/formatCalendarDate";
 import { formatPersonStatus } from "@myjobhunter/api-client/utils/formatPersonStatus";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
@@ -6,18 +7,19 @@ import { personStatusTone } from "@myjobhunter/api-client/utils/personStatusTone
 import { showsFollowUp } from "@myjobhunter/api-client/utils/showsFollowUp";
 import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { PHONE_DRAFT_MESSAGES } from "../../constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import type { PersonOutreachControlsProps } from "../../types/PersonOutreachControlsProps";
 import { usePersonOutreachActions } from "./PersonOutreachContext";
 
 /**
- * Where outreach to one person stands, and when to follow up: each a tap to change, in the sheets of the
- * enclosing PersonOutreachHost. Both wait while the status saves, so the date sheet never opens on a date
+ * Where outreach to one person stands, when to follow up, and what to write to them: each a tap, in the sheets of
+ * the enclosing PersonOutreachHost. All wait while the status saves, so the date sheet never opens on a date
  * the save is about to replace. "Due" shows in red once the day arrives.
  */
 export default function PersonOutreach({ person, isLocked = false }: PersonOutreachControlsProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const { isSaving: isAnySaving, chooseStatus, chooseDate } = usePersonOutreachActions();
+  const { isSaving: isAnySaving, chooseStatus, chooseDate, chooseDraft } = usePersonOutreachActions();
   const isSaving = isAnySaving(person.id);
   const name = personDisplayName(person);
   const status = formatPersonStatus(person.status);
@@ -56,6 +58,17 @@ export default function PersonOutreach({ person, isLocked = false }: PersonOutre
           <Text style={{ fontSize: fontSize.sm, color: dayColor }}>{followUp}</Text>
         </Pressable>
       ) : null}
+      <Pressable
+        accessibilityHint={PHONE_DRAFT_MESSAGES.openHint}
+        accessibilityLabel={PHONE_PEOPLE_MESSAGES.spokenName(DRAFT_MESSAGES.open, name)}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isSaving || isLocked }}
+        disabled={isSaving || isLocked}
+        onPress={() => chooseDraft(person)}
+        style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
+      >
+        <Text style={{ fontSize: fontSize.sm, color: colors.primary }}>{DRAFT_MESSAGES.open}</Text>
+      </Pressable>
     </View>
   );
 }

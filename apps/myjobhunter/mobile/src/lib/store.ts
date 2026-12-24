@@ -1,4 +1,5 @@
 import jobAnalysisReducer from "@myjobhunter/api-client/store/jobAnalysisSlice";
+import { clearPersonRegistries } from "@myjobhunter/api-client/utils/clearPersonRegistries";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -49,8 +50,11 @@ onAccountLeft(session, () => {
   clearPickerCopies();
   void forgetAccountPreferences();
 });
-// The analysis slice resets with the API cache, so the next account never sees the last one's.
-resetCacheOnAccountChange(session, () => store.dispatch(baseApi.util.resetApiState()));
+// The analysis slice resets with the API cache, so the next account never sees the last one's; so do what is remembered of each person's requests.
+resetCacheOnAccountChange(session, () => {
+  store.dispatch(baseApi.util.resetApiState());
+  clearPersonRegistries();
+});
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<typeof store.getState>;

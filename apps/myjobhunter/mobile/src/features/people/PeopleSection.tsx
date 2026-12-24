@@ -36,7 +36,7 @@ export default function PeopleSection({ companyId, companyName, applicationId, p
   }
 
   return (
-    <PersonOutreachHost>
+    <PersonOutreachHost companyId={companyId}>
       <View style={{ gap: spacing.md }} testID="people-section">
         <SectionHeading title={MESSAGES.heading} />
         <LoadingButton onPress={() => setSheet({ person: null })} variant="secondary">
