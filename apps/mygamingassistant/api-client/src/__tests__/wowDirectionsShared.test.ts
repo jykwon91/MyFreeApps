@@ -62,7 +62,7 @@ describe("submitEndpointText", () => {
 });
 
 function node(id: number, name: string, zone: number, continent: number): FlightNode {
-  return { id, name, continent, zone, world: { continent, x: 0, y: 0 }, faction: "alliance", subzone: "", x: 0, y: 0 } as FlightNode;
+  return { id, name, continent, zone, world: { continent, wx: 0, wy: 0 }, faction: FACTION.alliance, subzone: "", x: 0, y: 0 };
 }
 
 describe("groupFlightNodes", () => {
