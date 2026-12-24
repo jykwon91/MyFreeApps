@@ -47,7 +47,7 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
   const [isActing, setIsActing] = useState(false);
   const [pickedApplicantId, setPickedApplicantId] = useState<string>("");
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
-  const [pickedHouseId, setPickedHouseId] = useState<string>("");
+  const [chosenHouseId, setPickedHouseId] = useState<string>("");
 
   const txn = item.transaction;
   const isUnmatched = item.confidence === "unmatched";
@@ -148,6 +148,8 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
     !isPropertyRow && item.confidence === "fuzzy" && proposedApplicant != null;
   // The tenant holds leases at two houses on the payment's date: the host names the house, never the server.
   const needsHouse = isFuzzyApplicant && item.house_choices.length >= 2;
+  // Derived from the current choices: a refetch that drops the picked house leaves nothing picked.
+  const pickedHouseId = item.house_choices.find((house) => house.id === chosenHouseId)?.id ?? "";
   // Pipeline invariant (PR C): a fuzzy property row always carries a
   // proposed_property_id, so `isPropertyRow && fuzzy && proposedProperty == null`
   // is unreachable from real data — it renders the unmatched cue + reject only.
@@ -187,7 +189,7 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
             <span>
               {needsHouse ? (
                 <>
-                  <strong>{proposedApplicant?.legal_name ?? "Unknown"}</strong> has leases at two houses on this date
+                  <strong>{proposedApplicant?.legal_name ?? "Unknown"}</strong> has leases at {item.house_choices.length} houses on this date
                 </>
               ) : (
                 <>

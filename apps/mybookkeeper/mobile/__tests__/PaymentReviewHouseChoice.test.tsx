@@ -9,7 +9,7 @@ import type { AxiosAdapter, AxiosRequestConfig } from "axios";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../src/constants/paymentReview";
-import { confirmHouseActionLabel, rowLabel } from "../src/features/paymentReview/paymentReviewDisplay";
+import { confirmHouseActionLabel, rowLabel, suggestionLine } from "../src/features/paymentReview/paymentReviewDisplay";
 import PaymentReviewScreen from "../src/features/paymentReview/PaymentReviewScreen";
 import { useCanWrite } from "../src/features/workspace/useCanWrite";
 import { store } from "../src/lib/store";
@@ -111,12 +111,19 @@ afterAll(() => {
   api.defaults.adapter = originalAdapter;
 });
 
+describe("the conflict line counts the houses", () => {
+  it("says 3 for three houses", () => {
+    const item = aRent({ house_choices: [...aConflict().house_choices, { id: "p3", name: "Pine Lodge" }] });
+    expect(suggestionLine(item)).toBe("Jane Smith has leases at 3 houses on this date.");
+  });
+});
+
 describe("a tenant with leases at two houses on the payment date", () => {
   it("names the conflict, offers each house with none chosen, and keeps the other actions", async () => {
     serve([aConflict()]);
     await showScreen();
 
-    expect(screen.getByText("Jane Smith has leases at two houses on this date.")).toBeTruthy();
+    expect(screen.getByText("Jane Smith has leases at 2 houses on this date.")).toBeTruthy();
     expect(screen.getByLabelText("Oak Cottage").props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getByLabelText("Sunset Villa").props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.queryByText("Yes, it's Jane Smith")).toBeNull();
@@ -159,7 +166,7 @@ describe("a tenant with leases at two houses on the payment date", () => {
     await fireEvent.press(screen.getByLabelText(confirmHouseActionLabel(aConflict())));
 
     expect(await screen.findByText(SERVER_REASON)).toBeTruthy();
-    expect(screen.getByText("Jane Smith has leases at two houses on this date.")).toBeTruthy();
+    expect(screen.getByText("Jane Smith has leases at 2 houses on this date.")).toBeTruthy();
   });
 });
 

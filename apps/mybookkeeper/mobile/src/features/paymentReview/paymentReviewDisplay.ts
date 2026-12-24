@@ -33,7 +33,8 @@ export function houseChoices(item: AttributionReviewItem): { id: string; name: s
 
 export function suggestionLine(item: AttributionReviewItem): string {
   const target = proposedTarget(item);
-  if (houseChoices(item).length > 0 && target) return `${target.name} has leases at two houses on this date.`;
+  const houses = houseChoices(item);
+  if (houses.length > 0 && target) return `${target.name} has leases at ${houses.length} houses on this date.`;
   if (isPayout(item)) return target ? `Looks like a payout for ${target.name}.` : MESSAGES.noPropertyGuess;
   return target ? `Looks like ${target.name}.` : MESSAGES.noTenantGuess;
 }

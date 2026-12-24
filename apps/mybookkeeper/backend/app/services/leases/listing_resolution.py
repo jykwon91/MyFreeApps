@@ -41,7 +41,7 @@ async def _lease_property_id(
     return listing.property_id if listing is not None else None
 
 
-async def _leases(
+async def applicant_leases(
     db: AsyncSession, applicant: Applicant, organization_id: uuid.UUID,
 ) -> list[SignedLease]:
     return await signed_lease_repo.list_for_applicant(
@@ -67,7 +67,7 @@ async def resolve_property_id_for_applicant(
     the next best one. Last, the property of the listing their inquiry came
     in through.
     """
-    for lease in leases_for_date(await _leases(db, applicant, organization_id), on):
+    for lease in leases_for_date(await applicant_leases(db, applicant, organization_id), on):
         property_id = await _lease_property_id(db, lease, organization_id)
         if property_id:
             return property_id
@@ -105,15 +105,17 @@ async def houses_holding_date(
     on: _dt.date,
     *,
     within_grace: bool = False,
+    leases: Sequence[SignedLease] | None = None,
 ) -> set[uuid.UUID]:
     """The houses of every signed lease whose own term holds ``on``.
 
     With ``within_grace`` a lease also counts when ``on`` is inside its grace windows
-    (a deposit before the start, a late payment after the end).
+    (a deposit before the start, a late payment after the end). ``leases`` are the
+    applicant's leases when the caller already loaded them.
     """
     holds = lease_covers if within_grace else lease_term_holds
     houses: set[uuid.UUID] = set()
-    for lease in await _leases(db, applicant, organization_id):
+    for lease in leases if leases is not None else await applicant_leases(db, applicant, organization_id):
         if lease.status in LEASE_EXECUTED_STATUSES and holds(lease, on):
             property_id = await _lease_property_id(db, lease, organization_id)
             if property_id:

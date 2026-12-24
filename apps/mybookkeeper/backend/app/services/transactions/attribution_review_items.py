@@ -4,28 +4,40 @@ from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.leases.signed_lease import SignedLease
 from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.repositories.properties import property_repo
 from app.schemas.transactions.attribution import (
     AttributionPropertySummary,
     AttributionReviewItemRead,
 )
-from app.services.leases.listing_resolution import houses_holding_date
+from app.services.leases.listing_resolution import applicant_leases, houses_holding_date
+from app.services.transactions.placement_precedence import is_placed
 
 
 async def _house_choices(
-    db: AsyncSession, row: RentAttributionReviewQueue, organization_id: uuid.UUID,
+    db: AsyncSession,
+    row: RentAttributionReviewQueue,
+    organization_id: uuid.UUID,
+    leases_by_applicant: dict[uuid.UUID, list[SignedLease]],
+    house_names: dict[uuid.UUID, str],
 ) -> list[AttributionPropertySummary]:
-    """The houses a tenant's leases hold the payment's date at, when there are two or more."""
+    """The houses a tenant's leases hold the payment's date at, when there are two or more.
+
+    None for a payment already placed (under a house or split): the host has chosen.
+    """
     applicant, txn = row.proposed_applicant, row.transaction
-    if applicant is None or txn is None or txn.property_id is not None:
+    if applicant is None or txn is None or is_placed(txn):
         return []
-    house_ids = await houses_holding_date(db, applicant, organization_id, txn.transaction_date)
+    if applicant.id not in leases_by_applicant:
+        leases_by_applicant[applicant.id] = await applicant_leases(db, applicant, organization_id)
+    house_ids = await houses_holding_date(
+        db, applicant, organization_id, txn.transaction_date, leases=leases_by_applicant[applicant.id],
+    )
     if len(house_ids) < 2:
         return []
-    houses = [await property_repo.get_by_id(db, house_id, organization_id=organization_id) for house_id in house_ids]
     return sorted(
-        (AttributionPropertySummary(id=house.id, name=house.name) for house in houses if house is not None),
+        (AttributionPropertySummary(id=house_id, name=house_names[house_id]) for house_id in house_ids if house_id in house_names),
         key=lambda house: (house.name, str(house.id)),
     )
 
@@ -33,9 +45,12 @@ async def _house_choices(
 async def to_review_items(
     db: AsyncSession, rows: Sequence[RentAttributionReviewQueue], organization_id: uuid.UUID,
 ) -> list[AttributionReviewItemRead]:
+    """One query for the house names and one per tenant for leases, however many rows queue."""
+    house_names = await property_repo.get_name_map(db, organization_id)
+    leases_by_applicant: dict[uuid.UUID, list[SignedLease]] = {}
     items = []
     for row in rows:
         item = AttributionReviewItemRead.model_validate(row)
-        item.house_choices = await _house_choices(db, row, organization_id)
+        item.house_choices = await _house_choices(db, row, organization_id, leases_by_applicant, house_names)
         items.append(item)
     return items

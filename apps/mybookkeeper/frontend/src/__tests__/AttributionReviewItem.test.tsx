@@ -446,7 +446,7 @@ describe("AttributionReviewItem", () => {
 
     it("names the conflict and offers each house, none preselected", () => {
       renderItem(twoHouses());
-      expect(screen.getByText(/has leases at two houses on this date/)).toBeInTheDocument();
+      expect(screen.getByText(/has leases at 2 houses on this date/)).toBeInTheDocument();
       expect(screen.queryByText(/Looks like/)).not.toBeInTheDocument();
       const group = screen.getByRole("group", { name: /which house/i });
       const radios = within(group).getAllByRole("radio");
@@ -495,6 +495,29 @@ describe("AttributionReviewItem", () => {
       fireEvent.click(screen.getByLabelText("Oak House"));
       fireEvent.click(screen.getByRole("button", { name: /Confirm house/ }));
       await waitFor(() => expect(showError).toHaveBeenCalledWith("Couldn't confirm that. Try again?"));
+    });
+
+    it("counts the houses when there are three", () => {
+      renderItem({ ...twoHouses(), house_choices: [...twoHouses().house_choices, { id: "h-third", name: "Pine House" }] });
+      expect(screen.getByText(/has leases at 3 houses on this date/)).toBeInTheDocument();
+    });
+
+    it("disables confirm when a refetch drops the picked house", () => {
+      const { rerender } = renderItem(twoHouses());
+      fireEvent.click(screen.getByLabelText("Maple House"));
+      expect(screen.getByRole("button", { name: /Confirm house/ })).toBeEnabled();
+      const refetched: ReviewItemType = {
+        ...twoHouses(),
+        house_choices: [{ id: "h-late", name: "Oak House" }, { id: "h-third", name: "Pine House" }],
+      };
+      rerender(
+        <Provider store={store}>
+          <BrowserRouter>
+            <AttributionReviewItem item={refetched} />
+          </BrowserRouter>
+        </Provider>,
+      );
+      expect(screen.getByRole("button", { name: /Confirm house/ })).toBeDisabled();
     });
 
     it("disables the picker while another action is in flight", () => {

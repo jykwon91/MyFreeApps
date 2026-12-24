@@ -301,7 +301,7 @@ test.describe("Attribution review — Airbnb payout UX (PR D)", () => {
 
       const row = page.getByTestId("attribution-review-item").filter({ hasText: desc });
       await expect(row).toBeVisible({ timeout: 5000 });
-      await expect(row.getByText(/has leases at two houses on this date/)).toBeVisible();
+      await expect(row.getByText(/has leases at 2 houses on this date/)).toBeVisible();
       await expect(row.getByLabel(earlyName)).toBeVisible();
       await expect(row.getByLabel(lateName)).toBeVisible();
 

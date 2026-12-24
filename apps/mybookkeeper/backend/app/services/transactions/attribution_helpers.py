@@ -17,15 +17,13 @@ from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo
 from app.repositories.applicants import applicant_repo
-from app.repositories.leases import pending_rent_receipt_repo
-from app.repositories.properties import property_repo
 from app.services.transactions.placement_precedence import is_placed
 from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.leases.listing_resolution import (
     houses_holding_date,
     resolve_property_id_for_applicant,
 )
-from app.services.leases.receipt_refresh import refresh_open_receipt
+from app.services.leases.receipt_refresh import assert_house_can_change, refresh_open_receipt
 
 
 async def get_tenant_roster(
@@ -133,13 +131,7 @@ async def place_picked_house(
         return
     if txn.property_splits:
         raise ValueError("This payment is split across houses; remove the split before choosing a house")
-    receipt = await pending_rent_receipt_repo.get_by_transaction_id(db, txn.id, organization_id)
-    if receipt is not None and receipt.status in ("sending", "sent"):
-        house = await property_repo.get_by_id(db, txn.property_id, organization_id) if txn.property_id else None
-        raise ValueError(
-            f"This payment's receipt was already sent for {house.name if house else 'another house'}; "
-            "its house can no longer change"
-        )
+    await assert_house_can_change(db, txn=txn, organization_id=organization_id)
     txn.property_id = property_id
     enforce_row_invariants(txn)
     await refresh_open_receipt(db, txn=txn, user_id=user_id, organization_id=organization_id)

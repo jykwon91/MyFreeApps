@@ -7,6 +7,7 @@ moves an unsent receipt with it and never touches a sent one. Dates are fixed.
 """
 import datetime as _dt
 import uuid
+from decimal import Decimal
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -25,7 +26,9 @@ from app.models.user.user import User
 from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases import receipt_send_service, receipt_service
 from app.services.leases.receipt_service import create_pending_receipt_in_session, preview_receipt_pdf
-from app.services.transactions import transaction_service
+from app.models.transactions.transaction_property_split import TransactionPropertySplit
+from app.schemas.transactions.transaction_property_split_request import TransactionPropertySplitRequest
+from app.services.transactions import property_split_service, transaction_service
 from app.services.transactions.attribution_service import confirm_review
 
 D = _dt.date
@@ -152,6 +155,15 @@ def _ctx(ids) -> RequestContext:
     return RequestContext(organization_id=ids[0], user_id=ids[1], org_role=OrgRole.OWNER)
 
 
+async def _mark(db: AsyncSession, receipt, status: str) -> None:
+    """Put the receipt in a send state; a claimed row also records its claim."""
+    receipt.status = status
+    if status == "sending":
+        receipt.send_message_id, receipt.send_claimed_at = "<m@x>", _CREATED
+        receipt.sender_gmail_address = "host@example.com"
+    await db.flush()
+
+
 async def _replace(db: AsyncSession, ids, s: Setup, house: Property) -> None:
     with patch.object(transaction_service, "unit_of_work", _session_factory(db)):
         await transaction_service.update_transaction(_ctx(ids), s.txn.id, {"property_id": house.id})
@@ -166,18 +178,6 @@ async def test_re_placing_a_payment_moves_its_unsent_receipt(db: AsyncSession, i
 
     assert receipt.signed_lease_id == s.earlier.id
     assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 15))
-
-
-async def test_re_placing_a_payment_leaves_a_sent_receipt_alone(db: AsyncSession, ids) -> None:
-    s = await _setup(db, ids, "second")
-    receipt = await _receipt(db, ids, s.txn)
-    receipt.status = "sent"
-    await db.flush()
-
-    await _replace(db, ids, s, s.first)
-
-    assert receipt.signed_lease_id == s.later.id
-    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 31))
 
 
 async def _queued(db: AsyncSession, ids, s: Setup) -> RentAttributionReviewQueue:
@@ -224,10 +224,7 @@ async def test_a_pick_re_places_an_already_attributed_payment_and_its_receipt(db
 async def test_a_pick_is_refused_once_the_receipt_is_sent(db: AsyncSession, ids, status: str) -> None:
     s = await _setup(db, ids, "second")
     receipt = await _receipt(db, ids, s.txn)
-    receipt.status = status
-    if status == "sending":
-        receipt.send_message_id, receipt.send_claimed_at = "<m@x>", _CREATED
-        receipt.sender_gmail_address = "host@example.com"
+    await _mark(db, receipt, status)
     review = await _queued(db, ids, s)
     s.txn.applicant_id = s.applicant.id
 
@@ -256,3 +253,110 @@ async def test_a_pick_inside_a_grace_window_is_allowed_with_one_house(db: AsyncS
     await _confirm(db, ids, s, review, s.first)
 
     assert s.txn.property_id == s.first.id
+
+
+async def test_a_pick_for_a_split_payment_is_refused(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, None)
+    s.txn.property_splits.extend([
+        TransactionPropertySplit(property_id=s.first.id, amount=Decimal("750.00")),
+        TransactionPropertySplit(property_id=s.second.id, amount=Decimal("750.00")),
+    ])
+    await db.flush()
+    review = await _queued(db, ids, s)
+
+    with pytest.raises(ValueError, match="split across houses"):
+        await _confirm(db, ids, s, review, s.first)
+
+    assert s.txn.property_id is None
+
+
+@pytest.mark.parametrize("status", ["sent", "sending"])
+async def test_picking_the_house_a_payment_is_already_at_is_fine_after_the_receipt_is_sent(
+    db: AsyncSession, ids, status: str,
+) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    await _mark(db, receipt, status)
+    review = await _queued(db, ids, s)
+    s.txn.applicant_id = s.applicant.id
+
+    await _confirm(db, ids, s, review, s.second)
+
+    assert (s.txn.property_id, receipt.signed_lease_id, receipt.status) == (s.second.id, s.later.id, status)
+
+
+@pytest.mark.parametrize("status", ["sent", "sending"])
+async def test_an_edit_that_moves_a_payment_is_refused_once_its_receipt_is_sent(
+    db: AsyncSession, ids, status: str,
+) -> None:
+    """The edit and the house pick share one rule."""
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    await _mark(db, receipt, status)
+
+    with pytest.raises(ValueError, match="already sent for Second"):
+        await _replace(db, ids, s, s.first)
+
+    assert s.txn.property_id == s.second.id
+
+
+async def test_an_edit_that_keeps_the_house_is_fine_after_the_receipt_is_sent(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    await _mark(db, receipt, "sent")
+
+    await _replace(db, ids, s, s.second)
+
+    assert s.txn.property_id == s.second.id
+
+
+async def test_changing_the_payment_date_moves_its_unsent_receipt_period(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 7, 1), D(2025, 7, 31))
+
+    with patch.object(transaction_service, "unit_of_work", _session_factory(db)):
+        await transaction_service.update_transaction(_ctx(ids), s.txn.id, {"transaction_date": D(2025, 8, 20)})
+
+    assert (receipt.period_start_date, receipt.period_end_date) == (D(2025, 8, 1), D(2025, 8, 31))
+
+
+async def _split(db: AsyncSession, ids, s: Setup) -> None:
+    request = TransactionPropertySplitRequest(even_across=[s.first.id, s.second.id])
+    with patch.object(property_split_service, "unit_of_work", _session_factory(db)):
+        await property_split_service.set_split(_ctx(ids), s.txn.id, request)
+
+
+async def test_splitting_a_payment_moves_its_unsent_receipt_to_the_best_lease(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "first")
+    receipt = await _receipt(db, ids, s.txn)
+    assert receipt.signed_lease_id == s.earlier.id
+
+    await _split(db, ids, s)
+
+    assert (s.txn.property_id, receipt.signed_lease_id) == (None, s.later.id)
+
+
+async def test_splitting_a_payment_is_refused_once_its_receipt_is_sent(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "first")
+    receipt = await _receipt(db, ids, s.txn)
+    await _mark(db, receipt, "sent")
+
+    with pytest.raises(ValueError, match="already sent for First"):
+        await _split(db, ids, s)
+
+    assert s.txn.property_id == s.first.id
+
+
+async def test_the_receipt_write_skips_a_receipt_a_send_claimed_meanwhile(db: AsyncSession, ids) -> None:
+    s = await _setup(db, ids, "second")
+    receipt = await _receipt(db, ids, s.txn)
+    await _mark(db, receipt, "sending")
+
+    written = await pending_rent_receipt_repo.set_lease_and_period_if_pending(
+        db, receipt_id=receipt.id, organization_id=ids[0],
+        signed_lease_id=s.earlier.id, period_start_date=PAID, period_end_date=PAID,
+    )
+
+    assert not written
+    assert receipt.signed_lease_id == s.later.id
