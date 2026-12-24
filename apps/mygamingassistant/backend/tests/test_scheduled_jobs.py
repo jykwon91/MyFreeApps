@@ -2,7 +2,8 @@
 
 - every body logs its own failure and never raises (a raise would only be
   logged by APScheduler, but the job must keep its schedule either way)
-- sync_all_sources skips deleted sources and keeps going past a failure
+- sync_all_sources syncs every listed source and keeps going past a failure
+  (deleted sources are left out by source_repo: test_source_soft_delete.py)
 - cleanup_ingestion_downloads enforces the download-dir cap, oldest first
 """
 from __future__ import annotations
@@ -48,7 +49,6 @@ async def test_a_failing_job_is_logged_not_raised(
 class _Source:
     id: uuid.UUID
     kind: str
-    config_json: dict[str, bool] | None
 
 
 @dataclass
@@ -67,14 +67,9 @@ class _NoSession:
 
 
 @pytest.mark.asyncio
-async def test_sync_all_sources_skips_deleted_and_survives_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    active, deleted, broken, unconfigured = (uuid.uuid4() for _ in range(4))
-    sources = [
-        _Source(active, "youtube_channel", {"deleted": False}),
-        _Source(deleted, "youtube_channel", {"deleted": True}),
-        _Source(broken, "youtube_channel", {}),
-        _Source(unconfigured, "youtube_channel", None),
-    ]
+async def test_sync_all_sources_survives_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    active, broken, after = (uuid.uuid4() for _ in range(3))
+    sources = [_Source(active, "youtube_channel"), _Source(broken, "youtube_channel"), _Source(after, "youtube_channel")]
     synced: list[uuid.UUID] = []
 
     async def _sync(source_id: uuid.UUID, db: None) -> _Stats:
@@ -88,7 +83,7 @@ async def test_sync_all_sources_skips_deleted_and_survives_a_failure(monkeypatch
     monkeypatch.setattr(scheduled_jobs.ingestion_orchestrator, "sync_source", _sync)
 
     await scheduled_jobs.run_sync_all_sources()
-    assert synced == [active, broken, unconfigured]
+    assert synced == [active, broken, after]
 
 
 # ---------------------------------------------------------------------------

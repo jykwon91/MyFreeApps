@@ -36,7 +36,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -49,6 +49,8 @@ from app.repositories.game.lineup import (
     upsert_imported_lineup,
 )
 from app.services.game.lineup_exporter import LINEUP_SCALAR_FIELDS, PACK_VERSION
+from app.services.game.pack_error import PackError
+from app.services.game.source_pack_mapper import source_deleted_at
 
 logger = logging.getLogger(__name__)
 
@@ -59,15 +61,6 @@ logger = logging.getLogger(__name__)
 _DEFAULT_PACK_PATH = (
     Path(__file__).resolve().parents[3] / "data" / "lineup_library.json"
 )
-
-
-class PackError(Exception):
-    """The pack is unusable — wrong version, or references an unseeded slug.
-
-    Raised (not logged-and-skipped) so a bad pack aborts the whole import
-    transaction; partial libraries are worse than a clear failure the operator
-    can act on (run ``load-fixtures``, rebuild the pack, etc.).
-    """
 
 
 @dataclass
@@ -174,6 +167,7 @@ async def import_pack(db: AsyncSession, pack: dict) -> ImportStats:
             source_id=uuid.UUID(src["id"]),
             kind=src["kind"],
             config_json=src.get("config_json") or {},
+            deleted_at=source_deleted_at(src),
         )
         stats.sources_upserted += 1
 
