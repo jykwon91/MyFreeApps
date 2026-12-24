@@ -22,7 +22,13 @@ from minio.error import InvalidResponseError, ServerError
 
 from platform_shared.api import transparency_router
 from platform_shared.api.transparency_router import build_transparency_router
+from platform_shared.core import limit_refusal_log
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
 from platform_shared.core.storage import StorageNotConfiguredError
+from platform_shared.core.transparency_limit_constants import (
+    KOFI_WEBHOOKS_PER_NETWORK,
+    TRANSPARENCY_READS_PER_NETWORK,
+)
 from platform_shared.schemas.transparency import MonthBucket, TransparencyDocument
 from platform_shared.services.transparency import (
     anthropic_cost_service,
@@ -398,3 +404,81 @@ class TestGetTransparencyStorageFailure:
         resp = _client(_settings()).get("/transparency")
         assert resp.status_code == 503
         assert any(key in r.getMessage() for r in caplog.records)
+
+
+class TestTransparencyLimits:
+    """Both routes are reachable signed out, so each has a per-network budget."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh_logs(self, monkeypatch: pytest.MonkeyPatch) -> list[float]:
+        now = [1000.0]
+        monkeypatch.setattr(transparency_router.kofi_rejection_log, "clock", lambda: now[0])
+        transparency_router.kofi_rejection_log.reset()
+        limit_refusal_log.reset_refusal_logs()
+        yield now
+        transparency_router.kofi_rejection_log.reset()
+        limit_refusal_log.reset_refusal_logs()
+
+    def test_the_read_is_refused_past_its_budget_with_retry_after(self, fake_storage: FakeStorageClient) -> None:
+        client = _client(_settings())
+        one = {"X-Forwarded-For": "2001:db8:1:2::1"}
+        for _ in range(TRANSPARENCY_READS_PER_NETWORK):
+            assert client.get("/transparency", headers=one).status_code == 200
+
+        refused = client.get("/transparency", headers={"X-Forwarded-For": "2001:db8:1:2::ffff"})
+        assert refused.status_code == 429
+        assert int(refused.headers["Retry-After"]) > 0
+        assert client.get("/transparency", headers={"X-Forwarded-For": "2001:db8:1:3::1"}).status_code == 200
+
+    def test_the_webhook_is_refused_past_its_budget_before_reading_the_body(
+        self, fake_storage: FakeStorageClient, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        client = _client(_settings())
+        one = {**_FORM_HEADERS, "X-Forwarded-For": "203.0.113.7"}
+        for index in range(KOFI_WEBHOOKS_PER_NETWORK):
+            body = _form_body(_payload(message_id=f"m{index}"))
+            assert client.post("/donations/kofi-webhook", content=body, headers=one).status_code == 200
+
+        with caplog.at_level("WARNING", logger="platform_shared.core.limit_refusal_log"):
+            refused = client.post("/donations/kofi-webhook", content=b"not-a-kofi-body", headers=one)
+        assert refused.status_code == 429
+        assert "Ko-fi webhook refused by its rate limit" in caplog.text
+        other = {**_FORM_HEADERS, "X-Forwarded-For": "203.0.113.8"}
+        assert client.post(
+            "/donations/kofi-webhook", content=_form_body(_payload(message_id="other")), headers=other,
+        ).status_code == 200
+
+    @pytest.mark.parametrize(
+        ("token", "status", "text"),
+        [
+            pytest.param("tok-123", 401, "verification_token mismatch", id="wrong-token"),
+            pytest.param("", 404, "has no KOFI_VERIFICATION_TOKEN", id="not-the-primary"),
+        ],
+    )
+    def test_a_flood_of_rejected_webhooks_logs_one_line_then_a_count(
+        self,
+        _fresh_logs: list[float],
+        fake_storage: FakeStorageClient,
+        caplog: pytest.LogCaptureFixture,
+        token: str,
+        status: int,
+        text: str,
+    ) -> None:
+        client = _client(_settings(kofi_verification_token=token))
+        body = _form_body(_payload(verification_token="WRONG"))
+
+        def lines() -> list[str]:
+            return [r.getMessage() for r in caplog.records if text in r.getMessage()]
+
+        with caplog.at_level("WARNING", logger="platform_shared.api.transparency_router"):
+            for index in range(50):
+                headers = {**_FORM_HEADERS, "X-Forwarded-For": f"198.51.100.{index}"}
+                assert client.post("/donations/kofi-webhook", content=body, headers=headers).status_code == status
+            assert len(lines()) == 1
+            assert lines()[0].endswith("; 0 more since the last line")
+
+            _fresh_logs[0] += LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+            client.post("/donations/kofi-webhook", content=body, headers=_FORM_HEADERS)
+
+        assert len(lines()) == 2
+        assert lines()[1].endswith("; 49 more since the last line")

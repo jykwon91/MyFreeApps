@@ -21,17 +21,19 @@ import json
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Mapping, Optional
+from typing import Any, Awaitable, Callable, Mapping
 
 from fastapi import HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.account_flow_limit_constants import PASSWORD_RESET_SUBMIT_PATH_SUFFIX
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_network import client_network_key, client_wide_network_key
 from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.json_content_type import is_json_content_type
+from platform_shared.core.limit_refusal_log import log_limit_refusal
 from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.services.auth_event_service import log_auth_event
@@ -53,6 +55,11 @@ class ClientNetworkLimiter:
     IPv4 client's two keys are the same address, and the wider budget is
     never the one that refuses it.
 
+    ``wide_network_only=True`` drops the per-/64 tier: one budget of
+    ``max_attempts`` per IPv6 /48 (or IPv4 address). For budgets so large that a
+    per-/64 share separates nobody (MGA's public reads, thousands per window);
+    it also stores one key per /48 instead of one per /64.
+
     Usage::
 
         limiter = ClientNetworkLimiter(max_attempts=10, window_seconds=300)
@@ -65,20 +72,25 @@ class ClientNetworkLimiter:
         window_seconds: int,
         *,
         wide_max_attempts: int | None = None,
+        wide_network_only: bool = False,
     ) -> None:
         if max_attempts < 1:
             raise ValueError(f"max_attempts must be at least 1, got {max_attempts}")
-        if wide_max_attempts is None:
+        if wide_network_only:
+            if wide_max_attempts is not None:
+                raise ValueError("wide_network_only has one budget: pass max_attempts only")
+            wide_max_attempts = max_attempts
+        elif wide_max_attempts is None:
             wide_max_attempts = max_attempts * CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
         if wide_max_attempts < max_attempts:
             raise ValueError("wide_max_attempts must be at least max_attempts")
-        self._network = RateLimiter(max_attempts, window_seconds)
+        self._network: RateLimiter | None = None if wide_network_only else RateLimiter(max_attempts, window_seconds)
         self._wide_network = RateLimiter(wide_max_attempts, window_seconds)
 
     @property
     def max_attempts(self) -> int:
-        """How many attempts one network (IPv4 address or IPv6 /64) gets per window."""
-        return self._network.max_attempts
+        """How many attempts one network (IPv4 address or IPv6 /64; the /48 when ``wide_network_only``) gets per window."""
+        return (self._network or self._wide_network).max_attempts
 
     @property
     def wide_max_attempts(self) -> int:
@@ -87,14 +99,14 @@ class ClientNetworkLimiter:
 
     @property
     def window_seconds(self) -> int:
-        return self._network.window_seconds
+        return self._wide_network.window_seconds
 
-    def retry_after_seconds(self, request: Request) -> Optional[int]:
+    def retry_after_seconds(self, request: Request) -> int | None:
         """Seconds until ``request``'s client may try again, or None. Records nothing."""
         waits = [
             wait
             for wait in (
-                self._network.retry_after_seconds(client_network_key(request)),
+                self._network.retry_after_seconds(client_network_key(request)) if self._network else None,
                 self._wide_network.retry_after_seconds(client_wide_network_key(request)),
             )
             if wait is not None
@@ -120,12 +132,14 @@ class ClientNetworkLimiter:
         """
         if self.wide_network_is_full(request):
             raise HTTPException(status_code=429, detail=RATE_LIMIT_GENERIC_DETAIL)
-        self._network.check(client_network_key(request))
+        if self._network is not None:
+            self._network.check(client_network_key(request))
         self._wide_network.check(client_wide_network_key(request))
 
     def reset(self) -> None:
         """Forget every recorded attempt in both budgets (test-mode helpers)."""
-        self._network.reset()
+        if self._network is not None:
+            self._network.reset()
         self._wide_network.reset()
 
 
@@ -147,11 +161,69 @@ def check_user_rate_limit(user_id: uuid.UUID, *limiters: RateLimiter) -> None:
         limiter.check(key)
 
 
+def check_with_retry_after(limiter: ClientNetworkLimiter, request: Request) -> None:
+    """``limiter.check(request)``, but the 429 carries ``Retry-After`` (same body)."""
+    try:
+        limiter.check(request)
+    except HTTPException as exc:
+        retry_after = limiter.retry_after_seconds(request)
+        headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=headers) from exc
+
+
+def check_client_network_limit(limiter: ClientNetworkLimiter, request: Request, route: str) -> None:
+    """``check_with_retry_after``, and a refusal is logged at WARNING under ``route`` (throttled)."""
+    try:
+        check_with_retry_after(limiter, request)
+    except HTTPException:
+        log_limit_refusal(limiter, request, route)
+        raise
+
+
+def make_check_client_network_limit(
+    limiter: ClientNetworkLimiter, route: str,
+) -> Callable[[Request], Awaitable[None]]:
+    """Build a FastAPI dependency that charges ``limiter`` for the caller's network (429 when full).
+
+    For a route a signed-out caller reaches, added with ``dependencies=[Depends(...)]``
+    on the route or on ``include_router``. The 429 carries ``Retry-After`` and the
+    shared generic detail, and a refusal is logged at WARNING under ``route`` (a
+    label, never the request path, which can hold a token), throttled by
+    ``limit_refusal_log``.
+    """
+
+    async def _check_client_network_limit(request: Request) -> None:
+        check_client_network_limit(limiter, request, route)
+
+    return _check_client_network_limit
+
+
+def make_check_password_reset_limits(
+    request_limiter: ClientNetworkLimiter, reset_limiter: ClientNetworkLimiter,
+) -> Callable[[Request], Awaitable[None]]:
+    """One dependency for fastapi-users' reset router, which mounts both of its routes in one include.
+
+    ``/reset-password`` charges ``reset_limiter``; ``/forgot-password`` (and anything
+    else on the router) charges ``request_limiter``. Both go through
+    ``make_check_client_network_limit``, so each 429 has Retry-After and is logged.
+    """
+    check_request = make_check_client_network_limit(request_limiter, "Password reset email")
+    check_reset = make_check_client_network_limit(reset_limiter, "Password reset")
+
+    async def _check_password_reset_limits(request: Request) -> None:
+        if request.url.path.endswith(PASSWORD_RESET_SUBMIT_PATH_SUFFIX):
+            await check_reset(request)
+        else:
+            await check_request(request)
+
+    return _check_password_reset_limits
+
+
 # ---------------------------------------------------------------------------
 # PII-safe email domain extractor
 # ---------------------------------------------------------------------------
 
-def email_domain_from_request(request: Request) -> Optional[str]:
+def email_domain_from_request(request: Request) -> str | None:
     """Best-effort read of the submitted email domain from a login request.
 
     Pulled from ``request.state.login_email`` if a higher layer (e.g. an

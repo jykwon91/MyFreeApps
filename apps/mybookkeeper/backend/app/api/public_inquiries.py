@@ -13,10 +13,10 @@ doesn't require a logged-in user. Defense-in-depth lives in the service layer
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.core.config import settings
-from app.core.rate_limit import ClientNetworkLimiter
+from app.core.rate_limit import ClientNetworkLimiter, check_public_listing_rate_limit, make_check_client_network_limit
 from app.core.request_utils import get_client_ip
 from app.schemas.inquiries.public_inquiry_request import (
     PUBLIC_INQUIRY_FRIENDLY_ERROR_TELL_MORE,
@@ -43,6 +43,7 @@ public_inquiry_limiter = ClientNetworkLimiter(
     max_attempts=settings.inquiry_public_rate_limit_max,
     window_seconds=settings.inquiry_public_rate_limit_window_seconds,
 )
+check_public_inquiry_limit = make_check_client_network_limit(public_inquiry_limiter, "Public inquiry form")
 
 # Generic message returned on EVERY filter failure except the friendly
 # "tell us more" gate. Keeps anti-spam intel out of the response so an
@@ -67,7 +68,11 @@ _CAPTCHA_UNAVAILABLE_DETAIL = (
 router = APIRouter(tags=["public-inquiries"])
 
 
-@router.get("/listings/public/{slug}", response_model=PublicListingResponse)
+@router.get(
+    "/listings/public/{slug}",
+    response_model=PublicListingResponse,
+    dependencies=[Depends(check_public_listing_rate_limit)],
+)
 async def get_public_listing(slug: str) -> PublicListingResponse:
     """Public listing lookup for the inquiry form header.
 
@@ -87,7 +92,11 @@ async def get_public_listing(slug: str) -> PublicListingResponse:
         raise HTTPException(status_code=404, detail="Listing not found") from exc
 
 
-@router.post("/inquiries/public", status_code=200)
+@router.post(
+    "/inquiries/public",
+    status_code=200,
+    dependencies=[Depends(check_public_inquiry_limit)],
+)
 async def submit_public_inquiry(
     payload: PublicInquiryRequest,
     request: Request,
@@ -103,8 +112,7 @@ async def submit_public_inquiry(
     client_ip = get_client_ip(request)
     user_agent = request.headers.get("User-Agent", "")[:500] or None
 
-    # Step 1: per-client-network and per-/48 rate limit (raises the shared generic 429).
-    public_inquiry_limiter.check(request)
+    # Step 1, the per-client-network and per-/48 rate limit, is the route's dependency.
 
     # Step 2: Turnstile (no-op when secret is empty).
     # Don't reject on failure here — pass the result into the spam pipeline so

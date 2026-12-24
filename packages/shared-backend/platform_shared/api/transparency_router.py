@@ -27,10 +27,21 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
 
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
+from platform_shared.core.provider_webhook_limit import make_check_provider_webhook_limit
+from platform_shared.core.rate_limit import ClientNetworkLimiter, make_check_client_network_limit
 from platform_shared.core.storage import STORAGE_UNAVAILABLE_ERRORS, describe_storage_error
+from platform_shared.core.transparency_limit_constants import (
+    KOFI_LOGGED_FIELD_MAX_CHARS,
+    KOFI_WEBHOOK_WINDOW_SECONDS,
+    KOFI_WEBHOOKS_PER_NETWORK,
+    TRANSPARENCY_READ_WINDOW_SECONDS,
+    TRANSPARENCY_READS_PER_NETWORK,
+)
 from platform_shared.schemas.common import StatusResponse
 from platform_shared.schemas.transparency import TransparencyResponse
 from platform_shared.services.transparency import (
@@ -51,6 +62,13 @@ _OUTCOME_STATUS: dict[DonationOutcome, str] = {
     DonationOutcome.REFUSED: "ignored",
 }
 
+_KOFI_WEBHOOK_ROUTE = "Ko-fi webhook"
+
+# The webhook is unauthenticated, so a caller sending wrong tokens (or posting to an
+# app that has none) would log a WARNING, and report to Sentry, once per request.
+# The first line per kind logs at once; later ones are counted into the next line.
+kofi_rejection_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
+
 
 def build_transparency_router(settings: object) -> APIRouter:
     """Construct the public transparency router bound to ``settings``.
@@ -63,8 +81,14 @@ def build_transparency_router(settings: object) -> APIRouter:
             concrete Settings subclass.
     """
     router = APIRouter(tags=["transparency"])
+    read_limiter = ClientNetworkLimiter(TRANSPARENCY_READS_PER_NETWORK, TRANSPARENCY_READ_WINDOW_SECONDS)
+    webhook_limiter = ClientNetworkLimiter(KOFI_WEBHOOKS_PER_NETWORK, KOFI_WEBHOOK_WINDOW_SECONDS)
 
-    @router.get("/transparency", response_model=TransparencyResponse)
+    @router.get(
+        "/transparency",
+        response_model=TransparencyResponse,
+        dependencies=[Depends(make_check_client_network_limit(read_limiter, "Transparency page"))],
+    )
     async def get_transparency() -> TransparencyResponse:
         now = datetime.now(timezone.utc)
         try:
@@ -91,7 +115,11 @@ def build_transparency_router(settings: object) -> APIRouter:
             ) from exc
         return transparency_store.project_response(document, now, records)
 
-    @router.post("/donations/kofi-webhook", response_model=StatusResponse)
+    @router.post(
+        "/donations/kofi-webhook",
+        response_model=StatusResponse,
+        dependencies=[Depends(make_check_provider_webhook_limit(webhook_limiter, _KOFI_WEBHOOK_ROUTE))],
+    )
     async def kofi_webhook(request: Request) -> StatusResponse:
         raw = await request.body()
         payload_dict = kofi_service.parse_kofi_form_body(raw)
@@ -104,20 +132,29 @@ def build_transparency_router(settings: object) -> APIRouter:
             # Not the configured writer. Ko-fi targets exactly one URL, so this
             # is misrouted traffic against a permanently-wrong endpoint — return
             # 404 (not 503, which would make Ko-fi retry forever) so it stops.
-            logger.warning(
-                "Ko-fi webhook received but this app has no "
-                "KOFI_VERIFICATION_TOKEN (not the transparency primary)",
-            )
+            suppressed = kofi_rejection_log.suppressed_to_report("unconfigured")
+            if suppressed is not None:
+                logger.warning(
+                    "Ko-fi webhook received but this app has no "
+                    "KOFI_VERIFICATION_TOKEN (not the transparency primary); "
+                    "%d more since the last line",
+                    suppressed,
+                )
             raise HTTPException(
                 status_code=404, detail="transparency_writer_not_configured",
             )
 
         if not kofi_service.verify_kofi_token(payload, expected_token=expected):
-            logger.warning(
-                "Ko-fi webhook verification_token mismatch: message_id=%s type=%s",
-                payload.message_id,
-                payload.type,
-            )
+            suppressed = kofi_rejection_log.suppressed_to_report("token_mismatch")
+            if suppressed is not None:
+                logger.warning(
+                    "Ko-fi webhook verification_token mismatch: message_id=%r type=%r; "
+                    "%d more since the last line",
+                    # The caller wrote both, so they're quoted and cut short.
+                    payload.message_id[:KOFI_LOGGED_FIELD_MAX_CHARS],
+                    payload.type[:KOFI_LOGGED_FIELD_MAX_CHARS],
+                    suppressed,
+                )
             raise HTTPException(status_code=401, detail="invalid_verification_token")
 
         try:

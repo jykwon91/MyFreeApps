@@ -35,7 +35,9 @@ from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
     check_register_rate_limit,
     require_turnstile,
 )
@@ -142,6 +144,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes -- /auth/request-verify-token and /auth/verify
@@ -149,6 +152,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE the fastapi-users users router

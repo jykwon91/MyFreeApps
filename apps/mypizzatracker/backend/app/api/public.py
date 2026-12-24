@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.rate_limit import (
     check_public_lookup_rate_limit,
     check_public_order_rate_limit,
+    check_public_read_rate_limit,
 )
 from app.db.session import get_db
 from app.repositories.order import order_repo
@@ -47,14 +48,22 @@ def _service_error(exc: OrderServiceError) -> HTTPException:
     return HTTPException(status_code=exc.http_status, detail=str(exc))
 
 
-@router.get("/menu", response_model=PublicMenuRead)
+@router.get(
+    "/menu",
+    response_model=PublicMenuRead,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_public_menu(
     db: AsyncSession = Depends(get_db),
 ) -> PublicMenuRead:
     return await public_service.build_public_menu(db)
 
 
-@router.get("/drops/current", response_model=PublicDropRead)
+@router.get(
+    "/drops/current",
+    response_model=PublicDropRead,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_current_drop(
     db: AsyncSession = Depends(get_db),
 ) -> PublicDropRead:
@@ -126,7 +135,11 @@ async def lookup_public_customer(
     return payload
 
 
-@router.get("/orders/{order_id}", response_model=PublicOrderConfirmation)
+@router.get(
+    "/orders/{order_id}",
+    response_model=PublicOrderConfirmation,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_public_order(
     order_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),

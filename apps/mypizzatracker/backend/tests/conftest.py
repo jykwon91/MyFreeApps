@@ -56,12 +56,27 @@ def _reset_login_limiter():
     the next test and trip a spurious 429.
     """
     from app.core.rate_limit import (
+        email_verify_limiter,
         login_limiter,
+        password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
         public_lookup_global_limiter,
         public_lookup_limiter,
         public_order_limiter,
+        public_read_limiter,
     )
-    limiters = (login_limiter, public_order_limiter, public_lookup_limiter, public_lookup_global_limiter)
+    limiters = (
+        login_limiter,
+        public_order_limiter,
+        public_lookup_limiter,
+        public_lookup_global_limiter,
+        public_read_limiter,
+        password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
+        email_verify_limiter,
+    )
     for limiter in limiters:
         limiter.reset()
     yield

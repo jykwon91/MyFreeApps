@@ -75,6 +75,22 @@ describe("PublicWelcomeManual — gate", () => {
 });
 
 describe("PublicWelcomeManual — unlock", () => {
+  it("shows the PIN form with the too-many-tries message, not a dead link, when the gate check 429s", async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ response: { status: 429 } });
+    renderPage();
+    expect(await screen.findByTestId("public-welcome-manual-pin-form")).toBeInTheDocument();
+    expect(screen.getByText("Too many attempts. Try again in a few minutes.")).toBeInTheDocument();
+    expect(screen.queryByTestId("public-welcome-manual-not-active")).not.toBeInTheDocument();
+  });
+
+  it("shows the PIN form with a retry message when the gate check fails for another reason", async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ response: { status: 503 } });
+    renderPage();
+    expect(await screen.findByTestId("public-welcome-manual-pin-form")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong. Please try again.")).toBeInTheDocument();
+    expect(screen.queryByTestId("public-welcome-manual-not-active")).not.toBeInTheDocument();
+  });
+
   it("shows an inline error and clears the field on a wrong PIN", async () => {
     (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { requires_pin: true } });
     (api.post as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ response: { status: 401 } });

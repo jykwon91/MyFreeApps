@@ -65,7 +65,11 @@ from app.core.media_public_base_url_guard import check_media_public_base_url_res
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
+    check_public_asset_rate_limit,
+    check_public_read_rate_limit,
     require_turnstile,
 )
 from app.core.body_size_cap import BodySizeCapMiddleware
@@ -178,6 +182,11 @@ async def _seed_operator_if_configured() -> None:
     await seed_operator_user(email, hashed_password)
 
 
+# Signed-out reads and assets: one per-network budget each (app.core.rate_limit).
+_PUBLIC_READ = [Depends(check_public_read_rate_limit)]
+_PUBLIC_ASSET = [Depends(check_public_asset_rate_limit)]
+
+
 def _mount_public_routes(app: FastAPI) -> None:
     """Mount the public read-only surface — served in BOTH modes.
 
@@ -195,19 +204,19 @@ def _mount_public_routes(app: FastAPI) -> None:
     ``discord_enabled=True``; else absent (404).
     """
     app.include_router(health.router, tags=["health"])
-    app.include_router(games.router)
+    app.include_router(games.router, dependencies=_PUBLIC_READ)
     app.include_router(client_errors.router)  # phone error reports, accepted signed out
-    app.include_router(lineups.public_router)
-    app.include_router(lineup_packages.public_router)
+    app.include_router(lineups.public_router, dependencies=_PUBLIC_READ)
+    app.include_router(lineup_packages.public_router, dependencies=_PUBLIC_READ)
     app.include_router(wow_items.router)  # Turnstile + per-IP + daily-capped
-    app.include_router(wow_map_captures.public_router)
-    app.include_router(wow_prices.router)  # auction-house prices, filled by the scheduler
-    app.include_router(wow_icons.router)  # in-game icons, from object storage
-    app.include_router(wow_server_status.router)  # Server-cached Blizzard status
+    app.include_router(wow_map_captures.public_router, dependencies=_PUBLIC_READ)
+    app.include_router(wow_prices.router, dependencies=_PUBLIC_READ)  # auction-house prices, filled by the scheduler
+    app.include_router(wow_icons.router, dependencies=_PUBLIC_ASSET)  # in-game icons, from object storage
+    app.include_router(wow_server_status.router, dependencies=_PUBLIC_READ)  # Server-cached Blizzard status
     app.include_router(wow_characters.router)  # Your character: per-IP + cached Blizzard profile
     app.include_router(wow_guilds.router)  # guild page: per-IP, database only
     app.include_router(wow_sim_export.router)  # sim runner: bearer token, 404 until one is set
-    app.include_router(wow_features.public_router)  # submit: Turnstile + per-IP + daily-capped
+    app.include_router(wow_features.public_router, dependencies=_PUBLIC_READ)  # submit: Turnstile + per-IP + daily-capped
     app.include_router(wow_chat.router)  # Ask chat relay: body cap + ticket + per-IP + Turnstile + token caps
 
     # Disabled = absent (404), not present-but-broken.
@@ -277,11 +286,19 @@ def _mount_auth_routes(app: FastAPI) -> None:
     for _route in _reset_router.routes:
         if getattr(_route, "path", None) == "/forgot-password":
             _route.dependencies.append(Depends(require_turnstile))
-    app.include_router(_reset_router, prefix="/auth", tags=["auth"])
+    app.include_router(
+        _reset_router,
+        prefix="/auth",
+        tags=["auth"],
+        dependencies=[Depends(check_password_reset_rate_limit)],
+    )
 
     # Email verification routes — /auth/request-verify-token and /auth/verify
     app.include_router(
-        fastapi_users.get_verify_router(UserRead), prefix="/auth", tags=["auth"]
+        fastapi_users.get_verify_router(UserRead),
+        prefix="/auth",
+        tags=["auth"],
+        dependencies=[Depends(check_email_verify_rate_limit)],
     )
 
     # Register account self-service routes BEFORE the fastapi-users users router

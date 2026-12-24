@@ -11,6 +11,8 @@ import {
 import { Briefcase } from "lucide-react";
 import { register } from "@/lib/auth";
 import { useGetInviteInfoQuery } from "@myjobhunter/api-client/store/invitesApi";
+import { TOO_MANY_TRIES_COPY } from "@platform/core/constants/tooManyTries";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 
 const INVITE_TOKEN_STORAGE_KEY = "myjobhunter.pendingInviteToken";
 
@@ -63,6 +65,14 @@ function RegisterWithInvite({ token }: RegisterWithInviteProps) {
 
   if (isLoading) {
     return <CenteredCard title="Checking your invite…" />;
+  }
+
+  if (isError && isRateLimited(error)) {
+    return (
+      <CenteredCard title={TOO_MANY_TRIES_COPY.title}>
+        <p className="text-sm text-muted-foreground" role="status">{TOO_MANY_TRIES_COPY.body}</p>
+      </CenteredCard>
+    );
   }
 
   if (isError) {

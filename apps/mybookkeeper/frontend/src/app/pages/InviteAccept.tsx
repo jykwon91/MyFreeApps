@@ -6,6 +6,8 @@ import { useCurrentUser } from "@/shared/hooks/useCurrentUser";
 import { extractErrorMessage, FieldFeedback, fieldFeedbackAria, Skeleton } from "@platform/ui";
 import { LoadingButton, TurnstileWidget, useTurnstileToken } from "@platform/ui";
 import InviteAcceptStatus from "@/shared/components/invite/InviteAcceptStatus";
+import TooManyTriesNotice from "@/shared/components/TooManyTriesNotice";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { useAcceptInvite } from "@/shared/hooks/useAcceptInvite";
 import api from "@/shared/lib/api";
 import { USER_NAME_INPUT_MAX_LENGTH } from "@/shared/lib/constants";
@@ -114,6 +116,10 @@ export default function InviteAccept() {
   }
 
   // Error or not found
+  if (isRateLimited(infoError)) {
+    return <TooManyTriesNotice />;
+  }
+
   if (infoError || !inviteInfo) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-muted">

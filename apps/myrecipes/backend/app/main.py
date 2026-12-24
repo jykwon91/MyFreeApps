@@ -36,7 +36,11 @@ from app.core.config import settings
 from app.core.observability import init_sentry
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
+    check_image_proxy_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
+    check_public_read_rate_limit,
     check_register_rate_limit,
     require_turnstile,
 )
@@ -140,6 +144,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes -- /auth/request-verify-token and /auth/verify
@@ -147,6 +152,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE the fastapi-users users router
@@ -171,7 +177,7 @@ app.include_router(admin.router)
 # App-specific domain routes (MyRecipes): recipes + version history + cook logs.
 # Public-read / auth-write split — public_router is unauthenticated (browse the
 # library), auth_router gates writes + owner-only cook logs at the router level.
-app.include_router(recipes.public_router)
+app.include_router(recipes.public_router, dependencies=[Depends(check_public_read_rate_limit)])
 app.include_router(recipes.auth_router)
 
 # Recipe discovery (web search -> candidates -> full read). Auth-gated and
@@ -179,7 +185,7 @@ app.include_router(recipes.auth_router)
 # separate because an <img> cannot carry a bearer token and is authorised by
 # a per-URL signature instead. See app/api/discovery.py.
 app.include_router(discovery.router)
-app.include_router(discovery.image_router)
+app.include_router(discovery.image_router, dependencies=[Depends(check_image_proxy_rate_limit)])
 
 # Shared platform admin router -- generic user-management endpoints
 # (list/role/activate/deactivate/superuser/stats-users).

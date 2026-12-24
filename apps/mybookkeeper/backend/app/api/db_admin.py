@@ -12,6 +12,8 @@ import logging
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 from platform_shared.core.client_network import client_network_key
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
 
 from app.core.config import settings
 from app.core.db_admin_query_error import DbAdminQueryError
@@ -33,6 +35,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin/db", tags=["admin-db"])
 
+# Anyone can send these, and a blocked caller would log one per request: one line per kind a while.
+admin_key_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
+
 
 async def _require_admin_access(
     request: Request,
@@ -40,7 +45,7 @@ async def _require_admin_access(
 ) -> None:
     """Require a valid static admin API key (compared in constant time).
 
-    Wrong-key attempts are logged (client IP and path, never the key) and
+    Wrong-key and missing-key attempts are logged (client IP and path, never the key) and
     counted per client network and its IPv6 /48; once either is over the limit it gets 429
     before any key is compared, so the key cannot be guessed at speed.
     """
@@ -48,8 +53,8 @@ async def _require_admin_access(
     network = client_network_key(request)
     retry_after = admin_db_key_failure_limiter.retry_after_seconds(request)
     if retry_after is not None:
-        logger.warning(
-            "Admin DB key attempt blocked by rate limit: ip=%s network=%s path=%s",
+        admin_key_log.warning(
+            logger, "blocked", "Admin DB key attempt blocked by rate limit: ip=%s network=%s path=%s",
             client_ip, network, request.url.path,
         )
         raise HTTPException(
@@ -58,15 +63,16 @@ async def _require_admin_access(
             headers={"Retry-After": str(retry_after)},
         )
     if not x_admin_api_key:
-        logger.warning(
-            "Admin DB request without API key: ip=%s path=%s", client_ip, request.url.path,
+        admin_key_log.warning(
+            logger, "missing", "Admin DB request without API key: ip=%s path=%s", client_ip, request.url.path,
         )
+        admin_db_key_failure_limiter.check(request)
         raise HTTPException(status_code=401, detail="X-Admin-Api-Key header required")
     if not settings.admin_api_key:
         raise HTTPException(status_code=503, detail="Admin API key not configured")
     if not admin_api_key_matches(x_admin_api_key, settings.admin_api_key):
-        logger.warning(
-            "Admin DB API key rejected: ip=%s network=%s path=%s",
+        admin_key_log.warning(
+            logger, "rejected", "Admin DB API key rejected: ip=%s network=%s path=%s",
             client_ip, network, request.url.path,
         )
         admin_db_key_failure_limiter.check(request)

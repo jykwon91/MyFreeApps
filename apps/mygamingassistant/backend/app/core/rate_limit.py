@@ -13,9 +13,22 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.account_flow_limit_constants import (
+    EMAIL_VERIFY_ATTEMPTS_PER_NETWORK,
+    EMAIL_VERIFY_WINDOW_SECONDS,
+    PASSWORD_RESET_ATTEMPTS_PER_NETWORK,
+    PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+    PASSWORD_RESET_SUBMITS_PER_NETWORK,
+    PASSWORD_RESET_WINDOW_SECONDS,
+)
+from platform_shared.core.health_limit_constants import HEALTH_CHECK_WINDOW_SECONDS, HEALTH_CHECKS_PER_NETWORK
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
+    check_client_network_limit,
+    check_with_retry_after,
     make_check_account_not_locked,
+    make_check_client_network_limit,
+    make_check_password_reset_limits,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
     make_require_turnstile,
@@ -31,6 +44,7 @@ from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
 __all__ = [
     "ClientNetworkLimiter",
+    "check_client_network_limit",
     "check_with_retry_after",
     "RATE_LIMIT_GENERIC_DETAIL",
     "get_user_by_email",
@@ -43,6 +57,17 @@ __all__ = [
     "verify_turnstile_token",
     "require_turnstile",
     "require_wow_chat_turnstile",
+    "password_reset_limiter",
+    "email_verify_limiter",
+    "password_reset_submit_limiter",
+    "health_limiter",
+    "check_password_reset_rate_limit",
+    "check_email_verify_rate_limit",
+    "check_health_rate_limit",
+    "public_read_limiter",
+    "public_asset_limiter",
+    "check_public_read_rate_limit",
+    "check_public_asset_rate_limit",
 ]
 
 
@@ -57,6 +82,51 @@ login_limiter = ClientNetworkLimiter(
 
 # Mirrors MJH's totp_limiter (20 / 300s).
 totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
+
+
+# ---------------------------------------------------------------------------
+# Signed-out account emails and links (the fastapi-users routers in app.main)
+# ---------------------------------------------------------------------------
+
+# Forgot + reset password share one budget, request-verify-token + verify another
+# (platform_shared.core.account_flow_limit_constants): each request for a link
+# emails whatever address the caller names.
+password_reset_limiter = ClientNetworkLimiter(
+    max_attempts=PASSWORD_RESET_ATTEMPTS_PER_NETWORK, window_seconds=PASSWORD_RESET_WINDOW_SECONDS,
+)
+email_verify_limiter = ClientNetworkLimiter(
+    max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
+)
+# Submitting the new password: its own, looser budget, so a reset refused for a weak or
+# breached password doesn't use up the reset email's (platform_shared account_flow_limit_constants).
+password_reset_submit_limiter = ClientNetworkLimiter(
+    max_attempts=PASSWORD_RESET_SUBMITS_PER_NETWORK, window_seconds=PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+)
+# GET /health opens a database session (platform_shared health_limit_constants).
+health_limiter = ClientNetworkLimiter(max_attempts=HEALTH_CHECKS_PER_NETWORK, window_seconds=HEALTH_CHECK_WINDOW_SECONDS)
+check_health_rate_limit = make_check_client_network_limit(health_limiter, "Health check")
+check_password_reset_rate_limit = make_check_password_reset_limits(password_reset_limiter, password_reset_submit_limiter)
+check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
+
+
+# ---------------------------------------------------------------------------
+# Signed-out public reads (settings.public_read_* / public_asset_*)
+# ---------------------------------------------------------------------------
+
+public_read_limiter = ClientNetworkLimiter(
+    max_attempts=settings.public_read_rate_limit_threshold,
+    window_seconds=settings.public_read_rate_limit_window_seconds,
+    # Thousands per window: a per-/64 share would separate nobody, so one budget per /48.
+    wide_network_only=True,
+)
+public_asset_limiter = ClientNetworkLimiter(
+    max_attempts=settings.public_asset_rate_limit_threshold,
+    window_seconds=settings.public_asset_rate_limit_window_seconds,
+    # Thousands per window: a per-/64 share would separate nobody, so one budget per /48.
+    wide_network_only=True,
+)
+check_public_read_rate_limit = make_check_client_network_limit(public_read_limiter, "Public reads")
+check_public_asset_rate_limit = make_check_client_network_limit(public_asset_limiter, "Public assets")
 
 
 # ---------------------------------------------------------------------------
@@ -86,16 +156,6 @@ require_wow_chat_turnstile = make_require_turnstile(
     verify=_verify_turnstile,
     expected_action=WOW_CHAT_TURNSTILE_ACTION,
 )
-
-
-def check_with_retry_after(limiter: ClientNetworkLimiter, request: Request) -> None:
-    """``limiter.check(request)``, but the 429 carries ``Retry-After`` (same body)."""
-    try:
-        limiter.check(request)
-    except HTTPException as exc:
-        retry_after = limiter.retry_after_seconds(request)
-        headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail, headers=headers) from exc
 
 
 # ---------------------------------------------------------------------------

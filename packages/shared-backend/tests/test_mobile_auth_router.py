@@ -15,6 +15,7 @@ from platform_shared.api.mobile_auth_router import build_mobile_auth_router
 from platform_shared.auth.refreshed_session import RefreshedSession
 from platform_shared.core.client_network_constants import CLIENT_NETWORK_WIDE_BUDGET_MULTIPLIER
 from platform_shared.core.refresh_session_limits import (
+    LOGOUT_ATTEMPTS_PER_IP,
     MOBILE_ACCESS_TOKEN_SECONDS,
     REFRESH_ATTEMPTS_PER_IP,
     REFRESH_ATTEMPTS_PER_SESSION,
@@ -225,6 +226,22 @@ def test_logout_ends_the_session_and_needs_no_access_token() -> None:
     response = harness.client.post("/auth/mobile/logout", json={"refresh_token": "old-refresh"})
     assert response.status_code == 204
     harness.sessions.end.assert_awaited_once()
+
+
+def test_logout_is_limited_per_network_and_a_refused_one_ends_nothing() -> None:
+    harness = _Harness()
+
+    def logout(forwarded_for: str) -> int:
+        return harness.client.post(
+            "/auth/mobile/logout", json={"refresh_token": "old-refresh"}, headers={"X-Forwarded-For": forwarded_for},
+        ).status_code
+
+    for host in range(1, LOGOUT_ATTEMPTS_PER_IP + 1):
+        assert logout(f"2001:db8:1:2::{host:x}") == 204
+
+    assert logout("2001:db8:1:2:ffff::1") == 429
+    assert harness.sessions.end.await_count == LOGOUT_ATTEMPTS_PER_IP
+    assert logout("2001:db8:1:3::1") == 204
 
 
 def test_the_device_list_leaves_out_secrets() -> None:

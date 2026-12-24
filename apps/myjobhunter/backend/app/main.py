@@ -28,7 +28,10 @@ from app.core.config import settings
 from app.core.observability import init_sentry
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
+    check_register_rate_limit,
     require_turnstile,
 )
 from app.schemas.user import UserCreate, UserRead, UserUpdate
@@ -135,12 +138,12 @@ app.include_router(
     tags=["auth"],
 )
 
-# Registration is gated behind Turnstile CAPTCHA (PR C1) — no-op when secret is empty.
+# Registration: per-network limit, then Turnstile CAPTCHA (PR C1; no-op when the secret is empty).
 app.include_router(
     fastapi_users.get_register_router(UserRead, UserCreate),
     prefix="/auth",
     tags=["auth"],
-    dependencies=[Depends(require_turnstile)],
+    dependencies=[Depends(check_register_rate_limit), Depends(require_turnstile)],
 )
 
 # Reset-password router exposes both /forgot-password and /reset-password.
@@ -153,6 +156,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes (PR C4) — /auth/request-verify-token and /auth/verify
@@ -160,6 +164,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE fastapi-users users router so that

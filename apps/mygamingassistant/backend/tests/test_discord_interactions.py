@@ -531,3 +531,107 @@ def test_boot_guard_no_op_when_fully_configured(
 
     # Must not raise
     check_discord_configured()
+
+
+# ---------------------------------------------------------------------------
+# Limits: bad signatures per network, signed interactions per Discord user
+# ---------------------------------------------------------------------------
+
+
+def _unknown_command_from(user_id: str, *, interaction_type: int = 2) -> bytes:
+    return _discord_payload(
+        type=interaction_type, data={"name": "nonexistent_command_xyz"}, member={"user": {"id": user_id}},
+    )
+
+
+# Every real interaction arrives from Discord's servers: one address for all of them.
+_DISCORD_EGRESS = "2001:db8:d15c::1"
+
+
+async def _post_signed(discord_client: AsyncClient, body: bytes) -> dict[str, Any]:
+    headers = {**_discord_headers(body), "X-Forwarded-For": _DISCORD_EGRESS}
+    resp = await discord_client.post("/discord/interactions", content=body, headers=headers)
+    assert resp.status_code == 200
+    return resp.json()
+
+
+@pytest.mark.asyncio
+async def test_signed_interactions_never_spend_the_network_budget(discord_client: AsyncClient) -> None:
+    """Every real interaction comes from Discord's servers: a spent network budget must not refuse them."""
+    from app.api.discord_interactions import interactions_limiter
+    from platform_shared.testing.client_request import client_request
+
+    for _ in range(interactions_limiter.max_attempts):
+        interactions_limiter.check(client_request(forwarded_for=_DISCORD_EGRESS))
+    body = _discord_payload(type=1)
+    assert (await _post_signed(discord_client, body)) == {"type": 1}
+    bad = await discord_client.post(
+        "/discord/interactions", content=body,
+        headers={
+            "X-Signature-Ed25519": "a" * 128,
+            "X-Signature-Timestamp": str(int(time.time())),
+            "X-Forwarded-For": _DISCORD_EGRESS,
+        },
+    )
+    assert bad.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_only_failed_signatures_are_charged_to_the_network_budget(discord_client: AsyncClient) -> None:
+    from app.api.discord_interactions import interactions_limiter
+    from platform_shared.testing.client_request import client_request
+
+    egress = client_request(forwarded_for=_DISCORD_EGRESS)
+    body = _discord_payload(type=1)
+    await _post_signed(discord_client, body)
+    assert interactions_limiter.retry_after_seconds(egress) is None
+    unsigned = {"X-Signature-Ed25519": "a" * 128, "X-Forwarded-For": _DISCORD_EGRESS}
+    for _ in range(interactions_limiter.max_attempts):
+        resp = await discord_client.post("/discord/interactions", content=body, headers=unsigned)
+        assert resp.status_code == 401
+    assert interactions_limiter.retry_after_seconds(egress) is not None
+    assert (await discord_client.post("/discord/interactions", content=body, headers=unsigned)).status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_one_discord_user_past_their_minute_gets_a_private_slow_down_and_others_are_unaffected(
+    discord_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    from app.api import discord_interactions
+    from app.services.discord.raid_copy import TOO_FAST
+    from platform_shared.core.rate_limiter import RateLimiter
+
+    monkeypatch.setattr(discord_interactions, "interaction_user_limiter", RateLimiter(max_attempts=2, window_seconds=60))
+    discord_interactions._user_refusal_log.reset()
+    for _ in range(2):
+        assert (await _post_signed(discord_client, _unknown_command_from("111")))["data"]["content"] != TOO_FAST
+    with caplog.at_level(logging.WARNING, logger="app.api.discord_interactions"):
+        refused = await _post_signed(discord_client, _unknown_command_from("111"))
+    assert refused["data"]["content"] == TOO_FAST
+    assert refused["data"]["flags"] == 64
+    assert "refused by the per-user limit: user=111" in caplog.text
+    assert (await _post_signed(discord_client, _unknown_command_from("222")))["data"]["content"] != TOO_FAST
+    # In a DM the payload has ``user``, not ``member.user``: the same user's budget.
+    dm = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"}, user={"id": "111"})
+    assert (await _post_signed(discord_client, dm))["data"]["content"] == TOO_FAST
+    dm_other = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"}, user={"id": "333"})
+    assert (await _post_signed(discord_client, dm_other))["data"]["content"] != TOO_FAST
+    # Autocomplete can't show a message: a spent user just gets no suggestions.
+    autocomplete = await _post_signed(discord_client, _unknown_command_from("111", interaction_type=4))
+    assert autocomplete == {"type": 8, "data": {"choices": []}}
+
+
+@pytest.mark.asyncio
+async def test_signed_interactions_with_no_user_share_one_budget(
+    discord_client: AsyncClient, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api import discord_interactions
+    from app.services.discord.raid_copy import TOO_FAST
+    from platform_shared.core.rate_limiter import RateLimiter
+
+    monkeypatch.setattr(discord_interactions, "interaction_user_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    no_user = _discord_payload(type=2, data={"name": "nonexistent_command_xyz"})
+    assert (await _post_signed(discord_client, no_user))["data"]["content"] != TOO_FAST
+    assert (await _post_signed(discord_client, no_user))["data"]["content"] == TOO_FAST
+    # PING carries no user and is never charged: Discord sends it to check the endpoint.
+    assert (await _post_signed(discord_client, _discord_payload(type=1))) == {"type": 1}

@@ -128,6 +128,16 @@ describe("InviteAccept", () => {
     expect(screen.getByText("Invite not found")).toBeInTheDocument();
   });
 
+  it("says to wait, not that the invite is gone, when the preview is rate limited", () => {
+    mockInviteQuery({ error: { status: 429, data: { detail: "Too many attempts" } } });
+    mockCurrentUser(null);
+
+    renderWithToken("good-token");
+
+    expect(screen.getByTestId("too-many-tries")).toHaveTextContent("Too many tries from this network");
+    expect(screen.queryByText("Invite not found")).not.toBeInTheDocument();
+  });
+
   it("shows 'Invite expired' when the invite is expired", () => {
     mockInviteQuery({ data: makeInviteInfo({ is_expired: true }) });
     mockCurrentUser(null);

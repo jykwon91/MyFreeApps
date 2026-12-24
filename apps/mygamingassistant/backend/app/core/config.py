@@ -184,6 +184,13 @@ class Settings(BaseAppSettings):
     # Public key (hex) from the Developer Portal — used to verify Ed25519
     # signatures on every incoming interaction.
     discord_public_key: str = ""
+    # Unsigned or badly signed interactions per client network a minute. Only a
+    # request that fails the signature check is counted: every real interaction
+    # comes from Discord's servers, so a per-network budget on those would be one
+    # switch any Discord user could trip for everyone.
+    discord_interactions_rate_limit_per_minute: int = Field(600, ge=1)
+    # Signed interactions per Discord user a minute (autocomplete sends one per keystroke).
+    discord_interactions_per_user_per_minute: int = Field(120, ge=1)
     # Bot token — used by the REST client (bulk_overwrite_*_commands, follow-ups).
     # Treat as a secret: never log it. Plain str matches the existing convention
     # in this codebase (all secrets are str, not SecretStr — see minio_secret_key
@@ -200,6 +207,23 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     login_rate_limit_threshold: int = Field(10, ge=1)
     login_rate_limit_window_seconds: int = 300
+
+    # ------------------------------------------------------------------
+    # Signed-out public reads: ONE budget per IPv6 /48, or per IPv4 address
+    # (``wide_network_only``, no per-/64 tier). Generous: they only stop a
+    # flood. Reads are the game catalogue, lineups and packages, map captures,
+    # AH prices, server status and the feature board; assets are the in-game
+    # icons, satellite tiles and Discord raid art, of which one page can load
+    # hundreds. Sized for the whole Discord Activity behind one address: its
+    # users reach the site through Discord's proxy, so many of them share a
+    # budget. Per /48 rather than per /64 because a per-/64 budget this large
+    # separates nobody, and would let one /48 make a key per request.
+    # A refusal logs a throttled WARNING naming the route.
+    # ------------------------------------------------------------------
+    public_read_rate_limit_threshold: int = Field(6000, ge=1)
+    public_read_rate_limit_window_seconds: int = Field(300, ge=1)
+    public_asset_rate_limit_threshold: int = Field(30000, ge=1)
+    public_asset_rate_limit_window_seconds: int = Field(300, ge=1)
 
     # ------------------------------------------------------------------
     # TOTP enrollment branding — baked into the otpauth:// URI.

@@ -104,7 +104,9 @@ from app.api import (
 from app.core.plaid_boot_guard import check_plaid_configured
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_health_rate_limit,
     check_password_reset_rate_limit,
     check_register_rate_limit,
     require_turnstile,
@@ -241,6 +243,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 # Register account self-service routes BEFORE the fastapi-users users router so that
 # DELETE /users/me is matched here rather than by DELETE /users/{id}.
@@ -378,7 +381,7 @@ if settings.allow_test_admin_promotion:
     app.include_router(test_helpers_router)
 
 
-@app.get("/health")
+@app.get("/health", dependencies=[Depends(check_health_rate_limit)])
 async def health():
     try:
         async with AsyncSessionLocal() as db:

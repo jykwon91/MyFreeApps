@@ -26,10 +26,19 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.account_flow_limit_constants import (
+    EMAIL_VERIFY_ATTEMPTS_PER_NETWORK,
+    EMAIL_VERIFY_WINDOW_SECONDS,
+    PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+    PASSWORD_RESET_SUBMITS_PER_NETWORK,
+)
+from platform_shared.core.health_limit_constants import HEALTH_CHECK_WINDOW_SECONDS, HEALTH_CHECKS_PER_NETWORK
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
     make_check_account_not_locked,
+    make_check_client_network_limit,
+    make_check_password_reset_limits,
     make_check_login_ip_limit,
     make_check_json_login_not_locked,
     make_require_turnstile,
@@ -93,6 +102,21 @@ __all__ = [
     "check_register_rate_limit",
     "check_account_not_locked",
     "check_totp_account_not_locked",
+    "email_verify_limiter",
+    "password_reset_submit_limiter",
+    "health_limiter",
+    "invite_info_limiter",
+    "welcome_manual_gate_limiter",
+    "public_listing_limiter",
+    "calendar_feed_limiter",
+    "gmail_callback_limiter",
+    "check_email_verify_rate_limit",
+    "check_health_rate_limit",
+    "check_invite_info_rate_limit",
+    "check_welcome_manual_gate_rate_limit",
+    "check_public_listing_rate_limit",
+    "check_calendar_feed_rate_limit",
+    "check_gmail_callback_rate_limit",
 ]
 
 
@@ -159,6 +183,42 @@ sms_signup_link_check_limiter = ClientNetworkLimiter(
     max_attempts=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_MAX,
     window_seconds=SMS_SIGNUP_LINK_CHECK_RATE_LIMIT_WINDOW_SECONDS,
 )
+# request-verify-token + verify share one budget
+# (platform_shared.core.account_flow_limit_constants): each request for a link
+# emails whatever address the caller names.
+email_verify_limiter = ClientNetworkLimiter(
+    max_attempts=EMAIL_VERIFY_ATTEMPTS_PER_NETWORK, window_seconds=EMAIL_VERIFY_WINDOW_SECONDS,
+)
+# Token lookups a signed-out caller can make. An organization invite's preview is
+# tight like MJH's (30 / 5 min): one invitee opens it a few times.
+invite_info_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+# A guest guide's share gate and every PIN try. Looser: a rental's guests share its
+# Wi-Fi (one IPv4 address) and the page asks for the PIN again on every refresh. This
+# only bounds indexed token reads; PIN guessing is bounded by the per-(guide, network)
+# lockout, welcome_manual_unlock_limiter, the per-guide freeze and 192-bit tokens.
+welcome_manual_gate_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
+# Public reads: a listing's inquiry-form header, and a calendar feed polled by
+# booking channels (Airbnb, Google Calendar). A channel fetches each feed a few
+# times an hour from shared servers, so this is well above that and only stops floods.
+public_listing_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
+calendar_feed_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=300)
+# Google's OAuth redirect back after connecting Gmail: one per connect.
+gmail_callback_limiter = ClientNetworkLimiter(max_attempts=30, window_seconds=300)
+check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
+# Submitting the new password: its own, looser budget, so a reset refused for a weak or
+# breached password doesn't use up the reset email's (platform_shared account_flow_limit_constants).
+password_reset_submit_limiter = ClientNetworkLimiter(
+    max_attempts=PASSWORD_RESET_SUBMITS_PER_NETWORK, window_seconds=PASSWORD_RESET_SUBMIT_WINDOW_SECONDS,
+)
+# GET /health opens a database session (platform_shared health_limit_constants).
+health_limiter = ClientNetworkLimiter(max_attempts=HEALTH_CHECKS_PER_NETWORK, window_seconds=HEALTH_CHECK_WINDOW_SECONDS)
+check_health_rate_limit = make_check_client_network_limit(health_limiter, "Health check")
+check_password_reset_rate_limit = make_check_password_reset_limits(password_reset_limiter, password_reset_submit_limiter)
+check_invite_info_rate_limit = make_check_client_network_limit(invite_info_limiter, "Organization invite preview")
+check_welcome_manual_gate_rate_limit = make_check_client_network_limit(welcome_manual_gate_limiter, "Guest guide share link")
+check_public_listing_rate_limit = make_check_client_network_limit(public_listing_limiter, "Public listing")
+check_calendar_feed_rate_limit = make_check_client_network_limit(calendar_feed_limiter, "Calendar feed")
+check_gmail_callback_rate_limit = make_check_client_network_limit(gmail_callback_limiter, "Gmail OAuth callback")
 # Emailing a guide sends platform mail with a PDF to any address the host types.
 welcome_manual_email_user_limiter = RateLimiter(
     max_attempts=WELCOME_MANUAL_EMAIL_USER_MAX_PER_HOUR,
@@ -206,10 +266,6 @@ async def check_totp_rate_limit(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     await _check_totp_ip_limit(request, db)
-
-
-async def check_password_reset_rate_limit(request: Request) -> None:
-    password_reset_limiter.check(request)
 
 
 async def check_welcome_manual_unlock_not_blocked(request: Request) -> None:

@@ -27,6 +27,13 @@ Modules
   one shared budget (``assert_one_budget_per_ipv6_48``), so rotating
   addresses or /64s gets no fresh allowance, and that a set of limiters are
   all two-tier (``assert_client_network_limiters``).
+- ``anonymous_routes``: ``anonymous_route_problems(app, exempt=...)`` walks every
+  mounted route and lists each one a signed-out caller reaches that charges no rate
+  limiter and isn't exempt with a reason (``limiter_charges`` reads the code for
+  limiter calls; ``route_verdict`` holds one route's result). Every backend's
+  ``tests/test_anonymous_routes_limited.py`` asserts it returns ``[]``.
+- ``route_limit_assertions``: ``assert_route_refused_past_budget`` checks a route
+  answers 429 to a network that spent its limiter's budget, and only to that one.
 - ``scrub_proof_marker``: a unique text (``scrub_proof_marker("auth-chain")``) for a test to send in
   a client error report and find the stored report by. Reports are scrubbed before they are stored,
   and a hyphenated ``uuid4`` is sometimes rewritten (it can read as an EIN), so never build the
