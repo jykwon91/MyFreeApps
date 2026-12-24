@@ -37,7 +37,11 @@ function tooBig(mapId: number): Error {
   return new Error(`walk graph ${mapId}: file is too big`);
 }
 
-/** The body, read a piece at a time where the platform allows so a body of unknown length stops at the cap, not after it. */
+/**
+ * The body, read a piece at a time where the platform allows so a body of unknown length stops at the cap, not after it. React
+ * Native's own `fetch` has no `response.body` stream, so on a phone this reads the whole body with `arrayBuffer()` and the
+ * Content-Length check before it is the guard that stops a file announced too big; the size is checked again once it is read.
+ */
 async function readCapped(response: Response, mapId: number): Promise<Uint8Array> {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -78,7 +82,10 @@ async function fetchWalkBytes(mapId: number, known: WalkFileValidators | null): 
     if (response.status >= HTTP_SERVER_ERROR) throw new WalkNetworkError(new Error(`HTTP ${response.status}`));
     if (!response.ok) throw new Error(`walk graph ${mapId}: HTTP ${response.status}`);
     const announced = Number(response.headers.get("Content-Length"));
-    if (announced > MAX_WALK_FILE_BYTES) throw tooBig(mapId);
+    if (announced > MAX_WALK_FILE_BYTES) {
+      await response.body?.cancel();
+      throw tooBig(mapId);
+    }
     let bytes: Uint8Array;
     try {
       bytes = await readCapped(response, mapId);

@@ -36,8 +36,11 @@ export function loadWalkGraph(mapId: number): Promise<WalkGraph> {
   if (!pending) {
     pending = fetchWalkGraph(mapId);
     loaded.set(mapId, pending);
-    // A failed fetch is forgotten, so Retry fetches again.
-    pending.catch(() => loaded.delete(mapId));
+    // A failed fetch is forgotten, so Retry fetches again. A file of a layout this app can't read fails the same way every time:
+    // it is remembered for the rest of the run, so opening Directions again doesn't download it again to fail again.
+    pending.catch((error: unknown) => {
+      if (!(error instanceof WalkFileVersionError)) loaded.delete(mapId);
+    });
   }
   return pending;
 }

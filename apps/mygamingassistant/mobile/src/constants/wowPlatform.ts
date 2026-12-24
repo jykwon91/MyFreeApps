@@ -8,6 +8,8 @@ export const WOW_STORAGE_UNREADABLE_SUFFIX = ".unreadable";
 
 /** Where a walk file is on the website, after its address. */
 export const WALK_FILE_PATH = "/wow-walk";
+/** How long an Ask answer waits for a walk file that isn't kept yet: a phone's first download is a few MB over mobile data. */
+export const ASK_WALK_DEADLINE_MS = 4000;
 /** The folder (in the app's cache) the walk files already fetched are kept in; the OS may empty it, and they are fetched again. */
 export const WALK_CACHE_FOLDER = "wow-walk";
 /** How long a walk file's fetch may take before it counts as failed. */

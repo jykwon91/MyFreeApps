@@ -19,6 +19,7 @@ module.exports = {
   // the package ships the same icons as CommonJS.
   moduleNameMapper: { "^lucide-react-native/icons/(.*)$": `${LUCIDE_CJS_DIR}/icons/$1.js` },
   setupFiles: [
+    "<rootDir>/test-support/setApiBaseUrl.ts",
     "<rootDir>/../../../packages/shared-mobile/jest/animationFrame.js",
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",
     "<rootDir>/../../../packages/shared-mobile/jest/keyboardController.js",
@@ -30,8 +31,9 @@ module.exports = {
   ],
   setupFilesAfterEnv: [
     "<rootDir>/test-support/mockExpoVideo.ts",
-    "<rootDir>/test-support/failOnUnmockedFetch.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/flushTimersAfterEach.ts",
+    // After the screens are unmounted and the timers flushed: what they still ask for counts.
+    "<rootDir>/test-support/failOnUnmockedFetch.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetStoresAfterAll.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetMockKeyboardBeforeEach.ts",
   ],

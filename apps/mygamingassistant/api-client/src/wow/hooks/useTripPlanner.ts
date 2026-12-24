@@ -156,11 +156,12 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
   const isWaitingForGraphs = planInBackground && walk.status === WALK_STATUS.loading;
   const wanted = useMemo(() => ({ isOpen: isOpen && !isWaitingForGraphs, plan, from, to }), [isOpen, isWaitingForGraphs, plan, from, to]);
   const deferred = useDeferredValue(wanted);
-  const planned = planInBackground ? deferred : wanted;
-  const directions = useMemo(() => (planned.isOpen ? planned.plan(planned.from, planned.to) : undefined), [planned]);
-  // Behind only if the route wanted isn't planned yet: one planned already (by the zoom, or a swap back) is ready at once.
+  // Behind only if the route wanted isn't planned yet: one planned already (by the zoom, or a swap back, or before directions were
+  // closed) is a lookup, so the steps are for the trip the boxes show at once, never the deferred one.
   const isRouteKnown = Boolean(from && to && hasPlan(planning.planned, from.route, to.route));
-  const isPlanning = planInBackground && isOpen && (isWaitingForGraphs || (planned !== wanted && !isRouteKnown));
+  const planned = planInBackground && !isRouteKnown ? deferred : wanted;
+  const directions = useMemo(() => (planned.isOpen ? planned.plan(planned.from, planned.to) : undefined), [planned]);
+  const isPlanning = planInBackground && isOpen && (isWaitingForGraphs || planned !== wanted);
 
   const route = useMemo<MapRoute | null>(() => {
     if (!data || !to) return null;
@@ -168,10 +169,11 @@ export function useTripPlanner({ data, places, faction, travel, model, updateSet
     return {
       origin,
       destination: { world: to.route.world, label: to.title },
-      stops: origin ? directionStops(directions ?? null, data) : [],
+      // The steps drawn while the route is worked out are the last trip's: they put none of its stops on the map.
+      stops: origin && !isPlanning ? directionStops(directions ?? null, data) : [],
       highlight,
     };
-  }, [data, to, from, isOpen, directions, highlight]);
+  }, [data, to, from, isOpen, directions, highlight, isPlanning]);
 
   /** Where the map looks for the trip: the destination's map, or with directions open the smallest map holding the whole route. */
   const fitFor = useCallback(

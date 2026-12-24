@@ -14,8 +14,8 @@ function inflated(): ArrayBuffer {
   return new Uint8Array(gunzipSync(readFileSync(FILE))).buffer;
 }
 
-function platformWith(walkGraph: (mapId: number) => Promise<ArrayBuffer>): void {
-  configureWowPlatform({ dataFiles: { walkGraph } } as unknown as WowPlatform);
+function platformWith(walkGraph: (mapId: number) => Promise<ArrayBuffer>, walkGraphDeadlineMs: number | null = null): void {
+  configureWowPlatform({ dataFiles: { walkGraph, walkGraphDeadlineMs } } as unknown as WowPlatform);
 }
 
 beforeEach(() => resetLoadedWalkGraphs());
@@ -50,14 +50,19 @@ describe("the walk graphs an Ask answer waits for", () => {
     expect((await loadAskWalkGraphs([CONTINENT])).size).toBe(0);
   });
 
-  it("doesn't wait past the deadline for a file that isn't kept yet, and the download goes on for next time", async () => {
+  it("waits for a slow file when the app sets no deadline, as the website does", async () => {
+    platformWith(() => new Promise<ArrayBuffer>((resolve) => setTimeout(() => resolve(inflated()), 30)));
+    expect([...(await loadAskWalkGraphs([CONTINENT])).keys()]).toEqual([CONTINENT]);
+  });
+
+  it("doesn't wait past the app's deadline for a file that isn't kept yet, and the download goes on for next time", async () => {
     let arrive: (bytes: ArrayBuffer) => void = () => undefined;
     const walkGraph = vi.fn(() => new Promise<ArrayBuffer>((resolve) => (arrive = resolve)));
-    platformWith(walkGraph);
-    expect((await loadAskWalkGraphs([CONTINENT], 5)).size).toBe(0);
+    platformWith(walkGraph, 5);
+    expect((await loadAskWalkGraphs([CONTINENT])).size).toBe(0);
     arrive(inflated());
     // The next question finds it loaded: no second download.
-    const next = await loadAskWalkGraphs([CONTINENT], 5);
+    const next = await loadAskWalkGraphs([CONTINENT]);
     expect([...next.keys()]).toEqual([CONTINENT]);
     expect(walkGraph).toHaveBeenCalledTimes(1);
   });

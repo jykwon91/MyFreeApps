@@ -11,4 +11,9 @@ export interface WowDataFiles {
   gearSources: () => Promise<GearSourcesFile>;
   /** A continent's walk graph file, already inflated (see `worldMap/walkGraph.ts`); null where the app doesn't carry them (walks are straight lines). */
   walkGraph: ((mapId: number) => Promise<ArrayBuffer>) | null;
+  /**
+   * How long an Ask answer waits for a walk file that isn't kept yet before its routes are straight lines (the download goes on, for
+   * next time); null waits for every file to load or fail.
+   */
+  walkGraphDeadlineMs: number | null;
 }

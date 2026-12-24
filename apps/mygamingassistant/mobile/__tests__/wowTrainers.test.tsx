@@ -26,6 +26,7 @@ import LevelLadder from "../src/features/wow/trainers/LevelLadder";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { testCharacter, testCharacterSections } from "../test-support/wowCharacterFixtures";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -53,6 +54,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  serveEmptyPrices();
   loadServices.mockClear();
   getWowPlatform().storage.remove(PLAYER_OVERRIDES_STORAGE_KEY);
   savePlayer();

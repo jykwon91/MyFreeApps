@@ -26,6 +26,7 @@ import { BUILDS_ANNOUNCE_DELAY_MS, BUILDS_MESSAGES, BUILDS_TEST_IDS } from "../s
 import { GEAR_TEST_IDS } from "../src/constants/wowGear";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { renderApp } from "../test-support/renderApp";
+import { serveTestCharacter } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -396,6 +397,7 @@ describe("the settings", () => {
   it("starts from the selected character's class and level over the remembered ones, and says when they are changed", async () => {
     saveGear({ classId: "mage", specId: "fire", level: 60 });
     savePlayer({ characterSlug: "test-character", classId: "warlock", level: 30 });
+    serveTestCharacter("test-character");
     await open();
     expect(screen.getByRole("button", { name: /^Class\b.*Warlock/ })).toBeTruthy();
     expect(screen.getByLabelText(new RegExp(`^${GEAR_COPY.levelLabel}`)).props.value).toBe("30");

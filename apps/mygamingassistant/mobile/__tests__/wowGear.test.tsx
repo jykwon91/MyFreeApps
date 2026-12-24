@@ -16,6 +16,7 @@ import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { RETRY_MESSAGES } from "../src/constants/retry";
 import { renderApp } from "../test-support/renderApp";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -46,6 +47,7 @@ const pick = (name: string) => fireEvent.press(screen.getByRole("radio", { name 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(GEAR_ANNOUNCE_DELAY_MS));
 
 beforeEach(() => {
+  serveEmptyPrices();
   for (const key of [GEAR_SETTINGS_STORAGE_KEY, PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY]) getWowPlatform().storage.remove(key);
   load.mockClear();
   openURL.mockClear();

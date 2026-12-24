@@ -1,14 +1,11 @@
 import type { PriceFaction } from "@mygamingassistant/api-client/wow/types/priceFaction";
 import type { PriceListResponse } from "@mygamingassistant/api-client/wow/types/priceListResponse";
+import { hoursAgo } from "./hoursAgo";
 
 export const PRICE_COLUMNS = ["item_id", "market_value", "min_buyout", "quantity", "listings", "name"];
 const HOUR_MS = 3_600_000;
 /** Snapshot times relative to the clock the tests run on: a fixed date goes over the 12 hour "out of date" line as the day passes. */
 export const EARLY = new Date(Date.now() - 3 * HOUR_MS).toISOString();
-/** A snapshot time that many hours before the clock now: a test that runs long on a fake clock still sees the age it asked for. */
-export function hoursAgo(hours: number): string {
-  return new Date(Date.now() - hours * HOUR_MS).toISOString();
-}
 export const LATER = new Date(Date.now() - 1 * HOUR_MS).toISOString();
 
 /** One house's answer: [item id, market value in copper, name] per item. */

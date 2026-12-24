@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Directions, RouteEnd } from "../wow/worldMap/directions";
 import type { PlanCache } from "../wow/types/planCache";
-import { cachedPlan, hasPlan, planKey } from "../wow/worldMap/planCache";
+import { cachedPlan, hasPlan, PLAN_CACHE_LIMIT, planKey } from "../wow/worldMap/planCache";
 
 function end(wx: number, label: string): RouteEnd {
   return {
@@ -45,5 +45,23 @@ describe("a planned route is kept for its two ends", () => {
     cachedPlan(cache, end(1, "A"), end(3, "C"), plan);
     expect(plan).toHaveBeenCalledTimes(3);
     expect(planKey(end(1, "A"), end(2, "B"))).not.toBe(planKey(end(2, "B"), end(1, "A")));
+  });
+
+  it("forgets the oldest routes past its limit", () => {
+    const cache: PlanCache = new Map();
+    for (let n = 0; n <= PLAN_CACHE_LIMIT; n += 1) cachedPlan(cache, end(1, "A"), end(n + 10, "B"), () => ROUTE);
+    expect(cache.size).toBe(PLAN_CACHE_LIMIT);
+    expect(hasPlan(cache, end(1, "A"), end(10, "B"))).toBe(false);
+    expect(hasPlan(cache, end(1, "A"), end(PLAN_CACHE_LIMIT + 10, "B"))).toBe(true);
+  });
+
+  it("keeps a route that is used again over ones added after it", () => {
+    const cache: PlanCache = new Map();
+    cachedPlan(cache, end(1, "A"), end(10, "B"), () => ROUTE);
+    for (let n = 1; n < PLAN_CACHE_LIMIT; n += 1) cachedPlan(cache, end(1, "A"), end(n + 10, "B"), () => ROUTE);
+    cachedPlan(cache, end(1, "A"), end(10, "B"), () => ROUTE);
+    cachedPlan(cache, end(1, "A"), end(99, "B"), () => ROUTE);
+    expect(hasPlan(cache, end(1, "A"), end(10, "B"))).toBe(true);
+    expect(hasPlan(cache, end(1, "A"), end(11, "B"))).toBe(false);
   });
 });

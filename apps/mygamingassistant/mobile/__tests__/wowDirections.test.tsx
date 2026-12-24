@@ -8,6 +8,10 @@ import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import ReactNative, { AccessibilityInfo, SectionList, StyleSheet } from "react-native";
+import * as trip from "@mygamingassistant/api-client/wow/worldMap/trip";
+import type { ComponentProps } from "react";
+import type DirectionsSteps from "../src/features/wow/worldMap/directions/DirectionsSteps";
+import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import * as directions from "@mygamingassistant/api-client/wow/worldMap/directions";
 import { WalkFileVersionError } from "@mygamingassistant/api-client/wow/worldMap/WalkFileVersionError";
 import { unknownEndpointMessage } from "@mygamingassistant/api-client/wow/worldMap/endpointSubmit";
@@ -19,11 +23,29 @@ import { renderApp } from "../test-support/renderApp";
 import { spyOnWalkGraph, walkFile } from "../test-support/wowWalkFiles";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("../src/features/wow/worldMap/directions/DirectionsSteps", () => {
+  const actual = jest.requireActual("../src/features/wow/worldMap/directions/DirectionsSteps");
+  const { WALK_STATUS } = jest.requireActual("@mygamingassistant/api-client/wow/hooks/useWalkGraphs");
+  return {
+    __esModule: true,
+    default: (props: ComponentProps<typeof DirectionsSteps>) => {
+      mockStepsRenders.push({
+        fromTitle: props.from?.title ?? null,
+        toTitle: props.to.title,
+        directions: props.directions,
+        isPlanning: props.isPlanning,
+        isLoadingWalks: props.walkStatus === WALK_STATUS.loading,
+      });
+      return actual.default(props);
+    },
+  };
+});
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const PAGE = "/wow-forever/map";
 const HIDDEN = { includeHiddenElements: true };
 const ELWYNN = 1429;
+const STORMWIND = 1453;
 const D = DIRECTIONS_TEST_IDS;
 const GOLDSHIRE: Partial<PlayerSettings> = { zoneId: ELWYNN, position: { x: 42, y: 65 } };
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
@@ -31,6 +53,18 @@ const announceQueued = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWi
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(MAP_ANNOUNCE_DELAY_MS));
 
 const walkGraph = spyOnWalkGraph();
+const routeAnnounced = (text: string) => text.startsWith(DIRECTIONS_COPY.routeReady(1).split(":")[0]);
+const said = () => [...announce.mock.calls, ...announceQueued.mock.calls].map(([text]) => String(text)).filter(routeAnnounced);
+
+/** What the steps were drawn with, on every commit: a wrong frame is as visible to the player as a wrong settled screen. */
+interface StepsRender {
+  fromTitle: string | null;
+  toTitle: string;
+  directions: Directions | null | undefined;
+  isPlanning: boolean;
+  isLoadingWalks: boolean;
+}
+const mockStepsRenders: StepsRender[] = [];
 
 function savePlayer(patch: Partial<PlayerSettings> = {}) {
   writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", zoneId: null, level: 10, position: null, characterSlug: null, ...patch });
@@ -47,6 +81,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   announce.mockClear();
   announceQueued.mockClear();
+  mockStepsRenders.length = 0;
   walkGraph.mockReset();
   walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
   serve({ "GET /wow/map-captures": () => ({ status: 200, data: { captures: [] } }) });
@@ -75,6 +110,9 @@ describe("walk files loading", () => {
 });
 
 describe("walk files of a layout the app can't read", () => {
+  // The app remembers that file for the rest of the run, which must not reach the tests after this one.
+  afterEach(() => resetLoadedWalkGraphs());
+
   it("says to update the app, with no Retry, and the steps are straight lines", async () => {
     resetLoadedWalkGraphs();
     savePlayer(GOLDSHIRE);
@@ -314,8 +352,6 @@ describe("From and To", () => {
 });
 
 describe("announcements", () => {
-  const ready = (text: string) => text.startsWith(DIRECTIONS_COPY.routeReady(1).split(":")[0]);
-  const said = () => [...announce.mock.calls, ...announceQueued.mock.calls].map(([text]) => String(text)).filter(ready);
 
   it("says nothing of the route on opening it with the walking routes already loaded, and says the new one when it changes", async () => {
     savePlayer(GOLDSHIRE);
@@ -400,17 +436,24 @@ describe("the zoom a closed Directions leaves waiting", () => {
     await fireEvent.press(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }));
   }
 
+  /** The map's marker for the Stormwind place: labelled with its name, then where it is. */
+  function stormwindMarkers() {
+    return screen
+      .queryAllByLabelText(STORMWIND_NPC, { ...HIDDEN, exact: false })
+      .filter((marker) => String(marker.props.accessibilityLabel).startsWith(`${STORMWIND_NPC}, `) && String(marker.props.accessibilityLabel).includes("Stormwind City"));
+  }
+
   it("is replaced by a later Show on map, which zooms to its place and still shows it after another settle", async () => {
     await openAndCloseDirections();
     await showOnMap(STORMWIND_NPC);
     await settle();
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByLabelText(new RegExp(`^${STORMWIND_NPC}, .*Stormwind City`), HIDDEN)).toBeTruthy();
+    expect(stormwindMarkers()).toHaveLength(1);
     await layOut();
     await measureCard();
     expect(fitButton()).toBeEnabled();
     await settle();
-    expect(screen.getByLabelText(new RegExp(`^${STORMWIND_NPC}, .*Stormwind City`), HIDDEN)).toBeTruthy();
+    expect(stormwindMarkers()).toHaveLength(1);
     expect(fitButton()).toBeEnabled();
     // The directions' own zoom is gone: Goldshire's map, opened now, is not zoomed to the trip.
     await act(async () => router.setParams({ m: String(ELWYNN) }));
@@ -430,5 +473,77 @@ describe("the zoom a closed Directions leaves waiting", () => {
     await act(async () => router.setParams({ m: String(ELWYNN) }));
     await layOut();
     expect(fitButton()).toBeDisabled();
+  });
+
+  it("is retired by a Show on map with nothing to zoom to, so it lands on no map later", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_COPY.directionsTo(STORMWIND_NPC) })[0]);
+    await screen.findByTestId(D.steps, HIDDEN);
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.closeLabel }));
+    await fireEvent.press(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }));
+    const poiFit = jest.spyOn(trip, "poiFit").mockReturnValue(null);
+    try {
+      await showOnMap("Maximillian Crowe");
+      await settle();
+      // The directions' zoom (Stormwind's map) waits for that map: opened now, it must not be zoomed.
+      await act(async () => router.setParams({ m: String(STORMWIND) }));
+      await layOut();
+      await measureCard();
+      await settle();
+      expect(fitButton()).toBeDisabled();
+    } finally {
+      poiFit.mockRestore();
+    }
+  });
+});
+
+describe("the steps on every commit", () => {
+  /** A frame that draws steps (or "no route") without being an outline: what the player reads as the answer. */
+  const answered = () => mockStepsRenders.filter((render) => render.fromTitle !== null && !render.isPlanning && !render.isLoadingWalks);
+  const lastAnswer = () => answered().at(-1)?.directions;
+
+  it("shows the steps of the trip the boxes show after swapping and swapping back, never the other trip's", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await openDirectionsToMaximillian();
+    await screen.findByTestId(D.steps, HIDDEN);
+    await settle();
+    const there = lastAnswer();
+    const swap = () => fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.swap }));
+    await swap();
+    await settle();
+    const back = lastAnswer();
+    expect(there).toBeTruthy();
+    expect(back).toBeTruthy();
+    expect(back).not.toEqual(there);
+    mockStepsRenders.length = 0;
+    // Back to the first trip, then again to the second, which is planned already: it is ready on the commit that changes the boxes.
+    await swap();
+    await settle();
+    await swap();
+    await settle();
+    const frames = answered();
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(frame.directions).toEqual(frame.fromTitle === "Maximillian Crowe" ? back : there);
+    }
+  });
+
+  it("shows no 'no route' text and says nothing when directions are closed and opened again to the same place", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await openDirectionsToMaximillian();
+    await screen.findByTestId(D.steps, HIDDEN);
+    await settle();
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.closeLabel }));
+    await fireEvent.press(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }));
+    mockStepsRenders.length = 0;
+    await openDirectionsToMaximillian();
+    await screen.findByTestId(D.steps, HIDDEN);
+    await settle();
+    expect(mockStepsRenders.length).toBeGreaterThan(0);
+    expect(mockStepsRenders.filter((render) => render.directions == null && !render.isPlanning && !render.isLoadingWalks)).toEqual([]);
+    expect(said()).toHaveLength(0);
   });
 });

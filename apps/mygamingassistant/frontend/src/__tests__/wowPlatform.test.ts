@@ -137,6 +137,10 @@ describe("the website's data files", () => {
     expect(fetchFile).toHaveBeenCalledExactlyOnceWith("/wow-walk/1.walk");
   });
 
+  it("waits for every walk file, with no deadline", () => {
+    expect(getWowPlatform().dataFiles.walkGraphDeadlineMs).toBeNull();
+  });
+
   it("walkGraph reports the HTTP status of a failed fetch", async () => {
     fetchFile.mockResolvedValueOnce({ ok: false, status: 404 });
     await expect(walkFile(0)).rejects.toThrow("walk graph 0: HTTP 404");

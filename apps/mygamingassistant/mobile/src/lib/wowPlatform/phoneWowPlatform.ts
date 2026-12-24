@@ -4,7 +4,7 @@ import type { ClientItemFile } from "@mygamingassistant/api-client/wow/types/cli
 import type { GearFactsFile } from "@mygamingassistant/api-client/wow/types/gearFactsFile";
 import type { GearSourcesFile } from "@mygamingassistant/api-client/wow/types/gearSourcesFile";
 import type { WowPlatform } from "@mygamingassistant/api-client/wow/types/platform/wowPlatform";
-import { WOW_STORAGE_FILE } from "../../constants/wowPlatform";
+import { ASK_WALK_DEADLINE_MS, WOW_STORAGE_FILE } from "../../constants/wowPlatform";
 import { TURNSTILE_SITE_KEY } from "../../constants/api";
 import { notOnPhoneYet } from "../../utils/notOnPhoneYet";
 import { savedPrices } from "../savedPrices";
@@ -28,6 +28,7 @@ export const phoneWowPlatform: WowPlatform = {
     gearSources: async () => (await import("@mygamingassistant/api-client/wow/data/gear/classic/gearSources.json")).default as unknown as GearSourcesFile,
     // Fetched from the website the first time a route needs one, then kept on the phone: none are bundled.
     walkGraph: loadWalkFile,
+    walkGraphDeadlineMs: ASK_WALK_DEADLINE_MS,
   },
   toast: phoneToasts,
   priceArchive: savedPrices,

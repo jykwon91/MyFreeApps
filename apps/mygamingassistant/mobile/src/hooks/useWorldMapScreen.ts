@@ -132,9 +132,12 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
       if (next) {
         setFit(next);
         setFitPoiId(poiId);
+      } else {
+        // Nothing to zoom to: a zoom still waiting for its map (the directions') is over, not applied to this pick later.
+        clearPlannerFit();
       }
     },
-    [data, patch],
+    [data, patch, clearPlannerFit],
   );
   const clearSelection = useCallback(() => patch({ [MAP_POI_PARAM]: null }), [patch]);
   // Back to the list lets go of the pick, so Back (or the swipe) from the list leaves the screen.

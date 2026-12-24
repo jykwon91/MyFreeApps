@@ -23,6 +23,7 @@ import { DROP_RECIPES_MESSAGES, DROP_RECIPES_TEST_ID, DROP_RECIPES_TEST_IDS } fr
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
 import { testCharacter } from "../test-support/wowCharacterFixtures";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -55,6 +56,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  serveEmptyPrices();
   getWowPlatform().storage.remove(PLAYER_OVERRIDES_STORAGE_KEY);
   savePlayer();
   store.dispatch(baseApi.util.resetApiState());

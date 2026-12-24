@@ -18,6 +18,7 @@ import { TICK_ANNOUNCE_DELAY_MS } from "../src/constants/wowChecklists";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { RARES_COUNT_ANNOUNCE_DELAY_MS, RARES_MESSAGES, RARES_TEST_ID, RARES_TEST_IDS } from "../src/constants/wowRares";
 import { renderApp } from "../test-support/renderApp";
+import { serveTestCharacter } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -209,6 +210,7 @@ describe("your level", () => {
 
   it("marks the level as typed over the selected character's own, for the 'Use <name>'s' reset", async () => {
     setLevel(37, "test-character");
+    serveTestCharacter("test-character");
     await open();
     await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
     const field = await screen.findByLabelText(RARES_MESSAGES.yourLevel);

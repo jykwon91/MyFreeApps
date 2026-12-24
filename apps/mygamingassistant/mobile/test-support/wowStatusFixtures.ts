@@ -1,5 +1,6 @@
 import type { ServerStatusHistoryResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusHistoryResponse";
 import type { ServerStatusResponse } from "@mygamingassistant/api-client/wow/types/serverStatus/serverStatusResponse";
+import { hoursAgo } from "./hoursAgo";
 
 const RULESETS = [
   { slug: "normal", name: "Normal" },
@@ -7,10 +8,6 @@ const RULESETS = [
   { slug: "rp", name: "Roleplay" },
   { slug: "rppvp", name: "Roleplay PvP" },
 ];
-
-function hoursAgo(hours: number): string {
-  return new Date(Date.now() - hours * 3_600_000).toISOString();
-}
 
 /** A region's live status, with the first `offline` rulesets down. */
 export function liveStatus(offline = 0, region = "us"): ServerStatusResponse {

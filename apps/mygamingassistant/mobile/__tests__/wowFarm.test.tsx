@@ -19,6 +19,7 @@ import { phoneWowPlatform } from "../src/lib/wowPlatform/phoneWowPlatform";
 import { store } from "../src/lib/store";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
 import { renderApp } from "../test-support/renderApp";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -52,6 +53,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  serveEmptyPrices();
   getWowPlatform().storage.remove(PLAYER_SETTINGS_STORAGE_KEY);
   savePlayer();
   store.dispatch(baseApi.util.resetApiState());
