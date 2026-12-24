@@ -27,28 +27,18 @@ async def run_sync_all_sources() -> None:
     """Sync every active source, one at a time.
 
     Sequential (not parallel) to avoid saturating the download dir or
-    hitting YouTube rate limits simultaneously. Sources marked deleted via
-    config_json["deleted"] == true are skipped; a source with no
-    config_json is treated as active.
+    hitting YouTube rate limits simultaneously. ``list_sources`` leaves
+    deleted sources out, and ``sync_source`` re-checks, so one deleted after
+    the list is read is not synced either.
     """
     logger.info("scheduler_service: sync_all_sources: starting")
     async with AsyncSessionLocal() as db:
         sources = await list_sources(db)
 
     synced = 0
-    skipped = 0
     errors = 0
 
     for source in sources:
-        config = source.config_json or {}
-        if config.get("deleted") is True:
-            logger.debug(
-                "scheduler_service: sync_all_sources: skipping deleted source=%s",
-                source.id,
-            )
-            skipped += 1
-            continue
-
         logger.info(
             "scheduler_service: sync_all_sources: syncing source=%s kind=%s",
             source.id, source.kind,
@@ -70,8 +60,8 @@ async def run_sync_all_sources() -> None:
 
     logger.info(
         "scheduler_service: sync_all_sources: complete "
-        "synced=%d skipped=%d errors=%d",
-        synced, skipped, errors,
+        "synced=%d errors=%d",
+        synced, errors,
     )
 
 

@@ -10,12 +10,14 @@ config_json shape varies by kind:
   youtube_channel:  {"channel_url": "https://youtube.com/@..."}
   manual:           {}
 
-Phase 4 wires the actual yt-dlp ingestion; this PR just creates the table.
+deleted_at marks a soft-deleted source (set by source_repo.soft_delete_source).
+Sources are never hard-deleted: lineups keep their source_id. source_repo is the
+only place that filters deleted rows out.
 """
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String, func
+from sqlalchemy import CheckConstraint, DateTime, String, func
 from sqlalchemy.dialects.postgresql import JSON, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,6 +51,9 @@ class Source(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         server_default=func.now(),
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     lineups: Mapped[list["Lineup"]] = relationship(

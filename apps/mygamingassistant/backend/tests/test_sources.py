@@ -163,9 +163,10 @@ async def test_delete_source_soft_deletes(auth_client: AsyncClient, existing_sou
     from sqlalchemy import select
     result = await db.execute(select(Source).where(Source.id == existing_source.id))
     source = result.scalar_one_or_none()
-    # Row still exists (soft delete via config_json.deleted flag)
+    # Row still exists, marked by deleted_at; config_json carries no flag.
     assert source is not None
-    assert source.config_json.get("deleted") is True
+    assert source.deleted_at is not None
+    assert "deleted" not in source.config_json
 
 
 @pytest.mark.asyncio

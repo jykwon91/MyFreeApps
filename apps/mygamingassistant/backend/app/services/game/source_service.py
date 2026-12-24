@@ -149,7 +149,7 @@ async def list_all(db: AsyncSession) -> list[Source]:
 
 
 async def delete(source_id: uuid.UUID) -> Source | None:
-    """Soft-delete a source (marks deleted in config_json; doesn't remove rows).
+    """Soft-delete a source (sets deleted_at; doesn't remove rows).
 
     Commits atomically via ``unit_of_work`` — the repo flushes; the service
     owns the transaction boundary (route must NOT commit)."""

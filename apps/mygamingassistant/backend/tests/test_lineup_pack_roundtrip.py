@@ -36,6 +36,7 @@ from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.source import Source
 from app.models.game.utility_type import UtilityType
+from app.repositories.game import source_repo
 from app.services.game.lineup_exporter import (
     LINEUP_SCALAR_FIELDS,
     PACK_VERSION,
@@ -251,6 +252,29 @@ async def test_import_is_idempotent(db: AsyncSession, seeded: dict):
     await import_pack(db, pack)  # re-run must converge, not duplicate
 
     assert await _count_by_ids(db, {l1.id}) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_source_deleted_here_is_deleted_by_the_import(db: AsyncSession, seeded: dict):
+    """The pack carries a deleted source's deleted_at, so prod hides it too."""
+    source = seeded["source"]
+    await _make_accepted(db, seeded, title="Smoke A")
+    live_pack = await _scoped_pack(db)
+    assert "deleted_at" not in live_pack["sources"][0]
+
+    await source_repo.soft_delete_source(db, source.id)
+    deleted_at = source.deleted_at
+    pack = await _scoped_pack(db)
+    assert pack["sources"][0]["deleted_at"] == deleted_at.isoformat()
+
+    source.deleted_at = None  # prod's copy, still live
+    await db.flush()
+    await import_pack(db, pack)
+    assert source.deleted_at == deleted_at
+    assert await source_repo.get_source(db, source.id) is None
+
+    await import_pack(db, live_pack)  # a pack without it never un-deletes
+    assert source.deleted_at == deleted_at
 
 
 @pytest.mark.asyncio

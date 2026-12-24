@@ -34,6 +34,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.game.lineup import Lineup
 from app.models.game.map_zone import MapZone
+from app.services.game.source_pack_mapper import source_entry
 
 # Bump when the pack shape changes in a way the importer must branch on. The
 # importer validates this so an old binary can't silently mis-read a newer pack.
@@ -160,11 +161,7 @@ async def build_pack(db: AsyncSession) -> dict:
         map_slugs[lineup.map_id] = (game_slug, map_slug)
 
         if lineup.source is not None:
-            sources[str(lineup.source.id)] = {
-                "id": str(lineup.source.id),
-                "kind": lineup.source.kind,
-                "config_json": lineup.source.config_json or {},
-            }
+            sources[str(lineup.source.id)] = source_entry(lineup.source)
 
         entry: dict = {
             "id": str(lineup.id),
