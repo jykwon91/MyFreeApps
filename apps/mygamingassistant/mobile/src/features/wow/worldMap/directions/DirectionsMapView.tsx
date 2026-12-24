@@ -55,14 +55,17 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
     canvasSizeRef.current = size;
     setCanvasSize(size);
   };
-  const { fitDirectionsMap } = screen;
+  const { fitDirectionsMap, fit: waitingFit } = screen;
   useEffect(() => {
     const fitted = fittedSize.current;
     if (!canvasSize || !fitted || !lastFit.current || isMoved.current || lastFit.current.mapId !== map.id) return;
+    // A newer zoom still waiting is applied for the new size when its turn comes; fitting the old one again would be the newest and retire it.
+    if (waitingFit && waitingFit.nonce > lastFit.current.nonce) return;
     if (fitted.width === canvasSize.width && fitted.height === canvasSize.height) return;
     fittedSize.current = canvasSize;
     fitDirectionsMap({ ...lastFit.current, nonce: Date.now() });
-  }, [canvasSize, map.id, fitDirectionsMap]);
+  }, [canvasSize, map.id, waitingFit, fitDirectionsMap]);
+  // MapCanvas calls onViewChange (a move, as far as this is told) and then onFitApplied (which says the view is the fit's again), in that order.
   const setView = (next: MapViewport) => {
     isMoved.current = true;
     setViewed({ mapId: map.id, view: next });

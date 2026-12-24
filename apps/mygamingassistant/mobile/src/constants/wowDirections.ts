@@ -68,7 +68,7 @@ export const DIRECTIONS_STRIP_MAX_SHARE = 0.25;
 /** The same for the heading and the route's one line above the map, so the map keeps its room (at least the zoom buttons' column). */
 export const DIRECTIONS_MAP_HEADER_MAX_SHARE = 0.2;
 
-/** The strip under the map keeps this many lines for the step's words (a multiple of the line height), so it does not change height as the steps are walked. */
+/** The strip under the map keeps room for its small heading line and this many lines for the step's words (all scaled by the text size), so it does not change height as the steps are walked. */
 export const DIRECTIONS_STRIP_TEXT_LINES = 2;
 export const DIRECTIONS_STRIP_LINE_HEIGHT = 1.4;
 

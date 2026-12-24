@@ -190,12 +190,11 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. */
   const fitDirectionsMap = useCallback(
     (next: MapFit) => {
-      setLinkDismissed(true);
-      patch({ [MAP_PARAM]: String(next.mapId) });
+      openDirectionsMap(next.mapId);
       setFit(next);
       setFitPoiId(null);
     },
-    [patch],
+    [openDirectionsMap],
   );
   // A place link opens its map; the fit then waits for it.
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;

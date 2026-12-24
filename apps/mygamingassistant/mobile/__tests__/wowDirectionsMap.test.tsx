@@ -7,6 +7,7 @@ import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { legFit } from "@mygamingassistant/api-client/wow/worldMap/routeFits";
 import ReactNative, { AccessibilityInfo, processColor } from "react-native";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TEST_IDS } from "../src/constants/wowMap";
@@ -19,13 +20,16 @@ import { spyOnWalkGraph, walkFile } from "../test-support/wowWalkFiles";
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 // What the map is asked to highlight, and what the strip says, on every render, in the order they happen; and every zoom to a leg.
 const mockLog: string[] = [];
+// While set, the map is not handed the zoom it is waiting for, so that zoom stays waiting.
+const mockHold = { fit: false };
 jest.mock("../src/features/wow/worldMap/MapCanvas", () => {
   const actual = jest.requireActual("../src/features/wow/worldMap/MapCanvas");
   const { createElement } = jest.requireActual("react");
   return {
     __esModule: true,
-    default: (props: { route?: { highlight?: number | null } | null; fit?: { nonce: number } | null }) => {
-      if (props.fit) mockLog.push(`fit:${props.fit.nonce}`);
+    default: (allProps: { route?: { highlight?: number | null } | null; fit?: { nonce: number; points: unknown } | null }) => {
+      const props = { ...allProps, fit: mockHold.fit ? null : allProps.fit };
+      if (props.fit) mockLog.push(`fit:${props.fit.nonce}:${JSON.stringify(props.fit.points)}`);
       if (props.route !== undefined) mockLog.push(`map:${props.route?.highlight ?? "none"}`);
       return createElement(actual.default, props);
     },
@@ -70,15 +74,15 @@ async function open(path = PAGE) {
 }
 const openDirectionsToMaximillian = () => fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_COPY.directionsTo("Maximillian Crowe") })[0]);
 /** Directions from Goldshire to Darnassus: walks, flights and a boat, so many steps. */
-async function openLongRoute() {
+async function openLongRoute(destination = "Darnassus", minSteps = 4) {
   savePlayer(GOLDSHIRE);
   await open();
   await openDirectionsToMaximillian();
   await screen.findByTestId(D.steps, HIDDEN);
   await fireEvent(screen.getByTestId(D.to), "focus");
-  await fireEvent.changeText(screen.getByTestId(D.to), "Darnassus");
+  await fireEvent.changeText(screen.getByTestId(D.to), destination);
   await fireEvent(screen.getByTestId(D.to), "submitEditing");
-  await waitFor(() => expect(stepsCount()).toBeGreaterThan(3));
+  await waitFor(() => expect(stepsCount()).toBeGreaterThanOrEqual(minSteps));
 }
 const layOutMap = (height = 500) => fireEvent(screen.getByTestId(T.canvas, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height } } });
 const showMap = () => fireEvent.press(screen.getByRole("tab", { name: DIRECTIONS_MESSAGES.tabMap }));
@@ -94,6 +98,7 @@ beforeEach(() => {
   announce.mockClear();
   focus.mockClear();
   mockLog.length = 0;
+  mockHold.fit = false;
   jest.mocked(legFit).mockClear();
   announceQueued.mockClear();
   walkGraph.mockReset();
@@ -235,7 +240,8 @@ describe("Directions' Map view keeps the step and the route together", () => {
   const expectStripAndMapAgree = (log: readonly string[]) => {
     log.forEach((entry, i) => {
       if (!entry.startsWith("strip:")) return;
-      expect(log[i - 1]?.replace("map:", "")).toBe(entry.replace("strip:", ""));
+      const map = log.slice(0, i).reverse().find((earlier) => earlier.startsWith("map:"));
+      expect(map?.replace("map:", "")).toBe(entry.replace("strip:", ""));
     });
   };
 
@@ -248,6 +254,8 @@ describe("Directions' Map view keeps the step and the route together", () => {
     await layOutMap();
     expect(await screen.findByText(DIRECTIONS_COPY.walkLoadFailed)).toBeTruthy();
     expect(screen.getByText(DIRECTIONS_MESSAGES.stepOfTotal(2, total))).toBeTruthy();
+    // (The spy is live: Show on map zoomed to step 2's leg.)
+    expect(legFit).toHaveBeenCalledWith(expect.anything(), expect.anything(), 2, expect.any(Number));
     const oldStepLine = String(within(screen.getByTestId(D.strip)).getByLabelText(/^Step 2 of/).props.accessibilityLabel);
     walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
     jest.mocked(legFit).mockClear();
@@ -261,7 +269,7 @@ describe("Directions' Map view keeps the step and the route together", () => {
     expect(mockLog.filter((entry) => entry.startsWith("strip:") || entry.startsWith("map:")).filter((entry) => !entry.endsWith(":none"))).toEqual([]);
     expect(legFit).not.toHaveBeenCalled();
     // The new route is looked at once, as a whole.
-    expect(new Set(mockLog.filter((entry) => entry.startsWith("fit:"))).size).toBe(1);
+    expect(new Set(mockLog.filter((entry) => entry.startsWith("fit:")).map((entry) => entry.split(":")[1])).size).toBe(1);
   });
 
   it("changes the strip's step and the highlighted leg in the same commit on Next and Previous", async () => {
@@ -298,6 +306,13 @@ describe("Directions' Map view keeps the step and the route together", () => {
     await layOutMap();
     expect(legColors().filter((color) => color === colorOf(MAP_ROUTE_COLORS.highlight))).toHaveLength(0);
     expect(legFit).not.toHaveBeenCalled();
+  });
+
+  it("zooms to the leg of a step the address holds", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?npc=448&${DIRECTIONS_VIEW_PARAM}=map&${DIRECTIONS_STEP_PARAM}=1`);
+    await fireEvent.press(within(screen.getByTestId(T.card, HIDDEN)).getByRole("button", { name: /^Directions to / }));
+    await waitFor(() => expect(legFit).toHaveBeenCalledWith(expect.anything(), expect.anything(), 1, expect.any(Number)));
   });
 
   it("has no Previous or Next for a route of one step", async () => {
@@ -351,11 +366,11 @@ describe("Directions' Map view keeps the step and the route together", () => {
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it("fits the route again when the map changes size under a view nobody has moved, and leaves one that was", async () => {
+  it("fits the picked leg again when the map changes size under a view nobody has moved, and leaves one that was", async () => {
     await openLongRoute();
     await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
     await layOutMap();
-    const fits = () => new Set(mockLog.filter((entry) => entry.startsWith("fit:"))).size;
+    const fits = () => new Set(mockLog.filter((entry) => entry.startsWith("fit:")).map((entry) => entry.split(":")[1])).size;
     const before = fits();
     await act(async () => jest.advanceTimersByTimeAsync(5));
     await layOutMap(400);
@@ -364,6 +379,48 @@ describe("Directions' Map view keeps the step and the route together", () => {
     await act(async () => jest.advanceTimersByTimeAsync(5));
     await layOutMap(300);
     expect(fits()).toBe(before + 1);
+  });
+
+  it("ends on the newest zoom when the map changes size while a newer zoom on the same map is waiting", async () => {
+    // Goldshire to Ironforge: its second leg and the whole route are both on the Eastern Kingdoms map.
+    await openLongRoute("Ironforge", 3);
+    await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
+    await layOutMap();
+    const legPoints = JSON.stringify(jest.mocked(legFit).mock.results.filter((result) => result.value).at(-1)?.value.points);
+    await act(async () => jest.advanceTimersByTimeAsync(5));
+    mockHold.fit = true;
+    await fireEvent.press(screen.getByTestId(D.wholeRoute));
+    await act(async () => jest.advanceTimersByTimeAsync(5));
+    await layOutMap(400);
+    mockLog.length = 0;
+    mockHold.fit = false;
+    await layOutMap(500);
+    const zooms = mockLog.filter((entry) => entry.startsWith("fit:"));
+    expect(zooms.length).toBeGreaterThan(0);
+    // What the map ends on is the whole route that was asked for last, not the leg shown again for the new size.
+    expect(zooms.at(-1)).not.toContain(legPoints);
+  });
+
+  it("keeps a step a link brings to a route that had none, as it does after an earlier step", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(`${PAGE}?npc=448`);
+    await fireEvent.press(within(screen.getByTestId(T.card, HIDDEN)).getByRole("button", { name: /^Directions to / }));
+    await showMap();
+    expect(await screen.findByText(DIRECTIONS_MESSAGES.stepCount(1))).toBeTruthy();
+    await act(async () => router.setParams({ [DIRECTIONS_STEP_PARAM]: "1" }));
+    expect(await screen.findByText(DIRECTIONS_MESSAGES.stepOfTotal(1, 1))).toBeTruthy();
+  });
+
+  it("keeps a step a link brings after an earlier step was let go with its route", async () => {
+    await openLongRoute();
+    await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
+    await showSteps();
+    await fireEvent.press(screen.getByTestId(D.swap));
+    await screen.findByTestId(D.steps, HIDDEN);
+    await showMap();
+    expect(screen.queryByText(/^Step 2 of \d+$/)).toBeNull();
+    await act(async () => router.setParams({ [DIRECTIONS_STEP_PARAM]: "1" }));
+    expect(await screen.findByText(/^Step 1 of \d+$/)).toBeTruthy();
   });
 
   it("names the map without a start as a route to where it goes", async () => {
@@ -376,24 +433,34 @@ describe("Directions' Map view keeps the step and the route together", () => {
 });
 
 describe("Directions' screen reader focus", () => {
+  const focused: { props: Record<string, unknown> }[] = [];
+  beforeEach(() => {
+    focused.length = 0;
+    // The test renderer has no native views to hand out a handle for: the node asked about is kept to say which one it was.
+    jest.spyOn(ReactNative, "findNodeHandle").mockImplementation((node) => focused.push(node as { props: Record<string, unknown> }));
+  });
+  afterEach(() => jest.mocked(ReactNative.findNodeHandle).mockRestore());
+
   it("takes a screen reader to the step's line when a step is shown from the steps, and back to the top from the summary", async () => {
-    // The test renderer has no native views to hand out a handle for.
-    jest.spyOn(ReactNative, "findNodeHandle").mockReturnValue(7);
     await openLongRoute();
     await act(async () => jest.advanceTimersByTimeAsync(1));
     focus.mockClear();
+    focused.length = 0;
     await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
     await act(async () => jest.advanceTimersByTimeAsync(1));
     expect(focus).toHaveBeenCalledTimes(1);
+    expect(String(focused[0]?.props.accessibilityLabel)).toMatch(/^Step 2 of \d+: /);
     focus.mockClear();
+    focused.length = 0;
     await fireEvent.press(screen.getByTestId(D.summary));
     await act(async () => jest.advanceTimersByTimeAsync(1));
     expect(focus).toHaveBeenCalledTimes(1);
+    expect(focused[0]?.props.accessibilityRole).toBe("header");
+    expect(screen.getByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
     focus.mockClear();
     await showMap();
     await act(async () => jest.advanceTimersByTimeAsync(1));
     expect(focus).not.toHaveBeenCalled();
-    jest.mocked(ReactNative.findNodeHandle).mockRestore();
   });
 });
 

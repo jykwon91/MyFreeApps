@@ -39,15 +39,16 @@ interface DirectionsMapStripProps {
 export default function DirectionsMapStrip({ faction, from, to, directions, walkStatus, isPlanning, onRetryWalk, step, onPrev, onNext, onWholeRoute, stepLineRef }: DirectionsMapStripProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const lineHeight = fontSize.md * DIRECTIONS_STRIP_LINE_HEIGHT;
+  const headingLineHeight = fontSize.sm * DIRECTIONS_STRIP_LINE_HEIGHT;
   const text = { fontSize: fontSize.md, lineHeight, color: colors.foreground } as const;
   const buttonStyle = isLargeText ? undefined : { flex: 1 };
   const steps = directions?.steps ?? [];
   const total = steps.length;
   const picked = step !== null && step <= total ? steps[step - 1] : null;
-  const textBlock = { minHeight: lineHeight * DIRECTIONS_STRIP_TEXT_LINES } as const;
+  const textBlock = { minHeight: (headingLineHeight + lineHeight * DIRECTIONS_STRIP_TEXT_LINES) * fontScale } as const;
   let body;
   if (!from) body = <Text style={text}>{DIRECTIONS_COPY.needStart}</Text>;
   else if (isPlanning || walkStatus === WALK_STATUS.loading) {
@@ -56,8 +57,8 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
         <View style={{ gap: spacing.sm }}>
           <View style={{ gap: spacing.sm }}>
             <View style={textBlock}>
-              <Skeleton height={fontSize.sm} width="40%" />
-              <Skeleton height={lineHeight * (DIRECTIONS_STRIP_TEXT_LINES - 1)} width="70%" />
+              <Skeleton height={headingLineHeight * fontScale} width="40%" />
+              <Skeleton height={lineHeight * fontScale} width="70%" />
             </View>
             <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
           </View>
@@ -73,7 +74,7 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
         {walkStatus === WALK_STATUS.error ? <Banner actions={[{ label: DIRECTIONS_COPY.retry, onPress: onRetryWalk }]} message={DIRECTIONS_COPY.walkLoadFailed} tone="warning" /> : null}
         <View style={{ gap: spacing.sm }}>
           <View accessible={picked !== null} accessibilityLabel={picked && step !== null ? DIRECTIONS_MESSAGES.stepLabel(step, total, picked.text) : undefined} ref={stepLineRef} style={textBlock}>
-            <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{picked && step !== null ? DIRECTIONS_MESSAGES.stepOfTotal(step, total) : DIRECTIONS_MESSAGES.stepCount(total)}</Text>
+            <Text style={{ fontSize: fontSize.sm, lineHeight: headingLineHeight, color: colors.mutedForeground }}>{picked && step !== null ? DIRECTIONS_MESSAGES.stepOfTotal(step, total) : DIRECTIONS_MESSAGES.stepCount(total)}</Text>
             {picked ? <Text style={text}>{picked.text}</Text> : null}
           </View>
           {total > 1 ? (
