@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { GOAL_PLANNER_PATH } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
 import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import type { ScreenMap } from "@platform/mobile/test-support/types/ScreenMap";
 import fs from "fs";
@@ -65,14 +66,14 @@ describe("the WoW menu's pages", () => {
 });
 
 /** The website routes written as a constant, not a literal path, which screen-map.yaml keys by the constant's name. */
-const CONSTANT_KEYED_ROUTES: Record<string, string> = { [GUILD_PAGE_PATH]: "GUILD_PAGE_PATH" };
+const CONSTANT_KEYED_ROUTES: Record<string, string> = { [GUILD_PAGE_PATH]: "GUILD_PAGE_PATH", [GOAL_PLANNER_PATH]: "GOAL_PLANNER_PATH" };
 
 describe("adding a WoW page to the app", () => {
   it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
     const wrong = [...PHONE_WOW_PAGES].filter((page) => {
       const hasChildren = PHONE_WOW_DETAIL_PAGES.has(page) || [...PHONE_WOW_SUBPAGES].some((sub) => sub.startsWith(`${page}/`));
       const route = hasChildren ? `(app)${page}/index` : `(app)${page}`;
-      return !(route in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== route;
+      return !(route in APP_ROUTES) || (SCREEN_MAP.routes[page] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[page] ?? page])?.screen !== route;
     });
     expect(wrong).toEqual([]);
   });
