@@ -151,3 +151,15 @@ async def test_backfill_moves_the_flag_to_deleted_at_and_downgrade_restores_it(
         assert await _state(db, source_id) == (deleted, restored), value
     assert await _state(db, plain) == (False, url)
     assert await _state(db, empty) == (False, {})
+
+
+async def test_get_active_id_by_url_ignores_deleted_sources(db: AsyncSession) -> None:
+    url = "https://www.youtube.com/watch?v=scriptlookup1"
+    gone = await _source(db, {"url": url}, deleted=True)
+
+    assert await source_repo.get_active_id_by_url(db, url) is None
+
+    live = await _source(db, {"url": url})
+    assert await source_repo.get_active_id_by_url(db, url) == live.id
+    assert live.id != gone.id
+    assert await source_repo.get_active_id_by_url(db, url + "-other") is None

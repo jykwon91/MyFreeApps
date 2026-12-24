@@ -83,6 +83,7 @@ sys.path.insert(0, str(ROOT))
 
 from sqlalchemy import select, text  # noqa: E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.repositories.game import source_repo  # noqa: E402
 from app.models.game.lineup import Lineup  # noqa: E402
 from app.models.game.map import Map  # noqa: E402
 from app.models.game.map_zone import MapZone  # noqa: E402
@@ -186,8 +187,7 @@ async def cmd_create(agent: str, pack: str) -> None:
     async with AsyncSessionLocal() as db:
         game_id, vmap, zones, utils = await _resolve(db, data)
         _validate(data, zones, utils)
-        src_id = (await db.execute(
-            text("SELECT id FROM source WHERE config_json->>'url' = :u"), {"u": url})).scalar_one_or_none()
+        src_id = await source_repo.get_active_id_by_url(db, url)
         if src_id is None:
             hints = {"url": url, "map_hint": data["map_slug"], "game_hint": _game(data)}
             if _game(data) == DEFAULT_GAME:
