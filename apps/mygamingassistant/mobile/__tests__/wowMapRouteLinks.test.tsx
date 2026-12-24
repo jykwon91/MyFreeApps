@@ -95,9 +95,10 @@ describe("a Route there link", () => {
   it("takes the start the link names over the saved spot", async () => {
     savePlayer(GOLDSHIRE);
     const start = resolveEndpoint({ kind: ENDPOINT_KIND.point, zoneId: STORMWIND_ZONE, x: 50, y: 50 }, await loadWorldMap(), buildPlaces(await loadWorldMap()), FACTION.alliance);
+    if (!start) throw new Error("no start");
     await open(linkTo(DARNASSUS, `&from=${encodeURIComponent(`pt:${STORMWIND_ZONE},50,50`)}`));
     expect(await screen.findByTestId(D.steps, HIDDEN)).toBeTruthy();
-    expect(screen.getByTestId(D.from)).toHaveDisplayValue(start?.title ?? "");
+    expect(screen.getByTestId(D.from)).toHaveDisplayValue(start.title);
     expect(screen.getByTestId(D.to)).toHaveDisplayValue("Darnassus");
   });
 
@@ -136,6 +137,22 @@ describe("a Route there link", () => {
     await screen.findByTestId(D.steps, HIDDEN);
     expect(screen).toHaveSearchParams(expect.not.objectContaining({ m: expect.anything() }));
     expect(screen).toHaveSearchParams(expect.not.objectContaining({ view: expect.anything() }));
+  });
+
+  it("shows the destination's map on the Map tab when there is no start to route from", async () => {
+    savePlayer();
+    await open(linkTo(STORMWIND));
+    await screen.findByText(DIRECTIONS_COPY.needStart);
+    await fireEvent.press(await screen.findByRole("tab", { name: DIRECTIONS_MESSAGES.tabMap }));
+    await waitFor(() => expect(screen.getByLabelText(/^Route /, HIDDEN)).toHaveProp("accessibilityLabel", DIRECTIONS_MESSAGES.mapLabel(null, "Stormwind City", "Stormwind City")));
+  });
+
+  it("shows the destination's map on the Map tab when nothing connects the ends", async () => {
+    savePlayer(GOLDSHIRE);
+    await open(linkTo(ZEPHRAS_ISLE));
+    await screen.findByText(DIRECTIONS_COPY.noRoute(DIRECTIONS_COPY.yourLocation, "Zephras Isle", "Alliance"));
+    await fireEvent.press(await screen.findByRole("tab", { name: DIRECTIONS_MESSAGES.tabMap }));
+    await waitFor(() => expect(screen.getByLabelText(/^Route /, HIDDEN)).toHaveProp("accessibilityLabel", DIRECTIONS_MESSAGES.mapLabel(DIRECTIONS_COPY.yourLocation, "Zephras Isle", "Zephras Isle")));
   });
 
   it("does not move the map to a place chosen inside Directions that an NPC link opened", async () => {

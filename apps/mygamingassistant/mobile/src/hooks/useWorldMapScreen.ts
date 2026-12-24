@@ -99,7 +99,8 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
   // A link that opens directions is done once they are: the route is what it shows, so it neither picks its NPC nor zooms to it
-  // (not even after Close). Set in the render the directions first open in, before anything reads it.
+  // (not even after Close), and not once any directions have opened, a card's or the player's included. Set in the render the directions
+  // first open in, before anything reads it.
   if (planner.directionsOpen && !isLinkDismissed) setLinkDismissed(true);
 
   const patch = usePatchParams();
@@ -202,7 +203,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [openDirectionsMap],
   );
-  // A place link opens its map; the fit then waits for it.
+  // A place link opens its map; the fit then waits for it. Not once any Directions has opened, or the player moved first (isLinkDismissed).
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
   const linkMapOpened = useRef(false);
   useEffect(() => {

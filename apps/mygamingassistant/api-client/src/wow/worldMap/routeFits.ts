@@ -14,6 +14,12 @@ export function routeFit(data: WorldMapData, route: MapRoute, nonce: number): Ma
   return fitOf(data, route.origin.zoneId, route.destination.zoneId, points, nonce);
 }
 
+/** Where the map looks for a trip with no route to draw (no start yet, or nothing connects the ends): the destination's own map. */
+export function destinationFit(data: WorldMapData, route: MapRoute, nonce: number): MapFit | null {
+  const mapId = route.destination.zoneId;
+  return data.maps.has(mapId) ? { mapId, points: [], nonce } : null;
+}
+
 /** Where the map looks to show one step's leg (1-based): the smallest map holding the previous stop (or A), the step's end and its path. */
 export function legFit(data: WorldMapData, route: MapRoute, step: number, nonce: number): MapFit | null {
   const stop = route.stops.find((each) => each.number === step);
