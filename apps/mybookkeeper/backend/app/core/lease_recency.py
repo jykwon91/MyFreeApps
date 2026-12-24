@@ -1,0 +1,34 @@
+"""Which of a tenant's leases is the latest, and is it open-ended.
+
+One rule for the SQL list (``contract_in_force``) and the Python model
+(``Applicant.contract_end``): the latest executed lease is the one with the
+newest ``starts_on`` (a lease with no start last), then newest ``created_at``,
+then highest id. Creation order alone is wrong: a back-entered old lease is
+created last and a renewal can be entered before the lease it follows.
+"""
+import datetime as _dt
+import uuid
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+from app.core.lease_enums import LEASE_EXECUTED_STATUSES, LEASE_RUNNING_STATUSES
+
+if TYPE_CHECKING:
+    from app.models.leases.signed_lease import SignedLease
+
+RecencyKey = tuple[bool, _dt.date, _dt.datetime, uuid.UUID]
+
+
+def lease_recency_key(lease: "SignedLease") -> RecencyKey:
+    """Sort key where the latest lease is the largest."""
+    starts_on = lease.starts_on
+    return (starts_on is not None, starts_on or _dt.date.min, lease.created_at, lease.id)
+
+
+def latest_lease_is_open_ended(leases: Sequence["SignedLease"]) -> bool:
+    """True when the latest executed lease is still running and has no ``ends_on``."""
+    executed = [lease for lease in leases if lease.status in LEASE_EXECUTED_STATUSES]
+    if not executed:
+        return False
+    latest = max(executed, key=lease_recency_key)
+    return latest.ends_on is None and latest.status in LEASE_RUNNING_STATUSES

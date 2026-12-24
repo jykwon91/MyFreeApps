@@ -308,6 +308,7 @@ async def preview_receipt_pdf(
             applicant_id=txn.applicant_id,
             organization_id=organization_id,
             user_id=user_id,
+            on=txn.transaction_date,
         )
 
         host_user = await user_repo.get_by_id(db, user_id)

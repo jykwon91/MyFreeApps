@@ -1,10 +1,13 @@
-"""A newest lease with no ``ends_on`` keeps the tenancy open (month-to-month).
+"""A latest running lease with no ``ends_on`` keeps the tenancy open (month-to-month).
 
 ``list_tenants`` / ``count_tenants`` used ``max(ends_on)``, which ignores NULL, so
 a tenant who moved from a fixed term to month-to-month read as ended. Every
 reader of "has the contract ended" must agree: the SQL list, the count, the
-Python ``is_ended`` and the ``contract_end`` the Tenants page shows. The SQL runs
-on SQLite and, when ``MBK_TEST_POSTGRES_URL`` is set, on Postgres too.
+Python ``is_ended`` and the ``contract_end`` the Tenants page shows. "Latest" is
+by ``starts_on`` (then creation), not by creation: leases are imported after the
+fact and renewals are entered ahead of time. Only a signed or active lease can
+be open-ended; ending one stamps ``ended_at`` and leaves ``ends_on`` empty. The
+SQL runs on SQLite and, when ``MBK_TEST_POSTGRES_URL`` is set, on Postgres too.
 """
 import datetime as _dt
 import os
@@ -64,19 +67,19 @@ async def owner(session: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 async def _tenant(
-    session: AsyncSession, owner: tuple[uuid.UUID, uuid.UUID], *leases: tuple[D, D | None, int],
+    session: AsyncSession, owner: tuple[uuid.UUID, uuid.UUID], *leases: tuple[D, D | None, int] | tuple[D, D | None, int, str],
 ) -> Applicant:
-    """A tenant with leases given as (starts_on, ends_on, created day offset)."""
+    """A tenant with leases given as (starts_on, ends_on, created day offset[, status])."""
     org_id, user_id = owner
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Sam Rivera",
     )
     session.add(applicant)
     await session.flush()
-    for starts_on, ends_on, created_offset in leases:
+    for starts_on, ends_on, created_offset, *status in leases:
         session.add(SignedLease(
             user_id=user_id, organization_id=org_id, applicant_id=applicant.id,
-            kind="imported", status="active", starts_on=starts_on, ends_on=ends_on,
+            kind="imported", status=status[0] if status else "active", starts_on=starts_on, ends_on=ends_on,
             created_at=_CREATED + _dt.timedelta(days=created_offset),
         ))
     await session.flush()
@@ -108,7 +111,7 @@ async def test_fixed_then_month_to_month_is_still_a_tenant(session, owner) -> No
     assert not applicant_repo.is_ended(reloaded, TODAY)
 
 
-async def test_month_to_month_then_fixed_follows_the_newest_fixed_term(session, owner) -> None:
+async def test_month_to_month_then_fixed_follows_the_later_fixed_term(session, owner) -> None:
     tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0), (D(2025, 1, 1), D(2026, 1, 1), 10))
 
     listed, count = await _listed_and_counted(session, owner)
@@ -136,3 +139,89 @@ async def test_a_tenant_with_no_lease_is_listed(session, owner) -> None:
 
     assert (listed, count) == ([tenant.id], 1)
     assert not applicant_repo.is_ended(await _with_leases_loaded(session, tenant), TODAY)
+
+
+async def test_a_back_entered_old_fixed_lease_does_not_end_a_month_to_month_tenant(session, owner) -> None:
+    """The old lease is created last but started first, so it is not the latest."""
+    tenant = await _tenant(session, owner, (D(2025, 1, 1), None, 0), (D(2023, 1, 1), D(2024, 1, 1), 10))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert reloaded.contract_end is None
+    assert not applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_a_renewal_entered_before_the_current_lease_does_not_hide_its_end(session, owner) -> None:
+    """The month-to-month renewal starts later but was created first."""
+    tenant = await _tenant(session, owner, (D(2027, 1, 1), None, 0), (D(2025, 1, 1), D(2025, 12, 31), 10))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert reloaded.contract_end is None
+
+
+async def test_a_fixed_lease_entered_first_but_starting_later_supersedes_month_to_month(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2025, 6, 1), D(2026, 1, 1), 0), (D(2024, 1, 1), None, 10))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2026, 1, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_same_start_ties_go_to_the_lease_created_last(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2025, 1, 1), D(2025, 6, 1), 0), (D(2025, 1, 1), None, 10))
+
+    listed, _ = await _listed_and_counted(session, owner)
+
+    assert listed == [tenant.id]
+
+
+async def test_an_expired_fixed_lease_then_a_terminated_month_to_month_reads_as_ended(session, owner) -> None:
+    """Terminating a lease leaves ``ends_on`` empty, so the NULL means "not captured"."""
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), None, 10, "terminated"),
+    )
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2025, 1, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_an_ended_month_to_month_lease_reads_as_ended(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), None, 10, "ended"))
+
+    listed, _ = await _listed_and_counted(session, owner)
+
+    assert listed == []
+    assert applicant_repo.is_ended(await _with_leases_loaded(session, tenant), TODAY)
+
+
+@pytest.mark.parametrize("status", ["draft", "generated", "sent"])
+async def test_an_unsigned_renewal_does_not_make_a_tenant_open_ended(session, owner, status: str) -> None:
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), None, 10, status),
+    )
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_a_signed_month_to_month_lease_is_open_ended(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), None, 10, "signed"))
+
+    listed, _ = await _listed_and_counted(session, owner)
+
+    assert listed == [tenant.id]

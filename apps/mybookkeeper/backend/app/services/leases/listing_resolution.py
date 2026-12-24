@@ -16,15 +16,39 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.lease_enums import LEASE_EXECUTED_STATUSES
 from app.models.applicants.applicant import Applicant
+from app.models.leases.signed_lease import SignedLease
 from app.models.listings.listing import Listing
 from app.repositories.inquiries import inquiry_repo
 from app.repositories.listings import listing_repo
 from app.repositories.leases import signed_lease_repo
-from app.services.transactions.tenancy_window import leases_for_date
+from app.services.leases.lease_selection import leases_for_date, lease_term_holds
 
-# How many of the tenant's newest leases the walk looks through.
-_LEASES_SCANNED = 5
+
+async def _lease_property_id(
+    db: AsyncSession, lease: SignedLease, organization_id: uuid.UUID,
+) -> uuid.UUID | None:
+    """The house a lease records, else its listing's house."""
+    if lease.property_id:
+        return lease.property_id
+    if not lease.listing_id:
+        return None
+    listing = await listing_repo.get_by_id(
+        db, lease.listing_id, organization_id, include_deleted=True,
+    )
+    return listing.property_id if listing is not None else None
+
+
+async def _leases(
+    db: AsyncSession, applicant: Applicant, organization_id: uuid.UUID,
+) -> list[SignedLease]:
+    return await signed_lease_repo.list_for_applicant(
+        db,
+        user_id=applicant.user_id,
+        organization_id=organization_id,
+        applicant_id=applicant.id,
+    )
 
 
 async def resolve_property_id_for_applicant(
@@ -36,35 +60,37 @@ async def resolve_property_id_for_applicant(
     """Return the house this applicant rented on ``on``, or ``None``.
 
     A tenant who moved between houses has one lease per house, so the lease
-    that covers ``on`` decides (``tenancy_window.leases_for_date``): term
+    that covers ``on`` decides (``lease_selection.leases_for_date``): term
     first, then term plus grace, else the nearest lease that started before
-    the date, else the newest lease. Each lease's own ``property_id`` is used,
-    else its listing's property; a lease that names no house defers to the
-    next best one. Last, the property of the listing their inquiry came in
-    through.
+    the date, else the earliest lease. A lease that names no house defers to
+    the next best one. Last, the property of the listing their inquiry came
+    in through.
     """
-    leases = await signed_lease_repo.list_for_tenant(
-        db,
-        user_id=applicant.user_id,
-        organization_id=organization_id,
-        applicant_id=applicant.id,
-        include_deleted=False,
-        limit=_LEASES_SCANNED,
-    )
-    for lease in leases_for_date(leases, on):
-        if lease.property_id:
-            return lease.property_id
-        if lease.listing_id:
-            listing = await listing_repo.get_by_id(
-                db, lease.listing_id, organization_id, include_deleted=True,
-            )
-            if listing is not None:
-                return listing.property_id
+    for lease in leases_for_date(await _leases(db, applicant, organization_id), on):
+        property_id = await _lease_property_id(db, lease, organization_id)
+        if property_id:
+            return property_id
 
     listing = await resolve_inquiry_listing(
         db, applicant=applicant, organization_id=organization_id,
     )
     return listing.property_id if listing is not None else None
+
+
+async def houses_holding_date(
+    db: AsyncSession,
+    applicant: Applicant,
+    organization_id: uuid.UUID,
+    on: _dt.date,
+) -> set[uuid.UUID]:
+    """The houses of every signed lease whose own term holds ``on``."""
+    houses: set[uuid.UUID] = set()
+    for lease in await _leases(db, applicant, organization_id):
+        if lease.status in LEASE_EXECUTED_STATUSES and lease_term_holds(lease, on):
+            property_id = await _lease_property_id(db, lease, organization_id)
+            if property_id:
+                houses.add(property_id)
+    return houses
 
 
 async def resolve_inquiry_listing(

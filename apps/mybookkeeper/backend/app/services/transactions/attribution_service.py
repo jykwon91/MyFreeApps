@@ -31,6 +31,8 @@ from app.services.transactions.airbnb_payout_attribution import attribute_airbnb
 from app.services.transactions.attribution_helpers import (
     get_tenant_roster,
     _get_property_id_for_applicant,
+    queue_if_houses_conflict,
+    require_tenant,
 )
 from app.services.transactions import personal_transfer_service, tenancy_window
 from app.services.transactions.attribution_matcher import find_best_match, find_tied_matches, resolve_alias
@@ -79,12 +81,6 @@ async def maybe_attribute_payment(
         candidates=candidates,
     )
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
-
-
-def _require_tenant(applicant: Applicant) -> None:
-    """Only a lease_signed applicant receives rent, as in the auto-attribution roster."""
-    if applicant.stage != "lease_signed":
-        raise ValueError("Applicant is not a tenant")
 
 
 async def _attribute_payment(
@@ -170,6 +166,8 @@ async def _attribute_payment(
 
     if alias_outcome == "alias" and alias_applicant_id is not None:
         applicant = next(t for t in tenants if t.id == alias_applicant_id)
+        if await queue_if_houses_conflict(db, txn, applicant, organization_id, user_id):
+            return
         property_id = await _get_property_id_for_applicant(
             db, applicant, organization_id, txn.transaction_date,
         )
@@ -221,6 +219,8 @@ async def _attribute_payment(
         )
 
     if confidence == "auto_exact" and best is not None:
+        if await queue_if_houses_conflict(db, txn, best, organization_id, user_id):
+            return
         property_id = await _get_property_id_for_applicant(
             db, best, organization_id, txn.transaction_date,
         )
@@ -330,7 +330,7 @@ async def confirm_review(
             )
             if not applicant:
                 raise ValueError("Applicant not found")
-            _require_tenant(applicant)
+            require_tenant(applicant)
 
             txn.applicant_id = applicant.id
             txn.attribution_source = "auto_fuzzy_confirmed"
@@ -444,7 +444,7 @@ async def attribute_manually(
         )
         if not applicant:
             raise ValueError("Applicant not found")
-        _require_tenant(applicant)
+        require_tenant(applicant)
 
         txn.applicant_id = applicant.id
         txn.attribution_source = "manual"

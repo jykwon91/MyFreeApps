@@ -10,16 +10,21 @@ from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
 from app.models.properties.property import Property
 from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.models.transactions.transaction import Transaction
 from app.services.leases.listing_resolution import resolve_property_id_for_applicant
-from app.services.transactions.attribution_service import attribute_manually, confirm_review
-from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
+from app.services.transactions.attribution_service import (
+    attribute_manually,
+    confirm_review,
+    maybe_attribute_payment,
+)
 
 D = _dt.date
 _CREATED = _dt.datetime(2025, 1, 1, tzinfo=_dt.timezone.utc)
@@ -35,18 +40,20 @@ async def _property(db: AsyncSession, org: uuid.UUID, user: uuid.UUID, name: str
 
 async def _tenant_with_leases(
     db: AsyncSession, org: uuid.UUID, user: uuid.UUID,
-    *leases: tuple[D | None, D | None, uuid.UUID | None, int],
+    *leases: tuple[D | None, D | None, uuid.UUID | None, int] | tuple[D | None, D | None, uuid.UUID | None, int, str],
+    ended_at: _dt.datetime | None = None,
 ) -> Applicant:
-    """Leases are (starts_on, ends_on, property_id, created day offset)."""
+    """Leases are (starts_on, ends_on, property_id, created day offset[, status])."""
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org, user_id=user, stage="lease_signed", legal_name="Sam Rivera",
+        tenant_ended_at=ended_at,
     )
     db.add(applicant)
     await db.flush()
-    for starts_on, ends_on, property_id, offset in leases:
+    for starts_on, ends_on, property_id, offset, *status in leases:
         db.add(SignedLease(
             user_id=user, organization_id=org, applicant_id=applicant.id, property_id=property_id,
-            kind="imported", status="active", starts_on=starts_on, ends_on=ends_on,
+            kind="imported", status=status[0] if status else "active", starts_on=starts_on, ends_on=ends_on,
             created_at=_CREATED + _dt.timedelta(days=offset),
         ))
     await db.flush()
@@ -108,13 +115,44 @@ async def test_a_gap_between_leases_falls_to_the_nearest_lease_before_the_date(d
     assert await _resolve(db, tenant, ids[0], past_grace) == old
 
 
-async def test_a_date_before_every_lease_falls_to_the_newest_lease(db: AsyncSession, ids) -> None:
+async def test_a_date_before_every_lease_falls_to_the_earliest_lease(db: AsyncSession, ids) -> None:
     old, new = await _two_houses(db, ids)
     tenant = await _tenant_with_leases(
-        db, *ids, (D(2025, 1, 1), D(2025, 6, 30), old, 0), (D(2025, 7, 1), D(2025, 12, 31), new, 10),
+        db, *ids, (D(2025, 1, 1), D(2025, 6, 30), old, 10), (D(2025, 7, 1), D(2025, 12, 31), new, 0),
     )
 
-    assert await _resolve(db, tenant, ids[0], D(2023, 1, 1)) == new
+    assert await _resolve(db, tenant, ids[0], D(2023, 1, 1)) == old
+
+
+async def test_creation_order_never_beats_start_order(db: AsyncSession, ids) -> None:
+    """The old lease is entered last (imported after setup), yet it still holds its own dates."""
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 12, 31), new, 0), (D(2023, 1, 1), D(2023, 12, 31), old, 10),
+    )
+
+    assert await _resolve(db, tenant, ids[0], D(2023, 6, 1)) == old
+    assert await _resolve(db, tenant, ids[0], D(2025, 6, 1)) == new
+    assert await _resolve(db, tenant, ids[0], D(2024, 6, 1)) == old
+
+
+async def test_an_unsigned_lease_never_outranks_a_signed_one(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids,
+        (D(2024, 1, 1), D(2024, 12, 31), old, 0),
+        (D(2025, 1, 1), D(2025, 12, 31), new, 10, "draft"),
+    )
+
+    assert await _resolve(db, tenant, ids[0], D(2025, 6, 1)) == old
+
+
+async def test_older_leases_beyond_the_five_newest_are_still_considered(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    leases = [(D(2025 + n, 1, 1), D(2025 + n, 12, 31), new, n + 1) for n in range(6)]
+    tenant = await _tenant_with_leases(db, *ids, (D(2024, 1, 1), D(2024, 12, 31), old, 0), *leases)
+
+    assert await _resolve(db, tenant, ids[0], D(2024, 6, 1)) == old
 
 
 async def test_an_open_ended_lease_holds_every_date_after_it_started(db: AsyncSession, ids) -> None:
@@ -225,3 +263,76 @@ async def test_confirm_refuses_a_proposed_applicant_who_is_not_a_tenant(db: Asyn
         await confirm_review(review_id=review.id, organization_id=ids[0], user_id=ids[1])
 
     assert txn.applicant_id is None
+
+
+async def _review_rows(db: AsyncSession, txn: Transaction) -> list[RentAttributionReviewQueue]:
+    result = await db.execute(
+        select(RentAttributionReviewQueue).where(RentAttributionReviewQueue.transaction_id == txn.id)
+    )
+    return list(result.scalars().all())
+
+
+async def _auto_attribute(db: AsyncSession, ids, txn: Transaction) -> None:
+    with patch(RECEIPT, new_callable=AsyncMock):
+        await maybe_attribute_payment(
+            db, txn=txn, payer_name="Sam Rivera", organization_id=ids[0], user_id=ids[1],
+        )
+
+
+async def test_two_houses_holding_the_date_go_to_the_review_queue(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), new, 10),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+
+    await _auto_attribute(db, ids, txn)
+
+    assert txn.applicant_id is None
+    rows = await _review_rows(db, txn)
+    assert [(r.proposed_applicant_id, r.confidence) for r in rows] == [(tenant.id, "fuzzy")]
+
+
+async def test_a_manual_link_on_overlapping_houses_keeps_the_later_start(db: AsyncSession, ids) -> None:
+    old, new = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 10), (D(2025, 6, 1), D(2026, 5, 31), new, 0),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+
+    with patch("app.services.transactions.attribution_service.unit_of_work", _fake_uow(db)), \
+            patch(RECEIPT, new_callable=AsyncMock):
+        await attribute_manually(
+            transaction_id=txn.id, applicant_id=tenant.id, organization_id=ids[0], user_id=ids[1],
+        )
+
+    assert txn.property_id == new
+
+
+async def test_overlapping_terms_at_one_house_attribute_normally(db: AsyncSession, ids) -> None:
+    old, _ = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2025, 1, 1), D(2025, 8, 31), old, 0), (D(2025, 6, 1), D(2026, 5, 31), old, 10),
+    )
+    txn = await _income(db, *ids, D(2025, 7, 1))
+
+    await _auto_attribute(db, ids, txn)
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, old)
+
+
+async def test_manual_link_still_works_for_a_former_tenant(db: AsyncSession, ids) -> None:
+    old, _ = await _two_houses(db, ids)
+    tenant = await _tenant_with_leases(
+        db, *ids, (D(2024, 1, 1), D(2024, 12, 31), old, 0),
+        ended_at=_dt.datetime(2025, 1, 15, tzinfo=_dt.timezone.utc),
+    )
+    txn = await _income(db, *ids, D(2024, 6, 1))
+
+    with patch("app.services.transactions.attribution_service.unit_of_work", _fake_uow(db)), \
+            patch(RECEIPT, new_callable=AsyncMock):
+        await attribute_manually(
+            transaction_id=txn.id, applicant_id=tenant.id, organization_id=ids[0], user_id=ids[1],
+        )
+
+    assert (txn.applicant_id, txn.property_id) == (tenant.id, old)

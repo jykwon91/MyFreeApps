@@ -11,10 +11,16 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.applicant_enums import TENANT_STAGE
 from app.core.tenancy_window_constants import ROSTER_PAGE_SIZE
 from app.models.applicants.applicant import Applicant
+from app.models.transactions.transaction import Transaction
+from app.repositories import attribution_repo
 from app.repositories.applicants import applicant_repo
-from app.services.leases.listing_resolution import resolve_property_id_for_applicant
+from app.services.leases.listing_resolution import (
+    houses_holding_date,
+    resolve_property_id_for_applicant,
+)
 
 
 async def get_tenant_roster(
@@ -62,3 +68,35 @@ async def _get_property_id_for_applicant(
     bucket.
     """
     return await resolve_property_id_for_applicant(db, applicant, organization_id, on)
+
+
+def require_tenant(applicant: Applicant) -> None:
+    """Only a lease_signed applicant receives rent, as in the auto-attribution roster."""
+    if applicant.stage != TENANT_STAGE:
+        raise ValueError("Applicant is not a tenant")
+
+
+async def queue_if_houses_conflict(
+    db: AsyncSession,
+    txn: Transaction,
+    applicant: Applicant,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> bool:
+    """Send the payment to the review queue when two houses claim its date.
+
+    A tenant whose leases at different houses both hold the payment date (a
+    move with overlapping terms) cannot be filed by guessing; the host picks.
+    A manual link or confirm still files under the later-starting lease.
+    """
+    if len(await houses_holding_date(db, applicant, organization_id, txn.transaction_date)) < 2:
+        return False
+    await attribution_repo.create(
+        db,
+        user_id=user_id,
+        organization_id=organization_id,
+        transaction_id=txn.id,
+        proposed_applicant_id=applicant.id,
+        confidence="fuzzy",
+    )
+    return True

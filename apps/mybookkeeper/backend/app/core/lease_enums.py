@@ -29,6 +29,16 @@ SIGNED_LEASE_STATUSES: tuple[str, ...] = (
     "terminated",
 )
 
+# Leases the tenant has signed. A ``draft`` is still being filled in and a
+# ``generated`` or ``sent`` lease has not come back signed, so none of those
+# says anything about where the tenant lives or for how long; a draft renewal
+# the host abandoned must not move a tenancy.
+LEASE_EXECUTED_STATUSES: tuple[str, ...] = ("signed", "active", "ended", "terminated")
+
+# Executed leases still running. ``ended`` / ``terminated`` leases are over even
+# when their ``ends_on`` was never captured (ending one only stamps ``ended_at``).
+LEASE_RUNNING_STATUSES: tuple[str, ...] = ("signed", "active")
+
 # The only states in which a lease's generated documents may be re-rendered.
 # From ``sent`` onward the rendered originals are the record of what the
 # tenant was given to sign, so they are never replaced. A ``generated`` lease
