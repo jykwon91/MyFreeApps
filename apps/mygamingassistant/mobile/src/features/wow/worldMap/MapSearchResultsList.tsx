@@ -1,7 +1,8 @@
+import type { EndpointShortcut } from "@mygamingassistant/api-client/wow/types/endpointShortcut";
 import type { MapSearchResults } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { Banner, LoadingButton, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Banner, KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAP_MESSAGES, MAP_ROW_ICON_SIZE, MAP_TEST_IDS } from "../../../constants/wowMap";
 import { PRESSED_OPACITY } from "../../../constants/wowFade";
@@ -9,17 +10,10 @@ import { mapPoiGlyph } from "../../../utils/mapPoiGlyph";
 import GameIcon from "../shared/GameIcon";
 import MapSearchBusy from "./MapSearchBusy";
 
-/** A pick above the matches ("Your location"). */
-interface MapSearchShortcut {
-  id: string;
-  primary: string;
-  secondary: string;
-}
-
 interface MapSearchResultsListProps {
   /** The matches; null while there is nothing to match (only the shortcuts show). */
   results: MapSearchResults | null;
-  shortcuts?: readonly MapSearchShortcut[];
+  shortcuts?: readonly EndpointShortcut[];
   onShortcut?: (id: string) => void;
   /** What's typed has moved on: these are the matches for an earlier text, until the search catches up. */
   isUpdating: boolean;
@@ -54,10 +48,10 @@ export default function MapSearchResultsList(props: MapSearchResultsListProps) {
   });
   const nothing = results !== null && !results.npcs.length && !results.places.length;
   return (
-    <ScrollView
+    <KeyboardAwareScroll
       accessibilityState={{ busy: props.isUpdating }}
       contentContainerStyle={{ gap: spacing.sm, padding: spacing.lg, paddingBottom: bottom + spacing.xl }}
-      keyboardShouldPersistTaps="handled"
+      padForNavigationBar={false}
       testID={MAP_TEST_IDS.searchResults}
     >
       {props.isUpdating ? <MapSearchBusy /> : null}
@@ -102,6 +96,6 @@ export default function MapSearchResultsList(props: MapSearchResultsListProps) {
       {props.isLoadingNpcs ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_MESSAGES.searchLoading}</Text> : null}
       {props.npcsFailed ? <Banner actions={[{ label: MAP_MESSAGES.retry, onPress: props.onRetryNpcs }]} message={MAP_MESSAGES.searchNpcsFailed} /> : null}
       {nothing && !props.isLoadingNpcs ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_MESSAGES.searchNothing}</Text> : null}
-    </ScrollView>
+    </KeyboardAwareScroll>
   );
 }

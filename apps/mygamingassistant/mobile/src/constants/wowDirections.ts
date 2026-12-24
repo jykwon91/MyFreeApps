@@ -1,3 +1,4 @@
+import type { PickPrompts } from "@mygamingassistant/api-client/wow/types/pickPrompts";
 import type { DirectionsView } from "../types/DirectionsView";
 
 export const DIRECTIONS_TEST_IDS = {
@@ -24,6 +25,7 @@ export const DIRECTIONS_TEST_IDS = {
   next: "wow-map-directions-next",
   wholeRoute: "wow-map-directions-whole-route",
   showStepOnMap: "wow-map-directions-show-step-on-map",
+  pickBanner: "wow-map-directions-pick-banner",
 } as const;
 
 /** `?dv=` — which of Directions' two views is open; `?ds=` — the step picked (1-based). Both replace the address, never add to Back. */
@@ -51,6 +53,17 @@ export const DIRECTIONS_MESSAGES = {
   planning: "Finding the route",
   /** The map's name for a screen reader: the route, then the map being shown (with no start yet, just where it goes). */
   mapLabel: (from: string | null, to: string, mapName: string) => `${from === null ? `Route to ${to}` : `Route from ${from} to ${to}`}. ${mapName}`,
+} as const;
+
+/** "Choose on map" under each end's name: a phone is tapped, not clicked. */
+export const DIRECTIONS_TAP_PROMPTS: PickPrompts = { start: "Tap where you're starting", destination: "Tap where you're going" };
+
+/** What the banner over the map says while a spot is being chosen, per end: on a zone's map, and on a continent's or the world's (where a tap opens a zone and sets nothing). */
+export const DIRECTIONS_PICK_BANNER = {
+  zone: { start: "Tap the map to set your start.", destination: "Tap the map to set your destination." },
+  wide: { start: "Open a zone first: tap one on this map, then tap to set your start.", destination: "Open a zone first: tap one on this map, then tap to set your destination." },
+  cancel: "Cancel",
+  cancelHint: "Stops choosing a spot on the map",
 } as const;
 
 /** The most of the screen's height the heading and the From / To boxes take before they scroll (at the largest text sizes). */

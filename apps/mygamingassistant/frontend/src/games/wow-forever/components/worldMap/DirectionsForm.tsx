@@ -1,6 +1,6 @@
 import { ArrowUpDown, Map as MapIcon, X } from "lucide-react";
 import DirectionsPanel, { type DirectionsWalk } from "@/games/wow-forever/components/worldMap/DirectionsPanel";
-import EndpointField, { type FieldShortcut } from "@/games/wow-forever/components/worldMap/EndpointField";
+import EndpointField from "@/games/wow-forever/components/worldMap/EndpointField";
 import FlightPathChoice from "@/games/wow-forever/components/worldMap/FlightPathChoice";
 import { DIRECTIONS_HEADING_ID, FROM_FIELD_ID } from "@/games/wow-forever/components/worldMap/plannerIds";
 import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
@@ -8,6 +8,7 @@ import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionName
 import type { TravelSettingsState } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { endpointShortcuts } from "@mygamingassistant/api-client/wow/worldMap/endpointShortcuts";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import type { SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
 import {
@@ -46,16 +47,12 @@ interface DirectionsFormProps {
   onShowMap: () => void;
 }
 
-const CHOOSE_ON_MAP = "map";
-
 /** From / To like a maps app, with the steps under them. From starts as "Your location". */
 export default function DirectionsForm(props: DirectionsFormProps) {
   const { from, to, directions, fromIsMe, myLocationLabel } = props;
 
-  const fromShortcuts: FieldShortcut[] = [];
-  if (myLocationLabel) fromShortcuts.push({ id: MY_LOCATION, primary: DIRECTIONS_COPY.yourLocation, secondary: myLocationLabel });
-  fromShortcuts.push({ id: CHOOSE_ON_MAP, primary: DIRECTIONS_COPY.chooseOnMap, secondary: DIRECTIONS_COPY.chooseStart });
-  const toShortcuts: FieldShortcut[] = [{ id: CHOOSE_ON_MAP, primary: DIRECTIONS_COPY.chooseOnMap, secondary: DIRECTIONS_COPY.chooseEnd }];
+  const fromShortcuts = endpointShortcuts(PICK_TARGET.start, myLocationLabel, DIRECTIONS_COPY.clickPrompts);
+  const toShortcuts = endpointShortcuts(PICK_TARGET.destination, myLocationLabel, DIRECTIONS_COPY.clickPrompts);
 
   function fromShortcut(id: string) {
     if (id === MY_LOCATION) props.onSetFrom(MY_LOCATION);

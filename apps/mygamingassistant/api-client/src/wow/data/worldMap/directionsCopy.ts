@@ -12,8 +12,8 @@ export const DIRECTIONS_COPY = {
   endpointPlaceholder: "Town, NPC or coordinates",
   yourLocation: "Your location",
   chooseOnMap: "Choose on map",
-  chooseStart: "Click where you're starting",
-  chooseEnd: "Click where you're going",
+  /** "Choose on map" under each end's name, on the website. */
+  clickPrompts: { start: "Click where you're starting", destination: "Click where you're going" },
   swap: "Swap start and destination",
   setAsMyLocation: "Set as my location",
   showOnMap: "Show on map",

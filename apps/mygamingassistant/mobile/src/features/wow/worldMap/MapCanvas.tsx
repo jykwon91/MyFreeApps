@@ -33,6 +33,7 @@ import type { MapLinkPin } from "../../../types/MapLinkPin";
 import type { ScreenPoint } from "../../../types/ScreenPoint";
 import { mapArtUrl } from "../../../utils/mapArtUrl";
 import { mapPinTargets } from "../../../utils/mapPinTargets";
+import { mapSpotResult } from "../../../utils/mapSpotResult";
 import { mapTapResult } from "../../../utils/mapTapResult";
 import {
   clusterScale,
@@ -75,6 +76,8 @@ interface MapCanvasProps {
   onOpenCluster: (members: readonly MapMarker[]) => void;
   onOpenMap: (mapId: number) => void;
   onClearSelection: () => void;
+  /** Choosing a spot for the directions: a tap on a zone's ground sets that spot (at its map percent) instead of what a tap does otherwise. */
+  onSpot?: (x: number, y: number) => void;
   /** A long press on this zone's ground, at its map percent. */
   onLongPress: (x: number, y: number) => void;
   /** What the screen reader's actions on the map do. */
@@ -157,10 +160,11 @@ export default function MapCanvas(props: MapCanvasProps) {
     // A tap on the map puts the keyboard away, as a tap outside a field does elsewhere.
     Keyboard.dismiss();
     if (!frame) return;
-    const result = mapTapResult(data, map, pins, frame, view, at);
+    const result = props.onSpot ? mapSpotResult(data, map, frame, view, at) : mapTapResult(data, map, pins, frame, view, at);
     if (result.kind === "cluster") props.onOpenCluster(result.members);
     else if (result.kind === "pin") props.onSelect(result.id);
     else if (result.kind === "map") props.onOpenMap(result.mapId);
+    else if (result.kind === "spot") props.onSpot?.(result.x, result.y);
     else props.onClearSelection();
   }
 

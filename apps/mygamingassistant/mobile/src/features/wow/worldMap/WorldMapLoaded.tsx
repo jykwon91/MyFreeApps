@@ -103,15 +103,25 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     if (resultCount !== null) say(MAP_MESSAGES.searchCount(resultCount));
   }, [resultCount, searchedQuery, say]);
 
-  /** Back, or Close: the matches under a box first (its words put back), then the directions. */
+  /** Back, or Close: choosing a spot on the map first, then the matches under a box (its words put back), then the directions. */
   function closeDirections() {
-    if (endpoint.draft) {
+    if (planner.picking) {
+      planner.cancelPick();
+    } else if (endpoint.draft) {
       Keyboard.dismiss();
       endpoint.clear();
     } else {
       look.reset();
       planner.closeDirections();
     }
+  }
+
+  /** Close while choosing a spot leaves the directions at once (Back still steps back from the choosing first). */
+  function leaveDirections() {
+    Keyboard.dismiss();
+    endpoint.clear();
+    look.reset();
+    planner.closeDirections();
   }
 
   function type(text: string) {
@@ -199,7 +209,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           data={data}
           endpoint={endpoint}
           look={look}
-          onClose={closeDirections}
+          onClose={planner.picking ? leaveDirections : closeDirections}
           onRetryNpcs={onRetryNpcs}
           onSearchWanted={onSearchWanted}
           screen={screen}

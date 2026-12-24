@@ -1,6 +1,7 @@
 import { MAX_MAP_SCALE } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { isZoneView } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import type { MapFit } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
@@ -18,6 +19,7 @@ import { isAtFit, isAtMaxZoom, mapFrame, clampView, zoomAboutCentre } from "../.
 import MapCanvas from "../MapCanvas";
 import MapZoomButtons from "../MapZoomButtons";
 import DirectionsMapStrip from "./DirectionsMapStrip";
+import DirectionsPickBanner from "./DirectionsPickBanner";
 
 interface DirectionsMapViewProps {
   data: WorldMapData;
@@ -32,13 +34,15 @@ interface DirectionsMapViewProps {
   onNext: () => void;
   /** The strip's step line, for a screen reader to be taken to. */
   stepLineRef: Ref<ComponentRef<typeof View>>;
+  /** A tap on a zone's ground while a spot is being chosen (the map percent), which the planner is told. */
+  onSpot: (x: number, y: number) => void;
 }
 
 /** Directions' Map view: the route drawn on the pan-and-pinch map, with the strip under it that walks the route a leg at a time. */
-export default function DirectionsMapView({ data, screen, to, viewed, setViewed, step, onPrev, onNext, stepLineRef }: DirectionsMapViewProps) {
+export default function DirectionsMapView({ data, screen, to, viewed, setViewed, step, onPrev, onNext, stepLineRef, onSpot }: DirectionsMapViewProps) {
   const { spacing } = useTheme();
   const { planner, map, model } = screen;
-  const { from, directions, route } = planner;
+  const { from, directions, route, picking } = planner;
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
   const frame = useMemo(() => (canvasSize ? mapFrame(canvasSize.width, canvasSize.height) : null), [canvasSize]);
   const rawView = viewed.mapId === map.id ? viewed.view : FULL_VIEW;
@@ -111,6 +115,7 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
           onLongPress={() => undefined}
           onOpenCluster={() => undefined}
           onOpenMap={screen.openDirectionsMap}
+          onSpot={picking ? onSpot : undefined}
           onSelect={() => undefined}
           onViewChange={setView}
           player={model?.player.world ?? null}
@@ -128,20 +133,24 @@ export default function DirectionsMapView({ data, screen, to, viewed, setViewed,
           onZoomOut={() => zoomBy(1 / MAP_ZOOM_BUTTON_FACTOR)}
         />
       </View>
-      <DirectionsMapStrip
-        directions={directions}
-        faction={screen.settings.faction}
-        from={from}
-        isPlanning={planner.isPlanning}
-        onNext={onNext}
-        onPrev={onPrev}
-        onRetryWalk={planner.retryWalk}
-        onWholeRoute={wholeRoute}
-        step={step}
-        stepLineRef={stepLineRef}
-        to={to}
-        walkStatus={planner.walkStatus}
-      />
+      {picking ? (
+        <DirectionsPickBanner isZoneMap={isZoneView(map)} onCancel={planner.cancelPick} target={picking} />
+      ) : (
+        <DirectionsMapStrip
+          directions={directions}
+          faction={screen.settings.faction}
+          from={from}
+          isPlanning={planner.isPlanning}
+          onNext={onNext}
+          onPrev={onPrev}
+          onRetryWalk={planner.retryWalk}
+          onWholeRoute={wholeRoute}
+          step={step}
+          stepLineRef={stepLineRef}
+          to={to}
+          walkStatus={planner.walkStatus}
+        />
+      )}
     </View>
   );
 }
