@@ -272,7 +272,8 @@ async def _process_video(
 
     FAILED when it could not be fetched or downloaded, or every chapter it
     tried failed (ffmpeg / storage / DB). No lineup chapters, or none left to
-    do, is HANDLED (and the video complete), not an error.
+    do, is HANDLED, not an error; only a video whose chapters are all done is
+    marked complete.
     """
     logger.info(
         "Processing video: source_id=%s video_id=%s title=%r",
@@ -293,7 +294,6 @@ async def _process_video(
         stats.error_count += 1
         stats.errors.append(f"{video_meta.video_id}: detail fetch failed ({exc.error_type})")
         return VideoOutcome.FAILED
-    await ingestion_ledger_repo.start_video(db, video_meta.video_id)
 
     chapters = parse_chapters(
         description=video_meta.description,
@@ -306,7 +306,6 @@ async def _process_video(
             "No chapters found: source_id=%s video_id=%s — skipping",
             source.id, video_meta.video_id,
         )
-        await ingestion_ledger.complete_if_done(db, video_meta.video_id, [])
         return VideoOutcome.HANDLED
 
     # Drop structural chapters (intro/outro/"tip N"/subscribe/short) before
@@ -322,6 +321,8 @@ async def _process_video(
             dropped, parsed_count, source.id, video_meta.video_id,
         )
     lineup_chapters = chapters
+    if lineup_chapters:  # Tracked only once there is something to ingest (see videos_to_skip).
+        await ingestion_ledger_repo.start_video(db, video_meta.video_id)
     chapters = await ingestion_ledger.chapters_to_ingest(db, video_meta.video_id, chapters)
     logger.info(
         "Found %d lineup chapters (%d parsed, %d filtered, %d done before): "

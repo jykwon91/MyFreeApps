@@ -42,7 +42,7 @@ class IngestionChapter(Base):
             name="ck_ingestionchapter_outcome",
         ),
         CheckConstraint("chapter_start_seconds >= 0", name="ck_ingestionchapter_start"),
-        CheckConstraint("attempt_count >= 1", name="ck_ingestionchapter_attempt_count"),
+        CheckConstraint("attempt_count >= 0", name="ck_ingestionchapter_attempt_count"),
         Index("ix_ingestionchapter_lineup_id", "lineup_id"),
     )
 
@@ -59,7 +59,8 @@ class IngestionChapter(Base):
     )
     chapter_start_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
     outcome: Mapped[str] = mapped_column(String(OUTCOME_MAX_LENGTH), nullable=False)
-    # Claims taken so far (this one included); a takeover of a dead sync's claim counts.
+    # Attempts used: each claim takes one (a takeover of a dead sync's claim
+    # included); a failed classifier call hands its one back.
     attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     lineup_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),

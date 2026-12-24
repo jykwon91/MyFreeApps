@@ -453,6 +453,15 @@ async def test_a_failed_classifier_call_leaves_the_chapter_for_the_next_sync(
     assert (first.chapter_count, first.error_count, first.failure_code) == (2, 0, None)
     assert await _ledger(db, video_id) == (False, {0: OUTCOME_FAILED, 90: OUTCOME_FAILED})
 
+    # An outage longer than the attempt budget still loses nothing.
+    for _ in range(MAX_CHAPTER_ATTEMPTS + 1):
+        with (
+            _mocked_sync(_video(video_id), tmp_path, extract=_frames),
+            patch(f"{_ORCH}._classify_chapter", new_callable=AsyncMock, return_value=outage),
+        ):
+            await ingestion_orchestrator.sync_source(source.id, db)
+    assert await _ledger(db, video_id) == (False, {0: OUTCOME_FAILED, 90: OUTCOME_FAILED})
+
     with _mocked_sync(_video(video_id), tmp_path, extract=_frames):
         await ingestion_orchestrator.sync_source(source.id, db)
     assert await _lineup_starts(db, video_id) == [0, 90]
@@ -510,3 +519,15 @@ async def test_a_failed_insert_leaves_the_sync_able_to_go_on(
     assert (stats.chapter_count, stats.error_count, stats.failure_code) == (1, 1, None)
     assert await _lineup_starts(db, video_id) == [90]
     assert await _ledger(db, video_id) == (False, {0: OUTCOME_FAILED, 90: OUTCOME_LINEUP})
+
+
+@pytest.mark.asyncio
+async def test_a_video_with_no_chapters_is_not_tracked(db: AsyncSession, source: Source, tmp_path: Path) -> None:
+    """Nothing to ingest: no ledger row, so lineups made for it later some other way still keep the sync away."""
+    video_id = _video_id()
+    chapterless = VideoMeta(**{**_video(video_id).__dict__, "chapters": []})
+    with _mocked_sync(chapterless, tmp_path, extract=_frames) as download:
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+    download.assert_not_called()
+    assert stats.failure_code is None
+    assert await ingestion_ledger_repo.video_completion(db, [video_id]) == {}

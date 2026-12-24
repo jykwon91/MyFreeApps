@@ -75,8 +75,9 @@ async def run_claimed(
     """Claim the chapter, run ``process`` with the claim, then finish the claim.
 
     ``process`` finishes a LINEUP claim itself (with the lineup insert); a
-    SKIPPED one is finished here, and a FAILED or UNJUDGED one (or ``process``
-    raising) is left for a retry, or abandoned at its last attempt. TAKEN,
+    SKIPPED one is finished here, and a FAILED one (or ``process`` raising) is
+    left for a retry, or abandoned at its last attempt; an UNJUDGED one is
+    always left for a retry. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
     until ``CLAIM_LEASE`` runs out.
@@ -102,8 +103,11 @@ async def run_claimed(
         raise
     if outcome is ChapterOutcome.SKIPPED:
         await ingestion_ledger_repo.skip_chapter(db, claim)
-    elif outcome in (ChapterOutcome.FAILED, ChapterOutcome.UNJUDGED):
+    elif outcome is ChapterOutcome.FAILED:
         await _fail(db, claim, video_id, start)
+    elif outcome is ChapterOutcome.UNJUDGED:
+        # A classifier outage is not the chapter's fault: retry it, however long the outage lasts.
+        await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
     return outcome
 
 

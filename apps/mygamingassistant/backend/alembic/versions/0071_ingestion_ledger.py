@@ -87,7 +87,7 @@ def upgrade() -> None:
             name="ck_ingestionchapter_outcome",
         ),
         sa.CheckConstraint("chapter_start_seconds >= 0", name="ck_ingestionchapter_start"),
-        sa.CheckConstraint("attempt_count >= 1", name="ck_ingestionchapter_attempt_count"),
+        sa.CheckConstraint("attempt_count >= 0", name="ck_ingestionchapter_attempt_count"),
     )
     op.create_index("ix_ingestionchapter_lineup_id", "ingestion_chapter", ["lineup_id"])
 

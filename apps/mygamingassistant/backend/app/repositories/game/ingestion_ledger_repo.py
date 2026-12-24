@@ -210,14 +210,22 @@ async def skip_chapter(db: AsyncSession, claim: ChapterClaim) -> None:
     await _write(db, update(IngestionChapter).where(_held(claim)).values(outcome=OUTCOME_SKIPPED))
 
 
-async def fail_chapter(db: AsyncSession, claim: ChapterClaim) -> str | None:
+async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: bool = True) -> str | None:
     """End a failed attempt: ``failed`` for a retry, or ``abandoned`` at the last attempt.
 
-    The outcome written, or None when the claim was no longer this sync's.
+    ``count_attempt=False`` (the classifier call failed: an outage, not the
+    chapter's fault) hands the claim's attempt back and never abandons, so an
+    outage of any length can't drop a chapter. The outcome written, or None
+    when the claim was no longer this sync's.
     """
-    outcome = case(
-        (IngestionChapter.attempt_count >= MAX_CHAPTER_ATTEMPTS, OUTCOME_ABANDONED),
-        else_=OUTCOME_FAILED,
-    )
-    stmt = update(IngestionChapter).where(_held(claim)).values(outcome=outcome).returning(IngestionChapter.outcome)
+    if count_attempt:
+        values = {
+            "outcome": case(
+                (IngestionChapter.attempt_count >= MAX_CHAPTER_ATTEMPTS, OUTCOME_ABANDONED),
+                else_=OUTCOME_FAILED,
+            )
+        }
+    else:
+        values = {"outcome": OUTCOME_FAILED, "attempt_count": IngestionChapter.attempt_count - 1}
+    stmt = update(IngestionChapter).where(_held(claim)).values(**values).returning(IngestionChapter.outcome)
     return (await _write(db, stmt)).scalar_one_or_none()
