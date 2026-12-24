@@ -4,6 +4,7 @@ import { classAccent } from "@mygamingassistant/api-client/wow/data/classAccents
 import { RAID_ICON } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { entryIconAlt } from "@mygamingassistant/api-client/wow/lib/raidLabels";
 import type { RaidEntry } from "@mygamingassistant/api-client/wow/types/raid";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 
 interface RaidEntryRowProps {
   entry: RaidEntry;
@@ -35,12 +36,12 @@ export default function RaidEntryRow({ entry, iconsVersion }: RaidEntryRowProps)
         {entry.name}
       </span>
       {entry.late && (
-        <span title="Late" className="inline-flex shrink-0">
+        <span title={RAID_PAGE_COPY.lateTitle} className="inline-flex shrink-0">
           <RaidIcon name={RAID_ICON.LATE} version={iconsVersion} alt="" />
-          <span className="sr-only">late</span>
+          <span className="sr-only">{RAID_PAGE_COPY.lateWord}</span>
         </span>
       )}
-      {entry.queued && <span className="shrink-0 text-xs text-muted-foreground">queued</span>}
+      {entry.queued && <span className="shrink-0 text-xs text-muted-foreground">{RAID_PAGE_COPY.queuedWord}</span>}
     </li>
   );
 }

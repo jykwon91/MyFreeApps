@@ -4,7 +4,7 @@ import { DISPLAY_ROLE } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 import { PLANNER_INSTRUCTIONS, plannerAnnouncements, targetLabel } from "@/games/wow-forever/lib/plannerAnnouncements";
 import { placementsOf } from "@mygamingassistant/api-client/wow/lib/raidGroups";
-import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
+import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 import { REFUSAL, isLinkProblem, planRefusal } from "@/games/wow-forever/lib/raidPlanError";
 import {
   chipLabel,

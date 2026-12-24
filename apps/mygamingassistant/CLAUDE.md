@@ -114,9 +114,16 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   paths inside the package). `frontend/src/games/wow-forever/` holds `components/`, `pages/`, `routes.tsx`,
   `web/` and the few files only the website can run, in the same folder names: the addons' `?raw` files and
   zip/download code, operator triage, drag-and-drop planner helpers, hooks that drive the page (map, scrolling,
-  address bar, routing), the captcha and screenshot-reader availability, and the raid pages' error and time
-  wording. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
+  address bar, routing), the captcha and screenshot-reader availability. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
   `api-client/src/wow/` unless the file is one of those; `components/`, `pages/` and `web/` are the website's.
+- **Raids on the phone.** `/wow-forever/raids/:webId` (a posted raid, public and read-only to anyone with its unguessable link) has a phone screen:
+  `mobile/src/features/wow/raids/RaidScreen.tsx` (route `raids/[webId]`), its words in `data/raidPageCopy.ts`, its time and error wording in
+  `lib/raidTime.ts` and `lib/raidPageError.ts` (the website passes `extractErrorMessage` as the fallback), its icon and banner addresses in
+  `lib/raidIconUrl.ts`. The phone can't open the raid's website link, so a phone-only screen (`raids/index`, a "Raid sign-ups" row on the WoW menu in
+  the Raid preparation section) takes the pasted link or id (`lib/raidLink.ts`; a pasted leader planner link is cut down to the raid, its key never kept).
+  Nothing is persisted: a raid id is a capability link. Reads pause while the screen is out of view, and a 429 holds them (`useGuildRateLimitHold`).
+  The group planner (`/raids/:webId/plan`) stays `not_on_mobile`: it needs the leader's two-hour Discord link and saves. Tests: `wowRaid.test.tsx`,
+  `wowRaidsEntry.test.tsx`, `wowRaidLink.test.ts`, `wowRaidIconUrl.test.ts`.
 - **Shared code reaches the app through the injected platform** (`types/platform/wowPlatform.ts`; the
   website's is `frontend/…/web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`):
   `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,

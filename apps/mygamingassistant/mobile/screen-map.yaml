@@ -146,10 +146,13 @@ routes:
   # One race and its racials.
   /wow-forever/races/:race:
     screen: (app)/wow-forever/races/[race]
+  # A posted raid, read-only, for anyone with its link. The website reaches it from the raid's Discord post, which the phone can't open; the phone's own
+  # (app)/wow-forever/raids/index takes the link pasted in (a row on the WoW menu).
   /wow-forever/raids/:webId:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/raids/[webId]
+  # The leader's group planner. It saves groups on the leader's two-hour Discord link, which the public phone app can't take.
   /wow-forever/raids/:webId/plan:
-    not_on_mobile: Not built for the phone yet.
+    not_on_mobile: "The leader's group planner: it needs the leader's two-hour link from Discord and saves changes, and the public phone app has no sign-in."
   # The rare and rare elite creatures: where they spawn, what they drop, and a list to tick.
   /wow-forever/rares:
     screen: (app)/wow-forever/rares

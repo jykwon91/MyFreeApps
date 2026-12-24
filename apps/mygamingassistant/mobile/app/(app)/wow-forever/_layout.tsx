@@ -22,6 +22,7 @@ import { GEAR_TITLE } from "../../../src/constants/wowGear";
 import { GUILD_ROUTE, GUILD_TITLE } from "../../../src/constants/wowGuild";
 import { MAP_TITLE } from "../../../src/constants/wowMap";
 import { PRE_BIS_TITLE } from "../../../src/constants/wowPreBis";
+import { RAID_ENTRY_TITLE, RAID_TITLE } from "../../../src/constants/wowRaid";
 import { RAID_PREP_TITLE } from "../../../src/constants/wowRaidPrep";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
@@ -64,6 +65,8 @@ export default function WowForeverLayout() {
           name={WOW_MENU_ROUTE}
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
+        <Stack.Screen name="raids/index" options={{ title: RAID_ENTRY_TITLE }} />
+        <Stack.Screen name="raids/[webId]" options={{ title: RAID_TITLE }} />
         <Stack.Screen name="advisor" options={{ title: ADVISOR_TITLE }} />
         <Stack.Screen name="ask" options={{ title: ASK_TITLE }} />
         <Stack.Screen name="auction-house" options={{ title: AUCTION_HOUSE_TITLE }} />

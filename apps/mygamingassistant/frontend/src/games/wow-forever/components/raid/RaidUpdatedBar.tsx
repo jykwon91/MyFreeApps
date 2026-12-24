@@ -1,8 +1,9 @@
 import { cn } from "@platform/ui";
 import { RefreshCw } from "lucide-react";
 import { RAID_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
-import type { RaidPageProblem } from "@/games/wow-forever/lib/raidPageError";
-import { updatedLabel } from "@/games/wow-forever/lib/raidTime";
+import type { RaidPageProblem } from "@mygamingassistant/api-client/wow/lib/raidPageError";
+import { updatedLabel } from "@mygamingassistant/api-client/wow/lib/raidTime";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 
 interface RaidUpdatedBarProps {
   /** When the raid was last read; undefined before the first read lands. */
@@ -21,11 +22,11 @@ export default function RaidUpdatedBar({ fetchedAt, now, isFetching, problem, on
       <span>{updatedText(fetchedAt, now)}</span>
       <button type="button" onClick={onRefresh} disabled={isFetching} className={RAID_BUTTON_CLASS}>
         <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} aria-hidden />
-        Refresh
+        {RAID_PAGE_COPY.refresh}
       </button>
       {problem && (
         <span role="status" className="text-red-700 dark:text-red-300">
-          Couldn't refresh: {problem.message}
+          {RAID_PAGE_COPY.refreshFailed} {problem.message}
         </span>
       )}
     </div>

@@ -1,7 +1,8 @@
 import { cn } from "@platform/ui";
 import RaidIcon from "@/games/wow-forever/components/raid/RaidIcon";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 import { RAID_ICON, RAID_STATE } from "@mygamingassistant/api-client/wow/data/raidPage";
-import { formatRaidClock, formatRaidDay, fromNow } from "@/games/wow-forever/lib/raidTime";
+import { formatRaidClock, formatRaidDay, fromNow } from "@mygamingassistant/api-client/wow/lib/raidTime";
 import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 interface RaidScheduleProps {
@@ -25,7 +26,7 @@ export default function RaidSchedule({ page, now }: RaidScheduleProps) {
         <span className="inline-flex items-center gap-1.5">
           <RaidIcon name={RAID_ICON.LOCK} version={page.icons_version} alt="" />
           <span>
-            Sign-ups close <time dateTime={page.closes_at}>{fromNow(page.closes_at, now)}</time>
+            {RAID_PAGE_COPY.signupsClose}{" "}<time dateTime={page.closes_at}>{fromNow(page.closes_at, now)}</time>
           </span>
         </span>
       )}

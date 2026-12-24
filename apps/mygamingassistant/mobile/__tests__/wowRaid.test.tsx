@@ -1,0 +1,280 @@
+import { RAID_STATE_LABEL } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
+import { NOT_FOUND_MESSAGE, NO_RESPONSE_MESSAGE, SERVER_PROBLEM_MESSAGE } from "@mygamingassistant/api-client/wow/lib/raidPageError";
+import { formatRaidClock, formatRaidDay } from "@mygamingassistant/api-client/wow/lib/raidTime";
+import { seatsLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
+import { baseApi } from "@platform/core/store/baseApi";
+import { serve } from "@platform/mobile/test-support/fakeServer";
+import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
+import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { AccessibilityInfo, Linking } from "react-native";
+import { RAID_MESSAGES, RAID_TEST_IDS, RAID_TITLE } from "../src/constants/wowRaid";
+import RaidGroupsSection from "../src/features/wow/raids/RaidGroupsSection";
+import { ScrollBackContext } from "../src/features/wow/shared/ScrollBackContext";
+import { store } from "../src/lib/store";
+import { raidBannerUri, raidIconUri } from "../src/utils/raidUris";
+import { renderApp } from "../test-support/renderApp";
+import { RAID_DISCORD_URL, RAID_TEST_TITLE, RAID_WEB_ID, testRaidEntry, testRaidGroups, testRaidPage } from "../test-support/wowRaidFixtures";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+const PAGE = `/wow-forever/raids/${RAID_WEB_ID}`;
+const ASK = `GET /wow/raids/${RAID_WEB_ID}`;
+const ok = (data: unknown): FakeRoute => () => ({ status: 200, data });
+const fail = (status: number): FakeRoute => () => ({ status, data: { detail: "no" } });
+const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+const announcePolite = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+const reads = (sent: SentRequest[]) => sent.filter((request) => request.route === ASK).length;
+const row = (label: string) => screen.getByLabelText(label);
+
+function api(route: FakeRoute = ok(testRaidPage())) {
+  return serve({ [ASK]: route });
+}
+
+/** The titles the native navigation headers carry, which show up only as a prop of the header's native view. */
+function headerTitles(node = screen.toJSON()): string[] {
+  if (node === null) return [];
+  if (Array.isArray(node)) return node.flatMap((each) => headerTitles(each as never));
+  const own = typeof node.props.title === "string" ? [node.props.title] : [];
+  return [...own, ...(node.children ?? []).flatMap((child) => (typeof child === "string" ? [] : headerTitles(child as never)))];
+}
+
+beforeEach(() => {
+  store.dispatch(baseApi.util.resetApiState());
+  openURL.mockClear();
+  announce.mockClear();
+  announcePolite.mockClear();
+});
+
+describe("the raid screen", () => {
+  it("shows the raid as its Discord post does: header, about, line-up, lists and footer, each under its heading", async () => {
+    const page = testRaidPage();
+    api(ok(page));
+    await renderApp(PAGE);
+    const header = await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(within(header).getByRole("header", { name: RAID_TEST_TITLE })).toBeTruthy();
+    expect(within(header).getByText("Onyxia's Lair · Leader: Test Character 1")).toBeTruthy();
+    expect(within(header).getByText(RAID_STATE_LABEL.open)).toBeTruthy();
+    expect(within(header).getByText(seatsLabel(page))).toBeTruthy();
+    expect(within(header).getByText(`${formatRaidDay(page.starts_at)} · ${formatRaidClock(page.starts_at)}`)).toBeTruthy();
+    expect(within(header).getByText(" (in 3 days)")).toBeTruthy();
+    expect(within(header).getByText("Sign-ups close in 3 days")).toBeTruthy();
+    expect(headerTitles()).toContain(RAID_TEST_TITLE);
+    expect(screen.getByText("Bring fire resistance. Ask @Test Role about invites.")).toBeTruthy();
+    for (const heading of [RAID_PAGE_COPY.aboutHeading, RAID_PAGE_COPY.signupsHeading, "Tanks", "Mage", "Tentative · Bench · Absence", "Tentative", "Bench"]) {
+      expect(screen.getByRole("header", { name: heading })).toBeTruthy();
+    }
+    expect(screen.queryByTestId(RAID_TEST_IDS.groups)).toBeNull();
+    expect(screen.getByText("Updated just now")).toBeTruthy();
+    expect(screen.getByRole("button", { name: RAID_PAGE_COPY.refresh })).toBeTruthy();
+  });
+
+  it("gives the roles their counts and every player one row that says everything the row shows", async () => {
+    api();
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.getByLabelText("Tanks 1/2")).toBeTruthy();
+    expect(screen.getByLabelText("Ranged 2")).toBeTruthy();
+    expect(row("1, Test Character 1, Protection Warrior, late")).toBeTruthy();
+    expect(row("2, Test Character 2, Frost Mage")).toBeTruthy();
+    expect(row("3, Test Character 3, Mage, queued")).toBeTruthy();
+    expect(row("Test Character 4, Protection Warrior")).toBeTruthy();
+    expect(screen.getAllByTestId(RAID_TEST_IDS.row)).toHaveLength(5);
+    expect(within(row("3, Test Character 3, Mage, queued")).getByText("queued")).toBeTruthy();
+    expect(within(row("1, Test Character 1, Protection Warrior, late")).getByText("late")).toBeTruthy();
+  });
+
+  it("folds Absence shut under its count and opens it on a tap", async () => {
+    api();
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.queryByLabelText("Test Character 6, Protection Warrior")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: RAID_MESSAGES.absence(2) }));
+    expect(row("Test Character 6, Protection Warrior")).toBeTruthy();
+    expect(row("Test Character 7, Protection Warrior")).toBeTruthy();
+  });
+
+  it("opens the raid's post in Discord from the main button", async () => {
+    api();
+    await renderApp(PAGE);
+    await fireEvent.press(await screen.findByRole("button", { name: RAID_PAGE_COPY.openInDiscord }));
+    expect(openURL).toHaveBeenCalledWith(RAID_DISCORD_URL);
+  });
+
+  it("leaves the Discord button out when the raid has no post, and the About card when it has no description", async () => {
+    api(ok(testRaidPage({ discord_url: null, description: [] })));
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.queryByRole("button", { name: RAID_PAGE_COPY.openInDiscord })).toBeNull();
+    expect(screen.queryByText(RAID_PAGE_COPY.aboutHeading)).toBeNull();
+  });
+
+  it("says plainly that nobody has signed up, and points to Discord", async () => {
+    api(ok(testRaidPage({ columns: [], lists: [] })));
+    await renderApp(PAGE);
+    const empty = await screen.findByTestId(RAID_TEST_IDS.noSignups);
+    expect(within(empty).getByText(RAID_PAGE_COPY.noSignups)).toBeTruthy();
+    expect(within(empty).getByRole("button", { name: RAID_PAGE_COPY.openInDiscord })).toBeTruthy();
+    expect(screen.queryByTestId(RAID_TEST_IDS.lists)).toBeNull();
+  });
+
+  it("shows the leader's groups above the line-up, with how many seated players are in none", async () => {
+    api(ok(testRaidPage({ groups: testRaidGroups() })));
+    await renderApp(PAGE);
+    const groups = await screen.findByTestId(RAID_TEST_IDS.groups);
+    expect(within(groups).getByRole("header", { name: "Group 1" })).toBeTruthy();
+    expect(within(groups).getByRole("header", { name: "Group 2" })).toBeTruthy();
+    expect(within(groups).getAllByText("1/5")).toHaveLength(2);
+    expect(within(groups).getByText("Not in a group yet: 1 seated player")).toBeTruthy();
+  });
+
+  it("says when the groups are shared but empty", async () => {
+    api(ok(testRaidPage({ groups: testRaidGroups({ groups: [], unplaced: 0 }) })));
+    await renderApp(PAGE);
+    expect(await screen.findByText(RAID_PAGE_COPY.noGroups)).toBeTruthy();
+  });
+
+  it("shows the banner only for art on the site, and the state in words for a cancelled raid", async () => {
+    api(ok(testRaidPage({ state: "cancelled", cancel_reason: "Test reason", banner_url: null })));
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.queryByTestId(RAID_TEST_IDS.banner)).toBeNull();
+    expect(screen.getByText(RAID_STATE_LABEL.cancelled)).toBeTruthy();
+    expect(screen.getByText(/Test reason/)).toBeTruthy();
+  });
+
+  it("draws the banner from the site for a path on it", async () => {
+    api();
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    expect(screen.getByTestId(RAID_TEST_IDS.banner, { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+describe("a link to the screen that isn't a raid", () => {
+  it("is not found with no request at all, when the id isn't 32 hex digits", async () => {
+    const sent = api();
+    await renderApp("/wow-forever/raids/not-an-id");
+    const notFound = await screen.findByTestId(RAID_TEST_IDS.notFound);
+    expect(within(notFound).getByText(RAID_MESSAGES.invalidLink)).toBeTruthy();
+    expect(reads(sent)).toBe(0);
+    expect(headerTitles()).toContain(RAID_TITLE);
+  });
+
+  it.each([
+    ["404", 404],
+    ["422", 422],
+  ])("is not found when the server answers %s", async (_name, status) => {
+    api(fail(status));
+    await renderApp(PAGE);
+    const notFound = await screen.findByTestId(RAID_TEST_IDS.notFound);
+    expect(within(notFound).getByText(NOT_FOUND_MESSAGE)).toBeTruthy();
+    expect(within(notFound).getByRole("header", { name: RAID_PAGE_COPY.notFoundTitle })).toBeTruthy();
+  });
+
+  it("opens the link field, in this screen's place, when the app was opened on it", async () => {
+    api(fail(404));
+    await renderApp(PAGE);
+    await fireEvent.press(await screen.findByRole("button", { name: RAID_MESSAGES.openAnother }));
+    expect(await screen.findByTestId(RAID_TEST_IDS.entry)).toBeTruthy();
+    expect(screen).toHavePathname("/wow-forever/raids");
+    await act(async () => router.dismissAll());
+  });
+});
+
+describe("a raid that can't be read", () => {
+  it("says so with a try again that stays put, and shows the raid when it answers", async () => {
+    let answer: FakeRoute = fail(500);
+    api(() => answer(undefined as never, undefined as never));
+    await renderApp(PAGE);
+    const failure = await screen.findByTestId(RAID_TEST_IDS.failure);
+    expect(within(failure).getByText(SERVER_PROBLEM_MESSAGE)).toBeTruthy();
+    expect(within(failure).getByRole("header", { name: RAID_PAGE_COPY.loadErrorTitle })).toBeTruthy();
+    answer = ok(testRaidPage());
+    await fireEvent.press(within(failure).getByRole("button", { name: RAID_MESSAGES.retry }));
+    expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
+    expect(screen.queryByTestId(RAID_TEST_IDS.failure)).toBeNull();
+  });
+
+  it("says the server can't be reached when no answer comes", async () => {
+    api(() => Promise.reject(new Error("Network Error")));
+    await renderApp(PAGE);
+    expect(await screen.findByText(NO_RESPONSE_MESSAGE)).toBeTruthy();
+  });
+
+  it("keeps the raid on screen when a refresh fails, and says what happened once", async () => {
+    let answer: FakeRoute = ok(testRaidPage());
+    const sent = api(() => answer(undefined as never, undefined as never));
+    await renderApp(PAGE);
+    await screen.findByTestId(RAID_TEST_IDS.header);
+    answer = fail(500);
+    await fireEvent.press(screen.getByRole("button", { name: RAID_PAGE_COPY.refresh }));
+    const failure = `${RAID_PAGE_COPY.refreshFailed} ${SERVER_PROBLEM_MESSAGE}`;
+    expect(await screen.findByText(failure)).toBeTruthy();
+    expect(screen.getByTestId(RAID_TEST_IDS.header)).toBeTruthy();
+    expect(reads(sent)).toBe(2);
+    expect(announcePolite.mock.calls.filter(([message]) => message === failure)).toHaveLength(1);
+  });
+
+  it("holds every read back after too many requests, says so once aloud, and reads again by itself", async () => {
+    let answer: FakeRoute = fail(429);
+    const sent = api(() => answer(undefined as never, undefined as never));
+    await renderApp(PAGE);
+    expect(await screen.findByText(RAID_MESSAGES.held("60 seconds"))).toBeTruthy();
+    expect(reads(sent)).toBe(1);
+    expect(announce).toHaveBeenCalledWith(RAID_MESSAGES.heldStart);
+    answer = ok(testRaidPage());
+    await act(async () => jest.advanceTimersByTimeAsync(30_000));
+    expect(reads(sent)).toBe(1);
+    expect(screen.getByText(RAID_MESSAGES.held("30 seconds"))).toBeTruthy();
+    expect(announce.mock.calls.filter(([message]) => message === RAID_MESSAGES.heldStart)).toHaveLength(1);
+    await act(async () => jest.advanceTimersByTimeAsync(31_000));
+    expect(await screen.findByTestId(RAID_TEST_IDS.header)).toBeTruthy();
+    expect(reads(sent)).toBe(2);
+    expect(announce).toHaveBeenCalledWith(RAID_MESSAGES.heldEnded);
+  });
+});
+
+describe("the groups section", () => {
+  const props = { groups: testRaidGroups(), iconsVersion: "test" };
+
+  it("scrolls into view when a link to the groups opened the screen", async () => {
+    const scrollBack = jest.fn();
+    await render(
+      <ScrollBackContext.Provider value={scrollBack}>
+        <RaidGroupsSection {...props} isTarget />
+      </ScrollBackContext.Provider>,
+    );
+    expect(scrollBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays where it is otherwise", async () => {
+    const scrollBack = jest.fn();
+    await render(
+      <ScrollBackContext.Provider value={scrollBack}>
+        <RaidGroupsSection {...props} isTarget={false} />
+      </ScrollBackContext.Provider>,
+    );
+    expect(scrollBack).not.toHaveBeenCalled();
+  });
+});
+
+describe("the raid's pictures", () => {
+  it("come from the site: the bot's icons by name and version, the banner only from a path on it", () => {
+    expect(raidIconUri("warrior_fury", "test")).toBe("https://mygamingassistant.myfreeapps.org/api/discord/raid-icons/warrior_fury.png?v=test");
+    expect(raidBannerUri("/api/discord/raid-banners/onyxia.png?v=test")).toBe("https://mygamingassistant.myfreeapps.org/api/discord/raid-banners/onyxia.png?v=test");
+    expect(raidBannerUri("https://elsewhere.example/a.png")).toBeNull();
+    expect(raidBannerUri("//elsewhere.example/a.png")).toBeNull();
+    expect(raidBannerUri(null)).toBeNull();
+  });
+
+  it("is a row a screen reader reaches in one stop", async () => {
+    api(ok(testRaidPage({ columns: [{ key: "tank", label: "Tanks", icon: "role_tank", count: 1, limit: 2, entries: [testRaidEntry(1, { late: true, queued: true })] }] })));
+    await renderApp(PAGE);
+    const only = await screen.findByLabelText("1, Test Character 1, Protection Warrior, late, queued");
+    expect(only.props.accessible).toBe(true);
+  });
+});
