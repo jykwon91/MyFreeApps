@@ -398,8 +398,12 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`relativePhase`) and each trip is ordered greedy nearest-next by World Map travel (`orderStops`,
   `stopTravel`, faction-aware); the AH stop is one upfront trip. Shopping is merged across professions
   (`combinedShopping`). Every stop links Route there (`routeThereHref`, from = previous stop). Not modelled:
-  disenchanting for Enchanting mats, known Cooking recipes. Tests: `wowGoalPlanner.test.ts`,
-  `e2e/mocked/wow-forever-goal-planner.spec.ts`.
+  disenchanting for Enchanting mats, known Cooking recipes. The food data the plan reads loads through
+  `loadGoalFoodData` (an `import()`, so phone route files never reach it). The phone screen
+  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; the phone map has no directions, so
+  its stops say "Show on map" (`mapThereHref`) in place of Route there. Text for the plan's rows and notes lives
+  in `lib/goalPlanner/planRowText.ts`, `planNoteIsWarning.ts` and `planSummary.ts`, shared by web and phone.
+  Tests: `wowGoalPlanner.test.ts`, `e2e/mocked/wow-forever-goal-planner.spec.ts`, mobile `wowGoalPlanner.test.tsx`.
 - Node gathering routes (Mining, Herbalism) render as one card per skill band (`GatheringBandRoute`): the
   band's nodes (`gather` on the route step, checked by `wowGatheringRouteBands.test.ts`), the skill each needs,
   and `bandZones` from the Classic spawn counts, open for the band you're in. Zones rank by the spawns of what you

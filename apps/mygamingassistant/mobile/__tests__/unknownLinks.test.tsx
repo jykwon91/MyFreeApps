@@ -106,10 +106,13 @@ describe("a link to a companion game", () => {
   });
 });
 
+/** An operator-only page of the website: it has no screen in the app, and the public app has no sign-in to give it one. */
+const UNBUILT_WOW_PAGE = "/wow-forever/triage";
+
 describe("a link to a WoW page the app doesn't have", () => {
   it("says so under the game's name, without asking for a map or lineups", async () => {
     const sent = serve(API);
-    await renderApp("/wow-forever/goal-planner");
+    await renderApp(UNBUILT_WOW_PAGE);
     expect(await screen.findByText("That page isn't in the app yet")).toBeTruthy();
     expect(screen.getByText("Here's what WoW Forever has in the app so far.")).toBeTruthy();
     expect(propValues(screen.toJSON(), "title")).toContain("WoW Forever");
@@ -122,7 +125,7 @@ describe("a link to a WoW page the app doesn't have", () => {
 
   it("opens the WoW menu in the app", async () => {
     serve(API);
-    await renderApp("/wow-forever/goal-planner");
+    await renderApp(UNBUILT_WOW_PAGE);
     await fireEvent.press(await screen.findByRole("button", { name: "Open WoW Forever" }));
     expect(await screen.findByTestId("wow-menu")).toBeTruthy();
     expect(screen.queryByText("That page isn't in the app yet")).toBeNull();

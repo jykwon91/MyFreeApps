@@ -37,6 +37,8 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/gear?view=leveling",
     "/wow-forever/gear?view=preraid",
     "/wow-forever/pre-bis",
+    "/wow-forever/goal-planner",
+    "/wow-forever/goal-planner?g=tailoring.40.300~cooking.0.300&r=tailoring:3914",
     "/wow-forever/raid-prep",
     "/wow-forever/raid-prep?raid=hyjal_summit",
     "/wow-forever/raid-prep?raid=onyxia",

@@ -18,3 +18,10 @@ export function routeThereHref(to: Endpoint, from: Endpoint | null, faction: Pla
   params.set(DIR_PARAM, DIRECTIONS_OPEN);
   return `${MAP_PATH}?${params.toString()}`;
 }
+
+/** A link that opens the map on a stop's place and nothing more, for an app whose map has no directions. */
+export function mapThereHref(to: Endpoint): string {
+  const params = new URLSearchParams();
+  params.set(TO_PARAM, formatEndpoint(to));
+  return `${MAP_PATH}?${params.toString()}`;
+}

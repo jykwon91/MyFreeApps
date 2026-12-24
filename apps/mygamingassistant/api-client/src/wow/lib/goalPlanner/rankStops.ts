@@ -4,7 +4,7 @@
  * ranks, trainers, books and quests are the Professions guide's own data
  * (`professionRankSteps`), so the plan and the guide never disagree.
  */
-import { FOOD_SOURCES } from "../../data/food/recipeSourceData";
+import type { SourceLookup } from "../../data/sourceDecode";
 import { SKILL_PER_RANK } from "../../data/goalPlanner/goalPlannerConfig";
 import { CRAFTING_TRAINERS, type RankTrainers } from "../../data/professions/crafting/craftingTrainers";
 import { rankTrainers } from "../../data/professions/rankTrainers";
@@ -65,12 +65,12 @@ function milestoneNpc(milestone: MilestoneStep, faction: PlayerFaction): Trainer
 }
 
 /** A Cooking milestone: a rank's trainers, its book's vendors, or its quest giver. */
-function milestoneWhere(profession: PlannerProfession, milestone: MilestoneStep, faction: PlayerFaction): Where {
+function milestoneWhere(profession: PlannerProfession, milestone: MilestoneStep, faction: PlayerFaction, foodSources: SourceLookup): Where {
   const detail = forFaction(milestone.detail, faction);
   if (milestone.teaches) {
     return { detail, options: rankTrainers(milestone.teaches.profession, milestone.teaches.rank, faction).map(rankTrainerOption), itemId: null, cost: null };
   }
-  const book = milestone.buysBook ? FOOD_SOURCES.book(profession) : null;
+  const book = milestone.buysBook ? foodSources.book(profession) : null;
   if (book) {
     const vendors = book.sources.vendors.filter((v) => canBuyFrom(v.faction, faction));
     return { detail, options: vendors.map(vendorOption), itemId: book.itemId, cost: book.sources.price };
@@ -79,9 +79,9 @@ function milestoneWhere(profession: PlannerProfession, milestone: MilestoneStep,
   return { detail, options: npc ? [trainerOption(npc)] : [], itemId: null, cost: null };
 }
 
-function rankWhere(profession: PlannerProfession, step: ProfessionRankStep, faction: PlayerFaction, label: string): Where {
+function rankWhere(profession: PlannerProfession, step: ProfessionRankStep, faction: PlayerFaction, label: string, foodSources: SourceLookup): Where {
   if (step.craftingRank) return craftingRankWhere(step.craftingRank.trainers, faction, label);
-  if (step.milestone) return milestoneWhere(profession, step.milestone, faction);
+  if (step.milestone) return milestoneWhere(profession, step.milestone, faction, foodSources);
   return { detail: `From a ${label} trainer`, options: [], itemId: null, cost: null };
 }
 
@@ -96,7 +96,7 @@ function rankNeeded(goal: Pick<ProfessionGoal, "current" | "target">, previousCa
 }
 
 /** Every rank visit the goal needs, in ladder order; `phase` is the rank's place on the ladder (Apprentice 0). */
-export function rankStops(goal: ProfessionGoal, faction: PlayerFaction, label: string): PlanStop[] {
+export function rankStops(goal: ProfessionGoal, faction: PlayerFaction, label: string, foodSources: SourceLookup): PlanStop[] {
   const steps = professionRankSteps(goal.profession);
   const skills = rankSkills(goal.profession);
   const stops: PlanStop[] = [];
@@ -106,7 +106,7 @@ export function rankStops(goal: ProfessionGoal, faction: PlayerFaction, label: s
     const first = phase === 0;
     const where = first
       ? { detail: `Any ${label} trainer teaches it and your first recipes.`, options: apprenticeOptions(goal.profession, faction), itemId: null, cost: null }
-      : rankWhere(goal.profession, step, faction, label);
+      : rankWhere(goal.profession, step, faction, label, foodSources);
     stops.push({
       id: `${goal.profession}-rank-${phase}`,
       kind: first ? PLAN_STOP_KIND.learn : PLAN_STOP_KIND.rank,

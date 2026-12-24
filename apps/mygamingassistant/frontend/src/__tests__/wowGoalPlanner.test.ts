@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { FOODS } from "@mygamingassistant/api-client/wow/data/food/foodData";
+import { FOOD_SOURCES } from "@mygamingassistant/api-client/wow/data/food/recipeSourceData";
 import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { assignTaught } from "@mygamingassistant/api-client/wow/lib/goalPlanner/assignTaught";
 import { buildGoalPlan } from "@mygamingassistant/api-client/wow/lib/goalPlanner/buildGoalPlan";
@@ -139,6 +141,7 @@ describe("buildGoalPlan — several professions in one plan", () => {
       },
       crafting,
       recipeBook: [],
+      food: { foods: FOODS, sources: FOOD_SOURCES },
       auction: null,
       overrides: {},
       knownFormulas: {},
@@ -212,6 +215,7 @@ describe("buildGoalPlan — several professions in one plan", () => {
       goals: { professions: [{ profession: "tailoring", current: 225, target: 225 }], recipes: [] },
       crafting,
       recipeBook: [],
+      food: { foods: FOODS, sources: FOOD_SOURCES },
       auction: null,
       overrides: {},
       knownFormulas: {},

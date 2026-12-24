@@ -28,6 +28,7 @@ import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
 import { FOOD_DETAIL_TITLE, FOOD_TITLE } from "../../../src/constants/wowFood";
+import { GOAL_PLANNER_TITLE } from "../../../src/constants/wowGoalPlanner";
 import { GOLD_TITLE } from "../../../src/constants/wowGold";
 import { LEGACY_TITLE } from "../../../src/constants/wowLegacy";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
@@ -87,6 +88,7 @@ export default function WowForeverLayout() {
         <Stack.Screen name={GUILD_ROUTE} options={{ title: GUILD_TITLE }} />
         <Stack.Screen name="map" options={{ title: MAP_TITLE }} />
         <Stack.Screen name="pre-bis" options={{ title: PRE_BIS_TITLE }} />
+        <Stack.Screen name="goal-planner" options={{ title: GOAL_PLANNER_TITLE }} />
         <Stack.Screen name="raid-prep" options={{ title: RAID_PREP_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
