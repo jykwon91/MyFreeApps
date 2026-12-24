@@ -1,6 +1,8 @@
 import { legLineText, stopDetailText } from "@mygamingassistant/api-client/wow/lib/goalPlanner/planRowText";
-import { mapThereHref } from "@mygamingassistant/api-client/wow/lib/goalPlanner/routeThereHref";
+import { routeThereHref } from "@mygamingassistant/api-client/wow/lib/goalPlanner/routeThereHref";
+import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
 import type { OrderedStop } from "@mygamingassistant/api-client/wow/types/goalPlanner/orderedStop";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useLargeText, useTheme } from "@platform/mobile";
 import Footprints from "lucide-react-native/icons/footprints";
 import { Text, View } from "react-native";
@@ -13,10 +15,11 @@ interface PlanStopCardProps {
   ordered: OrderedStop;
   /** Its place in the whole route, from 1. */
   number: number;
+  faction: PlayerFaction;
 }
 
-/** One stop on the route: how you get there, what to do, who and where, and a link to the place on the World Map (the app's map has no directions). */
-export default function PlanStopCard({ ordered, number }: PlanStopCardProps) {
+/** One stop on the route: how you get there, what to do, who and where, and Route there, which opens the World Map's directions to it. */
+export default function PlanStopCard({ ordered, number, faction }: PlanStopCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const isLarge = useLargeText();
   const { stop, option, leg } = ordered;
@@ -46,7 +49,7 @@ export default function PlanStopCard({ ordered, number }: PlanStopCardProps) {
         </View>
       </View>
       <View testID={GOAL_PLANNER_TEST_IDS.stopMap}>
-        <MapLink href={mapThereHref(ordered.to)} name={`${stop.title}, ${option.name}`} />
+        <MapLink href={routeThereHref(ordered.to, ordered.from, faction)} label={GOAL_PLANNER_TEXT.routeThere} name={`${stop.title}, ${option.name}`} />
       </View>
     </View>
   );

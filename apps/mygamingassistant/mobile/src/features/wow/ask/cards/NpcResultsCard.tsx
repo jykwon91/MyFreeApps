@@ -50,7 +50,7 @@ export default function NpcResultsCard({ card }: { card: AskNpcCard }) {
           );
         })}
       </View>
-      {selected ? <MapLink href={routeToNpcHref(selected, card.origin, card.faction)} name={selected.name} /> : <Text style={muted}>{ASK_MESSAGES.pickRow}</Text>}
+      {selected ? <MapLink href={routeToNpcHref(selected, card.origin, card.faction)} label={ASK_COPY.routeThere} name={selected.name} /> : <Text style={muted}>{ASK_MESSAGES.pickRow}</Text>}
     </AskCard>
   );
 }

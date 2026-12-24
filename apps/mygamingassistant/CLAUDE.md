@@ -400,8 +400,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`combinedShopping`). Every stop links Route there (`routeThereHref`, from = previous stop). Not modelled:
   disenchanting for Enchanting mats, known Cooking recipes. The food data the plan reads loads through
   `loadGoalFoodData` (an `import()`, so phone route files never reach it). The phone screen
-  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; the phone map has no directions, so
-  its stops say "Show on map" (`mapThereHref`) in place of Route there. Text for the plan's rows and notes lives
+  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; its stops say Route there (`routeThereHref`,
+  the same link as the website's), which opens the phone's Directions. Text for the plan's rows and notes lives
   in `lib/goalPlanner/planRowText.ts`, `planNoteIsWarning.ts` and `planSummary.ts`, shared by web and phone.
   Tests: `wowGoalPlanner.test.ts`, `e2e/mocked/wow-forever-goal-planner.spec.ts`, mobile `wowGoalPlanner.test.tsx`.
 - Node gathering routes (Mining, Herbalism) render as one card per skill band (`GatheringBandRoute`): the
@@ -2906,7 +2906,7 @@ enchants, missing recipes, skills and reputation. On the web and on the phone (`
   `utils/worldMapScreen.ts`; pan and pinch run on the UI thread, so `panBy`, `zoomAbout`, `clampView` and the shared `clampViewport` are worklets): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (a skeleton while it loads, the 10% grid if it fails), react-native-svg pins clustered
   44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
   press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
-  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
+  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once, a `pt:` spot drawn as its own pin; with `dir=1` it opens Directions instead, from `?from=` or Your location, and the link then neither picks its NPC nor opens its map), `?faction=`, all replaced in place.
   An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
   yourself drops it). A pick is looked at once its card is measured, and the view is kept to what's above the card
   (`clampView`, `focusView`), so a place near the bottom isn't hidden under it. "Show all" and a pick put the keyboard away; the
@@ -3372,8 +3372,8 @@ Hunter pets shows one list at a time (`?view=families|abilities|beasts`, replace
 replaces it. The beasts' family and sort are behind the shared Filters button.
 Ask (`/wow-forever/ask`) runs the website's chat: the hooks and tool code are `api-client`'s, so the phone only draws them. Its human check
 (`shared/HumanCheck`, also Suggest's) passes `action="wow-chat"` to `@platform/mobile`'s `TurnstileChallenge`, because the relay rejects a token
-minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the card's "Route there" is the
-map's "Show on map", and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
+minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the cards' "Route there" opens the
+phone's Directions (`dir=1`), and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
 with `test-support/wowAskRelay.ts`); never send a question to production from a simulator.
 
 ## Architecture Rules

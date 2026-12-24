@@ -96,8 +96,11 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   );
 
   // Directions: the trip is in the address like the rest of the screen, so a change replaces it and Back leaves the screen.
-  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false, planInBackground: true });
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
+  // A link that opens directions is done once they are: the route is what it shows, so it neither picks its NPC nor zooms to it
+  // (not even after Close). Set in the render the directions first open in, before anything reads it.
+  if (planner.directionsOpen && !isLinkDismissed) setLinkDismissed(true);
 
   const patch = usePatchParams();
 

@@ -1,6 +1,7 @@
 import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import type { GoalPlanState } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlanState";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
 import type { ComponentRef, Ref } from "react";
 import { Text, View } from "react-native";
@@ -12,6 +13,8 @@ import GoalPlanSkeleton from "./GoalPlanSkeleton";
 
 interface GoalRouteSectionProps {
   hasGoals: boolean;
+  /** The faction the plan was worked out for: its "Route there" links plan as it. */
+  faction: PlayerFaction;
   state: GoalPlanState;
   /** A plan from before the last edit is on screen while the new one is worked out. */
   isUpdating: boolean;
@@ -20,7 +23,7 @@ interface GoalRouteSectionProps {
 }
 
 /** "Your route": a prompt with no goals, the outline on the first load, a retry if a file failed, then the plan (kept, with a note, while an edit is worked out). */
-export default function GoalRouteSection({ hasGoals, state, isUpdating, containerRef }: GoalRouteSectionProps) {
+export default function GoalRouteSection({ hasGoals, faction, state, isUpdating, containerRef }: GoalRouteSectionProps) {
   const { colors, fontSize } = useTheme();
   useAnnouncement(hasGoals && isUpdating ? GOAL_PLANNER_MESSAGES.updating : undefined, "polite");
   return (
@@ -45,7 +48,7 @@ export default function GoalRouteSection({ hasGoals, state, isUpdating, containe
             {GOAL_PLANNER_MESSAGES.updating}
           </Text>
         ) : null}
-        {hasGoals && state.status === LOAD_STATUS.ready ? <GoalPlanResult plan={state.plan} withoutPrices={state.withoutPrices} /> : null}
+        {hasGoals && state.status === LOAD_STATUS.ready ? <GoalPlanResult faction={faction} plan={state.plan} withoutPrices={state.withoutPrices} /> : null}
       </SectionCard>
     </View>
   );
