@@ -52,6 +52,7 @@ export const FULL_FLAG: AdviceFlag = plainFlag("full", {
   links: [
     { label: "Best gear", to: "/wow-forever/gear" },
     { label: "Goal planner", to: "/wow-forever/goal-planner" },
+    { label: "Shared map view", to: "/wow-forever/map#view=2a" },
   ],
 });
 

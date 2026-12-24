@@ -100,7 +100,7 @@ describe("the board", () => {
         data: boardPage([
           boardStory({ id: STORY_IDS.declined, title: "Add a raid timer", status: "not_planned", operator_note: "Needs data Forever hides." }),
           boardStory({ id: STORY_IDS.gold, title: "Gold plan", status: "shipped", shipped_path: "/wow-forever/gold" }),
-          boardStory({ id: STORY_IDS.shippedMap, title: "Goal planner", status: "shipped", shipped_path: "/wow-forever/goal-planner" }),
+          boardStory({ id: STORY_IDS.shippedMap, title: "Shared map views", status: "shipped", shipped_path: "/wow-forever/map#view=2a" }),
         ]),
       }),
     });

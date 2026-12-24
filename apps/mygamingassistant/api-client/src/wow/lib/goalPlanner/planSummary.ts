@@ -1,4 +1,5 @@
 import { formatCost, formatPrice } from "../../crafting/matPrices";
+import { GOAL_PLANNER_TEXT } from "../../data/goalPlanner/goalPlannerText";
 import { formatTravelTime } from "./formatTravelTime";
 import type { GoalPlan } from "../../types/goalPlanner/goalPlan";
 
@@ -31,4 +32,9 @@ export function planSummary(plan: GoalPlan, withoutPrices: boolean): PlanSummary
     travel: { value: formatTravelTime(plan.travelSeconds), detail: `${plural(stops, "stop", "stops")}, ${plural(plan.phases.length, "trip", "trips")}` },
     crafts: { value: String(plan.crafts), detail: `expected, across ${plural(plan.professions.length, "profession", "professions")}` },
   };
+}
+
+/** The three headline numbers on one line, for a place with room for no more: "Gold ~1g 20s · Travel about 5 min · 12 crafts". */
+export function planSummaryLine(summary: PlanSummary): string {
+  return `${GOAL_PLANNER_TEXT.goldTitle} ${summary.gold.value} · ${GOAL_PLANNER_TEXT.travelTitle} ${summary.travel.value} · ${summary.crafts.value} ${GOAL_PLANNER_TEXT.craftsTitle.toLowerCase()}`;
 }

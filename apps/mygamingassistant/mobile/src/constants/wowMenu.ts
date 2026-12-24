@@ -17,6 +17,7 @@ import { ASK_PAGE_PATH } from "./wowAsk";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
 import { BUILDS_PAGE_PATH } from "./wowBuilds";
 import { GEAR_PAGE_PATH } from "./wowGear";
+import { GOAL_PLANNER_PAGE_PATH } from "./wowGoalPlanner";
 import { MAP_PAGE_PATH } from "./wowMap";
 import { PRE_BIS_PAGE_PATH } from "./wowPreBis";
 import { RAID_PREP_PAGE_PATH } from "./wowRaidPrep";
@@ -65,6 +66,7 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   DUNGEONS_PAGE_PATH,
   FOOD_PAGE_PATH,
   GEAR_PAGE_PATH,
+  GOAL_PLANNER_PAGE_PATH,
   GOLD_PAGE_PATH,
   MAP_PAGE_PATH,
   PRE_BIS_PAGE_PATH,
@@ -113,6 +115,7 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [FOOD_PAGE_PATH]: "What to eat and drink, and the best food to cook.",
   [GEAR_PAGE_PATH]: "The top items per slot for your class and level.",
+  [GOAL_PLANNER_PAGE_PATH]: "One route and shopping list for your professions.",
   [GOLD_PAGE_PATH]: "A plan for your level, where to farm, what to sell.",
   [MAP_PAGE_PATH]: "Find an NPC, service or place and see it on the map.",
   [PRE_BIS_PAGE_PATH]: "Best pre-raid gear and enchants, and how to get them.",

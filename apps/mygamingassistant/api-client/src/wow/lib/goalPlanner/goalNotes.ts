@@ -5,6 +5,7 @@ import {
   SECONDARY_PLANNER_PROFESSIONS,
 } from "../../data/goalPlanner/goalPlannerConfig";
 import { CRAFTING_PROFESSION } from "../../types/crafting";
+import { goalDoneText, goalIsDone } from "./goalDone";
 import { PLAN_NOTE_KIND } from "../../types/goalPlanner/planNoteKind";
 import type { OrderedStop } from "../../types/goalPlanner/orderedStop";
 import type { PlanNote } from "../../types/goalPlanner/planNote";
@@ -31,9 +32,7 @@ function tooMany(goals: readonly ProfessionGoal[]): PlanNote[] {
 }
 
 function alreadyThere(goals: readonly ProfessionGoal[]): PlanNote[] {
-  return goals
-    .filter((g) => g.target <= Math.max(g.current, 1))
-    .map((g) => ({ kind: PLAN_NOTE_KIND.done, text: `${PLANNER_PROFESSION_LABELS[g.profession]} is already at ${g.current}, so it has nothing to do.` }));
+  return goals.filter(goalIsDone).map((g) => ({ kind: PLAN_NOTE_KIND.done, text: goalDoneText(g) }));
 }
 
 function levelGates(stops: readonly OrderedStop[], level: number | null): PlanNote[] {

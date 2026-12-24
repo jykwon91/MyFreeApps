@@ -99,6 +99,9 @@ routes:
   # The top items per slot for your class, spec and level: while leveling, then the level 60 pre-raid list. "My lists" (your own to share) is still on the web.
   /wow-forever/gear:
     screen: (app)/wow-forever/gear
+  # The professions and recipes you want, worked into one route: trainers and shops in travel order, the crafting between them, one shopping list.
+  /wow-forever/goal-planner:
+    screen: (app)/wow-forever/goal-planner
   # How to make gold while leveling: a plan for your level, where to farm, your class, herbs to sell, what to keep.
   /wow-forever/gold:
     screen: (app)/wow-forever/gold
@@ -198,8 +201,6 @@ routes:
   # Every Craftsman's Writ with what it and its item cost on one auction house, from Blizzard's prices.
   /wow-forever/writs:
     screen: (app)/wow-forever/writs
-  GOAL_PLANNER_PATH:
-    not_on_mobile: Not built for the phone yet.
   GUILD_LEGACY_PATH:
     not_on_mobile: A redirect on the website, not a page.
   GUILD_PAGE_PATH:

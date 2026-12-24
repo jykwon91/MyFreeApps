@@ -6,8 +6,10 @@ import { readKnownFormulas, useExcludedSlots, usePriceOverrides } from "./useCra
 import { useCraftingDataSet } from "./useCraftingDataSet";
 import { usePlayerSettings } from "./usePlayerSettings";
 import { useTravelSettings } from "./useTravelSettings";
+import { useRetryableLoad } from "./useRetryableLoad";
 import { useWorldMapData } from "./useWorldMapData";
 import { auctioneerOptions } from "../lib/goalPlanner/auctioneerOptions";
+import { loadGoalFoodData } from "../lib/goalPlanner/loadGoalFoodData";
 import { buildGoalPlan } from "../lib/goalPlanner/buildGoalPlan";
 import { startPlace, stopTravel } from "../lib/goalPlanner/stopTravel";
 import { isCraftingProfession } from "../lib/guideProfession";
@@ -38,13 +40,16 @@ export function useGoalPlan(liveGoals: GoalPlannerGoals, book: RecipeBookState):
     [goals.professions],
   );
   const crafting = useCraftingDataSet(craftingProfessions);
+  const food = useRetryableLoad(loadGoalFoodData);
+  // The load's result is a new wrapper each render; the data inside is the one cached object.
+  const foodData = food.status === LOAD_STATUS.ready ? food.data : null;
   const needsBook = goals.recipes.length > 0;
   const entries = book.status === LOAD_STATUS.ready ? book.entries : NO_RECIPES;
   const pricesSettled = auction.status !== LOAD_STATUS.loading;
-  const ready = world.data !== null && crafting.status === LOAD_STATUS.ready && pricesSettled && (!needsBook || book.status === LOAD_STATUS.ready);
+  const ready = world.data !== null && foodData !== null && crafting.status === LOAD_STATUS.ready && pricesSettled && (!needsBook || book.status === LOAD_STATUS.ready);
 
   const plan = useMemo(() => {
-    if (!ready || !world.data) return null;
+    if (!ready || !world.data || !foodData) return null;
     const faction = player.faction;
     const start = startPlace(player, DEFAULT_START_ZONE[faction], world.data);
     if (!start) return null;
@@ -52,6 +57,7 @@ export function useGoalPlan(liveGoals: GoalPlannerGoals, book: RecipeBookState):
       goals,
       crafting: crafting.data,
       recipeBook: entries,
+      food: foodData,
       auction: auction.prices,
       overrides: overrides.prices,
       knownFormulas,
@@ -63,10 +69,11 @@ export function useGoalPlan(liveGoals: GoalPlannerGoals, book: RecipeBookState):
       start,
       endpointOf: (place) => place.endpoint,
     });
-  }, [ready, world.data, player, goals, crafting.data, entries, auction.prices, overrides.prices, knownFormulas, excludedSlots, travel.options]);
+  }, [ready, world.data, player, goals, crafting.data, foodData, entries, auction.prices, overrides.prices, knownFormulas, excludedSlots, travel.options]);
 
   if (world.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: world.retry };
   if (crafting.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: crafting.retry };
+  if (food.status === LOAD_STATUS.error && !food.retrying) return { status: LOAD_STATUS.error, retry: food.retry };
   if (needsBook && book.status === LOAD_STATUS.error) return { status: LOAD_STATUS.error, retry: book.retry };
   if (!plan) return { status: LOAD_STATUS.loading };
   return { status: LOAD_STATUS.ready, plan, withoutPrices: auction.prices === null };
