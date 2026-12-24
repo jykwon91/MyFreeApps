@@ -8,7 +8,9 @@ import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/devi
 import { removeVisitText } from "@mygamingassistant/api-client/wow/lib/platform/visitStorage";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { isRoutablePlace } from "@mygamingassistant/api-client/wow/lib/ask/askLinks";
 import { loadWorldMap } from "@mygamingassistant/api-client/wow/worldMap/loadWorldMap";
+import { buildPlaces, findPlaces } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { passChallenge } from "@platform/mobile/test-support/turnstile";
@@ -372,9 +374,13 @@ describe("the cards under an answer", () => {
   it("shows places: a zone opens its map with Show on the World Map, the places in it say Route there", async () => {
     await askWithTool("find_places", { query: "Elwynn" });
     const names = within(screen.getByTestId(T.card)).getAllByRole("link").map((link) => String(link.props.accessibilityLabel));
+    // What the card should hold comes from the same places the tool searched, so adding a place to the zone doesn't break this.
+    const found = findPlaces("Elwynn", buildPlaces(await loadWorldMap()), ASK_LIMITS.cardRows);
+    const routable = found.filter((place) => isRoutablePlace(place)).length;
     const [zoneLinks, routeLinks] = [names.filter((name) => name.startsWith(ASK_COPY.showOnMap)), names.filter((name) => !name.startsWith(ASK_COPY.showOnMap))];
     expect(zoneLinks).toEqual([`${ASK_COPY.showOnMap}: Elwynn Forest`]);
-    expect(routeLinks.length).toBeGreaterThan(0);
+    expect(found.length - routable).toBe(zoneLinks.length);
+    expect(routeLinks).toHaveLength(routable);
     expect(routeLinks.every((name) => name.startsWith(`${ASK_COPY.routeThere}: `))).toBe(true);
   });
 
