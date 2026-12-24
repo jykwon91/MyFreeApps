@@ -12,7 +12,8 @@ import { useAuctionPrices } from "./useAuctionPrices";
 import { useClientItems } from "./useClientItems";
 import { useGearData } from "./useGearData";
 import { useHelpCraftingFiles } from "./useHelpCraftingFiles";
-import { useGuildRateLimitHold } from "./useGuildRateLimitHold";
+import { useHoldOnRateLimit } from "./useHoldOnRateLimit";
+import { useRateLimitHold } from "./useRateLimitHold";
 
 const NO_FAILURES: GuildHelpFailures = { help: false, crafting: false, items: false, sim: false };
 const NO_SLOTS: GuildHelpSlots & { notes: SimMemberNote[] } = { enchant: [], gear: [], notes: [] };
@@ -40,18 +41,14 @@ export function useGuildHelp(slug: string, filters: GuildHelpFilters, { holdOnRa
   // For the stats an Equip spell gives, which the item list doesn't carry.
   const gearData = useGearData(isReady);
   const { prices } = useAuctionPrices();
-  const { msLeft, hold } = useGuildRateLimitHold();
+  const { msLeft, hold } = useRateLimitHold();
 
   const helpWait = holdOnRateLimit ? guildWaitSeconds(helpQuery.error) : null;
   const simWait = holdOnRateLimit ? guildWaitSeconds(simQuery.error) : null;
-  const handled = useRef<Set<unknown>>(new Set());
-  useEffect(() => {
-    for (const [error, seconds, isFetching] of [[helpQuery.error, helpWait, helpQuery.isFetching], [simQuery.error, simWait, simQuery.isFetching]] as const) {
-      if (seconds === null || isFetching || handled.current.has(error)) continue;
-      handled.current.add(error);
-      hold(seconds);
-    }
-  }, [helpQuery.error, helpQuery.isFetching, helpWait, simQuery.error, simQuery.isFetching, simWait, hold]);
+  useHoldOnRateLimit(hold, [
+    { error: holdOnRateLimit ? helpQuery.error : undefined, isFetching: helpQuery.isFetching },
+    { error: holdOnRateLimit ? simQuery.error : undefined, isFetching: simQuery.isFetching },
+  ]);
 
   // What was held reads again when the wait ends.
   const wasHeld = useRef(false);

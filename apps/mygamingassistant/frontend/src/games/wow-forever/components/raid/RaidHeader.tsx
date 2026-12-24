@@ -5,6 +5,7 @@ import RaidStateChip from "@/games/wow-forever/components/raid/RaidStateChip";
 import { RAID_ICON } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { raidSubtitle, seatsLabel } from "@mygamingassistant/api-client/wow/lib/raidLabels";
 import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 
 interface RaidHeaderProps {
   page: RaidPage;
@@ -45,7 +46,7 @@ export default function RaidHeader({ page, now }: RaidHeaderProps) {
         </div>
         {page.cancel_reason && (
           <p className="text-sm">
-            <span className="font-semibold">Cancelled:</span> {page.cancel_reason}
+            <span className="font-semibold">{RAID_PAGE_COPY.cancelledPrefix}</span> {page.cancel_reason}
           </p>
         )}
       </div>

@@ -106,6 +106,7 @@ export { filePart } from "./utils/filePart";
 export { reencodePhoto } from "./utils/reencodePhoto";
 export { newDownloadFolder } from "./utils/newDownloadFolder";
 export { useOpenLink } from "./hooks/useOpenLink";
+export { isHttpsUrl } from "./utils/isHttpsUrl";
 export { useMotion } from "./hooks/useMotion";
 export { useReduceMotion } from "./hooks/useReduceMotion";
 export { useRefocusSignal } from "./hooks/useRefocusSignal";

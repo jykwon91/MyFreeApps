@@ -8,7 +8,7 @@
  */
 import { PLAN_REFUSAL, PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
 import { statusOf } from "@mygamingassistant/api-client/wow/lib/queryErrorStatus";
-import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
+import { NO_RESPONSE_MESSAGE, RATE_LIMITED_MESSAGE } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 
 const LINK_STATUS = 403;
 const GONE_STATUS = 404;
