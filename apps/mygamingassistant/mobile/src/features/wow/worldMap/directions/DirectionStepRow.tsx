@@ -10,6 +10,7 @@ import type { ComponentType } from "react";
 import { Text, View } from "react-native";
 import { DIRECTION_STEP_BADGE_SIZE, DIRECTION_STEP_ICON_SIZE, DIRECTIONS_MESSAGES, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
 import Disclosure from "../../shared/Disclosure";
+import TextLink from "../../shared/TextLink";
 import InsideRunBlock from "./InsideRunBlock";
 
 const STEP_ICON: Readonly<Record<StepKind, ComponentType<{ color: string; size: number }>>> = {
@@ -25,10 +26,12 @@ interface DirectionStepRowProps {
   /** 1-based. */
   number: number;
   total: number;
+  /** Shows this step's leg on the map. */
+  onShowOnMap: () => void;
 }
 
 /** One numbered step: how you go, then (when the walk follows the ground) its inside stretches and its turn-by-turn lines. */
-export default function DirectionStepRow({ step, number, total }: DirectionStepRowProps) {
+export default function DirectionStepRow({ step, number, total, onShowOnMap }: DirectionStepRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const Icon = STEP_ICON[step.kind];
   return (
@@ -47,6 +50,7 @@ export default function DirectionStepRow({ step, number, total }: DirectionStepR
           </View>
           <Text style={{ flex: 1, fontSize: fontSize.md, color: colors.foreground }}>{step.text}</Text>
         </View>
+        <TextLink accessibilityLabel={DIRECTIONS_MESSAGES.showStepOnMapLabel(number, DIRECTIONS_COPY.showOnMap)} isAction isSmall label={DIRECTIONS_COPY.showOnMap} onPress={onShowOnMap} testID={DIRECTIONS_TEST_IDS.showStepOnMap} />
         {step.inside?.map((run) => <InsideRunBlock key={run.firstStep} destination={step.place.label} run={run} />)}
         {step.detail && step.detail.length > 0 ? (
           <Disclosure label={DIRECTIONS_COPY.stepByStep(step.detail.length)}>

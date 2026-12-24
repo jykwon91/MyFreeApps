@@ -9,13 +9,17 @@ import { ENDPOINT_KIND, MY_LOCATION, type Endpoint } from "@mygamingassistant/ap
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { LoadingButton, useLargeText, useTheme } from "@platform/mobile";
+import { LoadingButton, MIN_TOUCH_TARGET, SegmentedControl, useLargeText, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
+import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
+import { DIRECTIONS_FIELDS_MAX_SHARE, DIRECTIONS_MAP_HEADER_MAX_SHARE, DIRECTIONS_MESSAGES, DIRECTIONS_TAB_SEGMENTS, DIRECTIONS_TEST_IDS, DIRECTIONS_VIEW } from "../../../../constants/wowDirections";
 import { MAP_ANNOUNCE_DELAY_MS } from "../../../../constants/wowMap";
 import { useMapSearchResults } from "../../../../hooks/useMapSearchResults";
+import { useDirectionsMapFit } from "../../../../hooks/useDirectionsMapFit";
+import type { DirectionsLookState } from "../../../../types/DirectionsLookState";
+import type { MapViewed } from "../../../../types/MapViewed";
 import type { EndpointDraftState } from "../../../../types/EndpointDraftState";
 import type { EndpointField } from "../../../../types/EndpointField";
 import type { WorldMapScreenState } from "../../../../types/WorldMapScreenState";
@@ -23,6 +27,7 @@ import { focusForScreenReader } from "../../../../utils/screenReaderFocus";
 import { useSettledAnnouncement } from "../../shared/useSettledAnnouncement";
 import MapSearchResultsList from "../MapSearchResultsList";
 import DirectionsEndpoints from "./DirectionsEndpoints";
+import DirectionsMapView from "./DirectionsMapView";
 import DirectionsSteps from "./DirectionsSteps";
 import FlightPathChoice from "./FlightPathChoice";
 
@@ -37,6 +42,8 @@ interface DirectionsViewProps {
   onSearchWanted: () => void;
   onRetryNpcs: () => void;
   onClose: () => void;
+  /** Which view is open and which step is picked. */
+  look: DirectionsLookState;
 }
 
 /** What a screen reader hears when the route settles: that it is ready (or isn't), and which way it goes. */
@@ -50,7 +57,7 @@ function routeMessage(directions: Directions | null, from: string, to: string, f
  * the numbered steps. Typing in a box lists its matches under it. The trip is in the address, so Back, a link and the app
  * reopening all find the same route.
  */
-export default function DirectionsView({ data, screen, endpoint, context, creaturesStatus, onSearchWanted, onRetryNpcs, onClose }: DirectionsViewProps) {
+export default function DirectionsView({ data, screen, endpoint, context, creaturesStatus, onSearchWanted, onRetryNpcs, onClose, look }: DirectionsViewProps) {
   const { spacing, fontSize, colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -61,6 +68,10 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   const say = useSettledAnnouncement(MAP_ANNOUNCE_DELAY_MS);
   const { results, isBehind } = useMapSearchResults(endpoint.draft?.text ?? "", endpoint.isEdited, data, places, context);
   const field = endpoint.draft?.field ?? null;
+  // The map's zoom and position, kept here so they come back when the steps are shown and the map again.
+  const [viewed, setViewed] = useState<MapViewed>({ mapId: screen.map.id, view: FULL_VIEW });
+  const total = directions?.steps.length ?? 0;
+  const isMap = look.view === DIRECTIONS_VIEW.map;
   const isPickerShown = endpoint.isEdited || (field === "from" && planner.myLocationLabel !== null);
 
   // The route is said when it changes after the view opened, never for the one it opened on: the heading takes focus then, and the
@@ -83,6 +94,36 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     say(routeMessage(directions, from.title, to?.title ?? "", FACTION_NAME[settings.faction]));
   }, [routeKey, directions, planner.walkStatus, planner.isPlanning, from, to, settings.faction, say]);
 
+  // A step belongs to the route it was picked for. The address may hold one (from before, or a link's): the first route to settle, or a
+  // route that has none, takes it as its own. A different route lets it go, in the very render the route changes, so a step for the
+  // old route is never shown, highlighted or zoomed to on the new one. A step beyond the route's last (or not a number) is none.
+  // `undefined` is no owner; `null` is the owner when the route has no key (none connects the ends), so the two never mix.
+  const isSettled = directions !== undefined && !planner.isPlanning && planner.walkStatus !== WALK_STATUS.loading;
+  const [stepOwner, setStepOwner] = useState<string | null | undefined>(undefined);
+  if (isSettled && look.step === null && stepOwner !== undefined) setStepOwner(undefined);
+  if (isSettled && look.step !== null && stepOwner === undefined) setStepOwner(routeKey);
+  const step = isSettled && stepOwner === routeKey && look.step !== null && look.step <= total ? look.step : null;
+  const { step: addressStep, setStep: setAddressStep } = look;
+  useEffect(() => {
+    if (isSettled && stepOwner !== undefined && stepOwner !== routeKey && addressStep !== null) setAddressStep(null);
+  }, [isSettled, stepOwner, routeKey, addressStep, setAddressStep]);
+  // Two quick presses of Next act on the step the first one chose, not the one the address still shows: the step the presses have
+  // reached is kept until the address catches up with it (a render before that is behind, not a step back). An address that moves
+  // to a step the presses never went through (a hand-edited one) is somewhere else: the presses are forgotten and it is followed.
+  const latestStep = useRef(step);
+  const pressedStep = useRef<number | null>(null);
+  const passedAddresses = useRef<Set<number | null>>(new Set());
+  // (A different route forgets the presses first, then the step is followed.)
+  useEffect(() => {
+    pressedStep.current = null;
+  }, [routeKey]);
+  useEffect(() => {
+    if (pressedStep.current !== null && passedAddresses.current.has(addressStep) && step !== pressedStep.current) return;
+    pressedStep.current = null;
+    latestStep.current = step;
+  }, [step, routeKey, addressStep]);
+  useDirectionsMapFit(data, screen, look, step, routeKey);
+
   // A screen reader is taken to the heading on opening, as the controls that were pressed are gone.
   const headingRef = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
@@ -90,6 +131,17 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     return () => clearTimeout(timer);
   }, []);
 
+  // A screen reader follows what the press did: a step shown from the steps takes it to the step's line, the summary pressed takes it
+  // back to the top of the steps (the controls pressed are gone from the screen either way).
+  const stepLineRef = useRef<ComponentRef<typeof View>>(null);
+  const focusAfter = useRef<"step" | "top" | null>(null);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target || (target === "step") !== isMap) return;
+    focusAfter.current = null;
+    const timer = setTimeout(() => focusForScreenReader(target === "step" ? stepLineRef.current : headingRef.current), 0);
+    return () => clearTimeout(timer);
+  }, [isMap]);
   if (!to) return null;
 
   function choose(which: EndpointField, end: Endpoint | typeof MY_LOCATION) {
@@ -132,6 +184,28 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
     planner.setAsMyLocation();
   }
 
+  function walkTo(next: number) {
+    if (pressedStep.current === null) passedAddresses.current = new Set([look.step]);
+    passedAddresses.current.add(next);
+    latestStep.current = next;
+    pressedStep.current = next;
+    setStepOwner(routeKey);
+    look.setStep(next);
+    const target = directions?.steps[next - 1];
+    if (target) say(DIRECTIONS_MESSAGES.stepLabel(next, total, target.text));
+  }
+  const walkBy = (change: number) => walkTo(latestStep.current === null ? 1 : Math.min(total, Math.max(1, latestStep.current + change)));
+
+  function showStepOnMap(next: number) {
+    focusAfter.current = "step";
+    setStepOwner(routeKey);
+    look.showStep(next);
+  }
+  function showSteps() {
+    focusAfter.current = "top";
+    look.setView(DIRECTIONS_VIEW.steps);
+  }
+
   const shortcuts = field === "from" && planner.myLocationLabel ? [{ id: MY_LOCATION, primary: DIRECTIONS_COPY.yourLocation, secondary: planner.myLocationLabel }] : [];
 
   // The fields stay where they are in the tree whether or not matches are listed under them, so the box being typed in keeps
@@ -141,7 +215,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
       <ScrollView
         contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}
         keyboardShouldPersistTaps="handled"
-        style={{ flexGrow: 0, flexShrink: 0, maxHeight: windowHeight * DIRECTIONS_FIELDS_MAX_SHARE }}
+        style={{ flexGrow: 0, flexShrink: 0, maxHeight: windowHeight * (isMap ? DIRECTIONS_MAP_HEADER_MAX_SHARE : DIRECTIONS_FIELDS_MAX_SHARE) }}
       >
         <View style={{ flexDirection: isLargeText ? "column" : "row", alignItems: isLargeText ? "flex-start" : "center", justifyContent: "space-between", gap: spacing.sm }}>
           <Text accessibilityRole="header" ref={headingRef} style={{ flex: isLargeText ? undefined : 1, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
@@ -151,9 +225,28 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
             {DIRECTIONS_COPY.close}
           </LoadingButton>
         </View>
-        <DirectionsEndpoints endpoint={endpoint} error={error} from={from} fromIsMe={planner.fromIsMe} onSetAsMyLocation={setAsMyLocation} onSubmit={submit} onSwap={planner.swap} onType={type} to={to} />
+        {isMap ? (
+          <Pressable
+            accessibilityHint={DIRECTIONS_MESSAGES.summaryHint}
+            accessibilityRole="button"
+            onPress={showSteps}
+            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
+            testID={DIRECTIONS_TEST_IDS.summary}
+          >
+            <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{from ? DIRECTIONS_MESSAGES.routeEnds(from.title, to.title) : to.title}</Text>
+          </Pressable>
+        ) : (
+          <DirectionsEndpoints endpoint={endpoint} error={error} from={from} fromIsMe={planner.fromIsMe} onSetAsMyLocation={setAsMyLocation} onSubmit={submit} onSwap={planner.swap} onType={type} to={to} />
+        )}
       </ScrollView>
-      {isPickerShown ? (
+      {isPickerShown ? null : (
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }} testID={DIRECTIONS_TEST_IDS.tabs}>
+          <SegmentedControl accessibilityLabel={DIRECTIONS_MESSAGES.tabsLabel} onChange={look.setView} segments={DIRECTIONS_TAB_SEGMENTS} value={look.view} />
+        </View>
+      )}
+      {isMap ? (
+        <DirectionsMapView data={data} onNext={() => walkBy(1)} onPrev={() => walkBy(-1)} screen={screen} setViewed={setViewed} step={step} stepLineRef={stepLineRef} to={to} viewed={viewed} />
+      ) : isPickerShown ? (
         <MapSearchResultsList
           isLoadingNpcs={creaturesStatus === LOAD_STATUS.loading}
           isUpdating={isBehind}
@@ -170,7 +263,7 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
       ) : (
         <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg, paddingBottom: bottom + spacing.xl }} keyboardShouldPersistTaps="handled" testID={DIRECTIONS_TEST_IDS.body}>
           <FlightPathChoice data={data} faction={settings.faction} travel={travel} />
-          <DirectionsSteps directions={directions} faction={settings.faction} from={from} isPlanning={planner.isPlanning} onRetryWalk={planner.retryWalk} to={to} walkStatus={planner.walkStatus} />
+          <DirectionsSteps directions={directions} faction={settings.faction} from={from} isPlanning={planner.isPlanning} onRetryWalk={planner.retryWalk} onShowStepOnMap={showStepOnMap} to={to} walkStatus={planner.walkStatus} />
         </ScrollView>
       )}
     </View>
