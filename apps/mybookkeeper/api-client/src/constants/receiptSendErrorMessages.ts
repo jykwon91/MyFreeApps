@@ -8,6 +8,7 @@ import { receiptSentFromOtherGmailMessage } from "../utils/receiptSentFromOtherG
  */
 export const RECEIPT_SEND_ERROR_MESSAGES: Readonly<Record<ReceiptSendErrorCode, string>> = {
   receipt_already_sent: "That receipt already went out, so I didn't send it again.",
+  receipt_refiled: "The payment was moved to another house while sending. Try again.",
   receipt_dismissed: "That receipt was dismissed, so I didn't send it.",
   receipt_send_in_progress:
     "I'm still confirming an earlier send of this receipt with Gmail. Give me about 15 minutes, then try again — I won't email it twice.",

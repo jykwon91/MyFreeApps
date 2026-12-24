@@ -15,11 +15,15 @@ from app.services.leases.listing_resolution import applicant_leases, houses_hold
 from app.services.transactions.placement_precedence import is_placed
 
 
+TenantLeases = tuple[list[SignedLease], dict[uuid.UUID, uuid.UUID | None]]
+"""A tenant's leases and the house each one is at, loaded once per tenant."""
+
+
 async def _house_choices(
     db: AsyncSession,
     row: RentAttributionReviewQueue,
     organization_id: uuid.UUID,
-    tenant_leases: dict[uuid.UUID, tuple[list[SignedLease], dict[uuid.UUID, uuid.UUID | None]]],
+    tenant_leases: dict[uuid.UUID, TenantLeases],
     house_names: dict[uuid.UUID, str],
 ) -> list[AttributionPropertySummary]:
     """The houses a tenant's leases hold the payment's date at, when there are two or more.
@@ -49,7 +53,7 @@ async def to_review_items(
 ) -> list[AttributionReviewItemRead]:
     """One query for the house names and one per tenant for leases (and one per listing-linked lease), however many rows queue."""
     house_names = await property_repo.get_name_map(db, organization_id)
-    tenant_leases: dict[uuid.UUID, tuple[list[SignedLease], dict[uuid.UUID, uuid.UUID | None]]] = {}
+    tenant_leases: dict[uuid.UUID, TenantLeases] = {}
     items = []
     for row in rows:
         item = AttributionReviewItemRead.model_validate(row)

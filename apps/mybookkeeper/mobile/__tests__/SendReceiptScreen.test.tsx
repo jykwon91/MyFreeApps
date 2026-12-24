@@ -434,6 +434,7 @@ describe("when the send is refused", () => {
 
   it.each([
     [409, "receipt_send_in_progress", RECEIPT_SEND_ERROR_MESSAGES.receipt_send_in_progress],
+    [409, "receipt_refiled", RECEIPT_SEND_ERROR_MESSAGES.receipt_refiled],
     [502, "receipt_send_unconfirmed", RECEIPT_SEND_ERROR_MESSAGES.receipt_send_unconfirmed],
     [500, "receipt_sent_not_recorded", RECEIPT_SEND_ERROR_MESSAGES.receipt_sent_not_recorded],
     [502, "invalid_grant: Bad Request", MESSAGES.gmailRefused],

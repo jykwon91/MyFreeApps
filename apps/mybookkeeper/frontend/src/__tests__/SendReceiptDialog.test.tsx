@@ -159,6 +159,7 @@ describe("SendReceiptDialog", () => {
     ["receipt_already_sent", /already went out/, true],
     ["receipt_dismissed", /was dismissed/, true],
     ["receipt_send_in_progress", /won't email it twice/, false],
+    ["receipt_refiled", /moved to another house/, false],
     ["receipt_send_unconfirmed", /check Gmail first/, false],
     ["receipt_sent_not_recorded", /couldn't save that it was sent/, false],
   ])("explains %s instead of showing the raw code", async (detail, message, closes) => {

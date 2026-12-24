@@ -8,92 +8,31 @@ waits for it and takes the new lease and period, and it writes only while the ro
 set to an asyncpg URL of a database migrated with ``alembic upgrade head``. Skipped otherwise.
 """
 import asyncio
-import datetime as dt
-import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from app.models.applicants.applicant import Applicant
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
-from app.models.leases.signed_lease import SignedLease
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases import receipt_refresh
 from app.services.leases.receipt_refresh import refresh_open_receipt
-from tests.transaction_postgres_support import POSTGRES_URL, Workspace, open_workspace, requires_postgres
+from tests.receipt_postgres_support import Seeded, claim as _claim, open_seeded, receipt_of as _receipt
+from tests.transaction_postgres_support import POSTGRES_URL, requires_postgres
 
 pytestmark = requires_postgres
 
-PAID = date(2026, 7, 1)
 # Long enough for a writer queued behind a lock to be seen waiting.
 _WAIT = 0.6
 
 
-@dataclass(frozen=True)
-class Seeded:
-    ws: Workspace
-    transaction_id: uuid.UUID
-    earlier_lease: uuid.UUID
-    later_lease: uuid.UUID
-
-
 @pytest_asyncio.fixture()
 async def seeded() -> AsyncIterator[Seeded]:
-    """A payment at the old house with a pending receipt on that house's lease; the new house has a later lease."""
-    async with open_workspace(POSTGRES_URL or "") as ws:
-        applicant_id, txn_id = uuid.uuid4(), uuid.uuid4()
-        earlier, later = uuid.uuid4(), uuid.uuid4()
-        async with ws.sessions() as db, db.begin():
-            db.add(Applicant(
-                id=applicant_id, organization_id=ws.org_id, user_id=ws.user_id, stage="lease_signed",
-                legal_name="Sam Rivera", contact_email="sam@example.com",
-            ))
-            await db.flush()
-            db.add_all([
-                SignedLease(
-                    id=lease_id, user_id=ws.user_id, organization_id=ws.org_id, applicant_id=applicant_id,
-                    property_id=house, kind="imported", status="active", starts_on=starts, ends_on=ends,
-                )
-                for lease_id, house, starts, ends in (
-                    (earlier, ws.old_house, date(2026, 1, 1), date(2026, 7, 15)),
-                    (later, ws.new_house, date(2026, 6, 1), date(2027, 5, 31)),
-                )
-            ])
-            db.add(Transaction(
-                id=txn_id, organization_id=ws.org_id, user_id=ws.user_id, transaction_date=PAID, tax_year=2026,
-                amount=Decimal("1500.00"), transaction_type="income", category="rental_revenue",
-                status="approved", is_manual=False, applicant_id=applicant_id, property_id=ws.old_house,
-            ))
-            await db.flush()
-            await pending_rent_receipt_repo.create_idempotent(
-                db, user_id=ws.user_id, organization_id=ws.org_id, transaction_id=txn_id,
-                applicant_id=applicant_id, signed_lease_id=earlier,
-                period_start_date=date(2026, 7, 1), period_end_date=date(2026, 7, 15),
-            )
-        yield Seeded(ws, txn_id, earlier, later)
-
-
-async def _receipt(seeded: Seeded) -> PendingRentReceipt:
-    async with seeded.ws.sessions() as db:
-        return (await db.execute(
-            select(PendingRentReceipt).where(PendingRentReceipt.transaction_id == seeded.transaction_id)
-        )).scalar_one()
-
-
-async def _claim(seeded: Seeded) -> PendingRentReceipt | None:
-    async with seeded.ws.sessions() as db, db.begin():
-        return await pending_rent_receipt_repo.claim_for_send(
-            db, transaction_id=seeded.transaction_id, organization_id=seeded.ws.org_id,
-            send_message_id="<m@x>", sender_gmail_address="host@example.com",
-            claimed_at=dt.datetime.now(dt.timezone.utc), automatic=False,
-        )
+    async with open_seeded(POSTGRES_URL or "") as seeded_payment:
+        yield seeded_payment
 
 
 @pytest.mark.asyncio

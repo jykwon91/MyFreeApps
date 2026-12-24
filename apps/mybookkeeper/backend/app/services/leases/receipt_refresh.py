@@ -3,6 +3,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.leases.pending_rent_receipt import PendingRentReceipt
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
@@ -35,3 +36,29 @@ async def refresh_open_receipt(
         db, receipt_id=receipt.id, organization_id=organization_id,
         signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
     )
+
+
+async def realign_claimed_receipt(
+    db: AsyncSession, *, txn: Transaction, claimed: PendingRentReceipt, user_id: uuid.UUID, organization_id: uuid.UUID,
+) -> bool:
+    """Make a receipt this send just claimed match the payment as it is filed now; True if it moved to another lease.
+
+    An edit made while the receipt was sending (or by a path that never refreshes) leaves the
+    row on the old house's lease, and releasing a claim does not re-resolve it. The payment
+    row is locked by the claim's transaction, so what is read here is what the send will use.
+    """
+    if txn.applicant_id is None:
+        return False
+    lease_id, start, end = await resolve_lease_and_period(
+        db, user_id=user_id, organization_id=organization_id, applicant_id=txn.applicant_id,
+        txn_date=txn.transaction_date, property_id=txn.property_id,
+    )
+    if lease_id == claimed.signed_lease_id:
+        return False
+    moved_off_a_lease = claimed.signed_lease_id is not None
+    await pending_rent_receipt_repo.set_lease_and_period_if_claimed(
+        db, receipt_id=claimed.id, organization_id=organization_id, send_message_id=claimed.send_message_id or "",
+        signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
+    )
+    # A receipt queued before any lease existed just gains one; it is not the house moving.
+    return moved_off_a_lease

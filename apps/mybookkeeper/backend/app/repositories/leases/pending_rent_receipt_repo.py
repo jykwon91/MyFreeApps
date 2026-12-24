@@ -275,6 +275,30 @@ async def claim_for_send(
     return changed[0] if changed else None
 
 
+async def set_lease_and_period_if_claimed(
+    db: AsyncSession,
+    *,
+    receipt_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    send_message_id: str,
+    signed_lease_id: uuid.UUID | None,
+    period_start_date: _dt.date,
+    period_end_date: _dt.date,
+) -> bool:
+    """Write the lease and period onto the row this attempt claimed, only while it still holds the claim."""
+    changed = await update_rows(
+        db,
+        PendingRentReceipt,
+        *_held_by(receipt_id, organization_id, send_message_id),
+        values={
+            "signed_lease_id": signed_lease_id,
+            "period_start_date": period_start_date,
+            "period_end_date": period_end_date,
+        },
+    )
+    return len(changed) == 1
+
+
 async def set_lease_and_period_if_pending(
     db: AsyncSession,
     *,
