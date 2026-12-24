@@ -9,26 +9,19 @@ import { outreachDraftTexts } from "@myjobhunter/api-client/utils/outreachDraftT
 import { draftCacheKey, draftKind, isFailureUnshown, markFailureShown } from "@myjobhunter/api-client/utils/personDrafts";
 import { outreachSentStatus } from "@myjobhunter/api-client/utils/outreachSentStatus";
 import { personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
-import { rateLimitedMessage } from "@myjobhunter/api-client/utils/rateLimitedMessage";
 import { useGetCurrentUserQuery } from "@platform/core/store/userApi";
 import { confirmDiscard, copyText, LINK_MESSAGES, useOpenLink } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
-import { useStore } from "react-redux";
 import { OUTREACH_DRAFT_KINDS } from "../../constants/outreachDraftKinds";
 import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../../constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
-import { cachedPerson } from "../../lib/cachedPerson";
-import type { RootState } from "../../lib/store";
+import { draftFailure } from "../../lib/draftFailure";
 import { writeFailure } from "../../lib/writeFailure";
 import type { DraftSheetProps } from "../../types/DraftSheetProps";
 import type { OutreachDraftControls } from "../../types/OutreachDraftControls";
 import type { OutreachNotice } from "../../types/OutreachNotice";
-
-/** What to say when a draft couldn't be written: the daily limit in the server's words, a gone person, or that it failed. */
-function draftFailure(error: unknown): string | null {
-  return rateLimitedMessage(error, "outreachDraft") ?? writeFailure(error, PHONE_DRAFT_MESSAGES.couldntDraft, PHONE_PEOPLE_MESSAGES.gonePerson);
-}
+import { useCachedPerson } from "./useCachedPerson";
 
 /**
  * Both of one person's messages as they're being edited, and writing, saving, copying and marking them sent.
@@ -39,16 +32,17 @@ function draftFailure(error: unknown): string | null {
  * start while one is being written. The answer fills this sheet only if it was watching that request.
  * Edits are saved on Copy and on close, and one never saves over a message being written.
  */
-export function useOutreachDraft({ person, onClose, onMarkSent }: DraftSheetProps): OutreachDraftControls {
+export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSent }: DraftSheetProps): OutreachDraftControls {
+  // The person as the list behind the screen that opened this sheet has them now, not as they were at the tap.
+  const person = useCachedPerson(opened, companyId);
   const [updatePerson] = useUpdatePersonMutation();
   const [draftMessage, draft] = useDraftPersonMessageMutation({ fixedCacheKey: draftCacheKey(person.id) });
   const { data: user } = useGetCurrentUserQuery();
   // The message being written, by this sheet or an earlier one for the same person.
   const pendingKind = draft.isLoading ? draftKind(person.id, draft.requestId) : null;
   const openLink = useOpenLink();
-  const store = useStore<RootState>();
-  // The messages as the cached list has them, which is ahead of the card this sheet was opened from while a reload is running.
-  const [texts, setTexts] = useState(() => outreachDraftTexts(cachedPerson(store.getState(), person)));
+  // Seeded from the cached list, which is ahead of the card this sheet was opened from while a reload is running.
+  const [texts, setTexts] = useState(() => outreachDraftTexts(person));
   const [saved, setSaved] = useState(texts);
   // Opened while a message is still being written, it starts on that one.
   const [kind, setKind] = useState<OutreachDraftKind>(() => pendingKind ?? defaultOutreachDraftKind(person.status));
@@ -190,8 +184,17 @@ export function useOutreachDraft({ person, onClose, onMarkSent }: DraftSheetProp
     const result = await onMarkSent(status);
     if (!isMounted.current) return;
     setIsMarking(false);
-    if (!result.saved) setFailure(result.failure);
-    else if (left.length === 0) onClose();
+    if (!result.saved) {
+      setFailure(result.failure);
+      return;
+    }
+    if (left.length === 0) {
+      onClose();
+      return;
+    }
+    // The sheet stays open on the edit that couldn't be saved, so the question about the message just sent is answered, and said so here.
+    setCopied(null);
+    say(PHONE_DRAFT_MESSAGES.markedOtherNotSaved);
   }
 
   async function close(): Promise<void> {

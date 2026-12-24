@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Linking, Pressable, Text } from "react-native";
 import ToastProvider from "../components/ToastProvider";
 import { LINK_MESSAGES } from "../constants/links";
@@ -58,8 +58,7 @@ describe("useOpenLink", () => {
   it("leaves the saying to the caller when asked, and still reports that it didn't open", async () => {
     openURL.mockRejectedValue(new Error("no app"));
     await pressOpen(false);
-    await screen.findByRole("button", { name: "Open" });
-    expect(result).toBe(false);
+    await waitFor(() => expect(result).toBe(false));
     expect(screen.queryByText(LINK_MESSAGES.couldntOpen)).toBeNull();
   });
 });

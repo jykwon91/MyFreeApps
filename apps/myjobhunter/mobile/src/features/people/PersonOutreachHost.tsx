@@ -17,7 +17,7 @@ import { usePersonStatusChange } from "./usePersonStatusChange";
  * Owns the status, follow-up date and message drafting sheets for every person card inside it, so a card that leaves
  * the list (a reload, or a status that no filter shows) doesn't take an open sheet with it.
  */
-export default function PersonOutreachHost({ children }: PersonOutreachHostProps) {
+export default function PersonOutreachHost({ companyId, children }: PersonOutreachHostProps) {
   const { isSaving, change } = usePersonStatusChange();
   const [sheet, setSheet] = useState<OutreachSheet | null>(null);
   const close = () => setSheet(null);
@@ -46,7 +46,7 @@ export default function PersonOutreachHost({ children }: PersonOutreachHostProps
         />
       ) : null}
       {sheet?.kind === "date" ? <FollowUpSheet onClose={close} person={sheet.person} /> : null}
-      {sheet?.kind === "draft" ? <DraftSheet key={sheet.person.id} onClose={close} onMarkSent={(status) => change(sheet.person, status, false)} person={sheet.person} /> : null}
+      {sheet?.kind === "draft" ? <DraftSheet companyId={companyId} key={sheet.person.id} onClose={close} onMarkSent={(status) => change(sheet.person, status, false)} person={sheet.person} /> : null}
     </PersonOutreachContext.Provider>
   );
 }

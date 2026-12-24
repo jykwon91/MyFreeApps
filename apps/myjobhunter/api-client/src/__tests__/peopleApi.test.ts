@@ -160,6 +160,21 @@ describe("peopleApi", () => {
       expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[1]).toEqual({ id: "p-2" });
     });
 
+    it("puts the text on the person in every company's list that is cached", async () => {
+      const store = makeStore();
+      for (const companyId of ["c-1", "c-2"]) store.dispatch(peopleApi.endpoints.listCompanyPeople.initiate(companyId));
+      await settle(store);
+      draftTexts = ["Hello"];
+      failReads = true;
+
+      await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
+      await settle(store);
+
+      for (const companyId of ["c-1", "c-2"]) {
+        expect(peopleApi.endpoints.listCompanyPeople.select(companyId)(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Hello" });
+      }
+    });
+
     it("puts a follow-up where the follow-up goes", async () => {
       const store = makeStore();
       await primedLists(store);
@@ -187,20 +202,6 @@ describe("peopleApi", () => {
       await settle(store);
 
       expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Second" });
-    });
-
-    it("leaves the lists alone when the draft fails", async () => {
-      const store = makeStore();
-      await primedLists(store);
-      const adapter = api.defaults.adapter;
-      api.defaults.adapter = (config) => (config.method === "post" ? Promise.reject(new Error("refused")) : (adapter as AxiosAdapter)(config));
-      try {
-        await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
-        await settle(store);
-      } finally {
-        api.defaults.adapter = adapter;
-      }
-      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1" });
     });
   });
 

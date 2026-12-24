@@ -278,14 +278,13 @@ describe("a draft that outlives the sheet", () => {
     expect(drafts(sent)).toHaveLength(1);
   });
 
-  async function closedMidWrite(held: ReturnType<typeof heldReplies>) {
+  async function closedMidWrite() {
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
     await screen.findByTestId("draft-wait");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
     await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
-    expect(held).toBeTruthy();
   }
 
   it("shows an answer that landed while closed when it is opened again, before the list has reloaded, with no second request", async () => {
@@ -297,7 +296,7 @@ describe("a draft that outlives the sheet", () => {
       "POST /people/p-1/draft": held.route,
       "GET /people": (...args) => (isHolding ? reload.route(...args) : { status: 200, data: { items: [ONE], total: 1 } }),
     });
-    await closedMidWrite(held);
+    await closedMidWrite();
     isHolding = true;
     await held.answer(0, ANSWER(NOTE));
 
@@ -307,12 +306,13 @@ describe("a draft that outlives the sheet", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
     await waitFor(() => expect(clipboard).toHaveBeenCalledWith(NOTE));
     expect(drafts(sent)).toHaveLength(1);
+    await reload.answerAll({ status: 200, data: { items: [{ ...ONE, connection_note: NOTE }], total: 1 } });
   });
 
   it("keeps what was changed on the website afterwards, not the answer that landed while closed", async () => {
     const held = heldReplies();
     const { sent, set } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
-    await closedMidWrite(held);
+    await closedMidWrite();
     set("p-1", { connection_note: NOTE });
     await held.answer(0, ANSWER(NOTE));
     await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(1));
@@ -335,7 +335,7 @@ describe("a draft that outlives the sheet", () => {
   it("says once, when the sheet is opened again, that a draft failed while it was closed, and offers another try", async () => {
     const held = heldReplies();
     servePeople([ONE], { "POST /people/p-1/draft": held.route });
-    await closedMidWrite(held);
+    await closedMidWrite();
     await held.answer(0, { status: 500, data: { detail: "model failed" } });
 
     await openDrafting("Test Person 1");
@@ -351,7 +351,7 @@ describe("a draft that outlives the sheet", () => {
   it("says so when the draft that a reopened sheet was waiting on fails", async () => {
     const held = heldReplies();
     servePeople([ONE], { "POST /people/p-1/draft": held.route });
-    await closedMidWrite(held);
+    await closedMidWrite();
     await openDrafting("Test Person 1");
     await screen.findByTestId("draft-wait");
 
@@ -364,7 +364,7 @@ describe("a draft that outlives the sheet", () => {
   it("says the person is gone, and lets the sheet close, when they were removed while the draft was written", async () => {
     const held = heldReplies();
     servePeople([ONE], { "POST /people/p-1/draft": held.route });
-    await closedMidWrite(held);
+    await closedMidWrite();
     await held.answer(0, { status: 404, data: { detail: "Person not found" } });
 
     await openDrafting("Test Person 1");
@@ -378,15 +378,18 @@ describe("a draft that outlives the sheet", () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
     const held = heldReplies();
     servePeople([ONE], { "POST /people/p-1/draft": held.route });
-    await closedMidWrite(held);
-    expect(announce).toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, { queue: true });
-    announce.mockClear();
+    try {
+      await closedMidWrite();
+      expect(announce).toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, { queue: true });
+      announce.mockClear();
 
-    await openDrafting("Test Person 1");
-    await screen.findByTestId("draft-wait");
+      await openDrafting("Test Person 1");
+      await screen.findByTestId("draft-wait");
 
-    expect(announce).not.toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, expect.anything());
-    announce.mockRestore();
+      expect(announce).not.toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, expect.anything());
+    } finally {
+      announce.mockRestore();
+    }
   });
 
   it("keeps a person's Draft button off while their status saves", async () => {
@@ -442,6 +445,9 @@ describe("editing and copying", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAndOpen }));
 
     expect(await screen.findByText(LINK_MESSAGES.couldntOpen)).toBeTruthy();
+    // Once, and in the sheet's banner: a toast would show behind it.
+    expect(screen.getAllByText(LINK_MESSAGES.couldntOpen)).toHaveLength(1);
+    expect(screen.queryByTestId("toast")).toBeNull();
     expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
   });
 
@@ -612,8 +618,13 @@ describe("marking it sent", () => {
 
     await waitFor(() => expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }, { status: "messaged" }]));
     expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    // The question about the message just sent is answered, and the sheet says what is left.
+    expect(await screen.findByText(PHONE_DRAFT_MESSAGES.markedOtherNotSaved)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.sentQuestion)).toBeNull();
+    expect(screen.queryByRole("button", { name: MESSAGES.markMessaged })).toBeNull();
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
     expect(counter()).toBe("201 / 200");
+    expect(patches(sent)).toHaveLength(2);
   });
 
   it("keeps what was typed after the copy when the message is marked sent", async () => {
