@@ -10,3 +10,8 @@ export function noteWrite(personId: string, requestId: string): void {
 export function isLatestWrite(personId: string, requestId: string): boolean {
   return latestWrite.get(personId) === requestId;
 }
+
+/** Forgets every save: the next account has none of the last one's. */
+export function clearPersonWrites(): void {
+  latestWrite.clear();
+}

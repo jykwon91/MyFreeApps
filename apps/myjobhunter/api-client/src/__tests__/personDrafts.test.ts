@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { draftCacheKey, draftKind, markDraftSeen, noteDraft, unseenDraftKind } from "../utils/personDrafts";
+import { clearPersonRegistries } from "../utils/clearPersonRegistries";
+import { draftCacheKey, draftKind, isFailureUnshown, markFailureShown, noteDraft } from "../utils/personDrafts";
+import { isLatestWrite, noteWrite } from "../utils/personWrites";
 
 describe("draftKind", () => {
   it("names the message of a person's latest draft request", () => {
@@ -20,29 +22,41 @@ describe("draftKind", () => {
   });
 });
 
-describe("unseenDraftKind", () => {
-  it("offers an answer until a sheet has it", () => {
+describe("failure shown once", () => {
+  it("offers a latest request's failure until a sheet has shown it", () => {
     noteDraft("p-4", "r-5", "follow_up");
-    expect(unseenDraftKind("p-4", "r-5")).toBe("follow_up");
+    expect(isFailureUnshown("p-4", "r-5")).toBe(true);
 
-    markDraftSeen("p-4", "r-5");
-    expect(unseenDraftKind("p-4", "r-5")).toBeNull();
+    markFailureShown("p-4", "r-5");
+    expect(isFailureUnshown("p-4", "r-5")).toBe(false);
     expect(draftKind("p-4", "r-5")).toBe("follow_up");
   });
 
-  it("starts unseen again for a newer request, and ignores other requests and people", () => {
+  it("starts unshown again for a newer request, and ignores other requests and people", () => {
     noteDraft("p-5", "r-6", "connection_note");
-    markDraftSeen("p-5", "r-6");
+    markFailureShown("p-5", "r-6");
     noteDraft("p-5", "r-7", "connection_note");
 
-    expect(unseenDraftKind("p-5", "r-7")).toBe("connection_note");
-    markDraftSeen("p-5", "r-6");
-    markDraftSeen("p-6", "r-7");
-    expect(unseenDraftKind("p-5", "r-7")).toBe("connection_note");
-    expect(unseenDraftKind("p-5", undefined)).toBeNull();
+    expect(isFailureUnshown("p-5", "r-7")).toBe(true);
+    markFailureShown("p-5", "r-6");
+    markFailureShown("p-6", "r-7");
+    expect(isFailureUnshown("p-5", "r-7")).toBe(true);
+    expect(isFailureUnshown("p-5", undefined)).toBe(false);
   });
 
   it("namespaces the cache key", () => {
     expect(draftCacheKey("p-1")).toBe("person-draft:p-1");
+  });
+});
+
+describe("clearing", () => {
+  it("forgets every request and save", () => {
+    noteDraft("p-7", "r-8", "follow_up");
+    noteWrite("p-7", "w-1");
+
+    clearPersonRegistries();
+
+    expect(draftKind("p-7", "r-8")).toBeNull();
+    expect(isLatestWrite("p-7", "w-1")).toBe(false);
   });
 });

@@ -3,11 +3,11 @@ import { useAnnouncement, useTheme } from "@platform/mobile";
 import { ActivityIndicator, Text, View } from "react-native";
 import { PHONE_DRAFT_MESSAGES } from "../../constants/outreachDraft";
 
-/** The wait while the draft is written: what is happening, and that closing the sheet doesn't lose it. */
-export default function DraftWait() {
+/** The wait while the draft is written: what is happening, and that closing the sheet doesn't lose it. Read out only when asked to. */
+export default function DraftWait({ isAnnounced }: { isAnnounced: boolean }) {
   const { colors, spacing, radius, fontSize } = useTheme();
   // Announced once, on both platforms; a live region as well would have Android read it twice.
-  useAnnouncement(PHONE_DRAFT_MESSAGES.waitHeading, "polite");
+  useAnnouncement(isAnnounced ? PHONE_DRAFT_MESSAGES.waitHeading : undefined, "polite");
   return (
     <View
       accessibilityState={{ busy: true }}

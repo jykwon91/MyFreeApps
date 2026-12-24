@@ -2,10 +2,13 @@
 import { FOLLOW_UP_MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
 import { AI_REFUSAL_MESSAGES } from "@myjobhunter/api-client/constants/aiRefusalMessages";
 import { CONNECTION_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/outreachDraftLimits";
+import { PEOPLE_LIST_ID, PEOPLE_TAG } from "@myjobhunter/api-client/constants/peopleTag";
+import { peopleApi } from "@myjobhunter/api-client/store/peopleApi";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { baseApi } from "@platform/core/store/baseApi";
+import { DISCARD_MESSAGES, LINK_MESSAGES } from "@platform/mobile";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -14,7 +17,7 @@ import { storeSession, tokens } from "@platform/mobile/test-support/storedSessio
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Alert, Linking } from "react-native";
+import { AccessibilityInfo, Alert, Linking } from "react-native";
 import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES as PHONE } from "../src/constants/people";
 import { store } from "../src/lib/store";
@@ -215,7 +218,7 @@ describe("writing a draft", () => {
 });
 
 describe("a draft that outlives the sheet", () => {
-  it("never fills another person's sheet", async () => {
+  it("doesn't turn up in another person's sheet", async () => {
     const held = heldReplies();
     const { sent, set } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
     await renderApp("/people");
@@ -275,16 +278,27 @@ describe("a draft that outlives the sheet", () => {
     expect(drafts(sent)).toHaveLength(1);
   });
 
-  it("opens on an answer that landed while closed, before the person's list has reloaded, and keeps edits of it", async () => {
-    const held = heldReplies();
-    // The list never shows the draft, as when the reload hasn't landed yet.
-    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+  async function closedMidWrite(held: ReturnType<typeof heldReplies>) {
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
     await screen.findByTestId("draft-wait");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
     await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(held).toBeTruthy();
+  }
+
+  it("shows an answer that landed while closed when it is opened again, before the list has reloaded, with no second request", async () => {
+    const held = heldReplies();
+    const reload = heldReplies();
+    let isHolding = false;
+    // The list reload that follows the answer is still on its way when the sheet is opened again.
+    const { sent } = servePeople([ONE], {
+      "POST /people/p-1/draft": held.route,
+      "GET /people": (...args) => (isHolding ? reload.route(...args) : { status: 200, data: { items: [ONE], total: 1 } }),
+    });
+    await closedMidWrite(held);
+    isHolding = true;
     await held.answer(0, ANSWER(NOTE));
 
     await openDrafting("Test Person 1");
@@ -292,6 +306,87 @@ describe("a draft that outlives the sheet", () => {
     expect(screen.getByDisplayValue(NOTE)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
     await waitFor(() => expect(clipboard).toHaveBeenCalledWith(NOTE));
+    expect(drafts(sent)).toHaveLength(1);
+  });
+
+  it("keeps what was changed on the website afterwards, not the answer that landed while closed", async () => {
+    const held = heldReplies();
+    const { sent, set } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await closedMidWrite(held);
+    set("p-1", { connection_note: NOTE });
+    await held.answer(0, ANSWER(NOTE));
+    await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(1));
+    const reloads = sent.filter(({ route }) => route === "GET /people").length;
+
+    set("p-1", { connection_note: "Changed on the website", role: "Zzrole" });
+    await act(async () => {
+      store.dispatch(peopleApi.util.invalidateTags([{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }]));
+    });
+    await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(reloads));
+    await screen.findByText(/Zzrole/);
+    await openDrafting("Test Person 1");
+
+    expect(screen.getByDisplayValue("Changed on the website")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await waitFor(() => expect(clipboard).toHaveBeenCalledWith("Changed on the website"));
+    expect(patches(sent)).toEqual([]);
+  });
+
+  it("says once, when the sheet is opened again, that a draft failed while it was closed, and offers another try", async () => {
+    const held = heldReplies();
+    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await closedMidWrite(held);
+    await held.answer(0, { status: 500, data: { detail: "model failed" } });
+
+    await openDrafting("Test Person 1");
+
+    expect(await screen.findByText(PHONE_DRAFT_MESSAGES.couldntDraft)).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.write }).props.accessibilityState).not.toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    await openDrafting("Test Person 1");
+    expect(screen.queryByText(PHONE_DRAFT_MESSAGES.couldntDraft)).toBeNull();
+  });
+
+  it("says so when the draft that a reopened sheet was waiting on fails", async () => {
+    const held = heldReplies();
+    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await closedMidWrite(held);
+    await openDrafting("Test Person 1");
+    await screen.findByTestId("draft-wait");
+
+    await held.answer(0, { status: 500, data: { detail: "model failed" } });
+
+    expect(await screen.findByText(PHONE_DRAFT_MESSAGES.couldntDraft)).toBeTruthy();
+    expect(screen.queryByTestId("draft-wait")).toBeNull();
+  });
+
+  it("says the person is gone, and lets the sheet close, when they were removed while the draft was written", async () => {
+    const held = heldReplies();
+    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await closedMidWrite(held);
+    await held.answer(0, { status: 404, data: { detail: "Person not found" } });
+
+    await openDrafting("Test Person 1");
+
+    expect(await screen.findByText(PHONE.gonePerson)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+  });
+
+  it("reads the wait out when this sheet starts the draft, and says nothing when it is opened on one already in progress", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
+    const held = heldReplies();
+    servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    await closedMidWrite(held);
+    expect(announce).toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, { queue: true });
+    announce.mockClear();
+
+    await openDrafting("Test Person 1");
+    await screen.findByTestId("draft-wait");
+
+    expect(announce).not.toHaveBeenCalledWith(PHONE_DRAFT_MESSAGES.waitHeading, expect.anything());
+    announce.mockRestore();
   });
 
   it("keeps a person's Draft button off while their status saves", async () => {
@@ -335,6 +430,19 @@ describe("editing and copying", () => {
 
     await waitFor(() => expect(openURL).toHaveBeenCalledWith(PROFILE));
     expect(clipboard).toHaveBeenCalledWith(NOTE);
+  });
+
+  it("says in the sheet, not behind it, when the profile won't open", async () => {
+    openURL.mockRejectedValueOnce(new Error("no app"));
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAndOpen }));
+
+    expect(await screen.findByText(LINK_MESSAGES.couldntOpen)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
   });
 
   it("says so, and opens nothing, when the phone won't take the copy", async () => {
@@ -386,7 +494,7 @@ describe("editing and copying", () => {
     expect(screen.getAllByText(MESSAGES.noteTooLong).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
-    expect(alert).toHaveBeenCalled();
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything());
     expect(clipboard).not.toHaveBeenCalled();
     expect(patches(sent)).toEqual([]);
   });
@@ -430,7 +538,7 @@ describe("editing and copying", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
 
-    await waitFor(() => expect(alert).toHaveBeenCalled());
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything()));
     expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }]);
   });
 
@@ -486,6 +594,26 @@ describe("marking it sent", () => {
 
     await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
     expect(patches(sent)).toEqual([{ connection_note: NOTE }, { follow_up_message: FOLLOW_UP }, { status: "requested" }]);
+  });
+
+  it("marks a follow-up sent while the other message is over its limit, and keeps that edit on screen", async () => {
+    const { sent } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await fireEvent.changeText(noteField(), "x".repeat(CONNECTION_NOTE_MAX_LENGTH + 1));
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markMessaged }));
+
+    await waitFor(() => expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }, { status: "messaged" }]));
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    expect(counter()).toBe("201 / 200");
   });
 
   it("keeps what was typed after the copy when the message is marked sent", async () => {

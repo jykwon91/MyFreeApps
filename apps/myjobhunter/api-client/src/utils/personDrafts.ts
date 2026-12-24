@@ -3,8 +3,8 @@ import type { OutreachDraftKind } from "../types/person/outreach-draft-kind";
 interface DraftRecord {
   requestId: string;
   kind: OutreachDraftKind;
-  /** True once a sheet has shown or been given the answer, so a later sheet doesn't take it for newer than its own edits. */
-  isSeen: boolean;
+  /** True once a sheet has shown this request's failure, so it is said once and not at every opening. */
+  isFailureShown: boolean;
 }
 
 /** The message each person's latest draft request is for. A mutation shared under a fixed cache key doesn't keep its arguments. */
@@ -15,9 +15,9 @@ export function draftCacheKey(personId: string): string {
   return `person-draft:${personId}`;
 }
 
-/** Called as a draft is requested, so a sheet opened while it is written can say which message it is. */
+/** Called as a draft is requested, so a sheet opened while it is written can say which message it is, and an older answer is known. */
 export function noteDraft(personId: string, requestId: string, kind: OutreachDraftKind): void {
-  latestDraft.set(personId, { requestId, kind, isSeen: false });
+  latestDraft.set(personId, { requestId, kind, isFailureShown: false });
 }
 
 function recordFor(personId: string, requestId: string | undefined): DraftRecord | null {
@@ -30,14 +30,19 @@ export function draftKind(personId: string, requestId: string | undefined): Outr
   return recordFor(personId, requestId)?.kind ?? null;
 }
 
-/** Which message the request is for when no sheet has had its answer yet (it landed while none was open), else null. */
-export function unseenDraftKind(personId: string, requestId: string | undefined): OutreachDraftKind | null {
+/** True when this is the person's latest request and no sheet has shown its failure yet. */
+export function isFailureUnshown(personId: string, requestId: string | undefined): boolean {
   const record = recordFor(personId, requestId);
-  return record !== null && !record.isSeen ? record.kind : null;
+  return record !== null && !record.isFailureShown;
 }
 
-/** A sheet has the request's answer, so no later sheet should seed from it. */
-export function markDraftSeen(personId: string, requestId: string | undefined): void {
+/** A sheet is showing this request's failure, so a later one needn't. */
+export function markFailureShown(personId: string, requestId: string | undefined): void {
   const record = recordFor(personId, requestId);
-  if (record !== null) record.isSeen = true;
+  if (record !== null) record.isFailureShown = true;
+}
+
+/** Forgets every request: the next account has none of the last one's. */
+export function clearPersonDrafts(): void {
+  latestDraft.clear();
 }

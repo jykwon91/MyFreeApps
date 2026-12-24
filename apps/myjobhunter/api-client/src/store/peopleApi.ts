@@ -9,6 +9,9 @@ import type { PersonListResponse } from "../types/person/person-list-response";
 import type { PersonUpdateRequest } from "../types/person/person-update-request";
 import { dueListWithPerson } from "../utils/dueListWithPerson";
 import { listWithPerson } from "../utils/listWithPerson";
+import { listWithPersonPatch } from "../utils/listWithPersonPatch";
+import { outreachDraftPatch } from "../utils/outreachDraftPatch";
+import { draftKind, noteDraft } from "../utils/personDrafts";
 import { noteWrite } from "../utils/personWrites";
 import { removalIsDone } from "../utils/removalIsDone";
 import { withoutListItem } from "../utils/withoutListItem";
@@ -74,6 +77,22 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
         { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
         { type: PEOPLE_TAG, id },
       ],
+      // The answer lands on the person in the cached lists as it arrives, as the server has saved it, so a screen opened
+      // before the reload reads the new message, not the one before it. Not when a newer request has started since: its answer is the one that stays.
+      async onQueryStarted({ id, request }, { dispatch, queryFulfilled, requestId }) {
+        noteDraft(id, requestId, request.kind);
+        let answer: OutreachDraft;
+        try {
+          answer = (await queryFulfilled).data;
+        } catch {
+          return;
+        }
+        if (draftKind(id, requestId) === null) return;
+        const patch = outreachDraftPatch(request.kind, answer.text);
+        dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => listWithPersonPatch(list, id, patch)));
+        dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => listWithPersonPatch(list, id, patch)));
+        dispatch(peopleApi.util.updateQueryData("getPerson", id, (person) => ({ ...person, ...patch })));
+      },
     }),
 
     deletePerson: build.mutation<void, { id: string; companyId: string }>({

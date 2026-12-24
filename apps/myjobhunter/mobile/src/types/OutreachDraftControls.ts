@@ -21,6 +21,8 @@ export interface OutreachDraftControls {
   profileUrl: string | null;
   /** The status to offer once the message is copied, or null. */
   sentStatus: PersonStatus | null;
+  /** True when this sheet started the request being written: a sheet opened on one in progress reads nothing out. */
+  isWaitAnnounced: boolean;
   notice: OutreachNotice | null;
   failure: string | null;
   write: () => void;

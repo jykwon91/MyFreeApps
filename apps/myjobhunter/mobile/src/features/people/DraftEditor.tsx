@@ -11,7 +11,7 @@ import DraftWait from "./DraftWait";
 /** One message: how to write it, the text with how much of its length is used, and the ways to get it out of the app. */
 export default function DraftEditor({ controls }: DraftControlsProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const { kind, text, setText, writing, isSaving, isBusy, canWrite, isTooLong, copyBlock, profileUrl, notice, write, copy } = controls;
+  const { kind, text, setText, writing, isSaving, isBusy, canWrite, isTooLong, copyBlock, profileUrl, isWaitAnnounced, notice, write, copy } = controls;
   const isNote = kind === "connection_note";
   const copyHint = copyBlock === null ? undefined : COPY_BLOCK_HINTS[copyBlock];
 
@@ -47,7 +47,7 @@ export default function DraftEditor({ controls }: DraftControlsProps) {
           value={text}
         />
       ) : (
-        <DraftWait />
+        <DraftWait isAnnounced={isWaitAnnounced} />
       )}
       {isSaving ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MESSAGES.saving}</Text> : null}
       {notice ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{notice.text}</Text> : null}
