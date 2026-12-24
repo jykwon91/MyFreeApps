@@ -37,6 +37,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/myjobhunter/mobile/src/features/documents/DocumentSkeletonCard.tsx": "Card; rendered only inside DocumentsSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/companies/CompanySkeletonRow.tsx": "Row; rendered only inside CompaniesSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/maps/LineupSkeletonRows.tsx": "Rows; rendered only inside LineupRowsSkeleton's and MapBoardSkeleton's LoadingRegions.",
+  "apps/mygamingassistant/mobile/src/features/wow/raidPrep/RaidQuestDetailSkeleton.tsx": "Bars where one attunement quest's details will be, one per quest; rendered only while RaidAttunement's single LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/shared/SkeletonLine.tsx": "One line of text; rendered only inside the LoadingRegions of GamesSkeleton, CharacterSheetSkeleton, GuildSkeleton and SelectedCharacterCard.",
   "apps/mygamingassistant/mobile/src/features/wow/auctionHouse/AuctionCount.tsx": "The count's stand-in shows only above AuctionListEmpty's loading outline, whose LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/wow/auctionHouse/AuctionRowSkeleton.tsx": "Row; rendered only inside AuctionListEmpty's LoadingRegion.",

@@ -1,14 +1,9 @@
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
-import type { RaidPrepRaid } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepRaid";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
 import { RETRY_MESSAGES } from "./retry";
 
 export { RAID_PREP_PATH as RAID_PREP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 export const RAID_PREP_TITLE = RAID_PREP_COPY.title;
-
-/** The raids the phone has. Onyxia's Lair, with its attunement quests and resistance gear, comes later. */
-export const PHONE_RAIDS: readonly RaidPrepRaid[] = RAID_PREP_RAIDS.filter((raid) => !raid.attunement);
 
 export const RAID_PREP_ITEM_ICON_SIZE = 24 satisfies GameIconSize;
 /** The stages the loaded screen has (the skeleton draws this many shut; the screen test holds it to the list). */
@@ -28,6 +23,13 @@ export const RAID_PREP_TEST_IDS = {
   gearMissing: "wow-raid-prep-missing",
   duty: "wow-raid-prep-duty",
   supply: "wow-raid-prep-supply",
+  attunement: "wow-raid-prep-attunement",
+  amulet: "wow-raid-prep-amulet",
+  quest: "wow-raid-prep-quest",
+  questDetail: "wow-raid-prep-quest-detail",
+  questsSkeleton: "wow-raid-prep-quests-skeleton",
+  resistSkeleton: "wow-raid-prep-resist-skeleton",
+  resistItem: "wow-raid-prep-resist-item",
   supplyHeld: "wow-raid-prep-supply-held",
   supplyHowTo: "wow-raid-prep-supply-how-to",
   untickAll: "wow-raid-prep-untick-all",
@@ -52,7 +54,6 @@ export const RAID_PREP_MESSAGES = {
   /** Short enough not to wrap in half a phone's width: the website's "10 players" line above the name would take two lines here. */
   raidOption: (name: string, size: number) => `${name} (${size})`,
   gearTicked: (name: string) => `Ticked ${name}`,
-  notInApp: (name: string, shown: string) => `${name} isn't in the app yet. Showing ${shown}.`,
   unknownRaid: (shown: string) => `That raid isn't one of the open raids. Showing ${shown}.`,
   stageTitle: (step: number, title: string) => `${step}. ${title}`,
   stageLabel: (step: number, title: string, summary: string) => `${step}. ${title}, ${summary}`,
@@ -68,6 +69,14 @@ export const RAID_PREP_MESSAGES = {
   nextStage: (step: number, title: string) => `Next: ${step}. ${title}`,
   stageDone: (title: string, next: string | null) => `${title} done. ${next ? `Next: ${next}.` : "Everything on the list is ticked."}`,
   untickedAll: (count: number) => (count === 1 ? "Unticked 1 supply" : `Unticked ${count} supplies`),
+  questDoneByAmulet: "Done: you have the Drakefire Amulet",
+  resistLead: "The best fire resistance piece for each slot that you can get before raiding:",
+  resistNone: "No fire resistance gear to suggest for this class.",
+  questsFailed: "Couldn't load who gives each quest and where.",
+  loadingQuests: "Loading the quest details",
+  loadingResist: "Loading the resistance gear",
+  questPageLabel: (link: string, title: string) => `${link}: ${title}`,
+  resistHowTo: (name: string) => `${RAID_PREP_COPY.howToGet}: ${name}`,
   recipesFailed: "Couldn't load the recipes that make the crafted consumables.",
   loadingRecipes: "Loading recipes",
 } as const;

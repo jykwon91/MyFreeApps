@@ -11,7 +11,6 @@ import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/
 import { PROVENANCE_BADGE_HINT, PROVENANCE_DESCRIPTION, PROVENANCE_LABEL } from "@mygamingassistant/api-client/wow/data/provenance/provenanceLabels";
 import { RAID_PREP_PROOF } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepProofTags";
 import { RAID_DUTIES } from "@mygamingassistant/api-client/wow/data/raidPrep/raidDuties";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
 import raidPrepJson from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrep.json";
 import sourcesJson from "@mygamingassistant/api-client/wow/data/raidPrep/classic/sources.json";
 import { CLASS_MADE_NOTES } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
@@ -45,7 +44,8 @@ import { auctionPriceText } from "../src/utils/priceText";
 import { RETRY_MESSAGES } from "../src/constants/retry";
 import { ITEM_SHEET_TEST_IDS } from "../src/constants/wowItems";
 import { PRE_BIS_TEST_IDS } from "../src/constants/wowPreBis";
-import { PHONE_RAIDS, RAID_PREP_ANNOUNCE_DELAY_MS, RAID_PREP_MESSAGES, RAID_PREP_STAGE_COUNT, RAID_STAGE_NOTES, RAID_PREP_TEST_IDS as T } from "../src/constants/wowRaidPrep";
+import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
+import { RAID_PREP_ANNOUNCE_DELAY_MS, RAID_PREP_MESSAGES, RAID_PREP_STAGE_COUNT, RAID_STAGE_NOTES, RAID_PREP_TEST_IDS as T } from "../src/constants/wowRaidPrep";
 import { store } from "../src/lib/store";
 import { selectTestCharacter } from "../test-support/wowAdvisorHarness";
 import { testCharacter } from "../test-support/wowCharacterFixtures";
@@ -74,7 +74,7 @@ const HIDDEN = { includeHiddenElements: true };
 const PRICES = "GET /wow/prices";
 const STATE = "GET /wow/prices/refresh";
 const prep = raidPrepJson as unknown as RaidPrepData;
-const [BARROW, HYJAL] = PHONE_RAIDS;
+const [BARROW, HYJAL] = RAID_PREP_RAIDS;
 const loadGear = jest.mocked(loadGearData);
 const loadPlan = jest.mocked(loadPreBisPlan);
 const loadPrep = jest.mocked(loadRaidPrep);
@@ -128,7 +128,7 @@ afterEach(() => {
 describe("opening Raid preparation", () => {
   it("is in the WoW menu with its line, and Back from it returns there", async () => {
     await renderApp("/wow-forever");
-    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready for Barrow Deeps and Hyjal Summit\./ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /^Raid preparation, Get ready: Barrow Deeps, Hyjal Summit, Onyxia's Lair\./ }));
     expect(await screen.findByTestId(T.screen, HIDDEN)).toBeTruthy();
     expect(screen).toHavePathname(PAGE);
     await act(async () => router.back());
@@ -142,7 +142,7 @@ describe("opening Raid preparation", () => {
     const raids = within(screen.getByLabelText(RAID_PREP_MESSAGES.raidLabel));
     expect(raids.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(BARROW.name, BARROW.size) }).props.accessibilityState).toMatchObject({ checked: true });
     expect(raids.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }).props.accessibilityState).toMatchObject({ checked: false });
-    expect(raids.getAllByRole("radio")).toHaveLength(PHONE_RAIDS.length);
+    expect(raids.getAllByRole("radio")).toHaveLength(RAID_PREP_RAIDS.length);
     const stages = stagesFor();
     expect(stages.map((stage) => stage.id)).toEqual([...stageIds]);
     expect(stages).toHaveLength(RAID_PREP_STAGE_COUNT);
@@ -285,14 +285,6 @@ describe("choosing the raid", () => {
     await fireEvent.press(header("group"));
     await fireEvent.press(screen.getByRole("radio", { name: RAID_PREP_MESSAGES.raidOption(HYJAL.name, HYJAL.size) }));
     expect(openStages()).toEqual(["gear"]);
-  });
-
-  it("says Onyxia's Lair isn't in the app yet and shows the first raid, for a link that names it", async () => {
-    const onyxia = RAID_PREP_RAIDS.find((raid) => raid.key === "onyxia")!;
-    await open("?raid=onyxia");
-    expect(screen.getByTestId(T.note, HIDDEN)).toHaveTextContent(RAID_PREP_MESSAGES.notInApp(onyxia.name, BARROW.name));
-    expect(screen.getByTestId(T.summary, HIDDEN)).toHaveTextContent(`${BARROW.name}:`, { exact: false });
-    expect(screen.queryByText(onyxia.summary.text)).toBeNull();
   });
 
   it("says so for a raid it doesn't know", async () => {

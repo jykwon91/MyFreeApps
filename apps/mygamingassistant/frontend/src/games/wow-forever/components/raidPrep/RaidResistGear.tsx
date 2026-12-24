@@ -2,6 +2,8 @@ import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisTick from "@/games/wow-forever/components/preBis/PreBisTick";
 import PreBisChoiceView from "@/games/wow-forever/components/preBis/PreBisChoiceView";
+import { fireResistance } from "@mygamingassistant/api-client/wow/lib/raidPrep/fireResistance";
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
 import { loadResistGear } from "@mygamingassistant/api-client/wow/lib/raidPrep/loadResistGear";
 import { ownershipStatus } from "@mygamingassistant/api-client/wow/lib/owned/ownershipStatus";
@@ -22,7 +24,7 @@ export default function RaidResistGear({ data, settings, have, owned }: RaidResi
   const state = usePreBisPlan(data, settings, loadResistGear);
   if (state.status === "loading") return <div className="h-32 animate-pulse rounded-xl bg-muted" data-testid="raid-prep-resist-skeleton" />;
   if (state.status === "error") {
-    return <LoadErrorRetry message="Couldn't load the resistance gear." onRetry={state.retry} retrying={state.retrying} />;
+    return <LoadErrorRetry message={RAID_PREP_COPY.resistLoadError} onRetry={state.retry} retrying={state.retrying} />;
   }
   const picks = state.plan.slots.flatMap((slot) => (slot.pick ? [{ label: slot.label, choice: slot.pick }] : []));
   return (
@@ -35,13 +37,12 @@ export default function RaidResistGear({ data, settings, have, owned }: RaidResi
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 <span className="text-muted-foreground">{label}: </span>
-                <ItemNameLink itemId={item.id} name={item.name} item={item} withIcon /> (+
-                {(item.stats.fire_resistance ?? 0) + (item.stats.all_resistance ?? 0)} fire)
+                <ItemNameLink itemId={item.id} name={item.name} item={item} withIcon /> {RAID_PREP_COPY.fireResist(fireResistance(item))}
               </span>
               <PreBisTick label={item.name} checked={have.checked.has(id)} status={ownershipStatus(owned, id)} onToggle={() => have.toggle(id)} />
             </div>
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-2">How to get it</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-2">{RAID_PREP_COPY.howToGet}</summary>
               <PreBisChoiceView choice={choice} plan={state.plan} />
             </details>
           </li>
