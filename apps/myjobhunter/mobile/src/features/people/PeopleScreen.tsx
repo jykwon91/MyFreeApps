@@ -1,16 +1,19 @@
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
 import { useListPeopleQuery } from "@myjobhunter/api-client/store/peopleApi";
 import type { PeopleFilter } from "@myjobhunter/api-client/types/person/people-filter";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { defaultPeopleFilter } from "@myjobhunter/api-client/utils/defaultPeopleFilter";
 import { emptyPeopleFilterMessage } from "@myjobhunter/api-client/utils/emptyPeopleFilterMessage";
 import { filterPeople } from "@myjobhunter/api-client/utils/filterPeople";
 import { peopleFilterOptions } from "@myjobhunter/api-client/utils/peopleFilterOptions";
 import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import type { PeopleScreenProps } from "../../types/PeopleScreenProps";
+import ConnectionsCard from "../connections/ConnectionsCard";
+import ConnectionsEntry from "../connections/ConnectionsEntry";
 import PeopleFilterBar from "./PeopleFilterBar";
 import PeopleScreenCard from "./PeopleScreenCard";
 import PeopleScreenSkeleton from "./PeopleScreenSkeleton";
@@ -21,6 +24,7 @@ export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { data, isError, isFetching, startedTimeStamp, error, refetch } = useListPeopleQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
   const { isRefreshing, refresh, refreshControl } = useRefresh(refetch, error);
+  const listRef = useRef<FlatList<Person>>(null);
   const [filter, setFilter] = useState<PeopleFilter | null>(askedForDue ? "due" : null);
   const [openedAt] = useState(() => Date.now());
   // A reload already running when the screen opens is this visit's: the query doesn't start a second one beside it.
@@ -68,11 +72,14 @@ export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
     <PersonOutreachHost>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <FlatList
+          ref={listRef}
           ListEmptyComponent={emptyList()}
+          ListFooterComponent={data && !isSettling ? <ConnectionsCard /> : undefined}
           ListHeaderComponent={
             data && !isSettling ? (
               <View style={{ gap: spacing.md }}>
                 <StaleDataBanner isShown={isError} />
+                {people.length > 0 ? <ConnectionsEntry onPress={() => listRef.current?.scrollToEnd()} /> : null}
                 {people.length > 0 ? <PeopleFilterBar onChange={setFilter} options={peopleFilterOptions(people)} value={selected} /> : null}
               </View>
             ) : undefined

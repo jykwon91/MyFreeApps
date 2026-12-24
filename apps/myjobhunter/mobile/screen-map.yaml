@@ -39,7 +39,9 @@ routes:
   # connection note or follow-up is written, edited and copied there (or copied and the profile opened), and
   # "Did you send it?" moves the status on. At a large text size the seven filter chips are one field that opens
   # a list. Add, edit and remove stay on a company's screen, as on the website.
-  # The phone does not import LinkedIn connections.
+  # LinkedIn connections are imported at the end of the list, as on the website: a Connections.csv or the export .zip
+  # picked from the phone's files, checked before it is sent, and a first-degree badge on the people it matches.
+  # Replacing an earlier import asks first; Delete connections is there too.
   /people:
     screen: (app)/people
   # The website embeds its resume upload here; on the phone the upload is on the Resume screen
