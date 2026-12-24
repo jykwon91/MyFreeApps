@@ -5,6 +5,7 @@ import { ChevronDown, MapPin, Route, X } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { poiSideBadge } from "@mygamingassistant/api-client/wow/lib/worldMap/poiSideBadge";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -115,11 +116,11 @@ export default function PoiRow(props: PoiRowProps) {
         <button
           type="button"
           onClick={() => onDirections(poi.id)}
-          aria-label={`Directions to ${poi.name}`}
+          aria-label={DIRECTIONS_COPY.directionsTo(poi.name)}
           className="inline-flex items-center gap-1.5 rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] hover:bg-muted/40"
         >
           <Route className="h-4 w-4" aria-hidden />
-          Directions
+          {DIRECTIONS_COPY.button}
         </button>
       </div>
       {selected && (

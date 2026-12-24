@@ -2,6 +2,7 @@ import { Anchor, Footprints, Loader2, Plane, Ship, TramFront } from "lucide-reac
 import type { ReactNode } from "react";
 import InsideSketch from "@/games/wow-forever/components/worldMap/InsideSketch";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { WALK_STATUS, type WalkStatus } from "@mygamingassistant/api-client/wow/hooks/useWalkGraphs";
 import { STEP_KIND, type Directions, type StepKind } from "@mygamingassistant/api-client/wow/worldMap/directions";
 
@@ -29,16 +30,14 @@ interface DirectionsPanelProps {
 export default function DirectionsPanel({ directions, walk }: DirectionsPanelProps) {
   if (!directions) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No known route from here — this area's travel isn't in the game data yet.
-      </p>
+      <p className="text-sm text-muted-foreground">{DIRECTIONS_COPY.noKnownRoute}</p>
     );
   }
   if (walk.status === WALK_STATUS.loading) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        Finding the walking route…
+        {DIRECTIONS_COPY.findingWalk}
       </p>
     );
   }
@@ -49,13 +48,13 @@ export default function DirectionsPanel({ directions, walk }: DirectionsPanelPro
     <div className="space-y-3">
       {walk.status === WALK_STATUS.error && (
         <p role="alert" className="text-sm">
-          Couldn't load the walking routes, so walks are straight lines.{" "}
+          {DIRECTIONS_COPY.walkLoadFailed}{" "}
           <button type="button" onClick={walk.retry} className="font-medium text-primary underline underline-offset-2">
-            Retry
+            {DIRECTIONS_COPY.retry}
           </button>
         </p>
       )}
-      <ol className="space-y-3" aria-label="Directions" onMouseLeave={() => walk.onHighlight(null)}>
+      <ol className="space-y-3" aria-label={DIRECTIONS_COPY.stepsLabel} onMouseLeave={() => walk.onHighlight(null)}>
         {directions.steps.map((step, i) => (
           <li
             key={`${i}-${step.text}`}
@@ -78,7 +77,7 @@ export default function DirectionsPanel({ directions, walk }: DirectionsPanelPro
               {step.detail && step.detail.length > 0 && (
                 <details className="text-sm">
                   <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                    Step by step ({step.detail.length})
+                    {DIRECTIONS_COPY.stepByStep(step.detail.length)}
                   </summary>
                   <ol className="mt-2 list-decimal space-y-1 pl-5">
                     {step.detail.map((line, j) => (
@@ -96,14 +95,14 @@ export default function DirectionsPanel({ directions, walk }: DirectionsPanelPro
       </ol>
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
         {directions.straightWalks ? (
-          <li>Some walks are straight lines — go around hills, water and hostile camps.</li>
+          <li>{DIRECTIONS_COPY.straightWalks}</li>
         ) : (
-          <li>Walks follow the ground from the game's own map data and keep clear of the other faction's towns — monsters on the way are still yours to watch.</li>
+          <li>{DIRECTIONS_COPY.groundWalks}</li>
         )}
         {directions.usesFlight && (
-          <li>Flight paths must be discovered first: talk to each flight master once on foot before you can fly there.</li>
+          <li>{DIRECTIONS_COPY.flightsDiscover}</li>
         )}
-        {usesTransport && <li>Boats, zeppelins and the tram run on a loop — wait at the stop if one just left.</li>}
+        {usesTransport && <li>{DIRECTIONS_COPY.transportLoop}</li>}
       </ul>
     </div>
   );

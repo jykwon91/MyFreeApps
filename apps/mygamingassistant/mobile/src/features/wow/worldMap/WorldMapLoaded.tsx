@@ -1,21 +1,28 @@
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { ENDPOINT_KIND, endpointFit, resolveEndpoint } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import type { LoadStatus } from "@mygamingassistant/api-client/wow/types/loadStatus";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { defaultResultCount } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { searchMap } from "@mygamingassistant/api-client/wow/worldMap/search";
 import { SearchField, SegmentedControl, useTheme } from "@platform/mobile";
 import { usePreventRemove } from "expo-router";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, ScrollView, View } from "react-native";
 import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { useEndpointDraft } from "../../../hooks/useEndpointDraft";
+import { useMapSearchResults } from "../../../hooks/useMapSearchResults";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
 import type { MapPress } from "../../../types/MapPress";
+import type { ListScrollOffset } from "../../../types/ListScrollOffset";
 import type { MapListNote } from "../../../types/MapListNote";
+import type { MapPagedSection } from "../../../types/MapPagedSection";
+import type { MapViewed } from "../../../types/MapViewed";
 import { useSettledAnnouncement } from "../shared/useSettledAnnouncement";
+import DirectionsView from "./directions/DirectionsView";
 import MapLinkBanner from "./MapLinkBanner";
 import MapListView from "./MapListView";
 import MapSearchBusy from "./MapSearchBusy";
@@ -47,6 +54,23 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const [isWhereOpen, setWhereOpen] = useState(false);
   const [isLayersOpen, setLayersOpen] = useState(false);
   const [press, setPress] = useState<MapPress | null>(null);
+  // What the Map and List tabs keep for themselves (the map's zoom, how much of the list is shown and how far down it is) is kept
+  // here, so it comes back when the directions that replace them are closed.
+  const [viewed, setViewed] = useState<MapViewed>({ mapId: screen.map.id, view: FULL_VIEW });
+  const [limits, setLimits] = useState<Record<MapPagedSection, number>>(MAP_PAGE_SIZES);
+  const listOffsetRef = useRef(0);
+  const listOffset = useMemo<ListScrollOffset>(
+    () => ({
+      read: () => listOffsetRef.current,
+      write: (offset) => {
+        listOffsetRef.current = offset;
+      },
+    }),
+    [],
+  );
+  const { planner } = screen;
+  const isDirectionsShown = planner.directionsOpen;
+  const endpoint = useEndpointDraft(useMemo(() => ({ from: planner.from?.title ?? "", to: planner.to?.title ?? "" }), [planner.from?.title, planner.to?.title]));
   const [query, setQuery] = useState("");
   // What's typed lists its matches in place of the tabs until one is picked, "Show all" is pressed or it's cleared.
   const [isResultsOpen, setResultsOpen] = useState(false);
@@ -56,22 +80,18 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   const fieldText = isResultsOpen ? query : (mapSearch.search?.query ?? "");
   const context = useMemo(() => ({ faction: settings.faction, player: model?.player ?? null }), [settings.faction, model?.player]);
   // The search runs behind the typing (a keystroke never waits for it); until it catches up it says it's searching.
-  const searchedQuery = useDeferredValue(query);
-  const isSearchBehind = searchedQuery !== query;
-  const results = useMemo(
-    () => (isTyping && searchedQuery.trim() ? searchMap(searchedQuery, data, screen.places, context) : null),
-    [isTyping, searchedQuery, data, screen.places, context],
-  );
+  const { results, isBehind: isSearchBehind, searched: searchedQuery } = useMapSearchResults(query, isTyping, data, screen.places, context);
 
   // Back steps back only from what covers the screen (the picked place's card, the search); otherwise it leaves, and
   // the iOS edge swipe works. Any other way off the screen (a link elsewhere, dismissing the stack) goes at once.
   const isCardShown = screen.tab === MAP_VIEW.map && screen.selectedPoiId !== null && !isTyping;
   const [isLeaving, setLeaving] = useState(false);
-  usePreventRemove(!isLeaving && (isCardShown || isTyping || mapSearch.search !== null), ({ data: { action }, repeat }) => {
+  usePreventRemove(!isLeaving && (isDirectionsShown || isCardShown || isTyping || mapSearch.search !== null), ({ data: { action }, repeat }) => {
     if (!BACK_ACTION_TYPES.has(action.type)) {
       setLeaving(true);
       repeat();
-    } else if (isTyping) closeResults();
+    } else if (isDirectionsShown) closeDirections();
+    else if (isTyping) closeResults();
     else if (isCardShown) screen.clearSelection();
     else mapSearch.clear();
   });
@@ -80,6 +100,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   useEffect(() => {
     if (resultCount !== null) say(MAP_MESSAGES.searchCount(resultCount));
   }, [resultCount, searchedQuery, say]);
+
+  /** Back, or Close: the matches under a box first (its words put back), then the directions. */
+  function closeDirections() {
+    if (endpoint.draft) {
+      Keyboard.dismiss();
+      endpoint.clear();
+    } else planner.closeDirections();
+  }
 
   function type(text: string) {
     setQuery(text);
@@ -131,12 +159,14 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
         style={{ flexGrow: 0, flexShrink: 1 }}
         testID={MAP_TEST_IDS.chrome}
       >
-        <WhereSummaryRow data={data} onPress={() => setWhereOpen(true)} settings={settings} />
-        <View testID={MAP_TEST_IDS.search}>
-          <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={clearField} placeholder={MAP_MESSAGES.searchPlaceholder} value={fieldText} />
-        </View>
+        {isDirectionsShown ? null : <WhereSummaryRow data={data} onPress={() => setWhereOpen(true)} settings={settings} />}
+        {isDirectionsShown ? null : (
+          <View testID={MAP_TEST_IDS.search}>
+            <SearchField accessibilityLabel={MAP_MESSAGES.searchLabel} onChangeText={type} onClear={clearField} placeholder={MAP_MESSAGES.searchPlaceholder} value={fieldText} />
+          </View>
+        )}
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
-        {isTyping ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
+        {isTyping || isDirectionsShown ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
       </ScrollView>
       {isTyping && !results ? (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
@@ -157,10 +187,24 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           showAllCount={results.allNpcs.length > 1 ? defaultResultCount(results.allNpcs, settings.faction) : null}
         />
       ) : null}
-      {!isTyping && screen.tab === MAP_VIEW.map ? (
-        <MapTabView data={data} isLayersOpen={isLayersOpen} press={press} screen={screen} setLayersOpen={setLayersOpen} setPress={setPress} />
+      {isDirectionsShown ? (
+        <DirectionsView
+          context={context}
+          creaturesStatus={creaturesStatus}
+          data={data}
+          endpoint={endpoint}
+          onClose={closeDirections}
+          onRetryNpcs={onRetryNpcs}
+          onSearchWanted={onSearchWanted}
+          screen={screen}
+        />
       ) : null}
-      {!isTyping && screen.tab === MAP_VIEW.list ? <MapListView data={data} notes={notes} onSetWhere={() => setWhereOpen(true)} screen={screen} /> : null}
+      {!isTyping && !isDirectionsShown && screen.tab === MAP_VIEW.map ? (
+        <MapTabView data={data} isLayersOpen={isLayersOpen} press={press} screen={screen} setLayersOpen={setLayersOpen} setPress={setPress} setViewed={setViewed} viewed={viewed} />
+      ) : null}
+      {!isTyping && !isDirectionsShown && screen.tab === MAP_VIEW.list ? (
+        <MapListView data={data} limits={limits} notes={notes} onSetWhere={() => setWhereOpen(true)} scrollOffset={listOffset} screen={screen} setLimits={setLimits} />
+      ) : null}
       <WhereSheet
         changeSettings={screen.changeSettings}
         data={data}

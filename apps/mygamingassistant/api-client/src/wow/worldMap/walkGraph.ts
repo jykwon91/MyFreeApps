@@ -21,7 +21,8 @@ import type { PlayerFaction, WorldPoint } from "../types/worldMap";
 import { FACTION } from "../types/worldMap";
 
 const MAGIC = "MGWK";
-const VERSION = 3;
+/** The layout version this app reads (the file's own, at byte 4). */
+export const WALK_FILE_VERSION = 3;
 const UNREACHABLE = 0xffff;
 const HEADER_BYTES = 24;
 const FLAG_WATER = 1;
@@ -98,7 +99,7 @@ export function decodeWalkGraph(buffer: ArrayBuffer): WalkGraph {
   const magic = String.fromCharCode(...bytes.subarray(0, 4));
   if (magic !== MAGIC) throw new Error("not a walk graph");
   const version = view.getUint16(4, true);
-  if (version !== VERSION) throw new Error(`walk graph version ${version} is not supported`);
+  if (version !== WALK_FILE_VERSION) throw new Error(`walk graph version ${version} is not supported`);
   const mapId = view.getUint16(6, true);
   const n = view.getUint32(8, true);
   const m = view.getUint32(12, true);

@@ -4,7 +4,9 @@ import { useFindFilters } from "@mygamingassistant/api-client/wow/hooks/useFindF
 import { useMapLayers } from "@mygamingassistant/api-client/wow/hooks/useMapLayers";
 import { useMapSearch } from "@mygamingassistant/api-client/wow/hooks/useMapSearch";
 import { usePlayerSettings, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { useTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import { useTrip } from "@mygamingassistant/api-client/wow/hooks/useTrip";
+import { useTripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { poiFit } from "@mygamingassistant/api-client/wow/worldMap/trip";
@@ -60,6 +62,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const mapLayers = useMapLayers();
   const trip = useTrip();
   const places = useMemo(() => buildPlaces(data), [data]);
+  const travel = useTravelSettings();
   const [fit, setFit] = useState<MapFit | null>(null);
   // The place `fit` zooms to, when it's a pick: its card has to be measured before the map looks there.
   const [fitPoiId, setFitPoiId] = useState<string | null>(null);
@@ -89,6 +92,10 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
       }),
     [data, settings, findFilterId, showAllClasses, includeOtherFaction, selectedPoiId],
   );
+
+  // Directions: the trip is in the address like the rest of the screen, so a change replaces it and Back leaves the screen.
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false });
+  const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
 
   const patch = useCallback(
     (changes: Record<string, string | null>) =>
@@ -120,13 +127,15 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
       if (!poi) return;
       const next = poiFit(data, poi);
       setLinkDismissed(true);
+      // The zoom a closed Directions left waiting must not land after this pick's.
+      clearPlannerFit();
       patch({ [MAP_POI_PARAM]: poiId, [MAP_VIEW_PARAM]: MAP_VIEW.map, ...(next ? { [MAP_PARAM]: String(next.mapId) } : {}) });
       if (next) {
         setFit(next);
         setFitPoiId(poiId);
       }
     },
-    [data, patch],
+    [data, patch, clearPlannerFit],
   );
   const clearSelection = useCallback(() => patch({ [MAP_POI_PARAM]: null }), [patch]);
   // Back to the list lets go of the pick, so Back (or the swipe) from the list leaves the screen.
@@ -154,7 +163,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   }, [link, isLinkDismissed, creatures.status, requestNpcIndex, patch]);
   const isLinkLive = !isLinkFitUsed && !isLinkDismissed;
   const linkFit = isLinkLive && link && (link.kind === "npc" || link.kind === "place") ? link.fit : null;
-  const shownFit = fit ?? mapSearch.fit ?? linkFit;
+  const shownFit = fit ?? mapSearch.fit ?? plannerFit ?? linkFit;
   // Only the fit that was applied is used up: a link's fit still waits while an earlier one is shown.
   const clearFit = useCallback(
     (applied: MapFit) => {
@@ -163,17 +172,19 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
         setFitPoiId(null);
       }
       else if (applied === mapSearch.fit) clearSearchFit();
+      else if (applied === plannerFit) clearPlannerFit();
       else if (applied === linkFit) setLinkFitUsed(true);
     },
-    [fit, mapSearch.fit, linkFit, clearSearchFit],
+    [fit, mapSearch.fit, plannerFit, clearPlannerFit, linkFit, clearSearchFit],
   );
   const fitTo = useCallback(
     (next: MapFit) => {
+      clearPlannerFit();
       openMap(next.mapId);
       setFit(next);
       setFitPoiId(null);
     },
-    [openMap],
+    [openMap, clearPlannerFit],
   );
   // A place link opens its map; the fit then waits for it.
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
@@ -183,6 +194,12 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     linkMapOpened.current = true;
     patch({ [MAP_PARAM]: String(linkMapId), [MAP_VIEW_PARAM]: MAP_VIEW.map });
   }, [linkMapId, patch]);
+
+  /** Directions to a place's card or row: the link's own pick no longer applies once the player chose where to go. */
+  function openDirections(poiId: string) {
+    setLinkDismissed(true);
+    planner.directionsTo(poiId);
+  }
 
   function changeSettings(change: Partial<PlayerSettings>) {
     updateSettings(change);
@@ -209,6 +226,9 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     find,
     mapLayers,
     mapSearch,
+    planner,
+    travel,
+    openDirections,
     linkNote: linkNoteOf(link, isLinkDismissed),
     retryLink: creatures.retry,
     linkPin: link?.kind === "place" ? link.pin : null,

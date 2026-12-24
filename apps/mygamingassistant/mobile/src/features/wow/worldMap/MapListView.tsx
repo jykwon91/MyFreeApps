@@ -4,14 +4,15 @@ import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/world
 import { instanceLevelLine } from "@mygamingassistant/api-client/wow/worldMap/instanceLevelLine";
 import { nextWarlockTraining } from "@mygamingassistant/api-client/wow/worldMap/training";
 import { Banner, EmptyState, ListSeparator, LoadingButton, useTheme } from "@platform/mobile";
-import { useState, type ReactNode } from "react";
+import { useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { SectionList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MAP_MESSAGES, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { MAP_MESSAGES, MAP_SCROLL_THROTTLE_MS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
 import { LEVEL_BAND_TONE } from "../../../constants/wowMapLevelTones";
 import { useWowToneColors } from "../../../hooks/useWowToneColors";
 import type { MapListItem } from "../../../types/MapListItem";
 import type { MapListNote } from "../../../types/MapListNote";
+import type { ListScrollOffset } from "../../../types/ListScrollOffset";
 import type { MapPagedSection } from "../../../types/MapPagedSection";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
 import { mapListSections } from "../../../utils/mapListSections";
@@ -27,18 +28,32 @@ interface MapListViewProps {
   screen: WorldMapScreenState;
   notes: readonly MapListNote[];
   onSetWhere: () => void;
+  /** How much of each section is shown, kept by the screen so it comes back after the directions cover this tab. */
+  limits: Record<MapPagedSection, number>;
+  setLimits: Dispatch<SetStateAction<Record<MapPagedSection, number>>>;
+  /** How far down the list was scrolled, kept for the same reason. */
+  scrollOffset: ListScrollOffset;
 }
 
 /**
  * The List tab: everything the map shows, as a list a screen reader can walk. Each place has Show on map, which
  * opens the Map tab zoomed in on it with its card.
  */
-export default function MapListView({ data, screen, notes, onSetWhere }: MapListViewProps) {
+export default function MapListView({ data, screen, notes, onSetWhere, limits, setLimits, scrollOffset }: MapListViewProps) {
   const { colors, spacing, fontSize } = useTheme();
   const tones = useWowToneColors();
   const { bottom } = useSafeAreaInsets();
   const { model, settings, mapSearch, selectedPoiId } = screen;
-  const [limits, setLimits] = useState<Record<MapPagedSection, number>>(MAP_PAGE_SIZES);
+  const list = useRef<SectionList<MapListItem>>(null);
+  // Back from the directions: down the list where it was.
+  const isRestored = useRef(false);
+  // ...once the rows are laid out, which a scroll can't go past.
+  const restoreScroll = () => {
+    if (isRestored.current) return;
+    isRestored.current = true;
+    const y = scrollOffset.read();
+    if (y > 0) list.current?.getScrollResponder()?.scrollTo({ y, animated: false });
+  };
   const search = mapSearch.search && mapSearch.view ? { query: mapSearch.search.query, view: mapSearch.view } : null;
   const sections = mapListSections({ model, level: settings.level, search, notes, training: nextWarlockTraining(settings.classId, settings.level), limits });
 
@@ -48,6 +63,7 @@ export default function MapListView({ data, screen, notes, onSetWhere }: MapList
         data={data}
         faction={settings.faction}
         heading={item.kind === "poi" ? item.heading : undefined}
+        onDirections={screen.openDirections}
         onShowOnMap={screen.select}
         ranked={item.ranked}
         selected={item.ranked.poi.id === selectedPoiId}
@@ -76,7 +92,8 @@ export default function MapListView({ data, screen, notes, onSetWhere }: MapList
       }
       case "questGiver":
         return (
-          <MapPoiRow data={data} faction={settings.faction} onShowOnMap={screen.select} ranked={item.giver.ranked} selected={item.giver.ranked.poi.id === selectedPoiId}>
+          <MapPoiRow data={data} faction={settings.faction} onDirections={screen.openDirections}
+        onShowOnMap={screen.select} ranked={item.giver.ranked} selected={item.giver.ranked.poi.id === selectedPoiId}>
             <MapQuestList giverName={item.giver.ranked.poi.name} level={settings.level} quests={item.giver.quests} />
           </MapPoiRow>
         );
@@ -115,6 +132,12 @@ export default function MapListView({ data, screen, notes, onSetWhere }: MapList
       ItemSeparatorComponent={ListSeparator}
       keyboardShouldPersistTaps="handled"
       keyExtractor={(item) => item.key}
+      onContentSizeChange={restoreScroll}
+      onScroll={(event) => {
+        scrollOffset.write(event.nativeEvent.contentOffset.y);
+      }}
+      ref={list}
+      scrollEventThrottle={MAP_SCROLL_THROTTLE_MS}
       ListFooterComponent={
         <View style={{ paddingTop: spacing.xl }}>
           <WowScreenFooter />

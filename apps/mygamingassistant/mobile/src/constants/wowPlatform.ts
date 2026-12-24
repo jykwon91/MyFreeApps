@@ -5,3 +5,12 @@ export const WOW_STORAGE_FILE = "wow-storage.json";
 export const WOW_STORAGE_TEMPORARY_SUFFIX = ".tmp";
 /** Added to the saved file's name when it can't be read and is set aside. */
 export const WOW_STORAGE_UNREADABLE_SUFFIX = ".unreadable";
+
+/** Where a walk file is on the website, after its address. */
+export const WALK_FILE_PATH = "/wow-walk";
+/** The folder (in the app's cache) the walk files already fetched are kept in; the OS may empty it, and they are fetched again. */
+export const WALK_CACHE_FOLDER = "wow-walk";
+/** How long a walk file's fetch may take before it counts as failed. */
+export const WALK_FETCH_TIMEOUT_MS = 30000;
+/** How much of a gzipped walk file is inflated before the thread is let go, so a touch is never kept waiting for a whole continent. */
+export const WALK_INFLATE_CHUNK_BYTES = 128 * 1024;

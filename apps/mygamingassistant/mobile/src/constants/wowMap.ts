@@ -116,6 +116,9 @@ export const MAP_CARD_ICON_SIZE = 40 satisfies GameIconSize;
 /** What the loading outline draws: the rows of the open list. */
 export const MAP_SKELETON = { rows: 4 } as const;
 
+/** How often the list's scroll position is noted, to put it back after the directions cover it. */
+export const MAP_SCROLL_THROTTLE_MS = 100;
+
 /** A change to the search results is read out once the typing stops for this long. */
 export const MAP_ANNOUNCE_DELAY_MS = 600;
 

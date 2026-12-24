@@ -6,7 +6,7 @@ import type { WalkGraph } from "../../worldMap/walkGraph";
 /**
  * The walk graphs a planned route may need, shared with the World Map's cache.
  * A graph that won't load is left out: its walks fall back to straight lines,
- * as the World Map's do, rather than failing the answer. An app that doesn't carry the graphs (the phone's, for now)
+ * as the World Map's do, rather than failing the answer. An app that doesn't carry the graphs
  * says so with `dataFiles.walkGraph === null` and gets straight lines for every route.
  */
 export async function loadAskWalkGraphs(continents: readonly number[]): Promise<WalkGraphs> {

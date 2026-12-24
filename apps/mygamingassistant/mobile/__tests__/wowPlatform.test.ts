@@ -5,6 +5,7 @@ import { File, Paths } from "expo-file-system";
 import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import "../src/lib/store";
 import { createFileStorage } from "../src/lib/wowPlatform/createFileStorage";
+import { loadWalkFile } from "../src/lib/wowPlatform/loadWalkFile";
 import { registerToastSink } from "../src/lib/wowPlatform/phoneToastSink";
 import { formatOutageSpan } from "../src/utils/formatOutageSpan";
 import { routeParamsPatch, toSearchParams } from "../src/utils/routeSearchParams";
@@ -147,9 +148,9 @@ describe("the WoW settings saved on the phone", () => {
 });
 
 describe("the phone's WoW platform", () => {
-  it("has no walk graphs, and fails loudly on what no screen uses yet", () => {
+  it("fetches its walk graphs from the website, and fails loudly on what no screen uses yet", () => {
     const platform = getWowPlatform();
-    expect(platform.dataFiles.walkGraph).toBeNull();
+    expect(platform.dataFiles.walkGraph).toBe(loadWalkFile);
     expect(() => platform.preloadImage("https://example.org/a.png")).toThrow("no picture preloading yet");
   });
 

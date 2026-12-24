@@ -1,13 +1,12 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import SearchCombobox, { type ComboGroup } from "@/games/wow-forever/components/worldMap/SearchCombobox";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { ENDPOINT_SUBMIT, submitEndpointText } from "@mygamingassistant/api-client/wow/worldMap/endpointSubmit";
 import { areaLabel } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { defaultResultCount, type MapSearch } from "@mygamingassistant/api-client/wow/worldMap/mapSearch";
 import { placeLabel, PLACE_KIND, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { searchMap, type SearchContext } from "@mygamingassistant/api-client/wow/worldMap/search";
-import { normalizeText } from "@mygamingassistant/api-client/wow/worldMap/searchText";
 import { ENDPOINT_KIND, type TripStart } from "@mygamingassistant/api-client/wow/worldMap/trip";
-import { resolveWhere, WHERE_RESULT } from "@mygamingassistant/api-client/wow/worldMap/where";
 
 /** A choice above the search results ("Your location", "Choose on map"). */
 export interface FieldShortcut {
@@ -40,7 +39,6 @@ const PLACE_PREFIX = "place:";
 const SHORTCUT_PREFIX = "shortcut:";
 const SHOW_ALL_ID = "show-all";
 const SPELLING_ID = "did-you-mean";
-const HAS_DIGIT = /\d/;
 
 const PLACE_HINT: Readonly<Record<Place["kind"], string>> = {
   [PLACE_KIND.city]: "City",
@@ -137,38 +135,10 @@ export default function EndpointField(props: EndpointFieldProps) {
   /** Enter with nothing highlighted: coordinates are read, a name takes the best match. */
   function submit() {
     if (!edited) return;
-    const typed = text.trim();
-    if (HAS_DIGIT.test(typed)) {
-      const where = resolveWhere(typed, data, places, props.currentZoneId);
-      if (where.kind === WHERE_RESULT.error) {
-        setError(where.message);
-        return;
-      }
-      if (where.kind === WHERE_RESULT.set) {
-        const spot = where.position ?? { x: 50, y: 50 };
-        choose({ kind: ENDPOINT_KIND.point, zoneId: where.zoneId, x: spot.x, y: spot.y });
-        return;
-      }
-      const [first] = where.options;
-      if (where.position) choose({ kind: ENDPOINT_KIND.point, zoneId: first.zoneId, ...where.position });
-      else choose({ kind: ENDPOINT_KIND.place, placeId: first.id });
-      return;
-    }
-    // A place typed by its name ("Goldshire") beats the NPCs who live there.
-    const key = normalizeText(searched);
-    const named = results.places.find((place) => [place.name, ...place.aliases].some((n) => normalizeText(n) === key));
-    if (named) {
-      choose({ kind: ENDPOINT_KIND.place, placeId: named.id });
-      return;
-    }
-    // Words that describe a kind of NPC rather than name one ("warlock trainer"): all of them.
-    if (canShowAll && !results.allNpcs[0].byName) {
-      showAll();
-      return;
-    }
-    const first = groups.slice(3).flatMap((g) => g.options)[0];
-    if (first) pick(first.id);
-    else setError(`I don't know "${typed}". Try a town, an NPC name, or coordinates like 42.1, 65.9.`);
+    const outcome = submitEndpointText({ text, searched, data, places, currentZoneId: props.currentZoneId, results, canShowAll });
+    if (outcome.kind === ENDPOINT_SUBMIT.choose) choose(outcome.end);
+    else if (outcome.kind === ENDPOINT_SUBMIT.showAll) showAll();
+    else setError(outcome.message);
   }
 
   return (
