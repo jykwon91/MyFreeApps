@@ -27,6 +27,7 @@ import yt_dlp.utils
 
 from app.core.config import settings
 from app.models.game.source import Source
+from app.services.ingestion.flat_entry_availability import is_unavailable_flat_entry
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,9 @@ class VideoMeta:
     # Native chapters from yt-dlp (preferred over description regex).
     # Each dict has "start_time", "end_time", "title" keys.
     chapters: list[dict] = field(default_factory=list)
+    # A listed entry YouTube marks private, deleted or members-only: the sync
+    # skips it (``flat_entry_availability``).
+    unavailable: bool = False
 
 
 class YouTubeFetchError(Exception):
@@ -267,6 +271,7 @@ async def list_videos(source: Source) -> list[VideoMeta]:
                     channel_name=entry.get("channel") or entry.get("uploader"),
                     url=f"https://www.youtube.com/watch?v={vid_id}",
                     chapters=entry.get("chapters") or [],
+                    unavailable=is_unavailable_flat_entry(entry),
                 )
             )
         return results

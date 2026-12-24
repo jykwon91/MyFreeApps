@@ -27,7 +27,7 @@ interface MapScopePickerProps {
 }
 
 const SELECT_CLASS =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm";
+  "h-11 sm:h-9 rounded-md border border-input bg-background px-3 text-sm";
 
 export function MapScopePicker({
   value,

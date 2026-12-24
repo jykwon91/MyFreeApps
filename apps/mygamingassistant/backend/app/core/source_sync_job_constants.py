@@ -1,0 +1,65 @@
+"""Statuses and tuning for a source sync job (``source_sync_job``, migration 0070).
+
+The frontend's ``SourceSyncJobStatus`` union (``frontend/src/types/sourceSyncJobStatus.ts``)
+and ``SourceSyncErrorCode`` union (``frontend/src/types/sourceSyncErrorCode.ts``)
+spell the same strings: change both sides together.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+
+STATUS_QUEUED: Final = "queued"
+STATUS_RUNNING: Final = "running"
+STATUS_SUCCEEDED: Final = "succeeded"
+STATUS_FAILED: Final = "failed"
+
+SOURCE_SYNC_JOB_STATUSES: Final[tuple[str, ...]] = (
+    STATUS_QUEUED,
+    STATUS_RUNNING,
+    STATUS_SUCCEEDED,
+    STATUS_FAILED,
+)
+# A source has at most one job in these (partial unique index).
+ACTIVE_STATUSES: Final[tuple[str, ...]] = (STATUS_QUEUED, STATUS_RUNNING)
+# A job in these has ended: finished_at is set.
+FINISHED_STATUSES: Final[tuple[str, ...]] = (STATUS_SUCCEEDED, STATUS_FAILED)
+
+# While a sync runs, its job is touched every HEARTBEAT_INTERVAL (a task beside
+# the sync; the long steps run in executors, so the event loop stays free) and
+# after every chapter and video. An active job untouched for STALE_AFTER belongs
+# to a process that died (restart, crash, OOM). The gap covers the blocking
+# classifier and storage calls between heartbeats many times over.
+HEARTBEAT_INTERVAL: Final = timedelta(seconds=60)
+STALE_AFTER: Final = timedelta(minutes=10)
+
+# Column width of ``source_sync_job.error``; longer reasons are cut to fit.
+ERROR_MAX_LENGTH: Final = 300
+
+# Column width of ``source_sync_job.error_code``.
+ERROR_CODE_MAX_LENGTH: Final = 40
+
+# Why a failed job failed, as a stable code the frontend routes on (copy and
+# the action it offers); ``error`` holds the human-readable detail. The
+# frontend's ``SourceSyncErrorCode`` union spells the same strings.
+ERROR_CODE_SCOPE_INVALID: Final = "scope_invalid"
+ERROR_CODE_SOURCE_DELETED: Final = "source_deleted"
+ERROR_CODE_LIST_FAILED: Final = "list_failed"
+ERROR_CODE_ALL_VIDEOS_FAILED: Final = "all_videos_failed"
+ERROR_CODE_STALE: Final = "stale"
+ERROR_CODE_CANCELLED: Final = "cancelled"
+ERROR_CODE_UNEXPECTED: Final = "unexpected"
+
+SOURCE_SYNC_ERROR_CODES: Final[tuple[str, ...]] = (
+    ERROR_CODE_SCOPE_INVALID,
+    ERROR_CODE_SOURCE_DELETED,
+    ERROR_CODE_LIST_FAILED,
+    ERROR_CODE_ALL_VIDEOS_FAILED,
+    ERROR_CODE_STALE,
+    ERROR_CODE_CANCELLED,
+    ERROR_CODE_UNEXPECTED,
+)
+
+STALE_JOB_ERROR: Final = "The sync stopped without finishing (the server restarted or crashed)."
+SOURCE_GONE_ERROR: Final = "The source was deleted before the sync ran."
+CANCELLED_ERROR: Final = "The sync was stopped when the server shut down."
