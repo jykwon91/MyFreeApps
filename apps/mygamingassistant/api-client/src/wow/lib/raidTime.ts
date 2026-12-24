@@ -103,9 +103,10 @@ function namesZone(date: Date, format: Intl.DateTimeFormatOptions, options: Time
   return formatter.formatToParts(date).some((part) => part.type === "timeZoneName");
 }
 
-/** "GMT-6", "GMT+5:30": the phone's offset from GMT at that time. */
+/** "GMT-6", "GMT+5:30", "GMT" at zero: the phone's offset from GMT at that time. */
 function gmtOffset(date: Date): string {
   const minutes = -date.getTimezoneOffset();
+  if (minutes === 0) return "GMT";
   const sign = minutes < 0 ? "-" : "+";
   const hours = Math.floor(Math.abs(minutes) / 60);
   const rest = Math.abs(minutes) % 60;

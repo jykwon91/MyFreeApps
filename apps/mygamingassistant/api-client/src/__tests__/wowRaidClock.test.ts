@@ -15,13 +15,18 @@ describe("formatRaidClock on an engine that ignores the zone's name", () => {
     } as unknown as typeof Intl.DateTimeFormat);
   }
 
-  it("still says the zone, as the phone's offset from GMT", () => {
+  it.each([
+    ["west of GMT", 360, "GMT-6"],
+    ["east of GMT", -120, "GMT+2"],
+    ["a half hour east", -330, "GMT+5:30"],
+    ["a quarter hour east", -345, "GMT+5:45"],
+    ["GMT itself", 0, "GMT"],
+  ])("still says the zone, as the phone's offset from GMT: %s", (_name, getTimezoneOffset, suffix) => {
     ignoreZoneName();
-    const offset = -new Date(PULL_ISO).getTimezoneOffset();
-    const hours = Math.floor(Math.abs(offset) / 60);
-    const minutes = Math.abs(offset) % 60;
-    const expected = `GMT${offset < 0 ? "-" : "+"}${hours}${minutes === 0 ? "" : `:${String(minutes).padStart(2, "0")}`}`;
-    expect(formatRaidClock(PULL_ISO, { locale: "en-US" })).toMatch(new RegExp(`^\\d{1,2}:00\\s?[AP]M ${expected}$`));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(getTimezoneOffset);
+    const clock = formatRaidClock(PULL_ISO, { locale: "en-US" });
+    expect(clock).toMatch(/^\d{1,2}:\d{2}\s?[AP]M /);
+    expect(clock.slice(clock.search(/[AP]M /) + 3)).toBe(suffix);
   });
 
   it("leaves the zone off for a zone it was told to use, rather than say the phone's", () => {
