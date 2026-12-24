@@ -13,7 +13,7 @@ export const PHONE_DRAFT_MESSAGES = {
   copyAndOpenHint: "Puts the message on the clipboard, then opens their LinkedIn profile",
   couldntDraft: "I couldn't write a draft. Want to try again?",
   couldntSave: "I couldn't save your edit. Want to try again?",
-  markedOtherNotSaved: "Status saved, with Undo on the screen behind this sheet. The other message is over its limit and wasn't saved.",
+  markedOtherNotSaved: "Status saved. The other message is over its limit and wasn't saved.",
   sentHint: "Moves them forward in your outreach and sets a follow-up date",
 } as const;
 

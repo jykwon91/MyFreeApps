@@ -8,8 +8,10 @@ import { outreachDraftPatch } from "@myjobhunter/api-client/utils/outreachDraftP
 import { outreachDraftTexts } from "@myjobhunter/api-client/utils/outreachDraftTexts";
 import { draftCacheKey, draftKind, isFailureUnshown, markFailureShown } from "@myjobhunter/api-client/utils/personDrafts";
 import { outreachSentStatus } from "@myjobhunter/api-client/utils/outreachSentStatus";
+import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
 import { useGetCurrentUserQuery } from "@platform/core/store/userApi";
+import { isNotFound } from "@platform/core/utils/isNotFound";
 import { confirmDiscard, copyText, LINK_MESSAGES, useOpenLink } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
@@ -21,6 +23,7 @@ import { writeFailure } from "../../lib/writeFailure";
 import type { DraftSheetProps } from "../../types/DraftSheetProps";
 import type { OutreachDraftControls } from "../../types/OutreachDraftControls";
 import type { OutreachNotice } from "../../types/OutreachNotice";
+import type { UndoResult } from "../../types/UndoResult";
 import { useCachedPerson } from "./useCachedPerson";
 
 /**
@@ -34,7 +37,7 @@ import { useCachedPerson } from "./useCachedPerson";
  */
 export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSent }: DraftSheetProps): OutreachDraftControls {
   // The person as the list behind the screen that opened this sheet has them now, not as they were at the tap.
-  const person = useCachedPerson(opened, companyId);
+  const { person, isRemoved } = useCachedPerson(opened, companyId);
   const [updatePerson] = useUpdatePersonMutation();
   const [draftMessage, draft] = useDraftPersonMessageMutation({ fixedCacheKey: draftCacheKey(person.id) });
   const { data: user } = useGetCurrentUserQuery();
@@ -50,6 +53,11 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   const [isSaving, setIsSaving] = useState(false);
   const [isMarking, setIsMarking] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
+  const [isUndoing, setIsUndoing] = useState(false);
+  // Puts back the status just marked, while the sheet is still open (its toast is behind the sheet and gone in seconds).
+  const [undoMark, setUndoMark] = useState<{ run: () => Promise<UndoResult> } | null>(null);
+  // A save that was refused because they're gone (a 404): nothing more can be saved for them.
+  const [refusedAsGone, setRefusedAsGone] = useState(false);
   const [notice, setNotice] = useState<OutreachNotice | null>(null);
   // A draft that failed while no sheet was open is said once, by the next sheet.
   const [failure, setFailure] = useState<string | null>(() => (draft.isError && isFailureUnshown(person.id, draft.requestId) ? draftFailure(draft.error) : null));
@@ -59,7 +67,9 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   const [watched, setWatched] = useState<string | null>(() => (draft.isLoading ? (draft.requestId ?? null) : null));
 
   const writing = pendingKind;
-  const isBusy = writing !== null || isSaving || isMarking || isCopying;
+  // Removed (by the list or by a refused save): nothing can be written, saved or marked, and Close just closes.
+  const isGone = isRemoved || refusedAsGone;
+  const isBusy = writing !== null || isSaving || isMarking || isCopying || isUndoing || isGone;
   const text = texts[kind];
   const profileUrl = person.linkedin_url ? personProfileUrl(person.linkedin_url) : null;
   const isTooLong = isOutreachDraftTooLong(kind, text);
@@ -126,6 +136,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
       return true;
     } catch (error) {
       const message = writeFailure(error, PHONE_DRAFT_MESSAGES.couldntSave, PHONE_PEOPLE_MESSAGES.gonePerson);
+      if (isMounted.current && isNotFound(error)) setRefusedAsGone(true);
       if (isMounted.current && message) setFailure(message);
       return false;
     } finally {
@@ -181,7 +192,8 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     setIsMarking(true);
     setFailure(null);
-    const result = await onMarkSent(status);
+    setUndoMark(null);
+    const result = await onMarkSent(person, status);
     if (!isMounted.current) return;
     setIsMarking(false);
     if (!result.saved) {
@@ -194,11 +206,32 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     // The sheet stays open on the edit that couldn't be saved, so the question about the message just sent is answered, and said so here.
     setCopied(null);
+    setUndoMark(result.undo ? { run: result.undo } : null);
     say(PHONE_DRAFT_MESSAGES.markedOtherNotSaved);
   }
 
+  async function undoMarked(): Promise<void> {
+    if (isBusy || undoMark === null) return;
+    setIsUndoing(true);
+    setFailure(null);
+    const result = await undoMark.run();
+    if (!isMounted.current) return;
+    setIsUndoing(false);
+    if (result.undone) {
+      setUndoMark(null);
+      say(PHONE_PEOPLE_MESSAGES.undone);
+    } else {
+      setFailure(result.failure);
+    }
+  }
+
   async function close(): Promise<void> {
-    if (isSaving || isMarking || isCopying) return;
+    if (isSaving || isMarking || isCopying || isUndoing) return;
+    // Gone, so an edit has nowhere to be saved: closing throws it away.
+    if (isGone) {
+      onClose();
+      return;
+    }
     const left = await keepEdits();
     if (!isMounted.current || left === "failed") return;
     if (left.length > 0) confirmDiscard(onClose);
@@ -211,20 +244,24 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     text,
     setText,
     writing,
+    name: personDisplayName(person),
     isSaving,
     isMarking,
+    isUndoing,
     isBusy,
     canWrite: isAiEnabled(user),
     isTooLong,
     copyBlock,
     profileUrl,
-    sentStatus: copied === kind ? outreachSentStatus(kind, person.status) : null,
+    sentStatus: !isGone && copied === kind ? outreachSentStatus(kind, person.status) : null,
     isWaitAnnounced: startedHere,
     notice,
-    failure,
+    failure: isGone ? PHONE_PEOPLE_MESSAGES.gonePerson : failure,
+    canUndoMark: undoMark !== null,
     write,
     copy,
     markSent,
+    undoMarked,
     close,
   };
 }

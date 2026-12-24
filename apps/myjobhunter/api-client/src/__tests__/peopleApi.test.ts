@@ -160,6 +160,33 @@ describe("peopleApi", () => {
       expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[1]).toEqual({ id: "p-2" });
     });
 
+    it("leaves every list alone when the draft fails, with the reload failing too so nothing else rewrites them", async () => {
+      const store = makeStore();
+      await primedLists(store);
+      store.dispatch(peopleApi.endpoints.listCompanyPeople.initiate("c-1"));
+      await settle(store);
+      failReads = true;
+      const adapter = api.defaults.adapter;
+      let posts = 0;
+      api.defaults.adapter = (config) => {
+        if (config.method !== "post") return (adapter as AxiosAdapter)(config);
+        posts += 1;
+        return Promise.reject(new Error("model failed"));
+      };
+      try {
+        await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
+        await settle(store);
+      } finally {
+        api.defaults.adapter = adapter;
+      }
+
+      expect(posts).toBe(1);
+      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1" });
+      expect(peopleApi.endpoints.listDuePeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1" });
+      expect(peopleApi.endpoints.listCompanyPeople.select("c-1")(state(store)).data?.items[0]).toEqual({ id: "p-1" });
+      expect(peopleApi.endpoints.getPerson.select("p-1")(state(store)).data?.connection_note).toBeUndefined();
+    });
+
     it("puts the text on the person in every company's list that is cached", async () => {
       const store = makeStore();
       for (const companyId of ["c-1", "c-2"]) store.dispatch(peopleApi.endpoints.listCompanyPeople.initiate(companyId));

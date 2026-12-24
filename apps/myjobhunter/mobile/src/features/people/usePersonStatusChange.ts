@@ -12,6 +12,7 @@ import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import { writeFailure } from "../../lib/writeFailure";
 import type { PersonStatusChange } from "../../types/PersonStatusChange";
 import type { StatusChangeResult } from "../../types/StatusChangeResult";
+import type { UndoResult } from "../../types/UndoResult";
 
 /**
  * Saves a new outreach status, says who it was for, and offers Undo, which puts the status and the
@@ -36,23 +37,31 @@ export function usePersonStatusChange(): PersonStatusChange {
     }
   }
 
-  async function undo(before: Person, status: PersonStatus, name: string, changeRequestId: string): Promise<void> {
+  /** Puts the old values back, with toasts, or without when the caller shows the result itself (the drafting sheet hides toasts). */
+  async function undo(before: Person, status: PersonStatus, name: string, changeRequestId: string, quiet: boolean): Promise<UndoResult> {
+    const tell = (message: string, tone?: "error") => {
+      if (!quiet) showToast(PHONE_PEOPLE_MESSAGES.named(name, message), tone);
+    };
     // Anything saved for this person since this change, on any screen, would be overwritten by putting the old values back.
     if (!isLatestWrite(before.id, changeRequestId)) {
-      showToast(PHONE_PEOPLE_MESSAGES.named(name, PHONE_PEOPLE_MESSAGES.undoBlocked), "error");
-      return;
+      tell(PHONE_PEOPLE_MESSAGES.undoBlocked, "error");
+      return { undone: false, failure: PHONE_PEOPLE_MESSAGES.undoBlocked };
     }
     // The Undo toast closes on tap, so the undo can't be fired twice.
-    showToast(PHONE_PEOPLE_MESSAGES.undoing);
+    if (!quiet) showToast(PHONE_PEOPLE_MESSAGES.undoing);
+    let result: UndoResult = { undone: false, failure: null };
     await whileSaving(before.id, async () => {
       try {
         await updatePerson({ id: before.id, patch: { status, next_follow_up_on: before.next_follow_up_on } }).unwrap();
-        showToast(PHONE_PEOPLE_MESSAGES.named(name, PHONE_PEOPLE_MESSAGES.undone));
+        tell(PHONE_PEOPLE_MESSAGES.undone);
+        result = { undone: true };
       } catch (error) {
         const message = writeFailure(error, PHONE_PEOPLE_MESSAGES.couldntUndo, PHONE_PEOPLE_MESSAGES.gonePerson);
-        if (message) showToast(PHONE_PEOPLE_MESSAGES.named(name, message), "error");
+        if (message) tell(message, "error");
+        result = { undone: false, failure: message };
       }
     });
+    return result;
   }
 
   async function change(person: Person, status: PersonStatus, reportFailure = true): Promise<StatusChangeResult> {
@@ -65,10 +74,10 @@ export function usePersonStatusChange(): PersonStatusChange {
         // An unknown old status can't be put back, so it gets no Undo.
         const before = person.status;
         const action = isPersonStatus(before)
-          ? { label: PHONE_PEOPLE_MESSAGES.undo, accessibilityHint: PHONE_PEOPLE_MESSAGES.undoHint, onPress: () => void undo(person, before, name, request.requestId) }
+          ? { label: PHONE_PEOPLE_MESSAGES.undo, accessibilityHint: PHONE_PEOPLE_MESSAGES.undoHint, onPress: () => void undo(person, before, name, request.requestId, false) }
           : undefined;
         showToast(PHONE_PEOPLE_MESSAGES.named(name, statusChangedMessage(saved)), "success", action);
-        result = { saved: true };
+        result = { saved: true, undo: isPersonStatus(before) ? () => undo(person, before, name, request.requestId, true) : null };
       } catch (error) {
         const message = writeFailure(error, MESSAGES.statusFailed, PHONE_PEOPLE_MESSAGES.gonePerson);
         if (message && reportFailure) showToast(PHONE_PEOPLE_MESSAGES.named(name, message), "error");

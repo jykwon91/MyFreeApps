@@ -101,8 +101,9 @@ describe("drafting from a company's screen", () => {
 
     await openDrafting();
 
-    expect(screen.getByDisplayValue("Hello Sam")).toBeTruthy();
     expect(noteField().props.value).toBe("Hello Sam");
     expect(sent.filter(({ route }) => route.endsWith("/draft"))).toHaveLength(1);
+    // The reload held while the answer landed is let go, so no request outlives the test.
+    await reload.answerAll({ status: 200, data: { items: [{ ...SAM, connection_note: "Hello Sam" }], total: 1 } });
   });
 });

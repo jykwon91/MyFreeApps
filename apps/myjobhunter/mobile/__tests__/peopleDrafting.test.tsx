@@ -8,14 +8,14 @@ import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/con
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { baseApi } from "@platform/core/store/baseApi";
-import { DISCARD_MESSAGES, LINK_MESSAGES } from "@platform/mobile";
+import { DISCARD_MESSAGES, FORM_SHEET_TEST_ID, LINK_MESSAGES } from "@platform/mobile";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { storeSession, tokens } from "@platform/mobile/test-support/storedSession";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import { AccessibilityInfo, Alert, Linking } from "react-native";
 import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
@@ -74,7 +74,8 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
         `PATCH /people/${person.id}`,
         (body: Record<string, unknown>): ReturnType<FakeRoute> => {
           const next = { ...people.find((candidate) => candidate.id === person.id), ...body } as Person;
-          if (body.status !== undefined) next.next_follow_up_on = "2099-01-05";
+          // Each step sets its own date, so an Undo that puts back the wrong step shows.
+          if (body.status !== undefined) next.next_follow_up_on = body.status === "messaged" ? "2099-01-12" : "2099-01-05";
           people = people.map((candidate) => (candidate.id === next.id ? next : candidate));
           return { status: 200, data: next };
         },
@@ -84,6 +85,10 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
   });
   return {
     sent,
+    /** The person is removed on the server (a reload no longer lists them). */
+    remove: (id: string) => {
+      people = people.filter((person) => person.id !== id);
+    },
     /** What the server now holds for a person. */
     set: (id: string, change: Partial<Person>) => {
       people = people.map((person) => (person.id === id ? { ...person, ...change } : person));
@@ -101,6 +106,8 @@ async function openDrafting(name: string) {
 
 /** The counter is for the eye only, so screen readers (and role queries) never see it. */
 const counter = () => screen.getByTestId("character-counter", { includeHiddenElements: true }).props.children as string;
+/** The Undo inside the sheet; the toast's own, behind it, is another button. */
+const sheetUndo = () => within(screen.getByTestId(FORM_SHEET_TEST_ID)).queryByRole("button", { name: PHONE.undo });
 const noteField = () => screen.getByPlaceholderText(MESSAGES.notePlaceholder);
 
 describe("writing a draft", () => {
@@ -374,6 +381,39 @@ describe("a draft that outlives the sheet", () => {
     await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
   });
 
+  it("closes after one Close, with nothing saved, when the person was removed while an edit was unsaved", async () => {
+    const { sent, remove } = servePeople([ONE, TWO], { "PATCH /people/p-1": () => ({ status: 404, data: { detail: "Person not found" } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    remove("p-1");
+
+    await act(async () => {
+      store.dispatch(peopleApi.util.invalidateTags([{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }]));
+    });
+
+    expect(await screen.findByText(PHONE.gonePerson)).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toEqual([]);
+  });
+
+  it("says the person is gone when saving an edit is refused as not found, and the next Close closes without another request", async () => {
+    const { sent } = servePeople([ONE], { "PATCH /people/p-1": () => ({ status: 404, data: { detail: "Person not found" } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+    expect(await screen.findByText(PHONE.gonePerson)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent)).toHaveLength(1);
+  });
+
   it("reads the wait out when this sheet starts the draft, and says nothing when it is opened on one already in progress", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
     const held = heldReplies();
@@ -625,6 +665,69 @@ describe("marking it sent", () => {
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
     expect(counter()).toBe("201 / 200");
     expect(patches(sent)).toHaveLength(2);
+  });
+
+  /** The follow-up is marked sent while the note is over its limit, so the sheet stays open on it. */
+  async function markedBesideLongNote() {
+    const served = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await fireEvent.changeText(noteField(), "x".repeat(CONNECTION_NOTE_MAX_LENGTH + 1));
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markMessaged }));
+    await screen.findByText(PHONE_DRAFT_MESSAGES.markedOtherNotSaved);
+    return served;
+  }
+
+  it("puts the status back from the sheet when the other message is over its limit, with nothing toasted behind it", async () => {
+    const { sent } = await markedBesideLongNote();
+
+    await fireEvent.press(sheetUndo()!);
+
+    expect(await screen.findByText(PHONE.undone)).toBeTruthy();
+    expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null });
+    expect(sheetUndo()).toBeNull();
+    // A toast would show behind the sheet, and again once it closes.
+    expect(screen.queryByText(PHONE.named("Test Person 1", PHONE.undone))).toBeNull();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+  });
+
+  it("says why when the status can't be put back from the sheet, and keeps Undo for another try", async () => {
+    const { sent } = await markedBesideLongNote();
+    // Another save for this person since, so putting the old values back would overwrite it.
+    await act(async () => {
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { role: "recruiter" } })).unwrap();
+    });
+
+    await fireEvent.press(sheetUndo()!);
+
+    expect(await screen.findByText(PHONE.undoBlocked)).toBeTruthy();
+    expect(sheetUndo()).toBeTruthy();
+    expect(patches(sent).filter((body) => (body as { status?: string }).status === "to_contact")).toEqual([]);
+  });
+
+  it("puts back the status as it was before the last send, not as it was when the sheet opened", async () => {
+    const { sent } = await markedBesideLongNote();
+    // Moved on elsewhere meanwhile, and the note is now short enough to keep.
+    await act(async () => {
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "connected" } })).unwrap();
+    });
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markMessaged }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+    await waitFor(() => expect(patches(sent).at(-1)).toEqual({ status: "connected", next_follow_up_on: "2099-01-05" }));
   });
 
   it("keeps what was typed after the copy when the message is marked sent", async () => {

@@ -46,7 +46,7 @@ export default function PersonOutreachHost({ companyId, children }: PersonOutrea
         />
       ) : null}
       {sheet?.kind === "date" ? <FollowUpSheet onClose={close} person={sheet.person} /> : null}
-      {sheet?.kind === "draft" ? <DraftSheet companyId={companyId} key={sheet.person.id} onClose={close} onMarkSent={(status) => change(sheet.person, status, false)} person={sheet.person} /> : null}
+      {sheet?.kind === "draft" ? <DraftSheet companyId={companyId} key={sheet.person.id} onClose={close} onMarkSent={(current, status) => change(current, status, false)} person={sheet.person} /> : null}
     </PersonOutreachContext.Provider>
   );
 }
