@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
+from app.models.listings.listing import Listing
 from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_property_split import TransactionPropertySplit
@@ -26,7 +27,7 @@ def ids() -> tuple[uuid.UUID, uuid.UUID]:
 
 async def _queued(
     db: AsyncSession, ids, leases: list[tuple[str, D, D, str]], *,
-    placed: bool = False, split: bool = False, payments: int = 1,
+    placed: bool = False, split: bool = False, payments: int = 1, via_listing: bool = False,
 ):
     """Queue payments for a tenant with leases given as (house name, starts, ends, status).
 
@@ -35,14 +36,25 @@ async def _queued(
     org, user = ids
     applicant = Applicant(id=uuid.uuid4(), organization_id=org, user_id=user, stage="lease_signed", legal_name="Sam")
     houses = {
-        name: Property(id=uuid.UUID(int=((0xFFFF - index) << 112) | (uuid.uuid4().int >> 16)), organization_id=org, user_id=user, name=name)
+        name: Property(id=uuid.UUID(int=((0xFFFF - index) << 112) | (uuid.uuid4().int >> 16)), organization_id=org, user_id=user, name=name.split("#")[0])
         for index, (name, *_) in enumerate(leases)
     }
     db.add_all([applicant, *houses.values()])
     await db.flush()
+    listings = {
+        name: Listing(
+            id=uuid.uuid4(), organization_id=org, user_id=user, property_id=house.id, title=f"{name} suite",
+            monthly_rate=Decimal("1500.00"), room_type="private_room", status="active", amenities=[],
+        )
+        for name, house in houses.items()
+    } if via_listing else {}
+    db.add_all(listings.values())
+    await db.flush()
     db.add_all(
         SignedLease(
-            user_id=user, organization_id=org, applicant_id=applicant.id, property_id=houses[name].id,
+            user_id=user, organization_id=org, applicant_id=applicant.id,
+            property_id=None if via_listing else houses[name].id,
+            listing_id=listings[name].id if via_listing else None,
             kind="imported", status=status, starts_on=starts, ends_on=ends,
         )
         for name, starts, ends, status in leases
@@ -113,7 +125,8 @@ async def test_a_split_payment_offers_no_choice(db: AsyncSession, ids) -> None:
     assert item.house_choices == []
 
 
-async def test_fifty_conflict_rows_cost_no_more_queries_per_row(db: AsyncSession, ids) -> None:
+@pytest.mark.parametrize("via_listing", [False, True])
+async def test_fifty_conflict_rows_cost_no_more_queries_per_row(db: AsyncSession, ids, via_listing: bool) -> None:
     leases = [("One", D(2025, 1, 1), D(2025, 12, 31), "active"), ("Two", D(2025, 6, 1), D(2026, 5, 31), "active")]
     statements: list[str] = []
 
@@ -123,15 +136,26 @@ async def test_fifty_conflict_rows_cost_no_more_queries_per_row(db: AsyncSession
     engine = db.get_bind().sync_engine if hasattr(db.get_bind(), "sync_engine") else db.get_bind()
     event.listen(engine, "before_cursor_execute", count)
     try:
-        await _queued(db, ids, leases, payments=1)
+        await _queued(db, ids, leases, payments=1, via_listing=via_listing)
         one = len(statements)
         statements.clear()
-        items, _ = await _queued(db, ids, leases, payments=50)
+        items, _ = await _queued(db, ids, leases, payments=50, via_listing=via_listing)
         fifty = len(statements)
     finally:
         event.remove(engine, "before_cursor_execute", count)
 
     assert len(items) == 51
     assert all(len(item.house_choices) == 2 for item in items)
-    review_queries = sum("signed_lease" in s and s.lstrip().upper().startswith("SELECT") for s in statements)
-    assert review_queries <= 2, f"{review_queries} lease queries for 51 rows ({one} then {fifty} statements)"
+    lookups = sum(
+        ("signed_lease" in s or "listing" in s) and s.lstrip().upper().startswith("SELECT") for s in statements
+    )
+    assert lookups <= 10, f"{lookups} lease and listing queries for 51 rows ({one} then {fifty} statements)"
+
+
+async def test_houses_with_the_same_name_sort_by_id(db: AsyncSession, ids) -> None:
+    [item], houses = await _queued(db, ids, [
+        ("Maple#1", D(2025, 1, 1), D(2025, 12, 31), "active"), ("Maple#2", D(2025, 6, 1), D(2026, 5, 31), "active"),
+    ])
+
+    assert [h.name for h in item.house_choices] == ["Maple", "Maple"]
+    assert [h.id for h in item.house_choices] == sorted(h.id for h in item.house_choices)

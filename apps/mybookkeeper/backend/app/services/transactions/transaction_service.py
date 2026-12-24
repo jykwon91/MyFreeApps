@@ -18,7 +18,7 @@ from app.schemas.transactions.transaction_filters import TransactionFilters
 from app.schemas.transactions.transaction_list_page import TransactionListPage
 from app.schemas.transactions.transaction_selection_ref import TransactionSelectionRef
 from app.services.classification import rule_learning_service
-from app.services.leases.receipt_refresh import assert_house_can_change, refresh_open_receipt
+from app.services.leases.receipt_refresh import refresh_open_receipt
 from app.services.transactions.capital_improvement import placed_in_service_date_for
 from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.filed_by_person import mark_filed_by_person
@@ -232,8 +232,6 @@ async def update_transaction(
         await assert_references_owned(
             db, organization_id=ctx.organization_id, user_id=ctx.user_id, fields=updates,
         )
-        if "property_id" in updates and updates["property_id"] != txn.property_id:
-            await assert_house_can_change(db, txn=txn, organization_id=ctx.organization_id)
         for field, value in updates.items():
             setattr(txn, field, value)
         assert_metered_usage_consistent(txn)

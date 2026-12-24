@@ -47,7 +47,7 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
   const [isActing, setIsActing] = useState(false);
   const [pickedApplicantId, setPickedApplicantId] = useState<string>("");
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
-  const [chosenHouseId, setPickedHouseId] = useState<string>("");
+  const [chosenHouseId, setChosenHouseId] = useState<string>("");
 
   const txn = item.transaction;
   const isUnmatched = item.confidence === "unmatched";
@@ -204,7 +204,7 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
             groupId={item.id}
             houses={item.house_choices}
             value={pickedHouseId}
-            onChange={setPickedHouseId}
+            onChange={setChosenHouseId}
             disabled={anyLoading}
           />
         )}

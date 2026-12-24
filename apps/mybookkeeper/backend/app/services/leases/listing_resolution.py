@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -98,6 +98,13 @@ async def leases_at_house(
     return here or list(leases)
 
 
+async def lease_house_ids(
+    db: AsyncSession, leases: Sequence[SignedLease], organization_id: uuid.UUID,
+) -> dict[uuid.UUID, uuid.UUID | None]:
+    """The house of each lease by lease id (``None`` when neither it nor its listing names one)."""
+    return {lease.id: await _lease_property_id(db, lease, organization_id) for lease in leases}
+
+
 async def houses_holding_date(
     db: AsyncSession,
     applicant: Applicant,
@@ -106,18 +113,21 @@ async def houses_holding_date(
     *,
     within_grace: bool = False,
     leases: Sequence[SignedLease] | None = None,
+    house_of: Mapping[uuid.UUID, uuid.UUID | None] | None = None,
 ) -> set[uuid.UUID]:
     """The houses of every signed lease whose own term holds ``on``.
 
     With ``within_grace`` a lease also counts when ``on`` is inside its grace windows
     (a deposit before the start, a late payment after the end). ``leases`` are the
-    applicant's leases when the caller already loaded them.
+    applicant's leases and ``house_of`` their houses (``lease_house_ids``) when the caller already loaded them.
     """
     holds = lease_covers if within_grace else lease_term_holds
     houses: set[uuid.UUID] = set()
     for lease in leases if leases is not None else await applicant_leases(db, applicant, organization_id):
         if lease.status in LEASE_EXECUTED_STATUSES and holds(lease, on):
-            property_id = await _lease_property_id(db, lease, organization_id)
+            property_id = (
+                house_of[lease.id] if house_of is not None else await _lease_property_id(db, lease, organization_id)
+            )
             if property_id:
                 houses.add(property_id)
     return houses

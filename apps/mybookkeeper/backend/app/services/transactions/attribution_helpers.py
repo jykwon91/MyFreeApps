@@ -23,7 +23,7 @@ from app.services.leases.listing_resolution import (
     houses_holding_date,
     resolve_property_id_for_applicant,
 )
-from app.services.leases.receipt_refresh import assert_house_can_change, refresh_open_receipt
+from app.services.leases.receipt_refresh import refresh_open_receipt
 
 
 async def get_tenant_roster(
@@ -121,8 +121,8 @@ async def place_picked_house(
 
     The pick must be a house a signed lease of the tenant holds the payment date at,
     grace windows included. The pick in this request wins over a house the payment is
-    already filed under, and the payment's unsent receipt follows it; a payment whose
-    receipt is sending or sent, or that is split across houses, is refused.
+    already filed under, and the payment's unsent receipt follows it (a receipt already
+    sent stays as the record of what was sent); a payment split across houses is refused.
     """
     houses = await houses_holding_date(db, applicant, organization_id, txn.transaction_date, within_grace=True)
     if property_id not in houses:
@@ -131,7 +131,6 @@ async def place_picked_house(
         return
     if txn.property_splits:
         raise ValueError("This payment is split across houses; remove the split before choosing a house")
-    await assert_house_can_change(db, txn=txn, organization_id=organization_id)
     txn.property_id = property_id
     enforce_row_invariants(txn)
     await refresh_open_receipt(db, txn=txn, user_id=user_id, organization_id=organization_id)

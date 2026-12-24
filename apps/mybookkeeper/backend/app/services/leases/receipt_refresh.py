@@ -5,28 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
-from app.repositories.properties import property_repo
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
-
-
-async def assert_house_can_change(
-    db: AsyncSession, *, txn: Transaction, organization_id: uuid.UUID,
-) -> None:
-    """Refuse to re-place a payment whose receipt is sending or sent.
-
-    The one guard every re-placement path uses (an edit, a house pick, a split). It
-    locks the receipt row, so a send claiming it waits for the re-placement to commit.
-    """
-    receipt = await pending_rent_receipt_repo.get_by_transaction_id(
-        db, txn.id, organization_id, for_update=True,
-    )
-    if receipt is None or receipt.status not in ("sending", "sent"):
-        return
-    house = await property_repo.get_by_id(db, txn.property_id, organization_id) if txn.property_id else None
-    raise ValueError(
-        f"This payment's receipt was already sent for {house.name if house else 'another house'}; "
-        "its house can no longer change"
-    )
 
 
 async def refresh_open_receipt(
@@ -37,12 +16,15 @@ async def refresh_open_receipt(
     The receipt's lease and period are fixed when it is created, while the address
     and the lease the PDF is filed under follow the transaction's current house, so
     a re-placed payment would otherwise name one house and another house's period.
-    The write is conditional on the receipt still being pending, so a receipt that
-    is sending or sent keeps what it was sent with.
+    A receipt that is sending or sent is the record of what was sent and stays as it
+    is. The receipt row is read under its lock, so a send claiming it waits for this
+    write, and the write itself is conditional on the receipt still being pending.
     """
     if txn.applicant_id is None:
         return
-    receipt = await pending_rent_receipt_repo.get_by_transaction_id(db, txn.id, organization_id)
+    receipt = await pending_rent_receipt_repo.get_by_transaction_id(
+        db, txn.id, organization_id, for_update=True,
+    )
     if receipt is None or receipt.status != "pending":
         return
     lease_id, start, end = await resolve_lease_and_period(

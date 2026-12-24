@@ -75,6 +75,7 @@ from app.services.leases.exceptions import (
     ReceiptGmailReauthError,
     ReceiptGmailSendError,
     ReceiptMissingSendScopeError,
+    ReceiptRefiledError,
     ReceiptSendInProgressError,
     ReceiptSendUnconfirmedError,
     ReceiptSentNotRecordedError,
@@ -196,6 +197,7 @@ async def _load_context(
             tenant_name=applicant.legal_name,
             tenant_email=tenant_email,
             property_address=property_address,
+            property_id=txn.property_id,
             lease_id=lease_id,
             integration=integration,
             landlord_name=resolve_landlord_name(host_user),
@@ -264,6 +266,13 @@ async def send_receipt(
         txn = await transaction_repo.get_by_id(db, transaction_id, organization_id)
         if txn is None:
             raise LookupError(f"Transaction {transaction_id} disappeared")
+        if txn.property_id != ctx.property_id:
+            # Re-filed since the address was read: raising rolls the claim back, so the receipt
+            # stays pending and the next send names the new house.
+            raise ReceiptRefiledError("This payment was moved to another house; try again.")
+        if automatic:
+            # The sweep's list can be minutes old; the claimed row was read under the claim's lock.
+            period_start, period_end = claimed.period_start_date, claimed.period_end_date
         txn_amount: Decimal = txn.amount
         txn_payment_method = payment_method or txn.payment_method
         receipt_year = txn.transaction_date.year
