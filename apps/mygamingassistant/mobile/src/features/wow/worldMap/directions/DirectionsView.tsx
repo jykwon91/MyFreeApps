@@ -97,28 +97,31 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   // A step belongs to the route it was picked for. The address may hold one (from before, or a link's): the first route to settle, or a
   // route that has none, takes it as its own. A different route lets it go, in the very render the route changes, so a step for the
   // old route is never shown, highlighted or zoomed to on the new one. A step beyond the route's last (or not a number) is none.
+  // `undefined` is no owner; `null` is the owner when the route has no key (none connects the ends), so the two never mix.
   const isSettled = directions !== undefined && !planner.isPlanning && planner.walkStatus !== WALK_STATUS.loading;
-  const [stepOwner, setStepOwner] = useState<string | null>(null);
-  if (isSettled && look.step === null && stepOwner !== null) setStepOwner(null);
-  if (isSettled && look.step !== null && stepOwner === null) setStepOwner(routeKey);
+  const [stepOwner, setStepOwner] = useState<string | null | undefined>(undefined);
+  if (isSettled && look.step === null && stepOwner !== undefined) setStepOwner(undefined);
+  if (isSettled && look.step !== null && stepOwner === undefined) setStepOwner(routeKey);
   const step = isSettled && stepOwner === routeKey && look.step !== null && look.step <= total ? look.step : null;
   const { step: addressStep, setStep: setAddressStep } = look;
   useEffect(() => {
-    if (isSettled && stepOwner !== null && stepOwner !== routeKey && addressStep !== null) setAddressStep(null);
+    if (isSettled && stepOwner !== undefined && stepOwner !== routeKey && addressStep !== null) setAddressStep(null);
   }, [isSettled, stepOwner, routeKey, addressStep, setAddressStep]);
   // Two quick presses of Next act on the step the first one chose, not the one the address still shows: the step the presses have
-  // reached is kept until the address catches up with it (a render before that is behind, not a step back).
+  // reached is kept until the address catches up with it (a render before that is behind, not a step back). An address that moves
+  // to a step the presses never went through (a hand-edited one) is somewhere else: the presses are forgotten and it is followed.
   const latestStep = useRef(step);
   const pressedStep = useRef<number | null>(null);
+  const passedAddresses = useRef<Set<number | null>>(new Set());
   // (A different route forgets the presses first, then the step is followed.)
   useEffect(() => {
     pressedStep.current = null;
   }, [routeKey]);
   useEffect(() => {
-    if (pressedStep.current !== null && step !== pressedStep.current) return;
+    if (pressedStep.current !== null && passedAddresses.current.has(addressStep) && step !== pressedStep.current) return;
     pressedStep.current = null;
     latestStep.current = step;
-  }, [step, routeKey]);
+  }, [step, routeKey, addressStep]);
   useDirectionsMapFit(data, screen, look, step, routeKey);
 
   // A screen reader is taken to the heading on opening, as the controls that were pressed are gone.
@@ -182,6 +185,8 @@ export default function DirectionsView({ data, screen, endpoint, context, creatu
   }
 
   function walkTo(next: number) {
+    if (pressedStep.current === null) passedAddresses.current = new Set([look.step]);
+    passedAddresses.current.add(next);
     latestStep.current = next;
     pressedStep.current = next;
     setStepOwner(routeKey);

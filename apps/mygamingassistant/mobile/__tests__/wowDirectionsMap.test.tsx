@@ -236,12 +236,15 @@ describe("Directions' Steps and Map views", () => {
 
 describe("Directions' Map view keeps the step and the route together", () => {
   const showStepTwo = () => fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
-  /** Every strip render comes right after the map's (the map is above it), and they agree on the step: the strip and the highlighted leg change in the same commit. */
+  /** Every strip render comes right after the map's (the map is above it) in the same commit, and they agree on the step. A strip that changed with no map render before it fails. */
   const expectStripAndMapAgree = (log: readonly string[]) => {
-    log.forEach((entry, i) => {
+    const renders = log.filter((entry) => !entry.startsWith("fit:"));
+    renders.forEach((entry, i) => {
       if (!entry.startsWith("strip:")) return;
-      const map = log.slice(0, i).reverse().find((earlier) => earlier.startsWith("map:"));
-      expect(map?.replace("map:", "")).toBe(entry.replace("strip:", ""));
+      const before = renders[i - 1];
+      if (before?.startsWith("map:")) return expect(before.replace("map:", "")).toBe(entry.replace("strip:", ""));
+      const earlierStrip = renders.slice(0, i).reverse().find((earlier) => earlier.startsWith("strip:"));
+      expect(entry).toBe(earlierStrip);
     });
   };
 
@@ -298,6 +301,20 @@ describe("Directions' Map view keeps the step and the route together", () => {
     expect(screen.getByText(DIRECTIONS_MESSAGES.stepOfTotal(4, total))).toBeTruthy();
   });
 
+  it("follows an address that moves to a step the presses never went through, instead of holding the step they reached", async () => {
+    await openLongRoute("Darnassus", 6);
+    const total = stepsCount();
+    await showStepTwo();
+    await layOutMap();
+    await act(async () => {
+      screen.getByRole("button", { name: DIRECTIONS_MESSAGES.next }).props.onClick();
+      router.setParams({ [DIRECTIONS_STEP_PARAM]: "5" });
+    });
+    expect(await screen.findByText(DIRECTIONS_MESSAGES.stepOfTotal(5, total))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_MESSAGES.next }));
+    expect(screen.getByText(DIRECTIONS_MESSAGES.stepOfTotal(6, total))).toBeTruthy();
+  });
+
   it.each(["0", "-1", "abc", "1.5", "99", "1e400"])("treats %s as no step picked: the step count shows and no leg is highlighted", async (bad) => {
     savePlayer(GOLDSHIRE);
     await open(`${PAGE}?npc=448&${DIRECTIONS_VIEW_PARAM}=map&${DIRECTIONS_STEP_PARAM}=${bad}`);
@@ -337,6 +354,37 @@ describe("Directions' Map view keeps the step and the route together", () => {
     expect(await screen.findByText(DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance"))).toBeTruthy();
     expect(screen.queryByTestId(D.wholeRoute)).toBeNull();
     expect(screen.queryByTestId(D.next)).toBeNull();
+  });
+
+  const toZephrasIsle = async () => {
+    await fireEvent(screen.getByTestId(D.to), "focus");
+    await fireEvent.changeText(screen.getByTestId(D.to), "Zephras Isle");
+    await fireEvent(screen.getByTestId(D.to), "submitEditing");
+  };
+  const noRouteCopy = () => DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance");
+
+  it("shows the no-route copy, without throwing, when a link brings a step to a route that has none", async () => {
+    savePlayer(GOLDSHIRE);
+    await open();
+    await openDirectionsToMaximillian();
+    await screen.findByTestId(D.steps, HIDDEN);
+    await toZephrasIsle();
+    await showMap();
+    expect(await screen.findByText(noRouteCopy())).toBeTruthy();
+    await act(async () => router.setParams({ [DIRECTIONS_STEP_PARAM]: "2" }));
+    expect(await screen.findByText(noRouteCopy())).toBeTruthy();
+    expect(screen.queryByTestId(D.next)).toBeNull();
+  });
+
+  it("shows the no-route copy, without throwing, when a link brings a step after the last one was let go with its route", async () => {
+    await openLongRoute();
+    await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
+    await showSteps();
+    await toZephrasIsle();
+    await showMap();
+    expect(await screen.findByText(noRouteCopy())).toBeTruthy();
+    await act(async () => router.setParams({ [DIRECTIONS_STEP_PARAM]: "2" }));
+    expect(await screen.findByText(noRouteCopy())).toBeTruthy();
   });
 
   it("offers Whole route only once there is a route, not while it is being found", async () => {
@@ -386,7 +434,9 @@ describe("Directions' Map view keeps the step and the route together", () => {
     await openLongRoute("Ironforge", 3);
     await fireEvent.press(screen.getAllByRole("button", { name: DIRECTIONS_MESSAGES.showStepOnMapLabel(2, DIRECTIONS_COPY.showOnMap) })[0]);
     await layOutMap();
-    const legPoints = JSON.stringify(jest.mocked(legFit).mock.results.filter((result) => result.value).at(-1)?.value.points);
+    const legFitted = jest.mocked(legFit).mock.results.filter((result) => result.value).at(-1)?.value;
+    expect(legFitted).toBeDefined();
+    const legPoints = JSON.stringify(legFitted.points);
     await act(async () => jest.advanceTimersByTimeAsync(5));
     mockHold.fit = true;
     await fireEvent.press(screen.getByTestId(D.wholeRoute));

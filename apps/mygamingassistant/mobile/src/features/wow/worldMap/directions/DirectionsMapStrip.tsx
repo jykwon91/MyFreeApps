@@ -48,7 +48,7 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
   const steps = directions?.steps ?? [];
   const total = steps.length;
   const picked = step !== null && step <= total ? steps[step - 1] : null;
-  const textBlock = { minHeight: (headingLineHeight + lineHeight * DIRECTIONS_STRIP_TEXT_LINES) * fontScale } as const;
+  const textBlock = { minHeight: Math.ceil((headingLineHeight + lineHeight * DIRECTIONS_STRIP_TEXT_LINES) * fontScale) } as const;
   let body;
   if (!from) body = <Text style={text}>{DIRECTIONS_COPY.needStart}</Text>;
   else if (isPlanning || walkStatus === WALK_STATUS.loading) {

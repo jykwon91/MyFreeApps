@@ -187,9 +187,12 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [patch],
   );
-  /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. */
+  const lastDirectionsNonce = useRef(0);
+  /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. Each is stamped later than the one before, so two asked for in the same millisecond are never a tie. */
   const fitDirectionsMap = useCallback(
-    (next: MapFit) => {
+    (asked: MapFit) => {
+      const next = { ...asked, nonce: Math.max(asked.nonce, lastDirectionsNonce.current + 1) };
+      lastDirectionsNonce.current = next.nonce;
       openDirectionsMap(next.mapId);
       setFit(next);
       setFitPoiId(null);
