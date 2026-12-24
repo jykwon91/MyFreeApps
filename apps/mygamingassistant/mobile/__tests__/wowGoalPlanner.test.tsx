@@ -370,6 +370,7 @@ describe("keeping the route while an edit is worked out", () => {
     jest.mocked(loadCraftingData).mockImplementation((profession) => new Promise((resolve) => { held.push(() => resolve(realCrafting(profession))); }));
     await fireEvent.press(screen.getByRole("button", { name: "Add Engineering" }));
     expect(await screen.findByTestId(T.updating, HIDDEN)).toHaveTextContent(GOAL_PLANNER_MESSAGES.updating);
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(GOAL_PLANNER_MESSAGES.updating, { queue: true }));
     expect(screen.queryByTestId(T.skeleton, HIDDEN)).toBeNull();
     expect(screen.getByTestId(T.summary, HIDDEN)).toBeTruthy();
     expect(screen.getByTestId(T.strip).props.accessibilityLabel).toBe(before);

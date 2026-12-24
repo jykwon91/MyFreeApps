@@ -1,7 +1,7 @@
 import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
 import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import type { GoalPlanState } from "@mygamingassistant/api-client/wow/types/goalPlanner/goalPlanState";
-import { SectionError, useTheme } from "@platform/mobile";
+import { SectionError, useAnnouncement, useTheme } from "@platform/mobile";
 import type { ComponentRef, Ref } from "react";
 import { Text, View } from "react-native";
 import { GOAL_PLANNER_MESSAGES, GOAL_PLANNER_TEST_IDS } from "../../../constants/wowGoalPlanner";
@@ -22,6 +22,7 @@ interface GoalRouteSectionProps {
 /** "Your route": a prompt with no goals, the outline on the first load, a retry if a file failed, then the plan (kept, with a note, while an edit is worked out). */
 export default function GoalRouteSection({ hasGoals, state, isUpdating, containerRef }: GoalRouteSectionProps) {
   const { colors, fontSize } = useTheme();
+  useAnnouncement(hasGoals && isUpdating ? GOAL_PLANNER_MESSAGES.updating : undefined, "polite");
   return (
     <View collapsable={false} ref={containerRef} testID={GOAL_PLANNER_TEST_IDS.route}>
       <SectionCard title={GOAL_PLANNER_TEXT.planHeading}>
@@ -40,7 +41,7 @@ export default function GoalRouteSection({ hasGoals, state, isUpdating, containe
           </View>
         ) : null}
         {hasGoals && isUpdating ? (
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={GOAL_PLANNER_TEST_IDS.updating}>
+          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }} testID={GOAL_PLANNER_TEST_IDS.updating}>
             {GOAL_PLANNER_MESSAGES.updating}
           </Text>
         ) : null}
