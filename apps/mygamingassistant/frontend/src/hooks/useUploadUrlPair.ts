@@ -6,8 +6,7 @@ import type { UploadUrlPair } from "@/types/lineup/uploadUrlPair";
  *
  * Concurrent callers (both screenshots chosen before the first request settles)
  * share one in-flight request. A failed request is not cached, so a retry
- * fetches again. `reset` drops the cached pair and detaches any in-flight
- * request so its result can never be adopted by the next draft.
+ * fetches again.
  */
 export function useUploadUrlPair(fetchPair: () => Promise<UploadUrlPair>) {
   const [lineupId, setLineupId] = useState<string | null>(null);
@@ -19,14 +18,13 @@ export function useUploadUrlPair(fetchPair: () => Promise<UploadUrlPair>) {
     if (pendingRef.current) return pendingRef.current;
     const request: Promise<UploadUrlPair> = fetchPair().then(
       (pair) => {
-        if (pendingRef.current !== request) return pair; // reset while in flight
         pairRef.current = pair;
         pendingRef.current = null;
         setLineupId(pair.lineup_id);
         return pair;
       },
       (err) => {
-        if (pendingRef.current === request) pendingRef.current = null;
+        pendingRef.current = null;
         throw err;
       },
     );
@@ -34,11 +32,5 @@ export function useUploadUrlPair(fetchPair: () => Promise<UploadUrlPair>) {
     return request;
   }, [fetchPair]);
 
-  const reset = useCallback(() => {
-    pairRef.current = null;
-    pendingRef.current = null;
-    setLineupId(null);
-  }, []);
-
-  return { ensureUploadUrls, lineupId, reset };
+  return { ensureUploadUrls, lineupId };
 }

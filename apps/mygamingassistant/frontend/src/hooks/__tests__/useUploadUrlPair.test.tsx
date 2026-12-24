@@ -77,34 +77,4 @@ describe("useUploadUrlPair", () => {
     await act(async () => d.reject(new Error("boom")));
     expect((await settled).map((r) => r.status)).toEqual(["rejected", "rejected"]);
   });
-
-  it("reset while in flight does not leak the old pair into the next draft", async () => {
-    const first = deferred<UploadUrlPair>();
-    const fetchPair = vi
-      .fn<() => Promise<UploadUrlPair>>()
-      .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce(pair("new"));
-    const { result } = renderHook(() => useUploadUrlPair(fetchPair));
-
-    act(() => { void result.current.ensureUploadUrls(); });
-    act(() => result.current.reset());
-    await act(async () => first.resolve(pair("old")));
-
-    expect(result.current.lineupId).toBeNull();
-    let next!: UploadUrlPair;
-    await act(async () => { next = await result.current.ensureUploadUrls(); });
-    expect(fetchPair).toHaveBeenCalledTimes(2);
-    expect(next.lineup_id).toBe("new");
-    expect(result.current.lineupId).toBe("new");
-  });
-
-  it("reset clears a settled pair", async () => {
-    const fetchPair = vi.fn().mockResolvedValueOnce(pair("a")).mockResolvedValueOnce(pair("b"));
-    const { result } = renderHook(() => useUploadUrlPair(fetchPair));
-    await act(async () => { await result.current.ensureUploadUrls(); });
-    act(() => result.current.reset());
-    let next!: UploadUrlPair;
-    await act(async () => { next = await result.current.ensureUploadUrls(); });
-    expect(next.lineup_id).toBe("b");
-  });
 });
