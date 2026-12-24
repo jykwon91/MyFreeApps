@@ -27,6 +27,7 @@ import logging
 from typing import Any, Optional
 
 import anthropic
+from platform_shared.core.storable_exception_text import storable_exception_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -310,12 +311,12 @@ async def classify_frames_for_lineup_decision(
     except Exception as exc:
         logger.error(
             "classify_frames: processing the answer failed: chapter=%r error=%s",
-            chapter_title, exc, exc_info=True,
+            chapter_title, storable_exception_text(exc), exc_info=True,
         )
         return ClassificationResult(
             success=False,
             error_codes=["response_processing_error"],
-            reasoning=f"Could not process the classifier's answer: {exc}",
+            reasoning=f"Could not process the classifier's answer: {storable_exception_text(exc)}",
             failure_kind=ClassifierFailureKind.CHAPTER,
         )
 
