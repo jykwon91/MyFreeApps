@@ -3,7 +3,7 @@ import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAc
 import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import { MONTHLY_EXPENSE_PAYEES_PAGE_SIZE } from "@/shared/lib/monthly-expenses-pages";
 import ShowMoreButton from "./ShowMoreButton";
-import { useShowMore } from "./useShowMore";
+import { useShowMore } from "@mybookkeeper/api-client/hooks/useShowMore";
 
 export interface MonthlyExpensePayeeListProps {
   payees: MonthlyExpensePayee[];

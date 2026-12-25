@@ -29,7 +29,7 @@ export default function MonthlyExpensesBody({ expenses, query }: MonthlyExpenses
         <MoneyRow cents={expenses.total_cents} currency={currency} label={MSG.totalOver(expenses.months.length)} testID="monthly-expenses-total" />
       </HomeCard>
       {expenses.categories.length === 0 ? (
-        <EmptyState body={MESSAGES.emptyBody} heading={MESSAGES.emptyHeading} />
+        <EmptyState body={MESSAGES.emptyBody} heading={MSG.empty} />
       ) : (
         <HomeCard testID="monthly-expenses-breakdown" title={MSG.breakdownTitle}>
           {expenses.categories.map((category) => (

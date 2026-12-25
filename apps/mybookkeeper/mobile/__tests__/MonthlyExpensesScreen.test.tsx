@@ -69,7 +69,9 @@ function shown(testID: string): string {
 }
 
 async function openHeading(label: string) {
-  await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label}, `) }));
+  const toggle = screen.getAllByTestId("monthly-expense-category-toggle").find((candidate) => String(candidate.props.accessibilityLabel).startsWith(`${label}, `));
+  if (!toggle) throw new Error(`No heading named ${label}`);
+  await fireEvent.press(toggle);
 }
 
 describe("the monthly expenses screen", () => {
@@ -86,12 +88,33 @@ describe("the monthly expenses screen", () => {
     );
   });
 
+  it("reads a heading's average and share aloud, a negative average as minus, and a share of 0 or 100", async () => {
+    startMoneyViewsServer({
+      expenses: {
+        "6m": anExpenses([{ month: "2026-12", total_cents: -120_000 }], {
+          categories: [
+            { label: "Test Heading 1", total_cents: -120_000, average_cents: -120_000, share_percent: 100 },
+            { label: "Test Heading 2", total_cents: 0, average_cents: 0, share_percent: 0 },
+          ],
+        }),
+      },
+    });
+    await loaded();
+    const [refunds, nothing] = screen.getAllByTestId("monthly-expense-category-toggle");
+    expect(refunds.props.accessibilityLabel).toMatch(/^Test Heading 1, minus .* a month, 100% of spending$/);
+    expect(String(refunds.props.accessibilityLabel)).not.toContain("-$");
+    expect(nothing.props.accessibilityLabel).toMatch(/^Test Heading 2, .* a month, 0% of spending$/);
+    expect(refunds.props.accessibilityHint).toBe("Show the payments");
+    await fireEvent.press(refunds);
+    expect(screen.getAllByTestId("monthly-expense-category-toggle")[0].props.accessibilityHint).toBe("Hide the payments");
+  });
+
   it("totals what the month rows show", async () => {
     startMoneyViewsServer({ expenses: { "6m": anExpenses([{ month: "2026-10", total_cents: 123_456_78 }, { month: "2026-11", total_cents: 0 }, { month: "2026-12", total_cents: 99_01 }]) } });
     await loaded();
     const rows = ["2026-10", "2026-11", "2026-12"].map((month) => cents(shown(`monthly-expenses-month-${month}-amount`)));
     expect(rows.reduce((sum, row) => sum + row, 0)).toBe(cents(shown("monthly-expenses-total-amount")));
-    expect(screen.getByLabelText(new RegExp(`^${MSG.totalOver(3)}, `))).toBeTruthy();
+    expect(String(screen.getByTestId("monthly-expenses-total").props.accessibilityLabel).startsWith(`${MSG.totalOver(3)}, `)).toBe(true);
   });
 
   it("asks again for the new range and scope, each keeping the other, and never shows another range's months", async () => {
@@ -196,20 +219,27 @@ describe("the monthly expenses screen", () => {
     expect(within(screen.getByTestId("monthly-expense-payments")).getAllByTestId("monthly-expense-payment")).toHaveLength(2);
   });
 
-  it("shows a skeleton shaped like the loaded body, then the body in the same order", async () => {
+  it("shows a skeleton with the loaded body's cards and rows while it loads, and the pickers stay", async () => {
     const server = startMoneyViewsServer();
     server.hold("expenses:6m");
     await render(<Provider store={store}><MonthlyExpensesScreen /></Provider>);
     await screen.findByTestId("monthly-expenses-skeleton");
     expect(screen.getByTestId("monthly-expenses-controls")).toBeTruthy();
+    const skeleton = {
+      cards: testIdsInOrder().filter((id) => /^monthly-expenses-skeleton-(totals|breakdown|months)$/.test(id)).map((id) => id.replace("monthly-expenses-skeleton-", "")),
+      totalRows: screen.getAllByTestId("monthly-expenses-skeleton-total-row").length,
+    };
     expect(screen.getAllByTestId("monthly-expenses-skeleton-category")).toHaveLength(MONTHLY_EXPENSES_SKELETON_CATEGORIES.length);
-    expect(testIdsInOrder().filter((id) => /^monthly-expenses-skeleton-(totals|breakdown|months)$/.test(id))).toEqual([
-      "monthly-expenses-skeleton-totals", "monthly-expenses-skeleton-breakdown", "monthly-expenses-skeleton-months",
-    ]);
     expect(screen.getAllByTestId("monthly-expenses-skeleton-month")).toHaveLength(MONTHLY_EXPENSES_SKELETON_MONTHS.length);
     await act(async () => server.release("expenses:6m"));
     await screen.findByTestId("monthly-expenses-body");
-    expect(testIdsInOrder().filter((id) => /^monthly-expenses-(totals|breakdown|months)$/.test(id))).toEqual(["monthly-expenses-totals", "monthly-expenses-breakdown", "monthly-expenses-months"]);
+    const body = {
+      cards: testIdsInOrder().filter((id) => /^monthly-expenses-(totals|breakdown|months)$/.test(id)).map((id) => id.replace("monthly-expenses-", "")),
+      totalRows: within(screen.getByTestId("monthly-expenses-totals")).getAllByTestId(/^monthly-expenses-(average|total)$/).length,
+    };
+    expect(skeleton).toEqual(body);
+    expect(skeleton.cards).toEqual(["totals", "breakdown", "months"]);
+    expect(within(screen.getByTestId("monthly-expenses-totals")).queryByRole("header")).toBeNull();
   });
 
   it("says so, and retries, when the figures can't load", async () => {
@@ -236,7 +266,7 @@ describe("the monthly expenses screen", () => {
   it("says nothing was spent, in place of an empty breakdown", async () => {
     startMoneyViewsServer({ expenses: { "6m": anExpenses([{ month: "2026-12", total_cents: 0 }], { categories: [] }) } });
     await loaded();
-    expect(screen.getByText(MESSAGES.emptyHeading)).toBeTruthy();
+    expect(screen.getByText(MSG.empty)).toBeTruthy();
     expect(screen.queryByTestId("monthly-expenses-breakdown")).toBeNull();
     expect(shown("monthly-expenses-average-amount")).toBe("$0.00");
   });

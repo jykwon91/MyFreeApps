@@ -6,7 +6,7 @@ import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { Provider } from "react-redux";
-import { CASH_FLOW_LOAD_MORE_MESSAGES, CASH_FLOW_MONTHS_PAGE, CASH_FLOW_SCREEN_MESSAGES as MESSAGES, CASH_FLOW_SKELETON_MONTHS, CASH_FLOW_SKELETON_TILES } from "../src/constants/cashFlow";
+import { CASH_FLOW_SCREEN_MESSAGES as MESSAGES, CASH_FLOW_SKELETON_MONTHS } from "../src/constants/cashFlow";
 import { FIT_MONEY_GLYPH_WIDTH_EM, FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_MIN_FONT_SCALE, FIT_MONEY_NARROWEST_SCREEN_WIDTH, FIT_MONEY_WORST_CASE } from "../src/constants/fitMoney";
 import { MONEY_VIEWS_MESSAGES } from "../src/constants/moneyViews";
 import CashFlowScreen from "../src/features/cashFlow/CashFlowScreen";
@@ -98,10 +98,10 @@ describe("the cash flow screen", () => {
     await loaded();
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.rangeSpoken["12m"] }));
     await screen.findAllByTestId("cash-flow-month");
-    expect(within(screen.getByTestId("cash-flow-months")).getAllByTestId("cash-flow-month")).toHaveLength(CASH_FLOW_MONTHS_PAGE);
+    expect(within(screen.getByTestId("cash-flow-months")).getAllByTestId("cash-flow-month")).toHaveLength(12);
     await fireEvent.press(screen.getByRole("tab", { name: MONEY_VIEWS_MESSAGES.scopeSpoken.rental }));
     await screen.findByTestId("cash-flow-body");
-    await fireEvent.press(await screen.findByRole("button", { name: new RegExp(MSG.accountLabel) }));
+    await fireEvent.press(await screen.findByRole("button", { name: `${MSG.accountLabel}, ${MSG.allAccounts}` }));
     await fireEvent.press(await screen.findByText("Test Account 1 ··1234"));
     await screen.findByTestId("cash-flow-body");
     expect(server.params.cashFlow).toEqual([
@@ -127,27 +127,29 @@ describe("the cash flow screen", () => {
     expect(screen.getByRole("tab", { name: MESSAGES.rangeSpoken.ytd }).props.accessibilityState.selected).toBe(true);
   });
 
-  it("shows a skeleton shaped like the loaded body while it loads, and the pickers stay", async () => {
+  it("shows a skeleton with the loaded body's cards and rows while it loads, and the pickers stay", async () => {
     const server = startMoneyViewsServer();
     server.hold("cash-flow:6m");
     await render(<Provider store={store}><CashFlowScreen /></Provider>);
     await screen.findByTestId("cash-flow-skeleton");
     expect(screen.getByTestId("cash-flow-controls")).toBeTruthy();
-    expect(testIdsInOrder().filter((id) => id.startsWith("cash-flow-skeleton-") && id !== "cash-flow-skeleton-total-row")).toEqual([
-      "cash-flow-skeleton-totals",
-      "cash-flow-skeleton-chart",
-      ...CASH_FLOW_SKELETON_MONTHS.map(() => "cash-flow-skeleton-month"),
-    ]);
-    expect(screen.getAllByTestId("cash-flow-skeleton-total-row")).toHaveLength(CASH_FLOW_SKELETON_TILES.length);
+    const skeleton = {
+      cards: testIdsInOrder().filter((id) => /^cash-flow-skeleton-(totals|chart|months)$/.test(id)).map((id) => id.replace("cash-flow-skeleton-", "")),
+      totalRows: screen.getAllByTestId("cash-flow-skeleton-total-row").length,
+      monthBlocks: screen.getAllByTestId("cash-flow-skeleton-month").length,
+      rowsPerMonth: screen.getAllByTestId("cash-flow-skeleton-month-row").length / screen.getAllByTestId("cash-flow-skeleton-month").length,
+    };
     await act(async () => server.release("cash-flow:6m"));
     await screen.findByTestId("cash-flow-body");
-  });
-
-  it("has as many total rows when loaded as its skeleton holds places", async () => {
-    startMoneyViewsServer();
-    await loaded();
-    expect(screen.getAllByTestId(/^cash-flow-total-(in|out|loans|net)$/)).toHaveLength(CASH_FLOW_SKELETON_TILES.length);
-    expect(testIdsInOrder().filter((id) => ["cash-flow-totals", "cash-flow-chart-card", "cash-flow-months"].includes(id))).toEqual(["cash-flow-totals", "cash-flow-chart-card", "cash-flow-months"]);
+    const [firstMonth] = within(screen.getByTestId("cash-flow-months")).getAllByTestId("cash-flow-month");
+    const body = {
+      cards: testIdsInOrder().filter((id) => ["cash-flow-totals", "cash-flow-chart-card", "cash-flow-months"].includes(id)).map((id) => id.replace("cash-flow-", "").replace("chart-card", "chart")),
+      totalRows: screen.getAllByTestId(/^cash-flow-total-(in|out|loans|net)$/).length,
+      monthBlocks: CASH_FLOW_SKELETON_MONTHS.length,
+      rowsPerMonth: within(firstMonth).getAllByTestId(/^cash-flow-month-.*-(in|out|loans|net)$/).length,
+    };
+    expect(skeleton).toEqual(body);
+    expect(skeleton.cards).toEqual(["totals", "chart", "months"]);
   });
 
   it("says so, and retries, when the figures can't load", async () => {
@@ -175,7 +177,7 @@ describe("the cash flow screen", () => {
   it("says nothing moved, in place of an empty chart, when there is no money in or out", async () => {
     startMoneyViewsServer({ cashFlow: { "6m": aCashFlow([aCashFlowMonth("2026-11", 0, 0), aCashFlowMonth("2026-12", 0, 0)]) } });
     await loaded();
-    expect(screen.getByText(MESSAGES.emptyHeading)).toBeTruthy();
+    expect(screen.getByText(MSG.empty)).toBeTruthy();
     expect(screen.queryByTestId("cash-flow-chart")).toBeNull();
     expect(shown("cash-flow-total-net-amount")).toBe("$0.00");
   });
@@ -200,19 +202,10 @@ describe("the cash flow screen", () => {
     expect(within(screen.getByTestId("cash-flow-chart-label-row").parent ?? chart).getByLabelText(/^December 2026\. Money in \$/, { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("shows a page of months and then asks for more", async () => {
-    startMoneyViewsServer();
-    await loaded();
-    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.rangeSpoken["12m"] }));
-    await screen.findByTestId("cash-flow-body");
-    expect(within(screen.getByTestId("cash-flow-months")).getAllByTestId("cash-flow-month")).toHaveLength(CASH_FLOW_MONTHS_PAGE);
-    expect(screen.queryByRole("button", { name: CASH_FLOW_LOAD_MORE_MESSAGES.loadMore })).toBeNull();
-  });
-
   it("offers no account picker when there are no accounts", async () => {
     startMoneyViewsServer();
     await loaded();
-    expect(screen.queryByRole("button", { name: new RegExp(MSG.accountLabel) })).toBeNull();
+    expect(screen.queryByRole("button", { name: `${MSG.accountLabel}, ${MSG.allAccounts}` })).toBeNull();
   });
 
   it("says when the accounts failed to load, and shows the picker once a retry works", async () => {
@@ -222,7 +215,7 @@ describe("the cash flow screen", () => {
     await screen.findByText(MESSAGES.accountsFailed);
     server.failAccountsWith = null;
     await fireEvent.press(screen.getByRole("button", { name: MONEY_VIEWS_MESSAGES.tryAgain }));
-    expect(await screen.findByRole("button", { name: new RegExp(MSG.accountLabel) })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: `${MSG.accountLabel}, ${MSG.allAccounts}` })).toBeTruthy();
   });
 
   describe("at the largest text size on the narrowest screen", () => {

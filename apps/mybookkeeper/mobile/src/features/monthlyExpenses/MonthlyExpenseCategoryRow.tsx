@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { MONTHLY_EXPENSES_SCREEN_MESSAGES as MESSAGES } from "../../constants/monthlyExpenses";
 import FitMoney from "../money/FitMoney";
+import { spokenBalance } from "../money/moneySpeech";
 import MonthlyExpenseCategoryDetail from "./MonthlyExpenseCategoryDetail";
 
 interface MonthlyExpenseCategoryRowProps {
@@ -25,8 +26,8 @@ export default function MonthlyExpenseCategoryRow({ category, currency, query }:
   return (
     <View style={{ gap: spacing.sm }} testID="monthly-expense-category">
       <Pressable
-        accessibilityHint={isOpen ? MESSAGES.closeCategory(category.label) : MESSAGES.openCategory(category.label)}
-        accessibilityLabel={MESSAGES.categorySummary(category.label, average, category.share_percent)}
+        accessibilityHint={isOpen ? MESSAGES.closeCategory : MESSAGES.openCategory}
+        accessibilityLabel={MESSAGES.categorySummary(category.label, spokenBalance(category.average_cents, currency), category.share_percent)}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen((was) => !was)}

@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 import { MONTHLY_EXPENSE_PAYEES_LOAD_MORE, MONTHLY_EXPENSE_PAYEES_PAGE } from "../../constants/monthlyExpenses";
 import FitMoney from "../money/FitMoney";
 import { spokenBalance } from "../money/moneySpeech";
-import { useShowMore } from "../money/useShowMore";
+import { useShowMore } from "@mybookkeeper/api-client/hooks/useShowMore";
 
 interface MonthlyExpensePayeeListProps {
   payees: readonly MonthlyExpensePayee[];

@@ -3105,6 +3105,7 @@
         "api-client/src/constants/monthlyExpensesMessages.ts",
         "frontend/src/shared/lib/monthly-expenses-pages.ts",
         "api-client/src/types/monthly-expenses/",
+        "api-client/src/hooks/useShowMore.ts",
         "api-client/src/constants/monthlyExpenses.ts",
         "api-client/src/utils/expenseAccountLabel.ts",
         "backend/app/core/payee_keys.py",

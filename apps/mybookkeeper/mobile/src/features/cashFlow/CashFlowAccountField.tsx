@@ -35,7 +35,7 @@ export default function CashFlowAccountField({ accountId, accounts, error, onCha
           onChange(next === ALL_ACCOUNTS ? null : next);
         }}
         options={[{ value: ALL_ACCOUNTS, label: MSG.allAccounts }, ...accounts.map((account) => ({ value: account.id, label: financialAccountLabel(account) }))]}
-        title={MESSAGES.accountSheetTitle}
+        title={MSG.accountLabel}
         value={accountId ?? ALL_ACCOUNTS}
       />
     </>

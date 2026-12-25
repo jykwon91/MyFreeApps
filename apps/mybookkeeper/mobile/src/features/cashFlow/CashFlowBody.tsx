@@ -28,7 +28,7 @@ export default function CashFlowBody({ cashFlow }: CashFlowBodyProps) {
         <MoneyRow cents={totals.net_cents} currency={currency} isEmphasised label={MSG.net} testID="cash-flow-total-net" />
       </HomeCard>
       {isEmpty ? (
-        <EmptyState body={MESSAGES.emptyBody} heading={MESSAGES.emptyHeading} />
+        <EmptyState body={MESSAGES.emptyBody} heading={MSG.empty} />
       ) : (
         <>
           <CashFlowChart cashFlow={cashFlow} />
