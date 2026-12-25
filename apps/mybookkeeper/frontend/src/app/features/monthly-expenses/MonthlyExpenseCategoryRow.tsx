@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import type { MonthlyExpenseCategory } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-category";
 import type { MonthlyExpensesQuery } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expenses-query";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import MonthlyExpenseCategoryDetail from "./MonthlyExpenseCategoryDetail";
 
 export interface MonthlyExpenseCategoryRowProps {

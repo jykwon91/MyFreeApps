@@ -5,7 +5,8 @@ const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 const ES_MODULE_PACKAGES = "(?:react-redux|@reduxjs/toolkit|immer|reselect|redux|redux-thunk|axios|marked|github-slugger)";
 
 // Behind UTC, so a date read as UTC by mistake lands on the day before and fails a test.
-process.env.TZ = "America/Los_Angeles";
+// TEST_TZ runs the same tests in another zone: TEST_TZ=Asia/Kolkata npx jest __tests__/CashFlowScreen.test.tsx
+process.env.TZ = process.env.TEST_TZ ?? "America/Los_Angeles";
 
 module.exports = {
   preset: "jest-expo",

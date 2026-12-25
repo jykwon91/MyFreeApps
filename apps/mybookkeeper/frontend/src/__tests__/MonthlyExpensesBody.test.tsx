@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MonthlyExpensesBody, { type MonthlyExpensesBodyProps } from "@/app/features/monthly-expenses/MonthlyExpensesBody";
 import type { MonthlyExpenses } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expenses";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import { MONTHLY_EXPENSE_SKELETON_CATEGORIES } from "@/shared/lib/monthly-expenses-pages";
 
 vi.mock("@/app/features/monthly-expenses/MonthlyExpenseCategoryDetail", () => ({

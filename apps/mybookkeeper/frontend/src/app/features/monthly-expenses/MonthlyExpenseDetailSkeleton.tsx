@@ -1,5 +1,5 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 
 const PAYEE_ROWS = 3;
 const PAYMENT_ROWS = 3;

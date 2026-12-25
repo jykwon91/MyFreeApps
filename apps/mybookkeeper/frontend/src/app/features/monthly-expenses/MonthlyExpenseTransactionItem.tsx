@@ -1,7 +1,7 @@
 import type { MonthlyExpenseTransaction } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-transaction";
 import { expenseAccountLabel } from "@mybookkeeper/api-client/utils/expenseAccountLabel";
 import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 
 export interface MonthlyExpenseTransactionItemProps {
   transaction: MonthlyExpenseTransaction;

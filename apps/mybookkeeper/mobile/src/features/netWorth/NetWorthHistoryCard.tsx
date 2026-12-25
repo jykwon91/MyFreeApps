@@ -9,7 +9,7 @@ import { NET_WORTH_CHART_HEIGHT, NET_WORTH_SCREEN_MESSAGES as MESSAGES } from ".
 import HomeCard from "../home/HomeCard";
 import NetWorthChart from "./NetWorthChart";
 import NetWorthValues from "./NetWorthValues";
-import { spokenBalance, spokenDay } from "./netWorthSpeech";
+import { spokenBalance, spokenDay } from "../money/moneySpeech";
 
 interface NetWorthHistoryCardProps {
   range: NetWorthRange;

@@ -32,11 +32,11 @@ routes:
   /investments:
     not_on_mobile: The holdings of the investment accounts; the website only for now.
   /cash-flow:
-    not_on_mobile: Money in against money out, month by month; the website only for now.
+    screen: (app)/cash-flow/index
   /personal-finances:
     not_on_mobile: A dashboard of income and expenses through the accounts; the website only for now.
   /monthly-expenses:
-    not_on_mobile: The average month of spending and where it goes; the website only for now.
+    screen: (app)/monthly-expenses/index
   /plaid-oauth:
     not_on_mobile: The return page of the website's bank-connect flow; bank linking is web-only for now.
   /spending-categories:

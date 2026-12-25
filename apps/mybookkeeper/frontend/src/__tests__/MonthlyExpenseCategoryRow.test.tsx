@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import MonthlyExpenseCategoryRow from "@/app/features/monthly-expenses/MonthlyExpenseCategoryRow";
 import type { MonthlyExpenseCategoryDetail } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-category-detail";
 import type { MonthlyExpenseTransaction } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-transaction";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import { MONTHLY_EXPENSE_PAYMENTS_PAGE_SIZE } from "@/shared/lib/monthly-expenses-pages";
 
 const useDetail = vi.fn();

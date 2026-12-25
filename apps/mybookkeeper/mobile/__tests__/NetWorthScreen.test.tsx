@@ -7,8 +7,9 @@ import * as localeSeparator from "@platform/core/utils/localeDecimalSeparator";
 import { Provider } from "react-redux";
 import { fontSize, spacing, ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
-import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CARD_BORDER_WIDTH, NET_WORTH_GLYPH_WIDTH_EM, NET_WORTH_LARGEST_TEXT_SCALE, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_MONEY_WORST_CASE, NET_WORTH_NARROWEST_SCREEN_WIDTH, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
-import { spokenBalance } from "../src/features/netWorth/netWorthSpeech";
+import { FIT_MONEY_GLYPH_WIDTH_EM, FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_MIN_FONT_SCALE, FIT_MONEY_NARROWEST_SCREEN_WIDTH, FIT_MONEY_WORST_CASE } from "../src/constants/fitMoney";
+import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CARD_BORDER_WIDTH, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
+import { spokenBalance } from "../src/features/money/moneySpeech";
 import NetWorthScreen from "../src/features/netWorth/NetWorthScreen";
 import { store } from "../src/lib/store";
 import { holdAndCountWrites } from "../test-support/holdAndCountWrites";
@@ -373,30 +374,30 @@ describe("large text", () => {
   });
 
   it("keeps the longest supported amount whole on one line", async () => {
-    setFontScale(NET_WORTH_LARGEST_TEXT_SCALE);
+    setFontScale(FIT_MONEY_LARGEST_TEXT_SCALE);
     startNetWorthServer(aNetWorth({ net_cents: -99_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
-    expect(total).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
+    expect(total).toHaveTextContent(FIT_MONEY_WORST_CASE);
     expect(total.props.numberOfLines).toBe(1);
-    expect(total.props.minimumFontScale).toBe(NET_WORTH_MONEY_MIN_FONT_SCALE);
+    expect(total.props.minimumFontScale).toBe(FIT_MONEY_MIN_FONT_SCALE);
   });
 
   it("has a floor low enough for the longest amount in the headline at the largest text size on the narrowest phone", () => {
     // Screen padding and card padding are both spacing.lg; the card also has a border each side.
-    const room = NET_WORTH_NARROWEST_SCREEN_WIDTH - 2 * spacing.lg - 2 * spacing.lg - 2 * NET_WORTH_CARD_BORDER_WIDTH;
-    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_GLYPH_WIDTH_EM * fontSize.xl * NET_WORTH_LARGEST_TEXT_SCALE * NET_WORTH_MONEY_MIN_FONT_SCALE;
+    const room = FIT_MONEY_NARROWEST_SCREEN_WIDTH - 2 * spacing.lg - 2 * spacing.lg - 2 * NET_WORTH_CARD_BORDER_WIDTH;
+    const widestAtFloor = FIT_MONEY_WORST_CASE.length * FIT_MONEY_GLYPH_WIDTH_EM * fontSize.xl * FIT_MONEY_LARGEST_TEXT_SCALE * FIT_MONEY_MIN_FONT_SCALE;
     expect(widestAtFloor).toBeLessThan(room);
   });
 
   it("wraps an amount longer than that after a comma at the floor size, so no digit is hidden", async () => {
-    setFontScale(NET_WORTH_LARGEST_TEXT_SCALE);
+    setFontScale(FIT_MONEY_LARGEST_TEXT_SCALE);
     startNetWorthServer(aNetWorth({ net_cents: -999_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
     expect(total.props.numberOfLines).toBeUndefined();
     expect(total.props.children.replaceAll("\u200B", "")).toBe("-$9,999,999,999,999.99");
-    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(fontSize.xl * NET_WORTH_MONEY_MIN_FONT_SCALE);
+    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(fontSize.xl * FIT_MONEY_MIN_FONT_SCALE);
   });
 
   it("sizes the chart's side-label column from every label, so a narrower label of the same length can't set the width", async () => {
