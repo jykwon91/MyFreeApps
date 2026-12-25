@@ -7,7 +7,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { applyMortgageDraftToForm } from "../utils/mortgageDraft";
+import { mortgageFormProblems } from "../utils/mortgageFormProblems";
 import { EMPTY_MORTGAGE_FORM } from "../utils/mortgageForm";
+import type { MortgageFormValues } from "../types/mortgage/mortgage-form-values";
 import type { MortgageDraft } from "../types/mortgage/mortgage-draft";
 
 const EMPTY_DRAFT: MortgageDraft = {
@@ -31,10 +33,32 @@ const EMPTY_DRAFT: MortgageDraft = {
   unrepresented: [],
 };
 
+const applyDot = (values: MortgageFormValues, draft: MortgageDraft) => applyMortgageDraftToForm(values, draft, ".");
+
+describe.each([
+  [".", "250.5"],
+  [",", "250,5"],
+] as const)("a read statement on a %s keypad", (separator, shownAmount) => {
+  const read: MortgageDraft = { ...EMPTY_DRAFT, current_balance_cents: 25_050, monthly_escrow_cents: 0, original_principal_cents: 1 };
+
+  it("fills every amount with the keypad's own decimal separator", () => {
+    const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, read, separator);
+    expect(values.balanceDollars).toBe(shownAmount);
+    expect(values.monthlyEscrowDollars).toBe("0");
+    expect(values.originalPrincipalDollars).toBe(separator === "." ? "0.01" : "0,01");
+  });
+
+  it("never reads the filled amount plus two more typed digits as 250,505 dollars", () => {
+    const filled = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, read, separator).balanceDollars;
+    const problems = mortgageFormProblems({ ...EMPTY_MORTGAGE_FORM, balanceDollars: `${filled}05` }, separator);
+    expect(problems.balanceDollars).toBe("not_a_number");
+  });
+});
+
 describe("applyMortgageDraftToForm", () => {
   it("fills the form from a fully read statement", () => {
     // 6734 Peerless, as its TDECU statement reads.
-    const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, {
+    const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       lender: "TDECU",
       account_number: "240224944",
@@ -60,7 +84,7 @@ describe("applyMortgageDraftToForm", () => {
 
   it("leaves what the operator already typed alone", () => {
     const typed = { ...EMPTY_MORTGAGE_FORM, lender: "TDECU", notes: "mine" };
-    const values = applyMortgageDraftToForm(typed, EMPTY_DRAFT);
+    const values = applyDot(typed, EMPTY_DRAFT);
     expect(values.lender).toBe("TDECU");
     expect(values.notes).toBe("mine");
   });
@@ -68,7 +92,7 @@ describe("applyMortgageDraftToForm", () => {
   it("never overwrites the operator's own notes with the reader's", () => {
     // The notes field is where they keep their own record of the loan.
     const typed = { ...EMPTY_MORTGAGE_FORM, notes: "Refi quote from Feb." };
-    const values = applyMortgageDraftToForm(typed, {
+    const values = applyDot(typed, {
       ...EMPTY_DRAFT,
       notes: "Statement covers the August billing cycle.",
     });
@@ -78,7 +102,7 @@ describe("applyMortgageDraftToForm", () => {
   it("ignores a rate type the form has no option for", () => {
     // A reader that answers "variable-ish" must not put the select into a
     // state the operator cannot see or correct.
-    const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, {
+    const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       rate_type: "variable-ish",
     });
@@ -87,7 +111,7 @@ describe("applyMortgageDraftToForm", () => {
 
   it("carries an adjustable loan's reset date across", () => {
     // 6732 Peerless: "Interest Rate Until February, 2035".
-    const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, {
+    const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       rate_type: "arm",
       fixed_until: "2035-02-01",
@@ -99,7 +123,7 @@ describe("applyMortgageDraftToForm", () => {
   it("renders a zero payment as a real zero, not as unread", () => {
     // A paid-ahead loan bills $0 this month, which is a fact the statement
     // states rather than a field it omitted.
-    const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, {
+    const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       monthly_principal_cents: 0,
     });

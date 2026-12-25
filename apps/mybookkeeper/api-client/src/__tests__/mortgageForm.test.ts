@@ -7,6 +7,7 @@
  * ride along on a fixed-rate loan the row would then reject.
  */
 import { describe, it, expect } from "vitest";
+import { mortgageFormProblems } from "../utils/mortgageFormProblems";
 import {
   EMPTY_MORTGAGE_FORM,
   mortgageToFormValues,
@@ -129,7 +130,7 @@ describe("toMortgagePayload", () => {
 
 describe("mortgageToFormValues", () => {
   it("round-trips a stored loan back through the payload unchanged", () => {
-    const payload = toMortgagePayload(mortgageToFormValues(MORTGAGE), ".");
+    const payload = toMortgagePayload(mortgageToFormValues(MORTGAGE, "."), ".");
     expect(payload.lender).toBe("Chase");
     expect(payload.account_number).toBe("1395862051");
     expect(payload.interest_rate).toBe("2.990");
@@ -152,10 +153,49 @@ describe("mortgageToFormValues", () => {
       interest_rate: null,
       term_months: null,
       current_balance_cents: null,
-    });
+    }, ".");
     expect(values.lender).toBe("");
     expect(values.interestRate).toBe("");
     expect(values.termMonths).toBe("");
     expect(values.balanceDollars).toBe("");
+  });
+
+  describe.each([[".", "250.5"], [",", "250,5"]] as const)("on a %s keypad", (separator, shown) => {
+    const loanWith = (cents: number | null) => ({ ...MORTGAGE, current_balance_cents: cents });
+
+    it("shows an amount with the keypad's own decimal separator", () => {
+      expect(mortgageToFormValues(loanWith(25_050), separator).balanceDollars).toBe(shown);
+    });
+
+    it("never reads $250.50 plus two more typed digits as $250,505", () => {
+      const prefilled = mortgageToFormValues(loanWith(25_050), separator);
+      const typed = { ...prefilled, balanceDollars: `${prefilled.balanceDollars}05` };
+      expect(toMortgagePayload(typed, separator).current_balance_cents).not.toBe(25_050_500);
+      expect(mortgageFormProblems(typed, separator).balanceDollars).toBeDefined();
+    });
+
+    it("keeps $250.55 when one more digit is typed after the prefilled amount", () => {
+      const prefilled = mortgageToFormValues(loanWith(25_050), separator);
+      const typed = { ...prefilled, balanceDollars: `${prefilled.balanceDollars}5` };
+      expect(toMortgagePayload(typed, separator).current_balance_cents).toBe(25_055);
+    });
+
+    it("saves unchanged values back to the same cents for every stored amount", () => {
+      for (const cents of [0, 1, 5, 10, 99, 100, 25_050, 123_456_789, 99_999_999_999_99]) {
+        const payload = toMortgagePayload(mortgageToFormValues(loanWith(cents), separator), separator);
+        expect(payload.current_balance_cents).toBe(cents);
+      }
+    });
+
+    it("shows no amount as blank, and zero and one cent as typed", () => {
+      expect(mortgageToFormValues(loanWith(null), separator).balanceDollars).toBe("");
+      expect(mortgageToFormValues(loanWith(0), separator).balanceDollars).toBe("0");
+      expect(mortgageToFormValues(loanWith(1), separator).balanceDollars).toBe(`0${separator}01`);
+    });
+
+    it("applies the separator to every money field", () => {
+      const values = mortgageToFormValues({ ...MORTGAGE, original_principal_cents: 1_050, monthly_principal_cents: 1_150, monthly_interest_cents: 1_250, monthly_escrow_cents: 1_350 }, separator);
+      expect([values.originalPrincipalDollars, values.monthlyPrincipalDollars, values.monthlyInterestDollars, values.monthlyEscrowDollars]).toEqual([`10${separator}5`, `11${separator}5`, `12${separator}5`, `13${separator}5`]);
+    });
   });
 });
