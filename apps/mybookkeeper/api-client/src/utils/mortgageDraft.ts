@@ -3,7 +3,7 @@ import type { MortgageDraft } from "../types/mortgage/mortgage-draft";
 import type { MortgageFormValues } from "../types/mortgage/mortgage-form-values";
 import { MORTGAGE_RATE_TYPES } from "../types/mortgage/mortgage-rate-type";
 import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
-import { centsToMoneyText } from "./centsToMoneyText";
+import { centsToOptionalMoneyText } from "./centsToOptionalMoneyText";
 
 /**
  * Turning a read statement into form state.
@@ -13,10 +13,6 @@ import { centsToMoneyText } from "./centsToMoneyText";
  * blanks it. The operator may have typed the lender before reaching for the
  * statement, and a field the statement didn't state must not erase it.
  */
-
-function moneyText(cents: number | null, decimalSeparator: DecimalSeparator): string | null {
-  return cents === null ? null : centsToMoneyText(cents, decimalSeparator);
-}
 
 function asRateType(value: string | null): MortgageRateType | null {
   return MORTGAGE_RATE_TYPES.includes(value as MortgageRateType)
@@ -35,14 +31,14 @@ function draftedFields(draft: MortgageDraft, decimalSeparator: DecimalSeparator)
     rateType: asRateType(draft.rate_type),
     interestRate: draft.interest_rate,
     fixedUntil: draft.fixed_until,
-    balanceDollars: moneyText(draft.current_balance_cents, decimalSeparator),
+    balanceDollars: centsToOptionalMoneyText(draft.current_balance_cents, decimalSeparator),
     statementDate: draft.statement_date,
-    originalPrincipalDollars: moneyText(draft.original_principal_cents, decimalSeparator),
+    originalPrincipalDollars: centsToOptionalMoneyText(draft.original_principal_cents, decimalSeparator),
     maturityDate: draft.maturity_date,
     termMonths: numberToString(draft.term_months),
-    monthlyPrincipalDollars: moneyText(draft.monthly_principal_cents, decimalSeparator),
-    monthlyInterestDollars: moneyText(draft.monthly_interest_cents, decimalSeparator),
-    monthlyEscrowDollars: moneyText(draft.monthly_escrow_cents, decimalSeparator),
+    monthlyPrincipalDollars: centsToOptionalMoneyText(draft.monthly_principal_cents, decimalSeparator),
+    monthlyInterestDollars: centsToOptionalMoneyText(draft.monthly_interest_cents, decimalSeparator),
+    monthlyEscrowDollars: centsToOptionalMoneyText(draft.monthly_escrow_cents, decimalSeparator),
   };
 
   const set: Partial<MortgageFormValues> = {};

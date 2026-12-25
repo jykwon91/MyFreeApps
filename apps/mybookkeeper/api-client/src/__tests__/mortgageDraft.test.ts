@@ -33,7 +33,7 @@ const EMPTY_DRAFT: MortgageDraft = {
   unrepresented: [],
 };
 
-const applyDot: (values: MortgageFormValues, draft: MortgageDraft) => MortgageFormValues = (values, draft) => applyMortgageDraftToForm(values, draft, ".");
+const applyDot = (values: MortgageFormValues, draft: MortgageDraft) => applyMortgageDraftToForm(values, draft, ".");
 
 describe.each([
   [".", "250.5"],
@@ -51,7 +51,7 @@ describe.each([
   it("never reads the filled amount plus two more typed digits as 250,505 dollars", () => {
     const filled = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, read, separator).balanceDollars;
     const problems = mortgageFormProblems({ ...EMPTY_MORTGAGE_FORM, balanceDollars: `${filled}05` }, separator);
-    expect(problems.balanceDollars).toBeTruthy();
+    expect(problems.balanceDollars).toBe("not_a_number");
   });
 });
 
