@@ -3020,7 +3020,7 @@
         "backend/alembic/versions/networth261124_net_worth_snapshots.py",
         "frontend/src/app/pages/NetWorth.tsx",
         "frontend/src/app/features/net-worth/",
-        "frontend/src/shared/lib/net-worth-messages.ts",
+        "api-client/src/constants/netWorthMessages.ts",
         "frontend/src/shared/lib/net-worth-chart.ts",
         "frontend/src/shared/lib/net-worth-update-pages.ts",
         "api-client/src/store/netWorthApi.ts",
