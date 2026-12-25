@@ -4,7 +4,7 @@ import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import Svg, { G, Line, Path } from "react-native-svg";
-import { NET_WORTH_AREA_OPACITY, NET_WORTH_AXIS_GAPS, NET_WORTH_AXIS_LABEL_PAD, NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CHART_HEIGHT, NET_WORTH_LINE_STROKE } from "../../constants/netWorth";
+import { NET_WORTH_AREA_OPACITY, NET_WORTH_AXIS_GAPS, NET_WORTH_AXIS_LABEL_PAD, NET_WORTH_AXIS_LABEL_SLACK, NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CHART_HEIGHT, NET_WORTH_LINE_STROKE } from "../../constants/netWorth";
 import NetWorthAxisLabel from "./NetWorthAxisLabel";
 import { netWorthAxisDays } from "./netWorthAxisDays";
 import { areaPath, chartPoints, linePath, valueAxis } from "./netWorthChartScale";
@@ -32,7 +32,7 @@ export default function NetWorthChart({ rows, accessibilityLabel }: NetWorthChar
     <View accessibilityLabel={accessibilityLabel} accessibilityRole="image" accessible style={{ gap: spacing.xs }} testID="net-worth-chart">
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <View importantForAccessibility="no-hide-descendants" style={{ height: plotHeight }}>
-          <Text maxFontSizeMultiplier={NET_WORTH_AXIS_MAX_FONT_SCALE} style={[labelStyle, { height: 0, opacity: 0 }]}>{widestLabel}</Text>
+          <Text maxFontSizeMultiplier={NET_WORTH_AXIS_MAX_FONT_SCALE} style={[labelStyle, { height: 0, opacity: 0, paddingLeft: NET_WORTH_AXIS_LABEL_SLACK }]}>{widestLabel}</Text>
           {axis.ticks.map((tick) => (
             <NetWorthAxisLabel centerY={NET_WORTH_AXIS_LABEL_PAD + gridY(tick)} key={tick}>{axisMoney(tick)}</NetWorthAxisLabel>
           ))}

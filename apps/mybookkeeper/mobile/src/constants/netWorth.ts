@@ -42,6 +42,9 @@ export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.5;
 /** Room above and below the plot, so the first and last side labels centre on their gridlines. */
 export const NET_WORTH_AXIS_LABEL_PAD = 12;
 
+/** Extra width on the side-label column, so a label exactly as wide as the widest never wraps for a rounding error. */
+export const NET_WORTH_AXIS_LABEL_SLACK = 4;
+
 /** Days listed under "Show values" before "Show more". */
 export const NET_WORTH_VALUES_PAGE = 30;
 

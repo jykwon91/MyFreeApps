@@ -16,8 +16,9 @@ export default function NetWorthAxisLabel({ children, centerY }: NetWorthAxisLab
   return (
     <Text
       maxFontSizeMultiplier={NET_WORTH_AXIS_MAX_FONT_SCALE}
+      numberOfLines={1}
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-      style={{ position: "absolute", right: 0, top: centerY - height / 2, fontSize: fontSize.xs, color: colors.mutedForeground }}
+      style={{ position: "absolute", left: 0, right: 0, textAlign: "right", top: centerY - height / 2, fontSize: fontSize.xs, color: colors.mutedForeground }}
     >
       {children}
     </Text>
