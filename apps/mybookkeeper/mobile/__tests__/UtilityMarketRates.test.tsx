@@ -177,6 +177,41 @@ describe("MarketRateFormScreen", () => {
     expect(JSON.parse(String(writesTo(server, "put")[0].data)).monthly_cents).toBe(4999);
   });
 
+  describe.each([{ keypad: "." as const }, { keypad: "," as const }])("changing a recorded internet price on a $keypad keypad", ({ keypad }) => {
+    const internet = () => aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 });
+    const figureLabel = new RegExp(`^${MARKET_RATE_MESSAGES.figureFlat.replace(/[()$]/g, "\\$&")}`);
+
+    it("opens the price with the keypad's own mark and saves it untouched as the same cents", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startUtilityServer({ benchmarks: [internet()] });
+      await show(<MarketRateFormScreen serviceType="internet" />);
+      expect((await screen.findByLabelText(figureLabel)).props.value).toBe(`69${keypad}99`);
+      await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(JSON.parse(String(writesTo(server, "put")[0].data)).monthly_cents).toBe(6999);
+    });
+
+    it("refuses a third decimal typed after the opened price", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startUtilityServer({ benchmarks: [internet()] });
+      await show(<MarketRateFormScreen serviceType="internet" />);
+      await fireEvent.changeText(await screen.findByLabelText(figureLabel), `69${keypad}995`);
+      await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
+      expect(await screen.findByText(BENCHMARK_FORM_PROBLEMS.moneyTooPrecise(keypad), SHOWN)).toBeTruthy();
+      expect(writesTo(server, "put")).toHaveLength(0);
+    });
+
+    it("saves an untouched per-kWh rate exactly as stored", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startUtilityServer({ benchmarks: [aBenchmark()] });
+      await show(<MarketRateFormScreen serviceType="electricity" />);
+      await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`));
+      await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(JSON.parse(String(writesTo(server, "put")[0].data)).rate_cents_per_kwh).toBe("11.0000");
+    });
+  });
+
   it("opens on the rate already recorded and offers to remove it", async () => {
     startUtilityServer({ benchmarks: [aBenchmark()] });
     await show(<MarketRateFormScreen serviceType="electricity" />);

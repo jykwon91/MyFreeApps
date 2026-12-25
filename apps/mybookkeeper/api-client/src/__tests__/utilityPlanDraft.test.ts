@@ -44,6 +44,22 @@ const TYPED: UtilityPlanFormValues = {
   accountNumber: "204430810",
 };
 
+describe("applyDraftToForm on a decimal-comma phone", () => {
+  it("fills dollar amounts with the keypad's comma and leaves the per-kWh rates alone", () => {
+    const values = applyDraftToForm(
+      EMPTY_UTILITY_PLAN_FORM,
+      draft({ energy_charge_cents_per_kwh: "14.1100", monthly_base_charge_cents: 439, early_termination_fee_cents: 15000, bill_credit_amount_cents: 3500, equipment_fee_monthly_cents: 1500 }),
+      ",",
+    );
+
+    expect(values).toMatchObject({ energyCharge: "14.11", monthlyBase: "4,39", etf: "150,00", billCreditAmount: "35,00", equipmentFeeMonthly: "15,00" });
+  });
+
+  it("leaves a dollar field the document did not state as it was", () => {
+    expect(applyDraftToForm({ ...TYPED, etf: "99,50" }, draft(), ",").etf).toBe("99,50");
+  });
+});
+
 describe("applyDraftToForm", () => {
   it("fills the fields the document stated", () => {
     const values = applyDraftToForm(
@@ -55,7 +71,7 @@ describe("applyDraftToForm", () => {
         energy_charge_cents_per_kwh: "14.1100",
         early_termination_fee_cents: 15000,
         term_end_date: "2027-02-17",
-      }),
+      }), ".",
     );
 
     expect(values.providerName).toBe("Constellation");
@@ -67,7 +83,7 @@ describe("applyDraftToForm", () => {
   it("never blanks a field the operator already typed", () => {
     // The whole reason the overlay is a merge and not a replace: the document
     // is silent on the account number, and silence is not an instruction.
-    const values = applyDraftToForm(TYPED, draft({ provider_name: "Reliant" }));
+    const values = applyDraftToForm(TYPED, draft({ provider_name: "Reliant" }), ".");
 
     expect(values.accountNumber).toBe("204430810");
     expect(values.providerName).toBe("Reliant");
@@ -76,7 +92,7 @@ describe("applyDraftToForm", () => {
   it("keeps a bill credit the operator ticked even when the document is silent", () => {
     const values = applyDraftToForm(
       { ...EMPTY_UTILITY_PLAN_FORM, hasBillCredit: true },
-      draft({ has_bill_credit: false }),
+      draft({ has_bill_credit: false }), ".",
     );
 
     expect(values.hasBillCredit).toBe(true);
@@ -89,7 +105,7 @@ describe("applyDraftToForm", () => {
         has_bill_credit: true,
         bill_credit_amount_cents: 3500,
         bill_credit_threshold_kwh: 1000,
-      }),
+      }), ".",
     );
 
     expect(values.hasBillCredit).toBe(true);
@@ -103,7 +119,7 @@ describe("applyDraftToForm", () => {
     // option that silently fails to save.
     const values = applyDraftToForm(
       EMPTY_UTILITY_PLAN_FORM,
-      draft({ service_type: "electric", rate_type: "fixed_rate" }),
+      draft({ service_type: "electric", rate_type: "fixed_rate" }), ".",
     );
 
     expect(values.serviceType).toBe(EMPTY_UTILITY_PLAN_FORM.serviceType);
@@ -113,7 +129,7 @@ describe("applyDraftToForm", () => {
   it("trims a padded rate so an untouched input doesn't look edited", () => {
     const values = applyDraftToForm(
       EMPTY_UTILITY_PLAN_FORM,
-      draft({ tdu_charge_cents_per_kwh: "5.3509", avg_price_cents_per_kwh_at_1000: "10.0000" }),
+      draft({ tdu_charge_cents_per_kwh: "5.3509", avg_price_cents_per_kwh_at_1000: "10.0000" }), ".",
     );
 
     expect(values.tduCharge).toBe("5.3509");
@@ -123,7 +139,7 @@ describe("applyDraftToForm", () => {
   it("keeps a stated zero rather than treating it as nothing read", () => {
     const values = applyDraftToForm(
       EMPTY_UTILITY_PLAN_FORM,
-      draft({ monthly_base_charge_cents: 0 }),
+      draft({ monthly_base_charge_cents: 0 }), ".",
     );
 
     expect(values.monthlyBase).toBe("0.00");
@@ -132,7 +148,7 @@ describe("applyDraftToForm", () => {
   it("fills the minimum-usage terms the form now holds", () => {
     const values = applyDraftToForm(
       EMPTY_UTILITY_PLAN_FORM,
-      draft({ min_usage_fee_cents: 995, min_usage_threshold_kwh: 1000 }),
+      draft({ min_usage_fee_cents: 995, min_usage_threshold_kwh: 1000 }), ".",
     );
 
     expect(values.minUsageFee).toBe("9.95");
@@ -149,7 +165,7 @@ describe("applyDraftToForm", () => {
         download_mbps: 1000,
         upload_mbps: 35,
         data_cap_gb: 1200,
-      }),
+      }), ".",
     );
 
     expect(values.serviceType).toBe("internet");

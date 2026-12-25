@@ -29,9 +29,9 @@ const SERVICE_OPTIONS = UTILITY_SERVICE_TYPES.map((service) => ({ value: service
 /** Adds a plan, or changes `original`. Values live here so a reload can't overwrite typing. */
 export default function UtilityPlanForm({ original }: { original: UtilityPlanDetail | null }) {
   const { spacing } = useTheme();
-  const saved = original ? toUtilityPlanFormValues(original) : EMPTY_UTILITY_PLAN_FORM;
-  const [values, setValues] = useState<UtilityPlanFormValues>(saved);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const saved = original ? toUtilityPlanFormValues(original, decimalSeparator) : EMPTY_UTILITY_PLAN_FORM;
+  const [values, setValues] = useState<UtilityPlanFormValues>(saved);
   const [propertyId, setPropertyId] = useState("");
   const [draft, setDraft] = useState<UtilityPlanDraft | null>(null);
   const [hasTried, setHasTried] = useState(false);
@@ -67,7 +67,7 @@ export default function UtilityPlanForm({ original }: { original: UtilityPlanDet
               messages={UTILITY_PLAN_READER_MESSAGES}
               onRead={(read) => {
                 setDraft(read);
-                setValues((current) => applyDraftToForm(current, read));
+                setValues((current) => applyDraftToForm(current, read, decimalSeparator));
               }}
               photoName={UTILITY_PLAN_PHOTO_NAME}
               readers={readers}

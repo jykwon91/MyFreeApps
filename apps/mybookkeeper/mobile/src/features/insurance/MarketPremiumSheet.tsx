@@ -23,7 +23,7 @@ export default function MarketPremiumSheet({ existing, onClose }: MarketPremiumS
   const [upsert] = useUpsertInsuranceBenchmarkMutation();
   const { isBusy, failure, clearFailure, submit } = useFormSubmit();
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const [initial] = useState(() => benchmarkToFormValues(existing, todayIso));
+  const [initial] = useState(() => benchmarkToFormValues(existing, todayIso, decimalSeparator));
   const [values, setValues] = useState<InsuranceBenchmarkFormValues>(initial);
   const [showError, setShowError] = useState(false);
   const fields = useFieldChain(["premium", "coverage", "region", "source", "notes"]);

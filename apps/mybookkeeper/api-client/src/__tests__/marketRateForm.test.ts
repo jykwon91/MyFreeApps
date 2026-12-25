@@ -38,16 +38,36 @@ describe("describeBenchmarkFigure", () => {
   });
 });
 
+describe("marketRateToFormValues on a decimal-comma phone", () => {
+  it("opens a monthly figure with the keypad's comma and a per-kWh rate as stored", () => {
+    expect(marketRateToFormValues("internet", aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 }), ",").figure).toBe("69,99");
+    expect(marketRateToFormValues("electricity", aBenchmark(), ",").figure).toBe("11.2500");
+  });
+
+  it("saves an untouched figure unchanged and refuses a typed third decimal", () => {
+    const internet = aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 });
+    const opened = marketRateToFormValues("internet", internet, ",");
+
+    expect(toMarketRateUpsert("internet", opened, ",").monthly_cents).toBe(6999);
+    expect(marketRateFormProblems("internet", { ...opened, figure: `${opened.figure}5` }, "2026-01-06", ",").figure).toBe(BENCHMARK_FORM_PROBLEMS.moneyTooPrecise(","));
+  });
+
+  it("saves an untouched per-kWh rate exactly as stored", () => {
+    const opened = marketRateToFormValues("electricity", aBenchmark(), ",");
+    expect(toMarketRateUpsert("electricity", opened, ",").rate_cents_per_kwh).toBe("11.2500");
+  });
+});
+
 describe("marketRateToFormValues", () => {
   it("opens empty, dated today, when nothing is recorded", () => {
-    const values = marketRateToFormValues("electricity", undefined);
+    const values = marketRateToFormValues("electricity", undefined, ".");
     expect(values).toMatchObject({ figure: "", source: "", notes: "" });
     expect(values.observedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("seeds a metered rate as stored and a monthly one in dollars", () => {
-    expect(marketRateToFormValues("electricity", aBenchmark())).toEqual({ figure: "11.2500", source: "Power to Choose", observedOn: "2026-01-05", notes: "12 month, 5 star" });
-    expect(marketRateToFormValues("internet", aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 })).figure).toBe("69.99");
+    expect(marketRateToFormValues("electricity", aBenchmark(), ".")).toEqual({ figure: "11.2500", source: "Power to Choose", observedOn: "2026-01-05", notes: "12 month, 5 star" });
+    expect(marketRateToFormValues("internet", aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 }), ".").figure).toBe("69.99");
   });
 });
 

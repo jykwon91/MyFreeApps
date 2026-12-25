@@ -298,6 +298,53 @@ describe("editing a utility plan", () => {
   });
 });
 
+describe.each([
+  { keypad: "." as const },
+  { keypad: "," as const },
+])("editing a saved plan on a $keypad keypad", ({ keypad }) => {
+  const money = (whole: string, cents: string) => `${whole}${keypad}${cents}`;
+  const label = (text: string) => new RegExp(`^${text.replace(/[()$]/g, "\\$&")}`);
+
+  it("opens every dollar amount with the keypad's own mark and does not count it as a change", async () => {
+    mockDecimalSeparator = keypad;
+    startUtilityServer({ detail: aUtilityPlanDetail() });
+    await show(<UtilityPlanEditScreen id="u1" />);
+    expect((await screen.findByLabelText(label(MESSAGES.earlyTerminationFee))).props.value).toBe(money("150", "00"));
+    expect(screen.getByLabelText(label(MESSAGES.monthlyBase)).props.value).toBe(money("4", "95"));
+    expect(screen.getByLabelText(label(MESSAGES.minUsageFee)).props.value).toBe(money("9", "95"));
+    expect(mockPreventRemove.active).toBe(false);
+  });
+
+  it("saves a changed provider with every stored amount and rate exactly as it was", async () => {
+    mockDecimalSeparator = keypad;
+    const server = startUtilityServer({ detail: aUtilityPlanDetail() });
+    await show(<UtilityPlanEditScreen id="u1" />);
+    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Direct Energy");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(JSON.parse(String(writesTo(server, "patch")[0].data))).toMatchObject({
+      provider_name: "Direct Energy",
+      monthly_base_charge_cents: 495,
+      early_termination_fee_cents: 15000,
+      min_usage_fee_cents: 995,
+      bill_credit_amount_cents: 10000,
+      energy_charge_cents_per_kwh: "8.5",
+      tdu_charge_cents_per_kwh: "5.3509",
+    });
+  });
+
+  it("refuses a third decimal typed after the opened fee instead of reading it as thousands", async () => {
+    mockDecimalSeparator = keypad;
+    const server = startUtilityServer({ detail: aUtilityPlanDetail() });
+    await show(<UtilityPlanEditScreen id="u1" />);
+    const fee = await screen.findByLabelText(label(MESSAGES.earlyTerminationFee));
+    await fireEvent.changeText(fee, `${fee.props.value}5`);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
+    expect(await screen.findByText(UTILITY_PLAN_FORM_PROBLEMS.notDollars(keypad), SHOWN)).toBeTruthy();
+    expect(writesTo(server, "patch")).toHaveLength(0);
+  });
+});
+
 describe("the plan screen's actions", () => {
   it("gives a viewer no way to change or remove the plan", async () => {
     startUtilityServer({ role: "viewer", detail: aUtilityPlanDetail() });

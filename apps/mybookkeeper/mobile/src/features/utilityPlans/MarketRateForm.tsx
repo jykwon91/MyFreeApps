@@ -22,10 +22,10 @@ interface MarketRateFormProps {
 /** Records one service's going rate, or changes or removes the one on file. */
 export default function MarketRateForm({ serviceType, existing }: MarketRateFormProps) {
   const { spacing } = useTheme();
-  const [saved] = useState(() => marketRateToFormValues(serviceType, existing));
+  const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [saved] = useState(() => marketRateToFormValues(serviceType, existing, decimalSeparator));
   const [values, setValues] = useState<MarketRateFormValues>(saved);
   const [hasTried, setHasTried] = useState(false);
-  const [decimalSeparator] = useState(deviceDecimalSeparator);
   const asking = useRef(false);
   const { save, remove, isSaving, isRemoving, isLeaving, failure } = useSaveMarketRate(serviceType, existing === undefined);
   const isBusy = isSaving || isRemoving;

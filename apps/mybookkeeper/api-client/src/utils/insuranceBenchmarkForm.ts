@@ -13,6 +13,7 @@ import type { InsuranceBenchmarkFormValues } from "../types/insurance/insurance-
 import type { InsuranceBenchmarkUpsertRequest } from "../types/insurance/insurance-benchmark-upsert-request";
 import { MONEY_AMOUNT_LOOKS_TYPED, MONEY_INPUT_MESSAGES } from "../constants/moneyInput";
 import { isTooLong, observedOnProblem } from "./benchmarkFieldChecks";
+import { centsToFixedMoneyText } from "./centsToFixedMoneyText";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeMoneyText } from "./normalizeMoneyText";
 
@@ -26,9 +27,10 @@ export function positiveDollarsToCents(value: string, decimalSeparator: DecimalS
 export function benchmarkToFormValues(
   existing: InsuranceBenchmark | null | undefined,
   today: string,
+  decimalSeparator: DecimalSeparator,
 ): InsuranceBenchmarkFormValues {
   return {
-    premium: existing ? (existing.annual_premium_cents / 100).toFixed(2) : "",
+    premium: existing ? centsToFixedMoneyText(existing.annual_premium_cents, decimalSeparator) : "",
     coverage: existing ? (existing.coverage_amount_cents / 100).toFixed(0) : "",
     regionLabel: existing?.region_label ?? "",
     source: existing?.source ?? "",

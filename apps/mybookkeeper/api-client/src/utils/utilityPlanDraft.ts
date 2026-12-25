@@ -1,5 +1,7 @@
 import type { UtilityPlanDraft } from "../types/utility/utility-plan-draft";
 import type { UtilityPlanFormValues } from "../types/utility/utility-plan-form-values";
+import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
+import { centsToFixedMoneyText } from "./centsToFixedMoneyText";
 import { UTILITY_PLAN_RATE_TYPES } from "../constants/utilityPlanRateTypes";
 import type { UtilityPlanRateType } from "../types/utility/utility-plan-rate-type";
 import { UTILITY_SERVICE_TYPES } from "../constants/utilityServiceTypes";
@@ -14,12 +16,6 @@ import type { UtilityServiceType } from "../types/utility/utility-service-type";
  * before reaching for the document, and a field the document didn't state must
  * not erase it.
  */
-
-/** Integer cents → the dollar string a money input expects: 439 → ``"4.39"``. */
-function centsToDollarString(value: number | null): string | null {
-  if (value === null) return null;
-  return (value / 100).toFixed(2);
-}
 
 /**
  * ``"11.6000"`` → ``"11.6"``, matching how a saved plan seeds the same input.
@@ -50,7 +46,8 @@ function asRateType(value: string | null): UtilityPlanRateType | null {
 }
 
 /** Every field the form holds, as the draft would set it, or null to leave alone. */
-function draftedFields(draft: UtilityPlanDraft): Partial<UtilityPlanFormValues> {
+function draftedFields(draft: UtilityPlanDraft, decimalSeparator: DecimalSeparator): Partial<UtilityPlanFormValues> {
+  const dollars = (cents: number | null): string | null => (cents === null ? null : centsToFixedMoneyText(cents, decimalSeparator));
   const candidates: Partial<Record<keyof UtilityPlanFormValues, unknown>> = {
     serviceType: asServiceType(draft.service_type),
     rateType: asRateType(draft.rate_type),
@@ -60,17 +57,17 @@ function draftedFields(draft: UtilityPlanDraft): Partial<UtilityPlanFormValues> 
     energyCharge: rateToInputString(draft.energy_charge_cents_per_kwh),
     tduCharge: rateToInputString(draft.tdu_charge_cents_per_kwh),
     avgPrice: rateToInputString(draft.avg_price_cents_per_kwh_at_1000),
-    monthlyBase: centsToDollarString(draft.monthly_base_charge_cents),
+    monthlyBase: dollars(draft.monthly_base_charge_cents),
     termMonths: intToInputString(draft.term_months),
     serviceStartDate: draft.service_start_date,
     termEndDate: draft.term_end_date,
-    etf: centsToDollarString(draft.early_termination_fee_cents),
-    billCreditAmount: centsToDollarString(draft.bill_credit_amount_cents),
+    etf: dollars(draft.early_termination_fee_cents),
+    billCreditAmount: dollars(draft.bill_credit_amount_cents),
     billCreditThreshold: intToInputString(draft.bill_credit_threshold_kwh),
-    minUsageFee: centsToDollarString(draft.min_usage_fee_cents),
+    minUsageFee: dollars(draft.min_usage_fee_cents),
     minUsageThreshold: intToInputString(draft.min_usage_threshold_kwh),
-    postPromoMonthly: centsToDollarString(draft.post_promo_monthly_cents),
-    equipmentFeeMonthly: centsToDollarString(draft.equipment_fee_monthly_cents),
+    postPromoMonthly: dollars(draft.post_promo_monthly_cents),
+    equipmentFeeMonthly: dollars(draft.equipment_fee_monthly_cents),
     downloadMbps: intToInputString(draft.download_mbps),
     uploadMbps: intToInputString(draft.upload_mbps),
     dataCapGb: intToInputString(draft.data_cap_gb),
@@ -95,10 +92,11 @@ function draftedFields(draft: UtilityPlanDraft): Partial<UtilityPlanFormValues> 
 export function applyDraftToForm(
   values: UtilityPlanFormValues,
   draft: UtilityPlanDraft,
+  decimalSeparator: DecimalSeparator,
 ): UtilityPlanFormValues {
   return {
     ...values,
-    ...draftedFields(draft),
+    ...draftedFields(draft, decimalSeparator),
     hasBillCredit: values.hasBillCredit || draft.has_bill_credit,
   };
 }

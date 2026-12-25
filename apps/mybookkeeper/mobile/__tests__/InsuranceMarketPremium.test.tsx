@@ -88,6 +88,33 @@ describe("market premium", () => {
     expect(lastInsuranceWrite(server)).toMatchObject({ body: { annual_premium_cents: 120050, coverage_amount_cents: 40000000 } });
   });
 
+  describe.each([{ keypad: "." as const }, { keypad: "," as const }])("updating the premium on a $keypad keypad", ({ keypad }) => {
+    const premium = `1200${keypad}50`;
+
+    it("opens the premium with the keypad's own mark and saves it untouched as the same cents", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 120050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      expect((await screen.findByLabelText("Annual premium (USD), required")).props.value).toBe(premium);
+      await fireEvent.changeText(screen.getByLabelText("Region"), "Houston, TX");
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText("Market premium saved.")).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toMatchObject({ body: { annual_premium_cents: 120050, coverage_amount_cents: 40000000 } });
+    });
+
+    it("refuses a third decimal typed after the opened premium instead of reading thousands", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 120050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      await fireEvent.changeText(await screen.findByLabelText("Annual premium (USD), required"), `${premium}5`);
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText(MONEY_INPUT_MESSAGES.notDollarsAndCents(keypad), SHOWN)).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toBeNull();
+    });
+  });
+
   it("asks for both amounts instead of sending", async () => {
     const server = startInsuranceServer();
     await renderInsurance(<MarketPremiumScreen />);

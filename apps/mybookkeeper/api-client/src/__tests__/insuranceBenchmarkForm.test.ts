@@ -37,13 +37,26 @@ describe("positiveDollarsToCents", () => {
   });
 });
 
+describe("benchmarkToFormValues on a decimal-comma phone", () => {
+  it("opens the premium with the keypad's comma", () => {
+    expect(benchmarkToFormValues(EXISTING, "2026-05-05", ",")).toMatchObject({ premium: "1200,50", coverage: "400000" });
+  });
+
+  it("saves an untouched premium unchanged and refuses a typed third decimal", () => {
+    const opened = benchmarkToFormValues(EXISTING, "2026-05-05", ",");
+
+    expect(benchmarkFormPayload(opened, "2026-05-06", ",")?.annual_premium_cents).toBe(120_050);
+    expect(benchmarkFormProblems({ ...opened, premium: `${opened.premium}5` }, "2026-05-06", ",").premium).toBe(MONEY_INPUT_MESSAGES.notDollarsAndCents(","));
+  });
+});
+
 describe("benchmarkToFormValues", () => {
   it("starts blank, dated today, when nothing is recorded", () => {
-    expect(benchmarkToFormValues(null, "2026-05-05")).toEqual({ premium: "", coverage: "", regionLabel: "", source: "", observedOn: "2026-05-05", notes: "" });
+    expect(benchmarkToFormValues(null, "2026-05-05", ".")).toEqual({ premium: "", coverage: "", regionLabel: "", source: "", observedOn: "2026-05-05", notes: "" });
   });
 
   it("starts from the recorded figure", () => {
-    expect(benchmarkToFormValues(EXISTING, "2026-05-05")).toEqual({ premium: "1200.50", coverage: "400000", regionLabel: "Houston", source: "", observedOn: "2026-02-01", notes: "Quote" });
+    expect(benchmarkToFormValues(EXISTING, "2026-05-05", ".")).toEqual({ premium: "1200.50", coverage: "400000", regionLabel: "Houston", source: "", observedOn: "2026-02-01", notes: "Quote" });
   });
 });
 

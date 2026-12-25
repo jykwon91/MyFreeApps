@@ -30,7 +30,7 @@ export default function EditUtilityPlanForm({
   onCancel,
 }: EditUtilityPlanFormProps) {
   const [updatePlan, { isLoading }] = useUpdateUtilityPlanMutation();
-  const { values, setField } = useUtilityPlanForm(toUtilityPlanFormValues(plan));
+  const { values, setField } = useUtilityPlanForm(toUtilityPlanFormValues(plan, NUMBER_INPUT_DECIMAL_SEPARATOR));
   const { problems, passes } = useUtilityPlanFormCheck(values);
 
   async function handleSubmit(e: React.FormEvent) {

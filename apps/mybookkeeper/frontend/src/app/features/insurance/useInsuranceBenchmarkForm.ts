@@ -28,7 +28,7 @@ export function useInsuranceBenchmarkForm({
   existing,
   onSaved,
 }: UseInsuranceBenchmarkFormArgs) {
-  const [initial] = useState(() => benchmarkToFormValues(existing, localToday()));
+  const [initial] = useState(() => benchmarkToFormValues(existing, localToday(), NUMBER_INPUT_DECIMAL_SEPARATOR));
   const [premium, setPremium] = useState(initial.premium);
   const [coverage, setCoverage] = useState(initial.coverage);
   const [regionLabel, setRegionLabel] = useState(initial.regionLabel);
