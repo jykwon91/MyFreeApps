@@ -16,7 +16,7 @@ import { useConnectionsImport } from "./useConnectionsImport";
  */
 export default function ConnectionsCard({ headingRef }: ConnectionsCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const summary = useGetLinkedInSummaryQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
+  const summary = useGetLinkedInSummaryQuery();
   const [deleteAll, { isLoading: isDeleting }] = useDeleteLinkedInConnectionsMutation({ fixedCacheKey: CONNECTIONS_REMOVE_CACHE_KEY });
   const count = summary.data?.count ?? 0;
   const hasImport = count > 0;

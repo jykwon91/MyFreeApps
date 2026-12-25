@@ -624,6 +624,45 @@ describe("coming back to People while something is still running", () => {
     expect(importsSent(server)).toHaveLength(1);
   });
 
+  async function startImportThenReopen(held: ReturnType<typeof heldReplies>): Promise<Server> {
+    const server = serveConnections({ count: 5, firstDegree: false }, { "POST /linkedin-connections/import": held.route });
+    await openPeopleFromMore();
+    pick({ name: "Connections.csv" });
+    await fireEvent.press(await button(MESSAGES.replace));
+    await fireEvent.press(await button(PHONE.importFile));
+    await screen.findByTestId("connections-importing");
+    await reopenPeople();
+    await screen.findByTestId("connections-importing");
+    return server;
+  }
+
+  it("says why an import failed that was started on the earlier visit, once, and that the file has to be chosen again", async () => {
+    const held = heldReplies();
+    await startImportThenReopen(held);
+    const reason = "Connections.csv in that .zip is too large to import.";
+
+    await held.answer(0, { status: 413, data: { detail: reason } });
+
+    expect(await screen.findByText(`${MESSAGES.importFailed}: ${reason}`)).toBeTruthy();
+    expect(screen.getAllByText(`${MESSAGES.importFailed}: ${reason}`)).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByTestId("connections-importing")).toBeNull());
+    expect(screen.getByText(MESSAGES.count(5, IMPORTED_ON))).toBeTruthy();
+    expect(fakeFiles()).toEqual([OTHER_FILE]);
+  });
+
+  it("says the answer was lost, and that the file has to be chosen again, when that happens after the screen was left", async () => {
+    const held = heldReplies();
+    await startImportThenReopen(held);
+
+    await held.answer(0, { status: 504, data: "Gateway Timeout" });
+
+    const line = `${MESSAGES.noAnswer} ${PHONE.chooseAgainAfterLeaving}`;
+    expect(await screen.findByText(line)).toBeTruthy();
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByTestId("connections-importing")).toBeNull());
+    expect(fakeFiles()).toEqual([OTHER_FILE]);
+  });
+
   it("keeps Replace and Delete away while a delete started on the earlier visit still runs", async () => {
     const held = heldReplies();
     const state = { count: 2, firstDegree: false };
@@ -677,7 +716,7 @@ describe("finding the import on a long list", () => {
 
       expect(screen.getByText(PHONE.entryPrompt)).toBeTruthy();
       expect(scrollToEnd).toHaveBeenCalledTimes(1);
-      expect(focus.mock.calls).toEqual([[HANDLE]]);
+      await waitFor(() => expect(focus.mock.calls).toEqual([[HANDLE]]));
       const target = handle.mock.calls.at(-1)?.[0] as { props?: { children?: unknown } } | undefined;
       expect(target?.props?.children).toBe(MESSAGES.heading);
     } finally {

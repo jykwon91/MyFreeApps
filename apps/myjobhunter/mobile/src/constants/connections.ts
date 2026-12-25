@@ -19,6 +19,7 @@ export const PHONE_CONNECTIONS_MESSAGES = {
   importingBody: "Keep the app open until it finishes.",
   retrying: "Trying again…",
   keep: "Keep",
+  chooseAgainAfterLeaving: "The file isn't kept after you leave the screen: choose it again to retry.",
   retryWithFile: "Try again with the same file",
   couldntRemove: "I couldn't delete your connections. Want to try again?",
   stepsToggleHint: "Shows or hides the steps",

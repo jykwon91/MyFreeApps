@@ -64,7 +64,13 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
     setProblem(null);
     setIsPicking(true);
     try {
-      const picked = await pickDocumentFile(ANY_FILE);
+      let picked: FileForUpload | null;
+      try {
+        picked = await pickDocumentFile(ANY_FILE);
+      } catch {
+        if (isMounted.current) setProblem(PHONE.couldntPick);
+        return;
+      }
       // Backing out of the picker leaves things as they were.
       if (!picked) return;
       // The screen went while the picker was up, so nothing else would let go of this one.
@@ -85,11 +91,6 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
         return;
       }
       await send(picked);
-    } catch {
-      if (isMounted.current) {
-        setProblem(PHONE.couldntPick);
-        setStep((now) => (now.kind === "importing" ? { kind: "idle" } : now));
-      }
     } finally {
       inFlight.current = false;
       // Left while the picker was up: the file kept before it has no screen to be sent from.
@@ -104,11 +105,6 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
     inFlight.current = true;
     try {
       await send(file);
-    } catch {
-      if (isMounted.current) {
-        setProblem(`${MESSAGES.importFailed}. ${PHONE.tryAgainOffer}`);
-        setStep((now) => (now.kind === "importing" ? { kind: "idle" } : now));
-      }
     } finally {
       inFlight.current = false;
     }
@@ -135,7 +131,11 @@ export function useConnectionsImport({ replacesEarlier }: ConnectionsImportOptio
       // Kept to send again, but only while there's a screen to do it from. The summary and the people are read again from the
       // server whether or not it answered (a failed mutation invalidates its tags too), so a lost answer shows what landed.
       if (!mayHaveLanded || !isMounted.current) keep(null);
-      if (!isMounted.current) return;
+      if (!isMounted.current) {
+        // The screen that would have shown it is gone, and the card now open (if any) only knew a send was running.
+        if (message !== null) showToast(mayHaveLanded ? `${message} ${PHONE.chooseAgainAfterLeaving}` : message, "error");
+        return;
+      }
       if (mayHaveLanded) {
         setProblem(message);
         setStep({ kind: "unsent", name: file.name });

@@ -24,8 +24,9 @@ import PersonOutreachHost from "./PersonOutreachHost";
 export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { data, isError, isFetching, startedTimeStamp, error, refetch } = useListPeopleQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
+  // The one subscription that reloads the count on opening and on coming back; the card and the line above the list read it.
   // Pulling down reloads the connections count too: after an import with no answer, it is how to see what landed.
-  const summary = useGetLinkedInSummaryQuery();
+  const summary = useGetLinkedInSummaryQuery(undefined, { refetchOnMountOrArgChange: true, refetchOnFocus: true });
   const { isRefreshing, refresh, refreshControl } = useRefresh(() => Promise.all([refetch(), summary.refetch()]), [error, summary.error]);
   const listRef = useRef<FlatList<Person>>(null);
   const connectionsHeading = useRef<ComponentRef<typeof Text>>(null);
@@ -75,7 +76,8 @@ export default function PeopleScreen({ askedForDue }: PeopleScreenProps) {
   // The card is at the end of the list: the screen reader's cursor goes there too, or it stays on the line that was pressed.
   function jumpToConnections() {
     listRef.current?.scrollToEnd();
-    focusForScreenReader(connectionsHeading.current);
+    // After the scroll has started, as the other screens that move the cursor do.
+    setTimeout(() => focusForScreenReader(connectionsHeading.current), 0);
   }
 
   return (
