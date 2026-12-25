@@ -68,13 +68,14 @@ function startServer({
   role = "owner",
   write = 200,
   properties = [{ id: "pr1", name: "Oak Street" }],
-}: { role?: string; write?: number | "offline"; properties?: { id: string; name: string }[] } = {}) {
+  mortgage = loan,
+}: { mortgage?: Mortgage; role?: string; write?: number | "offline"; properties?: { id: string; name: string }[] } = {}) {
   const requests: Request[] = [];
   const adapter: AxiosAdapter = async (config) => {
     requests.push(config);
     const ok = (data: unknown) => ({ data, status: 200, statusText: "OK", headers: {}, config });
     if (config.url === "/organizations") return ok([{ id: "w1", name: "Mine", org_role: role }]);
-    if (config.method?.toLowerCase() === "get") return config.url === "/properties" ? ok(properties) : ok(loan);
+    if (config.method?.toLowerCase() === "get") return config.url === "/properties" ? ok(properties) : ok(mortgage);
     if (write === "offline") return Promise.reject(new Error("Network Error"));
     if (write !== 200) return Promise.reject({ response: { status: write, data: { detail: "raw server text" } }, config, isAxiosError: true });
     return ok(loan);
@@ -164,6 +165,39 @@ describe("editing a mortgage", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     expect(await screen.findByText(/above 0 and below 25/, SHOWN)).toBeTruthy();
     expect(writes(requests)).toHaveLength(0);
+  });
+
+  describe.each([[".", "250.5"], [",", "250,5"]] as const)("on a %s keypad", (separator, shown) => {
+    const cheap = { ...loan, current_balance_cents: 25_050 };
+
+    it("opens an amount with the keypad's own decimal separator, and is not counted as changed", async () => {
+      mockDecimalSeparator = separator;
+      startServer({ mortgage: cheap });
+      await show(<MortgageEditScreen id="m1" />);
+      expect(await screen.findByLabelText(MESSAGES.balance)).toHaveDisplayValue(shown);
+      expect(mockPreventRemove.active).toBe(false);
+    });
+
+    it("never reads the prefilled amount plus two more typed digits as 250,505 dollars: it refuses and sends nothing", async () => {
+      mockDecimalSeparator = separator;
+      const requests = startServer({ mortgage: cheap });
+      await show(<MortgageEditScreen id="m1" />);
+      const field = await screen.findByLabelText(MESSAGES.balance);
+      await fireEvent.changeText(field, `${field.props.value}05`);
+      await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
+      expect(writes(requests)).toHaveLength(0);
+    });
+
+    it("saves the prefilled amount with one more typed digit as $250.55", async () => {
+      mockDecimalSeparator = separator;
+      const requests = startServer({ mortgage: cheap });
+      await show(<MortgageEditScreen id="m1" />);
+      const field = await screen.findByLabelText(MESSAGES.balance);
+      await fireEvent.changeText(field, `${field.props.value}5`);
+      await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(JSON.parse(String(writes(requests)[0].data))).toMatchObject({ current_balance_cents: 25_055 });
+    });
   });
 
   it("guards leaving once something changed, and asks before discarding", async () => {

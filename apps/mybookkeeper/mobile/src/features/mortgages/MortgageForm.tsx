@@ -19,8 +19,8 @@ import { useSaveMortgage } from "./useSaveMortgage";
 /** Adds a loan, or changes `original`. Values live here so a reload can't overwrite typing. */
 export default function MortgageForm({ original }: { original: Mortgage | null }) {
   const { spacing } = useTheme();
-  const [values, setValues] = useState<MortgageFormValues>(() => (original ? mortgageToFormValues(original) : EMPTY_MORTGAGE_FORM));
   const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [values, setValues] = useState<MortgageFormValues>(() => (original ? mortgageToFormValues(original, decimalSeparator) : EMPTY_MORTGAGE_FORM));
   const [propertyId, setPropertyId] = useState("");
   const [draft, setDraft] = useState<MortgageDraft | null>(null);
   const [hasTried, setHasTried] = useState(false);
@@ -30,7 +30,7 @@ export default function MortgageForm({ original }: { original: Mortgage | null }
   const problems = mortgageFormProblems(values, decimalSeparator);
   const needsProperty = !original && propertyId === "";
   const isDirty = original
-    ? !sameFormValues(values, mortgageToFormValues(original))
+    ? !sameFormValues(values, mortgageToFormValues(original, decimalSeparator))
     : propertyId !== "" || !sameFormValues(values, EMPTY_MORTGAGE_FORM);
 
   useConfirmLeave(isDirty && !isLeaving, (leave) => {

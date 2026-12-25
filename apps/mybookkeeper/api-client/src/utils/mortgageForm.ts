@@ -3,6 +3,7 @@ import type { MortgageFormValues } from "../types/mortgage/mortgage-form-values"
 import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import { MORTGAGE_RATE_MAX_DECIMALS } from "../constants/mortgageFieldLimits";
+import { centsToMoneyText } from "./centsToMoneyText";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 
@@ -76,26 +77,22 @@ export function toMortgagePayload(values: MortgageFormValues, decimalSeparator: 
   };
 }
 
-function centsToDollars(cents: number | null): string {
-  return cents === null ? "" : String(cents / 100);
-}
-
-/** A stored loan → the form state that edits it. */
-export function mortgageToFormValues(mortgage: Mortgage): MortgageFormValues {
+/** A stored loan → the form state that edits it, its amounts written with the keypad's own decimal separator so typing after them reads right. */
+export function mortgageToFormValues(mortgage: Mortgage, decimalSeparator: DecimalSeparator): MortgageFormValues {
   return {
     lender: mortgage.lender ?? "",
     accountNumber: mortgage.account_number ?? "",
     rateType: mortgage.rate_type,
     interestRate: mortgage.interest_rate ?? "",
     fixedUntil: mortgage.fixed_until ?? "",
-    balanceDollars: centsToDollars(mortgage.current_balance_cents),
+    balanceDollars: centsToMoneyText(mortgage.current_balance_cents, decimalSeparator),
     statementDate: mortgage.statement_date ?? "",
-    originalPrincipalDollars: centsToDollars(mortgage.original_principal_cents),
+    originalPrincipalDollars: centsToMoneyText(mortgage.original_principal_cents, decimalSeparator),
     maturityDate: mortgage.maturity_date ?? "",
     termMonths: mortgage.term_months === null ? "" : String(mortgage.term_months),
-    monthlyPrincipalDollars: centsToDollars(mortgage.monthly_principal_cents),
-    monthlyInterestDollars: centsToDollars(mortgage.monthly_interest_cents),
-    monthlyEscrowDollars: centsToDollars(mortgage.monthly_escrow_cents),
+    monthlyPrincipalDollars: centsToMoneyText(mortgage.monthly_principal_cents, decimalSeparator),
+    monthlyInterestDollars: centsToMoneyText(mortgage.monthly_interest_cents, decimalSeparator),
+    monthlyEscrowDollars: centsToMoneyText(mortgage.monthly_escrow_cents, decimalSeparator),
     notes: mortgage.notes ?? "",
   };
 }
