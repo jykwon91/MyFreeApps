@@ -40,7 +40,7 @@ export default function AddInsurancePolicyDialog({
 
   function handleRead(read: InsurancePolicyDraft) {
     setDraft(read);
-    setValues((current) => applyDraftToForm(current, read));
+    setValues((current) => applyDraftToForm(current, read, NUMBER_INPUT_DECIMAL_SEPARATOR));
   }
 
   async function handleSubmit(e: React.FormEvent) {

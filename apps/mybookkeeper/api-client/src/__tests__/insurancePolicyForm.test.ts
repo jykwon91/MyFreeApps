@@ -11,6 +11,7 @@ import {
   policyToFormValues,
   toPolicyPayload,
 } from "../utils/insurancePolicyForm";
+import { insurancePolicyFormProblems } from "../utils/insurancePolicyFormProblems";
 import type { InsurancePolicyDetail } from "../types/insurance/insurance-policy-detail";
 
 const POLICY: InsurancePolicyDetail = {
@@ -202,13 +203,13 @@ describe("toPolicyPayload on a comma keypad", () => {
   });
 
   it("round-trips the form's own dollars text on a comma keypad", () => {
-    expect(toPolicyPayload(policyToFormValues({ ...POLICY, premium_cents: 125055 }), ",").premium_cents).toBe(125055);
+    expect(toPolicyPayload(policyToFormValues({ ...POLICY, premium_cents: 125055 }, ","), ",").premium_cents).toBe(125055);
   });
 });
 
 describe("policyToFormValues", () => {
   it("seeds every field from the stored policy", () => {
-    expect(policyToFormValues(POLICY)).toEqual({
+    expect(policyToFormValues(POLICY, ".")).toEqual({
       policyName: "Landlord Insurance",
       carrier: "State Farm",
       policyNumber: "POL-12345",
@@ -238,7 +239,7 @@ describe("policyToFormValues", () => {
       deductible_cents: null,
       wind_hail_deductible_pct: null,
       notes: null,
-    });
+    }, ".");
     expect(values).toEqual({
       ...EMPTY_POLICY_FORM,
       policyName: "Landlord Insurance",
@@ -246,11 +247,44 @@ describe("policyToFormValues", () => {
   });
 
   it("round-trips a policy through the form back to the same payload", () => {
-    const payload = toPolicyPayload(policyToFormValues(POLICY), ".");
+    const payload = toPolicyPayload(policyToFormValues(POLICY, "."), ".");
     expect(payload.premium_cents).toBe(POLICY.premium_cents);
     expect(payload.premium_frequency).toBe(POLICY.premium_frequency);
     expect(payload.deductible_cents).toBe(POLICY.deductible_cents);
     expect(payload.coverage_amount_cents).toBe(POLICY.coverage_amount_cents);
     expect(payload.wind_hail_deductible_pct).toBe(POLICY.wind_hail_deductible_pct);
+  });
+});
+
+describe.each([[".", "1250.5"], [",", "1250,5"]] as const)("policyToFormValues on a %s keypad", (separator, shown) => {
+  const policyWith = (cents: number | null) => ({ ...POLICY, premium_cents: cents, coverage_amount_cents: cents, fees_and_taxes_cents: cents, deductible_cents: cents });
+
+  it("shows every amount with the keypad's own decimal separator", () => {
+    const values = policyToFormValues(policyWith(125_050), separator);
+    expect([values.coverageDollars, values.premiumDollars, values.feesAndTaxesDollars, values.deductibleDollars]).toEqual([shown, shown, shown, shown]);
+  });
+
+  it("never reads the prefilled premium plus two more typed digits as 250,505 dollars", () => {
+    const prefilled = policyToFormValues(policyWith(25_050), separator);
+    const typed = { ...prefilled, premiumDollars: `${prefilled.premiumDollars}05` };
+    expect(toPolicyPayload(typed, separator).premium_cents).not.toBe(25_050_500);
+    expect(insurancePolicyFormProblems(typed, separator).premiumDollars).toBeDefined();
+  });
+
+  it("saves unchanged amounts back to the same cents for 1, 99, 100, 125,050 and a large amount", () => {
+    for (const cents of [1, 99, 100, 125_050, 99_999_999_999_99]) {
+      const payload = toPolicyPayload(policyToFormValues(policyWith(cents), separator), separator);
+      expect([payload.premium_cents, payload.coverage_amount_cents, payload.fees_and_taxes_cents, payload.deductible_cents]).toEqual([cents, cents, cents, cents]);
+    }
+  });
+
+  it("saves zero as zero and no amount as none", () => {
+    expect(toPolicyPayload(policyToFormValues(policyWith(0), separator), separator).deductible_cents).toBe(0);
+    expect(toPolicyPayload(policyToFormValues(policyWith(null), separator), separator).deductible_cents).toBeNull();
+  });
+
+  it("shows zero and one cent as typed", () => {
+    expect(policyToFormValues(policyWith(0), separator).deductibleDollars).toBe("0");
+    expect(policyToFormValues(policyWith(1), separator).deductibleDollars).toBe(`0${separator}01`);
   });
 });

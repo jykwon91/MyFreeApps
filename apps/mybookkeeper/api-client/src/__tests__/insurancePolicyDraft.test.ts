@@ -12,6 +12,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { applyDraftToForm } from "../utils/insurancePolicyDraft";
+import { insurancePolicyFormProblems } from "../utils/insurancePolicyFormProblems";
 import { EMPTY_POLICY_FORM } from "../utils/insurancePolicyForm";
 import type { InsurancePolicyDraft } from "../types/insurance/insurance-policy-draft";
 import type { InsurancePolicyFormValues } from "../types/insurance/insurance-policy-form-values";
@@ -45,9 +46,26 @@ function form(
   return { ...EMPTY_POLICY_FORM, ...overrides };
 }
 
+const applyDot = (values: InsurancePolicyFormValues, read: InsurancePolicyDraft) => applyDraftToForm(values, read, ".");
+
+describe.each([[".", "250.5"], [",", "250,5"]] as const)("a read dec page on a %s keypad", (separator, shown) => {
+  const read = draft({ coverage_amount_cents: 25_050, premium_cents: 25_050, fees_and_taxes_cents: 25_050, deductible_cents: 0 });
+
+  it("fills every amount with the keypad's own decimal separator", () => {
+    const values = applyDraftToForm(form(), read, separator);
+    expect([values.coverageDollars, values.premiumDollars, values.feesAndTaxesDollars, values.deductibleDollars]).toEqual([shown, shown, shown, "0"]);
+  });
+
+  it("never reads the filled premium plus two more typed digits as 250,505 dollars", () => {
+    const filled = applyDraftToForm(form(), read, separator);
+    const problems = insurancePolicyFormProblems({ ...filled, premiumDollars: `${filled.premiumDollars}05` }, separator);
+    expect(problems.premiumDollars).toBe("not_a_number");
+  });
+});
+
 describe("applyDraftToForm — filling the form from a dec page", () => {
   it("fills every field the document stated", () => {
-    const values = applyDraftToForm(
+    const values = applyDot(
       form(),
       draft({
         policy_name: "Landlord Protection — 6734 Peerless St",
@@ -80,7 +98,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
   it("leaves what the operator already typed alone", () => {
     // The reported shape of this bug elsewhere: a read wiped a hand-typed
     // field because the document didn't happen to state it.
-    const values = applyDraftToForm(
+    const values = applyDot(
       form({ policyNumber: "TXM-4471902", notes: "Bound through Jenkins Agency" }),
       draft({ carrier: "Texas Mutual" }),
     );
@@ -92,7 +110,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
 
   it("overwrites a field the document does state", () => {
     // Filling from a document is a deliberate act — the newer reading wins.
-    const values = applyDraftToForm(
+    const values = applyDot(
       form({ carrier: "Foremost" }),
       draft({ carrier: "Texas Mutual" }),
     );
@@ -103,13 +121,13 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
   it("changes nothing at all when the document stated nothing", () => {
     const before = form({ policyName: "Landlord Protection" });
 
-    expect(applyDraftToForm(before, draft())).toEqual(before);
+    expect(applyDot(before, draft())).toEqual(before);
   });
 
   it("keeps a stated zero deductible rather than reading it as unrecorded", () => {
     // First-dollar coverage is a real product. Dropping the zero would show a
     // blank field, and a blank field posts null — a different claim.
-    const values = applyDraftToForm(form(), draft({ deductible_cents: 0 }));
+    const values = applyDot(form(), draft({ deductible_cents: 0 }));
 
     expect(values.deductibleDollars).toBe("0");
   });
@@ -117,13 +135,13 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
   it("trims a padded percentage the way a saved policy seeds the same input", () => {
     // "1.50" and "1.5" are the same number, but the padded form makes an
     // untouched field look edited.
-    const values = applyDraftToForm(form(), draft({ wind_hail_deductible_pct: "1.50" }));
+    const values = applyDot(form(), draft({ wind_hail_deductible_pct: "1.50" }));
 
     expect(values.windHailPct).toBe("1.5");
   });
 
   it("carries cents that do not divide evenly into dollars", () => {
-    const values = applyDraftToForm(form(), draft({ premium_cents: 240_050 }));
+    const values = applyDot(form(), draft({ premium_cents: 240_050 }));
 
     expect(values.premiumDollars).toBe("2400.5");
   });
@@ -131,7 +149,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
   it("ignores a frequency outside the four the picker offers", () => {
     // Pre-selecting "yearly" would leave the picker showing nothing while the
     // operator believes it was filled in.
-    const values = applyDraftToForm(
+    const values = applyDot(
       form(),
       draft({ premium_cents: 240_000, premium_frequency: "yearly" }),
     );
@@ -143,7 +161,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
   it("does not fill notes from the document", () => {
     // Notes is where the operator keeps their own record of the policy;
     // replacing it with a model's summary costs them something they wrote.
-    const values = applyDraftToForm(form(), draft({ notes: "Wind/hail excluded" }));
+    const values = applyDot(form(), draft({ notes: "Wind/hail excluded" }));
 
     expect(values.notes).toBe("");
   });
