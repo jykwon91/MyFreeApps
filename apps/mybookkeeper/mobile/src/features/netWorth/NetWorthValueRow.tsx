@@ -17,7 +17,7 @@ export default function NetWorthValueRow({ label, point, currency }: NetWorthVal
     <View
       accessibilityLabel={`${label}, ${spokenDay(point.day)}, ${spokenBalance(point.net_cents, currency)}`}
       accessible
-      style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}
+      style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}
     >
       <Text style={{ flexShrink: 1, color: colors.mutedForeground, fontSize: fontSize.sm }}>{`${label} · ${formatAccountDate(point.day)}`}</Text>
       <Text style={{ color: colors.foreground, fontSize: fontSize.sm, fontWeight: "600" }}>{formatAccountBalance(point.net_cents, currency)}</Text>

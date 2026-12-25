@@ -43,7 +43,7 @@ export default function NetWorthValues({ history }: NetWorthValuesProps) {
               accessibilityLabel={`${spokenDay(point.day)}, ${spokenBalance(point.net_cents, history.currency)}`}
               accessible
               key={point.day}
-              style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}
+              style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}
             >
               <Text style={{ flexShrink: 1, color: colors.mutedForeground, fontSize: fontSize.sm }}>{formatAccountDate(point.day)}</Text>
               <Text style={{ color: colors.foreground, fontSize: fontSize.sm }}>{formatAccountBalance(point.net_cents, history.currency)}</Text>

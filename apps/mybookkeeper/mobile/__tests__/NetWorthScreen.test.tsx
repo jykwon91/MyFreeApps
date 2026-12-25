@@ -336,6 +336,17 @@ describe("large text", () => {
     expect(within(screen.getByTestId("net-worth-line-a1")).getByTestId("net-worth-line-note").props.numberOfLines).toBeUndefined();
     expect(within(screen.getByTestId("net-worth-chart")).getAllByText(/^\$/, { includeHiddenElements: true })[0].props.maxFontSizeMultiplier).toBe(NET_WORTH_AXIS_MAX_FONT_SCALE);
   });
+
+  it("lets a history row's amount drop under its date instead of squeezing the date to a letter a line", async () => {
+    setFontScale(2);
+    startNetWorthServer();
+    await loaded();
+    await fireEvent.press(await screen.findByTestId("net-worth-values-toggle"));
+    const summaryRow = within(screen.getByTestId("net-worth-values")).getByLabelText(new RegExp(`^${MESSAGES.start}, `));
+    const dayRow = within(screen.getByTestId("net-worth-values-list")).getAllByText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)[0].parent;
+    expect(StyleSheet.flatten(summaryRow.props.style).flexWrap).toBe("wrap");
+    expect(StyleSheet.flatten(dayRow?.props.style).flexWrap).toBe("wrap");
+  });
 });
 
 describe("a property's value", () => {
