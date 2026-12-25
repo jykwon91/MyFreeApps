@@ -57,9 +57,50 @@ function makeDetail(overrides: Partial<UtilityPlanDetail> = {}): UtilityPlanDeta
   };
 }
 
+describe("toUtilityPlanFormValues on a decimal-comma phone", () => {
+  it("opens every dollar amount with the keypad's comma and opens the per-kWh rates with the comma too", () => {
+    const values = toUtilityPlanFormValues(
+      makeDetail({ post_promo_monthly_cents: 8999, equipment_fee_monthly_cents: 1500, has_bill_credit: true, bill_credit_amount_cents: 3500, bill_credit_threshold_kwh: 1000 }),
+      ",",
+    );
+
+    expect(values).toMatchObject({
+      monthlyBase: "4,39",
+      etf: "150,00",
+      minUsageFee: "0,00",
+      billCreditAmount: "35,00",
+      postPromoMonthly: "89,99",
+      equipmentFeeMonthly: "15,00",
+      energyCharge: "11,6",
+      tduCharge: "5,3509",
+      avgPrice: "13,9",
+    });
+  });
+
+  it("saves an untouched plan exactly as the dot keypad does, and reports no problems", () => {
+    const plan = makeDetail({ post_promo_monthly_cents: 8999, term_end_date: "2027-02-17" });
+    const comma = toUtilityPlanFormValues(plan, ",");
+
+    expect(utilityPlanFormProblems(comma, ",")).toEqual({});
+    expect(toUtilityPlanFields(comma, ",")).toEqual(toUtilityPlanFields(toUtilityPlanFormValues(plan, "."), "."));
+  });
+
+  it("refuses a third decimal typed after the opened amount instead of reading thousands", () => {
+    const plan = makeDetail();
+    const typed = { ...toUtilityPlanFormValues(plan, ","), monthlyBase: `${toUtilityPlanFormValues(plan, ",").monthlyBase}5` };
+
+    expect(typed.monthlyBase).toBe("4,395");
+    expect(utilityPlanFormProblems(typed, ",").monthlyBase).toBe(UTILITY_PLAN_FORM_PROBLEMS.notDollars(","));
+  });
+
+  it("is what the old dot text would have misread: 4.39 plus a typed 5 on a comma keypad is 4,395 dollars", () => {
+    expect(toUtilityPlanFields({ ...toUtilityPlanFormValues(makeDetail(), "."), monthlyBase: "4.395" }, ",").monthly_base_charge_cents).toBe(439500);
+  });
+});
+
 describe("toUtilityPlanFormValues", () => {
   it("prefills every editable field from a saved plan", () => {
-    const values = toUtilityPlanFormValues(makeDetail());
+    const values = toUtilityPlanFormValues(makeDetail(), ".");
 
     expect(values).toEqual({
       serviceType: "electricity",
@@ -97,7 +138,7 @@ describe("toUtilityPlanFormValues", () => {
         download_mbps: 1000,
         upload_mbps: 1000,
         data_cap_gb: 1200,
-      }),
+      }), ".",
     );
 
     expect(values.postPromoMonthly).toBe("89.99");
@@ -110,14 +151,14 @@ describe("toUtilityPlanFormValues", () => {
   it("keeps a stated zero minimum-usage fee rather than blanking it", () => {
     // "$0.00 minimum usage fee" is a recorded promise, not an absence. Blanking
     // it would send null back on the next save and erase what the EFL said.
-    const values = toUtilityPlanFormValues(makeDetail({ min_usage_fee_cents: 0 }));
+    const values = toUtilityPlanFormValues(makeDetail({ min_usage_fee_cents: 0 }), ".");
 
     expect(values.minUsageFee).toBe("0.00");
   });
 
   it("keeps a sub-cent TDU rate intact rather than rounding to two places", () => {
     // 5.3509 rounded to 5.35 would misprice a year of delivery charges.
-    const values = toUtilityPlanFormValues(makeDetail());
+    const values = toUtilityPlanFormValues(makeDetail(), ".");
     expect(values.tduCharge).toBe("5.3509");
   });
 
@@ -132,7 +173,7 @@ describe("toUtilityPlanFormValues", () => {
         service_start_date: null,
         term_end_date: null,
         early_termination_fee_cents: null,
-      }),
+      }), ".",
     );
 
     expect(values.planName).toBe("");
@@ -151,7 +192,7 @@ describe("toUtilityPlanFormValues", () => {
         has_bill_credit: true,
         bill_credit_amount_cents: 3500,
         bill_credit_threshold_kwh: 1000,
-      }),
+      }), ".",
     );
 
     expect(values.hasBillCredit).toBe(true);
@@ -163,7 +204,7 @@ describe("toUtilityPlanFormValues", () => {
 describe("toUtilityPlanFields", () => {
   it("round-trips a saved plan back to the same values", () => {
     const plan = makeDetail();
-    const payload = toUtilityPlanFields(toUtilityPlanFormValues(plan), ".");
+    const payload = toUtilityPlanFields(toUtilityPlanFormValues(plan, "."), ".");
 
     expect(payload.provider_name).toBe(plan.provider_name);
     expect(payload.plan_name).toBe(plan.plan_name);
@@ -176,14 +217,14 @@ describe("toUtilityPlanFields", () => {
   });
 
   it("sends rates as strings so precision survives the JSON boundary", () => {
-    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail()), ".");
+    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail(), "."), ".");
 
     expect(payload.tdu_charge_cents_per_kwh).toBe("5.3509");
     expect(typeof payload.tdu_charge_cents_per_kwh).toBe("string");
   });
 
   it("sends decimal-comma rates as the \".\" rates the form checked", () => {
-    const values = { ...toUtilityPlanFormValues(makeDetail()), energyCharge: "11,5", tduCharge: " 5,3509 ", avgPrice: "13.9" };
+    const values = { ...toUtilityPlanFormValues(makeDetail(), "."), energyCharge: "11,5", tduCharge: " 5,3509 ", avgPrice: "13.9" };
     const payload = toUtilityPlanFields(values, ",");
 
     expect(payload.energy_charge_cents_per_kwh).toBe("11.5");
@@ -197,7 +238,7 @@ describe("toUtilityPlanFields", () => {
    * and this form still has no input for it.
    */
   it("omits the fields the form does not edit rather than nulling them", () => {
-    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail()), ".");
+    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail(), "."), ".");
 
     expect(payload).not.toHaveProperty("notes");
     expect(payload).not.toHaveProperty("property_id");
@@ -206,7 +247,7 @@ describe("toUtilityPlanFields", () => {
   it("round-trips the minimum-usage terms it now edits", () => {
     // Previously omitted so a PATCH couldn't erase them. Now that the form
     // holds them, a save must carry them back unchanged.
-    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail()), ".");
+    const payload = toUtilityPlanFields(toUtilityPlanFormValues(makeDetail(), "."), ".");
 
     expect(payload.min_usage_fee_cents).toBe(0);
     expect(payload.min_usage_threshold_kwh).toBe(999);
@@ -222,7 +263,7 @@ describe("toUtilityPlanFields", () => {
           download_mbps: 1000,
           upload_mbps: 35,
           data_cap_gb: 1200,
-        }),
+        }), ".",
       ), ".",
     );
 
@@ -411,7 +452,7 @@ describe("utilityPlanFormProblems", () => {
   });
 
   it("accepts every value the edit form seeds from a saved plan", () => {
-    expect(utilityPlanFormProblems(toUtilityPlanFormValues(makeDetail()), ".")).toEqual({});
+    expect(utilityPlanFormProblems(toUtilityPlanFormValues(makeDetail(), "."), ".")).toEqual({});
   });
 
   describe("money typed the way each phone types it", () => {
@@ -452,7 +493,7 @@ describe("utilityPlanFormProblems", () => {
 
     it("round-trips a saved plan on a decimal-comma phone", () => {
       const plan = makeDetail();
-      expect(toUtilityPlanFields(toUtilityPlanFormValues(plan), ",")).toEqual(toUtilityPlanFields(toUtilityPlanFormValues(plan), "."));
+      expect(toUtilityPlanFields(toUtilityPlanFormValues(plan, ","), ",")).toEqual(toUtilityPlanFields(toUtilityPlanFormValues(plan, "."), "."));
     });
   });
 });

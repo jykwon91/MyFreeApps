@@ -30,7 +30,7 @@ export default function AddUtilityPlanDialog({ onClose }: AddUtilityPlanDialogPr
 
   function handleRead(read: UtilityPlanDraft) {
     setDraft(read);
-    replaceValues((previous) => applyDraftToForm(previous, read));
+    replaceValues((previous) => applyDraftToForm(previous, read, NUMBER_INPUT_DECIMAL_SEPARATOR));
   }
 
   async function handleSubmit(e: React.FormEvent) {

@@ -15,6 +15,8 @@ import { isTooLong, observedOnProblem } from "./benchmarkFieldChecks";
 import { localToday } from "@platform/core/utils/localToday";
 import { formatCents, formatCentsPerKwh } from "./utilityPlanFormat";
 import { MONEY_AMOUNT_LOOKS_TYPED } from "../constants/moneyInput";
+import { centsToFixedMoneyText } from "./centsToFixedMoneyText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
@@ -36,15 +38,15 @@ export function describeBenchmarkFigure(benchmark: MarketRateBenchmark): string 
   return formatCentsPerKwh(benchmark.rate_cents_per_kwh);
 }
 
-export function marketRateToFormValues(serviceType: UtilityServiceType, existing: MarketRateBenchmark | undefined): MarketRateFormValues {
+export function marketRateToFormValues(serviceType: UtilityServiceType, existing: MarketRateBenchmark | undefined, decimalSeparator: DecimalSeparator): MarketRateFormValues {
   const flat = isFlatService(serviceType);
   const figure = !existing
     ? ""
     : flat
       ? existing.monthly_cents === null
         ? ""
-        : (existing.monthly_cents / 100).toFixed(2)
-      : (existing.rate_cents_per_kwh ?? "");
+        : centsToFixedMoneyText(existing.monthly_cents, decimalSeparator)
+      : decimalTextForKeypad(existing.rate_cents_per_kwh, decimalSeparator);
   return { figure, source: existing?.source ?? "", observedOn: existing?.observed_on ?? localToday(), notes: existing?.notes ?? "" };
 }
 

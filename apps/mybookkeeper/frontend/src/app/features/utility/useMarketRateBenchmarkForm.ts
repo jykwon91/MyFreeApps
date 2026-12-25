@@ -36,7 +36,7 @@ export function useMarketRateBenchmarkForm({
   onSaved,
 }: UseMarketRateBenchmarkFormArgs) {
   const isFlat = isFlatService(serviceType);
-  const initial = marketRateToFormValues(serviceType, existing);
+  const initial = marketRateToFormValues(serviceType, existing, NUMBER_INPUT_DECIMAL_SEPARATOR);
 
   const [figure, setFigure] = useState(initial.figure);
   const [source, setSource] = useState(initial.source);

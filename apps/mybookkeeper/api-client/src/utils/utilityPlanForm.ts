@@ -11,6 +11,7 @@ import {
 import type { UtilityPlanFormProblems } from "../types/utility/utility-plan-form-problems";
 import type { UtilityPlanFormValues } from "../types/utility/utility-plan-form-values";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
+import { dollarsInputText, rateInputText, wholeNumberInputText } from "./utilityPlanInputText";
 import { isNegativeMoneyText, moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 
@@ -60,55 +61,35 @@ function toInt(value: string): number | null {
   return Number.isFinite(parsed) ? Math.round(parsed) : null;
 }
 
-/** Integer cents → the dollar string a money input expects: 439 → ``"4.39"``. */
-function centsToDollarString(value: number | null): string {
-  if (value === null) return "";
-  return (value / 100).toFixed(2);
-}
-
-function intToInputString(value: number | null): string {
-  return value === null ? "" : String(value);
-}
-
-/**
- * ``"11.6000"`` → ``"11.6"``.
- *
- * A number input normalizes its own value on edit, so seeding it with the
- * padded form makes an untouched field look dirty. The trimmed string is
- * numerically identical, and the backend's four-decimal limit is a maximum.
- */
-function rateToInputString(value: string | null): string {
-  if (value === null || value.trim() === "") return "";
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? String(parsed) : "";
-}
-
-/** Prefill the form from a saved plan. */
-export function toUtilityPlanFormValues(plan: UtilityPlanDetail): UtilityPlanFormValues {
+/** Prefill the form from a saved plan; dollar amounts use the keypad's own decimal mark so what is typed next is read as typed. */
+export function toUtilityPlanFormValues(plan: UtilityPlanDetail, decimalSeparator: DecimalSeparator): UtilityPlanFormValues {
+  const dollars = (cents: number | null): string => dollarsInputText(cents, decimalSeparator) ?? "";
+  const rate = (value: string | null): string => rateInputText(value, decimalSeparator) ?? "";
+  const whole = (value: number | null): string => wholeNumberInputText(value) ?? "";
   return {
     serviceType: plan.service_type,
     rateType: plan.rate_type,
     providerName: plan.provider_name,
     planName: plan.plan_name ?? "",
     accountNumber: plan.account_number ?? "",
-    energyCharge: rateToInputString(plan.energy_charge_cents_per_kwh),
-    tduCharge: rateToInputString(plan.tdu_charge_cents_per_kwh),
-    avgPrice: rateToInputString(plan.avg_price_cents_per_kwh_at_1000),
-    monthlyBase: centsToDollarString(plan.monthly_base_charge_cents),
-    termMonths: intToInputString(plan.term_months),
+    energyCharge: rate(plan.energy_charge_cents_per_kwh),
+    tduCharge: rate(plan.tdu_charge_cents_per_kwh),
+    avgPrice: rate(plan.avg_price_cents_per_kwh_at_1000),
+    monthlyBase: dollars(plan.monthly_base_charge_cents),
+    termMonths: whole(plan.term_months),
     serviceStartDate: plan.service_start_date ?? "",
     termEndDate: plan.term_end_date ?? "",
-    etf: centsToDollarString(plan.early_termination_fee_cents),
+    etf: dollars(plan.early_termination_fee_cents),
     hasBillCredit: plan.has_bill_credit,
-    billCreditAmount: centsToDollarString(plan.bill_credit_amount_cents),
-    billCreditThreshold: intToInputString(plan.bill_credit_threshold_kwh),
-    minUsageFee: centsToDollarString(plan.min_usage_fee_cents),
-    minUsageThreshold: intToInputString(plan.min_usage_threshold_kwh),
-    postPromoMonthly: centsToDollarString(plan.post_promo_monthly_cents),
-    equipmentFeeMonthly: centsToDollarString(plan.equipment_fee_monthly_cents),
-    downloadMbps: intToInputString(plan.download_mbps),
-    uploadMbps: intToInputString(plan.upload_mbps),
-    dataCapGb: intToInputString(plan.data_cap_gb),
+    billCreditAmount: dollars(plan.bill_credit_amount_cents),
+    billCreditThreshold: whole(plan.bill_credit_threshold_kwh),
+    minUsageFee: dollars(plan.min_usage_fee_cents),
+    minUsageThreshold: whole(plan.min_usage_threshold_kwh),
+    postPromoMonthly: dollars(plan.post_promo_monthly_cents),
+    equipmentFeeMonthly: dollars(plan.equipment_fee_monthly_cents),
+    downloadMbps: whole(plan.download_mbps),
+    uploadMbps: whole(plan.upload_mbps),
+    dataCapGb: whole(plan.data_cap_gb),
   };
 }
 
