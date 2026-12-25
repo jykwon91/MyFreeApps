@@ -482,3 +482,35 @@ describe("changing a vendor", () => {
     await screen.findByLabelText("Name, required");
   });
 });
+
+describe.each([[".", "95.00"], [",", "95,00"]] as const)("an opened hourly rate on a %s keypad", (separator, shown) => {
+  beforeEach(() => {
+    mockDecimalSeparator = separator;
+  });
+
+  it("opens with the keypad's own separator and is not counted as changed", async () => {
+    serverWith();
+    await show(<VendorEditScreen id="v1" />);
+    expect((await screen.findByLabelText(FORM.hourlyRate)).props.value).toBe(shown);
+    expect(mockPreventRemove.active).toBe(false);
+  });
+
+  it("is refused with a digit typed after its cents, never read as thousands", async () => {
+    const server = serverWith();
+    await show(<VendorEditScreen id="v1" />);
+    const rate = await screen.findByLabelText(FORM.hourlyRate);
+    await fireEvent.changeText(rate, `${rate.props.value}5`);
+    await fireEvent.press(button(FORM.save));
+    expect(await screen.findByText(`Enter the rate as dollars, like 95 or 95${separator}50.`, SHOWN)).toBeTruthy();
+    expect(writesOf(server, "patch")).toEqual([]);
+  });
+
+  it("saves a rate typed in the keypad's separator as the canonical amount", async () => {
+    const server = serverWith();
+    await show(<VendorEditScreen id="v1" />);
+    await fireEvent.changeText(await screen.findByLabelText(FORM.hourlyRate), `110${separator}25`);
+    await fireEvent.press(button(FORM.save));
+    await screen.findByText(FORM.saved);
+    expect(writesOf(server, "patch")).toEqual([{ url: "/vendors/v1", body: { hourly_rate: "110.25" } }]);
+  });
+});

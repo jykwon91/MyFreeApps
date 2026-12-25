@@ -18,16 +18,18 @@ import { useSaveListing } from "./useSaveListing";
 export default function ListingFormScreen({ original }: { original: ListingResponse | null }) {
   const { spacing } = useTheme();
   // What the form started from, taken once: a reload of `original` (another device saved) must not read as the person's own edit.
-  const [saved] = useState<ListingFormValues>(() => (original ? listingToFormValues(original) : EMPTY_LISTING_FORM));
-  const [values, setValues] = useState<ListingFormValues>(saved);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [saved] = useState<ListingFormValues>(() => (original ? listingToFormValues(original, decimalSeparator) : EMPTY_LISTING_FORM));
+  const [values, setValues] = useState<ListingFormValues>(saved);
   const [hasTried, setHasTried] = useState(false);
   const [picking, setPicking] = useState<ListingFormPicking>(null);
   const { submit, isBusy, isLeaving, failure } = useSaveListing(original);
 
   const sent = listingValuesToSend(values, decimalSeparator);
-  const problems = listingFormProblems(sent);
-  const isDirty = Object.keys(listingDirtyFields(sent, saved)).length > 0;
+  // Compared in the form it is sent in, so an untouched "1200,00" on a comma keypad is not a change to "1200.00".
+  const savedSent = listingValuesToSend(saved, decimalSeparator);
+  const problems = listingFormProblems(sent, decimalSeparator);
+  const isDirty = Object.keys(listingDirtyFields(sent, savedSent)).length > 0;
   const locked = isBusy || isLeaving;
   const fields = useFieldChain([
     "title",
@@ -51,7 +53,7 @@ export default function ListingFormScreen({ original }: { original: ListingRespo
   function save(): void {
     setHasTried(true);
     if (Object.keys(problems).length > 0) return;
-    void submit(sent, saved);
+    void submit(sent, savedSent);
   }
 
 

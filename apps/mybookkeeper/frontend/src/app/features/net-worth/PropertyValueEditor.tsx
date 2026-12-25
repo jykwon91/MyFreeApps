@@ -3,7 +3,7 @@ import { Button, LoadingButton, showError, showSuccess } from "@platform/ui";
 import { NUMBER_INPUT_DECIMAL_SEPARATOR } from "@platform/ui/constants/number-input-decimal-separator";
 import { useSetPropertyEstimatedValueMutation } from "@mybookkeeper/api-client/store/netWorthApi";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
-import { centsToBalanceText } from "@mybookkeeper/api-client/utils/financialAccountForm";
+import { centsToBalanceText } from "@mybookkeeper/api-client/utils/centsToBalanceText";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { moneyTextToCents } from "@mybookkeeper/api-client/utils/moneyTextToCents";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";

@@ -12,6 +12,9 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aProperty, startPropertiesVendorsServer, writesOf } from "../test-support/propertiesVendorsServer";
 
+let mockDecimalSeparator: "." | "," = ".";
+// deviceDecimalSeparator reads the device locale through this.
+jest.mock("@platform/core/utils/localeDecimalSeparator", () => ({ localeDecimalSeparator: () => mockDecimalSeparator }));
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
@@ -26,6 +29,7 @@ jest.mock("@react-native-community/datetimepicker", () => {
 const originalAdapter = api.defaults.adapter;
 
 beforeEach(() => {
+  mockDecimalSeparator = ".";
   session.tokenStore.set("token");
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
@@ -116,5 +120,60 @@ describe("a rental's depreciation inputs", () => {
     expect(screen.getByLabelText(FORM.purchasePrice)).toBeTruthy();
     expect(screen.queryByLabelText(DEPRECIATION.landValue)).toBeNull();
     expect(screen.queryByRole("button", { name: "Choose date placed in service" })).toBeNull();
+  });
+});
+
+describe.each([
+  [".", "250000.50", "25000.50", "300000.50", "20000.25"],
+  [",", "250000,50", "25000,50", "300000,50", "20000,25"],
+] as const)("a property's money on a %s keypad", (separator, shownPrice, shownLand, typedPrice, typedLand) => {
+  const saved = () => rental({ purchase_price: "250000.50", land_value: "25000.50" });
+
+  beforeEach(() => {
+    mockDecimalSeparator = separator;
+  });
+
+  it("opens the purchase price and land value with the keypad's separator", async () => {
+    startPropertiesVendorsServer({ properties: [saved()] });
+    await showEdit();
+
+    expect(screen.getByLabelText(FORM.purchasePrice).props.value).toBe(shownPrice);
+    expect(screen.getByLabelText(DEPRECIATION.landValue).props.value).toBe(shownLand);
+  });
+
+  it("sends the same price back and no land value when only the name changed", async () => {
+    const server = startPropertiesVendorsServer({ properties: [saved()] });
+    await showEdit();
+
+    await fireEvent.changeText(screen.getByLabelText("Property name, required"), "Elm Cottage");
+    await fireEvent.press(button(FORM.save));
+
+    await screen.findByText(FORM.saved);
+    const body = writesOf(server, "patch")[0].body;
+    expect(body).toMatchObject({ name: "Elm Cottage", purchase_price: "250000.50" });
+    expect(body).not.toHaveProperty("land_value");
+  });
+
+  it("saves what is typed in the keypad's own separator as that many dollars and cents", async () => {
+    const server = startPropertiesVendorsServer({ properties: [saved()] });
+    await showEdit();
+
+    await fireEvent.changeText(screen.getByLabelText(FORM.purchasePrice), typedPrice);
+    await fireEvent.changeText(screen.getByLabelText(DEPRECIATION.landValue), typedLand);
+    await fireEvent.press(button(FORM.save));
+
+    await screen.findByText(FORM.saved);
+    expect(writesOf(server, "patch")[0].body).toMatchObject({ purchase_price: "300000.50", land_value: "20000.25" });
+  });
+
+  it("refuses the opened price with a digit after its cents, rather than reading it as thousands", async () => {
+    const server = startPropertiesVendorsServer({ properties: [saved()] });
+    await showEdit();
+
+    await fireEvent.changeText(screen.getByLabelText(FORM.purchasePrice), `${shownPrice}5`);
+    await fireEvent.press(button(FORM.save));
+
+    expect(await screen.findByText(FORM.purchasePriceInvalid)).toBeTruthy();
+    expect(writesOf(server, "patch")).toEqual([]);
   });
 });

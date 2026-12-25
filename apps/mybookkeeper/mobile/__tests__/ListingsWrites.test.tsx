@@ -220,7 +220,7 @@ describe("adding a listing", () => {
     await fillRequired();
     await fireEvent.changeText(screen.getByLabelText("Monthly rate (USD), required"), typed);
     await fireEvent.press(button(FORM.add));
-    expect(screen.getByText("Enter the rate as dollars, like 1200 or 1200.50.", SHOWN)).toBeTruthy();
+    expect(screen.getByText(`Enter the rate as dollars, like 1200 or 1200${separator === "," ? "," : "."}50.`, SHOWN)).toBeTruthy();
     expect(writesTo(server, "post")).toHaveLength(0);
   });
 
@@ -408,5 +408,38 @@ describe("changing a listing", () => {
     server.failReadsFor = [];
     await fireEvent.press(button(LISTING_MESSAGES.tryAgain));
     await screen.findByLabelText("Title, required");
+  });
+});
+
+describe.each([[".", "1200.00", "300.00"], [",", "1200,00", "300,00"]] as const)("opened rates on a %s keypad", (separator, monthly, weekly) => {
+  beforeEach(() => {
+    mockDecimalSeparator = separator;
+  });
+
+  it("open with the keypad's own separator", async () => {
+    startListingsServer({ listings: [aListing({ weekly_rate: "300.00" })] });
+    await show(<ListingEditScreen id="l1" />);
+    expect((await screen.findByLabelText("Monthly rate (USD), required")).props.value).toBe(monthly);
+    expect(screen.getByLabelText(FORM.weeklyRate).props.value).toBe(weekly);
+    expect(mockPreventRemove.active).toBe(false);
+  });
+
+  it("refuse an opened weekly rate with a digit typed after its cents, and send nothing", async () => {
+    const server = startListingsServer({ listings: [aListing({ weekly_rate: "300.00" })] });
+    await show(<ListingEditScreen id="l1" />);
+    const rate = await screen.findByLabelText(FORM.weeklyRate);
+    await fireEvent.changeText(rate, `${rate.props.value}5`);
+    await fireEvent.press(button(FORM.save));
+    expect(await screen.findByText(`Enter the rate as dollars, like 1200 or 1200${separator}50.`, SHOWN)).toBeTruthy();
+    expect(writesTo(server, "put")).toHaveLength(0);
+  });
+
+  it("save an untouched rate back as the same amount when something else changed", async () => {
+    const server = startListingsServer({ listings: [aListing({ weekly_rate: "300.00" })] });
+    await show(<ListingEditScreen id="l1" />);
+    await fireEvent.changeText(await screen.findByLabelText("Title, required"), "Garden suite");
+    await fireEvent.press(button(FORM.save));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(writesTo(server, "put")[0].body).toEqual({ title: "Garden suite" });
   });
 });

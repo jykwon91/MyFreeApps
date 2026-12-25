@@ -19,7 +19,7 @@ export function useSaveVendor(original: VendorResponse | null, decimalSeparator:
   const copy = saveFailureCopy("vendor", "vendors", original === null);
 
   async function submit(values: VendorFormValues): Promise<void> {
-    const dirty = original ? vendorDirtyFields(values, vendorToFormValues(original), decimalSeparator) : null;
+    const dirty = original ? vendorDirtyFields(values, vendorToFormValues(original, decimalSeparator), decimalSeparator) : null;
     if (original && dirty && Object.keys(dirty).length === 0) {
       leave();
       return;

@@ -51,7 +51,7 @@ export default function PropertyEditCard({ property, onDone }: PropertyEditCardP
     }));
   }
 
-  const cleanedPrice = cleanPurchasePrice(purchasePrice);
+  const cleanedPrice = cleanPurchasePrice(purchasePrice, NUMBER_INPUT_DECIMAL_SEPARATOR);
   const priceBlank = purchasePrice.trim() === "";
   const priceRemoved = priceBlank && property.purchase_price != null;
   const priceInvalid = priceRemoved || (!priceBlank && cleanedPrice === null);

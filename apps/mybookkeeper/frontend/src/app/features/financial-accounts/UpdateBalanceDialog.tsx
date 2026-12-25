@@ -4,9 +4,9 @@ import { showError, showSuccess } from "@platform/ui";
 import { useUpdateFinancialAccountMutation } from "@mybookkeeper/api-client/store/financialAccountsApi";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
+import { centsToBalanceText } from "@mybookkeeper/api-client/utils/centsToBalanceText";
 import {
   balanceTextToCents,
-  centsToBalanceText,
   financialAccountToFormValues,
 } from "@mybookkeeper/api-client/utils/financialAccountForm";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
