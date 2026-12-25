@@ -47,6 +47,17 @@ describe("GroupedBarChart", () => {
     expect(screen.getByText("Apr")).toBeTruthy();
   });
 
+  it("announces which group is the picked one, and says nothing of it when no group can be picked", async () => {
+    await renderChart([aGroup({ onPress: jest.fn(), isSelected: true }), aGroup({ key: "2026-04", label: "Apr", accessibilityLabel: "April", onPress: jest.fn(), isSelected: false })]);
+    expect(screen.getByRole("button", { name: /March/ }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole("button", { name: "April" }).props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it("leaves the state off a group that does not take part in picking", async () => {
+    await renderChart([aGroup({ onPress: jest.fn() })]);
+    expect(screen.getByRole("button", { name: /March/ }).props.accessibilityState.selected).toBeUndefined();
+  });
+
   it("makes each group big enough to tap", async () => {
     await renderChart([aGroup({ onPress: jest.fn() })]);
     const style = StyleSheet.flatten(screen.getByRole("button", { name: /March/ }).props.style);

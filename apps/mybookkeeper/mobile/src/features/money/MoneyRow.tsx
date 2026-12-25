@@ -10,8 +10,8 @@ interface MoneyRowProps {
   currency: string;
   /** The larger, bold figure a block ends on. */
   isEmphasised?: boolean;
-  /** A line under the row, read after the amount. */
-  hint?: string;
+  /** A line under the row: what is printed, and what a screen reader says (an amount in it spoken with "minus"). */
+  hint?: { shown: string; spoken: string };
   testID?: string;
 }
 
@@ -20,7 +20,7 @@ export default function MoneyRow({ label, cents, currency, isEmphasised = false,
   const { colors, spacing, fontSize } = useTheme();
   return (
     <View
-      accessibilityLabel={`${label}, ${spokenBalance(cents, currency)}${hint ? `. ${hint}` : ""}`}
+      accessibilityLabel={`${label}, ${spokenBalance(cents, currency)}${hint ? `. ${hint.spoken}` : ""}`}
       accessible
       style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md }}
       testID={testID}
@@ -29,7 +29,7 @@ export default function MoneyRow({ label, cents, currency, isEmphasised = false,
       <FitMoney style={{ color: colors.foreground, fontSize: isEmphasised ? fontSize.lg : fontSize.md, fontWeight: isEmphasised ? "700" : "600" }} testID={testID && `${testID}-amount`}>
         {formatAccountBalance(cents, currency)}
       </FitMoney>
-      {hint ? <Text style={{ flexBasis: "100%", color: colors.mutedForeground, fontSize: fontSize.xs }}>{hint}</Text> : null}
+      {hint ? <Text style={{ flexBasis: "100%", color: colors.mutedForeground, fontSize: fontSize.xs }}>{hint.shown}</Text> : null}
     </View>
   );
 }

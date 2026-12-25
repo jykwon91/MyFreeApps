@@ -18,3 +18,6 @@ export function yearAround(query: PersonalFinancesQuery): number | null {
   const year = query.start.slice(0, 4);
   return query.end.startsWith(year) ? Number(year) : null;
 }
+
+/** All of the bank history: no start and no end. */
+export const PERSONAL_FINANCES_ALL_TIME_QUERY: PersonalFinancesQuery = { start: null, end: null };

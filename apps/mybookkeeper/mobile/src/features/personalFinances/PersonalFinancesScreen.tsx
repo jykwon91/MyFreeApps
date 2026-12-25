@@ -1,10 +1,11 @@
 import { useGetPersonalFinancesQuery } from "@mybookkeeper/api-client/store/personalFinancesApi";
+import { PERSONAL_FINANCES_ALL_TIME_QUERY } from "@mybookkeeper/api-client/utils/personalFinancesYears";
 import type { PersonalFinancesQuery } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-query";
 import { EmptyState, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 import { MONEY_VIEWS_MESSAGES } from "../../constants/moneyViews";
-import { PERSONAL_FINANCES_ALL_TIME_QUERY, PERSONAL_FINANCES_SCREEN_MESSAGES as MESSAGES } from "../../constants/personalFinances";
+import { PERSONAL_FINANCES_SCREEN_MESSAGES as MESSAGES } from "../../constants/personalFinances";
 import PersonalFinancesBody from "./PersonalFinancesBody";
 import PersonalFinancesControls from "./PersonalFinancesControls";
 import PersonalFinancesSkeleton from "./PersonalFinancesSkeleton";
@@ -43,7 +44,7 @@ export default function PersonalFinancesScreen() {
           heading={MESSAGES.loadFailedHeading}
         />
       ) : null}
-      {data ? <PersonalFinancesBody finances={data} /> : null}
+      {data ? <PersonalFinancesBody finances={data} isAllTime={query.start === null && query.end === null} /> : null}
     </ScrollView>
   );
 }

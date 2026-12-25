@@ -28,7 +28,9 @@ export default function PersonalFinancesShareRow({ label, cents, currency, whole
         <Text style={{ flexShrink: 1, color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }}>{label}</Text>
         <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID={`${testID}-amount`}>{formatAccountBalance(cents, currency)}</FitMoney>
       </View>
-      <ProgressBar accessibilityLabel={MESSAGES.shareBar(label)} completed={Math.max(0, percent)} total={100} valueText={MESSAGES.share(percent)} />
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <ProgressBar accessibilityLabel={MESSAGES.shareBar(label)} completed={percent} total={100} valueText={MESSAGES.share(percent)} />
+      </View>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MESSAGES.share(percent)}</Text>
       {detail ? (
         <Text style={{ color: detail.isNegative ? colors.destructiveText : colors.mutedForeground, fontSize: fontSize.xs }} testID={`${testID}-detail`}>{detail.shown}</Text>

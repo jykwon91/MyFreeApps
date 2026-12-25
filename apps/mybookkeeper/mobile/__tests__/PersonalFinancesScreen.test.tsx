@@ -1,7 +1,7 @@
 import { CASH_BASIS_MESSAGES } from "@mybookkeeper/api-client/constants/cashBasisMessages";
 import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import api from "@platform/core/lib/api";
-import { ToastProvider } from "@platform/mobile";
+import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -82,6 +82,12 @@ describe("the personal finances screen", () => {
     expect(screen.getByText(MSG.typicalMonth("$1,166.67"))).toBeTruthy();
   });
 
+  it("reads the loan part of the expenses in words", async () => {
+    startPersonalFinancesServer();
+    await loaded();
+    expect(screen.getByTestId("personal-finances-expenses")).toHaveProp("accessibilityLabel", expect.stringContaining(MSG.ofWhichLoans("12,000 dollars")));
+  });
+
   it("says the average is across the full months when there are no one-offs, and hides the one-offs card", async () => {
     startPersonalFinancesServer({ ":": aPersonalFinances({ one_offs: [], average: { months: 1, income_cents: 1, expenses_cents: 1, net_cents: 500, typical_income_cents: 1, typical_net_cents: 500 } }) });
     await loaded();
@@ -100,19 +106,24 @@ describe("the personal finances screen", () => {
     expect(within(categories[0]).getByText("63%")).toBeTruthy();
   });
 
-  it("reads a loss in words, in the totals, the rental line and a one-off", async () => {
+  it("reads a loss in words, in the totals, the rental line and the typical month, and a one-off payment in", async () => {
     startPersonalFinancesServer({
       ":": aPersonalFinances({
-        totals: { income_cents: 1_000, expenses_cents: 6_050, mortgages_loans_cents: 0, net_cents: -5_050 },
-        income_split: { salary_cents: 1_000, rental_cents: 0, rental_costs_cents: 25_000, rental_net_cents: -25_000, one_off_cents: 0, other_cents: 0 },
+        totals: { income_cents: 100_000, expenses_cents: 600_000, mortgages_loans_cents: 100_000, net_cents: -500_000 },
+        average: { months: 12, income_cents: 8_333, expenses_cents: 50_000, net_cents: 200_000, typical_income_cents: 8_333, typical_net_cents: -100_000 },
+        income_split: { salary_cents: 100_000, rental_cents: 0, rental_costs_cents: 250_000, rental_net_cents: -250_000, one_off_cents: 0, other_cents: 0 },
         one_offs: [{ transaction_id: "t1", date: "2026-06-12", payee: "Test Payee 1", amount_cents: 1_000_000 }],
       }),
     });
     await loaded();
-    expect(shown("personal-finances-net-amount")).toBe("-$50.50");
-    expect(screen.getByTestId("personal-finances-net")).toHaveProp("accessibilityLabel", expect.stringContaining("minus 50 dollars and 50 cents"));
-    expect(screen.getByTestId("personal-finances-income-rental")).toHaveProp("accessibilityLabel", expect.stringContaining(MSG.rentalNet("minus 250 dollars", "250 dollars")));
-    expect(screen.getByTestId("personal-finances-income-rental-detail")).toHaveTextContent(MSG.rentalNet("-$250.00", "$250.00"));
+    expect(shown("personal-finances-net-amount")).toBe("-$5,000.00");
+    expect(screen.getByTestId("personal-finances-net")).toHaveProp("accessibilityLabel", expect.stringContaining("minus 5,000 dollars"));
+    expect(screen.getByTestId("personal-finances-income-rental")).toHaveProp("accessibilityLabel", expect.stringContaining(MSG.rentalNet("minus 2,500 dollars", "2,500 dollars")));
+    expect(screen.getByTestId("personal-finances-income-rental-detail")).toHaveTextContent(MSG.rentalNet("-$2,500.00", "$2,500.00"));
+    // The average is a gain while the typical month, without the one-off, is a loss: the printed minus is read as "minus".
+    expect(screen.getByText(MSG.typicalMonth("-$1,000.00"))).toBeTruthy();
+    expect(screen.getByTestId("personal-finances-average")).toHaveProp("accessibilityLabel", expect.stringContaining(MSG.typicalMonth("minus 1,000 dollars")));
+    expect(screen.getByTestId("personal-finances-average").props.accessibilityLabel).not.toContain("-$");
     expect(screen.getByTestId("personal-finances-one-off")).toHaveProp("accessibilityLabel", "Test Payee 1, Jun 12, 2026, 10,000 dollars");
   });
 
@@ -142,7 +153,8 @@ describe("the personal finances screen", () => {
   });
 
   it("shows a skeleton with the loaded body's cards and rows while it loads", async () => {
-    const server = startPersonalFinancesServer();
+    const heading = (index: number, cents: number) => ({ label: `Test Heading ${index}`, cents });
+    const server = startPersonalFinancesServer({ ":": aPersonalFinances({ start: null, end: null, by_category: [heading(1, 4_000_000), heading(2, 3_000_000), heading(3, 2_000_000), heading(4, 600_000)] }) });
     server.hold(":");
     await open();
     await screen.findByTestId("personal-finances-skeleton");
@@ -151,17 +163,30 @@ describe("the personal finances screen", () => {
       cards: testIdsInOrder().filter((id) => /^personal-finances-skeleton-(totals|chart|income|categories)$/.test(id)).map((id) => id.replace("personal-finances-skeleton-", "")),
       totalRows: screen.getAllByTestId("personal-finances-skeleton-total-row").length,
       incomeRows: within(screen.getByTestId("personal-finances-skeleton-income")).getAllByTestId("personal-finances-skeleton-share-row").length,
+      categoryRows: within(screen.getByTestId("personal-finances-skeleton-categories")).getAllByTestId("personal-finances-skeleton-share-row").length,
     };
+    const skeletonStyle = (id: string) => {
+      const { gap, padding, borderWidth } = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      return { gap, padding, borderWidth };
+    };
+    const skeletonCard = { totals: skeletonStyle("personal-finances-skeleton-totals"), chart: skeletonStyle("personal-finances-skeleton-chart") };
     await act(async () => server.release(":"));
     await screen.findByTestId("personal-finances-body");
     const body = {
       cards: testIdsInOrder().filter((id) => ["personal-finances-totals", "personal-finances-chart-card", "personal-finances-income-split", "personal-finances-categories"].includes(id)).map((id) => id.replace("personal-finances-", "").replace("chart-card", "chart").replace("income-split", "income")),
       totalRows: screen.getAllByTestId(/^personal-finances-(income|expenses|net|average)$/).length,
       incomeRows: screen.getAllByTestId(/^personal-finances-income-(salary|rental|one-off|other)$/).length,
+      categoryRows: within(screen.getByTestId("personal-finances-categories")).getAllByTestId("personal-finances-category").length,
     };
     expect(skeleton.cards).toEqual(["totals", "chart", "income", "categories"]);
     expect(skeleton).toEqual(body);
-    expect(within(screen.getByTestId("personal-finances-categories")).getAllByTestId("personal-finances-category").length).toBeGreaterThan(0);
+    // The card a skeleton stands in for has the same border, padding and gap, so the page doesn't shift when it loads.
+    const cardStyle = (id: string) => {
+      const { gap, padding, borderWidth } = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      return { gap, padding, borderWidth };
+    };
+    expect(cardStyle("personal-finances-totals")).toEqual(skeletonCard.totals);
+    expect(cardStyle("personal-finances-chart-card")).toEqual(skeletonCard.chart);
   });
 
   it("says so, and retries, when the figures can't load", async () => {
@@ -184,13 +209,38 @@ describe("the personal finances screen", () => {
     });
     expect(server.params).toHaveLength(2);
     expect(shown("personal-finances-income-amount")).toBe("$120,000.00");
+    expect(screen.getByText(SHOWING_LAST_LOADED_MESSAGE)).toBeTruthy();
+  });
+
+  it("shows the failure panel, not all-time figures or the stale banner, when the year picked fails to load after all time loaded", async () => {
+    const server = startPersonalFinancesServer();
+    await loaded();
+    expect(screen.queryByText(SHOWING_LAST_LOADED_MESSAGE)).toBeNull();
+    server.failWith = 500;
+    await fireEvent.press(screen.getByRole("button", { name: RANGE }));
+    await fireEvent.press(await screen.findByText("2026"));
+    await screen.findByText(MESSAGES.loadFailedHeading);
+    expect(screen.queryByTestId("personal-finances-body")).toBeNull();
+    expect(screen.queryByTestId("personal-finances-income-amount")).toBeNull();
+    expect(screen.queryByText(SHOWING_LAST_LOADED_MESSAGE)).toBeNull();
   });
 
   it("says nothing moved, in place of an empty chart, when there is no money in or out", async () => {
     startPersonalFinancesServer({ ":": aPersonalFinances({ totals: { income_cents: 0, expenses_cents: 0, mortgages_loans_cents: 0, net_cents: 0 } }) });
     await loaded();
     expect(screen.getByText(MSG.empty)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.emptyBody(true))).toBeTruthy();
     expect(screen.queryByTestId("personal-finances-chart")).toBeNull();
+  });
+
+  it("suggests another year or all time only when a year was picked", async () => {
+    const none = { income_cents: 0, expenses_cents: 0, mortgages_loans_cents: 0, net_cents: 0 };
+    startPersonalFinancesServer({ "2026-01:2026-12": aPersonalFinances({ totals: none }) });
+    await loaded();
+    await fireEvent.press(screen.getByRole("button", { name: RANGE }));
+    await fireEvent.press(await screen.findByText("2026"));
+    expect(await screen.findByText(MESSAGES.emptyBody(false))).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.emptyBody(true))).toBeNull();
   });
 
   it("with no bank connected, says so and goes to the accounts screen in the app", async () => {
@@ -229,7 +279,87 @@ describe("the personal finances screen", () => {
     expect(screen.queryByTestId("personal-finances-chart-capped")).toBeNull();
     const chart = screen.getByTestId("personal-finances-chart");
     expect(within(chart).getByLabelText(MESSAGES.chartSummary("January 2026", "December 2026"))).toBeTruthy();
-    expect(within(chart).getByLabelText(/^December 2026\. Income 10,000 dollars, Total expenses 8,000 dollars, Mortgages & loans 1,000 dollars of it, Net 2,000 dollars$/, { includeHiddenElements: true })).toBeTruthy();
+    expect(within(chart).getByLabelText(/^December 2026\. Income 10,000 dollars, expenses 8,000 dollars, 1,000 dollars of it mortgages and loans, net 2,000 dollars$/, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  describe("tapping a month on the chart", () => {
+    const decemberButton = () => screen.getByRole("button", { name: /^December 2026\./, includeHiddenElements: true });
+
+    it("shows that month's income, expenses with the loan part, and net, and says it is picked", async () => {
+      startPersonalFinancesServer();
+      await loaded();
+      expect(screen.getByText(MESSAGES.monthHint)).toBeTruthy();
+      expect(decemberButton().props.accessibilityState).toMatchObject({ selected: false });
+      await fireEvent.press(decemberButton());
+      const detail = screen.getByTestId("personal-finances-month-detail");
+      expect(within(detail).getByRole("header")).toHaveTextContent("December 2026");
+      expect(String(within(detail).getByTestId("personal-finances-month-income-amount").props.children)).toBe("$10,000.00");
+      expect(String(within(detail).getByTestId("personal-finances-month-expenses-amount").props.children)).toBe("$8,000.00");
+      expect(within(detail).getByText(MSG.ofWhichLoans("$1,000.00"))).toBeTruthy();
+      expect(String(within(detail).getByTestId("personal-finances-month-net-amount").props.children)).toBe("$2,000.00");
+      expect(decemberButton().props.accessibilityState).toMatchObject({ selected: true });
+      expect(screen.queryByText(MESSAGES.monthHint)).toBeNull();
+    });
+
+    it("moves to another month, and a second tap closes it", async () => {
+      startPersonalFinancesServer();
+      await loaded();
+      await fireEvent.press(decemberButton());
+      await fireEvent.press(screen.getByRole("button", { name: /^November 2026\./, includeHiddenElements: true }));
+      expect(within(screen.getByTestId("personal-finances-month-detail")).getByRole("header")).toHaveTextContent("November 2026");
+      await fireEvent.press(screen.getByRole("button", { name: /^November 2026\./, includeHiddenElements: true }));
+      expect(screen.queryByTestId("personal-finances-month-detail")).toBeNull();
+    });
+
+    it("drops the pick when the range changes: a month of all time is not carried into a year", async () => {
+      startPersonalFinancesServer();
+      await loaded();
+      await fireEvent.press(decemberButton());
+      await fireEvent.press(screen.getByRole("button", { name: RANGE }));
+      await fireEvent.press(await screen.findByText("2026"));
+      await screen.findByTestId("personal-finances-body");
+      expect(screen.queryByTestId("personal-finances-month-detail")).toBeNull();
+      expect(decemberButton().props.accessibilityState).toMatchObject({ selected: false });
+    });
+
+    it("drops the pick on going back to a range that is already cached, where no skeleton intervenes", async () => {
+      startPersonalFinancesServer();
+      await loaded();
+      await fireEvent.press(screen.getByRole("button", { name: RANGE }));
+      await fireEvent.press(await screen.findByText("2026"));
+      await screen.findByTestId("personal-finances-body");
+      await fireEvent.press(decemberButton());
+      await fireEvent.press(screen.getByRole("button", { name: `${MSG.rangeLabel}, 2026` }));
+      await fireEvent.press(await screen.findByText(MSG.allTime));
+      expect(screen.queryByTestId("personal-finances-month-detail")).toBeNull();
+      expect(decemberButton().props.accessibilityState).toMatchObject({ selected: false });
+    });
+
+    it("leaves the loan part out of a month's spoken label and detail when it had none", async () => {
+      const months = aPersonalFinances().months.map((month) => ({ ...month, mortgages_loans_cents: 0 }));
+      startPersonalFinancesServer({ ":": aPersonalFinances({ months, start: null, end: null }) });
+      await loaded();
+      expect(decemberButton().props.accessibilityLabel).toBe("December 2026. Income 10,000 dollars, expenses 8,000 dollars, net 2,000 dollars");
+      await fireEvent.press(decemberButton());
+      expect(within(screen.getByTestId("personal-finances-month-detail")).queryByText(/mortgages & loans/)).toBeNull();
+    });
+  });
+
+  describe("month labels", () => {
+    it("carry the year once the bars span two years, and are plain month names within one", async () => {
+      const month = (name: string) => ({ month: name, income_cents: 1_000_000, expenses_cents: 800_000, mortgages_loans_cents: 0, net_cents: 200_000 });
+      startPersonalFinancesServer({ ":": aPersonalFinances({ start: null, end: null, months: [month("2025-11"), month("2025-12"), month("2026-01"), month("2026-02")] }) });
+      await loaded();
+      expect(screen.getByText("Nov 25")).toBeTruthy();
+      expect(screen.getByText("Jan 26")).toBeTruthy();
+    });
+
+    it("are just the month within one year", async () => {
+      startPersonalFinancesServer();
+      await loaded();
+      expect(screen.getByText("Dec")).toBeTruthy();
+      expect(screen.queryByText("Dec 26")).toBeNull();
+    });
   });
 
   it("keeps every row's amount shrinking on one line and the row wrapping at the largest text size", async () => {

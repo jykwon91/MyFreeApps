@@ -81,6 +81,7 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
             <Pressable
               accessibilityLabel={group.accessibilityLabel}
               accessibilityRole={group.onPress ? "button" : "text"}
+              accessibilityState={group.isSelected === undefined ? undefined : { selected: group.isSelected }}
               disabled={!group.onPress}
               key={group.key}
               onPress={group.onPress}

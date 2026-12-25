@@ -1,12 +1,11 @@
 import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import type { PersonalFinancesQuery } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-query";
-import { yearOf, yearQuery } from "@mybookkeeper/api-client/utils/personalFinancesYears";
+import { PERSONAL_FINANCES_ALL_TIME_QUERY, yearOf, yearQuery } from "@mybookkeeper/api-client/utils/personalFinancesYears";
 import { OptionSheet, PickerField, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import {
   PERSONAL_FINANCES_ALL_TIME_CHOICE as ALL_TIME,
-  PERSONAL_FINANCES_ALL_TIME_QUERY,
   PERSONAL_FINANCES_SCREEN_MESSAGES as MESSAGES,
 } from "../../constants/personalFinances";
 
