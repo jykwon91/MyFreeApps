@@ -59,7 +59,7 @@ describe.each([[".", "250.5"], [",", "250,5"]] as const)("a read dec page on a %
   it("never reads the filled premium plus two more typed digits as 250,505 dollars", () => {
     const filled = applyDraftToForm(form(), read, separator);
     const problems = insurancePolicyFormProblems({ ...filled, premiumDollars: `${filled.premiumDollars}05` }, separator);
-    expect(problems.premiumDollars).toBeDefined();
+    expect(problems.premiumDollars).toBe("not_a_number");
   });
 });
 

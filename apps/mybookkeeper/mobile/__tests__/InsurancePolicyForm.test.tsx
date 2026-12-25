@@ -25,10 +25,6 @@ jest.mock("@react-native-community/datetimepicker", () => {
   const { View } = jest.requireActual("react-native");
   return { __esModule: true, default: View, DateTimePickerAndroid: { open: jest.fn() } };
 });
-jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
-jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn() }));
-jest.mock("expo-image-manipulator", () => ({ SaveFormat: { JPEG: "jpeg" }, ImageManipulator: { manipulate: jest.fn() } }));
-jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const mockDecPage = { source_document_id: "doc-1", policy_name: null, carrier: null, policy_number: null, effective_date: null, expiration_date: null, coverage_amount_cents: null, premium_cents: 25_050, premium_frequency: "monthly", fees_and_taxes_cents: null, deductible_cents: null, wind_hail_deductible_pct: null, notes: null, confidence: "high", warnings: [], unrepresented: [] };
 // Reading a declarations page needs a photo or a library document: this stands in for it and hands over a fixed draft.
@@ -90,6 +86,7 @@ describe("adding a policy", () => {
       expect(premium.props.value).toBe(shown);
       await fireEvent.changeText(premium, `${premium.props.value}05`);
       await fireEvent.press(screen.getByRole("button", { name: "Save policy" }));
+      expect(await screen.findByText("Use a plain amount like 1240, or leave it blank.")).toBeTruthy();
       expect(lastInsuranceWrite(server)).toBeNull();
       expect(mockBack).not.toHaveBeenCalled();
     });
@@ -309,6 +306,7 @@ describe("editing a policy", () => {
       const premium = await screen.findByLabelText("Premium (USD)");
       await fireEvent.changeText(premium, `${premium.props.value}05`);
       await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText("Use a plain amount like 1240, or leave it blank.")).toBeTruthy();
       expect(lastInsuranceWrite(server)).toBeNull();
       expect(mockBack).not.toHaveBeenCalled();
     });

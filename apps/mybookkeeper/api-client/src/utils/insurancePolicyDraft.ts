@@ -3,7 +3,7 @@ import type { InsurancePolicyDraft } from "../types/insurance/insurance-policy-d
 import type { InsurancePolicyFormValues } from "../types/insurance/insurance-policy-form-values";
 import { INSURANCE_PREMIUM_FREQUENCIES } from "../constants/insurancePremiumFrequencies";
 import type { InsurancePremiumFrequency } from "../types/insurance/insurance-premium-frequency";
-import { centsToMoneyText } from "./centsToMoneyText";
+import { centsToOptionalMoneyText } from "./centsToOptionalMoneyText";
 
 /**
  * Turning a read declarations page into form state.
@@ -16,10 +16,6 @@ import { centsToMoneyText } from "./centsToMoneyText";
  */
 
 /** Integer cents → the text a money input holds, written with the keypad's own decimal separator: 240050 → ``"2400.5"`` or ``"2400,5"``. */
-function moneyText(cents: number | null, decimalSeparator: DecimalSeparator): string | null {
-  return cents === null ? null : centsToMoneyText(cents, decimalSeparator);
-}
-
 /**
  * ``"1.50"`` → ``"1.5"``, matching how a saved policy seeds the same input.
  *
@@ -49,11 +45,11 @@ function draftedFields(
     policyNumber: draft.policy_number,
     effectiveDate: draft.effective_date,
     expirationDate: draft.expiration_date,
-    coverageDollars: moneyText(draft.coverage_amount_cents, decimalSeparator),
-    premiumDollars: moneyText(draft.premium_cents, decimalSeparator),
+    coverageDollars: centsToOptionalMoneyText(draft.coverage_amount_cents, decimalSeparator),
+    premiumDollars: centsToOptionalMoneyText(draft.premium_cents, decimalSeparator),
     premiumFrequency: asFrequency(draft.premium_frequency),
-    feesAndTaxesDollars: moneyText(draft.fees_and_taxes_cents, decimalSeparator),
-    deductibleDollars: moneyText(draft.deductible_cents, decimalSeparator),
+    feesAndTaxesDollars: centsToOptionalMoneyText(draft.fees_and_taxes_cents, decimalSeparator),
+    deductibleDollars: centsToOptionalMoneyText(draft.deductible_cents, decimalSeparator),
     windHailPct: pctToInputString(draft.wind_hail_deductible_pct),
   };
 
