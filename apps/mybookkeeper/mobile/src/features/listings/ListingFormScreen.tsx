@@ -28,7 +28,7 @@ export default function ListingFormScreen({ original }: { original: ListingRespo
   const sent = listingValuesToSend(values, decimalSeparator);
   // Compared in the form it is sent in, so an untouched "1200,00" on a comma keypad is not a change to "1200.00".
   const savedSent = listingValuesToSend(saved, decimalSeparator);
-  const problems = listingFormProblems(sent);
+  const problems = listingFormProblems(sent, decimalSeparator);
   const isDirty = Object.keys(listingDirtyFields(sent, savedSent)).length > 0;
   const locked = isBusy || isLeaving;
   const fields = useFieldChain([

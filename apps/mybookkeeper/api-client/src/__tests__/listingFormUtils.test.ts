@@ -87,11 +87,11 @@ describe("listingDirtyFields", () => {
 
 describe("listingFormProblems", () => {
   it("accepts a valid form", () => {
-    expect(listingFormProblems(valid)).toEqual({});
+    expect(listingFormProblems(valid, ".")).toEqual({});
   });
 
   it("requires a property, a title and a monthly rate", () => {
-    expect(listingFormProblems(EMPTY_LISTING_FORM)).toEqual({
+    expect(listingFormProblems(EMPTY_LISTING_FORM, ".")).toEqual({
       property_id: LISTING_FORM_PROBLEMS.propertyRequired,
       title: LISTING_FORM_PROBLEMS.titleRequired,
       monthly_rate: LISTING_FORM_PROBLEMS.monthlyRequired,
@@ -99,22 +99,22 @@ describe("listingFormProblems", () => {
   });
 
   it("rejects an unreadable or non-positive rate, and an unreadable day count", () => {
-    expect(listingFormProblems({ ...valid, monthly_rate: "12x" }).monthly_rate).toBe(LISTING_FORM_PROBLEMS.rateInvalid);
-    expect(listingFormProblems({ ...valid, monthly_rate: "0" }).monthly_rate).toBe(LISTING_FORM_PROBLEMS.monthlyPositive);
-    expect(listingFormProblems({ ...valid, weekly_rate: "1.234" }).weekly_rate).toBe(LISTING_FORM_PROBLEMS.rateInvalid);
-    expect(listingFormProblems({ ...valid, min_stay_days: "3.5" }).min_stay_days).toBe(LISTING_FORM_PROBLEMS.daysInvalid);
+    expect(listingFormProblems({ ...valid, monthly_rate: "12x" }, ".").monthly_rate).toBe(LISTING_FORM_PROBLEMS.rateInvalid("."));
+    expect(listingFormProblems({ ...valid, monthly_rate: "0" }, ".").monthly_rate).toBe(LISTING_FORM_PROBLEMS.monthlyPositive);
+    expect(listingFormProblems({ ...valid, weekly_rate: "1.234" }, ".").weekly_rate).toBe(LISTING_FORM_PROBLEMS.rateInvalid("."));
+    expect(listingFormProblems({ ...valid, min_stay_days: "3.5" }, ".").min_stay_days).toBe(LISTING_FORM_PROBLEMS.daysInvalid);
   });
 
   it("allows a zero weekly rate but flags a minimum stay longer than the maximum", () => {
-    expect(listingFormProblems({ ...valid, weekly_rate: "0" })).toEqual({});
-    expect(listingFormProblems({ ...valid, min_stay_days: "60", max_stay_days: "30" }).max_stay_days).toBe(LISTING_FORM_PROBLEMS.stayOrder);
+    expect(listingFormProblems({ ...valid, weekly_rate: "0" }, ".")).toEqual({});
+    expect(listingFormProblems({ ...valid, min_stay_days: "60", max_stay_days: "30" }, ".").max_stay_days).toBe(LISTING_FORM_PROBLEMS.stayOrder);
   });
 
   it("holds amenities to the server's limits", () => {
     const many = Array.from({ length: LISTING_AMENITIES_MAX_ITEMS + 1 }, (_, i) => `a${i}`).join(",");
-    expect(listingFormProblems({ ...valid, amenities: many }).amenities).toBe(LISTING_FORM_PROBLEMS.tooManyAmenities);
-    expect(listingFormProblems({ ...valid, amenities: "x".repeat(LISTING_AMENITY_MAX_LENGTH + 1) }).amenities).toBe(LISTING_FORM_PROBLEMS.amenityTooLong);
-    expect(listingFormProblems({ ...valid, amenities: "x".repeat(LISTING_AMENITY_MAX_LENGTH) })).toEqual({});
+    expect(listingFormProblems({ ...valid, amenities: many }, ".").amenities).toBe(LISTING_FORM_PROBLEMS.tooManyAmenities);
+    expect(listingFormProblems({ ...valid, amenities: "x".repeat(LISTING_AMENITY_MAX_LENGTH + 1) }, ".").amenities).toBe(LISTING_FORM_PROBLEMS.amenityTooLong);
+    expect(listingFormProblems({ ...valid, amenities: "x".repeat(LISTING_AMENITY_MAX_LENGTH) }, ".")).toEqual({});
   });
 });
 

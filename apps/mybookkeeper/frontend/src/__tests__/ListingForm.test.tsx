@@ -137,7 +137,7 @@ describe("ListingForm", () => {
       await user.type(screen.getByLabelText("Weekly rate (USD)"), "12,50");
       await user.type(screen.getByLabelText("Min stay (days)"), "3.5");
       await user.click(screen.getByTestId("listing-form-submit"));
-      expect(screen.getAllByText(LISTING_FORM_PROBLEMS.rateInvalid)).toHaveLength(2);
+      expect(screen.getAllByText(LISTING_FORM_PROBLEMS.rateInvalid("."))).toHaveLength(2);
       expect(screen.getByText(LISTING_FORM_PROBLEMS.daysInvalid)).toBeInTheDocument();
       expect(createMock).not.toHaveBeenCalled();
     });

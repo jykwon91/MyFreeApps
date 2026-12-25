@@ -329,23 +329,44 @@ describe("TaxFieldOverrideScreen", () => {
   });
 });
 
-describe.each([[".", "1234.5"], [",", "1234,5"]] as const)("an opened amount on a %s keypad", (separator, shown) => {
+describe.each([[".", "250.5"], [",", "250,5"]] as const)("an opened amount on a %s keypad", (separator, shown) => {
   beforeEach(() => {
     mockDecimalSeparator = separator;
   });
 
   it("opens with the keypad's own separator", async () => {
-    serve(aTaxField({ value: 1234.5 }));
+    serve(aTaxField({ value: 250.5 }));
     await show();
     await screen.findByText("Rents received");
     expect(value().props.value).toBe(shown);
   });
 
-  it("refuses the opened amount with 05 typed after it, and sends nothing", async () => {
-    const server = serve(aTaxField({ value: 1234.5 }));
+  it("saves an untouched opened amount when only a reason is typed", async () => {
+    const server = serve(aTaxField({ value: 250.5 }));
     await show();
     await screen.findByText("Rents received");
-    await fireEvent.changeText(value(), `${shown}05`);
+    await fireEvent.changeText(reason(), "Per the statement");
+    await fireEvent.press(save());
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(writesOnly(server.calls)[0].data).toEqual({ value_numeric: 250.5, override_reason: "Per the statement" });
+  });
+
+  it("reads a negative amount typed with the keypad's own separator", async () => {
+    const server = serve(aTaxField({ value: 250.5 }));
+    await show();
+    await screen.findByText("Rents received");
+    await fireEvent.changeText(value(), `-1234${separator}5`);
+    await fireEvent.changeText(reason(), "Net loss");
+    await fireEvent.press(save());
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(writesOnly(server.calls)[0].data).toEqual({ value_numeric: -1234.5, override_reason: "Net loss" });
+  });
+
+  it("refuses the opened amount with 05 typed after it, and sends nothing", async () => {
+    const server = serve(aTaxField({ value: 250.5 }));
+    await show();
+    await screen.findByText("Rents received");
+    await fireEvent.changeText(value(), `${value().props.value}05`);
     await fireEvent.changeText(reason(), "Typo");
     await fireEvent.press(save());
     expect(await screen.findByText(TAX_FIELD_OVERRIDE_PROBLEMS.number(separator), SHOWN)).toBeTruthy();
