@@ -3027,6 +3027,11 @@
         "api-client/src/types/net-worth/",
         "api-client/src/constants/netWorth.ts",
         "api-client/src/utils/netWorthChartRows.ts",
+        "api-client/src/utils/netWorthLineNote.ts",
+        "api-client/src/utils/centsToMoneyText.ts",
+        "mobile/src/features/netWorth/",
+        "mobile/src/constants/netWorth.ts",
+        "mobile/app/(app)/net-worth/",
         "frontend/src/shared/components/ui/SegmentedControl.tsx"
       ],
       "backend_tests": [

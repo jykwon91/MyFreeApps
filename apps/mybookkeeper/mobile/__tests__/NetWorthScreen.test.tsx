@@ -7,7 +7,7 @@ import * as localeSeparator from "@platform/core/utils/localeDecimalSeparator";
 import { Provider } from "react-redux";
 import { ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
-import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
+import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
 import { spokenBalance } from "../src/features/netWorth/netWorthSpeech";
 import NetWorthScreen from "../src/features/netWorth/NetWorthScreen";
 import { store } from "../src/lib/store";
@@ -325,14 +325,18 @@ describe("states", () => {
 });
 
 describe("large text", () => {
-  it("lets the amount wrap under the name, keeps every line's text whole, and caps the chart's side labels", async () => {
+  it("lets the amount wrap under the name, keeps every amount whole on one line, and caps the chart's side labels", async () => {
     setFontScale(2);
     startNetWorthServer();
     await loaded();
     await screen.findByTestId("net-worth-chart");
     const row = within(screen.getByTestId("net-worth-line-a1")).getByText("Test Account 1").parent;
     expect(StyleSheet.flatten(row?.props.style).flexWrap).toBe("wrap");
-    expect(screen.getByTestId("net-worth-total").props.numberOfLines).toBeUndefined();
+    for (const amount of [screen.getByTestId("net-worth-total"), screen.getByTestId("net-worth-assets"), screen.getByTestId("net-worth-liabilities"), ...screen.getAllByTestId("net-worth-group-total"), ...screen.getAllByTestId("net-worth-line-amount")]) {
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.minimumFontScale).toBe(NET_WORTH_MONEY_MIN_FONT_SCALE);
+    }
     expect(within(screen.getByTestId("net-worth-line-a1")).getByTestId("net-worth-line-note").props.numberOfLines).toBeUndefined();
     expect(within(screen.getByTestId("net-worth-chart")).getAllByText(/^\$/, { includeHiddenElements: true })[0].props.maxFontSizeMultiplier).toBe(NET_WORTH_AXIS_MAX_FONT_SCALE);
   });
@@ -342,10 +346,23 @@ describe("large text", () => {
     startNetWorthServer();
     await loaded();
     await fireEvent.press(await screen.findByTestId("net-worth-values-toggle"));
-    const summaryRow = within(screen.getByTestId("net-worth-values")).getByLabelText(new RegExp(`^${MESSAGES.start}, `));
+    const summaryRow = within(screen.getByTestId("net-worth-values")).getByLabelText(`${MESSAGES.start}, `, { exact: false });
     const dayRow = within(screen.getByTestId("net-worth-values-list")).getAllByText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)[0].parent;
     expect(StyleSheet.flatten(summaryRow.props.style).flexWrap).toBe("wrap");
     expect(StyleSheet.flatten(dayRow?.props.style).flexWrap).toBe("wrap");
+    for (const amount of [...within(screen.getByTestId("net-worth-values")).getAllByText(/^\$/), ...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^\$/)]) {
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
+  it("keeps a negative total on one line, so its minus sign can't be left alone at the end of a line", async () => {
+    setFontScale(3);
+    startNetWorthServer(aNetWorth({ net_cents: -18_000_000 }));
+    await loaded();
+    const total = screen.getByTestId("net-worth-total");
+    expect(total).toHaveTextContent("-$180,000.00");
+    expect(total.props.numberOfLines).toBe(1);
   });
 });
 
@@ -375,6 +392,21 @@ describe("a property's value", () => {
     await loaded();
     await openSheet(MESSAGES.editValueLabel("Test Property 1"));
     expect(valueField()).toHaveDisplayValue("290000");
+  });
+
+  it("names each button with the words it shows, so Voice Control can say them", () => {
+    expect(MESSAGES.editValueLabel("Test Property 1")).toContain(MSG.editValue);
+    expect(MESSAGES.addValueLabel("Test Property 1")).toContain(MSG.addValue);
+    expect(MESSAGES.updateLoanLabel("Test Mortgage 1")).toContain(MSG.update);
+  });
+
+  it("opens the sheet beside the scrolling page, not inside it, so a tap on Save is not spent closing the keyboard", async () => {
+    startNetWorthServer();
+    await loaded();
+    const page = screen.getByTestId("net-worth-screen");
+    expect(page.props.keyboardShouldPersistTaps).toBe("handled");
+    await openSheet(MESSAGES.editValueLabel("Test Property 1"));
+    expect(within(page).queryByTestId("form-sheet")).toBeNull();
   });
 
   it("saves what is typed as cents, closes, says so, and shows the new figures", async () => {

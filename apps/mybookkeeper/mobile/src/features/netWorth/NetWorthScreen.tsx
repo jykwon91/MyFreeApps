@@ -31,52 +31,54 @@ export default function NetWorthScreen() {
   const shownHistory = history.currentData;
 
   return (
-    <ScrollView
-      contentContainerStyle={{ gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.xl }}
-      contentInsetAdjustmentBehavior="automatic"
-      refreshControl={refreshControl}
-      testID="net-worth-screen"
-    >
-      <StaleDataBanner isShown={Boolean(netWorth.error && data)} />
-      {isLoading ? <NetWorthSkeleton /> : null}
-      {hasFailed ? (
-        <EmptyState
-          action={{ label: MESSAGES.tryAgain, loadingText: MESSAGES.retrying, isLoading: netWorth.isFetching, onPress: refresh }}
-          body={MESSAGES.loadFailedBody}
-          heading={MESSAGES.loadFailedHeading}
-        />
-      ) : null}
-      {data && data.groups.length === 0 ? (
-        <EmptyState
-          action={{ label: MESSAGES.emptyAction, onPress: () => router.push("/mortgages/new") }}
-          body={MESSAGES.emptyBody}
-          heading={MESSAGES.emptyHeading}
-        />
-      ) : null}
-      {data && data.groups.length > 0 ? (
-        <View style={{ gap: spacing.lg }}>
-          <NetWorthHeadline netWorth={data} />
-          <NetWorthHistoryCard
-            history={shownHistory}
-            isError={history.isError}
-            isLoading={!shownHistory && history.isFetching && !history.isError}
-            isRetrying={history.isFetching}
-            onRangeChange={setRange}
-            onRetry={() => void history.refetch()}
-            range={range}
+    <>
+      <ScrollView
+        contentContainerStyle={{ gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.xl }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        testID="net-worth-screen"
+      >
+        <StaleDataBanner isShown={Boolean(netWorth.error && data)} />
+        {isLoading ? <NetWorthSkeleton /> : null}
+        {hasFailed ? (
+          <EmptyState
+            action={{ label: MESSAGES.tryAgain, loadingText: MESSAGES.retrying, isLoading: netWorth.isFetching, onPress: refresh }}
+            body={MESSAGES.loadFailedBody}
+            heading={MESSAGES.loadFailedHeading}
           />
-          {data.groups.map((group) => (
-            <NetWorthGroupSection
-              currency={data.currency}
-              group={group}
-              key={group.key}
-              onEditValue={setEditing}
-              onUpdateLoan={(line) => router.push(`/mortgages/${line.id}/edit`)}
+        ) : null}
+        {data && data.groups.length === 0 ? (
+          <EmptyState
+            action={{ label: MESSAGES.emptyAction, onPress: () => router.push("/mortgages/new") }}
+            body={MESSAGES.emptyBody}
+            heading={MESSAGES.emptyHeading}
+          />
+        ) : null}
+        {data && data.groups.length > 0 ? (
+          <View style={{ gap: spacing.lg }}>
+            <NetWorthHeadline netWorth={data} />
+            <NetWorthHistoryCard
+              history={shownHistory}
+              isError={history.isError}
+              isLoading={!shownHistory && history.isFetching && !history.isError}
+              onRangeChange={setRange}
+              onRetry={() => void history.refetch()}
+              range={range}
             />
-          ))}
-        </View>
-      ) : null}
+            {data.groups.map((group) => (
+              <NetWorthGroupSection
+                currency={data.currency}
+                group={group}
+                key={group.key}
+                onEditValue={setEditing}
+                onUpdateLoan={(line) => router.push(`/mortgages/${line.id}/edit`)}
+              />
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
       {editing ? <PropertyValueSheet line={editing} onClose={() => setEditing(null)} /> : null}
-    </ScrollView>
+    </>
   );
 }

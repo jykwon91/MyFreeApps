@@ -1,3 +1,5 @@
+import { netWorthChartRows } from "@mybookkeeper/api-client/utils/netWorthChartRows";
+import { netWorthAxisDays } from "../src/features/netWorth/netWorthAxisDays";
 import { areaPath, chartPoints, linePath, valueAxis } from "../src/features/netWorth/netWorthChartScale";
 import { netWorthHistorySummary } from "../src/features/netWorth/netWorthHistorySummary";
 
@@ -69,5 +71,21 @@ describe("netWorthHistorySummary", () => {
   it("is the one point for every pick when there is one", () => {
     const only = point("a", 5);
     expect(netWorthHistorySummary([only])).toEqual({ start: only, latest: only, lowest: only, highest: only });
+  });
+});
+
+describe("netWorthAxisDays", () => {
+  const point = (day: string) => ({ day, assets_cents: 0, liabilities_cents: 0, net_cents: 0 });
+
+  it("labels the ends without a year inside one year", () => {
+    expect(netWorthAxisDays(netWorthChartRows([point("2026-03-05"), point("2026-12-20")]))).toEqual({ first: "Mar 5", last: "Dec 20" });
+  });
+
+  it("adds the year to both ends when the range crosses a year, even by a day", () => {
+    expect(netWorthAxisDays(netWorthChartRows([point("2025-12-31"), point("2026-01-01")]))).toEqual({ first: "Dec 31, 2025", last: "Jan 1, 2026" });
+  });
+
+  it("has nothing to say for no rows", () => {
+    expect(netWorthAxisDays([])).toEqual({ first: "", last: "" });
   });
 });

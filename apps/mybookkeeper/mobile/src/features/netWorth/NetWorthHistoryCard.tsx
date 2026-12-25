@@ -18,12 +18,11 @@ interface NetWorthHistoryCardProps {
   history: NetWorthHistory | undefined;
   isLoading: boolean;
   isError: boolean;
-  isRetrying: boolean;
   onRetry: () => void;
 }
 
 /** The range picker over the line, with its values in words below. Fixed height while it loads or fails, so what is under it doesn't move. */
-export default function NetWorthHistoryCard({ range, onRangeChange, history, isLoading, isError, isRetrying, onRetry }: NetWorthHistoryCardProps) {
+export default function NetWorthHistoryCard({ range, onRangeChange, history, isLoading, isError, onRetry }: NetWorthHistoryCardProps) {
   const { colors, fontSize } = useTheme();
   const points = history?.points ?? [];
   const rows = netWorthChartRows(points);
@@ -41,7 +40,7 @@ export default function NetWorthHistoryCard({ range, onRangeChange, history, isL
     if (!history) {
       return isError ? (
         <View style={{ minHeight: NET_WORTH_CHART_HEIGHT }}>
-          <SectionError isRetrying={isRetrying} message={MSG.historyLoadFailed} onRetry={onRetry} retryLabel={MESSAGES.tryAgain} retryingLabel={MESSAGES.retrying} />
+          <SectionError message={MSG.historyLoadFailed} onRetry={onRetry} retryLabel={MESSAGES.tryAgain} retryingLabel={MESSAGES.retrying} />
         </View>
       ) : null;
     }

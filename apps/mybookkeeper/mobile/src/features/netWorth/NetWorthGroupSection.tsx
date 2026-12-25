@@ -5,6 +5,7 @@ import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAc
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import NetWorthLineCard from "./NetWorthLineCard";
+import NetWorthMoney from "./NetWorthMoney";
 import { spokenBalance } from "./netWorthSpeech";
 
 interface NetWorthGroupSectionProps {
@@ -27,9 +28,9 @@ export default function NetWorthGroupSection({ group, currency, onEditValue, onU
         style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.md }}
       >
         <Text style={{ flexShrink: 1, color: colors.mutedForeground, fontSize: fontSize.sm, fontWeight: "600" }}>{label}</Text>
-        <Text style={{ color: colors.foreground, fontSize: fontSize.sm, fontWeight: "600" }} testID="net-worth-group-total">
+        <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.sm, fontWeight: "600" }} testID="net-worth-group-total">
           {formatAccountBalance(group.total_cents, currency)}
-        </Text>
+        </NetWorthMoney>
       </View>
       {group.lines.map((line) => (
         <NetWorthLineCard key={`${line.source}-${line.id}`} line={line} onEditValue={onEditValue} onUpdateLoan={onUpdateLoan} totalCurrency={currency} />

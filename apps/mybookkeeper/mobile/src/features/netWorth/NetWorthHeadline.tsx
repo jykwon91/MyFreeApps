@@ -3,13 +3,14 @@ import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-wort
 import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import NetWorthMoney from "./NetWorthMoney";
 import { spokenBalance, spokenDay } from "./netWorthSpeech";
 
 interface NetWorthHeadlineProps {
   netWorth: NetWorth;
 }
 
-/** The total first and largest, then the two sides it is the difference of. Never clipped: at the largest text size it wraps. */
+/** The total first and largest, then the two sides it is the difference of. Amounts stay on one line and shrink to fit, so they are never split or clipped. */
 export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const money = (cents: number) => formatAccountBalance(cents, netWorth.currency);
@@ -28,14 +29,14 @@ export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
       testID="net-worth-headline"
     >
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.net}</Text>
-      <Text style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="net-worth-total">{money(netWorth.net_cents)}</Text>
+      <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="net-worth-total">{money(netWorth.net_cents)}</NetWorthMoney>
       <View style={{ gap: spacing.xs }}>
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.assets}</Text>
-        <Text style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-assets">{money(netWorth.assets_cents)}</Text>
+        <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-assets">{money(netWorth.assets_cents)}</NetWorthMoney>
       </View>
       <View style={{ gap: spacing.xs }}>
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.liabilities}</Text>
-        <Text style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-liabilities">{money(netWorth.liabilities_cents)}</Text>
+        <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-liabilities">{money(netWorth.liabilities_cents)}</NetWorthMoney>
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.asOf(formatAccountDate(netWorth.as_of))}</Text>
     </View>

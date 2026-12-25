@@ -11,8 +11,8 @@ export const NET_WORTH_SCREEN_MESSAGES = {
   emptyAction: "Add a mortgage",
   noAmount: "—",
   updateLoanLabel: (name: string) => `Update ${name}`,
-  editValueLabel: (name: string) => `Edit the value of ${name}`,
-  addValueLabel: (name: string) => `Add a value for ${name}`,
+  editValueLabel: (name: string) => `Edit value, ${name}`,
+  addValueLabel: (name: string) => `Add a value, ${name}`,
   accountBalanceOnWebsite: "Update this balance on the website for now.",
   rangeSpoken: { "1m": "1 month", "3m": "3 months", "1y": "1 year", all: "All time" } satisfies Record<NetWorthRange, string>,
   rangeSummary: (range: string, from: string, to: string) => `${range}. From ${from} to ${to}.`,
@@ -35,6 +35,12 @@ export const NET_WORTH_AXIS_GAPS = 4;
 
 /** The side-axis labels grow with the phone's text size only this far, so they stay within the chart's height. */
 export const NET_WORTH_AXIS_MAX_FONT_SCALE = 1.5;
+
+/** An amount shrinks to this fraction of its size, never wraps, so it can't be read as another number when split across lines. */
+export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.5;
+
+/** Room above and below the plot, so the first and last side labels centre on their gridlines. */
+export const NET_WORTH_AXIS_LABEL_PAD = 12;
 
 /** Days listed under "Show values" before "Show more". */
 export const NET_WORTH_VALUES_PAGE = 30;
