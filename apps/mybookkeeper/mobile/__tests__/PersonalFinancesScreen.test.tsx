@@ -335,6 +335,18 @@ describe("the personal finances screen", () => {
       expect(decemberButton().props.accessibilityState).toMatchObject({ selected: false });
     });
 
+    it("drops the pick when the range asked for changes even if the server describes both ranges alike", async () => {
+      startPersonalFinancesServer({ "2026-01:2026-12": aPersonalFinances({ start: null, end: null }) });
+      await loaded();
+      await fireEvent.press(screen.getByRole("button", { name: RANGE }));
+      await fireEvent.press(await screen.findByText("2026"));
+      await screen.findByTestId("personal-finances-body");
+      await fireEvent.press(decemberButton());
+      await fireEvent.press(screen.getByRole("button", { name: `${MSG.rangeLabel}, 2026` }));
+      await fireEvent.press(await screen.findByText(MSG.allTime));
+      expect(screen.queryByTestId("personal-finances-month-detail")).toBeNull();
+    });
+
     it("leaves the loan part out of a month's spoken label and detail when it had none", async () => {
       const months = aPersonalFinances().months.map((month) => ({ ...month, mortgages_loans_cents: 0 }));
       startPersonalFinancesServer({ ":": aPersonalFinances({ months, start: null, end: null }) });

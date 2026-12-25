@@ -8,7 +8,7 @@ import {
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { GroupedBarChartProps } from "../types/GroupedBarChartProps";
-import { labelRowHeight, labelStep, visibleLabelIndexes, yAxisWidth } from "../utils/chartTextFit";
+import { labelRowHeight, planLabels, yAxisWidth } from "../utils/chartTextFit";
 import { groupedBarLayout } from "../utils/groupedBarLayout";
 import { niceAxis } from "../utils/niceAxis";
 
@@ -28,9 +28,8 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
   const axisWidth = yAxisWidth(formatValue ? formatValue(maxValue) : String(Math.round(maxValue)), fontSize.xs, fontScale);
   const plotWidth = Math.max(width - axisWidth, 0);
   const slotWidth = plotWidth / Math.max(groups.length, 1);
-  const labelTexts = groups.map((group) => group.label);
-  const step = labelStep(labelTexts, slotWidth, fontSize.xs, fontScale);
-  const shownLabels = visibleLabelIndexes(labelTexts, step);
+  const labelPlan = planLabels(groups.map((group) => group.label), slotWidth, fontSize.xs, fontScale);
+  const labelStyle = { fontSize: fontSize.xs, color: colors.mutedForeground };
   const layout = groupedBarLayout(plotWidth, groups.length, series.length);
 
   const data: barDataItem[] = groups.flatMap((group) =>
@@ -90,8 +89,8 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
               onPress={group.onPress}
               style={{ flex: 1, minHeight: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "flex-end" }}
             >
-              {shownLabels.has(index) ? (
-                <Text numberOfLines={1} style={{ alignSelf: "flex-start", width: slotWidth * step, fontSize: fontSize.xs, color: colors.mutedForeground }}>
+              {labelPlan.slots.has(index) ? (
+                <Text numberOfLines={1} style={[labelStyle, labelPlan.isThinned && { alignSelf: "flex-end", textAlign: "right", width: slotWidth * (labelPlan.slots.get(index) ?? 1) }]}>
                   {group.label}
                 </Text>
               ) : null}

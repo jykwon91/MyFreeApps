@@ -19,7 +19,7 @@ export default function NetWorthSkeleton() {
           </View>
         ))}
       </SkeletonCard>
-      <SkeletonCard gap="sm" testID="net-worth-skeleton-history">
+      <SkeletonCard testID="net-worth-skeleton-history">
         <Skeleton height={20} width="35%" />
         <Skeleton height={44} />
         <Skeleton height={NET_WORTH_CHART_HEIGHT} />

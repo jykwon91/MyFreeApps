@@ -2,6 +2,7 @@ import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAc
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import FitMoney from "./FitMoney";
+import type { MoneyHint } from "../../types/MoneyHint";
 import { spokenBalance } from "./moneySpeech";
 
 interface MoneyRowProps {
@@ -10,8 +11,8 @@ interface MoneyRowProps {
   currency: string;
   /** The larger, bold figure a block ends on. */
   isEmphasised?: boolean;
-  /** A line under the row: what is printed, and what a screen reader says (an amount in it spoken with "minus"). */
-  hint?: { shown: string; spoken: string };
+  /** A line under the row, read after the amount. */
+  hint?: MoneyHint;
   testID?: string;
 }
 

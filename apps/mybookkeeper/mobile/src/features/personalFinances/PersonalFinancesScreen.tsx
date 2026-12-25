@@ -44,7 +44,7 @@ export default function PersonalFinancesScreen() {
           heading={MESSAGES.loadFailedHeading}
         />
       ) : null}
-      {data ? <PersonalFinancesBody finances={data} isAllTime={query.start === null && query.end === null} /> : null}
+      {data ? <PersonalFinancesBody finances={data} query={query} /> : null}
     </ScrollView>
   );
 }

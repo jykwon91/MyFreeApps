@@ -1,12 +1,11 @@
 import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import type { PersonalFinancesMonth } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-month";
-import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PERSONAL_FINANCES_SCREEN_MESSAGES as MESSAGES } from "../../constants/personalFinances";
 import { monthName } from "../../lib/localDate";
 import MoneyRow from "../money/MoneyRow";
-import { spokenBalance } from "../money/moneySpeech";
+import { amountHint } from "../money/moneyHint";
 
 interface PersonalFinancesMonthDetailProps {
   month: PersonalFinancesMonth;
@@ -24,7 +23,7 @@ export default function PersonalFinancesMonthDetail({ month, currency }: Persona
       <MoneyRow
         cents={month.expenses_cents}
         currency={currency}
-        hint={loans > 0 ? { shown: MSG.ofWhichLoans(formatAccountBalance(loans, currency)), spoken: MSG.ofWhichLoans(spokenBalance(loans, currency)) } : undefined}
+        hint={loans > 0 ? amountHint(MSG.ofWhichLoans, loans, currency) : undefined}
         label={MSG.totalExpenses}
         testID="personal-finances-month-expenses"
       />

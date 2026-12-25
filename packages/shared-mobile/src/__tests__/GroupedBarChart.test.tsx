@@ -111,28 +111,21 @@ describe("GroupedBarChart", () => {
       const shown = screen.getAllByText(/^[A-Z][a-z]{2}$/);
       expect(shown.length).toBeGreaterThan(0);
       expect(shown.length).toBeLessThan(12);
-      expect(screen.getByText("Jan")).toBeTruthy();
+      expect(screen.getByText("Dec")).toBeTruthy();
     });
 
-    it("gives a thinned label the room of the slots it stands for, so it is not cut to its own narrow slot", async () => {
-      await renderChart(twelveMonths(), money);
-      const slot = StyleSheet.flatten(screen.getByText("Jan").props.style).width;
-      await screen.unmount();
-      setFontScale(2);
-      await renderChart(twelveMonths(), money);
-      const step = 12 / screen.getAllByText(/^[A-Z][a-z]{2}$/).length;
-      expect(step).toBeGreaterThan(1);
-      // The axis is wider at this size, so a slot is a little narrower than before, but the label has about `step` of them.
-      expect(StyleSheet.flatten(screen.getByText("Jan").props.style).width).toBeGreaterThan(slot * (step - 0.5));
+    it("draws a label that fits its slot exactly as it always was: natural width, centred in the slot", async () => {
+      await renderChart(twelveMonths().slice(0, 6), money);
+      expect(StyleSheet.flatten(screen.getByText("Jan").props.style)).toEqual({ fontSize: 12, color: lightColors.mutedForeground });
     });
 
-    it("drops a thinned label that would have fewer slots than it needs before the end of the bars, instead of cutting it short", async () => {
+    it("gives a thinned label the slots it stands for, ending at its own slot, and the newest group keeps one", async () => {
       setFontScale(2);
-      await renderChart(twelveMonths().slice(0, 11), money);
-      const widths = screen.getAllByText(/^[A-Z][a-z]{2}$/).map((label) => StyleSheet.flatten(label.props.style).width);
-      expect(widths.length).toBeGreaterThan(0);
-      expect(new Set(widths).size).toBe(1);
-      expect(screen.queryByText("Nov")).toBeNull();
+      await renderChart(twelveMonths(), money);
+      const last = StyleSheet.flatten(screen.getByText("Dec").props.style);
+      expect(last).toMatchObject({ alignSelf: "flex-end", textAlign: "right" });
+      expect(last.width).toBeGreaterThan(0);
+      expect(screen.queryByText("Jan")).toBeNull();
     });
 
     it("keeps every group readable to a screen reader when labels are thinned", async () => {
