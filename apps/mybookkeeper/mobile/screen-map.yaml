@@ -34,7 +34,7 @@ routes:
   /cash-flow:
     screen: (app)/cash-flow/index
   /personal-finances:
-    not_on_mobile: A dashboard of income and expenses through the accounts; the website only for now.
+    screen: (app)/personal-finances/index
   /monthly-expenses:
     screen: (app)/monthly-expenses/index
   /plaid-oauth:

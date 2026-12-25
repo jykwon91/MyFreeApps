@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { yearAround, yearOf, yearQuery } from "@mybookkeeper/api-client/utils/personalFinancesYears";
 import {
   personalFinancesQueryFrom,
   personalFinancesSearchParams,
-  yearAround,
-  yearOf,
-  yearQuery,
 } from "@/app/features/personal-finances/personal-finances-search-params";
 
 describe("personal finances search params", () => {

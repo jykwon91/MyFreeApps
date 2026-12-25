@@ -1,8 +1,8 @@
 import { formatMonthShort } from "@mybookkeeper/api-client/utils/monthText";
 import type { PersonalFinancesQuery } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-query";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import { PERSONAL_FINANCES_ALL_TIME } from "@/shared/lib/personal-finances-pages";
-import { yearAround, yearOf, yearQuery } from "./personal-finances-search-params";
+import { yearAround, yearOf, yearQuery } from "@mybookkeeper/api-client/utils/personalFinancesYears";
 
 export interface PersonalFinancesControlsProps {
   value: PersonalFinancesQuery;
