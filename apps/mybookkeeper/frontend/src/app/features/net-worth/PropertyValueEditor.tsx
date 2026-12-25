@@ -7,7 +7,7 @@ import { centsToBalanceText } from "@mybookkeeper/api-client/utils/financialAcco
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { moneyTextToCents } from "@mybookkeeper/api-client/utils/moneyTextToCents";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 
 export interface PropertyValueEditorProps {
   line: NetWorthLine;

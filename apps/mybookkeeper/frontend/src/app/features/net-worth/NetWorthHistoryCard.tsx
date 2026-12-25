@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Skeleton } from "@platform/ui";
-import { NET_WORTH_DEFAULT_RANGE } from "@mybookkeeper/api-client/constants/netWorth";
+import { NET_WORTH_DEFAULT_RANGE, NET_WORTH_MIN_CHART_POINTS } from "@mybookkeeper/api-client/constants/netWorth";
 import { useGetNetWorthHistoryQuery } from "@mybookkeeper/api-client/store/netWorthApi";
 import type { NetWorthRange } from "@mybookkeeper/api-client/types/net-worth/net-worth-range";
 import { netWorthChartRows } from "@mybookkeeper/api-client/utils/netWorthChartRows";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { NET_WORTH_CHART_HEIGHT_CLASS, NET_WORTH_MIN_CHART_POINTS } from "@/shared/lib/net-worth-chart";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_CHART_HEIGHT_CLASS } from "@/shared/lib/net-worth-chart";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import NetWorthHistoryChart from "./NetWorthHistoryChart";
 import NetWorthRangePicker from "./NetWorthRangePicker";
 

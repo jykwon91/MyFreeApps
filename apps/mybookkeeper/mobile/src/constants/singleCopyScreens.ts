@@ -11,6 +11,7 @@ export const SINGLE_COPY_SCREENS = [
   "camera",
   "delete-account",
   "documents/[id]",
+  "net-worth/index",
   "duplicates/index",
   "duplicates/[id]",
   "tax/index",

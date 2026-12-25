@@ -5,7 +5,7 @@ import { showError, showSuccess } from "@platform/ui";
 import PropertyValueEditor from "@/app/features/net-worth/PropertyValueEditor";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
 import { MONEY_INPUT_MESSAGES } from "@mybookkeeper/api-client/constants/moneyInput";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 
 const setValue = vi.fn();
 vi.mock("@mybookkeeper/api-client/store/netWorthApi", () => ({

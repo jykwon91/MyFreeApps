@@ -1,6 +1,6 @@
 import type { NetWorthGroup } from "@mybookkeeper/api-client/types/net-worth/net-worth-group";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { NET_WORTH_GROUP_LABELS } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_GROUP_LABELS } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import NetWorthLineRow from "./NetWorthLineRow";
 
 export interface NetWorthGroupSectionProps {

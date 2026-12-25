@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useGetNetWorthQuery } from "@mybookkeeper/api-client/store/netWorthApi";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import NetWorthBody from "@/app/features/net-worth/NetWorthBody";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import { NET_WORTH_UPDATE_PAGES } from "@/shared/lib/net-worth-update-pages";
 
 /**

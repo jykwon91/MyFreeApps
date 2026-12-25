@@ -1,7 +1,7 @@
 import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-worth";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import NetWorthGroupSection from "./NetWorthGroupSection";
 import NetWorthHeadline from "./NetWorthHeadline";
 import NetWorthHistoryCard from "./NetWorthHistoryCard";

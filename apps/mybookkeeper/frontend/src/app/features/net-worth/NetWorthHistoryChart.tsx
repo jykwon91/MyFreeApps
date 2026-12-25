@@ -2,7 +2,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import type { NetWorthChartRow } from "@mybookkeeper/api-client/types/net-worth/net-worth-chart-row";
 import { axisMoney } from "@mybookkeeper/api-client/utils/axisMoney";
 import { NET_WORTH_CHART_HEIGHT } from "@/shared/lib/net-worth-chart";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import NetWorthChartTooltip from "./NetWorthChartTooltip";
 
 export interface NetWorthHistoryChartProps {
