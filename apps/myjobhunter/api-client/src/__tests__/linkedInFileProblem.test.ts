@@ -17,4 +17,10 @@ describe("linkedInFileProblem", () => {
     expect(MESSAGES.imported(1, 0)).toBe("Imported 1 connection.");
     expect(MESSAGES.imported(2, 3)).toBe("Imported 2 connections. Skipped 3 broken or repeated lines.");
   });
+
+  it("words a skipped count on its own, as imported() does after the imported count", () => {
+    expect(MESSAGES.skipped(1)).toBe("Skipped 1 broken or repeated line.");
+    expect(MESSAGES.skipped(3)).toBe("Skipped 3 broken or repeated lines.");
+    expect(MESSAGES.imported(5, 1)).toBe(`Imported 5 connections. ${MESSAGES.skipped(1)}`);
+  });
 });

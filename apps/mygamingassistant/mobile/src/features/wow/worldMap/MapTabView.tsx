@@ -6,7 +6,7 @@ import type { MapMarker } from "@mygamingassistant/api-client/wow/worldMap/mapLa
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
-import { OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
+import { focusForScreenReader, OptionSheet, useAnnouncement, useTheme } from "@platform/mobile";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +17,6 @@ import type { MapPress } from "../../../types/MapPress";
 import type { MapViewed } from "../../../types/MapViewed";
 import type { WorldMapScreenState } from "../../../types/WorldMapScreenState";
 import { mapCanvasMinHeight, mapCardMaxHeight } from "../../../utils/mapCanvasMinHeight";
-import { focusForScreenReader } from "../../../utils/screenReaderFocus";
 import { clampView, isAtFit, isAtMaxZoom, mapFrame, zoomAboutCentre } from "../../../utils/worldMapScreen";
 import MapCanvas from "./MapCanvas";
 import MapHeaderBar from "./MapHeaderBar";

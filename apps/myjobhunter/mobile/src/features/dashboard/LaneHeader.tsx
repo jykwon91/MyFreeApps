@@ -1,6 +1,7 @@
 import { KANBAN_LANE_LABELS } from "@myjobhunter/api-client/constants/kanbanLaneLabels";
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text } from "react-native";
+import { FOLD_GLYPHS } from "../../constants/foldGlyphs";
 import { DASHBOARD_MESSAGES as MESSAGES } from "../../constants/dashboard";
 import { applicationCount } from "../../lib/boardCardDisplay";
 import type { LaneHeaderProps } from "../../types/LaneHeaderProps";
@@ -25,7 +26,7 @@ export default function LaneHeader({ lane, count, isCollapsed, onToggle }: LaneH
         backgroundColor: pressed ? colors.muted : "transparent",
       })}
     >
-      <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{isCollapsed ? "▸" : "▾"}</Text>
+      <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{isCollapsed ? FOLD_GLYPHS.closed : FOLD_GLYPHS.open}</Text>
       <Text style={{ flex: 1, fontSize: fontSize.xs, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase", color: colors.mutedForeground }}>
         {label}
       </Text>

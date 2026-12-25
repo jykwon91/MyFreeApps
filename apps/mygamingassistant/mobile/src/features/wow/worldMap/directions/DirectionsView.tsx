@@ -10,7 +10,7 @@ import { ENDPOINT_KIND, MY_LOCATION, PICK_TARGET, type Endpoint } from "@mygamin
 import { FACTION_NAME } from "@mygamingassistant/api-client/wow/data/factionNames";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
-import { LoadingButton, MIN_TOUCH_TARGET, SegmentedControl, useLargeText, useScreenReaderEnabled, useTheme } from "@platform/mobile";
+import { focusForScreenReader, LoadingButton, MIN_TOUCH_TARGET, SegmentedControl, useLargeText, useScreenReaderEnabled, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { Keyboard, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
@@ -24,7 +24,6 @@ import type { MapViewed } from "../../../../types/MapViewed";
 import type { EndpointDraftState } from "../../../../types/EndpointDraftState";
 import type { EndpointField } from "../../../../types/EndpointField";
 import type { WorldMapScreenState } from "../../../../types/WorldMapScreenState";
-import { focusForScreenReader } from "../../../../utils/screenReaderFocus";
 import { useSettledAnnouncement } from "../../shared/useSettledAnnouncement";
 import MapSearchResultsList from "../MapSearchResultsList";
 import DirectionsEndpoints from "./DirectionsEndpoints";
