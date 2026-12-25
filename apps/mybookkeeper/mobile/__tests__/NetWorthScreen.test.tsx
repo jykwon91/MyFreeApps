@@ -7,7 +7,7 @@ import * as localeSeparator from "@platform/core/utils/localeDecimalSeparator";
 import { Provider } from "react-redux";
 import { ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
-import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
+import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_DIGIT_WIDTH_EM, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_MONEY_WORST_CASE, NET_WORTH_NARROWEST_CONTENT_WIDTH, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
 import { spokenBalance } from "../src/features/netWorth/netWorthSpeech";
 import NetWorthScreen from "../src/features/netWorth/NetWorthScreen";
 import { store } from "../src/lib/store";
@@ -346,23 +346,50 @@ describe("large text", () => {
     startNetWorthServer();
     await loaded();
     await fireEvent.press(await screen.findByTestId("net-worth-values-toggle"));
-    const summaryRow = within(screen.getByTestId("net-worth-values")).getByLabelText(`${MESSAGES.start}, `, { exact: false });
+    const summaryRow = within(screen.getByTestId("net-worth-values")).getByLabelText(new RegExp(`^${MESSAGES.start.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, `));
     const dayRow = within(screen.getByTestId("net-worth-values-list")).getAllByText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)[0].parent;
     expect(StyleSheet.flatten(summaryRow.props.style).flexWrap).toBe("wrap");
     expect(StyleSheet.flatten(dayRow?.props.style).flexWrap).toBe("wrap");
-    for (const amount of [...within(screen.getByTestId("net-worth-values")).getAllByText(/^\$/), ...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^\$/)]) {
+    for (const amount of [...within(screen.getByTestId("net-worth-values")).getAllByText(/^-?\$/), ...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)]) {
       expect(amount.props.numberOfLines).toBe(1);
       expect(amount.props.adjustsFontSizeToFit).toBe(true);
     }
   });
 
-  it("keeps a negative total on one line, so its minus sign can't be left alone at the end of a line", async () => {
+  it("covers history amounts of both signs", async () => {
+    setFontScale(2);
+    const points = historyPoints(4).map((point, index) => (index % 2 === 0 ? { ...point, net_cents: -point.net_cents } : point));
+    startNetWorthServer(aNetWorth(), { "3m": aHistory("3m", points) });
+    await loaded();
+    await fireEvent.press(await screen.findByTestId("net-worth-values-toggle"));
+    const amounts = [...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)];
+    expect(amounts.some((amount) => amount.props.children.startsWith("-$"))).toBe(true);
+    for (const amount of amounts) {
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
+  it("shows the longest amount whole at the largest text size: one line, a floor it fits at, and no ellipsis", async () => {
     setFontScale(3);
-    startNetWorthServer(aNetWorth({ net_cents: -18_000_000 }));
+    startNetWorthServer(aNetWorth({ net_cents: -99_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
-    expect(total).toHaveTextContent("-$180,000.00");
+    expect(total).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
     expect(total.props.numberOfLines).toBe(1);
+    expect(total.props.ellipsizeMode).toBe("clip");
+    const xlAtLargestText = StyleSheet.flatten(total.props.style).fontSize * 3;
+    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_DIGIT_WIDTH_EM * xlAtLargestText * total.props.minimumFontScale;
+    expect(widestAtFloor).toBeLessThanOrEqual(NET_WORTH_NARROWEST_CONTENT_WIDTH);
+  });
+
+  it("sizes the chart's side-label column from every label, so a narrower label of the same length can't set the width", async () => {
+    startNetWorthServer();
+    await loaded();
+    const chart = await screen.findByTestId("net-worth-chart");
+    const labels = within(chart).getAllByText(/^-?\$/, { includeHiddenElements: true }).filter((node) => node.props.testID !== "net-worth-axis-sizer");
+    const sizers = within(chart).getAllByTestId("net-worth-axis-sizer", { includeHiddenElements: true });
+    expect(sizers.map((sizer) => sizer.props.children)).toEqual(labels.map((label) => label.props.children));
   });
 });
 

@@ -36,8 +36,17 @@ export const NET_WORTH_AXIS_GAPS = 4;
 /** The side-axis labels grow with the phone's text size only this far, so they stay within the chart's height. */
 export const NET_WORTH_AXIS_MAX_FONT_SCALE = 1.5;
 
-/** An amount shrinks to this fraction of its size, never wraps, so it can't be read as another number when split across lines. */
-export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.5;
+/** The longest amount the screen must show whole: a negative figure with 12 digits, so up to just under a trillion dollars. */
+export const NET_WORTH_MONEY_WORST_CASE = "-$999,999,999,999.99";
+
+/** The widest a digit can be, as a fraction of the font size; commas and the point are narrower, so a width worked out with this is an upper bound. */
+export const NET_WORTH_DIGIT_WIDTH_EM = 0.6;
+
+/** The narrowest phone content width, in points, an amount has to fit in (a 320-point screen less its side padding). */
+export const NET_WORTH_NARROWEST_CONTENT_WIDTH = 288;
+
+/** An amount shrinks to this fraction of its size and never wraps, so it can't be read as another number when split across lines. Low enough that NET_WORTH_MONEY_WORST_CASE fits the narrowest width at the largest text size. */
+export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.3;
 
 /** Room above and below the plot, so the first and last side labels centre on their gridlines. */
 export const NET_WORTH_AXIS_LABEL_PAD = 12;

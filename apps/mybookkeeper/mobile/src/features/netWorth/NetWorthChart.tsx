@@ -23,8 +23,7 @@ export default function NetWorthChart({ rows, accessibilityLabel }: NetWorthChar
   const points = chartPoints(rows.map((row) => row.net), axis, width, NET_WORTH_CHART_HEIGHT);
   const labelStyle = { fontSize: fontSize.xs, color: colors.mutedForeground };
   const plotHeight = NET_WORTH_CHART_HEIGHT + 2 * NET_WORTH_AXIS_LABEL_PAD;
-  // Side labels are positioned on their gridlines, so they add no width of their own: this unseen copy of the longest one gives the column its width.
-  const widestLabel = axis.ticks.map(axisMoney).reduce((widest, text) => (text.length > widest.length ? text : widest), "");
+  // Side labels are positioned on their gridlines, so they add no width of their own: these unseen copies of every one give the column the width of the widest as drawn, not as counted in characters.
   const days = netWorthAxisDays(rows);
   const gridY = (tick: number) => NET_WORTH_CHART_HEIGHT - ((tick - axis.low) / (axis.high - axis.low)) * NET_WORTH_CHART_HEIGHT;
 
@@ -32,7 +31,9 @@ export default function NetWorthChart({ rows, accessibilityLabel }: NetWorthChar
     <View accessibilityLabel={accessibilityLabel} accessibilityRole="image" accessible style={{ gap: spacing.xs }} testID="net-worth-chart">
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <View importantForAccessibility="no-hide-descendants" style={{ height: plotHeight }}>
-          <Text maxFontSizeMultiplier={NET_WORTH_AXIS_MAX_FONT_SCALE} style={[labelStyle, { height: 0, opacity: 0, paddingLeft: NET_WORTH_AXIS_LABEL_SLACK }]}>{widestLabel}</Text>
+          {axis.ticks.map((tick) => (
+            <Text key={tick} maxFontSizeMultiplier={NET_WORTH_AXIS_MAX_FONT_SCALE} style={[labelStyle, { height: 0, opacity: 0, paddingLeft: NET_WORTH_AXIS_LABEL_SLACK }]} testID="net-worth-axis-sizer">{axisMoney(tick)}</Text>
+          ))}
           {axis.ticks.map((tick) => (
             <NetWorthAxisLabel centerY={NET_WORTH_AXIS_LABEL_PAD + gridY(tick)} key={tick}>{axisMoney(tick)}</NetWorthAxisLabel>
           ))}
