@@ -16,6 +16,7 @@ import { localToday } from "@platform/core/utils/localToday";
 import { formatCents, formatCentsPerKwh } from "./utilityPlanFormat";
 import { MONEY_AMOUNT_LOOKS_TYPED } from "../constants/moneyInput";
 import { centsToFixedMoneyText } from "./centsToFixedMoneyText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
@@ -45,7 +46,7 @@ export function marketRateToFormValues(serviceType: UtilityServiceType, existing
       ? existing.monthly_cents === null
         ? ""
         : centsToFixedMoneyText(existing.monthly_cents, decimalSeparator)
-      : (existing.rate_cents_per_kwh ?? "");
+      : decimalTextForKeypad(existing.rate_cents_per_kwh, decimalSeparator);
   return { figure, source: existing?.source ?? "", observedOn: existing?.observed_on ?? localToday(), notes: existing?.notes ?? "" };
 }
 

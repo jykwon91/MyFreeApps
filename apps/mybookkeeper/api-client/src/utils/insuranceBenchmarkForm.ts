@@ -14,6 +14,7 @@ import type { InsuranceBenchmarkUpsertRequest } from "../types/insurance/insuran
 import { MONEY_AMOUNT_LOOKS_TYPED, MONEY_INPUT_MESSAGES } from "../constants/moneyInput";
 import { isTooLong, observedOnProblem } from "./benchmarkFieldChecks";
 import { centsToFixedMoneyText } from "./centsToFixedMoneyText";
+import { centsToMoneyText } from "./centsToMoneyText";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeMoneyText } from "./normalizeMoneyText";
 
@@ -31,7 +32,7 @@ export function benchmarkToFormValues(
 ): InsuranceBenchmarkFormValues {
   return {
     premium: existing ? centsToFixedMoneyText(existing.annual_premium_cents, decimalSeparator) : "",
-    coverage: existing ? (existing.coverage_amount_cents / 100).toFixed(0) : "",
+    coverage: existing ? centsToMoneyText(existing.coverage_amount_cents, decimalSeparator) : "",
     regionLabel: existing?.region_label ?? "",
     source: existing?.source ?? "",
     observedOn: existing?.observed_on ?? today,

@@ -39,9 +39,9 @@ describe("describeBenchmarkFigure", () => {
 });
 
 describe("marketRateToFormValues on a decimal-comma phone", () => {
-  it("opens a monthly figure with the keypad's comma and a per-kWh rate as stored", () => {
+  it("opens a monthly figure and a per-kWh rate with the keypad's comma", () => {
     expect(marketRateToFormValues("internet", aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 }), ",").figure).toBe("69,99");
-    expect(marketRateToFormValues("electricity", aBenchmark(), ",").figure).toBe("11.2500");
+    expect(marketRateToFormValues("electricity", aBenchmark(), ",").figure).toBe("11,2500");
   });
 
   it("saves an untouched figure unchanged and refuses a typed third decimal", () => {

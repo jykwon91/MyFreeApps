@@ -50,6 +50,17 @@ describe("benchmarkToFormValues on a decimal-comma phone", () => {
   });
 });
 
+describe.each([[".", "400000.5"], [",", "400000,5"]] as const)("a coverage stored with cents on a %s keypad", (separator, text) => {
+  const WITH_CENTS = { ...EXISTING, coverage_amount_cents: 40_000_050 };
+
+  it("opens with its cents and saves back as the same cents", () => {
+    const opened = benchmarkToFormValues(WITH_CENTS, "2026-05-05", separator);
+
+    expect(opened.coverage).toBe(text);
+    expect(benchmarkFormPayload(opened, "2026-05-06", separator)?.coverage_amount_cents).toBe(40_000_050);
+  });
+});
+
 describe("benchmarkToFormValues", () => {
   it("starts blank, dated today, when nothing is recorded", () => {
     expect(benchmarkToFormValues(null, "2026-05-05", ".")).toEqual({ premium: "", coverage: "", regionLabel: "", source: "", observedOn: "2026-05-05", notes: "" });

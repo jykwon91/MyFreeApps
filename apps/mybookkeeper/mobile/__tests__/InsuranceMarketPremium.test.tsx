@@ -103,12 +103,25 @@ describe("market premium", () => {
       expect(lastInsuranceWrite(server)).toMatchObject({ body: { annual_premium_cents: 120050, coverage_amount_cents: 40000000 } });
     });
 
-    it("refuses a third decimal typed after the opened premium instead of reading thousands", async () => {
+    it("opens a coverage stored with cents as it is and keeps those cents when only the region changes", async () => {
       mockDecimalSeparator = keypad;
-      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 120050 }) });
+      const server = startInsuranceServer({ benchmark: aBenchmark({ coverage_amount_cents: 40000050 }) });
       await renderInsurance(<MarketPremiumScreen />);
       await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
-      await fireEvent.changeText(await screen.findByLabelText("Annual premium (USD), required"), `${premium}5`);
+      expect((await screen.findByLabelText("Dwelling coverage (USD), required")).props.value).toBe(`400000${keypad}5`);
+      await fireEvent.changeText(screen.getByLabelText("Region"), "Houston, TX");
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText("Market premium saved.")).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toMatchObject({ body: { coverage_amount_cents: 40000050 } });
+    });
+
+    it("refuses a third decimal typed after the opened premium instead of reading thousands", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 30050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      const field = await screen.findByLabelText("Annual premium (USD), required");
+      await fireEvent.changeText(field, `${field.props.value}5`);
       await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
       expect(await screen.findByText(MONEY_INPUT_MESSAGES.notDollarsAndCents(keypad), SHOWN)).toBeTruthy();
       expect(lastInsuranceWrite(server)).toBeNull();

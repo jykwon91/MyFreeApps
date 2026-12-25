@@ -45,14 +45,14 @@ const TYPED: UtilityPlanFormValues = {
 };
 
 describe("applyDraftToForm on a decimal-comma phone", () => {
-  it("fills dollar amounts with the keypad's comma and leaves the per-kWh rates alone", () => {
+  it("fills dollar amounts with the keypad's comma and writes the per-kWh rates with the comma too", () => {
     const values = applyDraftToForm(
       EMPTY_UTILITY_PLAN_FORM,
       draft({ energy_charge_cents_per_kwh: "14.1100", monthly_base_charge_cents: 439, early_termination_fee_cents: 15000, bill_credit_amount_cents: 3500, equipment_fee_monthly_cents: 1500 }),
       ",",
     );
 
-    expect(values).toMatchObject({ energyCharge: "14.11", monthlyBase: "4,39", etf: "150,00", billCreditAmount: "35,00", equipmentFeeMonthly: "15,00" });
+    expect(values).toMatchObject({ energyCharge: "14,11", monthlyBase: "4,39", etf: "150,00", billCreditAmount: "35,00", equipmentFeeMonthly: "15,00" });
   });
 
   it("leaves a dollar field the document did not state as it was", () => {

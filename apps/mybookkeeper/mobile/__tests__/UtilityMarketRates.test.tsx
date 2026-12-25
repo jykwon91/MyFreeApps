@@ -12,6 +12,7 @@ import MarketRatesScreen from "../src/features/utilityPlans/MarketRatesScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
+import { labelStartingWith } from "../test-support/labelStartingWith";
 import { aBenchmark } from "../test-support/aMarketRateBenchmark";
 import { startUtilityServer, writesTo } from "../test-support/utilityPlansServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
@@ -114,7 +115,7 @@ describe("MarketRateFormScreen", () => {
   ])("points at a rate of %s and sends nothing", async (figure, message) => {
     const server = startUtilityServer();
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`)), figure);
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered)), figure);
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     expect(await screen.findByText(message, SHOWN)).toBeTruthy();
     expect(writesTo(server, "put")).toHaveLength(0);
@@ -123,15 +124,15 @@ describe("MarketRateFormScreen", () => {
   it("stops source and notes at the backend's limits", async () => {
     startUtilityServer();
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    expect((await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.source}`))).props.maxLength).toBe(255);
-    expect(screen.getByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.notes}`)).props.maxLength).toBe(5000);
+    expect((await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.source))).props.maxLength).toBe(255);
+    expect(screen.getByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.notes)).props.maxLength).toBe(5000);
   });
 
   it("saves a metered rate as typed, says so, and leaves", async () => {
     const server = startUtilityServer();
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`)), "11.25");
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.source}`)), "  Power to Choose ");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered)), "11.25");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.source)), "  Power to Choose ");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     const put = writesTo(server, "put")[0];
@@ -145,7 +146,7 @@ describe("MarketRateFormScreen", () => {
     mockDecimalSeparator = ",";
     const server = startUtilityServer();
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    const figure = await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`));
+    const figure = await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered));
     await fireEvent.changeText(figure, "1000,5");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     expect(await screen.findByText(BENCHMARK_FORM_PROBLEMS.rateTooHigh(","), SHOWN)).toBeTruthy();
@@ -159,7 +160,7 @@ describe("MarketRateFormScreen", () => {
   it("saves internet as whole cents a month", async () => {
     const server = startUtilityServer();
     await show(<MarketRateFormScreen serviceType="internet" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureFlat.replace(/[()$]/g, "\\$&")}`)), "69.99");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureFlat)), "69.99");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     const body = JSON.parse(String(writesTo(server, "put")[0].data));
@@ -171,7 +172,7 @@ describe("MarketRateFormScreen", () => {
     mockDecimalSeparator = ",";
     const server = startUtilityServer();
     await show(<MarketRateFormScreen serviceType="internet" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureFlat.replace(/[()$]/g, "\\$&")}`)), "49,99");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureFlat)), "49,99");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(JSON.parse(String(writesTo(server, "put")[0].data)).monthly_cents).toBe(4999);
@@ -179,7 +180,7 @@ describe("MarketRateFormScreen", () => {
 
   describe.each([{ keypad: "." as const }, { keypad: "," as const }])("changing a recorded internet price on a $keypad keypad", ({ keypad }) => {
     const internet = () => aBenchmark({ service_type: "internet", rate_cents_per_kwh: null, monthly_cents: 6999 });
-    const figureLabel = new RegExp(`^${MARKET_RATE_MESSAGES.figureFlat.replace(/[()$]/g, "\\$&")}`);
+    const figureLabel = labelStartingWith(MARKET_RATE_MESSAGES.figureFlat);
 
     it("opens the price with the keypad's own mark and saves it untouched as the same cents", async () => {
       mockDecimalSeparator = keypad;
@@ -195,7 +196,8 @@ describe("MarketRateFormScreen", () => {
       mockDecimalSeparator = keypad;
       const server = startUtilityServer({ benchmarks: [internet()] });
       await show(<MarketRateFormScreen serviceType="internet" />);
-      await fireEvent.changeText(await screen.findByLabelText(figureLabel), `69${keypad}995`);
+      const figure = await screen.findByLabelText(figureLabel);
+      await fireEvent.changeText(figure, `${figure.props.value}5`);
       await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
       expect(await screen.findByText(BENCHMARK_FORM_PROBLEMS.moneyTooPrecise(keypad), SHOWN)).toBeTruthy();
       expect(writesTo(server, "put")).toHaveLength(0);
@@ -205,7 +207,7 @@ describe("MarketRateFormScreen", () => {
       mockDecimalSeparator = keypad;
       const server = startUtilityServer({ benchmarks: [aBenchmark()] });
       await show(<MarketRateFormScreen serviceType="electricity" />);
-      await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`));
+      expect((await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered))).props.value).toBe(`11${keypad}0000`);
       await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
       await waitFor(() => expect(mockBack).toHaveBeenCalled());
       expect(JSON.parse(String(writesTo(server, "put")[0].data)).rate_cents_per_kwh).toBe("11.0000");
@@ -215,7 +217,7 @@ describe("MarketRateFormScreen", () => {
   it("opens on the rate already recorded and offers to remove it", async () => {
     startUtilityServer({ benchmarks: [aBenchmark()] });
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    const figure = await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`));
+    const figure = await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered));
     expect(figure.props.value).toBe("11.0000");
     expect(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.remove })).toBeTruthy();
   });
@@ -243,7 +245,7 @@ describe("MarketRateFormScreen", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const server = startUtilityServer({ benchmarks: [aBenchmark()], write: 500 });
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    const label = new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`);
+    const label = labelStartingWith(MARKET_RATE_MESSAGES.figureMetered);
     await fireEvent.changeText(await screen.findByLabelText(label), "12");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     expect(await screen.findByText("I didn't get an answer, so I'm not sure that saved. Trying again is safe.")).toBeTruthy();
@@ -257,7 +259,7 @@ describe("MarketRateFormScreen", () => {
   it("guards leaving once something changed", async () => {
     startUtilityServer();
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    const figure = await screen.findByLabelText(new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`));
+    const figure = await screen.findByLabelText(labelStartingWith(MARKET_RATE_MESSAGES.figureMetered));
     expect(mockPreventRemove.active).toBe(false);
     await fireEvent.changeText(figure, "11");
     expect(mockPreventRemove.active).toBe(true);
@@ -270,7 +272,7 @@ describe("MarketRateFormScreen", () => {
   ] as const)("keeps the typing and shows fixed copy for %s", async (write, copy) => {
     startUtilityServer({ benchmarks: [aBenchmark()], write });
     await show(<MarketRateFormScreen serviceType="electricity" />);
-    const label = new RegExp(`^${MARKET_RATE_MESSAGES.figureMetered.replace(/[()/]/g, "\\$&")}`);
+    const label = labelStartingWith(MARKET_RATE_MESSAGES.figureMetered);
     await fireEvent.changeText(await screen.findByLabelText(label), "12");
     await fireEvent.press(screen.getByRole("button", { name: MARKET_RATE_MESSAGES.save }));
     expect(await screen.findByText(copy)).toBeTruthy();

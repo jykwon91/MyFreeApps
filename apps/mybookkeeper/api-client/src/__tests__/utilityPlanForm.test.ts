@@ -58,7 +58,7 @@ function makeDetail(overrides: Partial<UtilityPlanDetail> = {}): UtilityPlanDeta
 }
 
 describe("toUtilityPlanFormValues on a decimal-comma phone", () => {
-  it("opens every dollar amount with the keypad's comma and leaves the per-kWh rates alone", () => {
+  it("opens every dollar amount with the keypad's comma and opens the per-kWh rates with the comma too", () => {
     const values = toUtilityPlanFormValues(
       makeDetail({ post_promo_monthly_cents: 8999, equipment_fee_monthly_cents: 1500, has_bill_credit: true, bill_credit_amount_cents: 3500, bill_credit_threshold_kwh: 1000 }),
       ",",
@@ -71,9 +71,9 @@ describe("toUtilityPlanFormValues on a decimal-comma phone", () => {
       billCreditAmount: "35,00",
       postPromoMonthly: "89,99",
       equipmentFeeMonthly: "15,00",
-      energyCharge: "11.6",
-      tduCharge: "5.3509",
-      avgPrice: "13.9",
+      energyCharge: "11,6",
+      tduCharge: "5,3509",
+      avgPrice: "13,9",
     });
   });
 
