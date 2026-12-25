@@ -1,4 +1,4 @@
-import type { NetWorthGroupKey } from "@mybookkeeper/api-client/types/net-worth/net-worth-group-key";
+import type { NetWorthGroupKey } from "../types/net-worth/net-worth-group-key";
 
 export const NET_WORTH_MESSAGES = {
   pageTitle: "Net Worth",

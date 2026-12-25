@@ -35,6 +35,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
       { label: "Utility costs", screen: "/analytics", keywords: ["electric", "gas", "water", "internet", "bills", "analytics"] },
       { label: "Insurance", screen: "/insurance", keywords: ["policies", "premium", "coverage", "renewal"] },
       { label: "Financial Accounts", screen: "/financial-accounts", keywords: ["bank", "checking", "savings", "credit card", "loan", "balance", "balances", "plaid", "what i owe"] },
+      { label: "Net Worth", screen: "/net-worth", keywords: ["assets", "liabilities", "what i own", "what i owe", "wealth", "equity", "property value", "balance"] },
       { label: "Mortgages", screen: "/mortgages", keywords: ["loans", "interest", "escrow", "refinance", "payments"] },
       { label: "Utility Plans", screen: "/utility-plans", keywords: ["electric", "gas", "water", "internet", "contracts", "rates"] },
     ],

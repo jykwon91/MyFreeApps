@@ -2,7 +2,7 @@ import type { TooltipContentProps } from "recharts";
 import type { NetWorthChartRow } from "@mybookkeeper/api-client/types/net-worth/net-worth-chart-row";
 import { formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { formatCurrency } from "@/shared/utils/currency";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 
 /** The hovered day: the net total, then both sides of it. */
 export default function NetWorthChartTooltip({ active, payload }: Partial<TooltipContentProps>) {

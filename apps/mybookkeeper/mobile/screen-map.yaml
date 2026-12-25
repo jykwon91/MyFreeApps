@@ -24,19 +24,19 @@ routes:
   /financial-accounts:
     screen: (app)/financial-accounts/index
   /net-worth:
-    not_on_mobile: New in this release, built on the accounts screen that is web-only for now; the phone screen follows with it.
+    screen: (app)/net-worth/index
   /budget:
-    not_on_mobile: New in this release, built on the bank-synced transactions that are web-only for now; the phone screen follows with the accounts screen.
+    not_on_mobile: A month's budget per spending category; the website only for now.
   /savings:
-    not_on_mobile: New in this release, daily researched ideas built on the web-only accounts and spending; the phone screen follows with the accounts screen.
+    not_on_mobile: Daily researched savings ideas; the website only for now.
   /investments:
-    not_on_mobile: New in this release, the holdings of the web-only investment accounts; the phone screen follows with the accounts screen.
+    not_on_mobile: The holdings of the investment accounts; the website only for now.
   /cash-flow:
-    not_on_mobile: New in this release, a month-by-month chart built on the web-only accounts; the phone screen follows with the accounts screen.
+    not_on_mobile: Money in against money out, month by month; the website only for now.
   /personal-finances:
-    not_on_mobile: New in this release, a dashboard of the totals built on the web-only accounts; the phone screen follows with the accounts screen.
+    not_on_mobile: A dashboard of income and expenses through the accounts; the website only for now.
   /monthly-expenses:
-    not_on_mobile: New in this release, a spending breakdown built on the web-only accounts; the phone screen follows with the accounts screen.
+    not_on_mobile: The average month of spending and where it goes; the website only for now.
   /plaid-oauth:
     not_on_mobile: The return page of the website's bank-connect flow; bank linking is web-only for now.
   /spending-categories:

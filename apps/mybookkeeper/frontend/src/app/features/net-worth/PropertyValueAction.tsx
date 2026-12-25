@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import PropertyValueEditor from "./PropertyValueEditor";
 
 export interface PropertyValueActionProps {

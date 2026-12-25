@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import { NET_WORTH_UPDATE_PAGES } from "@/shared/lib/net-worth-update-pages";
-import { netWorthLineNote } from "./net-worth-line-note";
+import { netWorthLineNote } from "@mybookkeeper/api-client/utils/netWorthLineNote";
 import PropertyValueAction from "./PropertyValueAction";
 
 export interface NetWorthLineRowProps {
