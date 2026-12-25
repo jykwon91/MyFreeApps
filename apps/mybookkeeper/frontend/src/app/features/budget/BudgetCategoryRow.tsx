@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import Badge from "@/shared/components/ui/Badge";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import BudgetAmountEditor from "./BudgetAmountEditor";
 import BudgetProgressBar from "./BudgetProgressBar";
 import { budgetLineNote } from "./budget-line-note";

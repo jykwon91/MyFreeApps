@@ -1,5 +1,5 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 const SUMMARY_TILES = 3;
 const SKELETON_ROWS = 5;

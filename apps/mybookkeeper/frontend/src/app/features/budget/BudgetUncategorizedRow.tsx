@@ -1,5 +1,5 @@
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 export interface BudgetUncategorizedRowProps {
   cents: number;

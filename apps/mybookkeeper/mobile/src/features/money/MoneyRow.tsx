@@ -3,7 +3,7 @@ import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import FitMoney from "./FitMoney";
 import type { MoneyHint } from "../../types/MoneyHint";
-import { spokenBalance } from "./moneySpeech";
+import { moneyRowLabel } from "./moneyRowLabel";
 
 interface MoneyRowProps {
   label: string;
@@ -21,7 +21,7 @@ export default function MoneyRow({ label, cents, currency, isEmphasised = false,
   const { colors, spacing, fontSize } = useTheme();
   return (
     <View
-      accessibilityLabel={`${label}, ${spokenBalance(cents, currency)}${hint ? `. ${hint.spoken}` : ""}`}
+      accessibilityLabel={moneyRowLabel(label, cents, currency, hint)}
       accessible
       style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md }}
       testID={testID}
