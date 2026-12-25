@@ -5,9 +5,9 @@ import { router } from "expo-router";
 import { StyleSheet } from "react-native";
 import * as localeSeparator from "@platform/core/utils/localeDecimalSeparator";
 import { Provider } from "react-redux";
-import { ToastProvider } from "@platform/mobile";
+import { fontSize, spacing, ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
-import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_DIGIT_WIDTH_EM, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_MONEY_WORST_CASE, NET_WORTH_NARROWEST_CONTENT_WIDTH, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
+import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CARD_BORDER_WIDTH, NET_WORTH_GLYPH_WIDTH_EM, NET_WORTH_LARGEST_TEXT_SCALE, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_MONEY_WORST_CASE, NET_WORTH_NARROWEST_SCREEN_WIDTH, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
 import { spokenBalance } from "../src/features/netWorth/netWorthSpeech";
 import NetWorthScreen from "../src/features/netWorth/NetWorthScreen";
 import { store } from "../src/lib/store";
@@ -333,7 +333,9 @@ describe("large text", () => {
     const row = within(screen.getByTestId("net-worth-line-a1")).getByText("Test Account 1").parent;
     expect(StyleSheet.flatten(row?.props.style).flexWrap).toBe("wrap");
     for (const amount of [screen.getByTestId("net-worth-total"), screen.getByTestId("net-worth-assets"), screen.getByTestId("net-worth-liabilities"), ...screen.getAllByTestId("net-worth-group-total"), ...screen.getAllByTestId("net-worth-line-amount")]) {
-      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 1, minWidth: 0 });
     }
     expect(within(screen.getByTestId("net-worth-line-a1")).getByTestId("net-worth-line-note").props.numberOfLines).toBeUndefined();
     expect(within(screen.getByTestId("net-worth-chart")).getAllByText(/^\$/, { includeHiddenElements: true })[0].props.maxFontSizeMultiplier).toBe(NET_WORTH_AXIS_MAX_FONT_SCALE);
@@ -349,7 +351,9 @@ describe("large text", () => {
     expect(StyleSheet.flatten(summaryRow.props.style).flexWrap).toBe("wrap");
     expect(StyleSheet.flatten(dayRow?.props.style).flexWrap).toBe("wrap");
     for (const amount of [...within(screen.getByTestId("net-worth-values")).getAllByText(/^-?\$/), ...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)]) {
-      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 1, minWidth: 0 });
     }
   });
 
@@ -362,25 +366,37 @@ describe("large text", () => {
     const amounts = [...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)];
     expect(amounts.some((amount) => amount.props.children.startsWith("-$"))).toBe(true);
     for (const amount of amounts) {
-      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
+      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 1, minWidth: 0 });
     }
   });
 
-  it("shrinks the longest amount until it fits, and shows every digit of it", async () => {
-    setFontScale(3);
+  it("keeps the longest supported amount whole on one line", async () => {
+    setFontScale(NET_WORTH_LARGEST_TEXT_SCALE);
     startNetWorthServer(aNetWorth({ net_cents: -99_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
     expect(total).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
-    const full = StyleSheet.flatten(total.props.style).fontSize;
-    await fireEvent(total, "textLayout", { nativeEvent: { lines: [{ width: 280 }, { width: 280 }, { width: 240 }] } });
-    expect(StyleSheet.flatten(screen.getByTestId("net-worth-total").props.style).fontSize).toBeCloseTo(full * 0.97 * (280 / 800));
-    expect(screen.getByTestId("net-worth-total")).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
+    expect(total.props.numberOfLines).toBe(1);
+    expect(total.props.minimumFontScale).toBe(NET_WORTH_MONEY_MIN_FONT_SCALE);
   });
 
-  it("has a floor low enough for the longest amount at the largest text size on the narrowest phone", () => {
-    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_DIGIT_WIDTH_EM * 24 * 3 * NET_WORTH_MONEY_MIN_FONT_SCALE;
-    expect(widestAtFloor).toBeLessThanOrEqual(NET_WORTH_NARROWEST_CONTENT_WIDTH);
+  it("has a floor low enough for the longest amount in the headline at the largest text size on the narrowest phone", () => {
+    // Screen padding and card padding are both spacing.lg; the card also has a border each side.
+    const room = NET_WORTH_NARROWEST_SCREEN_WIDTH - 2 * spacing.lg - 2 * spacing.lg - 2 * NET_WORTH_CARD_BORDER_WIDTH;
+    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_GLYPH_WIDTH_EM * fontSize.xl * NET_WORTH_LARGEST_TEXT_SCALE * NET_WORTH_MONEY_MIN_FONT_SCALE;
+    expect(widestAtFloor).toBeLessThan(room);
+  });
+
+  it("wraps an amount longer than that after a comma at the floor size, so no digit is hidden", async () => {
+    setFontScale(NET_WORTH_LARGEST_TEXT_SCALE);
+    startNetWorthServer(aNetWorth({ net_cents: -999_999_999_999_999 }));
+    await loaded();
+    const total = screen.getByTestId("net-worth-total");
+    expect(total.props.numberOfLines).toBeUndefined();
+    expect(total.props.children.replaceAll("\u200B", "")).toBe("-$9,999,999,999,999.99");
+    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(fontSize.xl * NET_WORTH_MONEY_MIN_FONT_SCALE);
   });
 
   it("sizes the chart's side-label column from every label, so a narrower label of the same length can't set the width", async () => {

@@ -3,6 +3,7 @@ import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-wort
 import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import { NET_WORTH_CARD_BORDER_WIDTH } from "../../constants/netWorth";
 import NetWorthMoney from "./NetWorthMoney";
 import { spokenBalance, spokenDay } from "./netWorthSpeech";
 
@@ -10,7 +11,7 @@ interface NetWorthHeadlineProps {
   netWorth: NetWorth;
 }
 
-/** The total first and largest, then the two sides it is the difference of. Amounts shrink until they fit, so they are never split mid-number. */
+/** The total first and largest, then the two sides it is the difference of. Amounts shrink until they fit; below the floor they wrap at a digit group, so none is split mid-group or hidden. */
 export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const money = (cents: number) => formatAccountBalance(cents, netWorth.currency);
@@ -25,7 +26,7 @@ export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
     <View
       accessibilityLabel={spoken}
       accessible
-      style={{ gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.lg }}
+      style={{ gap: spacing.sm, borderWidth: NET_WORTH_CARD_BORDER_WIDTH, borderColor: colors.border, borderRadius: radius.md, padding: spacing.lg }}
       testID="net-worth-headline"
     >
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.net}</Text>

@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Text, type TextLayoutEvent, type TextStyle } from "react-native";
-import { NET_WORTH_MONEY_FIT_MARGIN, NET_WORTH_MONEY_MIN_FONT_SCALE } from "../../constants/netWorth";
+import { Text, type TextStyle } from "react-native";
+import { NET_WORTH_MONEY_MIN_FONT_SCALE, NET_WORTH_MONEY_WORST_CASE } from "../../constants/netWorth";
 
 interface NetWorthMoneyProps {
   children: string;
@@ -8,34 +7,25 @@ interface NetWorthMoneyProps {
   testID?: string;
 }
 
+const ZERO_WIDTH_SPACE = "​";
+
 /**
- * An amount that shrinks until it fits on one line, so it is never split mid-number. It is laid out freely first; if that
- * wrapped it, the size is cut by the ratio of the room it had to the room it needed. The platform's own shrink-to-fit
- * did nothing for it on iOS at the largest text size. The smallest size is NET_WORTH_MONEY_MIN_FONT_SCALE, low enough
- * for an amount up to NET_WORTH_MONEY_WORST_CASE on a 320-point screen; below that it keeps one line and is clipped,
- * never replaced by "...". Android: not verified.
+ * An amount on one line that shrinks until it fits, down to NET_WORTH_MONEY_MIN_FONT_SCALE of its size. That floor fits
+ * NET_WORTH_MONEY_WORST_CASE in the headline at the largest text size on the narrowest screen. flexShrink and minWidth 0 are
+ * what let iOS shrink it: without them the text's width isn't bounded by its row and nothing shrinks. A longer amount than
+ * that is shown at the floor size and wraps after a comma instead, so no digit is ever hidden or replaced by "...". The
+ * screen-reader label is the parent's, so the invisible break characters are never read out. Android: not verified.
  */
 export default function NetWorthMoney({ children, style, testID }: NetWorthMoneyProps) {
-  const [fit, setFit] = useState({ text: children, scale: 1 });
-  const scale = fit.text === children ? fit.scale : 1;
-  const atFloor = scale <= NET_WORTH_MONEY_MIN_FONT_SCALE;
-
-  function shrinkIfWrapped(event: TextLayoutEvent) {
-    const { lines } = event.nativeEvent;
-    if (lines.length < 2 || atFloor) return;
-    const room = Math.max(...lines.map((line) => line.width));
-    const needed = lines.reduce((sum, line) => sum + line.width, 0);
-    setFit({ text: children, scale: Math.max(NET_WORTH_MONEY_MIN_FONT_SCALE, scale * (room / needed) * NET_WORTH_MONEY_FIT_MARGIN) });
+  if (children.length > NET_WORTH_MONEY_WORST_CASE.length) {
+    return (
+      <Text style={[style, { flexShrink: 1, minWidth: 0, fontSize: style.fontSize * NET_WORTH_MONEY_MIN_FONT_SCALE }]} testID={testID}>
+        {children.replaceAll(",", `,${ZERO_WIDTH_SPACE}`)}
+      </Text>
+    );
   }
-
   return (
-    <Text
-      ellipsizeMode="clip"
-      numberOfLines={atFloor ? 1 : undefined}
-      onTextLayout={shrinkIfWrapped}
-      style={[style, { flexShrink: 1, fontSize: style.fontSize * scale }]}
-      testID={testID}
-    >
+    <Text adjustsFontSizeToFit minimumFontScale={NET_WORTH_MONEY_MIN_FONT_SCALE} numberOfLines={1} style={[style, { flexShrink: 1, minWidth: 0 }]} testID={testID}>
       {children}
     </Text>
   );
