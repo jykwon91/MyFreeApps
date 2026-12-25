@@ -38,7 +38,7 @@ export default function MonthlyExpenseCategoryRow({ category, currency, query }:
           <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="monthly-expense-category-average">{average}</FitMoney>
         </View>
         <ProgressBar accessibilityLabel={MESSAGES.shareBar(category.label)} completed={category.share_percent} total={100} valueText={share} />
-        <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{`${share} · ${MSG.perMonth}`}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{`${share} · average ${MSG.perMonth}`}</Text>
       </Pressable>
       {isOpen ? <MonthlyExpenseCategoryDetail label={category.label} query={query} /> : null}
     </View>

@@ -80,7 +80,7 @@ describe("the monthly expenses screen", () => {
     expect(shown("monthly-expenses-average-amount")).toBe("$60,000.00");
     expect(shown("monthly-expenses-total-amount")).toBe("$360,000.00");
     expect(within(screen.getByTestId("monthly-expenses-breakdown")).getAllByTestId("monthly-expense-category").map((row) => within(row).getAllByText(/Test Heading/)[0].props.children)).toEqual(["Test Heading 1", "Test Heading 2"]);
-    expect(screen.getByText("60% of spending · a month")).toBeTruthy();
+    expect(screen.getByText("60% of spending · average a month")).toBeTruthy();
     expect(testIdsInOrder().filter((id) => /^monthly-expenses-month-\d{4}-\d{2}$/.test(id))).toEqual(
       ["2026-12", "2026-11", "2026-10", "2026-09", "2026-08", "2026-07"].map((month) => `monthly-expenses-month-${month}`),
     );
