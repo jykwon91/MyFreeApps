@@ -10,7 +10,7 @@ interface NetWorthHeadlineProps {
   netWorth: NetWorth;
 }
 
-/** The total first and largest, then the two sides it is the difference of. Amounts stay on one line and shrink to fit, so they are never split or clipped. */
+/** The total first and largest, then the two sides it is the difference of. Amounts shrink until they fit, so they are never split mid-number. */
 export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
   const { colors, spacing, fontSize, radius } = useTheme();
   const money = (cents: number) => formatAccountBalance(cents, netWorth.currency);

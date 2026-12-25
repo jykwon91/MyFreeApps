@@ -45,6 +45,9 @@ export const NET_WORTH_DIGIT_WIDTH_EM = 0.6;
 /** The narrowest phone content width, in points, an amount has to fit in (a 320-point screen less its side padding). */
 export const NET_WORTH_NARROWEST_CONTENT_WIDTH = 288;
 
+/** What share of the room an amount that wrapped is shrunk to, so rounding in the measurement can't leave it a hair too wide. */
+export const NET_WORTH_MONEY_FIT_MARGIN = 0.97;
+
 /** An amount shrinks to this fraction of its size and never wraps, so it can't be read as another number when split across lines. Low enough that NET_WORTH_MONEY_WORST_CASE fits the narrowest width at the largest text size. */
 export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.3;
 

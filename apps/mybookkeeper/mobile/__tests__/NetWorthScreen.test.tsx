@@ -333,9 +333,7 @@ describe("large text", () => {
     const row = within(screen.getByTestId("net-worth-line-a1")).getByText("Test Account 1").parent;
     expect(StyleSheet.flatten(row?.props.style).flexWrap).toBe("wrap");
     for (const amount of [screen.getByTestId("net-worth-total"), screen.getByTestId("net-worth-assets"), screen.getByTestId("net-worth-liabilities"), ...screen.getAllByTestId("net-worth-group-total"), ...screen.getAllByTestId("net-worth-line-amount")]) {
-      expect(amount.props.numberOfLines).toBe(1);
-      expect(amount.props.adjustsFontSizeToFit).toBe(true);
-      expect(amount.props.minimumFontScale).toBe(NET_WORTH_MONEY_MIN_FONT_SCALE);
+      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
     }
     expect(within(screen.getByTestId("net-worth-line-a1")).getByTestId("net-worth-line-note").props.numberOfLines).toBeUndefined();
     expect(within(screen.getByTestId("net-worth-chart")).getAllByText(/^\$/, { includeHiddenElements: true })[0].props.maxFontSizeMultiplier).toBe(NET_WORTH_AXIS_MAX_FONT_SCALE);
@@ -351,8 +349,7 @@ describe("large text", () => {
     expect(StyleSheet.flatten(summaryRow.props.style).flexWrap).toBe("wrap");
     expect(StyleSheet.flatten(dayRow?.props.style).flexWrap).toBe("wrap");
     for (const amount of [...within(screen.getByTestId("net-worth-values")).getAllByText(/^-?\$/), ...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)]) {
-      expect(amount.props.numberOfLines).toBe(1);
-      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
     }
   });
 
@@ -365,21 +362,24 @@ describe("large text", () => {
     const amounts = [...within(screen.getByTestId("net-worth-values-list")).getAllByText(/^-?\$/)];
     expect(amounts.some((amount) => amount.props.children.startsWith("-$"))).toBe(true);
     for (const amount of amounts) {
-      expect(amount.props.numberOfLines).toBe(1);
-      expect(amount.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount.props.onTextLayout).toEqual(expect.any(Function));
     }
   });
 
-  it("shows the longest amount whole at the largest text size: one line, a floor it fits at, and no ellipsis", async () => {
+  it("shrinks the longest amount until it fits, and shows every digit of it", async () => {
     setFontScale(3);
     startNetWorthServer(aNetWorth({ net_cents: -99_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
     expect(total).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
-    expect(total.props.numberOfLines).toBe(1);
-    expect(total.props.ellipsizeMode).toBe("clip");
-    const xlAtLargestText = StyleSheet.flatten(total.props.style).fontSize * 3;
-    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_DIGIT_WIDTH_EM * xlAtLargestText * total.props.minimumFontScale;
+    const full = StyleSheet.flatten(total.props.style).fontSize;
+    await fireEvent(total, "textLayout", { nativeEvent: { lines: [{ width: 280 }, { width: 280 }, { width: 240 }] } });
+    expect(StyleSheet.flatten(screen.getByTestId("net-worth-total").props.style).fontSize).toBeCloseTo(full * 0.97 * (280 / 800));
+    expect(screen.getByTestId("net-worth-total")).toHaveTextContent(NET_WORTH_MONEY_WORST_CASE);
+  });
+
+  it("has a floor low enough for the longest amount at the largest text size on the narrowest phone", () => {
+    const widestAtFloor = NET_WORTH_MONEY_WORST_CASE.length * NET_WORTH_DIGIT_WIDTH_EM * 24 * 3 * NET_WORTH_MONEY_MIN_FONT_SCALE;
     expect(widestAtFloor).toBeLessThanOrEqual(NET_WORTH_NARROWEST_CONTENT_WIDTH);
   });
 
