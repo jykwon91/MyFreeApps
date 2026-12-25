@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import PersonalFinancesBody, { type PersonalFinancesBodyProps } from "@/app/features/personal-finances/PersonalFinancesBody";
 import type { PersonalFinances } from "@mybookkeeper/api-client/types/personal-finances/personal-finances";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

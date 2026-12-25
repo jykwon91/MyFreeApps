@@ -1,8 +1,8 @@
 import { formatMonthShort } from "@mybookkeeper/api-client/utils/monthText";
 import type { PersonalFinancesQuery } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-query";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import { PERSONAL_FINANCES_ALL_TIME } from "@/shared/lib/personal-finances-pages";
-import { yearAround, yearOf, yearQuery } from "./personal-finances-search-params";
+import { PERSONAL_FINANCES_ALL_TIME_QUERY, yearAround, yearOf, yearQuery } from "@mybookkeeper/api-client/utils/personalFinancesYears";
 
 export interface PersonalFinancesControlsProps {
   value: PersonalFinancesQuery;
@@ -10,8 +10,6 @@ export interface PersonalFinancesControlsProps {
   years: number[];
   onChange: (query: PersonalFinancesQuery) => void;
 }
-
-const ALL: PersonalFinancesQuery = { start: null, end: null };
 
 /** Pick a year or all time; after a drag across the chart, say which months
  * are showing and offer the way back. */
@@ -28,7 +26,7 @@ export default function PersonalFinancesControls({ value, years, onChange }: Per
         <select
           className="min-h-[44px] rounded-md border bg-background px-3 text-sm"
           value={year === null ? (isAllTime ? PERSONAL_FINANCES_ALL_TIME : "") : String(year)}
-          onChange={(e) => onChange(e.target.value === PERSONAL_FINANCES_ALL_TIME ? ALL : yearQuery(Number(e.target.value)))}
+          onChange={(e) => onChange(e.target.value === PERSONAL_FINANCES_ALL_TIME ? PERSONAL_FINANCES_ALL_TIME_QUERY : yearQuery(Number(e.target.value)))}
           data-testid="personal-finances-year"
         >
           {isCustom && <option value="" disabled>{MSG.customRange(formatMonthShort(value.start ?? ""), formatMonthShort(value.end ?? ""))}</option>}
@@ -42,7 +40,7 @@ export default function PersonalFinancesControls({ value, years, onChange }: Per
         <button
           type="button"
           className="min-h-[44px] px-2 text-sm font-medium text-primary hover:underline"
-          onClick={() => onChange(around === null ? ALL : yearQuery(around))}
+          onClick={() => onChange(around === null ? PERSONAL_FINANCES_ALL_TIME_QUERY : yearQuery(around))}
           data-testid="personal-finances-reset-range"
         >
           {around === null ? MSG.resetAll : MSG.resetRange}

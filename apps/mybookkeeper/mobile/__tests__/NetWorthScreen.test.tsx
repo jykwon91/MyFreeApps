@@ -9,6 +9,7 @@ import { fontSize, spacing, ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
 import { FIT_MONEY_GLYPH_WIDTH_EM, FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_MIN_FONT_SCALE, FIT_MONEY_NARROWEST_SCREEN_WIDTH, FIT_MONEY_WORST_CASE } from "../src/constants/fitMoney";
 import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CARD_BORDER_WIDTH, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
+import HomeCard from "../src/features/home/HomeCard";
 import { spokenBalance } from "../src/features/money/moneySpeech";
 import NetWorthScreen from "../src/features/netWorth/NetWorthScreen";
 import { store } from "../src/lib/store";
@@ -280,6 +281,20 @@ describe("states", () => {
     expect(screen.getByTestId("net-worth-skeleton-history")).toBeTruthy();
     expect(screen.getAllByTestId("net-worth-skeleton-group")).toHaveLength(NET_WORTH_SKELETON_GROUPS.length);
     expect(screen.getAllByTestId("net-worth-skeleton-row")).toHaveLength(NET_WORTH_SKELETON_GROUPS.flat().length);
+  });
+
+  it("draws the history card's skeleton with the same border, padding and gap as the HomeCard it stands in for", async () => {
+    startNetWorthServer();
+    holdReads();
+    await show();
+    await screen.findByTestId("net-worth-skeleton");
+    const outline = (id: string) => {
+      const { gap, padding, borderWidth } = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      return { gap, padding, borderWidth };
+    };
+    const skeleton = outline("net-worth-skeleton-history");
+    await render(<HomeCard testID="reference-card" title="Reference">{null}</HomeCard>);
+    expect(skeleton).toEqual(outline("reference-card"));
   });
 
   it("explains an empty net worth in the app's own words, with a way to add a mortgage", async () => {
