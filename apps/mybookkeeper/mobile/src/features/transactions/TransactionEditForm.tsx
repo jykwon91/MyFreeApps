@@ -51,7 +51,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
   const isAdmin = useIsAdmin();
   const [alwaysFileLikeThis, setAlwaysFileLikeThis] = useState(false);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const [values, setValues] = useState<TransactionEditValues>(() => toEditValues(original));
+  const [values, setValues] = useState<TransactionEditValues>(() => toEditValues(original, decimalSeparator));
   const [showProblems, setShowProblems] = useState(false);
   const [openSheet, setOpenSheet] = useState<TransactionEditSheet | null>(null);
   const [savingAction, setSavingAction] = useState<TransactionSaveAction | null>(null);

@@ -153,7 +153,7 @@ describe("nextToReview", () => {
 
 describe("the edit form", () => {
   const original = aTransaction();
-  const values = toEditValues(original);
+  const values = toEditValues(original, ".");
 
   it("sends nothing when nothing changed, even if the amount was retyped", () => {
     expect(changedFields({ ...values, amount: "84.2" }, original, ".")).toEqual({});
@@ -187,7 +187,7 @@ describe("the edit form", () => {
 
   it("sends null for a cleared saved vendor, channel or payment method", () => {
     const linked = aTransaction({ vendor_id: "v1", channel: "vrbo", payment_method: "cash" });
-    expect(changedFields({ ...toEditValues(linked), vendorId: null, channel: "", paymentMethod: "" }, linked, ".")).toEqual({
+    expect(changedFields({ ...toEditValues(linked, "."), vendorId: null, channel: "", paymentMethod: "" }, linked, ".")).toEqual({
       vendor_id: null,
       channel: null,
       payment_method: null,
@@ -208,7 +208,7 @@ describe("the edit form", () => {
 
   it("has nothing to say about a year that wasn't changed", () => {
     const old = aTransaction({ tax_year: 2020 });
-    expect(taxYearError(toEditValues(old), old)).toBeUndefined();
+    expect(taxYearError(toEditValues(old, "."), old)).toBeUndefined();
   });
 
   it("offers None first, then the saved vendors, and never names a link as none", () => {
@@ -224,9 +224,17 @@ describe("the edit form", () => {
 
   it("leaves an untouched refund alone but checks a changed amount", () => {
     const refund = aTransaction({ amount: "-20.00" });
-    const refundValues = toEditValues(refund);
+    const refundValues = toEditValues(refund, ".");
     expect(amountError(refundValues, refund, ".")).toBeUndefined();
     expect(amountError({ ...refundValues, amount: "-21" }, refund, ".")).toBe("Use dollars and cents, like 84.20.");
+  });
+
+  it("opens an amount in the keypad's own mark and reads an untouched one as unchanged", () => {
+    const expense = aTransaction({ amount: "84.20" });
+    const refund = aTransaction({ amount: "-20.50" });
+    expect(toEditValues(expense, ",").amount).toBe("84,20");
+    expect(toEditValues(refund, ",").amount).toBe("-20,50");
+    expect(changedFields(toEditValues(refund, ","), refund, ",")).toEqual({});
   });
 
   it.each([

@@ -34,7 +34,7 @@ describe("evenShareCents", () => {
 
 describe("drafts", () => {
   it("ticks and fills in the properties the transaction is already split across", () => {
-    expect(draftFromSplits(HOUSES, [{ property_id: "p3", amount: "60.00" }, { property_id: "p1", amount: "40.00" }])).toEqual([
+    expect(draftFromSplits(HOUSES, [{ property_id: "p3", amount: "60.00" }, { property_id: "p1", amount: "40.00" }], ".")).toEqual([
       { property_id: "p1", included: true, amount: "40.00" },
       { property_id: "p2", included: false, amount: "" },
       { property_id: "p3", included: true, amount: "60.00" },
@@ -42,7 +42,15 @@ describe("drafts", () => {
   });
 
   it("splits evenly across the ticked properties and clears the others", () => {
-    expect(evenDraft(rows("1", null, "5"), 10001).map((row) => row.amount)).toEqual(["50.01", "", "50.00"]);
+    expect(evenDraft(rows("1", null, "5"), 10001, ".").map((row) => row.amount)).toEqual(["50.01", "", "50.00"]);
+  });
+
+  it("fills in and splits amounts with the keypad's own comma, and saves them as server decimals", () => {
+    const filled = draftFromSplits(HOUSES, [{ property_id: "p3", amount: "60.50" }, { property_id: "p1", amount: "40.00" }], ",");
+    expect(filled.map((row) => row.amount)).toEqual(["40,00", "", "60,50"]);
+    expect(checkDraft(filled, 10050, ",").canSave).toBe(true);
+    expect(draftShares(filled, ",")).toEqual([{ property_id: "p1", amount: "40.00" }, { property_id: "p3", amount: "60.50" }]);
+    expect(evenDraft(rows("1", null, "5"), 10001, ",").map((row) => row.amount)).toEqual(["50,01", "", "50,00"]);
   });
 
   it("can save once two or more shares add up to the amount", () => {

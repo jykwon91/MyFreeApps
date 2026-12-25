@@ -1,3 +1,4 @@
+import { MONEY_INPUT_MESSAGES } from "@mybookkeeper/api-client/constants/moneyInput";
 import { PROPERTY_SPLIT_LABELS as L } from "@mybookkeeper/api-client/constants/propertySplitLabels";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -15,6 +16,9 @@ import { pressAlertButton } from "../test-support/pressAlertButton";
 import { aProperty, aTransaction, startTransactionServer } from "../test-support/transactionsServer";
 import { writesTo } from "../test-support/writesTo";
 
+let mockDecimalSeparator: "." | "," = ".";
+// deviceDecimalSeparator reads the device locale through this.
+jest.mock("@platform/core/utils/localeDecimalSeparator", () => ({ localeDecimalSeparator: () => mockDecimalSeparator }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, setParams: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -48,6 +52,7 @@ async function openEditor() {
 }
 
 beforeEach(() => {
+  mockDecimalSeparator = ".";
   session.tokenStore.set("token");
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
@@ -58,6 +63,54 @@ beforeEach(() => {
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   jest.restoreAllMocks();
+});
+
+describe.each([{ keypad: "." as const }, { keypad: "," as const }])("a split on a $keypad keypad", ({ keypad }) => {
+  const SHARES = [
+    { property_id: "p1", amount: "60.50" },
+    { property_id: "p2", amount: "39.50" },
+  ];
+
+  it("opens the saved shares with the keypad's own mark and saves them untouched as the same amounts", async () => {
+    mockDecimalSeparator = keypad;
+    const server = startTransactionServer([unsplit({ property_splits: SHARES })], HOUSES);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: L.change }));
+    expect(screen.getByLabelText(L.shareAmountAria("Oak Street")).props.value).toBe(`60${keypad}50`);
+    expect(screen.getByLabelText(L.shareAmountAria("Elm Street")).props.value).toBe(`39${keypad}50`);
+    await fireEvent.press(screen.getByRole("button", { name: L.save }));
+    expect(await screen.findByText(L.saved(2))).toBeTruthy();
+    expect(writesTo(server, "/property-splits")[0].body).toEqual({ shares: SHARES });
+  });
+
+  it("refuses a digit typed after an opened share instead of reading it as thousands", async () => {
+    mockDecimalSeparator = keypad;
+    const server = startTransactionServer([unsplit({ property_splits: SHARES })], HOUSES);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: L.change }));
+    const share = screen.getByLabelText(L.shareAmountAria("Oak Street"));
+    await fireEvent.changeText(share, `${share.props.value}5`);
+    expect(screen.getByRole("button", { name: L.save }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(screen.getByText(MONEY_INPUT_MESSAGES.notDollarsAndCents(keypad))).toBeTruthy();
+    expect(writesTo(server, "/property-splits")).toHaveLength(0);
+  });
+
+  it("fills an even split with the keypad's own mark and still sends server amounts", async () => {
+    mockDecimalSeparator = keypad;
+    const server = startTransactionServer([unsplit()], HOUSES);
+    await renderScreen();
+    await openEditor();
+    await tick("Oak Street");
+    await tick("Elm Street");
+    await tick("Pine Street");
+    await fireEvent.press(screen.getByRole("button", { name: L.splitEvenly }));
+    expect(screen.getByDisplayValue(`33${keypad}34`)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: L.save }));
+    expect(await screen.findByText(L.saved(3))).toBeTruthy();
+    expect(writesTo(server, "/property-splits")[0].body).toEqual({
+      shares: [{ property_id: "p1", amount: "33.34" }, { property_id: "p2", amount: "33.33" }, { property_id: "p3", amount: "33.33" }],
+    });
+  });
 });
 
 describe("splitting a transaction across properties", () => {
