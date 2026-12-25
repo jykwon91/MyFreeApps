@@ -278,6 +278,11 @@ describe.each([[".", "1250.5"], [",", "1250,5"]] as const)("policyToFormValues o
     }
   });
 
+  it("saves zero as zero and no amount as none", () => {
+    expect(toPolicyPayload(policyToFormValues(policyWith(0), separator), separator).deductible_cents).toBe(0);
+    expect(toPolicyPayload(policyToFormValues(policyWith(null), separator), separator).deductible_cents).toBeNull();
+  });
+
   it("shows zero and one cent as typed", () => {
     expect(policyToFormValues(policyWith(0), separator).deductibleDollars).toBe("0");
     expect(policyToFormValues(policyWith(1), separator).deductibleDollars).toBe(`0${separator}01`);

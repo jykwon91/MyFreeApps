@@ -52,7 +52,7 @@ export default function PolicyForm({ policy }: { policy?: InsurancePolicyDetail 
 
   function read(read: InsurancePolicyDraft): void {
     setDraft(read);
-    setValues((current) => applyDraftToForm(current, read));
+    setValues((current) => applyDraftToForm(current, read, decimalSeparator));
   }
 
   async function save(): Promise<void> {

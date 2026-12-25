@@ -30,6 +30,13 @@ jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), laun
 jest.mock("expo-image-manipulator", () => ({ SaveFormat: { JPEG: "jpeg" }, ImageManipulator: { manipulate: jest.fn() } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
+const mockDecPage = { source_document_id: "doc-1", policy_name: null, carrier: null, policy_number: null, effective_date: null, expiration_date: null, coverage_amount_cents: null, premium_cents: 25_050, premium_frequency: "monthly", fees_and_taxes_cents: null, deductible_cents: null, wind_hail_deductible_pct: null, notes: null, confidence: "high", warnings: [], unrepresented: [] };
+// Reading a declarations page needs a photo or a library document: this stands in for it and hands over a fixed draft.
+jest.mock("../src/features/documentReader/DocumentReader", () => {
+  const { Pressable } = jest.requireActual("react-native");
+  return { __esModule: true, default: ({ onRead }: { onRead: (draft: unknown) => void }) => <Pressable accessibilityLabel="Read the test declarations page" onPress={() => onRead(mockDecPage)} /> };
+});
+
 const originalAdapter = api.defaults.adapter;
 
 beforeEach(() => {
@@ -70,6 +77,22 @@ describe("adding a policy", () => {
       body: { property_id: "pr1", policy_name: "Landlord policy", carrier: "Acme", premium_cents: 11200, premium_frequency: "monthly" },
     });
     expect(await screen.findByText("Policy added.")).toBeTruthy();
+  });
+
+  describe.each([[".", "250.5"], [",", "250,5"]] as const)("a read declarations page on a %s keypad", (separator, shown) => {
+    it("fills the premium with the keypad's own decimal separator, and a typed 05 after it is refused, not read as 250,505 dollars", async () => {
+      mockDecimalSeparator = separator;
+      const server = startInsuranceServer({ policies: [] });
+      await renderInsurance(<NewPolicyScreen />);
+      await fillAdd();
+      await fireEvent.press(screen.getByLabelText("Read the test declarations page"));
+      const premium = screen.getByLabelText("Premium (USD)");
+      expect(premium.props.value).toBe(shown);
+      await fireEvent.changeText(premium, `${premium.props.value}05`);
+      await fireEvent.press(screen.getByRole("button", { name: "Save policy" }));
+      expect(lastInsuranceWrite(server)).toBeNull();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
   });
 
   it("reads amounts typed with a comma on a comma keypad and sends the same dollars and cents", async () => {
@@ -289,6 +312,17 @@ describe("editing a policy", () => {
       expect(lastInsuranceWrite(server)).toBeNull();
       expect(mockBack).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([".", ","] as const)("saves the opened premium with one more typed digit as $250.55 on a %s keypad", async (separator) => {
+    mockDecimalSeparator = separator;
+    const server = startInsuranceServer({ policies: [aPolicyDetail({ premium_cents: 25_050, premium_frequency: "monthly" })] });
+    await renderInsurance(<EditPolicyScreen id="p1" />);
+    const premium = await screen.findByLabelText("Premium (USD)");
+    await fireEvent.changeText(premium, `${premium.props.value}5`);
+    await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(lastInsuranceWrite(server)).toMatchObject({ body: { premium_cents: 25_055 } });
   });
 
   it("is closed to a viewer", async () => {
