@@ -1,5 +1,6 @@
 import {
   CHART_CHAR_WIDTH_RATIO,
+  CHART_LABEL_CHAR_WIDTH_RATIO,
   CHART_LABEL_LINE_HEIGHT_RATIO,
   CHART_LABEL_ROW_HEIGHT,
   CHART_Y_AXIS_PADDING,
@@ -8,6 +9,10 @@ import {
 
 function textWidth(text: string, fontSize: number, fontScale: number): number {
   return text.length * fontSize * fontScale * CHART_CHAR_WIDTH_RATIO;
+}
+
+function labelTextWidth(text: string, fontSize: number, fontScale: number): number {
+  return text.length * fontSize * fontScale * CHART_LABEL_CHAR_WIDTH_RATIO;
 }
 
 /** Wide enough for the longest side-axis label at the phone's text size, never narrower than the normal-size axis. */
@@ -37,7 +42,7 @@ export interface LabelPlan {
  * there is and is cut short as a last resort, rather than nothing showing.
  */
 export function planLabels(labels: readonly string[], slotWidth: number, fontSize: number, fontScale: number): LabelPlan {
-  const widest = Math.max(0, ...labels.map((label) => textWidth(label, fontSize, fontScale)));
+  const widest = Math.max(0, ...labels.map((label) => labelTextWidth(label, fontSize, fontScale)));
   const step = slotWidth > 0 ? Math.max(1, Math.ceil(widest / slotWidth)) : 1;
   const last = labels.length - 1;
   if (step === 1) return { isThinned: false, slots: new Map(labels.map((_, index) => [index, 1])) };

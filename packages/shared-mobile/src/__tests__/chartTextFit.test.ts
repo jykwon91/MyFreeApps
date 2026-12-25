@@ -2,6 +2,7 @@ import { planLabels, yAxisWidth } from "../utils/chartTextFit";
 
 const FONT_SIZE = 12;
 const SCREEN_WIDTHS = [320, 360, 375, 393];
+const LABEL_SCREEN_WIDTHS = [320, 375, 390, 393];
 const TEXT_SCALES = [1, 2, 3.571];
 const BAR_COUNTS = [1, 2, 6, 11, 12, 24];
 // The page and the card around the chart take this much off the screen's width.
@@ -67,5 +68,39 @@ describe("planLabels", () => {
         });
       });
     });
+  });
+});
+
+// The twelve month names as the iOS system font drew them at 12 pt on a simulator (Text onLayout width, in pt).
+const MEASURED_AT_SCALE_1 = { Jan: 21, Feb: 21.3, Mar: 22, Apr: 20, May: 23.7, Jun: 20.7, Jul: 16.7, Aug: 22.3, Sep: 22, Oct: 20.7, Nov: 22.3, Dec: 22.3 };
+const MEASURED_AT_SCALE_3_571 = { Jan: 66, Feb: 68.7, Mar: 71, Apr: 65.3, May: 78.7, Jun: 67.7, Jul: 53.7, Aug: 74, Sep: 72, Oct: 67, Nov: 73.7, Dec: 73.7 };
+const MONTH_NAMES = Object.keys(MEASURED_AT_SCALE_1) as (keyof typeof MEASURED_AT_SCALE_1)[];
+
+// At scale 2 nothing was measured; the scale 1 width doubled is an upper bound, as glyphs never grow faster than the text.
+function measured(label: keyof typeof MEASURED_AT_SCALE_1, scale: number): number {
+  if (scale === 1) return MEASURED_AT_SCALE_1[label];
+  if (scale === 2) return MEASURED_AT_SCALE_1[label] * 2;
+  return MEASURED_AT_SCALE_3_571[label];
+}
+
+describe("planLabels against measured label widths", () => {
+  describe.each(LABEL_SCREEN_WIDTHS)("at %s wide", (screenWidth) => {
+    it.each(TEXT_SCALES)("at text scale %s no label is planned narrower than it is drawn, and thinning starts when they don't all fit", (scale) => {
+      const plotWidth = screenWidth - CHROME - yAxisWidth("$15k", FONT_SIZE, scale);
+      const slotWidth = plotWidth / 12;
+      const result = planLabels(MONTH_NAMES, slotWidth, FONT_SIZE, scale);
+      const widest = Math.max(...MONTH_NAMES.map((label) => measured(label, scale)));
+      if (widest > slotWidth) expect(result.isThinned).toBe(true);
+      result.slots.forEach((slots, index) => {
+        const room = slots * slotWidth;
+        // A label squeezed past what is left of the bars, at the largest text on the narrowest screen, is the one allowed exception.
+        if (index !== MONTH_NAMES.length - 1 || result.isThinned === false) expect(room).toBeGreaterThanOrEqual(measured(MONTH_NAMES[index], scale));
+      });
+    });
+  });
+
+  it("thins the twelve month names at 390 wide and normal text instead of cutting May to \"M...\"", () => {
+    const plotWidth = 390 - CHROME - yAxisWidth("$15k", FONT_SIZE, 1);
+    expect(planLabels(MONTH_NAMES, plotWidth / 12, FONT_SIZE, 1).isThinned).toBe(true);
   });
 });

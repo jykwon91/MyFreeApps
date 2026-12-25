@@ -94,9 +94,9 @@ describe("GroupedBarChart", () => {
     const axisWidthOf = () => StyleSheet.flatten(screen.getByTestId("chart-labels").props.style).left;
 
     it("keeps the normal axis and every month label at the normal size", async () => {
-      await renderChart(twelveMonths(), money);
+      await renderChart(twelveMonths().slice(0, 6), money);
       expect(axisWidthOf()).toBe(44);
-      expect(screen.getAllByText(/^[A-Z][a-z]{2}$/)).toHaveLength(12);
+      expect(screen.getAllByText(/^[A-Z][a-z]{2}$/)).toHaveLength(6);
     });
 
     it("widens the side axis so its labels fit", async () => {
