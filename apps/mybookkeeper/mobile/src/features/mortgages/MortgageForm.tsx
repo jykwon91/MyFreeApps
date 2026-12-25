@@ -58,7 +58,7 @@ export default function MortgageForm({ original }: { original: Mortgage | null }
             readers={readers}
             onRead={(read) => {
               setDraft(read);
-              setValues((current) => applyMortgageDraftToForm(current, read));
+              setValues((current) => applyMortgageDraftToForm(current, read, decimalSeparator));
             }}
           />
           {draft ? <DocumentDraftNotices draft={draft} messages={MORTGAGE_STATEMENT_MESSAGES} /> : null}

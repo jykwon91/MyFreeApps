@@ -31,6 +31,13 @@ jest.mock("@react-native-community/datetimepicker", () => {
   return { __esModule: true, default: View, DateTimePickerAndroid: { open: jest.fn() } };
 });
 
+const mockStatement = { source_document_id: "55555555-5555-5555-5555-555555555555", lender: null, account_number: null, current_balance_cents: 25_050, statement_date: null, original_principal_cents: null, interest_rate: null, rate_type: null, fixed_until: null, maturity_date: null, term_months: null, monthly_principal_cents: null, monthly_interest_cents: null, monthly_escrow_cents: null, notes: null, confidence: "high", warnings: [], unrepresented: [] };
+// Reading a statement needs a photo or a library document: this stands in for it and hands over a fixed draft.
+jest.mock("../src/features/documentReader/DocumentReader", () => {
+  const { Pressable } = jest.requireActual("react-native");
+  return { __esModule: true, default: ({ onRead }: { onRead: (draft: unknown) => void }) => <Pressable accessibilityLabel="Read the test statement" onPress={() => onRead(mockStatement)} /> };
+});
+
 const originalAdapter = api.defaults.adapter;
 
 const loan: Mortgage = {
@@ -262,6 +269,20 @@ describe("adding a mortgage", () => {
     expect(await screen.findByText(MESSAGES.noProperties)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.addProperty }));
     expect(mockPush).toHaveBeenCalledWith("/properties/new");
+  });
+
+  describe.each([[".", "250.5"], [",", "250,5"]] as const)("a read statement on a %s keypad", (separator, shown) => {
+    it("fills the balance with the keypad's own decimal separator, and a typed 05 after it is refused, not read as 250,505 dollars", async () => {
+      mockDecimalSeparator = separator;
+      startServer();
+      await show(<MortgageFormScreen />);
+      await fireEvent.press(await screen.findByLabelText("Read the test statement"));
+      const field = screen.getByLabelText(MESSAGES.balance);
+      expect(field).toHaveDisplayValue(shown);
+      await fireEvent.changeText(field, `${field.props.value}05`);
+      await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
+      expect(await screen.findByText("Use dollars and cents, or leave it blank.")).toBeTruthy();
+    });
   });
 
   it("asks for the property before sending anything", async () => {

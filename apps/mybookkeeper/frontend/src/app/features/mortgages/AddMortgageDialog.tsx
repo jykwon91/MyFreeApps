@@ -36,7 +36,7 @@ export default function AddMortgageDialog({ onClose }: AddMortgageDialogProps) {
 
   function handleRead(read: MortgageDraft) {
     setDraft(read);
-    setValues((current) => applyMortgageDraftToForm(current, read));
+    setValues((current) => applyMortgageDraftToForm(current, read, NUMBER_INPUT_DECIMAL_SEPARATOR));
   }
 
   async function handleSubmit(e: React.FormEvent) {

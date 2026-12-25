@@ -6,8 +6,8 @@
  * paid-off loan), and a reset date left over from an earlier answer must not
  * ride along on a fixed-rate loan the row would then reject.
  */
-import { mortgageFormProblems } from "../utils/mortgageFormProblems";
 import { describe, it, expect } from "vitest";
+import { mortgageFormProblems } from "../utils/mortgageFormProblems";
 import {
   EMPTY_MORTGAGE_FORM,
   mortgageToFormValues,

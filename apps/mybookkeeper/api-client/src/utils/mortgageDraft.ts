@@ -1,7 +1,9 @@
+import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import type { MortgageDraft } from "../types/mortgage/mortgage-draft";
 import type { MortgageFormValues } from "../types/mortgage/mortgage-form-values";
 import { MORTGAGE_RATE_TYPES } from "../types/mortgage/mortgage-rate-type";
 import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
+import { centsToMoneyText } from "./centsToMoneyText";
 
 /**
  * Turning a read statement into form state.
@@ -12,9 +14,8 @@ import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
  * statement, and a field the statement didn't state must not erase it.
  */
 
-function centsToDollarString(value: number | null): string | null {
-  if (value === null) return null;
-  return String(value / 100);
+function moneyText(cents: number | null, decimalSeparator: DecimalSeparator): string | null {
+  return cents === null ? null : centsToMoneyText(cents, decimalSeparator);
 }
 
 function asRateType(value: string | null): MortgageRateType | null {
@@ -27,21 +28,21 @@ function numberToString(value: number | null): string | null {
   return value === null ? null : String(value);
 }
 
-function draftedFields(draft: MortgageDraft): Partial<MortgageFormValues> {
+function draftedFields(draft: MortgageDraft, decimalSeparator: DecimalSeparator): Partial<MortgageFormValues> {
   const candidates: Partial<Record<keyof MortgageFormValues, unknown>> = {
     lender: draft.lender,
     accountNumber: draft.account_number,
     rateType: asRateType(draft.rate_type),
     interestRate: draft.interest_rate,
     fixedUntil: draft.fixed_until,
-    balanceDollars: centsToDollarString(draft.current_balance_cents),
+    balanceDollars: moneyText(draft.current_balance_cents, decimalSeparator),
     statementDate: draft.statement_date,
-    originalPrincipalDollars: centsToDollarString(draft.original_principal_cents),
+    originalPrincipalDollars: moneyText(draft.original_principal_cents, decimalSeparator),
     maturityDate: draft.maturity_date,
     termMonths: numberToString(draft.term_months),
-    monthlyPrincipalDollars: centsToDollarString(draft.monthly_principal_cents),
-    monthlyInterestDollars: centsToDollarString(draft.monthly_interest_cents),
-    monthlyEscrowDollars: centsToDollarString(draft.monthly_escrow_cents),
+    monthlyPrincipalDollars: moneyText(draft.monthly_principal_cents, decimalSeparator),
+    monthlyInterestDollars: moneyText(draft.monthly_interest_cents, decimalSeparator),
+    monthlyEscrowDollars: moneyText(draft.monthly_escrow_cents, decimalSeparator),
   };
 
   const set: Partial<MortgageFormValues> = {};
@@ -53,12 +54,13 @@ function draftedFields(draft: MortgageDraft): Partial<MortgageFormValues> {
   return set;
 }
 
-/** Overlay a draft onto the current form values. */
+/** Overlay a draft onto the current form values. Amounts are written with the keypad's own decimal separator, so what is typed after them is read the way it looks. */
 export function applyMortgageDraftToForm(
   values: MortgageFormValues,
   draft: MortgageDraft,
+  decimalSeparator: DecimalSeparator,
 ): MortgageFormValues {
-  return { ...values, ...draftedFields(draft) };
+  return { ...values, ...draftedFields(draft, decimalSeparator) };
 }
 
 /*
