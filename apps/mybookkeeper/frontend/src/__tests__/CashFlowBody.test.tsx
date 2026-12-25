@@ -3,8 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CashFlowBody, { type CashFlowBodyProps } from "@/app/features/cash-flow/CashFlowBody";
 import type { CashFlow } from "@mybookkeeper/api-client/types/cash-flow/cash-flow";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
-import { CASH_BASIS_MESSAGES } from "@/shared/lib/cash-basis-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
+import { CASH_BASIS_MESSAGES } from "@mybookkeeper/api-client/constants/cashBasisMessages";
 
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

@@ -1,6 +1,6 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
 import { CASH_FLOW_CHART_HEIGHT_CLASS, CASH_FLOW_TOTAL_TILES, CASH_FLOW_TOTALS_GRID_CLASS } from "@/shared/lib/budget-pages";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 import CashBasisNoteSkeleton from "./CashBasisNoteSkeleton";
 
 /** Same shape as the loaded view: what it counts, four totals, then the chart at its full height. */

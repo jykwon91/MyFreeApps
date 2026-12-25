@@ -4,8 +4,8 @@ import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-clien
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { NET_WORTH_CARD_BORDER_WIDTH } from "../../constants/netWorth";
-import NetWorthMoney from "./NetWorthMoney";
-import { spokenBalance, spokenDay } from "./netWorthSpeech";
+import FitMoney from "../money/FitMoney";
+import { spokenBalance, spokenDay } from "../money/moneySpeech";
 
 interface NetWorthHeadlineProps {
   netWorth: NetWorth;
@@ -30,14 +30,14 @@ export default function NetWorthHeadline({ netWorth }: NetWorthHeadlineProps) {
       testID="net-worth-headline"
     >
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.net}</Text>
-      <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="net-worth-total">{money(netWorth.net_cents)}</NetWorthMoney>
+      <FitMoney style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="net-worth-total">{money(netWorth.net_cents)}</FitMoney>
       <View style={{ gap: spacing.xs }}>
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.assets}</Text>
-        <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-assets">{money(netWorth.assets_cents)}</NetWorthMoney>
+        <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-assets">{money(netWorth.assets_cents)}</FitMoney>
       </View>
       <View style={{ gap: spacing.xs }}>
         <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.liabilities}</Text>
-        <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-liabilities">{money(netWorth.liabilities_cents)}</NetWorthMoney>
+        <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-liabilities">{money(netWorth.liabilities_cents)}</FitMoney>
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.asOf(formatAccountDate(netWorth.as_of))}</Text>
     </View>

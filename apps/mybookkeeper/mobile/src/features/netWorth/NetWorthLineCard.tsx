@@ -5,8 +5,8 @@ import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/ne
 import { LoadingButton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { NET_WORTH_SCREEN_MESSAGES as MESSAGES } from "../../constants/netWorth";
-import NetWorthMoney from "./NetWorthMoney";
-import { spokenBalance } from "./netWorthSpeech";
+import FitMoney from "../money/FitMoney";
+import { spokenBalance } from "../money/moneySpeech";
 
 interface NetWorthLineCardProps {
   line: NetWorthLine;
@@ -32,7 +32,7 @@ export default function NetWorthLineCard({ line, totalCurrency, onEditValue, onU
       <View accessibilityLabel={summary} accessible style={{ gap: spacing.xs }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.md }}>
           <Text style={{ flexShrink: 1, color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }}>{line.name}</Text>
-          <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-line-amount">{amount}</NetWorthMoney>
+          <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID="net-worth-line-amount">{amount}</FitMoney>
         </View>
         {line.detail ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{line.detail}</Text> : null}
         <Text

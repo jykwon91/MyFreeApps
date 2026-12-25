@@ -36,28 +36,8 @@ export const NET_WORTH_AXIS_GAPS = 4;
 /** The side-axis labels grow with the phone's text size only this far, so they stay within the chart's height. */
 export const NET_WORTH_AXIS_MAX_FONT_SCALE = 1.5;
 
-/** The longest amount (by characters) shown on one line: a negative figure with 12 dollar digits, just under a trillion dollars. A longer one wraps after a comma at the floor size. */
-export const NET_WORTH_MONEY_WORST_CASE = "-$999,999,999,999.99";
-
-/** The widest a character can be, as a fraction of the font size (a bold digit; the sign, commas and point are narrower), so a width worked out with this is an upper bound. */
-export const NET_WORTH_GLYPH_WIDTH_EM = 0.6;
-
-/** How much larger than normal iOS draws text at its largest accessibility size (React Native's UIContentSizeCategoryAccessibilityExtraExtraExtraLarge). */
-export const NET_WORTH_LARGEST_TEXT_SCALE = 3.571;
-
-/** The narrowest phone screen the page is built for, in points. */
-export const NET_WORTH_NARROWEST_SCREEN_WIDTH = 320;
-
 /** The border around the headline card. */
 export const NET_WORTH_CARD_BORDER_WIDTH = 1;
-
-/**
- * The smallest share of its size an amount shrinks to. Chosen so NET_WORTH_MONEY_WORST_CASE, in the headline's 24-point
- * type at NET_WORTH_LARGEST_TEXT_SCALE, fits the headline card on a NET_WORTH_NARROWEST_SCREEN_WIDTH screen with a margin
- * (the test works it out from the padding, border and these constants). An amount longer than NET_WORTH_MONEY_WORST_CASE is shown at the floor size and wraps after a comma, so no digit is hidden
- * and it can't read as a smaller number.
- */
-export const NET_WORTH_MONEY_MIN_FONT_SCALE = 0.22;
 
 /** Room above and below the plot, so the first and last side labels centre on their gridlines. */
 export const NET_WORTH_AXIS_LABEL_PAD = 12;

@@ -12,6 +12,8 @@ export const SINGLE_COPY_SCREENS = [
   "delete-account",
   "documents/[id]",
   "net-worth/index",
+  "cash-flow/index",
+  "monthly-expenses/index",
   "duplicates/index",
   "duplicates/[id]",
   "tax/index",

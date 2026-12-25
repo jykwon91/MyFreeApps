@@ -2,8 +2,8 @@ import type { NetWorthHistoryPoint } from "@mybookkeeper/api-client/types/net-wo
 import { formatAccountBalance, formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import NetWorthMoney from "./NetWorthMoney";
-import { spokenBalance, spokenDay } from "./netWorthSpeech";
+import FitMoney from "../money/FitMoney";
+import { spokenBalance, spokenDay } from "../money/moneySpeech";
 
 interface NetWorthValueRowProps {
   label: string;
@@ -21,7 +21,7 @@ export default function NetWorthValueRow({ label, point, currency }: NetWorthVal
       style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}
     >
       <Text style={{ flexShrink: 1, color: colors.mutedForeground, fontSize: fontSize.sm }}>{`${label} · ${formatAccountDate(point.day)}`}</Text>
-      <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.sm, fontWeight: "600" }}>{formatAccountBalance(point.net_cents, currency)}</NetWorthMoney>
+      <FitMoney style={{ color: colors.foreground, fontSize: fontSize.sm, fontWeight: "600" }}>{formatAccountBalance(point.net_cents, currency)}</FitMoney>
     </View>
   );
 }

@@ -5,7 +5,7 @@ import FinancialAccountTotalTile from "@/app/features/financial-accounts/Financi
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
 import { CASH_FLOW_TOTALS_GRID_CLASS } from "@/shared/lib/budget-pages";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 import CashBasisNote from "./CashBasisNote";
 import CashFlowChart from "./CashFlowChart";
 import CashFlowSkeleton from "./CashFlowSkeleton";

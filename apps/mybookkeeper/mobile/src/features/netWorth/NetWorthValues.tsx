@@ -4,10 +4,10 @@ import { LoadMoreFooter, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_VALUES_PAGE } from "../../constants/netWorth";
-import NetWorthMoney from "./NetWorthMoney";
+import FitMoney from "../money/FitMoney";
 import NetWorthValueRow from "./NetWorthValueRow";
 import { netWorthHistorySummary } from "./netWorthHistorySummary";
-import { spokenBalance, spokenDay } from "./netWorthSpeech";
+import { spokenBalance, spokenDay } from "../money/moneySpeech";
 
 interface NetWorthValuesProps {
   history: NetWorthHistory;
@@ -47,7 +47,7 @@ export default function NetWorthValues({ history }: NetWorthValuesProps) {
               style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: spacing.md }}
             >
               <Text style={{ flexShrink: 1, color: colors.mutedForeground, fontSize: fontSize.sm }}>{formatAccountDate(point.day)}</Text>
-              <NetWorthMoney style={{ color: colors.foreground, fontSize: fontSize.sm }}>{formatAccountBalance(point.net_cents, history.currency)}</NetWorthMoney>
+              <FitMoney style={{ color: colors.foreground, fontSize: fontSize.sm }}>{formatAccountBalance(point.net_cents, history.currency)}</FitMoney>
             </View>
           ))}
           {shown < newestFirst.length ? (
