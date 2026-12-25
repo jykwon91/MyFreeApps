@@ -1,6 +1,7 @@
 import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import type { PersonalFinances } from "@mybookkeeper/api-client/types/personal-finances/personal-finances";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
+import type { MoneyHint } from "../../types/MoneyHint";
 import HomeCard from "../home/HomeCard";
 import { spokenBalance } from "../money/moneySpeech";
 import PersonalFinancesShareRow from "./PersonalFinancesShareRow";
@@ -12,7 +13,7 @@ interface PersonalFinancesIncomeSplitProps {
 /** Salary, rent, one-offs and everything else, each as its share of income; under rent, what the rentals netted after their costs. */
 export default function PersonalFinancesIncomeSplit({ finances }: PersonalFinancesIncomeSplitProps) {
   const { income_split: split, currency } = finances;
-  const rentalNet = {
+  const rentalNet: MoneyHint & { isNegative: boolean } = {
     shown: MSG.rentalNet(formatAccountBalance(split.rental_net_cents, currency), formatAccountBalance(split.rental_costs_cents, currency)),
     spoken: MSG.rentalNet(spokenBalance(split.rental_net_cents, currency), spokenBalance(split.rental_costs_cents, currency)),
     isNegative: split.rental_net_cents < 0,

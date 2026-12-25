@@ -4,6 +4,7 @@ import { setFontScale } from "../../test-support/fontScale";
 import GroupedBarChart from "../components/GroupedBarChart";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { lightColors } from "../theme/colors";
+import { planLabels, yAxisWidth } from "../utils/chartTextFit";
 import type { GroupedBarChartGroup } from "../types/GroupedBarChartGroup";
 
 const SERIES = [
@@ -124,7 +125,12 @@ describe("GroupedBarChart", () => {
       await renderChart(twelveMonths(), money);
       const last = StyleSheet.flatten(screen.getByText("Dec").props.style);
       expect(last).toMatchObject({ alignSelf: "flex-end", textAlign: "right" });
-      expect(last.width).toBeGreaterThan(0);
+      const axisLabels = screen.getAllByText(/^\$/).map((node) => String(node.props.children));
+      const widestAxis = axisLabels.reduce((widest, label) => (label.length > widest.length ? label : widest), "");
+      const slotWidth = (320 - yAxisWidth(widestAxis, 12, 2)) / 12;
+      const step = Math.round(last.width / slotWidth);
+      expect(last.width).toBeCloseTo(slotWidth * step);
+      expect(step).toBe(planLabels(twelveMonths().map((group) => group.label), slotWidth, 12, 2).slots.get(11));
       expect(screen.queryByText("Jan")).toBeNull();
     });
 

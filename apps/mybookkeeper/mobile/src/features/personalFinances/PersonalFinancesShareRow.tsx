@@ -3,6 +3,7 @@ import { progressPercent } from "@mybookkeeper/api-client/utils/progressPercent"
 import { ProgressBar, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PERSONAL_FINANCES_SCREEN_MESSAGES as MESSAGES } from "../../constants/personalFinances";
+import type { MoneyHint } from "../../types/MoneyHint";
 import FitMoney from "../money/FitMoney";
 import { spokenBalance } from "../money/moneySpeech";
 
@@ -13,7 +14,7 @@ interface PersonalFinancesShareRowProps {
   /** What the whole is: the share is this row's part of it. */
   wholeCents: number;
   /** A line under the bar, e.g. what the rentals netted. Its own words are read after the share. */
-  detail?: { shown: string; spoken: string; isNegative: boolean };
+  detail?: MoneyHint & { isNegative: boolean };
   testID: string;
 }
 

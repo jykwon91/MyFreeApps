@@ -1,8 +1,10 @@
 import {
   CHART_CHAR_WIDTH_RATIO,
-  CHART_LABEL_CHAR_WIDTH_RATIO,
+  CHART_LABEL_DIGIT_WIDTH_RATIO,
+  CHART_LABEL_LETTER_WIDTH_RATIO,
   CHART_LABEL_LINE_HEIGHT_RATIO,
   CHART_LABEL_ROW_HEIGHT,
+  CHART_LABEL_SPACE_WIDTH_RATIO,
   CHART_Y_AXIS_PADDING,
   CHART_Y_AXIS_WIDTH,
 } from "../constants/groupedBarChart";
@@ -11,8 +13,15 @@ function textWidth(text: string, fontSize: number, fontScale: number): number {
   return text.length * fontSize * fontScale * CHART_CHAR_WIDTH_RATIO;
 }
 
+function labelCharRatio(char: string): number {
+  if (/\d/.test(char)) return CHART_LABEL_DIGIT_WIDTH_RATIO;
+  if (/\s/.test(char)) return CHART_LABEL_SPACE_WIDTH_RATIO;
+  return CHART_LABEL_LETTER_WIDTH_RATIO;
+}
+
 function labelTextWidth(text: string, fontSize: number, fontScale: number): number {
-  return text.length * fontSize * fontScale * CHART_LABEL_CHAR_WIDTH_RATIO;
+  const ratios = Array.from(text, labelCharRatio);
+  return ratios.reduce((sum, ratio) => sum + ratio, 0) * fontSize * fontScale;
 }
 
 /** Wide enough for the longest side-axis label at the phone's text size, never narrower than the normal-size axis. */
