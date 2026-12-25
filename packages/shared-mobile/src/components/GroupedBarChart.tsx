@@ -8,7 +8,7 @@ import {
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 import type { GroupedBarChartProps } from "../types/GroupedBarChartProps";
-import { labelRowHeight, visibleLabelIndexes, yAxisWidth } from "../utils/chartTextFit";
+import { labelRowHeight, labelStep, visibleLabelIndexes, yAxisWidth } from "../utils/chartTextFit";
 import { groupedBarLayout } from "../utils/groupedBarLayout";
 import { niceAxis } from "../utils/niceAxis";
 
@@ -27,7 +27,10 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
   const { maxValue, stepValue } = niceAxis(dataMax, CHART_SECTIONS);
   const axisWidth = yAxisWidth(formatValue ? formatValue(maxValue) : String(Math.round(maxValue)), fontSize.xs, fontScale);
   const plotWidth = Math.max(width - axisWidth, 0);
-  const shownLabels = visibleLabelIndexes(groups.map((group) => group.label), plotWidth / Math.max(groups.length, 1), fontSize.xs, fontScale);
+  const slotWidth = plotWidth / Math.max(groups.length, 1);
+  const labelTexts = groups.map((group) => group.label);
+  const step = labelStep(labelTexts, slotWidth, fontSize.xs, fontScale);
+  const shownLabels = visibleLabelIndexes(labelTexts, step);
   const layout = groupedBarLayout(plotWidth, groups.length, series.length);
 
   const data: barDataItem[] = groups.flatMap((group) =>
@@ -88,7 +91,7 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
               style={{ flex: 1, minHeight: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "flex-end" }}
             >
               {shownLabels.has(index) ? (
-                <Text numberOfLines={1} style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>
+                <Text numberOfLines={1} style={{ alignSelf: "flex-start", width: slotWidth * step, fontSize: fontSize.xs, color: colors.mutedForeground }}>
                   {group.label}
                 </Text>
               ) : null}
@@ -96,7 +99,7 @@ export default function GroupedBarChart({ series, groups, height, accessibilityL
           ))}
         </View>
       </View>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", gap: spacing.lg }}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.xs }}>
         {series.map((item) => (
           <View key={item.label} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <View testID={testID && `${testID}-legend-${item.label}`} style={{ width: CHART_LEGEND_SWATCH, height: CHART_LEGEND_SWATCH, borderRadius: 2, backgroundColor: item.color }} />

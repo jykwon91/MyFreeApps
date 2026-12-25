@@ -20,12 +20,17 @@ export function labelRowHeight(fontSize: number, fontScale: number): number {
   return Math.max(CHART_LABEL_ROW_HEIGHT, Math.ceil(fontSize * fontScale * CHART_LABEL_LINE_HEIGHT_RATIO));
 }
 
+/** How many slots apart the shown labels are: 1 when every label fits its own slot. */
+export function labelStep(labels: readonly string[], slotWidth: number, fontSize: number, fontScale: number): number {
+  const widest = Math.max(0, ...labels.map((label) => textWidth(label, fontSize, fontScale)));
+  return slotWidth > 0 ? Math.max(1, Math.ceil(widest / slotWidth)) : 1;
+}
+
 /**
  * Which groups keep their label. When the labels don't fit their slots, every Nth
- * one is shown whole rather than all of them cut short.
+ * one is shown whole (given the room of the N slots it stands for) rather than all of them cut short.
+ * A label with fewer than N slots left before the end of the bars is dropped, not cut short.
  */
-export function visibleLabelIndexes(labels: readonly string[], slotWidth: number, fontSize: number, fontScale: number): ReadonlySet<number> {
-  const widest = Math.max(0, ...labels.map((label) => textWidth(label, fontSize, fontScale)));
-  const step = slotWidth > 0 ? Math.max(1, Math.ceil(widest / slotWidth)) : 1;
-  return new Set(labels.map((_, index) => index).filter((index) => index % step === 0));
+export function visibleLabelIndexes(labels: readonly string[], step: number): ReadonlySet<number> {
+  return new Set(labels.map((_, index) => index).filter((index) => index % step === 0 && index + step <= labels.length));
 }
