@@ -229,6 +229,14 @@ describe("the edit form", () => {
     expect(amountError({ ...refundValues, amount: "-21" }, refund, ".")).toBe("Use dollars and cents, like 84.20.");
   });
 
+  it("opens an amount in the keypad's own mark and reads an untouched one as unchanged", () => {
+    const expense = aTransaction({ amount: "84.20" });
+    const refund = aTransaction({ amount: "-20.50" });
+    expect(toEditValues(expense, ",").amount).toBe("84,20");
+    expect(toEditValues(refund, ",").amount).toBe("-20,50");
+    expect(changedFields(toEditValues(refund, ","), refund, ",")).toEqual({});
+  });
+
   it.each([
     ["", "Enter an amount above $0."],
     ["0", "Enter an amount above $0."],

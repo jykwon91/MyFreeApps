@@ -340,6 +340,8 @@ describe("editing reminders", () => {
       await openSheet(S.titleEdit, S.edit);
       await fireEvent.changeText(field(S.fixedAmount), `${field(S.fixedAmount).props.value}5`);
       expect(screen.getByText(`Use dollars and cents, like 84${keypad}20.`, SHOWN)).toBeTruthy();
+      expect(screen.getByRole("button", { name: S.saveEdit }).props.accessibilityState.disabled).toBe(true);
+      await save(S.saveEdit);
       expect(server.writes).toHaveLength(0);
     });
   });
