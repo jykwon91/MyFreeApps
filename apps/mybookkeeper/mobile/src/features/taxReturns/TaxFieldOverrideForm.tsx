@@ -13,10 +13,10 @@ import { useOverrideTaxField } from "./useOverrideTaxField";
 /** Changes one field's value by hand, with the reason it's being changed. */
 export default function TaxFieldOverrideForm({ returnId, field }: { returnId: string; field: TaxFormField }) {
   const { colors, spacing, fontSize } = useTheme();
-  const [initial] = useState(() => taxFieldEditText(field));
+  const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [initial] = useState(() => taxFieldEditText(field, decimalSeparator));
   const [text, setText] = useState(initial);
   const [reason, setReason] = useState("");
-  const [decimalSeparator] = useState(deviceDecimalSeparator);
   const [problems, setProblems] = useState<FieldOverrideProblems>({});
   const { save, isBusy, isLeaving, failure } = useOverrideTaxField(returnId);
   const [action, setAction] = useState<TaxFieldOverrideAction | null>(null);

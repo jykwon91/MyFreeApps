@@ -1,3 +1,4 @@
+import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import {
   LISTING_AMENITIES_MAX_ITEMS,
   LISTING_AMENITY_MAX_LENGTH,
@@ -11,6 +12,7 @@ import type { ListingFormProblems } from "../types/listing/listing-form-problems
 import type { ListingFormValues } from "../types/listing/listing-form-values";
 import type { ListingResponse } from "../types/listing/listing-response";
 import type { ListingUpdateRequest } from "../types/listing/listing-update-request";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 
 export const EMPTY_LISTING_FORM: ListingFormValues = {
   property_id: "",
@@ -38,14 +40,14 @@ export function parseAmenities(raw: string): string[] {
     .filter(Boolean);
 }
 
-export function listingToFormValues(listing: ListingResponse): ListingFormValues {
+export function listingToFormValues(listing: ListingResponse, decimalSeparator: DecimalSeparator): ListingFormValues {
   return {
     property_id: listing.property_id,
     title: listing.title,
     description: listing.description ?? "",
-    monthly_rate: String(listing.monthly_rate ?? ""),
-    weekly_rate: listing.weekly_rate ? String(listing.weekly_rate) : "",
-    nightly_rate: listing.nightly_rate ? String(listing.nightly_rate) : "",
+    monthly_rate: decimalTextForKeypad(listing.monthly_rate, decimalSeparator),
+    weekly_rate: listing.weekly_rate ? decimalTextForKeypad(listing.weekly_rate, decimalSeparator) : "",
+    nightly_rate: listing.nightly_rate ? decimalTextForKeypad(listing.nightly_rate, decimalSeparator) : "",
     min_stay_days: listing.min_stay_days != null ? String(listing.min_stay_days) : "",
     max_stay_days: listing.max_stay_days != null ? String(listing.max_stay_days) : "",
     room_type: listing.room_type,

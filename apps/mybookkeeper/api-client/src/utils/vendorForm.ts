@@ -11,6 +11,7 @@ import type { VendorFormProblems } from "../types/vendor/vendor-form-problems";
 import type { VendorFormValues } from "../types/vendor/vendor-form-values";
 import type { VendorResponse } from "../types/vendor/vendor-response";
 import type { VendorUpdateRequest } from "../types/vendor/vendor-update-request";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { normalizeMoneyText } from "./normalizeMoneyText";
 
 export const EMPTY_VENDOR_FORM: VendorFormValues = {
@@ -25,14 +26,14 @@ export const EMPTY_VENDOR_FORM: VendorFormValues = {
   notes: "",
 };
 
-export function vendorToFormValues(vendor: VendorResponse): VendorFormValues {
+export function vendorToFormValues(vendor: VendorResponse, decimalSeparator: DecimalSeparator): VendorFormValues {
   return {
     name: vendor.name,
     category: vendor.category,
     phone: vendor.phone ?? "",
     email: vendor.email ?? "",
     address: vendor.address ?? "",
-    hourly_rate: vendor.hourly_rate ?? "",
+    hourly_rate: decimalTextForKeypad(vendor.hourly_rate, decimalSeparator),
     flat_rate_notes: vendor.flat_rate_notes ?? "",
     preferred: vendor.preferred,
     notes: vendor.notes ?? "",

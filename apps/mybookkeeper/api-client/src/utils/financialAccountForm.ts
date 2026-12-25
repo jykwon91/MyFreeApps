@@ -5,6 +5,7 @@ import type { FinancialAccountCreateRequest } from "../types/financial-account/f
 import type { FinancialAccountFormProblems } from "../types/financial-account/financial-account-form-problems";
 import type { FinancialAccountFormValues } from "../types/financial-account/financial-account-form-values";
 import type { FinancialAccountType } from "../types/financial-account/financial-account-type";
+import { centsToBalanceText } from "./centsToBalanceText";
 import { moneyTextToCents } from "./moneyTextToCents";
 
 /**
@@ -38,10 +39,6 @@ export function balanceTextToCents(text: string, decimalSeparator: DecimalSepara
   const cents = moneyTextToCents(text.replace(LEADING_MINUS, ""), decimalSeparator);
   if (cents === null || cents === undefined) return cents;
   return negative ? -cents : cents;
-}
-
-export function centsToBalanceText(cents: number | null): string {
-  return cents === null ? "" : String(cents / 100);
 }
 
 function textOrNull(value: string): string | null {

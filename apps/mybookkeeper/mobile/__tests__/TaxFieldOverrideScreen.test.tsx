@@ -328,3 +328,27 @@ describe("TaxFieldOverrideScreen", () => {
     expect(await screen.findByTestId("tax-override-skeleton")).toBeTruthy();
   });
 });
+
+describe.each([[".", "1234.5"], [",", "1234,5"]] as const)("an opened amount on a %s keypad", (separator, shown) => {
+  beforeEach(() => {
+    mockDecimalSeparator = separator;
+  });
+
+  it("opens with the keypad's own separator", async () => {
+    serve(aTaxField({ value: 1234.5 }));
+    await show();
+    await screen.findByText("Rents received");
+    expect(value().props.value).toBe(shown);
+  });
+
+  it("refuses the opened amount with 05 typed after it, and sends nothing", async () => {
+    const server = serve(aTaxField({ value: 1234.5 }));
+    await show();
+    await screen.findByText("Rents received");
+    await fireEvent.changeText(value(), `${shown}05`);
+    await fireEvent.changeText(reason(), "Typo");
+    await fireEvent.press(save());
+    expect(await screen.findByText(TAX_FIELD_OVERRIDE_PROBLEMS.number(separator), SHOWN)).toBeTruthy();
+    expect(writesOnly(server.calls)).toHaveLength(0);
+  });
+});

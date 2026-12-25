@@ -15,9 +15,9 @@ const CATEGORY_OPTIONS = VENDOR_CATEGORIES.map((category) => ({ value: category,
 /** Adds a vendor, or changes `original`. What's typed is kept here, so a reload can't overwrite it. */
 export default function VendorFormScreen({ original }: { original: VendorResponse | null }) {
   const { spacing } = useTheme();
-  const saved = original ? vendorToFormValues(original) : EMPTY_VENDOR_FORM;
-  const [values, setValues] = useState<VendorFormValues>(saved);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const saved = original ? vendorToFormValues(original, decimalSeparator) : EMPTY_VENDOR_FORM;
+  const [values, setValues] = useState<VendorFormValues>(saved);
   const [hasTried, setHasTried] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { submit, isBusy, isLeaving, failure } = useSaveVendor(original, decimalSeparator);

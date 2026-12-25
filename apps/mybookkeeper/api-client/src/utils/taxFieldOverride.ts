@@ -8,6 +8,7 @@ import type { OverrideFieldBody } from "../types/tax/OverrideFieldBody";
 import type { OverrideFieldParams } from "../types/tax/OverrideFieldParams";
 import type { TaxFieldOverrideValue } from "../types/tax/TaxFieldOverrideValue";
 import type { TaxFormField } from "../types/tax/TaxFormField";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { isMaskedTaxValue } from "./isMaskedTaxValue";
 import { normalizeMoneyText } from "./normalizeMoneyText";
 
@@ -16,11 +17,12 @@ const SIGNED_AMOUNT = /^(\()?([-+])?\$?([-+])?([\d.,]*)(\))?$/;
 const TRUE_TEXTS = ["true", "1"];
 
 /** What goes in the edit box to start with: the real value, never a hidden one. */
-export function taxFieldEditText(field: Pick<TaxFormField, "field_id" | "type" | "value">): string {
+export function taxFieldEditText(field: Pick<TaxFormField, "field_id" | "type" | "value">, decimalSeparator: DecimalSeparator): string {
   if (field.value == null || PII_FIELDS.has(field.field_id)) return "";
   if (field.type === "boolean") return field.value ? "true" : "false";
   const text = String(field.value);
-  return isMaskedTaxValue(text) ? "" : text;
+  if (isMaskedTaxValue(text)) return "";
+  return field.type === "numeric" ? decimalTextForKeypad(text, decimalSeparator) : text;
 }
 
 function readAmount(text: string, decimalSeparator: DecimalSeparator): number | null {
