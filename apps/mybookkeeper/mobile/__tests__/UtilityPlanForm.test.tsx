@@ -1,3 +1,4 @@
+import { labelStartingWith } from "../test-support/labelStartingWith";
 import { UTILITY_PLAN_FORM_PROBLEMS } from "@mybookkeeper/api-client/constants/utilityPlanForm";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -95,17 +96,17 @@ describe("adding a utility plan", () => {
     await show(<UtilityPlanFormScreen />);
     const account = await screen.findByLabelText(MESSAGES.accountNumber);
     expect(account.props).toMatchObject({ autoCapitalize: "none", autoCorrect: false, autoComplete: "off", textContentType: "none" });
-    expect(screen.getByLabelText(new RegExp(`^${MESSAGES.monthlyBase.replace(/[()$]/g, "\\$&")}`)).props.keyboardType).toBe("decimal-pad");
-    expect(screen.getByLabelText(new RegExp(`^${MESSAGES.termMonths.replace(/[()]/g, "\\$&")}`)).props.keyboardType).toBe("number-pad");
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.monthlyBase)).props.keyboardType).toBe("decimal-pad");
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.termMonths)).props.keyboardType).toBe("number-pad");
   });
 
   it("adds the plan with money in cents and rates as typed, then leaves", async () => {
     const server = startUtilityServer();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.energyCharge.replace(/[()/]/g, "\\$&")}`)), "8.5");
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.monthlyBase.replace(/[()$]/g, "\\$&")}`)), "4.95");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.energyCharge)), "8.5");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.monthlyBase)), "4.95");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(JSON.parse(String(writesTo(server, "post")[0].data))).toMatchObject({
@@ -123,8 +124,8 @@ describe("adding a utility plan", () => {
     const server = startUtilityServer();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
-    const base = screen.getByLabelText(new RegExp(`^${MESSAGES.monthlyBase.replace(/[()$]/g, "\\$&")}`));
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
+    const base = screen.getByLabelText(labelStartingWith(MESSAGES.monthlyBase));
     await fireEvent.changeText(base, "12,50x");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findByText(UTILITY_PLAN_FORM_PROBLEMS.notDollars(","), SHOWN)).toBeTruthy();
@@ -140,14 +141,14 @@ describe("adding a utility plan", () => {
     const server = startUtilityServer();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
-    const energy = screen.getByLabelText(new RegExp(`^${MESSAGES.energyCharge.replace(/[()/]/g, "\\$&")}`));
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
+    const energy = screen.getByLabelText(labelStartingWith(MESSAGES.energyCharge));
     await fireEvent.changeText(energy, "11,5,0");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findByText(UTILITY_PLAN_FORM_PROBLEMS.notRate(","), SHOWN)).toBeTruthy();
     expect(writesTo(server, "post")).toHaveLength(0);
     await fireEvent.changeText(energy, "11,5");
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.tduCharge.replace(/[()/]/g, "\\$&")}`)), "5,3509");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.tduCharge)), "5,3509");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(JSON.parse(String(writesTo(server, "post")[0].data))).toMatchObject({
@@ -159,7 +160,7 @@ describe("adding a utility plan", () => {
   it("guards leaving once something changed", async () => {
     startUtilityServer();
     await show(<UtilityPlanFormScreen />);
-    const provider = await screen.findByLabelText(new RegExp(`^${MESSAGES.provider}`));
+    const provider = await screen.findByLabelText(labelStartingWith(MESSAGES.provider));
     expect(mockPreventRemove.active).toBe(false);
     await fireEvent.changeText(provider, "Reliant");
     expect(mockPreventRemove.active).toBe(true);
@@ -170,7 +171,7 @@ describe("adding a utility plan", () => {
     holdWrites();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findByText(MESSAGES.saving)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saving }));
@@ -182,11 +183,11 @@ describe("adding a utility plan", () => {
     startUtilityServer({ write: 500 });
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findByText(/I'm not sure that saved/)).toBeTruthy();
     expect(screen.queryByText(/raw server text/, SHOWN)).toBeNull();
-    expect(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)).props.value).toBe("Reliant");
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.provider)).props.value).toBe("Reliant");
     expect(mockBack).not.toHaveBeenCalled();
   });
 
@@ -194,7 +195,7 @@ describe("adding a utility plan", () => {
     startUtilityServer({ write: 404 });
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findByText(MESSAGES.goneProperty)).toBeTruthy();
     expect(screen.queryByText(/can't find that utility plan/)).toBeNull();
@@ -205,7 +206,7 @@ describe("adding a utility plan", () => {
     holdWrites();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
     expect(screen.getByRole("button", { name: /choose service start/i })).toBeEnabled();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     await screen.findByText(MESSAGES.saving);
@@ -217,7 +218,7 @@ describe("adding a utility plan", () => {
     const server = startUtilityServer();
     await show(<UtilityPlanFormScreen />);
     await pickOakStreet();
-    await fireEvent.changeText(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Reliant");
+    await fireEvent.changeText(screen.getByLabelText(labelStartingWith(MESSAGES.provider)), "Reliant");
     await fireEvent.press(screen.getByLabelText(MESSAGES.hasBillCredit));
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveNew }));
     expect(await screen.findAllByText(/credit/i)).not.toHaveLength(0);
@@ -227,10 +228,10 @@ describe("adding a utility plan", () => {
   it("switches to the internet fields when the service is internet", async () => {
     startUtilityServer();
     await show(<UtilityPlanFormScreen />);
-    await fireEvent.press(await screen.findByLabelText(new RegExp(`^${MESSAGES.service}`)));
+    await fireEvent.press(await screen.findByLabelText(labelStartingWith(MESSAGES.service)));
     await fireEvent.press(await screen.findByRole("radio", { name: "Internet" }));
-    expect(await screen.findByLabelText(new RegExp(`^${MESSAGES.download.replace(/[()]/g, "\\$&")}`))).toBeTruthy();
-    expect(screen.queryByLabelText(new RegExp(`^${MESSAGES.minUsageFee.replace(/[()$]/g, "\\$&")}`))).toBeNull();
+    expect(await screen.findByLabelText(labelStartingWith(MESSAGES.download))).toBeTruthy();
+    expect(screen.queryByLabelText(labelStartingWith(MESSAGES.minUsageFee))).toBeNull();
   });
 });
 
@@ -250,7 +251,7 @@ describe("editing a utility plan", () => {
   it("saves a changed provider, says so, and leaves", async () => {
     const server = startUtilityServer({ detail: aUtilityPlanDetail() });
     await show(<UtilityPlanEditScreen id="u1" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Direct Energy");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MESSAGES.provider)), "Direct Energy");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(JSON.parse(String(writesTo(server, "patch")[0].data))).toMatchObject({ provider_name: "Direct Energy" });
@@ -260,7 +261,7 @@ describe("editing a utility plan", () => {
   it("will not send an unreadable fee, which would wipe the stored one", async () => {
     const server = startUtilityServer({ detail: aUtilityPlanDetail({ early_termination_fee_cents: 15000 }) });
     await show(<UtilityPlanEditScreen id="u1" />);
-    const fee = await screen.findByLabelText(new RegExp(`^${MESSAGES.earlyTerminationFee.replace(/[()$]/g, "\\$&")}`));
+    const fee = await screen.findByLabelText(labelStartingWith(MESSAGES.earlyTerminationFee));
     expect(fee.props.value).toBe("150.00");
     await fireEvent.changeText(fee, "1.50.");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
@@ -272,7 +273,7 @@ describe("editing a utility plan", () => {
   it("will not send a term that ends before the service starts or a rate the server caps", async () => {
     const server = startUtilityServer({ detail: aUtilityPlanDetail({ service_start_date: "2026-03-01", term_end_date: "2026-01-01" }) });
     await show(<UtilityPlanEditScreen id="u1" />);
-    const energy = await screen.findByLabelText(new RegExp(`^${MESSAGES.energyCharge.replace(/[()/¢]/g, "\\$&")}`));
+    const energy = await screen.findByLabelText(labelStartingWith(MESSAGES.energyCharge));
     await fireEvent.changeText(energy, "1500");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     expect(await screen.findByText(UTILITY_PLAN_FORM_PROBLEMS.endBeforeStart)).toBeTruthy();
@@ -289,11 +290,11 @@ describe("editing a utility plan", () => {
   ] as const)("keeps the typing and shows fixed copy for %s", async (write, copy) => {
     startUtilityServer({ detail: aUtilityPlanDetail(), write });
     await show(<UtilityPlanEditScreen id="u1" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Direct Energy");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MESSAGES.provider)), "Direct Energy");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     expect(await screen.findByText(copy)).toBeTruthy();
     expect(screen.queryByText(/raw server text/, SHOWN)).toBeNull();
-    expect(screen.getByLabelText(new RegExp(`^${MESSAGES.provider}`)).props.value).toBe("Direct Energy");
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.provider)).props.value).toBe("Direct Energy");
     expect(mockBack).not.toHaveBeenCalled();
   });
 });
@@ -303,23 +304,30 @@ describe.each([
   { keypad: "," as const },
 ])("editing a saved plan on a $keypad keypad", ({ keypad }) => {
   const money = (whole: string, cents: string) => `${whole}${keypad}${cents}`;
-  const label = (text: string) => new RegExp(`^${text.replace(/[()$]/g, "\\$&")}`);
 
   it("opens every dollar amount with the keypad's own mark and does not count it as a change", async () => {
     mockDecimalSeparator = keypad;
     startUtilityServer({ detail: aUtilityPlanDetail() });
     await show(<UtilityPlanEditScreen id="u1" />);
-    expect((await screen.findByLabelText(label(MESSAGES.earlyTerminationFee))).props.value).toBe(money("150", "00"));
-    expect(screen.getByLabelText(label(MESSAGES.monthlyBase)).props.value).toBe(money("4", "95"));
-    expect(screen.getByLabelText(label(MESSAGES.minUsageFee)).props.value).toBe(money("9", "95"));
+    expect((await screen.findByLabelText(labelStartingWith(MESSAGES.earlyTerminationFee))).props.value).toBe(money("150", "00"));
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.monthlyBase)).props.value).toBe(money("4", "95"));
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.minUsageFee)).props.value).toBe(money("9", "95"));
     expect(mockPreventRemove.active).toBe(false);
+  });
+
+  it("opens the per-kWh rates with the keypad's own mark", async () => {
+    mockDecimalSeparator = keypad;
+    startUtilityServer({ detail: aUtilityPlanDetail() });
+    await show(<UtilityPlanEditScreen id="u1" />);
+    expect((await screen.findByLabelText(labelStartingWith(MESSAGES.energyCharge))).props.value).toBe(`8${keypad}5`);
+    expect(screen.getByLabelText(labelStartingWith(MESSAGES.tduCharge)).props.value).toBe(`5${keypad}3509`);
   });
 
   it("saves a changed provider with every stored amount and rate exactly as it was", async () => {
     mockDecimalSeparator = keypad;
     const server = startUtilityServer({ detail: aUtilityPlanDetail() });
     await show(<UtilityPlanEditScreen id="u1" />);
-    await fireEvent.changeText(await screen.findByLabelText(new RegExp(`^${MESSAGES.provider}`)), "Direct Energy");
+    await fireEvent.changeText(await screen.findByLabelText(labelStartingWith(MESSAGES.provider)), "Direct Energy");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(JSON.parse(String(writesTo(server, "patch")[0].data))).toMatchObject({
@@ -337,7 +345,7 @@ describe.each([
     mockDecimalSeparator = keypad;
     const server = startUtilityServer({ detail: aUtilityPlanDetail() });
     await show(<UtilityPlanEditScreen id="u1" />);
-    const fee = await screen.findByLabelText(label(MESSAGES.earlyTerminationFee));
+    const fee = await screen.findByLabelText(labelStartingWith(MESSAGES.earlyTerminationFee));
     await fireEvent.changeText(fee, `${fee.props.value}5`);
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.saveEdit }));
     expect(await screen.findByText(UTILITY_PLAN_FORM_PROBLEMS.notDollars(keypad), SHOWN)).toBeTruthy();
