@@ -29,7 +29,7 @@ export default function PolicyForm({ policy }: { policy?: InsurancePolicyDetail 
   const readers = useInsurancePolicyReaders();
   const { isBusy, failure, clearFailure, submit } = useFormSubmit();
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const [initial] = useState(() => (policy ? policyToFormValues(policy) : EMPTY_POLICY_FORM));
+  const [initial] = useState(() => (policy ? policyToFormValues(policy, decimalSeparator) : EMPTY_POLICY_FORM));
   const [values, setValues] = useState<InsurancePolicyFormValues>(initial);
   const [propertyId, setPropertyId] = useState(policy?.property_id ?? "");
   const [draft, setDraft] = useState<InsurancePolicyDraft | null>(null);

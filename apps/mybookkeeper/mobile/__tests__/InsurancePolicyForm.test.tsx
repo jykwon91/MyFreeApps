@@ -266,6 +266,31 @@ describe("editing a policy", () => {
     expect(await screen.findByText("Policy updated.")).toBeTruthy();
   });
 
+  describe.each([[".", "250.5"], [",", "250,5"]] as const)("on a %s keypad", (separator, shown) => {
+    const cheap = () => aPolicyDetail({ premium_cents: 25_050, premium_frequency: "monthly", coverage_amount_cents: 25_050, deductible_cents: 25_050 });
+
+    it("opens its amounts with the keypad's own decimal separator, and is not counted as changed", async () => {
+      mockDecimalSeparator = separator;
+      startInsuranceServer({ policies: [cheap()] });
+      await renderInsurance(<EditPolicyScreen id="p1" />);
+      expect((await screen.findByLabelText("Premium (USD)")).props.value).toBe(shown);
+      expect(screen.getByLabelText("Coverage amount (USD)").props.value).toBe(shown);
+      expect(screen.getByLabelText("Deductible (USD)").props.value).toBe(shown);
+      expect(mockPreventRemove.active).toBe(false);
+    });
+
+    it("never reads the prefilled premium plus two more typed digits as 250,505 dollars: it refuses and sends nothing", async () => {
+      mockDecimalSeparator = separator;
+      const server = startInsuranceServer({ policies: [cheap()] });
+      await renderInsurance(<EditPolicyScreen id="p1" />);
+      const premium = await screen.findByLabelText("Premium (USD)");
+      await fireEvent.changeText(premium, `${premium.props.value}05`);
+      await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+      expect(lastInsuranceWrite(server)).toBeNull();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+  });
+
   it("is closed to a viewer", async () => {
     startInsuranceServer({ role: "viewer" });
     await renderInsurance(<EditPolicyScreen id="p1" />);

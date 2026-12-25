@@ -27,7 +27,7 @@ export default function EditInsurancePolicyDialog({
 }: EditInsurancePolicyDialogProps) {
   const [updatePolicy, { isLoading }] = useUpdateInsurancePolicyMutation();
   const [values, setValues] = useState<InsurancePolicyFormValues>(() =>
-    policyToFormValues(policy),
+    policyToFormValues(policy, NUMBER_INPUT_DECIMAL_SEPARATOR),
   );
   const { problems, passes } = useInsurancePolicyFormCheck(values);
 

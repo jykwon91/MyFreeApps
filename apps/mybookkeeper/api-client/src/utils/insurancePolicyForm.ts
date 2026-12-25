@@ -3,6 +3,7 @@ import type { InsurancePolicyDetail } from "../types/insurance/insurance-policy-
 import type { InsurancePolicyFormValues } from "../types/insurance/insurance-policy-form-values";
 import type { InsurancePremiumFrequency } from "../types/insurance/insurance-premium-frequency";
 import { WIND_HAIL_MAX_DECIMALS } from "../constants/insurancePolicyFieldLimits";
+import { centsToMoneyText } from "./centsToMoneyText";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 
@@ -85,14 +86,10 @@ export function toPolicyPayload(values: InsurancePolicyFormValues, decimalSepara
   };
 }
 
-/** Cents → the dollars string the form shows, blank when unrecorded. */
-function centsToDollars(cents: number | null): string {
-  return cents === null ? "" : String(cents / 100);
-}
-
-/** A stored policy → the form state that edits it. */
+/** A stored policy → the form state that edits it, its amounts written with the keypad's own decimal separator so typing after them reads right. */
 export function policyToFormValues(
   policy: InsurancePolicyDetail,
+  decimalSeparator: DecimalSeparator,
 ): InsurancePolicyFormValues {
   return {
     policyName: policy.policy_name,
@@ -100,11 +97,11 @@ export function policyToFormValues(
     policyNumber: policy.policy_number ?? "",
     effectiveDate: policy.effective_date ?? "",
     expirationDate: policy.expiration_date ?? "",
-    coverageDollars: centsToDollars(policy.coverage_amount_cents),
-    premiumDollars: centsToDollars(policy.premium_cents),
+    coverageDollars: centsToMoneyText(policy.coverage_amount_cents, decimalSeparator),
+    premiumDollars: centsToMoneyText(policy.premium_cents, decimalSeparator),
     premiumFrequency: policy.premium_frequency ?? "",
-    feesAndTaxesDollars: centsToDollars(policy.fees_and_taxes_cents),
-    deductibleDollars: centsToDollars(policy.deductible_cents),
+    feesAndTaxesDollars: centsToMoneyText(policy.fees_and_taxes_cents, decimalSeparator),
+    deductibleDollars: centsToMoneyText(policy.deductible_cents, decimalSeparator),
     windHailPct: policy.wind_hail_deductible_pct ?? "",
     notes: policy.notes ?? "",
   };
