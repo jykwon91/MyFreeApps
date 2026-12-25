@@ -40,7 +40,7 @@ export function useRentReminderForm({
   onSaved,
 }: UseRentReminderFormArgs) {
   const [values, setValues] = useState<RentReminderFormValues>(() =>
-    reminderFormValues(existing, smsAvailable),
+    reminderFormValues(existing, smsAvailable, NUMBER_INPUT_DECIMAL_SEPARATOR),
   );
   const [create, { isLoading: isCreating }] = useCreateRentReminderPlanMutation();
   const [update, { isLoading: isUpdating }] = useUpdateRentReminderPlanMutation();

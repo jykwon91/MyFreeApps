@@ -46,7 +46,7 @@ export default function RentScheduleSheet({ applicantId, existing, onClose }: Re
   const asking = useRef(false);
 
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const [amount, setAmount] = useState(existing?.amount ?? "");
+  const [amount, setAmount] = useState("");
   const [cadence, setCadence] = useState<RentCadence>(existing?.cadence ?? "monthly");
   const [startDate, setStartDate] = useState<string | null>(existing?.start_date ?? null);
   const [endDate, setEndDate] = useState<string | null>(existing?.end_date ?? null);

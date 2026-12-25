@@ -13,6 +13,9 @@ import { holdWrites } from "../test-support/holdWrites";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { queriesSettled } from "../test-support/queriesSettled";
 
+let mockDecimalSeparator: "." | "," = ".";
+// deviceDecimalSeparator reads the device locale through this.
+jest.mock("@platform/core/utils/localeDecimalSeparator", () => ({ localeDecimalSeparator: () => mockDecimalSeparator }));
 const mockBack = jest.fn();
 const mockDispatch = jest.fn();
 const mockPreventRemove = { active: false, callback: null as null | ((event: { repeat: () => void }) => void) };
@@ -32,6 +35,7 @@ jest.mock("@react-native-community/datetimepicker", () => {
 const originalAdapter = api.defaults.adapter;
 
 beforeEach(() => {
+  mockDecimalSeparator = ".";
   session.tokenStore.set("token");
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
@@ -84,6 +88,41 @@ describe("TransactionEditScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Use dollars and cents, like 84.20.", SHOWN)).toBeTruthy();
     expect(server.requests.some((request) => request.method === "patch")).toBe(false);
+  });
+
+  describe.each([{ keypad: "." as const }, { keypad: "," as const }])("the amount on a $keypad keypad", ({ keypad }) => {
+    it("opens with the keypad's own mark and stays unsent when another field is saved", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startTransactionServer([aTransaction({ amount: "300.50" })]);
+      await renderScreen();
+      expect((await screen.findByLabelText("Amount (USD)")).props.value).toBe(`300${keypad}50`);
+      await fireEvent.changeText(screen.getByLabelText("Vendor"), "");
+      await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(lastPatch(server)).toEqual({ vendor: null });
+    });
+
+    it("refuses a digit typed after the opened amount instead of reading thousands", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startTransactionServer([aTransaction({ amount: "300.50" })]);
+      await renderScreen();
+      const amount = await screen.findByLabelText("Amount (USD)");
+      await fireEvent.changeText(amount, `${amount.props.value}5`);
+      await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText(`Use dollars and cents, like 84${keypad}20.`, SHOWN)).toBeTruthy();
+      expect(server.requests.some((request) => request.method === "patch")).toBe(false);
+    });
+
+    it("opens a refund as it was stored and leaves it unchanged", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startTransactionServer([aTransaction({ amount: "-20.50" })]);
+      await renderScreen();
+      expect((await screen.findByLabelText("Amount (USD)")).props.value).toBe(`-20${keypad}50`);
+      await fireEvent.changeText(screen.getByLabelText("Vendor"), "");
+      await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(mockBack).toHaveBeenCalled());
+      expect(lastPatch(server)).toEqual({ vendor: null });
+    });
   });
 
   it("picks a sensible category when the type changes", async () => {

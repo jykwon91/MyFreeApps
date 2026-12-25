@@ -11,13 +11,14 @@ import type { RentReminderFormValues } from "../types/rent/rent-reminder-form-va
 import type { RentReminderFrequency } from "../types/rent/rent-reminder-frequency";
 import type { RentReminderPlan } from "../types/rent/rent-reminder-plan";
 import type { RentReminderPlanRequest } from "../types/rent/rent-reminder-plan-request";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyInputError } from "./moneyInputError";
 import { normalizeMoneyText } from "./normalizeMoneyText";
 import { toTimeInputValue } from "./rentReminderFormat";
 import { deviceTimeZone } from "./rentReminderZone";
 
 /** The form's starting point: the saved plan, or the defaults for a first-time setup (in the device's time zone). */
-export function reminderFormValues(plan: RentReminderPlan | null, smsAvailable: boolean): RentReminderFormValues {
+export function reminderFormValues(plan: RentReminderPlan | null, smsAvailable: boolean, decimalSeparator: DecimalSeparator): RentReminderFormValues {
   return {
     frequency: plan?.frequency ?? "weekly",
     dueWeekday: plan?.due_weekday ?? SUNDAY,
@@ -27,7 +28,7 @@ export function reminderFormValues(plan: RentReminderPlan | null, smsAvailable: 
     emailEnabled: plan?.email_enabled ?? true,
     smsEnabled: (plan?.sms_enabled ?? false) && smsAvailable,
     paymentInstructions: plan?.payment_instructions ?? "",
-    amountOverride: plan?.amount_override ?? "",
+    amountOverride: decimalTextForKeypad(plan?.amount_override, decimalSeparator),
     isActive: plan?.is_active ?? true,
   };
 }

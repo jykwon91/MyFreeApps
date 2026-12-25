@@ -45,7 +45,7 @@ export default function RentReminderSheet({ applicantId, overview, onClose }: Re
   const [updatePlan] = useUpdateRentReminderPlanMutation();
   const { isBusy, failure, submit } = useFormSubmit();
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const initial = reminderFormValues(plan, sms.available);
+  const initial = reminderFormValues(plan, sms.available, decimalSeparator);
   const [values, setValues] = useState<RentReminderFormValues>(initial);
   const fields = useFieldChain(["daysBefore", "howToPay", "fixedAmount"]);
 

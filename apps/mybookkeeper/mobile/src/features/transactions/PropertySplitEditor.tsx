@@ -15,7 +15,7 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
   const [decimalSeparator] = useState(deviceDecimalSeparator);
   const totalCents = amountToCents(amount);
   const [rows, setRows] = useState<PropertySplitDraftRow[]>(() =>
-    draftFromSplits(properties.map((property) => property.id), splits),
+    draftFromSplits(properties.map((property) => property.id), splits, decimalSeparator),
   );
   const check = checkDraft(rows, totalCents, decimalSeparator);
   const tooFew = check.includedCount < MIN_SPLIT_PROPERTIES;
@@ -67,7 +67,7 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
       >
         {status}
       </Text>
-      <LoadingButton disabled={isSaving || tooFew} onPress={() => setRows(evenDraft(rows, totalCents))} variant="secondary">
+      <LoadingButton disabled={isSaving || tooFew} onPress={() => setRows(evenDraft(rows, totalCents, decimalSeparator))} variant="secondary">
         {L.splitEvenly}
       </LoadingButton>
       <LoadingButton disabled={!check.canSave} isLoading={isSaving} loadingText={L.saving} onPress={save}>
