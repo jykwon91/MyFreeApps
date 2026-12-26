@@ -93,9 +93,9 @@ async def acquire_source_video(
         return SourceVideo(path=video_path)
     if download_dir is None:
         log.warning(
-            "%s: lineup %s — no video_path and no download_dir; "
+            f"{_prefix(log)}: lineup %s — no video_path and no download_dir; "
             "cannot re-fetch source",
-            _prefix(log), lineup.id,
+            lineup.id,
         )
         return SourceVideo(failure=StageFailure(
             error_codes=["no_download_dir"],
@@ -105,9 +105,9 @@ async def acquire_source_video(
         return SourceVideo(path=await download(video_id, download_dir))
     except VideoDownloadError as exc:
         log.warning(
-            "%s: source re-fetch failed: lineup=%s video_id=%s "
+            f"{_prefix(log)}: source re-fetch failed: lineup=%s video_id=%s "
             "error_type=%s message=%s",
-            _prefix(log), lineup.id, video_id, exc.error_type, str(exc),
+            lineup.id, video_id, exc.error_type, str(exc),
         )
         return SourceVideo(failure=StageFailure(
             error_codes=[f"download:{exc.error_type}"],
@@ -121,8 +121,8 @@ def discard_refetched_video(local_video: Path, log: logging.Logger) -> None:
         local_video.unlink(missing_ok=True)
     except OSError as exc:
         log.warning(
-            "%s: failed to delete re-fetched video: path=%s error=%s",
-            _prefix(log), local_video, str(exc),
+            f"{_prefix(log)}: failed to delete re-fetched video: path=%s error=%s",
+            local_video, str(exc),
         )
 
 
@@ -152,9 +152,9 @@ async def localize_throw_or_failure(
         )
     except FrameExtractionError as exc:
         log.warning(
-            "%s: downscaled frame extraction failed: "
+            f"{_prefix(log)}: downscaled frame extraction failed: "
             "lineup=%s video_id=%s returncode=%s stderr=%s",
-            _prefix(log), lineup.id, video_id, exc.returncode, exc.stderr[:300],
+            lineup.id, video_id, exc.returncode, exc.stderr[:300],
         )
         return None, StageFailure(
             error_codes=[f"frame_extract:rc={exc.returncode}"],
@@ -164,9 +164,9 @@ async def localize_throw_or_failure(
     timing = refined.timing
     if not timing.success:
         log.warning(
-            "%s: throw-timing call failed: lineup=%s "
+            f"{_prefix(log)}: throw-timing call failed: lineup=%s "
             "video_id=%s stage=%s error_codes=%s reasoning=%s",
-            _prefix(log), lineup.id, video_id, refined.stage,
+            lineup.id, video_id, refined.stage,
             timing.error_codes, timing.reasoning,
         )
         return None, StageFailure(
@@ -215,9 +215,9 @@ async def cut_clip_or_failure(
         return await cut(local_video, clip_start, clip_duration), None
     except ClipCutError as exc:
         log.warning(
-            "%s: clip cut failed: lineup=%s video_id=%s "
+            f"{_prefix(log)}: clip cut failed: lineup=%s video_id=%s "
             "start=%.2f dur=%.2f returncode=%s stderr=%s",
-            _prefix(log), lineup.id, video_id, clip_start, clip_duration,
+            lineup.id, video_id, clip_start, clip_duration,
             exc.returncode, exc.stderr[:300],
         )
         return None, StageFailure(
@@ -250,8 +250,8 @@ async def upload_clip_or_failure(
         await upload_mp4(get_storage(), key, data)
     except Exception as exc:
         log.warning(
-            "%s: clip upload failed: lineup=%s key=%s error=%s",
-            _prefix(log), lineup.id, key, str(exc),
+            f"{_prefix(log)}: clip upload failed: lineup=%s key=%s error=%s",
+            lineup.id, key, str(exc),
         )
         return StageFailure(
             error_codes=["clip_upload_failed"],

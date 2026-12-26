@@ -173,13 +173,14 @@ async def _run(gen: _Gen, *, video_path=None, download_dir=None,
         return_value=_wide_ok(gen.source_key)
     )
     persist = persist if persist is not None else AsyncMock()
+    localize = AsyncMock(return_value=refined)
     mocks = types.SimpleNamespace(
         cut=cut, storage=storage, download=download, wide=wide, persist=persist,
+        localize=localize,
     )
     with (
         patch(f"{gen.mod}.settings", _settings()),
-        patch(f"{gen.mod}.localize_throw_with_refinement",
-              new=AsyncMock(return_value=refined)),
+        patch(f"{gen.mod}.localize_throw_with_refinement", new=localize),
         patch(f"{gen.mod}.cut_clip", new=cut),
         patch(f"{gen.mod}.get_storage", return_value=storage),
         patch(f"{gen.mod}.download_video", new=download),
@@ -407,6 +408,48 @@ class TestSharedScaffolding:
         }
 
     @pytest.mark.asyncio
+    async def test_confidence_gate_boundary(self, gen, tmp_path):
+        passes, _ = await _run(
+            gen, video_path=_video(tmp_path), refined=_refined(confidence=0.55),
+        )
+        assert passes.status == "generated"
+        skipped, _ = await _run(
+            gen, video_path=_video(tmp_path), refined=_refined(confidence=0.549),
+        )
+        assert skipped.status == "skipped"
+        assert skipped.skip_reason == "low_confidence:0.549"
+
+    @pytest.mark.asyncio
+    async def test_localizer_receives_chapter_title_and_bounds(self, gen, tmp_path):
+        _, mocks = await _run(gen, video_path=_video(tmp_path))
+        mocks.localize.assert_awaited_once()
+        assert mocks.localize.await_args.kwargs == {
+            "chapter_start": 10.0,
+            "chapter_end": 40.0,
+            "chapter_title": "B smoke",
+            "utility_hint": None,
+        }
+
+    @pytest.mark.asyncio
+    async def test_log_templates_stay_per_generator(self, gen, caplog, tmp_path):
+        """record.msg (the template Sentry groups on) is the generator's own
+        literal, not a shared '%s: ...' template with the prefix as an arg."""
+        caplog.set_level(logging.WARNING)
+        await _run(gen)
+        await _run(
+            gen, download_dir=tmp_path,
+            download=AsyncMock(side_effect=VideoDownloadError(
+                "x", video_id=_VID, error_type="forbidden", original=Exception(),
+            )),
+        )
+        assert [r.msg for r in caplog.records] == [
+            f"{gen.prefix}: lineup %s — no video_path and no download_dir; "
+            "cannot re-fetch source",
+            f"{gen.prefix}: source re-fetch failed: lineup=%s video_id=%s "
+            "error_type=%s message=%s",
+        ]
+
+    @pytest.mark.asyncio
     async def test_refetched_video_deleted_and_delete_failure_logged(
         self, gen, caplog, tmp_path,
     ):
@@ -428,6 +471,7 @@ class TestSharedScaffolding:
             f"{gen.prefix}: failed to delete re-fetched video: "
             "path=/tmp/stuck.mp4 error=busy"
         ]
+        stuck.unlink.assert_called_once_with(missing_ok=True)
 
 
 # ---------------------------------------------------------------------------
@@ -500,6 +544,15 @@ class TestMicroScaffolding:
         assert _messages(caplog, logging.WARNING, _MICRO) == [
             f"micro_clip_generator: source re-fetch failed: lineup={lineup.id} "
             f"video_id={_VID} error_type=forbidden message={exc}"
+        ]
+
+    @pytest.mark.asyncio
+    async def test_log_template_stays_per_generator(self, caplog):
+        caplog.set_level(logging.WARNING)
+        await _run_micro()
+        assert [r.msg for r in caplog.records] == [
+            "micro_clip_generator: lineup %s — no video_path and no "
+            "download_dir; cannot re-fetch source"
         ]
 
     @pytest.mark.asyncio
@@ -602,3 +655,4 @@ class TestMicroScaffolding:
             "micro_clip_generator: failed to delete re-fetched video: "
             "path=/tmp/stuck.mp4 error=busy"
         ]
+        stuck.unlink.assert_called_once_with(missing_ok=True)
