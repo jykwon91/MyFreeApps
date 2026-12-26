@@ -38,7 +38,10 @@ _EAGER_ROUTE_APPS: dict[str, str] = {
     "apps/mygamingassistant/frontend": "being lazy-loaded in its own PR (entry chunk 211 kB gzip plus shared code, 14 core pages)",
 }
 
-_STATIC_PAGE_IMPORT = re.compile(r'^import\s+(\w+)\s+from\s+"@/(?:app/)?pages/([\w/]+)"', re.MULTILINE)
+# Any static import of a page module: default, named or both; "@/", "./" or "../" paths; either quote.
+_STATIC_PAGE_IMPORT = re.compile(
+    r"""^import\s+[^;]*?\bfrom\s+["'](?:@/|\.{1,2}/)(?:[\w./-]*/)?pages/([\w/]+)["']""", re.MULTILINE
+)
 _LAZY_EXPORT = re.compile(r"^export const (\w+) = lazy\(\(\) => import\(\"[^\"]+\"\)\);$", re.MULTILINE)
 _EXPORT_LINE = re.compile(r"^export ", re.MULTILINE)
 
@@ -64,7 +67,7 @@ def test_every_frontend_decides_between_lazy_and_eager_routes() -> None:
 class TestLazyRouteFrontends:
     def test_pages_are_imported_lazily(self, frontend: str) -> None:
         routes_file, eager_pages = _LAZY_ROUTE_APPS[frontend]
-        eager = {page for _, page in _STATIC_PAGE_IMPORT.findall(_src(frontend, routes_file))}
+        eager = {path.rsplit("/", 1)[-1] for path in _STATIC_PAGE_IMPORT.findall(_src(frontend, routes_file))}
         assert eager <= eager_pages, (
             f"{frontend}/src/{routes_file} imports {sorted(eager - eager_pages)} eagerly. Export each from "
             f"src/lazyPages.ts as `lazy(() => import(...))` so it loads on first visit; only "
@@ -86,7 +89,7 @@ class TestLazyRouteFrontends:
         assert "LazyRoute" in routes and "@/lazyPages" in routes, (
             f"{frontend}/src/{routes_file} must import its pages from @/lazyPages and wrap them in LazyRoute"
         )
-        bare = [name for name in lazy_names if re.search(rf"element:\s*<{name}\b", routes)]
+        bare = [name for name in lazy_names if re.search(rf"element\s*(?::|=\{{)\s*\(?\s*<{name}\b", routes)]
         assert not bare, (
             f"{frontend}/src/{routes_file} renders {bare} with no Suspense boundary; wrap each in LazyRoute "
             f"with a fallback shaped like the page, so the shell stays mounted and the user sees a skeleton"
