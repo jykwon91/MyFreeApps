@@ -195,13 +195,14 @@ test("an unusable scope offers Edit scope instead of Retry", async ({ page }) =>
 
 test("a failed list refresh keeps the rows, with an inline Try again", async ({ page }) => {
   const api = newApi(running());
-  api.jobReads = [finished("succeeded", { stats: counts(1, 1) })];
   await mockSources(page, api);
   await page.goto(PAGE);
   await expect(row(page)).toHaveCount(1);
 
-  // The finished job refreshes the list; that refresh fails.
+  // Fail the list first, then let the job finish: its completion refreshes the list, and that
+  // refresh fails. (Finishing the job before this route exists races the first poll.)
   await page.route("**/api/sources", (route) => route.fulfill({ status: 503, json: { detail: "down" } }));
+  api.jobReads = [finished("succeeded", { stats: counts(1, 1) })];
   await expect(page.getByTestId("sources-refresh-failed")).toBeVisible({ timeout: FINISH_TIMEOUT_MS });
   await expect(row(page)).toHaveCount(1);
   await expect(page.getByText("Failed to load sources.")).toHaveCount(0);

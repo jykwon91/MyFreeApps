@@ -27,6 +27,7 @@
     "../api-client/src/constants/companionGames.ts",
     "../api-client/src/constants/goldPageTitle.ts",
     "../api-client/src/types/*.ts",
-    "../../../packages/shared-frontend/src/vite/linkPreview/**/*.ts"
+    "../../../packages/shared-frontend/src/vite/linkPreview/**/*.ts",
+    "../../../packages/shared-frontend/src/vite/vendorChunkGroups.ts"
   ]
 }
