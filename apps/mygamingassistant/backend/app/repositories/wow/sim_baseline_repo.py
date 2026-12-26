@@ -2,24 +2,21 @@
 from __future__ import annotations
 
 import uuid
-import zlib
 from collections.abc import Collection
 
-from sqlalchemy import delete, select, text
+from platform_shared.db.advisory_lock import lock_int, lock_scope_hashed
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.sim_baseline import WowSimBaseline
 
 # Advisory-lock namespace (first int of the two-int form) for writing one guild's sim results.
-_LOCK_NAMESPACE = zlib.crc32(b"mga.wow_sim") & 0x7FFFFFFF
+_LOCK_NAMESPACE = lock_int(b"mga.wow_sim")
 
 
 async def lock_guild(db: AsyncSession, guild_id: uuid.UUID) -> None:
     """Held until the transaction ends."""
-    await db.execute(
-        text("SELECT pg_advisory_xact_lock(:namespace, hashtext(:guild))"),
-        {"namespace": _LOCK_NAMESPACE, "guild": str(guild_id)},
-    )
+    await lock_scope_hashed(db, _LOCK_NAMESPACE, str(guild_id))
 
 
 async def for_guild(db: AsyncSession, guild_id: uuid.UUID) -> list[WowSimBaseline]:

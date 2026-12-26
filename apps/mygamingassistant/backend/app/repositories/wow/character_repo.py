@@ -6,19 +6,19 @@ transaction; these only flush.
 from __future__ import annotations
 
 import uuid
-import zlib
 from collections.abc import Collection, Mapping
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, select, text, update
+from platform_shared.db.advisory_lock import lock_int, lock_scope
+from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from app.models.wow.character import WowCharacter
 
 # Advisory-lock namespace (first int of the two-int form) for writing one character.
-_LOCK_NAMESPACE = zlib.crc32(b"mga.wow_character") & 0x7FFFFFFF
+_LOCK_NAMESPACE = lock_int(b"mga.wow_character")
 
 # The fields a fetch writes. ``save_fetched`` refuses any other.
 FETCHED_FIELDS = frozenset({
@@ -33,8 +33,7 @@ async def lock_character(db: AsyncSession, blizzard_character_id: int) -> None:
 
     Two lookups of the same new character at once would otherwise both insert it.
     """
-    key = zlib.crc32(str(blizzard_character_id).encode()) & 0x7FFFFFFF
-    await db.execute(text("SELECT pg_advisory_xact_lock(:ns, :key)"), {"ns": _LOCK_NAMESPACE, "key": key})
+    await lock_scope(db, _LOCK_NAMESPACE, lock_int(str(blizzard_character_id).encode()))
 
 
 async def get_by_blizzard_id(db: AsyncSession, blizzard_character_id: int) -> WowCharacter | None:
