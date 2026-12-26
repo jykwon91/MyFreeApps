@@ -2,10 +2,10 @@ import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/tran
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { useDeleteTransactionMutation, useGetTransactionQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DUPLICATES_LINK } from "../../constants/duplicates";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
@@ -75,7 +75,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
 
   function confirmDelete(): void {
     const keepsDocument = transaction?.source_document_id ? " The document it came from stays in Documents." : "";
-    Alert.alert(`Delete ${name}?`, `I can't bring this back. It will drop out of your totals.${keepsDocument}`, [
+    askChoice(`Delete ${name}?`, `I can't bring this back. It will drop out of your totals.${keepsDocument}`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",

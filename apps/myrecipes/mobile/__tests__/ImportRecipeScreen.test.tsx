@@ -306,7 +306,7 @@ describe("reading the photo", () => {
 
     // Leaving asks first, as the website warns before a tab close.
     await tryToLeave();
-    expect(alert).toHaveBeenCalledWith(MESSAGES.stopTitle, MESSAGES.stopBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(MESSAGES.stopTitle, MESSAGES.stopBody, expect.any(Array), expect.anything());
     expect(mockRepeat).not.toHaveBeenCalled();
     expect(alertButton(MESSAGES.keepWaiting).style).toBe("cancel");
 
@@ -342,7 +342,7 @@ describe("reading the photo", () => {
 
     await tryToLeave();
     const copy = DRAFT_DISCARD_COPY.photo;
-    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array), expect.anything());
     expect(mockRepeat).not.toHaveBeenCalled();
     await act(async () => alertButton(copy.discard).onPress?.());
     expect(mockRepeat).toHaveBeenCalledTimes(1);
@@ -357,7 +357,7 @@ describe("reading the photo", () => {
     await press(NEW_RECIPE_MESSAGES.chooseDifferentPhoto);
     // Asks first, since the read would be lost.
     const copy = CHOOSE_AGAIN_DISCARD_COPY;
-    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array), expect.anything());
     expect(screen.getByLabelText("Title, required")).toBeTruthy();
     await act(async () => alertButton(copy.discard).onPress?.());
 

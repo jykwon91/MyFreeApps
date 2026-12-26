@@ -228,7 +228,7 @@ describe("the people at a company", () => {
     const remove = await screen.findByRole("button", { name: PEOPLE.removeLabel("Sam Lee") });
 
     await fireEvent.press(remove);
-    expect(alert).toHaveBeenCalledWith(PEOPLE.removeTitle, PEOPLE.removeBody("Sam Lee"), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(PEOPLE.removeTitle, PEOPLE.removeBody("Sam Lee"), expect.any(Array), expect.anything());
     await act(async () => alertButton(PHONE.keep).onPress?.());
     expect(sent.filter(({ route }) => route === "DELETE /people/p-1")).toHaveLength(0);
 

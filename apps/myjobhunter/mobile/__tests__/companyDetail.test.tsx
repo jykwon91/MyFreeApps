@@ -310,7 +310,7 @@ describe("deleting a company", () => {
     await waitFor(() => expect(deleteButton()).toBeEnabled());
 
     await fireEvent.press(deleteButton());
-    expect(alert).toHaveBeenCalledWith(MESSAGES.deleteTitle("Acme Corp"), MESSAGES.deleteBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(MESSAGES.deleteTitle("Acme Corp"), MESSAGES.deleteBody, expect.any(Array), expect.anything());
     expect(deletes(sent)).toEqual([]);
 
     await act(async () => alertButton(MESSAGES.delete).onPress?.());

@@ -512,7 +512,7 @@ describe("ApplicantPrivateDetails", () => {
         await fireEvent.changeText(screen.getByLabelText(fieldLabel("Email")), "other@example.com");
         expect(mockLeave.active).toBe(true);
         await goBack();
-        expect(Alert.alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array));
+        expect(Alert.alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
         await pressAlert("Keep editing");
         expect(repeat).not.toHaveBeenCalled();
         expect(screen.getByLabelText(fieldLabel("Email")).props.value).toBe("other@example.com");

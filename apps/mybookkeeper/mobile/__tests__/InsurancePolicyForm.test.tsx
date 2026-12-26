@@ -266,7 +266,7 @@ describe("adding a policy", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.text === "Discard")?.onPress?.());
     const leave = jest.fn();
     await act(async () => mockPreventRemove.callback?.({ repeat: leave }));
-    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(leave).toHaveBeenCalled();
   });
 });

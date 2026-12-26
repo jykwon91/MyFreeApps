@@ -178,7 +178,7 @@ describe("ApplicantDetailScreen", () => {
       await chooseStage("Approved");
       await fireEvent.changeText(screen.getByLabelText("Note (optional)"), "Not sure");
       await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
-      expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+      expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
       expect(screen.getByLabelText("Note (optional)").props.value).toBe("Not sure");
       await pressAlertButton(alert, DISCARD_MESSAGES.discard);
       expect(server.requests.some((request) => request.method === "patch")).toBe(false);

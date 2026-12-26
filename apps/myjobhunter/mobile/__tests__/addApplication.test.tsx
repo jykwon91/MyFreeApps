@@ -941,7 +941,7 @@ describe("leaving", () => {
     await fireEvent.changeText(field(MESSAGES.linkLabel), LINK);
 
     await act(async () => router.back());
-    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
     expect(screen).toHavePathname("/applications/new");
     expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);

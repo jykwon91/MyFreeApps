@@ -288,7 +288,7 @@ describe("InquiryDetailScreen", () => {
     const server = startInquiryServer([anInquiry()]);
     await renderScreen();
     await chooseMore("Decline");
-    expect(Alert.alert).toHaveBeenCalledWith("Decline this inquiry?", "It moves to Declined. You can move it back later.", expect.anything());
+    expect(Alert.alert).toHaveBeenCalledWith("Decline this inquiry?", "It moves to Declined. You can move it back later.", expect.anything(), expect.anything());
     expect(lastInquiryWrite(server)).toBeNull();
     await pressAlertButton("Decline");
     expect(await screen.findByText("Moved to Declined.")).toBeTruthy();

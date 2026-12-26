@@ -1,9 +1,9 @@
 import { useLazyGetSignedLeaseByIdQuery, useCreateSignedLeaseMutation } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { MergedPlaceholder } from "@mybookkeeper/api-client/types/lease/merged-placeholder";
-import { Banner, confirmDiscard, deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useConfirmLeave, useFieldChain, useTheme, useToast, type KeyboardAwareScrollRef, useMotion } from "@platform/mobile";
+import { Banner, confirmDiscard, deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useConfirmLeave, useFieldChain, useTheme, useToast, type KeyboardAwareScrollRef, useMotion, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Keyboard, Text, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 import { PLACEHOLDER_PROBLEM_MESSAGES } from "../../constants/placeholderProblems";
 import { draftMade, leaseFor, NEW_LEASE_MESSAGES as MESSAGES, PROVENANCE_CAPTIONS, usedIn } from "../../constants/newLease";
 import type { NewLeaseFlow } from "../../types/NewLeaseFlow";
@@ -62,7 +62,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
   }, [leaveTo]);
 
   function confirmReset(): void {
-    Alert.alert(MESSAGES.resetTitle, MESSAGES.resetBody, [
+    askChoice(MESSAGES.resetTitle, MESSAGES.resetBody, [
       { text: MESSAGES.keepEdits, style: "cancel" },
       { text: MESSAGES.resetConfirm, style: "destructive", onPress: () => setEdits({}) },
     ]);

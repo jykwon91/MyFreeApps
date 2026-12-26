@@ -2463,6 +2463,89 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
+# The native dialog reached by name, as a second guard behind the import rule below.
+_NATIVE_DIALOG_CALL = re.compile(r"\bAlert\s*(?:\.\s*alert|\[\s*[\"']alert[\"']\s*\])\s*\(")
+# `import { Alert, type AlertButton as B } from "react-native"`: what is inside the braces.
+_REACT_NATIVE_NAMED_IMPORT = re.compile(r"import\s*\{([^}]*)\}\s*from\s*[\"']react-native[\"']")
+# `Alert` taken as a value, under its own name or an alias: not `type Alert`, not `AlertButton`.
+_ALERT_VALUE_SPECIFIER = re.compile(r"(?<![\w$])(?<!type\s)Alert(?![\w$])")
+_REACT_NATIVE_NAMESPACE_ALERT = re.compile(r"\bRN\s*\.\s*Alert\b|require\(\s*[\"']react-native[\"']\s*\)\s*\.\s*Alert\b")
+_DIALOG_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "askChoice.ts"
+
+
+def _opens_native_dialog(source: str) -> bool:
+    """Whether the source takes React Native's `Alert` as a value (so can open a dialog under any name)."""
+    for named in _REACT_NATIVE_NAMED_IMPORT.finditer(source):
+        for specifier in named.group(1).split(","):
+            if _ALERT_VALUE_SPECIFIER.match(specifier.strip()):
+                return True
+    return bool(_NATIVE_DIALOG_CALL.search(source) or _REACT_NATIVE_NAMESPACE_ALERT.search(source))
+
+
+class TestPhoneDialogsGoThroughAskChoice:
+    """A phone app asks every question through `askChoice` (@platform/mobile), never `Alert.alert`.
+
+    Android dismisses a dialog with its Back key or a tap outside only when the dialog is
+    `cancelable`, which `Alert.alert` is not by default: the key did nothing, so the dialog could not be
+    left. `askChoice` makes every dialog cancelable and maps a dismissal to its first, safe button, so
+    a dismissal can never confirm what the dialog asks (a delete, a discard, a sign-out).
+    """
+
+    _RULE = (
+        "ask through askChoice(title, message, [cancelButton, ...]) from @platform/mobile: Android's Back "
+        "key and a tap outside dismiss a dialog only when it is cancelable, and askChoice also makes "
+        "that dismissal choose the cancel button, never a confirmation."
+    )
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = set(_phone_source_files())
+        assert _DIALOG_HELPER in scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= {path.relative_to(_REPO_ROOT).parts[:2] for path in scanned}
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "Alert.alert('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "    Alert.alert(\n      title,",
+            "Alert . alert(title, body);",
+            "import { Alert } from 'react-native';",
+            "import { Text, Alert, View } from \"react-native\";",
+            "import {\n  Alert as RNAlert,\n  Text,\n} from 'react-native';",
+            "import { Alert as RNAlert } from 'react-native';\nRNAlert.alert(title);",
+            "import { Alert } from 'react-native';\nconst { alert } = Alert;\nalert(title);",
+            "import { Alert } from 'react-native';\nAlert['alert'](title, body);",
+            "RN.Alert.alert(title);",
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
+        assert _opens_native_dialog(source), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "askChoice('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "import { Text, View } from 'react-native';",
+            "import { type AlertButton, Text } from 'react-native';",
+            "import { Alert as Unused } from 'not-react-native';",
+            "import type { Alert } from 'react-native';\n",
+            "import { type Alert, Text } from 'react-native';",
+            "import { Text, type AlertOptions } from 'react-native';",
+            "const alertCount = alerts.length;",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _opens_native_dialog(source), source
+
+    def test_the_helper_is_the_only_place_that_opens_a_native_dialog(self) -> None:
+        assert _opens_native_dialog(_DIALOG_HELPER.read_text(encoding="utf-8"))
+        found = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if path != _DIALOG_HELPER and _opens_native_dialog(path.read_text(encoding="utf-8"))
+        ]
+        assert not found, f"{found}: {self._RULE}"
+
+
 _LIBRARY_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\b")
 _DOCUMENT_PICK = re.compile(r"\bopenDocumentPicker\s*\(")
 _DOCUMENT_PICK_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "openDocumentPicker.ts"

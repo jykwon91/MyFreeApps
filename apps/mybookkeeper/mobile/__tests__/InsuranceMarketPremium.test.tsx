@@ -175,7 +175,7 @@ describe("market premium", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Record a market premium" }));
     await fillAmounts();
     await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
-    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(screen.queryByRole("button", { name: "Save market premium" })).toBeNull();
   });
 
@@ -199,7 +199,7 @@ describe("market premium", () => {
     const alert = choose("Remove the market premium");
     await renderInsurance(<MarketPremiumScreen />);
     await fireEvent.press(await screen.findByRole("button", { name: "Remove the market premium" }));
-    expect(alert).toHaveBeenCalledWith("Remove the market premium?", expect.any(String), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Remove the market premium?", expect.any(String), expect.any(Array), expect.anything());
     expect(await screen.findByText("Market premium removed.")).toBeTruthy();
     expect(lastInsuranceWrite(server)?.route).toBe("DELETE /insurance-benchmarks");
     expect(await screen.findByText(/No market premium recorded/)).toBeTruthy();

@@ -111,7 +111,7 @@ describe("deleting a policy", () => {
     const alert = confirmAlert("Delete this policy");
     await renderInsurance(<PolicyDetailScreen id="p1" />);
     await fireEvent.press(await screen.findByRole("button", { name: "Delete this policy" }));
-    expect(alert).toHaveBeenCalledWith("Delete this policy?", expect.stringContaining("can't be undone"), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Delete this policy?", expect.stringContaining("can't be undone"), expect.any(Array), expect.anything());
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(lastInsuranceWrite(server)?.route).toBe("DELETE /insurance-policies/:id");
     expect(await screen.findByText("Policy deleted.")).toBeTruthy();
@@ -216,7 +216,7 @@ describe("policy documents", () => {
     const alert = confirmAlert("Remove");
     await renderInsurance(<PolicyDetailScreen id="p1" />);
     await fireEvent.press(await screen.findByRole("button", { name: /^Remove/ }));
-    expect(alert).toHaveBeenCalledWith("Remove this document?", expect.stringContaining("declarations.pdf"), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Remove this document?", expect.stringContaining("declarations.pdf"), expect.any(Array), expect.anything());
     expect(await screen.findByText("Document removed.")).toBeTruthy();
     expect(lastInsuranceWrite(server)?.route).toBe("DELETE /insurance-policies/:id/attachments/:id");
     await waitFor(() => expect(screen.queryByText("declarations.pdf")).toBeNull());

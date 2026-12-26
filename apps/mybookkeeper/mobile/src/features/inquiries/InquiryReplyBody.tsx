@@ -4,11 +4,11 @@ import {
   useLazyRenderReplyTemplateQuery,
 } from "@mybookkeeper/api-client/store/inquiriesApi";
 import { useGetIntegrationsQuery } from "@mybookkeeper/api-client/store/integrationsApi";
-import { Banner, EmptyState, FormField, LoadingButton, OptionSheet, PinnedBar, ScrollWithPinnedBar, useAnnouncement, useFieldChain, useTheme, useToast, goBackOr } from "@platform/mobile";
+import { Banner, EmptyState, FormField, LoadingButton, OptionSheet, PinnedBar, ScrollWithPinnedBar, useAnnouncement, useFieldChain, useTheme, useToast, goBackOr, askChoice } from "@platform/mobile";
 import { router, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useReplySend } from "@mybookkeeper/api-client/hooks/useReplySend";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { GMAIL_CONNECT_MESSAGES } from "../../constants/gmailConnect";
 import { REPLY_TEMPLATE_MESSAGES } from "../../constants/replyTemplates";
 import { REPLY_BODY_MAX_LENGTH, REPLY_BODY_MIN_HEIGHT, REPLY_SUBJECT_MAX_LENGTH, WRITE_MY_OWN_OPTION } from "../../constants/replies";
@@ -131,7 +131,7 @@ export default function InquiryReplyBody({ id }: { id: string }) {
       void applyChoice(choice);
       return;
     }
-    Alert.alert("Replace what you've written?", "This takes its place.", [
+    askChoice("Replace what you've written?", "This takes its place.", [
       { text: "Keep mine", style: "cancel" },
       { text: "Replace", style: "destructive", onPress: () => void applyChoice(choice) },
     ]);

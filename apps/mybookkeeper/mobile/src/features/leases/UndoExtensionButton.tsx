@@ -1,9 +1,9 @@
 import { useGetSignedLeaseByIdQuery, useUndoSignedLeaseExtensionMutation } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { LeaseExtensionSummary } from "@mybookkeeper/api-client/types/lease/lease-extension-summary";
 import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
-import { LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { LEASE_MESSAGES, undoBody, undoDone, undoUntil } from "../../constants/leases";
 import { undoExtensionFailure } from "./undoExtensionFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -39,7 +39,7 @@ export default function UndoExtensionButton({ leaseId, extension }: { leaseId: s
   }
 
   function ask(): void {
-    Alert.alert(LEASE_MESSAGES.undoTitle, undoBody(formatLongDate(extension.ends_on), previous), [
+    askChoice(LEASE_MESSAGES.undoTitle, undoBody(formatLongDate(extension.ends_on), previous), [
       { text: LEASE_MESSAGES.notNow, style: "cancel" },
       { text: LEASE_MESSAGES.undoExtension, style: "destructive", onPress: () => void confirmed() },
     ]);

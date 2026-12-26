@@ -447,7 +447,7 @@ describe("adding a charge", () => {
     await typeInto(M.chargeAmount, "50");
 
     await fireEvent(screen.getByTestId(FORM_SHEET_TEST_ID), "requestClose");
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
 
     await answerAlert(alert, DISCARD_MESSAGES.keepEditing);
     expect(screen.getByRole("header", { name: M.chargeTitle })).toBeTruthy();

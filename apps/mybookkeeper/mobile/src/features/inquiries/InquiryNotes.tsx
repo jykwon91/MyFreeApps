@@ -1,8 +1,8 @@
 import { INQUIRY_FIELD_MAX_LENGTH } from "@mybookkeeper/api-client/constants/inquiryForm";
 import { useUpdateInquiryMutation } from "@mybookkeeper/api-client/store/inquiriesApi";
-import { FormField, LoadingButton, useConfirmLeave, useTheme, useToast } from "@platform/mobile";
+import { FormField, LoadingButton, useConfirmLeave, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { inquiryWriteFailure } from "./inquiryFailures";
 import CollapsibleSection from "./CollapsibleSection";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -32,7 +32,7 @@ export default function InquiryNotes({ id, notes, canWrite }: { id: string; note
 
   useConfirmLeave(isDirty, (leave) => {
     if (isSaving) return;
-    Alert.alert("Save your notes?", "I haven't saved them yet.", [
+    askChoice("Save your notes?", "I haven't saved them yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
       {

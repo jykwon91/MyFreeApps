@@ -236,7 +236,7 @@ describe("work history", () => {
     await renderProfile();
     await fireEvent.press(await screen.findByRole("button", { name: `${PROFILE.remove} Acme Corp` }));
 
-    expect(alert).toHaveBeenCalledWith(WORK.removeTitle, WORK.removeBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(WORK.removeTitle, WORK.removeBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(PROFILE.remove).onPress?.());
 
     expect(await screen.findByText(WORK.removed)).toBeTruthy();

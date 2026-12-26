@@ -219,7 +219,7 @@ describe("writing a draft", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.regenerate }));
 
-    expect(alert).toHaveBeenLastCalledWith(REPLACE_EDIT_COPY.discardTitle, REPLACE_EDIT_COPY.discardBody, expect.anything());
+    expect(alert).toHaveBeenLastCalledWith(REPLACE_EDIT_COPY.discardTitle, REPLACE_EDIT_COPY.discardBody, expect.anything(), expect.anything());
     expect(drafts(sent)).toHaveLength(0);
     expect(screen.getByDisplayValue("Saved note, edited")).toBeTruthy();
 
@@ -547,7 +547,7 @@ describe("editing and copying", () => {
     expect(screen.getAllByText(MESSAGES.noteTooLong).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: MESSAGES.copy }).props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
-    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything(), expect.anything());
     expect(clipboard).not.toHaveBeenCalled();
     expect(patches(sent)).toEqual([]);
   });
@@ -591,7 +591,7 @@ describe("editing and copying", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
 
-    await waitFor(() => expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything()));
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.anything(), expect.anything()));
     expect(patches(sent)).toEqual([{ follow_up_message: FOLLOW_UP }]);
   });
 

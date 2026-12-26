@@ -1,5 +1,5 @@
-import { useConfirmLeave, useTheme } from "@platform/mobile";
-import { Alert, ScrollView } from "react-native";
+import { useConfirmLeave, useTheme, askChoice } from "@platform/mobile";
+import { ScrollView } from "react-native";
 import { IMPORT_RECIPE_MESSAGES as MESSAGES } from "../../constants/importRecipe";
 import NewRecipeForm from "../newRecipe/NewRecipeForm";
 import PhotoChooser from "./PhotoChooser";
@@ -17,7 +17,7 @@ export default function PhotoImportFlow() {
 
   // The website warns before a tab close abandons a read; here Back or a swipe asks first.
   useConfirmLeave(state.step === "reading", (leave) => {
-    Alert.alert(MESSAGES.stopTitle, MESSAGES.stopBody, [
+    askChoice(MESSAGES.stopTitle, MESSAGES.stopBody, [
       { text: MESSAGES.keepWaiting, style: "cancel" },
       { text: MESSAGES.leave, style: "destructive", onPress: leave },
     ]);
