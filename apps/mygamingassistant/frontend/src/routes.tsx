@@ -1,25 +1,30 @@
 import type { ReactElement } from "react";
 import { Navigate, type RouteObject } from "react-router-dom";
-import { AuthRequired, StandaloneLayout, Support } from "@platform/ui";
+import { AuthPageRouteFallback, AuthRequired, LazyRoute, StandaloneLayout, Support } from "@platform/ui";
 import GameGrid from "@/pages/GameGrid";
-import LineupDetail from "@/pages/LineupDetail";
-import LineupPackages from "@/pages/LineupPackages";
-import LineupUpload from "@/pages/LineupUpload";
-import LiveCs2 from "@/pages/LiveCs2";
-import LiveCs2Calibrate from "@/pages/LiveCs2Calibrate";
-import LiveCs2Setup from "@/pages/LiveCs2Setup";
-import MapGrid from "@/pages/MapGrid";
-import MapPage from "@/pages/MapPage";
-import Review from "@/pages/Review";
-import Security from "@/pages/Security";
-import Settings from "@/pages/Settings";
-import Sources from "@/pages/Sources";
-import ZoneEditPage from "@/pages/ZoneEditPage";
-import Login from "@/pages/Login";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import VerifyEmail from "@/pages/VerifyEmail";
 import NotFound from "@/pages/NotFound";
+import {
+  ForgotPassword,
+  LineupDetail,
+  LineupPackages,
+  LineupUpload,
+  LiveCs2,
+  LiveCs2Calibrate,
+  LiveCs2Setup,
+  Login,
+  MapGrid,
+  MapPage,
+  ResetPassword,
+  Review,
+  Security,
+  Settings,
+  Sources,
+  VerifyEmail,
+  ZoneEditPage,
+} from "@/lazyPages";
+import LineupDetailSkeleton from "@/components/lineup/LineupDetailSkeleton";
+import MapPageSkeleton from "@/components/map/MapPageSkeleton";
+import ShellRouteFallback from "@/components/routing/ShellRouteFallback";
 import RootLayout from "@/RootLayout";
 import { canSignIn } from "@/lib/canSignIn";
 import { isReadOnly } from "@/lib/readOnly";
@@ -34,6 +39,14 @@ import { wowForeverRoutes } from "@/games/wow-forever/routes";
 // In full-auth mode every page resolves unchanged.
 const readOnly = isReadOnly();
 const signInUnavailable = !canSignIn();
+
+function inShell(page: ReactElement, fallback: ReactElement = <ShellRouteFallback />): ReactElement {
+  return <LazyRoute fallback={fallback}>{page}</LazyRoute>;
+}
+
+function standalone(page: ReactElement): ReactElement {
+  return <LazyRoute fallback={<AuthPageRouteFallback />}>{page}</LazyRoute>;
+}
 
 function authPageElement(page: ReactElement): ReactElement {
   return readOnly ? <Navigate to="/" replace /> : page;
@@ -63,16 +76,16 @@ export const routes: RouteObject[] = [
     children: [
       // Public routes — anyone can browse.
       { index: true, element: <GameGrid /> },
-      { path: "/packages", element: <LineupPackages /> },
-      { path: "/live/cs2", element: <LiveCs2 /> },
+      { path: "/packages", element: inShell(<LineupPackages />) },
+      { path: "/live/cs2", element: inShell(<LiveCs2 />) },
       // Direct-link for a single lineup — public for accepted lineups;
       // operator can also reach pending_review/hidden via the admin fallback.
       // Must come BEFORE /:gameSlug so "/lineups/..." doesn't match as a game slug.
-      { path: "/lineups/:id", element: <LineupDetail /> },
+      { path: "/lineups/:id", element: inShell(<LineupDetail />, <LineupDetailSkeleton />) },
       // Companion-game pages (api-client constants/companionGames.ts) — also BEFORE /:gameSlug.
       ...wowForeverRoutes,
-      { path: "/:gameSlug", element: <MapGrid /> },
-      { path: "/:gameSlug/:mapSlug", element: <MapPage /> },
+      { path: "/:gameSlug", element: inShell(<MapGrid />) },
+      { path: "/:gameSlug/:mapSlug", element: inShell(<MapPage />, <MapPageSkeleton />) },
 
       // Auth-required — operator only. Each is wrapped in <AuthRequired>
       // with a tailored ``action`` string so the fallback explains exactly
@@ -81,7 +94,7 @@ export const routes: RouteObject[] = [
         path: "/lineups/new",
         element: (
           <AuthRequired action="upload a new lineup" unavailable={readOnly}>
-            <LineupUpload />
+            {inShell(<LineupUpload />)}
           </AuthRequired>
         ),
       },
@@ -89,7 +102,7 @@ export const routes: RouteObject[] = [
         path: "/sources",
         element: (
           <AuthRequired action="manage video sources" unavailable={readOnly}>
-            <Sources />
+            {inShell(<Sources />)}
           </AuthRequired>
         ),
       },
@@ -97,7 +110,7 @@ export const routes: RouteObject[] = [
         path: "/review",
         element: (
           <AuthRequired action="review pending lineups" unavailable={readOnly}>
-            <Review />
+            {inShell(<Review />)}
           </AuthRequired>
         ),
       },
@@ -105,7 +118,7 @@ export const routes: RouteObject[] = [
         path: "/live/cs2/setup",
         element: (
           <AuthRequired action="install the GSI config" unavailable={readOnly}>
-            <LiveCs2Setup />
+            {inShell(<LiveCs2Setup />)}
           </AuthRequired>
         ),
       },
@@ -113,7 +126,7 @@ export const routes: RouteObject[] = [
         path: "/live/cs2/calibrate",
         element: (
           <AuthRequired action="calibrate the minimap CV pipeline" unavailable={readOnly}>
-            <LiveCs2Calibrate />
+            {inShell(<LiveCs2Calibrate />)}
           </AuthRequired>
         ),
       },
@@ -123,7 +136,7 @@ export const routes: RouteObject[] = [
         path: "/:gameSlug/:mapSlug/zones/edit",
         element: (
           <AuthRequired action="edit map zones" unavailable={readOnly}>
-            <ZoneEditPage />
+            {inShell(<ZoneEditPage />, <MapPageSkeleton />)}
           </AuthRequired>
         ),
       },
@@ -131,7 +144,7 @@ export const routes: RouteObject[] = [
         path: "/settings",
         element: (
           <AuthRequired action="manage your account" unavailable={readOnly}>
-            <Settings />
+            {inShell(<Settings />)}
           </AuthRequired>
         ),
       },
@@ -139,7 +152,7 @@ export const routes: RouteObject[] = [
         path: "/security",
         element: (
           <AuthRequired action="manage account security" unavailable={signInUnavailable}>
-            <Security />
+            {inShell(<Security />)}
           </AuthRequired>
         ),
       },
@@ -156,10 +169,10 @@ export const routes: RouteObject[] = [
       // video still render; the cost widget is omitted. See platform_shared/services/
       // transparency + memory/project_mga_prod_storage_r2.md.
       { path: "/support-myfreeapps", element: <Support appName="MyGamingAssistant" showTransparency={false} /> },
-      { path: "/login", element: signInPageElement(<Login />) },
-      { path: "/forgot-password", element: authPageElement(<ForgotPassword />) },
-      { path: "/reset-password", element: authPageElement(<ResetPassword />) },
-      { path: "/verify-email", element: authPageElement(<VerifyEmail />) },
+      { path: "/login", element: signInPageElement(standalone(<Login />)) },
+      { path: "/forgot-password", element: authPageElement(standalone(<ForgotPassword />)) },
+      { path: "/reset-password", element: authPageElement(standalone(<ResetPassword />)) },
+      { path: "/verify-email", element: authPageElement(standalone(<VerifyEmail />)) },
       { path: "*", element: <NotFound /> },
     ],
   },

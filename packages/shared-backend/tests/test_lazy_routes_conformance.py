@@ -25,6 +25,7 @@ _SCAFFOLD = "infra/templates/scaffold/frontend"
 _LAZY_ROUTE_APPS: dict[str, tuple[str, set[str]]] = {
     "apps/mylanguagetutor/frontend": ("routes.tsx", {"Home", "NotFound"}),
     "apps/myjobhunter/frontend": ("routes.tsx", {"NotFound"}),
+    "apps/mygamingassistant/frontend": ("routes.tsx", {"GameGrid", "NotFound"}),
     _SCAFFOLD: ("routes.tsx", {"Home", "NotFound"}),
 }
 
@@ -35,7 +36,6 @@ _EAGER_ROUTE_APPS: dict[str, str] = {
     "apps/myrecipes/frontend": "entry chunk 246 kB gzip with 15 pages: under the 300 kB / 25 page bar for splitting",
     "apps/mypizzatracker/frontend": "entry chunk 234 kB gzip with 15 pages: under the 300 kB / 25 page bar for splitting",
     "apps/mybookkeeper/frontend": "being lazy-loaded in its own PR (entry chunk 715 kB gzip, 65 pages)",
-    "apps/mygamingassistant/frontend": "being lazy-loaded in its own PR (entry chunk 211 kB gzip plus shared code, 14 core pages)",
 }
 
 # Any static import of a page module: default, named or both; "@/", "./" or "../" paths; either quote.
