@@ -1,8 +1,8 @@
 import { lazy, type ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import LazyRoute from "@/components/routing/LazyRoute";
-import StandaloneRouteFallback from "@/components/routing/StandaloneRouteFallback";
+import LazyRoute from "../components/routing/LazyRoute";
+import AuthPageRouteFallback from "../components/routing/AuthPageRouteFallback";
 
 describe("LazyRoute", () => {
   it("shows the skeleton fallback while the chunk loads, then the page", async () => {
@@ -12,7 +12,7 @@ describe("LazyRoute", () => {
     );
 
     render(
-      <LazyRoute fallback={<StandaloneRouteFallback />}>
+      <LazyRoute fallback={<AuthPageRouteFallback />}>
         <Page />
       </LazyRoute>,
     );

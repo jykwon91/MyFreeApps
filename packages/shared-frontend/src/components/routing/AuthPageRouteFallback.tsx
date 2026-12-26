@@ -1,9 +1,10 @@
-import { LoadingRegion, Skeleton } from "@platform/ui";
+import LoadingRegion from "../ui/LoadingRegion";
+import Skeleton from "../ui/Skeleton";
 
 const FIELD_COUNT = 2;
 
 /** Chunk-loading placeholder for the sign-in / account pages: a heading, form fields and a submit button. */
-export default function StandaloneRouteFallback() {
+export default function AuthPageRouteFallback() {
   return (
     <LoadingRegion label="Loading" className="mx-auto w-full max-w-md space-y-4 p-6">
       <Skeleton className="h-8 w-2/3" />
