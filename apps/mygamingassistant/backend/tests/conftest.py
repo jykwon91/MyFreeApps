@@ -319,8 +319,13 @@ def fake_discord(monkeypatch: pytest.MonkeyPatch) -> FakeDiscord:
     async def _no_sleep(_seconds: float) -> None:
         return None
 
-    def _factory() -> DiscordRestClient:
-        return DiscordRestClient("test-bot-token", transport=httpx.MockTransport(fake.handler), sleep=_no_sleep)
+    def _factory(*, max_rate_limit_wait_s: float | None = None) -> DiscordRestClient:
+        return DiscordRestClient(
+            "test-bot-token",
+            transport=httpx.MockTransport(fake.handler),
+            sleep=_no_sleep,
+            max_rate_limit_wait_s=max_rate_limit_wait_s,
+        )
 
     monkeypatch.setattr(rest, "make_rest_client", _factory)
     return fake

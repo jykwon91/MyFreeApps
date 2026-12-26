@@ -162,6 +162,7 @@ async def mark_failed(
     error: str,
     now: datetime | None = None,
     in_doubt: bool = False,
+    retry_after: timedelta | None = None,
 ) -> WowRaidNotification:
     """Increment attempt count, store the error and back off before the retry.
 
@@ -171,6 +172,9 @@ async def mark_failed(
     is in doubt or an earlier one was (the marker predates this attempt's
     claim: a clear refusal now says nothing about the earlier request).
     Otherwise the marker is cleared and the retry waits the backoff.
+
+    *retry_after* is Discord's own wait after a 429 that provably sent nothing:
+    the retry waits at least that long (never less than the delay above).
 
     When attempts reaches MAX_ATTEMPTS the row is given up on: sent_at is
     set to the current time so claim_due no longer picks it up, and
@@ -187,6 +191,8 @@ async def mark_failed(
     else:
         notification.send_started_at = None
         notification.next_attempt_at = moment + backoff_delay(notification.attempts)
+    if retry_after is not None:
+        notification.next_attempt_at = max(notification.next_attempt_at, moment + retry_after)
     if notification.attempts >= MAX_ATTEMPTS:
         # Give up — mark as sent so the row leaves the pending queue.
         if notification.send_started_at is not None:
