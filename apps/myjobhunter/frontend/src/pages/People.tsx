@@ -30,8 +30,10 @@ export default function People() {
   if (filter === null && data && !isFetching) setFilter(defaultPeopleFilter(data.items));
 
   function body() {
-    if (!data) {
-      if (isError) return <ListLoadError message={MESSAGES.loadFailed} retryLabel={MESSAGES.retry} onRetry={async () => refetch()} />;
+    // The cached list is from the last visit: until the refetch lands, don't pick a default from it.
+    const waitingForFreshDefault = filter === null && isFetching;
+    if (!data || waitingForFreshDefault) {
+      if (isError && !data) return <ListLoadError message={MESSAGES.loadFailed} retryLabel={MESSAGES.retry} onRetry={async () => refetch()} />;
       return <PeoplePageSkeleton />;
     }
     const stale = isError ? (
