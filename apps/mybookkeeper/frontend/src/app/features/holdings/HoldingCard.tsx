@@ -1,11 +1,11 @@
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { formatPrice, formatQuantity } from "@mybookkeeper/api-client/utils/holdingFormat";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import HoldingActions from "./HoldingActions";
 import HoldingGainLoss from "./HoldingGainLoss";
 import HoldingPriceAsOf from "./HoldingPriceAsOf";
-import { holdingLabel } from "./holding-label";
+import { holdingLabel } from "@mybookkeeper/api-client/utils/holdingLabel";
 
 export interface HoldingCardProps {
   holding: Holding;

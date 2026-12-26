@@ -1,7 +1,7 @@
 import { Button } from "@platform/ui";
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
-import { holdingLabel } from "./holding-label";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
+import { holdingLabel } from "@mybookkeeper/api-client/utils/holdingLabel";
 
 export interface HoldingActionsProps {
   holding: Holding;

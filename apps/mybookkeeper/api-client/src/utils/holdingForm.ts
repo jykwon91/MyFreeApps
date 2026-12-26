@@ -13,7 +13,9 @@ import type { HoldingFormProblem } from "../types/investments/holding-form-probl
 import type { HoldingFormProblems } from "../types/investments/holding-form-problems";
 import type { HoldingFormValues } from "../types/investments/holding-form-values";
 import type { HoldingUpdateRequest } from "../types/investments/holding-update-request";
-import { decimalPlaces, decimalText } from "./decimalText";
+import { centsToMoneyText } from "./centsToMoneyText";
+import { decimalPlaces, decimalText, readDecimalText } from "./decimalText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
 
 /**
@@ -49,9 +51,10 @@ function numberProblem(
   decimalSeparator: DecimalSeparator,
   { allowZero, max, maxDecimals }: { allowZero: boolean; max: number; maxDecimals: number },
 ): HoldingFormProblem | undefined {
-  const canonical = decimalText(text, decimalSeparator);
+  const reading = readDecimalText(text, decimalSeparator);
+  if ("problem" in reading) return reading.problem === "ambiguous" ? "ambiguous_number" : "not_a_number";
+  const canonical = reading.text;
   if (canonical === "") return "required";
-  if (canonical === undefined) return "not_a_number";
   const value = Number(canonical);
   if (allowZero ? value < 0 : value <= 0) return "must_be_positive";
   if (value > max) return "too_large";
@@ -127,14 +130,15 @@ export function trimDecimal(value: string | null): string {
   return value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;
 }
 
-export function holdingToFormValues(holding: Holding): HoldingFormValues {
+/** The edit form's starting text, in the keypad's own decimal mark so a digit typed after it is never misread as thousands. */
+export function holdingToFormValues(holding: Holding, decimalSeparator: DecimalSeparator): HoldingFormValues {
   return {
     financialAccountId: holding.financial_account_id,
     ticker: holding.ticker_symbol ?? "",
     name: holding.name ?? "",
     securityType: holding.security_type,
-    quantity: trimDecimal(holding.quantity),
-    price: trimDecimal(holding.price),
-    costBasis: holding.cost_basis_cents === null ? "" : String(holding.cost_basis_cents / 100),
+    quantity: decimalTextForKeypad(trimDecimal(holding.quantity), decimalSeparator),
+    price: decimalTextForKeypad(trimDecimal(holding.price), decimalSeparator),
+    costBasis: centsToMoneyText(holding.cost_basis_cents, decimalSeparator),
   };
 }

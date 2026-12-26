@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Holding } from "../types/investments/holding";
+import type { HoldingFormValues } from "../types/investments/holding-form-values";
 import { decimalText } from "../utils/decimalText";
 import {
   emptyHoldingForm,
@@ -9,7 +10,7 @@ import {
   toHoldingUpdateRequest,
   trimDecimal,
 } from "../utils/holdingForm";
-import { formatGainLossPercent, formatPrice, formatQuantity, gainLossDirection } from "../utils/holdingFormat";
+import { formatGainLossPercent, formatPrice, formatQuantity, formatShare, gainLossDirection } from "../utils/holdingFormat";
 
 const filled = { ...emptyHoldingForm("a1"), ticker: " vti ", quantity: "10.5", price: "250.1234" };
 
@@ -38,6 +39,45 @@ describe("decimalText", () => {
     expect(decimalText("1.2.3", ".")).toBeUndefined();
     expect(decimalText("12,34", ".")).toBeUndefined();
     expect(decimalText("abc", ".")).toBeUndefined();
+  });
+});
+
+describe("decimalText on a comma keypad", () => {
+  it.each(["0.125", "1.234", "12.500", "250.125"])("refuses %s, which is German thousands or a pasted decimal", (typed) => {
+    expect(decimalText(typed, ",")).toBeUndefined();
+  });
+
+  it.each([
+    ["1.234.567", "1234567"],
+    ["1.234,5", "1234.5"],
+    ["0,125", "0.125"],
+    ["1,234", "1.234"],
+    ["12,5", "12.5"],
+    ["1234", "1234"],
+  ])("reads %s as %s", (typed, canonical) => {
+    expect(decimalText(typed, ",")).toBe(canonical);
+  });
+
+  it.each(["1.23", "1.2345", "0.125.000"])("refuses %s", (typed) => {
+    expect(decimalText(typed, ",")).toBeUndefined();
+  });
+});
+
+describe("decimalText on a dot keypad", () => {
+  it.each([
+    ["1,000", "1000"],
+    ["12,500", "12500"],
+    ["1,234", "1234"],
+    ["1,234.5", "1234.5"],
+    ["1,234,567", "1234567"],
+    ["0.125", "0.125"],
+    ["250.125", "250.125"],
+  ])("reads %s as %s, ordinary thousands grouping", (typed, canonical) => {
+    expect(decimalText(typed, ".")).toBe(canonical);
+  });
+
+  it.each(["0,125", "0,125,000", "1,23", "1,2345"])("refuses %s, which can't be thousands", (typed) => {
+    expect(decimalText(typed, ".")).toBeUndefined();
   });
 });
 
@@ -76,7 +116,7 @@ describe("toHoldingCreateRequest", () => {
 
 describe("toHoldingUpdateRequest", () => {
   it("sends only what changed", () => {
-    const before = holdingToFormValues(holding());
+    const before = holdingToFormValues(holding(), ".");
     expect(toHoldingUpdateRequest(before, before, ".")).toEqual({});
     expect(toHoldingUpdateRequest(before, { ...before, price: "260" }, ".")).toEqual({ price: "260" });
     expect(toHoldingUpdateRequest(before, { ...before, costBasis: "" }, ".")).toEqual({ cost_basis_cents: null });
@@ -88,8 +128,17 @@ describe("toHoldingUpdateRequest", () => {
 
 describe("holdingToFormValues", () => {
   it("drops the server's trailing zeros", () => {
-    expect(holdingToFormValues(holding())).toMatchObject({ quantity: "10.5", price: "250.1234", costBasis: "2000" });
+    expect(holdingToFormValues(holding(), ".")).toMatchObject({ quantity: "10.5", price: "250.1234", costBasis: "2000" });
     expect(trimDecimal("100.000")).toBe("100");
+  });
+
+  it("opens every number in the keypad's own mark, so a comma keypad never reads a share count's decimals as thousands", () => {
+    const form = holdingToFormValues(holding({ quantity: "1.2340000000", price: "250.12340000", cost_basis_cents: 200_050 }), ",");
+    expect(form).toMatchObject({ quantity: "1,234", price: "250,1234", costBasis: "2000,5" });
+    // Read back on the same keypad, the opened text is what the server sent, not 1234 shares.
+    expect(decimalText(form.quantity, ",")).toBe("1.234");
+    expect(toHoldingUpdateRequest(form, form, ",")).toEqual({});
+    expect(toHoldingUpdateRequest(form, { ...form, quantity: `${form.quantity}5` }, ",")).toEqual({ quantity: "1.2345" });
   });
 });
 
@@ -101,11 +150,31 @@ describe("holding formatting", () => {
     expect(formatPrice("10", "USD")).toBe("$10.00");
   });
 
+  it("writes a share of a total with one decimal and no sign", () => {
+    expect(formatShare(42.5)).toBe("42.5%");
+    expect(formatShare(0)).toBe("0.0%");
+    expect(formatShare(100)).toBe("100.0%");
+  });
+
   it("signs a percent and names the direction", () => {
     expect(formatGainLossPercent(12.34)).toBe("+12.3%");
     expect(formatGainLossPercent(-4)).toBe("-4.0%");
     expect(formatGainLossPercent(null)).toBe("—");
     expect([gainLossDirection(1), gainLossDirection(-1), gainLossDirection(0), gainLossDirection(null)])
       .toEqual(["gain", "loss", "flat", null]);
+  });
+});
+
+describe("holdingFormProblems, a number that could be thousands or decimals", () => {
+  const form = (quantity: string): HoldingFormValues => ({ ...emptyHoldingForm("a1"), ticker: "TEST1", quantity, price: "10" });
+
+  it.each(["0.125", "1.234", "12.500", "250.125"])("says %s is ambiguous on a comma keypad, not that it isn't a number", (typed) => {
+    expect(holdingFormProblems(form(typed), ",").quantity).toBe("ambiguous_number");
+  });
+
+  it("keeps 'not a number' for what is no number on any keypad, and for a leading-zero group on a dot keypad", () => {
+    expect(holdingFormProblems(form("1.abc"), ",").quantity).toBe("not_a_number");
+    expect(holdingFormProblems(form("0,125"), ".").quantity).toBe("not_a_number");
+    expect(holdingFormProblems(form("1.23"), ",").quantity).toBe("not_a_number");
   });
 });

@@ -1,5 +1,5 @@
-import { INVESTMENT_ACCOUNT_TYPES } from "@mybookkeeper/api-client/constants/financialAccountTypes";
-import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
+import { INVESTMENT_ACCOUNT_TYPES } from "../constants/financialAccountTypes";
+import type { FinancialAccount } from "../types/financial-account/financial-account";
 
 /** Open accounts that can hold securities, synced or kept by hand. */
 export function investmentAccounts(accounts: readonly FinancialAccount[]): FinancialAccount[] {

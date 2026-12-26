@@ -7,7 +7,7 @@ import type { Holding } from "@mybookkeeper/api-client/types/investments/holding
 import AddHoldingDialog from "@/app/features/holdings/AddHoldingDialog";
 import EditHoldingDialog from "@/app/features/holdings/EditHoldingDialog";
 import RemoveHoldingDialog from "@/app/features/holdings/RemoveHoldingDialog";
-import { HOLDING_PROBLEM_MESSAGES as PROBLEM, HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDING_PROBLEM_MESSAGES as PROBLEM, HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 const createHolding = vi.fn();
 const updateHolding = vi.fn();

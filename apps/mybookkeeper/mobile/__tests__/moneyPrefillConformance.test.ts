@@ -38,7 +38,6 @@ const BYPASSES: Bypass[] = [
 const REVIEWED: Record<string, string> = {
   "api-client/src/utils/centsToFixedMoneyText.ts": "the formatter itself: it applies the keypad's mark right after",
   "api-client/src/utils/centsToBalanceText.ts": "website text only, no phone screen opens it; a phone screen must take a keypad mark first",
-  "api-client/src/utils/holdingForm.ts": "website text only, no phone screen opens it; a phone screen must take a keypad mark first",
   "mobile/src/features/analytics/RentalRoiTargetInput.tsx": "open issue (known limitation): the target return is a percentage opened with a '.'; on a comma keypad a typed '7,5' is read as not a number and silently replaced by the default instead of being kept or refused",
   "api-client/src/utils/leaseFormValues.ts": "open issue (known limitation): a number placeholder pulled from the server ('300.00') opens as sent, so a digit typed after it on a comma keypad can be misread; the new-lease form reaches it, text placeholders are unaffected",
 };

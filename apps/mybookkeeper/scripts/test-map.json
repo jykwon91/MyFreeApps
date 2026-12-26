@@ -3212,18 +3212,25 @@
         "backend/alembic/versions/holdings261124_investment_holdings.py",
         "frontend/src/app/pages/Investments.tsx",
         "frontend/src/app/features/holdings/",
-        "frontend/src/shared/lib/holdings-messages.ts",
+        "api-client/src/constants/holdingsMessages.ts",
+        "api-client/src/utils/holdingLabel.ts",
+        "api-client/src/utils/investmentAccounts.ts",
         "api-client/src/store/holdingsApi.ts",
         "api-client/src/types/investments/",
         "api-client/src/constants/securityTypes.ts",
         "api-client/src/utils/decimalText.ts",
         "api-client/src/utils/holdingForm.ts",
-        "api-client/src/utils/holdingFormat.ts"
+        "api-client/src/utils/holdingFormat.ts",
+        "mobile/src/features/investments/",
+        "mobile/src/constants/investments.ts",
+        "mobile/src/types/HoldingFieldKey.ts",
+        "mobile/app/(app)/investments/"
       ],
       "backend_tests": [
         "test_holding_mappers.py",
         "test_holding_service.py",
         "test_holdings_api.py",
+        "test_holding_limits_match_api_client.py",
         "test_plaid_holdings_sync_service.py",
         "test_financial_accounts_service.py"
       ],

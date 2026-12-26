@@ -2,7 +2,8 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { SECURITY_TYPE_COLORS, SECURITY_TYPE_LABELS } from "@mybookkeeper/api-client/constants/securityTypes";
 import type { HoldingAllocation } from "@mybookkeeper/api-client/types/investments/holding-allocation";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { formatShare } from "@mybookkeeper/api-client/utils/holdingFormat";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import { ALLOCATION_BAR_HEIGHT, ALLOCATION_CHART_PADDING } from "./holdings-chart";
 
 export interface HoldingsAllocationChartProps {
@@ -47,7 +48,7 @@ export default function HoldingsAllocationChart({ allocation, currency }: Holdin
               <span className="truncate">{row.label}</span>
             </span>
             <span className="tabular-nums text-muted-foreground">
-              {formatAccountBalance(row.valueCents, currency)} · {row.percent.toFixed(1)}%
+              {formatAccountBalance(row.valueCents, currency)} · {formatShare(row.percent)}
             </span>
           </li>
         ))}

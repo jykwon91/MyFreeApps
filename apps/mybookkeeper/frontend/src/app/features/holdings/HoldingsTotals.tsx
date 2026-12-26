@@ -2,7 +2,7 @@ import type { HoldingTotals } from "@mybookkeeper/api-client/types/investments/h
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import { formatGainLossPercent } from "@mybookkeeper/api-client/utils/holdingFormat";
 import FinancialAccountTotalTile from "@/app/features/financial-accounts/FinancialAccountTotalTile";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 export interface HoldingsTotalsProps {
   totals: HoldingTotals;

@@ -1,4 +1,4 @@
-import type { HoldingFormProblem } from "@mybookkeeper/api-client/types/investments/holding-form-problem";
+import type { HoldingFormProblem } from "../types/investments/holding-form-problem";
 
 export const HOLDINGS_MESSAGES = {
   pageTitle: "Investments",
@@ -71,6 +71,7 @@ export const HOLDING_PROBLEM_MESSAGES: Record<HoldingFormProblem, string> = {
   name_too_long: "Keep the name under 255 characters.",
   required: "Enter an amount.",
   not_a_number: "Enter a number like 12.5.",
+  ambiguous_number: "Type it without the comma, or use a decimal point, like 0.125.",
   must_be_positive: "Enter more than zero.",
   too_large: "That number is too large.",
   too_many_decimals: "That has too many decimal places.",
