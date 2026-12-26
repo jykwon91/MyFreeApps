@@ -9,11 +9,13 @@ import { recognitionFailure } from "@mylanguagetutor/api-client/utils/recognitio
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RECHECK_PERMISSION_MS } from "../constants/voice";
+import { microphoneAllowed } from "../lib/microphoneAllowed";
 import { abortOrphanedAttempt, orphanedAttemptEnded } from "../lib/orphanedAttempt";
 import { releaseAudioSession } from "../lib/releaseAudioSession";
 import type { SpeechAttempt } from "../types/SpeechAttempt";
 import { heardFromResult } from "../utils/heardFromResult";
 import { recognitionOptions } from "../utils/recognitionOptions";
+import { useOnBackground } from "./useOnBackground";
 import { useOnResume } from "./useOnResume";
 
 function couldNotListen(error: unknown): void {
@@ -25,7 +27,7 @@ function couldNotListen(error: unknown): void {
  * as they're heard, then `onFinal` with what was said once the learner goes quiet or taps stop.
  * The phone asks for the microphone (and, on iOS, speech recognition) on first use. A refused
  * permission is cleared when the learner comes back having allowed it in Settings. `abort` (the
- * learner switching to typing, the app going to the background) drops what was heard, as does an
+ * learner switching to typing, the app going to the background, except for the permission dialog) drops what was heard, as does an
  * error while the learner is still talking: the phone taking the microphone for a call (iOS says
  * interrupted; Android, which has no such signal, says audio-capture or client) must not send half an
  * answer. Running out of speech, or an error once the answer ended normally (the learner asked to
@@ -44,6 +46,8 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
   const [interim, setInterim] = useState("");
   const [failure, setFailure] = useState<RecognitionFailure | null>(null);
   const attempt = useRef<SpeechAttempt | null>(null);
+  /** The phone's own permission dialog is up. */
+  const askingPermission = useRef(false);
   const onFinalRef = useRef(onFinal);
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     setListening(true);
     void (async () => {
       try {
-        const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        const { granted } = await microphoneAllowed(askingPermission);
         // Stopped, or the screen closed, while the phone was asking.
         if (attempt.current !== current) return;
         if (!granted) {
@@ -166,6 +170,16 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     else if (current.stage === "starting") current.pending = "abort";
     else ExpoSpeechRecognitionModule.abort();
   }, [finish]);
+
+  /**
+   * The app going to the background drops the answer, except for the phone's permission dialog: on
+   * Android it is an activity of its own, which sends the app to the background, and aborting then
+   * would end the attempt the dialog is answering.
+   */
+  const abortOnBackground = useCallback(() => {
+    if (!askingPermission.current) abort();
+  }, [abort]);
+  useOnBackground(abortOnBackground);
 
   useEffect(
     () => () => {

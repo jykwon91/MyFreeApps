@@ -90,7 +90,6 @@ export default function Conversation({ language, scenario, level }: Conversation
     ackPrivacy: privacyAck.ack,
     focusTypedAnswer,
   });
-  useOnBackground(recognition.abort);
   useOnBackground(session.interrupt);
   useOnBackground(synthesis.cancel);
   useOnResume(session.resume, 0);
