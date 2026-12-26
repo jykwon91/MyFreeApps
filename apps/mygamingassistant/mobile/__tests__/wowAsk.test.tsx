@@ -176,7 +176,20 @@ describe("the largest text sizes", () => {
     }
   });
 
-  it("still lets the box grow to its lines at the normal text size", async () => {
+  it.each([1, 2])("starts small and grows to its cap, not drawn at the cap while empty, at text size %s", async (scale) => {
+    setFontScale(scale);
+    const pixelFontScale = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+    try {
+      await open();
+      const { minHeight, maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { minHeight: number; maxHeight: number };
+      expect(minHeight).toBeLessThan(maxHeight);
+    } finally {
+      pixelFontScale.mockRestore();
+      setFontScale(1);
+    }
+  });
+
+  it("lets the box grow to several lines at the normal text size", async () => {
     await open();
     const { maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { maxHeight: number };
     expect(maxHeight).toBeGreaterThan(ASK_LAYOUT.composerLineHeightFactor * 3 * 10);

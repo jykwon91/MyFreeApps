@@ -63,7 +63,8 @@ export const ASK_LAYOUT = {
   nudge: 8,
   /** A "You" pill's side padding. */
   pillPadding: 4,
-  /** The text box grows to this many lines, then scrolls inside. */
+  /** The empty text box is this many lines tall (plus its padding), grows to `composerMaxLines`, then scrolls inside. */
+  composerMinLines: 2,
   composerMaxLines: 4,
   composerLineHeightFactor: 1.4,
   /** ...and never taller than this share of the screen, whatever the phone's text size. */

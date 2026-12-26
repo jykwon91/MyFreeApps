@@ -1,9 +1,9 @@
 import { type ComponentRef, createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Dimensions, StyleSheet, Text, TextInput, View } from "react-native";
 import FormField from "../components/FormField";
 import { FIELD_BORDER_TEST_ID, fieldErrorsSummary } from "../constants/formField";
-import { MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
+import { MULTILINE_FIELD_MAX_SCREEN_SHARE, MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
@@ -259,6 +259,33 @@ describe("FormField", () => {
       expect(style.minHeight).toBeLessThanOrEqual(100);
       expect(style.maxHeight).toBe(100);
       await screen.unmount();
+    }
+  });
+
+  it("keeps a large minimum within a share of a short window at the largest text size, so the keyboard never leaves only an empty box", async () => {
+    const original = Dimensions.get("window");
+    const short = { ...original, height: 667 };
+    try {
+      for (const [minHeight, scale] of [[220, 3.57], [160, 3.57], [220, 2]] as const) {
+        Dimensions.set({ window: { ...short, fontScale: scale }, screen: { ...short, fontScale: scale } });
+        await render(<FormField inputStyle={{ minHeight }} label="Message" multiline />);
+        expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBeLessThanOrEqual(667 * MULTILINE_FIELD_MAX_SCREEN_SHARE);
+        await screen.unmount();
+      }
+    } finally {
+      Dimensions.set({ window: original, screen: original });
+    }
+  });
+
+  it("never cuts a minimum asked for at the default text size, even on a short window", async () => {
+    const original = Dimensions.get("window");
+    const short = { ...original, height: 400, fontScale: 1 };
+    try {
+      Dimensions.set({ window: short, screen: short });
+      await render(<FormField inputStyle={{ minHeight: 220 }} label="Message" multiline />);
+      expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBe(220);
+    } finally {
+      Dimensions.set({ window: original, screen: original });
     }
   });
 });

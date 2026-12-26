@@ -911,12 +911,15 @@ describe("at the largest text size", () => {
     const tall = Dimensions.get("window");
     setFontScale(3.5);
     Dimensions.set({ window: { ...tall, height: 500, fontScale: 3.5 }, screen: { ...tall, height: 500, fontScale: 3.5 } });
-    servePeople([ONE]);
-    await renderApp("/people");
-    await openDrafting("Test Person 1");
+    try {
+      servePeople([ONE]);
+      await renderApp("/people");
+      await openDrafting("Test Person 1");
 
-    const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
-    expect(maxHeight).toBe(500 * DRAFT_MAX_SCREEN_SHARE);
-    Dimensions.set({ window: tall, screen: tall });
+      const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
+      expect(maxHeight).toBe(500 * DRAFT_MAX_SCREEN_SHARE);
+    } finally {
+      Dimensions.set({ window: tall, screen: tall });
+    }
   });
 });

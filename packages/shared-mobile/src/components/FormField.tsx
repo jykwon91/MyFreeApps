@@ -25,7 +25,7 @@ export default function FormField({
   ...inputProps
 }: FormFieldProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: windowHeight } = useWindowDimensions();
 
   return (
     <View style={[{ gap: spacing.xs }, style]}>
@@ -47,7 +47,7 @@ export default function FormField({
               fontSize: fontSize.md,
             },
             inputStyle,
-            multiline ? { minHeight: multilineFieldMinHeight(inputStyle, fontScale) } : null,
+            multiline ? { minHeight: multilineFieldMinHeight(inputStyle, fontScale, windowHeight) } : null,
           ]}
         />
         {/* Drawn over the input rather than on it: Android paints its native underline across a bordered multi-line input. */}

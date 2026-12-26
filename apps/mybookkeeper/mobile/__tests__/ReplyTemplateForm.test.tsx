@@ -8,6 +8,7 @@ import { Alert, StyleSheet } from "react-native";
 import { Provider } from "react-redux";
 import { REPLY_TEMPLATE_BODY_MAX_LENGTH, REPLY_TEMPLATE_BODY_MIN_HEIGHT, REPLY_TEMPLATE_MESSAGES as MESSAGES } from "../src/constants/replyTemplates";
 import ReplyTemplateCreateScreen from "../src/features/replyTemplates/ReplyTemplateCreateScreen";
+import ReplyTemplateFormSkeleton from "../src/features/replyTemplates/ReplyTemplateFormSkeleton";
 import ReplyTemplateEditScreen from "../src/features/replyTemplates/ReplyTemplateEditScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
@@ -106,6 +107,21 @@ describe("at a large text size", () => {
     setFontScale(2);
     await showCreate();
     expect(StyleSheet.flatten(messageInput().props.style).minHeight).toBe(REPLY_TEMPLATE_BODY_MIN_HEIGHT * 2);
+  });
+
+  it("draws the loading box as tall as the message box it stands in for, so the form doesn't jump when it loads", async () => {
+    setFontScale(2);
+    await render(<ReplyTemplateFormSkeleton />);
+    const heights: unknown[] = [];
+    const walk = (node: unknown): void => {
+      if (node === null || typeof node !== "object") return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      const { props, children } = node as { props?: { style?: unknown }; children?: unknown };
+      heights.push(StyleSheet.flatten(props?.style as never)?.height);
+      walk(children);
+    };
+    walk(screen.toJSON());
+    expect(heights).toContain(REPLY_TEMPLATE_BODY_MIN_HEIGHT * 2);
   });
 });
 

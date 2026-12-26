@@ -1,7 +1,7 @@
+import { MULTILINE_FIELD_MIN_HEIGHT } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { render } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
-import { MULTILINE_MIN_HEIGHT } from "../src/constants/newRecipe";
 import { TWEAK_SKELETON_STEPS } from "../src/constants/tweakRecipe";
 import TweakRecipeSkeleton from "../src/features/tweakRecipe/TweakRecipeSkeleton";
 
@@ -26,7 +26,7 @@ describe("the tweak form's skeleton", () => {
     setFontScale(scale);
     const screen = await render(<TweakRecipeSkeleton />);
 
-    const tall = heights(screen.toJSON() as Node | Node[] | null).filter((height) => height === MULTILINE_MIN_HEIGHT * scale);
+    const tall = heights(screen.toJSON() as Node | Node[] | null).filter((height) => height === MULTILINE_FIELD_MIN_HEIGHT * scale);
     expect(tall).toHaveLength(1 + TWEAK_SKELETON_STEPS);
   });
 });
