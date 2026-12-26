@@ -395,7 +395,7 @@ async def test_late_signups_get_one_dm_and_earlier_players_none_extra(
     await process_due_notifications(now=_NOW + timedelta(minutes=3))  # fallback: every DM delivered
 
     # Two hours on: a new signup, a queued player, a tentative one with DMs closed.
-    later = _NOW + timedelta(seconds=3000)
+    later = _NOW + timedelta(hours=2)
     await _signup(db, event, "52")
     await _signup(db, event, "53", status="queued")
     await _signup(db, event, "54", status="tentative")
