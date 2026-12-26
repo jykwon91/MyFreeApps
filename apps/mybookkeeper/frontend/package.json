@@ -34,7 +34,7 @@
     "date-fns": "^4.1.0",
     "jszip": "^3.10.1",
     "lucide-react": "^1.14.0",
-    "mammoth": "^1.12.0",
+    "mammoth": "^1.12.3",
     "mybookkeeper-frontend": "file:",
     "posthog-js": "^1.387.0",
     "qrcode.react": "^4.2.0",
