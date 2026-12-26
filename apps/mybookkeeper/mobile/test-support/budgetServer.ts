@@ -26,6 +26,9 @@ export interface BudgetServer {
   /** Reads of this month stay unanswered until `release`. */
   hold: (month: string) => void;
   release: (month: string) => void;
+  /** The workspace list (which carries the role) stays unanswered until `releaseRole`. */
+  holdRole: () => void;
+  releaseRole: () => void;
   /** Writes stay unanswered until `releaseWrites`. */
   holdWrites: () => void;
   releaseWrites: () => void;
@@ -56,6 +59,8 @@ export function startBudgetServer(setup: Record<string, BudgetMonth> = {}): Budg
   const held = new Map<string, Array<() => void>>();
   const holding = new Set<string>();
   const writeWaiting: Array<() => void> = [];
+  const roleWaiting: Array<() => void> = [];
+  let isHoldingRole = false;
   let isHoldingWrites = false;
   const server: BudgetServer = {
     answers: { ...setup }, failWith: null, role: "owner", roleAnswers: 0, failWritesWith: null, months: [], writes: [],
@@ -64,6 +69,13 @@ export function startBudgetServer(setup: Record<string, BudgetMonth> = {}): Budg
       holding.delete(month);
       held.get(month)?.forEach((answer) => answer());
       held.delete(month);
+    },
+    holdRole: () => {
+      isHoldingRole = true;
+    },
+    releaseRole: () => {
+      isHoldingRole = false;
+      roleWaiting.splice(0).forEach((answer) => answer());
     },
     holdWrites: () => {
       isHoldingWrites = true;
@@ -80,7 +92,10 @@ export function startBudgetServer(setup: Record<string, BudgetMonth> = {}): Budg
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
     if (config.url === "/organizations") server.roleAnswers += 1;
-    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
+    if (config.url === "/organizations") {
+      const answerRole = () => respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
+      return isHoldingRole ? new Promise<AxiosResponse>((resolve) => roleWaiting.push(() => void answerRole().then(resolve))) : answerRole();
+    }
     const categoryId = /^\/budgets\/(.+)$/.exec(config.url ?? "")?.[1];
     if (config.method?.toLowerCase() === "put" && categoryId) {
       const body = JSON.parse(String(config.data)) as BudgetWrite["body"];

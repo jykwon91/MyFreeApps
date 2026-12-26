@@ -3,6 +3,7 @@ import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-li
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import { EmptyState, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import type { WriteAccess } from "../../types/WriteAccess";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES } from "../../constants/budget";
 import HomeCard from "../home/HomeCard";
 import BudgetLineRow from "./BudgetLineRow";
@@ -11,17 +12,24 @@ import BudgetUncategorizedRow from "./BudgetUncategorizedRow";
 
 interface BudgetBodyProps {
   budget: BudgetMonth;
-  /** False for a viewer: rows only read, and the empty state has no way to add. */
-  canEdit: boolean;
+  /** Only "allowed" offers edits. A viewer ("denied") is told nothing can be added; until the role is known ("loading") the empty state says nothing either way, since an owner would be misled by the viewer's words and a viewer by the owner's. */
+  access: WriteAccess;
   onEdit: (line: BudgetLine) => void;
   onAddCategory: () => void;
 }
 
+const EMPTY_BODY: Record<WriteAccess, string> = {
+  allowed: MSG.empty,
+  denied: MESSAGES.emptyForViewer,
+  loading: MESSAGES.emptyWhileRoleLoads,
+};
+
 /** The totals, then every category; with no category and no spending there is nothing to budget, and the empty state says how to start. */
-export default function BudgetBody({ budget, canEdit, onEdit, onAddCategory }: BudgetBodyProps) {
+export default function BudgetBody({ budget, access, onEdit, onAddCategory }: BudgetBodyProps) {
+  const canEdit = access === "allowed";
   const { colors, spacing, fontSize } = useTheme();
   if (budget.lines.length === 0 && budget.uncategorized_spent_cents === 0) {
-    return <EmptyState action={canEdit ? { label: MSG.emptyAction, onPress: onAddCategory } : undefined} body={canEdit ? MSG.empty : MESSAGES.emptyForViewer} heading={MESSAGES.emptyHeading} />;
+    return <EmptyState action={canEdit ? { label: MSG.emptyAction, onPress: onAddCategory } : undefined} body={EMPTY_BODY[access]} heading={MESSAGES.emptyHeading} />;
   }
 
   return (

@@ -260,7 +260,7 @@ describe("the budget screen", () => {
     startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: [], uncategorized_spent_cents: 0, totals: { budgeted_cents: null, spent_cents: 0, remaining_cents: null, percent_used: null, is_over_budget: false } }) });
     await open();
     await screen.findByText(MESSAGES.emptyHeading);
-    expect(screen.getByText(MSG.empty)).toBeTruthy();
+    expect(await screen.findByText(MSG.empty)).toBeTruthy();
     expect(screen.getByTestId("budget-month-nav")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MSG.emptyAction }));
     expect(router.push).toHaveBeenCalledWith("/spending-categories");
@@ -368,6 +368,36 @@ describe("the budget screen", () => {
     expect(announce).toHaveBeenCalledTimes(2);
   });
 
+  it("reads a month again when the person goes to one still loading and straight back", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const server = startBudgetServer();
+    await loaded();
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByTestId("budget-total-spent");
+    expect(announce).toHaveBeenCalledTimes(1);
+    server.hold(shiftMonth(THIS_MONTH, 2));
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByTestId("budget-skeleton");
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.previousMonth("")) }));
+    await screen.findByTestId("budget-body");
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(announce.mock.calls[1]).toEqual(announce.mock.calls[0]);
+    await act(async () => server.release(shiftMonth(THIS_MONTH, 2)));
+  });
+
+  it("reads the month out when Try again gets it after it failed to load", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const server = startBudgetServer();
+    await loaded();
+    server.failWith = 500;
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByText(MESSAGES.loadFailedHeading);
+    server.failWith = null;
+    await fireEvent.press(screen.getByRole("button", { name: MONEY_VIEWS_MESSAGES.tryAgain }));
+    await screen.findByTestId("budget-body");
+    expect(announce.mock.calls.map(([words]) => words)).toEqual([`${formatMonthLong(NEXT_MONTH)}, ${MESSAGES.monthCouldntLoad}`, expect.stringContaining(`${formatMonthLong(NEXT_MONTH)}, 95 dollars and 50 cents left`)]);
+  });
+
   it("says how many categories are over budget in the totals, one or more", async () => {
     const base = aBudgetMonth();
     startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: base.lines.map((line) => (line.spending_category_id === "c1" ? { ...line, is_over_budget: true } : line)) }) });
@@ -389,6 +419,35 @@ describe("the budget screen", () => {
     expect(row).toHaveProp("accessibilityLabel", expect.stringContaining("Test Category 1"));
     expect(within(row).queryByTestId("budget-line-c1-row")).toBeNull();
     expect(within(row).getByTestId("budget-line-c1-row", SHOWN)).toBeTruthy();
+  });
+
+  describe("while the role is not known yet", () => {
+    const EMPTY = { lines: [], uncategorized_spent_cents: 0, totals: { budgeted_cents: null, spent_cents: 0, remaining_cents: null, percent_used: null, is_over_budget: false } };
+
+    it("tells an empty month's reader neither the viewer's words nor the owner's instruction, then gives an owner theirs", async () => {
+      const server = startBudgetServer({ [THIS_MONTH]: aBudgetMonth(EMPTY) });
+      server.holdRole();
+      await open();
+      await screen.findByText(MESSAGES.emptyHeading);
+      expect(screen.getByText(MESSAGES.emptyWhileRoleLoads)).toBeTruthy();
+      expect(screen.queryByText(MESSAGES.emptyForViewer)).toBeNull();
+      expect(screen.queryByText(MSG.empty)).toBeNull();
+      expect(screen.queryByRole("button", { name: MSG.emptyAction })).toBeNull();
+      await act(async () => server.releaseRole());
+      expect(await screen.findByText(MSG.empty)).toBeTruthy();
+      expect(screen.queryByText(MESSAGES.emptyForViewer)).toBeNull();
+      expect(screen.getByRole("button", { name: MSG.emptyAction })).toBeTruthy();
+    });
+
+    it("offers no Set or Edit on a row until an owner's role arrives", async () => {
+      const server = startBudgetServer();
+      server.holdRole();
+      await open();
+      await screen.findByTestId("budget-body");
+      expect(screen.queryByText(MSG.editBudget, SHOWN)).toBeNull();
+      await act(async () => server.releaseRole());
+      expect((await screen.findAllByText(MSG.editBudget, SHOWN)).length).toBeGreaterThan(0);
+    });
   });
 
   describe("for a viewer", () => {
