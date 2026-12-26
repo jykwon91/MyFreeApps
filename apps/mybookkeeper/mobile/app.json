@@ -41,7 +41,6 @@
         "expo-image-picker",
         {
           "photosPermission": "I need your photos to read the receipts you choose.",
-          "cameraPermission": false,
           "microphonePermission": false
         }
       ],

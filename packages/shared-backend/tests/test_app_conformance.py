@@ -1481,6 +1481,8 @@ class TestPlaidPhoneAppsRaiseTheAndroidMinSdk:
 
     @pytest.mark.parametrize("mobile", _PLAID_APPS, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
     def test_app_json_sets_min_sdk_for_plaid(self, mobile: Path) -> None:
+        dependencies = json.loads((mobile / "package.json").read_text(encoding="utf-8"))["dependencies"]
+        assert "expo-build-properties" in dependencies, f"{mobile.relative_to(_REPO_ROOT).as_posix()} must depend on expo-build-properties."
         plugins = json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"].get("plugins", [])
         options = next(
             (plugin[1] for plugin in plugins if isinstance(plugin, list) and plugin[0] == "expo-build-properties"),
@@ -1490,6 +1492,48 @@ class TestPlaidPhoneAppsRaiseTheAndroidMinSdk:
         assert min_sdk >= self._PLAID_MIN_SDK, (
             f"{mobile.relative_to(_REPO_ROOT).as_posix()}/app.json must set expo-build-properties "
             f"android.minSdkVersion to at least {self._PLAID_MIN_SDK} (it is {min_sdk}): the Plaid SDK needs it."
+        )
+
+
+class TestCameraPhoneAppsKeepTheCameraPermission:
+    """A plugin option `"cameraPermission": false` makes the config plugin block android.permission.CAMERA
+    (tools:node="remove" in the merged manifest) and delete NSCameraUsageDescription on iOS. expo-image-picker's
+    plugin does this when asked to, so an app that also uses expo-camera could never be granted the camera on
+    Android: "Allow" became "Open settings" and its settings page listed no permissions."""
+
+    _CAMERA_APPS = [
+        mobile
+        for mobile in sorted(_REPO_ROOT.glob("apps/*/mobile"))
+        if "expo-camera" in json.loads((mobile / "package.json").read_text(encoding="utf-8")).get("dependencies", {})
+    ]
+
+    def test_there_are_camera_phone_apps_to_check(self) -> None:
+        assert self._CAMERA_APPS, "No phone app depends on expo-camera, so the checks below would pass on nothing."
+
+    @pytest.mark.parametrize("mobile", _CAMERA_APPS, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_no_plugin_blocks_the_camera(self, mobile: Path) -> None:
+        expo = json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"]
+        blockers = [
+            plugin[0]
+            for plugin in expo.get("plugins", [])
+            if isinstance(plugin, list) and len(plugin) > 1 and isinstance(plugin[1], dict) and plugin[1].get("cameraPermission") is False
+        ]
+        assert "android.permission.CAMERA" not in expo.get("android", {}).get("blockedPermissions", []), (
+            f"{mobile.relative_to(_REPO_ROOT).as_posix()}/app.json lists android.permission.CAMERA in "
+            "expo.android.blockedPermissions although the app depends on expo-camera."
+        )
+        assert not blockers, (
+            f"{mobile.relative_to(_REPO_ROOT).as_posix()}/app.json sets \"cameraPermission\": false on {blockers}, "
+            "which strips android.permission.CAMERA although the app depends on expo-camera."
+        )
+
+    @pytest.mark.parametrize("mobile", _CAMERA_APPS, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_expo_camera_plugin_gives_the_ios_usage_text(self, mobile: Path) -> None:
+        plugins = json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"].get("plugins", [])
+        options = next((plugin[1] for plugin in plugins if isinstance(plugin, list) and plugin[0] == "expo-camera"), {})
+        assert isinstance(options.get("cameraPermission"), str) and options["cameraPermission"].strip(), (
+            f"{mobile.relative_to(_REPO_ROOT).as_posix()}/app.json must give the expo-camera plugin a "
+            "cameraPermission text, which becomes NSCameraUsageDescription."
         )
 
 
