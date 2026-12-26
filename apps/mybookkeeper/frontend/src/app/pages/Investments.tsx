@@ -13,9 +13,9 @@ import HoldingsBody from "@/app/features/holdings/HoldingsBody";
 import HoldingsSkeleton from "@/app/features/holdings/HoldingsSkeleton";
 import RemoveHoldingDialog from "@/app/features/holdings/RemoveHoldingDialog";
 import { holdingsAccountFrom, holdingsSearchParams } from "@/app/features/holdings/holdings-search-params";
-import { investmentAccounts, manualInvestmentAccounts } from "@/app/features/holdings/investment-accounts";
+import { investmentAccounts, manualInvestmentAccounts } from "@mybookkeeper/api-client/utils/investmentAccounts";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 const ACCOUNTS_PATH = "/financial-accounts";
 

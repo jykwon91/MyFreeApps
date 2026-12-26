@@ -1,6 +1,6 @@
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 const CONFLICT = 409;
 

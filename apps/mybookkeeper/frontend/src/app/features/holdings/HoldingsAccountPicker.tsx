@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import Select from "@/shared/components/ui/Select";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 export interface HoldingsAccountPickerProps {
   accounts: FinancialAccount[];

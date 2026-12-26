@@ -1,5 +1,5 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 const TOTAL_TILES = 3;
 const ALLOCATION_ROWS = 3;

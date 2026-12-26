@@ -1,5 +1,5 @@
-import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "../constants/holdingsMessages";
+import type { Holding } from "../types/investments/holding";
 
 /** What a holding is called on screen: its ticker, else its name. */
 export function holdingLabel(holding: Holding): string {

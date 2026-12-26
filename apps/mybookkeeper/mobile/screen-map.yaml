@@ -30,7 +30,7 @@ routes:
   /savings:
     not_on_mobile: Daily researched savings ideas; the website only for now.
   /investments:
-    not_on_mobile: The holdings of the investment accounts; the website only for now.
+    screen: (app)/investments/index
   /cash-flow:
     screen: (app)/cash-flow/index
   /personal-finances:

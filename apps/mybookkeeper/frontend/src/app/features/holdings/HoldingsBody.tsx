@@ -2,7 +2,7 @@ import type { Holding } from "@mybookkeeper/api-client/types/investments/holding
 import type { HoldingList } from "@mybookkeeper/api-client/types/investments/holding-list";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import HoldingsAllocationChart from "./HoldingsAllocationChart";
 import HoldingsList from "./HoldingsList";
 import HoldingsSkeleton from "./HoldingsSkeleton";

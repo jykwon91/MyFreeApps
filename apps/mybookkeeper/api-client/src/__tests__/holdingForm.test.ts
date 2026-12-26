@@ -9,7 +9,7 @@ import {
   toHoldingUpdateRequest,
   trimDecimal,
 } from "../utils/holdingForm";
-import { formatGainLossPercent, formatPrice, formatQuantity, gainLossDirection } from "../utils/holdingFormat";
+import { formatGainLossPercent, formatPrice, formatQuantity, formatShare, gainLossDirection } from "../utils/holdingFormat";
 
 const filled = { ...emptyHoldingForm("a1"), ticker: " vti ", quantity: "10.5", price: "250.1234" };
 
@@ -76,7 +76,7 @@ describe("toHoldingCreateRequest", () => {
 
 describe("toHoldingUpdateRequest", () => {
   it("sends only what changed", () => {
-    const before = holdingToFormValues(holding());
+    const before = holdingToFormValues(holding(), ".");
     expect(toHoldingUpdateRequest(before, before, ".")).toEqual({});
     expect(toHoldingUpdateRequest(before, { ...before, price: "260" }, ".")).toEqual({ price: "260" });
     expect(toHoldingUpdateRequest(before, { ...before, costBasis: "" }, ".")).toEqual({ cost_basis_cents: null });
@@ -88,8 +88,17 @@ describe("toHoldingUpdateRequest", () => {
 
 describe("holdingToFormValues", () => {
   it("drops the server's trailing zeros", () => {
-    expect(holdingToFormValues(holding())).toMatchObject({ quantity: "10.5", price: "250.1234", costBasis: "2000" });
+    expect(holdingToFormValues(holding(), ".")).toMatchObject({ quantity: "10.5", price: "250.1234", costBasis: "2000" });
     expect(trimDecimal("100.000")).toBe("100");
+  });
+
+  it("opens every number in the keypad's own mark, so a comma keypad never reads a share count's decimals as thousands", () => {
+    const form = holdingToFormValues(holding({ quantity: "1.2340000000", price: "250.12340000", cost_basis_cents: 200_050 }), ",");
+    expect(form).toMatchObject({ quantity: "1,234", price: "250,1234", costBasis: "2000,5" });
+    // Read back on the same keypad, the opened text is what the server sent, not 1234 shares.
+    expect(decimalText(form.quantity, ",")).toBe("1.234");
+    expect(toHoldingUpdateRequest(form, form, ",")).toEqual({});
+    expect(toHoldingUpdateRequest(form, { ...form, quantity: `${form.quantity}5` }, ",")).toEqual({ quantity: "1.2345" });
   });
 });
 
@@ -99,6 +108,12 @@ describe("holding formatting", () => {
     expect(formatQuantity(null)).toBe("—");
     expect(formatPrice("250.12340000", "USD")).toBe("$250.1234");
     expect(formatPrice("10", "USD")).toBe("$10.00");
+  });
+
+  it("writes a share of a total with one decimal and no sign", () => {
+    expect(formatShare(42.5)).toBe("42.5%");
+    expect(formatShare(0)).toBe("0.0%");
+    expect(formatShare(100)).toBe("100.0%");
   });
 
   it("signs a percent and names the direction", () => {

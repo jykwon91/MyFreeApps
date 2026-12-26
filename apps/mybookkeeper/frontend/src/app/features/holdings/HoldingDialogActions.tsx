@@ -1,5 +1,5 @@
 import { Button, LoadingButton } from "@platform/ui";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 export interface HoldingDialogActionsProps {
   onCancel: () => void;

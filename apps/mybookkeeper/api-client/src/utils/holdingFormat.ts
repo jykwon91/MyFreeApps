@@ -26,6 +26,11 @@ export function formatGainLossPercent(percent: number | null): string {
   return `${sign}${percent.toFixed(1)}%`;
 }
 
+/** A share of a total as "42.5%": one decimal, no sign. */
+export function formatShare(percent: number): string {
+  return `${percent.toFixed(1)}%`;
+}
+
 /** Whether a gain/loss reads as up, down or flat; null when unknown. */
 export function gainLossDirection(cents: number | null): "gain" | "loss" | "flat" | null {
   if (cents === null) return null;

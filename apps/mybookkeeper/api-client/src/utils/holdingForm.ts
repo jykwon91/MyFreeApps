@@ -13,7 +13,9 @@ import type { HoldingFormProblem } from "../types/investments/holding-form-probl
 import type { HoldingFormProblems } from "../types/investments/holding-form-problems";
 import type { HoldingFormValues } from "../types/investments/holding-form-values";
 import type { HoldingUpdateRequest } from "../types/investments/holding-update-request";
+import { centsToMoneyText } from "./centsToMoneyText";
 import { decimalPlaces, decimalText } from "./decimalText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
 
 /**
@@ -127,14 +129,15 @@ export function trimDecimal(value: string | null): string {
   return value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;
 }
 
-export function holdingToFormValues(holding: Holding): HoldingFormValues {
+/** The edit form's starting text, in the keypad's own decimal mark so a digit typed after it is never misread as thousands. */
+export function holdingToFormValues(holding: Holding, decimalSeparator: DecimalSeparator): HoldingFormValues {
   return {
     financialAccountId: holding.financial_account_id,
     ticker: holding.ticker_symbol ?? "",
     name: holding.name ?? "",
     securityType: holding.security_type,
-    quantity: trimDecimal(holding.quantity),
-    price: trimDecimal(holding.price),
-    costBasis: holding.cost_basis_cents === null ? "" : String(holding.cost_basis_cents / 100),
+    quantity: decimalTextForKeypad(trimDecimal(holding.quantity), decimalSeparator),
+    price: decimalTextForKeypad(trimDecimal(holding.price), decimalSeparator),
+    costBasis: centsToMoneyText(holding.cost_basis_cents, decimalSeparator),
   };
 }

@@ -1,4 +1,4 @@
-import type { HoldingFormProblem } from "@mybookkeeper/api-client/types/investments/holding-form-problem";
+import type { HoldingFormProblem } from "../types/investments/holding-form-problem";
 
 export const HOLDINGS_MESSAGES = {
   pageTitle: "Investments",
