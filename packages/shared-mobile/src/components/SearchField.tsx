@@ -69,7 +69,7 @@ export default function SearchField({
           </Pressable>
         ) : null}
       </View>
-    {counter ? <CharacterCounter counter={counter} /> : null}
+      {counter ? <CharacterCounter counter={counter} /> : null}
     </View>
   );
 }

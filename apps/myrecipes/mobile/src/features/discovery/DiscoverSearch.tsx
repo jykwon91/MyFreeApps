@@ -16,6 +16,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import { DISCOVER_ROUTE, DISCOVERY_DETAIL_PATHNAME, DISCOVERY_MESSAGES } from "../../constants/discovery";
 import type { AppStore, RootState } from "../../lib/store";
 import { characterCount } from "@platform/core/utils/characterCount";
+import { clipToLength } from "@platform/core/utils/clipToLength";
 import { formatCount } from "@platform/core/utils/count";
 import DiscoverIdle from "./DiscoverIdle";
 import DiscoverNoResults from "./DiscoverNoResults";
@@ -54,7 +55,7 @@ export default function DiscoverSearch() {
   }, [dispatch, isFocused]);
 
   function changeInput(text: string): void {
-    setInput(text);
+    setInput(clipToLength(text, DISCOVERY_QUERY_MAX_LENGTH));
     dispatch(searchFailureDismissed());
   }
 
@@ -129,7 +130,6 @@ export default function DiscoverSearch() {
           accessibilityLabel="Dish to search the web for"
           counter={characterCount(input, DISCOVERY_QUERY_MAX_LENGTH)}
           editable={!isSearching}
-          maxLength={DISCOVERY_QUERY_MAX_LENGTH}
           onChangeText={changeInput}
           onClear={() => changeInput("")}
           onSubmit={() => void runSearch(input)}

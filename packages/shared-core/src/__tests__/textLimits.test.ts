@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { characterCount } from "../utils/characterCount";
+import { clipToLength } from "../utils/clipToLength";
 import { characterCounter } from "../utils/characterCounter";
 import { textLength } from "../utils/textLength";
 import { tooLongProblem } from "../utils/tooLongProblem";
@@ -57,5 +58,19 @@ describe("tooLongProblem", () => {
     expect(EMOJI.length).toBe(2);
     expect(tooLongProblem(EMOJI.repeat(200), 200)).toBeUndefined();
     expect(tooLongProblem(EMOJI.repeat(201), 200)).toBe("Keep this to 200 characters or fewer.");
+  });
+});
+
+describe("clipToLength", () => {
+  it("cuts to a number of code points, never through an emoji", () => {
+    expect(clipToLength(EMOJI.repeat(5), 3)).toBe(EMOJI.repeat(3));
+    expect(clipToLength(`a${EMOJI}b`, 2)).toBe(`a${EMOJI}`);
+    expect(clipToLength("abcdef", 4)).toBe("abcd");
+  });
+
+  it("returns text within the limit untouched, and an empty one for a limit of none", () => {
+    expect(clipToLength(EMOJI.repeat(3), 3)).toBe(EMOJI.repeat(3));
+    expect(clipToLength("", 3)).toBe("");
+    expect(clipToLength("abc", 0)).toBe("");
   });
 });

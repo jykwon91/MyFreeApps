@@ -232,6 +232,20 @@ describe("searching", () => {
     expect(screen.getByText(`4 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("stops at the limit in characters as the counter counts them, so a query of emoji isn't cut at half of it", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+
+    await fireEvent.changeText(box, "😀".repeat(limit - 1));
+    expect(screen.getByLabelText("Dish to search the web for").props.value).toBe("😀".repeat(limit - 1));
+
+    await fireEvent.changeText(box, "😀".repeat(limit + 5));
+    expect(screen.getByLabelText("Dish to search the web for").props.value).toBe("😀".repeat(limit));
+    expect(screen.getByText(`${limit} / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("clears a failed search's message when coming back to Discover, and when the query changes", async () => {
     discoveryRoutes({ "POST /discovery/search": () => reply(503, { detail: "no" }) });
     await openDiscover();
