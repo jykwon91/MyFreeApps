@@ -75,6 +75,15 @@ describe("ConnectedBanksSection", () => {
     await waitFor(() => expect(showError).toHaveBeenCalledWith(MSG.needsSignIn));
   });
 
+  it("a sync refused for too many attempts says to wait, not to try again", async () => {
+    loaded([anItem()]);
+    syncItem.mockReturnValue({ unwrap: () => Promise.reject({ status: 429, data: { detail: "Too many attempts" } }) });
+    render(<ConnectedBanksSection onReconnect={vi.fn()} onAddInvestments={vi.fn()} reconnectingItemId={undefined} />);
+    await userEvent.click(screen.getByTestId("connected-bank-sync"));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(MSG.tooManyAttempts));
+    expect(showError).not.toHaveBeenCalledWith(MSG.syncFailed);
+  });
+
   it("a connection needing a sign-in offers Reconnect instead of Sync now", async () => {
     loaded([anItem({ status: "login_required", error_code: "ITEM_LOGIN_REQUIRED" })]);
     const onReconnect = vi.fn();

@@ -6,6 +6,7 @@ import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item"
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { describeSyncChanges } from "@mybookkeeper/api-client/utils/plaidItemFormat";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { plaidInvestmentsNote } from "@/shared/lib/plaidInvestmentsNote";
 import { plaidItemStatusNote } from "@mybookkeeper/api-client/utils/plaidItemStatusNote";
 
@@ -37,7 +38,9 @@ export default function ConnectedBankRow({ item, onReconnect, onAddInvestments, 
       if (result.status === PLAID_ITEM_STATUS_ACTIVE) showSuccess(MSG.synced(describeSyncChanges(result)));
       else showError(MSG.needsSignIn);
     } catch (err) {
-      showError(httpStatus(err) === CONFLICT ? MSG.needsSignIn : MSG.syncFailed);
+      if (httpStatus(err) === CONFLICT) showError(MSG.needsSignIn);
+      else if (isRateLimited(err)) showError(MSG.tooManyAttempts);
+      else showError(MSG.syncFailed);
     }
   }
 

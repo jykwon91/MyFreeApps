@@ -7,6 +7,7 @@ import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plai
 import { isPlaidInvestmentsUnavailable } from "@mybookkeeper/api-client/utils/isPlaidInvestmentsUnavailable";
 import { isPlaidNotConfigured } from "@mybookkeeper/api-client/utils/isPlaidNotConfigured";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { forgetPlaidLinkSession, persistPlaidLinkSession } from "@/shared/lib/plaidLinkSessionStorage";
 import { toPendingConnection } from "@/shared/lib/plaidPendingConnection";
 import type { PlaidLinkBeginOptions } from "@/shared/types/plaid/plaid-link-begin-options";
@@ -50,7 +51,7 @@ export function usePlaidLinkFlow({ receivedRedirectUri, resume = null, onSettled
     if (itemId !== null) {
       markReconnected(itemId).unwrap().then(
         () => showSuccess(addedInvestments ? MSG.investmentsAdded : MSG.reconnected),
-        () => showError(MSG.reconnectFailed),
+        (err: unknown) => showError(isRateLimited(err) ? MSG.tooManyAttempts : MSG.reconnectFailed),
       ).finally(() => onSettled?.());
       return;
     }
@@ -104,6 +105,7 @@ export function usePlaidLinkFlow({ receivedRedirectUri, resume = null, onSettled
       setStarting(undefined);
       if (isPlaidInvestmentsUnavailable(err)) showError(MSG.investmentsNotEnabled);
       else if (isPlaidNotConfigured(err)) showError(MSG.notConfigured);
+      else if (isRateLimited(err)) showError(MSG.tooManyAttempts);
       else showError(MSG.startFailed);
     }
   }, [createLinkToken]);

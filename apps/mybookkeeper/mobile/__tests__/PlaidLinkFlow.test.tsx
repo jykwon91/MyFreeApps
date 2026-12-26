@@ -243,6 +243,16 @@ describe("connecting a bank on the phone", () => {
     expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
   });
 
+  it("says to wait, not to try again, when the server has refused too many Link tokens", async () => {
+    const server = startPlaidServer();
+    server.failNextLinkToken = { status: 429, detail: "Too many attempts" };
+    await show(server);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
+    expect(await screen.findByText(MSG.tooManyAttempts)).toBeTruthy();
+    expect(screen.queryByText(MSG.startFailed)).toBeNull();
+    expect(fakePlaidLink.sessions).toHaveLength(0);
+  });
+
   it("says a demo workspace can't connect a bank", async () => {
     const server = startPlaidServer();
     server.failNextLinkToken = { status: 403, detail: "This feature is not available for demo accounts" };
@@ -430,6 +440,17 @@ describe("reconnecting a bank on the phone", () => {
     await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(1));
     await act(async () => finishLink(aLinkSuccess([])));
     expect(await screen.findByText(MSG.reconnectFailed)).toBeTruthy();
+  });
+
+  it("says to wait, not to try again, when the server has refused too many reconnects", async () => {
+    const server = startPlaidServer({ items: [needsSignIn] });
+    server.failReconnected = { status: 429, detail: "Too many attempts" };
+    await show(server);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.reconnectLabel("Test Bank") }));
+    await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(1));
+    await act(async () => finishLink(aLinkSuccess([])));
+    expect(await screen.findByText(MSG.tooManyAttempts)).toBeTruthy();
+    expect(screen.queryByText(MSG.reconnectFailed)).toBeNull();
   });
 
   it("reloads the list when the connection is gone", async () => {

@@ -17,7 +17,14 @@ from platform_shared.core.provider_webhook_limit import make_check_provider_webh
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
-from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT, PLAID_LINK_CONFIG_ERROR_CODES
+from app.core.plaid_constants import (
+    PLAID_DISCONNECTS_PER_HOUR,
+    PLAID_ERROR_INVALID_PRODUCT,
+    PLAID_LIMIT_WINDOW_SECONDS,
+    PLAID_LINK_CONFIG_ERROR_CODES,
+    PLAID_LINK_TOKENS_PER_HOUR,
+    PLAID_SYNC_TRIGGERS_PER_HOUR,
+)
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
@@ -52,8 +59,11 @@ _webhook_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=60)
 # Anyone can send a badly signed webhook: one WARNING a while, with the count held back.
 rejected_webhook_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
 check_webhook_limit = make_check_provider_webhook_limit(_webhook_limiter, "Plaid webhook")
-# "Sync now" calls Plaid each time.
-_sync_limiter = RateLimiter(max_attempts=30, window_seconds=3600)
+# Everything a signed-in person can press that calls Plaid is charged to their own user id, before the call:
+# "Sync now", connect and reconnect (each queues a background sync) share one budget.
+_sync_limiter = RateLimiter(max_attempts=PLAID_SYNC_TRIGGERS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
+_link_token_limiter = RateLimiter(max_attempts=PLAID_LINK_TOKENS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
+_disconnect_limiter = RateLimiter(max_attempts=PLAID_DISCONNECTS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
 
 
 def _plaid_failure() -> HTTPException:
@@ -66,6 +76,7 @@ async def create_link_token(
     payload: PlaidLinkTokenRequest,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidLinkTokenResponse:
+    _link_token_limiter.check(f"plaid-link-token:{ctx.user_id}")
     try:
         return await plaid_item_service.create_link_token(
             user_id=ctx.user_id,
@@ -104,6 +115,7 @@ async def connect_item(
     background_tasks: BackgroundTasks,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidItemResponse:
+    _sync_limiter.check(f"plaid-sync:{ctx.user_id}")
     try:
         item = await plaid_item_service.connect(
             user_id=ctx.user_id, organization_id=ctx.organization_id, payload=payload,
@@ -144,6 +156,7 @@ async def mark_reconnected(
     background_tasks: BackgroundTasks,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidItemResponse:
+    _sync_limiter.check(f"plaid-sync:{ctx.user_id}")
     try:
         item = await plaid_item_service.mark_reconnected(
             item_id=item_id, user_id=ctx.user_id, organization_id=ctx.organization_id,
@@ -159,6 +172,7 @@ async def disconnect_item(
     item_id: uuid.UUID,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> Response:
+    _disconnect_limiter.check(f"plaid-disconnect:{ctx.user_id}")
     try:
         await plaid_item_service.disconnect(
             item_id=item_id, user_id=ctx.user_id, organization_id=ctx.organization_id,

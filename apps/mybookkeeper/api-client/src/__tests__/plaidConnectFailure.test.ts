@@ -20,6 +20,11 @@ describe("plaidConnectFailure", () => {
     expect(plaidConnectFailure(new Error("offline"))).toBe(FAILURE.unknownOutcome);
   });
 
+  it("tells the person to wait, not to repeat the save at once, when too many attempts were made", () => {
+    expect(plaidConnectFailure({ status: 429, data: { detail: "Too many attempts" } })).toBe(FAILURE.rateLimited);
+    expect(FAILURE.rateLimited).not.toBe(FAILURE.notSaved);
+  });
+
   it("names a refusal no new connection can get past", () => {
     expect(plaidConnectFailure({ status: 503, data: { detail: "Bank sync isn't set up on this server" } })).toBe(MSG.notConfigured);
     expect(plaidConnectFailure({ status: 403, data: { detail: "This feature is not available for demo accounts" } })).toBe(FAILURE.demo);
