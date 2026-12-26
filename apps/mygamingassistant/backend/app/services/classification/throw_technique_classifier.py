@@ -125,7 +125,7 @@ Rules:
 """
 
 # Module-level so tests can patch it and so it sits visibly alongside its PR2
-# counterpart (clip_generator._CLIP_CONFIDENCE_GATE). Identical 0.55 value by
+# counterpart (clip_pipeline.CLIP_CONFIDENCE_GATE). Identical 0.55 value by
 # design — the footer renders technique as unqualified fact on a
 # trust-at-a-glance mid-game surface, so a confidently-wrong technique costs a
 # round. One mental model with the clip gate.
@@ -330,7 +330,7 @@ async def classify_throw_technique_from_frames(
     model_reasoning = str(parsed.get("reasoning") or "")
 
     # 0.55 confidence gate via module-level _TECHNIQUE_CONFIDENCE_GATE; matches
-    # clip_generator._CLIP_CONFIDENCE_GATE. The footer renders technique as
+    # clip_pipeline.CLIP_CONFIDENCE_GATE. The footer renders technique as
     # unqualified fact on a trust-at-a-glance mid-game surface, so a
     # sub-threshold (or confidence-unknown) technique is dropped to null rather
     # than shown. NOT a silent drop: emit a structured code + WARNING so the
