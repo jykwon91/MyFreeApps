@@ -3,7 +3,9 @@ import { REFINEMENT_POLL_INTERVAL_MS } from "@myjobhunter/api-client/constants/r
 import { REFINEMENT_TOASTS } from "@myjobhunter/api-client/constants/refinementToasts";
 import type { RefinementSession } from "@myjobhunter/api-client/types/resume-refinement/refinement-session";
 import type { ResumeUploadJob } from "@myjobhunter/api-client/types/resume-upload-job/resume-upload-job";
+import { resumesApi } from "@myjobhunter/api-client/store/resumesApi";
 import { baseApi } from "@platform/core/store/baseApi";
+import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { File } from "expo-file-system";
@@ -118,7 +120,7 @@ describe("starting", () => {
 
     expect(await screen.findByRole("radio", { name: /ada\.pdf/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
-    expect(screen.queryByText(MESSAGES.pickToStart)).toBeNull();
+    expect(screen.queryByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.start }));
     expect(await screen.findByText(MESSAGES.critiquingHeading)).toBeTruthy();
     expect(bodiesTo(sent, "POST /resume-refinement/sessions")).toEqual([{ source_resume_job_id: "job1" }]);
@@ -128,11 +130,31 @@ describe("starting", () => {
     serveResume(refinementSessionRecord(), {}, [resumeJobRecord(), resumeJobRecord({ id: "job2", file_filename: "other.pdf" })]);
     await openFromMore();
 
-    expect(await screen.findByText(MESSAGES.pickToStart)).toBeTruthy();
+    expect(await screen.findByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: MESSAGES.start })).toBeDisabled();
+    expect(screen.getByRole("button", { name: MESSAGES.start }).props.accessibilityHint).toBe(MESSAGES.pickToStart);
     await fireEvent.press(screen.getByRole("radio", { name: /other\.pdf/ }));
-    expect(screen.queryByText(MESSAGES.pickToStart)).toBeNull();
+    expect(screen.queryByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+  });
+
+  it("forgets a pick that is no longer a complete resume after the list reloads, and selects the one left", async () => {
+    let listed: ResumeUploadJob[] = [resumeJobRecord(), resumeJobRecord({ id: "job2", file_filename: "other.pdf" })];
+    const { sent } = serveResume(refinementSessionRecord(), { "GET /resume-upload-jobs": (): FakeReply => ({ status: 200, data: [...listed] }) });
+    await openFromMore();
+    await fireEvent.press(await screen.findByRole("radio", { name: /other\.pdf/ }));
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+
+    listed = [listed[0]];
+    await act(async () => {
+      await store.dispatch(resumesApi.endpoints.listResumeJobs.initiate(undefined, { forceRefetch: true }));
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.queryByRole("radio", { name: /other\.pdf/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: /ada\.pdf/, checked: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+    expect(sent.filter((request) => request.route === "POST /resume-refinement/sessions")).toEqual([]);
   });
 
   it("offers someone with no parsed upload an upload right here, not a trip to Profile", async () => {
@@ -271,8 +293,8 @@ describe("working through the suggestions", () => {
     ]);
   });
 
-  it("shows how much of the note's limit is used, and won't send a note over it", async () => {
-    await openWithSession(refinementSessionRecord());
+  it("shows how much of the note's limit is used, says so when it is over, and sends nothing then", async () => {
+    const { sent } = await openWithSession(refinementSessionRecord());
     const limit = REFINEMENT_HINT_MAX_LENGTH.toLocaleString("en-US");
     expect(screen.getByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
 
@@ -282,16 +304,29 @@ describe("working through the suggestions", () => {
 
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "a".repeat(REFINEMENT_HINT_MAX_LENGTH + 1));
     expect(screen.getByText(`501 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(tooLongProblem("a".repeat(REFINEMENT_HINT_MAX_LENGTH + 1), REFINEMENT_HINT_MAX_LENGTH) ?? "", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: MESSAGES.send })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.send }));
+    expect(bodiesTo(sent, `POST ${SESSION}/alternative`)).toEqual([]);
   });
 
-  it("asks before Back throws away an unsent note, and not when there is none", async () => {
+  it("doesn't ask on Back when there is no note", async () => {
     await openWithSession(refinementSessionRecord());
     await act(async () => router.back());
     expect(alert).not.toHaveBeenCalled();
   });
 
-  it("keeps the note on Keep editing and leaves on Discard", async () => {
+  it("lets Back leave once the note has been sent", async () => {
+    const { held } = await openWithSession(refinementSessionRecord(), { [`POST ${SESSION}/alternative`]: (): FakeReply => ({ status: 200, data: held.current }) });
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.send }));
+    await waitFor(() => expect(screen.getByLabelText(MESSAGES.messageLabel).props.value).toBe(""));
+
+    await act(async () => router.back());
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("asks before Back throws away an unsent note: Keep editing keeps it and Discard leaves", async () => {
     await openWithSession(refinementSessionRecord());
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
 

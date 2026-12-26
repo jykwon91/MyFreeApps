@@ -132,3 +132,6 @@ export const RESUME_MESSAGES = {
   actionFailed: "That didn't go through. Try again.",
   sessionGone: "This session is gone. Start a new one.",
 } as const;
+
+/** A no-break space: keeps the hint's line (and so the layout) when there is nothing to say. */
+export const NO_HINT = "\u00A0";

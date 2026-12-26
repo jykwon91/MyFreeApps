@@ -1,5 +1,4 @@
 import { EMPTY_PERSON_FORM_VALUES } from "@myjobhunter/api-client/constants/emptyPersonFormValues";
-import { PERSON_NOTES_MAX_LENGTH } from "@myjobhunter/api-client/constants/personFieldLimits";
 import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { useCreatePersonMutation, useLazyGetPersonQuery, useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
@@ -9,12 +8,10 @@ import { alreadySavedPersonId } from "@myjobhunter/api-client/utils/alreadySaved
 import { hasPersonFormErrors } from "@myjobhunter/api-client/utils/hasPersonFormErrors";
 import { personCreateRequest } from "@myjobhunter/api-client/utils/personCreateRequest";
 import { personFieldMessage } from "@myjobhunter/api-client/utils/personFieldMessage";
-import { personFormCounters } from "@myjobhunter/api-client/utils/personFormCounters";
 import { personFormErrors } from "@myjobhunter/api-client/utils/personFormErrors";
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
 import { personUpdateRequest } from "@myjobhunter/api-client/utils/personUpdateRequest";
-import { characterCount } from "@platform/core/utils/characterCount";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { ChoiceGroup, FIELD_PRESETS, FormField, FormSheet, LoadingButton, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
@@ -22,6 +19,7 @@ import { Text } from "react-native";
 import SheetButtons from "../../components/forms/SheetButtons";
 import { PHONE_PEOPLE_MESSAGES as MESSAGES } from "../../constants/people";
 import { PERSON_ROLE_CHOICES } from "../../constants/personRoleChoices";
+import { personFieldCounts } from "../../lib/personFieldCounts";
 import { createFailure, readFailure, writeFailure } from "../../lib/writeFailure";
 import type { PersonSheetProps } from "../../types/PersonSheetProps";
 
@@ -45,7 +43,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
   const [existingId, setExistingId] = useState<string | null>(null);
   // What the server's 422 said about each field, until that field is changed.
   const [serverErrors, setServerErrors] = useState<PersonServerErrors>({});
-  const counters = personFormCounters(values);
+  const counters = personFieldCounts(values);
   const fields = useFieldChain(["name", "title", "linkedIn", "email", "notes"]);
   const errors = hasTried ? personFormErrors(values, saved) : {};
   const isSaving = isCreating || isUpdating;
@@ -164,7 +162,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
       <FormField
         {...fields.target("notes")}
         editable={!isSaving}
-        counter={characterCount(values.notes.trim(), PERSON_NOTES_MAX_LENGTH)}
+        counter={counters.notes}
         error={personFieldMessage(errors, serverErrors, "notes")}
         label={PERSON_MESSAGES.notesLabel}
         multiline

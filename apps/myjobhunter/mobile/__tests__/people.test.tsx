@@ -90,12 +90,15 @@ const type = (label: string, value: string) => fireEvent.changeText(screen.getBy
 const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
 
 describe("the people on an application", () => {
-  it("shows the notes' count against the backend limit from the start", async () => {
+  it("shows every capped field's count against its backend limit from the start", async () => {
     serve(applicationDetailRoutes(APPLICATION, { people: [] }));
     await renderApplicationDetail(APP);
     await openAddSheet();
     const limit = PERSON_NOTES_MAX_LENGTH.toLocaleString("en-US");
     expect(screen.getByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getAllByText("0 / 200", { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getByText("0 / 254", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("0 / 2,048", { includeHiddenElements: true })).toBeTruthy();
 
     await type(PEOPLE.notesLabel, "Met at a meetup");
     expect(screen.getByText(`15 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();

@@ -1006,6 +1006,26 @@ describe("leaving", () => {
     expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);
   });
 
+  it.each([
+    { what: "another tracked company picked in the picker", search: "airbnb", button: "Airbnb, airbnb.com", shown: MESSAGES.companyTracked },
+    { what: "a company typed into the picker", search: "Linear", button: `${MESSAGES.addCompany} “Linear”`, shown: MESSAGES.companyNew },
+  ])("asks before Back drops $what, and keeps it on Keep editing", async ({ search, button, shown }) => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.press(screen.getByRole("button", { name: `${MESSAGES.companyLabel}, Stripe` }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.searchLabel), search);
+    await fireEvent.press(await screen.findByRole("button", { name: button }));
+    await screen.findByText(shown);
+
+    await act(async () => router.back());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen).toHavePathname("/applications/new");
+    expect(screen.getByText(shown)).toBeTruthy();
+  });
+
   it("goes back from the review of pasted text with the text still entered", async () => {
     serveAdd({ "POST /applications/parse-jd": ok(parsed()) });
     await openAddScreen({ fromList: true });
