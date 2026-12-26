@@ -9,8 +9,8 @@ export default function TweakRecipeRoute() {
 
   return (
     <>
-      <Stack.Screen options={{ title: MESSAGES.screenTitle, headerBackTitle: tweakBackTitle(from) }} />
-      <ValidRoute uuids={["id"]}>
+      <Stack.Screen options={{ headerBackTitle: tweakBackTitle(from) }} />
+      <ValidRoute title={MESSAGES.screenTitle} uuids={["id"]}>
         <TweakRecipeScreen />
       </ValidRoute>
     </>

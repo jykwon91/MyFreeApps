@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { characterCount } from "../utils/characterCount";
 import { characterCounter } from "../utils/characterCounter";
 import { textLength } from "../utils/textLength";
 import { tooLongProblem } from "../utils/tooLongProblem";
@@ -26,6 +27,18 @@ describe("characterCounter", () => {
 
   it("counts an emoji once", () => {
     expect(characterCounter(EMOJI.repeat(90), 100)).toBe("90 / 100");
+  });
+});
+
+describe("characterCount", () => {
+  it("always shows the count against the limit, from an empty value up", () => {
+    expect(characterCount("", 200)).toBe("0 / 200");
+    expect(characterCount("a".repeat(12), 200)).toBe("12 / 200");
+    expect(characterCount("a".repeat(5100), 5000)).toBe("5,100 / 5,000");
+  });
+
+  it("counts an emoji once", () => {
+    expect(characterCount(EMOJI.repeat(3), 100)).toBe("3 / 100");
   });
 });
 

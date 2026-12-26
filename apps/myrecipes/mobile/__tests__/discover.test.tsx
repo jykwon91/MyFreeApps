@@ -1,5 +1,5 @@
 import { CONNECTION_MESSAGES } from "@myrecipes/api-client/constants/connectionCopy";
-import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
+import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_QUERY_MAX_LENGTH, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
 import { RECIPE_FORM_PROBLEMS } from "@myrecipes/api-client/constants/recipeForm";
 import type { DiscoveredDetail, DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discovery";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -220,6 +220,34 @@ describe("searching", () => {
     expect(screen.getAllByTestId("discovery-thumbnail-placeholder")).toHaveLength(1);
     await fireEvent(picture, "error");
     expect(screen.getAllByTestId("discovery-thumbnail-placeholder")).toHaveLength(2);
+  });
+
+  it("shows how much of the search's limit is used from the first keystroke, and counts as it is typed", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const limit = DISCOVERY_QUERY_MAX_LENGTH.toLocaleString("en-US");
+    expect(await screen.findByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+
+    await search("flan");
+    expect(screen.getByText(`4 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("clears a failed search's message when coming back to Discover, and when the query changes", async () => {
+    discoveryRoutes({ "POST /discovery/search": () => reply(503, { detail: "no" }) });
+    await openDiscover();
+    await search("flan");
+    expect(await screen.findByText(/isn't available right now/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: /Recipes/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /Discover/ }));
+    await screen.findByLabelText("Dish to search the web for");
+    await waitFor(() => expect(screen.queryByText(/isn't available right now/)).toBeNull());
+    expect(store.getState().discovery.search).toBeNull();
+
+    await search("flan");
+    expect(await screen.findByText(/isn't available right now/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Dish to search the web for"), "flan de leche");
+    expect(screen.queryByText(/isn't available right now/)).toBeNull();
   });
 
   it("runs a suggestion as a search", async () => {

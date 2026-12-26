@@ -15,6 +15,8 @@ export const DISCOVERY_SOURCE_TONES: Record<DiscoverySourceType, ChipTone> = {
 };
 
 export const DISCOVERY_CARD_IMAGE_ASPECT = 16 / 10;
+/** A card with no picture shows a thin band instead of a picture-sized blank, so the title isn't pushed down the screen. */
+export const DISCOVERY_CARD_PLACEHOLDER_ASPECT = 16 / 3;
 export const DISCOVERY_DETAIL_IMAGE_ASPECT = 4 / 3;
 /** About a screen's worth of cards, so results replace the skeleton without a jump. */
 export const DISCOVERY_SKELETON_CARD_COUNT = 3;
