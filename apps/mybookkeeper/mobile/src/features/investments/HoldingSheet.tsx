@@ -5,9 +5,8 @@ import type { Holding } from "@mybookkeeper/api-client/types/investments/holding
 import type { HoldingFormValues } from "@mybookkeeper/api-client/types/investments/holding-form-values";
 import { emptyHoldingForm, holdingFormProblems, holdingToFormValues, toHoldingCreateRequest, toHoldingUpdateRequest } from "@mybookkeeper/api-client/utils/holdingForm";
 import { isNotFound } from "@platform/core/utils/isNotFound";
-import { deviceDecimalSeparator, FormSheet, FormSheetCancelButton, LoadingButton, useFieldChain, useToast } from "@platform/mobile";
+import { deviceDecimalSeparator, FormSheet, FormSheetCancelButton, LoadingButton, useFieldChain, useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useDispatch } from "react-redux";
 import { HOLDING_WRITE_MESSAGES as MESSAGES_WRITE, INVESTMENTS_SCREEN_MESSAGES as MESSAGES } from "../../constants/investments";
 import type { HoldingFieldKey } from "../../types/HoldingFieldKey";
@@ -138,7 +137,7 @@ export default function HoldingSheet({ holding, accounts, defaultAccountId, onCl
     const done = (): void => {
       isConfirming.current = false;
     };
-    Alert.alert(
+    askChoice(
       MSG.removeTitle,
       MSG.removeDescription,
       [
@@ -152,7 +151,6 @@ export default function HoldingSheet({ holding, accounts, defaultAccountId, onCl
           },
         },
       ],
-      { cancelable: true, onDismiss: done },
     );
   }
 

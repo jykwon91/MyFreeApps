@@ -1,8 +1,7 @@
 import { useRecomputeMutation } from "@mybookkeeper/api-client/store/taxReturnsApi";
 import type { TaxReturn } from "@mybookkeeper/api-client/types/tax/TaxReturn";
-import { useToast } from "@platform/mobile";
+import { useToast, askChoice } from "@platform/mobile";
 import { useRef } from "react";
-import { Alert } from "react-native";
 import { TAX_RETURNS_MESSAGES as MESSAGES } from "../../constants/taxReturns";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -32,7 +31,7 @@ export function useRecalculate(taxReturn: TaxReturn | undefined): { recalculate:
     const stopAsking = () => {
       isAsking.current = false;
     };
-    Alert.alert(
+    askChoice(
       MESSAGES.filedTitle,
       MESSAGES.filedBody,
       [
@@ -46,7 +45,6 @@ export function useRecalculate(taxReturn: TaxReturn | undefined): { recalculate:
           },
         },
       ],
-      { onDismiss: stopAsking },
     );
   }
 

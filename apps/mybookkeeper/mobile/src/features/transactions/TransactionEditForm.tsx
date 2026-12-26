@@ -7,9 +7,9 @@ import type { TransactionType } from "@mybookkeeper/api-client/types/transaction
 import { needsPropertyToApprove, showsCapitalImprovement, showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
-import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
+import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { CHANNEL_OPTIONS, PAYMENT_METHOD_CHOICES } from "../../constants/transactionCreateOptions";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { NONE_OPTION_VALUE, TRANSACTION_EDIT_SHEET, TRANSACTION_SAVE_ACTION } from "../../constants/transactionEdit";
@@ -77,7 +77,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
   // While saving, going back stays on the form: the row may already be saved, so "discard" would be wrong, and the questions that follow belong here.
   useConfirmLeave((isDirty || isSavingAnything) && !isLeaving, (leave) => {
     if (isSavingAnything) return;
-    Alert.alert("Discard your changes?", "I haven't saved them yet.", [
+    askChoice("Discard your changes?", "I haven't saved them yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
     ]);

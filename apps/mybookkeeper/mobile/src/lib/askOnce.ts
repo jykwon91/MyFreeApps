@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-import { Alert } from "react-native";
 import { FORM_MESSAGES } from "../constants/forms";
+import { askChoice } from "@platform/mobile";
 
 /** A second tap before the question appears would otherwise ask twice. */
 export function askOnce(
@@ -14,7 +14,7 @@ export function askOnce(
   const release = () => {
     asking.current = false;
   };
-  Alert.alert(
+  askChoice(
     title,
     body,
     [
@@ -27,6 +27,5 @@ export function askOnce(
         },
       },
     ],
-    { cancelable: true, onDismiss: release },
   );
 }

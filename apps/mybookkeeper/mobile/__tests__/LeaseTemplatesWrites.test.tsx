@@ -240,7 +240,7 @@ describe("uploading a template", () => {
     expect(mockPreventRemove.active).toBe(true);
     const leave = jest.fn();
     await act(async () => mockPreventRemove.callback?.({ repeat: leave }));
-    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await pressAlertButton(alertSpy, FORM_MESSAGES.keepEditing, act);
     expect(leave).not.toHaveBeenCalled();
   });
@@ -352,7 +352,7 @@ describe("placeholders", () => {
     await fireEvent.changeText(await screen.findByLabelText(new RegExp(PLACEHOLDER_MESSAGES.label)), "Changed");
     expect(mockPreventRemove.active).toBe(true);
     await act(async () => mockPreventRemove.callback?.({ repeat: jest.fn() }));
-    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array), expect.anything());
   });
 
   it("says when the placeholder is gone", async () => {

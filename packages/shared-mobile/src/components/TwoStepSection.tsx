@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SECURITY_MESSAGES } from "../constants/security";
 import { TWO_STEP_MESSAGES as MESSAGES } from "../constants/twoStep";
 import { useToast } from "../hooks/useToast";
@@ -13,6 +13,7 @@ import LoadingRegion from "./LoadingRegion";
 import Skeleton from "./Skeleton";
 import TwoStepTurnOffSheet from "./TwoStepTurnOffSheet";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+import { askChoice } from "../utils/askChoice";
 
 /** Two-step sign-in: whether it's on, and turning it on or off. For a screen to scroll and refresh. */
 export default function TwoStepSection({ status, whatItProtects, confirmOwner, onTurnOn }: TwoStepSectionProps) {
@@ -36,7 +37,7 @@ export default function TwoStepSection({ status, whatItProtects, confirmOwner, o
 
   async function askToTurnOff(): Promise<void> {
     if (!(await isOwner())) return;
-    Alert.alert(MESSAGES.turnOffTitle, MESSAGES.turnOffBody, [
+    askChoice(MESSAGES.turnOffTitle, MESSAGES.turnOffBody, [
       { text: MESSAGES.cancel, style: "cancel" },
       { text: MESSAGES.confirmTurnOff, style: "destructive", onPress: () => setIsTurningOff(true) },
     ]);

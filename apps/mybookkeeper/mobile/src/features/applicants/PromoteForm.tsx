@@ -8,10 +8,10 @@ import {
 import { usePromoteFromInquiryMutation } from "@mybookkeeper/api-client/store/applicantsApi";
 import type { InquiryResponse } from "@mybookkeeper/api-client/types/inquiry/inquiry-response";
 import { promoteConflictDetail } from "@mybookkeeper/api-client/utils/applicantPromoteConflict";
-import { Banner, FIELD_PRESETS, FormField, type KeyboardAwareScrollRef, LoadingButton, PinnedBar, ScrollWithPinnedBar, SegmentedControl, useConfirmLeave, useFieldChain, useTheme, useToast, useMotion } from "@platform/mobile";
+import { Banner, FIELD_PRESETS, FormField, type KeyboardAwareScrollRef, LoadingButton, PinnedBar, ScrollWithPinnedBar, SegmentedControl, useConfirmLeave, useFieldChain, useTheme, useToast, useMotion, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { DOB_PICKER_STARTS_YEARS_AGO, PROMOTE_MESSAGES, SMOKER_SEGMENTS } from "../../constants/promote";
 import type { PromoteValues } from "../../types/PromoteValues";
 import OptionalDateField from "../shell/OptionalDateField";
@@ -39,7 +39,7 @@ export default function PromoteForm({ inquiry }: { inquiry: InquiryResponse }) {
 
   useConfirmLeave((isDirty || isLoading) && !leaveTo, (leave) => {
     if (isSubmitting.current) return;
-    Alert.alert("Discard this?", "They haven't been promoted yet.", [
+    askChoice("Discard this?", "They haven't been promoted yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
     ]);

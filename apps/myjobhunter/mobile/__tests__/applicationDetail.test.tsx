@@ -280,7 +280,7 @@ it("asks before leaving with unsaved notes, and lets the person discard them", a
   const repeat = jest.fn();
   await act(async () => mockRouter.preventRemove.callback?.({ repeat }));
 
-  expect(alert).toHaveBeenCalledWith(NOTES.leaveTitle, NOTES.leaveBody, expect.any(Array));
+  expect(alert).toHaveBeenCalledWith(NOTES.leaveTitle, NOTES.leaveBody, expect.any(Array), expect.anything());
   await act(async () => alertButton(NOTES.discard).onPress?.());
   expect(repeat).toHaveBeenCalledTimes(1);
 });
@@ -401,7 +401,7 @@ it("deletes the application after asking, then goes back to the list", async () 
   await renderApplicationDetail(ID);
   await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.delete }));
 
-  expect(alert).toHaveBeenCalledWith(MESSAGES.deleteTitle, MESSAGES.deleteBody, expect.any(Array));
+  expect(alert).toHaveBeenCalledWith(MESSAGES.deleteTitle, MESSAGES.deleteBody, expect.any(Array), expect.anything());
   // Keeping it sends nothing.
   await act(async () => alertButton(MESSAGES.keep).onPress?.());
   expect(sent.some(({ route }) => route.startsWith("DELETE"))).toBe(false);

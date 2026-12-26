@@ -4,10 +4,10 @@ import {
   useResolveReviewQueueItemMutation,
 } from "@mybookkeeper/api-client/store/calendarApi";
 import type { ReviewQueueItem } from "@mybookkeeper/api-client/types/calendar/review-queue-item";
-import { LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, useTheme, useToast, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { REVIEW_MESSAGES } from "../../constants/calendarReview";
 import { useAfterSheetCloses } from "../shell/useAfterSheetCloses";
 import ReviewQueueListingSheet from "./ReviewQueueListingSheet";
@@ -62,7 +62,7 @@ export default function ReviewQueueCard({ item, canWrite }: ReviewQueueCardProps
   }
 
   function confirmIgnore(): void {
-    Alert.alert(REVIEW_MESSAGES.ignoreTitle, REVIEW_MESSAGES.ignoreBody, [
+    askChoice(REVIEW_MESSAGES.ignoreTitle, REVIEW_MESSAGES.ignoreBody, [
       { text: REVIEW_MESSAGES.cancel, style: "cancel" },
       { text: REVIEW_MESSAGES.ignore, style: "destructive", onPress: () => void ignoreForever() },
     ]);

@@ -7,7 +7,10 @@ import { pressAlertButton } from "../test-support/pressAlertButton";
 const mockShowToast = jest.fn();
 const mockSend = jest.fn();
 
-jest.mock("@platform/mobile", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
+jest.mock("@platform/mobile", () => ({
+  askChoice: jest.requireActual("@platform/mobile").askChoice,
+  useToast: () => ({ showToast: mockShowToast }),
+}));
 jest.mock("@mybookkeeper/api-client/store/transactionsApi", () => ({
   useBulkDeleteTransactionsMutation: () => [(batch: string[]) => ({ unwrap: () => mockSend(batch) })],
 }));

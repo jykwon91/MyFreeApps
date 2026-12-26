@@ -1,8 +1,7 @@
 import { useUpdateSignedLeaseMutation } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { SignedLeaseStatus } from "@mybookkeeper/api-client/types/lease/signed-lease-status";
-import { LoadingButton, OptionSheet, useToast } from "@platform/mobile";
+import { LoadingButton, OptionSheet, useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert } from "react-native";
 import { LEASE_MESSAGES, markAs, markedAs } from "../../constants/leases";
 import { leaseStatusIsFinal, leaseStatusLabel, leaseStatusMoves } from "./leaseDisplay";
 import { leaseStatusFailure } from "./leaseStatusFailure";
@@ -37,7 +36,7 @@ export default function LeaseStatusControl({ leaseId, status }: { leaseId: strin
       return;
     }
     const action = markAs(leaseStatusLabel(next));
-    Alert.alert(`${action}?`, LEASE_MESSAGES.finalStatusBody, [
+    askChoice(`${action}?`, LEASE_MESSAGES.finalStatusBody, [
       { text: LEASE_MESSAGES.notNow, style: "cancel" },
       { text: action, style: "destructive", onPress: () => void move(next) },
     ]);

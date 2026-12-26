@@ -344,7 +344,7 @@ describe("deleting a cook", () => {
     expect(alert).toHaveBeenCalledWith(SHARED.deleteTitle, SHARED.deleteBody, [
       { text: MESSAGES.cancel, style: "cancel" },
       { text: SHARED.deleteConfirm, style: "destructive", onPress: expect.any(Function) },
-    ]);
+    ], expect.anything());
     expect(alertButton(MESSAGES.cancel).onPress).toBeUndefined();
     expect(deletes()).toHaveLength(0);
   });

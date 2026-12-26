@@ -2463,6 +2463,63 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
+_NATIVE_DIALOG = re.compile(r"\bAlert\s*\.\s*alert\s*\(")
+_DIALOG_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "askChoice.ts"
+
+
+class TestPhoneDialogsGoThroughAskChoice:
+    """A phone app asks every question through `askChoice` (@platform/mobile), never `Alert.alert`.
+
+    Android dismisses a dialog with its Back key or a tap outside only when the dialog is
+    `cancelable`, which `Alert.alert` is not by default: the key did nothing, so the dialog could not be
+    left. `askChoice` makes every dialog cancelable and maps a dismissal to its first, safe button, so
+    a dismissal can never confirm what the dialog asks (a delete, a discard, a sign-out).
+    """
+
+    _RULE = (
+        "ask through askChoice(title, message, [cancelButton, ...]) from @platform/mobile: Android's Back "
+        "key and a tap outside dismiss a dialog only when it is cancelable, and askChoice also makes "
+        "that dismissal choose the cancel button, never a confirmation."
+    )
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = set(_phone_source_files())
+        assert _DIALOG_HELPER in scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= {path.relative_to(_REPO_ROOT).parts[:2] for path in scanned}
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "Alert.alert('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "    Alert.alert(\n      title,",
+            "Alert . alert(title, body);",
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
+        assert _NATIVE_DIALOG.search(source), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "askChoice('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "import { Alert, Text } from 'react-native';",
+            "const alertCount = alerts.length;",
+            "jest.spyOn(Alert, 'alert');",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _NATIVE_DIALOG.search(source)
+
+    def test_the_helper_is_the_only_place_that_opens_a_native_dialog(self) -> None:
+        assert _NATIVE_DIALOG.search(_DIALOG_HELPER.read_text(encoding="utf-8"))
+        found = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if path != _DIALOG_HELPER and _NATIVE_DIALOG.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not found, f"{found}: {self._RULE}"
+
+
 _LIBRARY_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\b")
 _DOCUMENT_PICK = re.compile(r"\bopenDocumentPicker\s*\(")
 _DOCUMENT_PICK_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "openDocumentPicker.ts"

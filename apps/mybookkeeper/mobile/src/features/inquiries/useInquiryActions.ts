@@ -5,9 +5,8 @@ import {
   useUpdateInquiryMutation,
 } from "@mybookkeeper/api-client/store/inquiriesApi";
 import type { InquiryStage } from "@mybookkeeper/api-client/types/inquiry/inquiry-stage";
-import { useToast } from "@platform/mobile";
+import { useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert } from "react-native";
 import { stageLabel } from "./inquiryDisplay";
 import { inquiryWriteFailure } from "./inquiryFailures";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -55,12 +54,12 @@ export function useInquiryActions(id: string) {
     markSpam: () => run(() => markSpam(id).unwrap(), "Marked as spam.", "I couldn't mark that as spam. Want to try again?"),
     markNotSpam: () => run(() => markNotSpam(id).unwrap(), "Marked as not spam.", "I couldn't change that. Want to try again?"),
     confirmDecline: () =>
-      Alert.alert("Decline this inquiry?", "It moves to Declined. You can move it back later.", [
+      askChoice("Decline this inquiry?", "It moves to Declined. You can move it back later.", [
         { text: "Cancel", style: "cancel" },
         { text: "Decline", style: "destructive", onPress: () => void moveToStage("declined") },
       ]),
     confirmArchive: () =>
-      Alert.alert("Archive this inquiry?", "It leaves every list, and you can't bring it back. Its history is kept.", [
+      askChoice("Archive this inquiry?", "It leaves every list, and you can't bring it back. Its history is kept.", [
         { text: "Cancel", style: "cancel" },
         {
           text: "Archive",

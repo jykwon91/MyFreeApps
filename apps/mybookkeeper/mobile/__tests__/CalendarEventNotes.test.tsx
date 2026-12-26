@@ -114,7 +114,7 @@ describe("a booking's notes", () => {
     await openBooking();
     await fireEvent.changeText(await screen.findByLabelText(NOTES), "Unsaved");
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
-    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array));
+    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(screen.getByText("Booking notes")).toBeTruthy();
 
     await act(async () => alertButton("Save")?.onPress?.());
@@ -146,7 +146,7 @@ describe("a booking's notes", () => {
     await openBooking();
     await fireEvent.changeText(await screen.findByLabelText(NOTES), "Unsaved");
     await fireEvent(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID), "accessibilityEscape");
-    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array));
+    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(alertButton("Keep editing")?.onPress).toBeUndefined();
     expect(screen.getByDisplayValue("Unsaved")).toBeTruthy();
   });

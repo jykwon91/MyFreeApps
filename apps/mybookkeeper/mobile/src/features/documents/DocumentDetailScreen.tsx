@@ -4,10 +4,10 @@ import {
   useGetDocumentQuery,
   useReExtractDocumentMutation,
 } from "@mybookkeeper/api-client/store/documentsApi";
-import { EmptyState, LoadingButton, LoadingRegion, Skeleton, StaleDataBanner, Toast, useAnnouncement, useRefresh, useTheme, goBackOr } from "@platform/mobile";
+import { EmptyState, LoadingButton, LoadingRegion, Skeleton, StaleDataBanner, Toast, useAnnouncement, useRefresh, useTheme, goBackOr, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { DOCUMENT_ACTION_MESSAGES, DOCUMENT_LIST_MESSAGES, deleteDocumentsBody, STILL_READING_MESSAGE } from "../../constants/documents";
 import { hasAiPermission } from "../aiPermission/aiPermission";
 import { useCanWrite } from "../workspace/useCanWrite";
@@ -69,7 +69,7 @@ export default function DocumentDetailScreen({ id }: { id: string }) {
   }
 
   function confirmDelete(): void {
-    Alert.alert(`Delete ${name}?`, deleteDocumentsBody(1), [
+    askChoice(`Delete ${name}?`, deleteDocumentsBody(1), [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => void remove() },
     ]);

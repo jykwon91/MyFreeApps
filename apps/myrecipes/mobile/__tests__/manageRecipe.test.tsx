@@ -277,7 +277,7 @@ describe("editing a recipe's details", () => {
     await fireEvent.changeText(titleField(), "Something else");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
 
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(titleField().props.value).toBe("Something else");
     await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
 
@@ -292,7 +292,7 @@ describe("editing a recipe's details", () => {
     await fireEvent.changeText(titleField(), "Something else");
     await fireEvent(screen.getByTestId(FORM_SHEET_TEST_ID), "requestClose");
 
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(alertButton(DISCARD_MESSAGES.keepEditing).onPress).toBeUndefined();
     expect(screen.getByRole("header", { name: SHARED.editTitle })).toBeTruthy();
     expect(titleField().props.value).toBe("Something else");
@@ -311,7 +311,7 @@ describe("deleting a recipe", () => {
     expect(alert).toHaveBeenCalledWith(SHARED.deleteTitle, SHARED.deleteBody, [
       { text: MESSAGES.cancel, style: "cancel" },
       { text: SHARED.deleteConfirm, style: "destructive", onPress: expect.any(Function) },
-    ]);
+    ], expect.anything());
     expect(alertButton(MESSAGES.cancel).onPress).toBeUndefined();
     expect(deletes()).toHaveLength(0);
     expect(mockDismissTo).not.toHaveBeenCalled();

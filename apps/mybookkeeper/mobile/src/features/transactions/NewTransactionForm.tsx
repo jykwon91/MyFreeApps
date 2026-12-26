@@ -3,9 +3,9 @@ import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/tr
 import { useCreateTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import { showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
-import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
+import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { CHANNEL_OPTIONS, PAYMENT_METHOD_CHOICES } from "../../constants/transactionCreateOptions";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
@@ -49,7 +49,7 @@ export default function NewTransactionForm() {
 
   useConfirmLeave(isDirty && !isLeaving, (leave) => {
     if (isSaving) return;
-    Alert.alert("Discard this transaction?", "I haven't added it yet.", [
+    askChoice("Discard this transaction?", "I haven't added it yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
     ]);

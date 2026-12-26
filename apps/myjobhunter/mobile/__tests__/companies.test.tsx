@@ -481,7 +481,7 @@ describe("adding a company", () => {
 
     await fireEvent.changeText(screen.getByLabelText(fieldLabel(`${MESSAGES.nameLabel}, required`)), "Hooli");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
     await waitFor(() => expect(screen.queryByRole("header", { name: MESSAGES.addTitle })).toBeNull());
     expect(posts(sent)).toEqual([]);

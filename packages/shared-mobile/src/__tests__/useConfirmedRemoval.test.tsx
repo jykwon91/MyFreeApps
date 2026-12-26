@@ -6,6 +6,9 @@ import { useConfirmedRemoval } from "../hooks/useConfirmedRemoval";
 import type { RemovalMessages } from "../types/RemovalMessages";
 import type { RemovalOptions } from "../types/RemovalOptions";
 
+/** How `askChoice` opens every dialog: Back and a tap outside dismiss it, as its first button. */
+const CANCELABLE = { cancelable: true, onDismiss: expect.any(Function) };
+
 const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 
 const MESSAGES: RemovalMessages = {
@@ -49,7 +52,7 @@ describe("useConfirmedRemoval", () => {
     expect(alert).toHaveBeenCalledWith(MESSAGES.removeTitle, MESSAGES.removeBody, [
       { text: MESSAGES.keep, style: "cancel" },
       { text: MESSAGES.remove, style: "destructive", onPress: expect.any(Function) },
-    ]);
+    ], CANCELABLE);
     expect(alertButton(MESSAGES.keep).onPress).toBeUndefined();
     expect(remove).not.toHaveBeenCalled();
   });

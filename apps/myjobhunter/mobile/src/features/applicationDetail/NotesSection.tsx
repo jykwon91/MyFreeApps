@@ -2,9 +2,9 @@ import { APPLICATION_NOTES_MAX_LENGTH } from "@myjobhunter/api-client/constants/
 import { useUpdateApplicationMutation } from "@myjobhunter/api-client/store/applicationsApi";
 import { characterCounter } from "@platform/core/utils/characterCounter";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
-import { FormField, LoadingButton, useConfirmLeave, useTheme, useToast } from "@platform/mobile";
+import { FormField, LoadingButton, useConfirmLeave, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { APPLICATION_NOTES_MESSAGES as MESSAGES } from "../../constants/applicationNotes";
 import { writeFailure } from "../../lib/writeFailure";
 import type { NotesSectionProps } from "../../types/NotesSectionProps";
@@ -51,7 +51,7 @@ export default function NotesSection({ applicationId, notes, isLeaving }: NotesS
   // A delete takes the notes with it, so it shouldn't stop to ask about them.
   useConfirmLeave(isDirty && !isLeaving, (leave) => {
     if (isSaving) return;
-    Alert.alert(MESSAGES.leaveTitle, MESSAGES.leaveBody, [
+    askChoice(MESSAGES.leaveTitle, MESSAGES.leaveBody, [
       { text: MESSAGES.keepEditing, style: "cancel" },
       { text: MESSAGES.discard, style: "destructive", onPress: leave },
       {

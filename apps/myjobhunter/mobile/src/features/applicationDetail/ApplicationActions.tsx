@@ -7,12 +7,12 @@ import {
 import { refetchAfterLostMove } from "@myjobhunter/api-client/store/refetchAfterLostMove";
 import { useMoveKeys } from "@myjobhunter/api-client/hooks/useMoveKeys";
 import type { KanbanColumn } from "@myjobhunter/api-client/types/kanban/kanban-column";
-import { LoadingButton, OptionSheet, PickerField, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, OptionSheet, PickerField, useTheme, useToast, askChoice } from "@platform/mobile";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { APPLICATION_DETAIL_MESSAGES as MESSAGES } from "../../constants/applicationDetail";
 import { STAGE_OPTIONS } from "../../constants/stageOptions";
 import { moveFailure, writeFailure } from "../../lib/writeFailure";
@@ -88,7 +88,7 @@ export default function ApplicationActions({ application, column, isLeaving, onD
   }
 
   function confirmDelete(): void {
-    Alert.alert(MESSAGES.deleteTitle, MESSAGES.deleteBody, [
+    askChoice(MESSAGES.deleteTitle, MESSAGES.deleteBody, [
       { text: MESSAGES.keep, style: "cancel" },
       { text: MESSAGES.delete, style: "destructive", onPress: () => void remove() },
     ]);

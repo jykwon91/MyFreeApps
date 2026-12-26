@@ -1,4 +1,4 @@
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import {
   confirmSignOutDeviceTitle,
@@ -10,6 +10,7 @@ import type { SignedInDevice } from "@platform/core/types/security/signed-in-dev
 import { deviceDisplayName } from "@platform/core/utils/deviceName";
 import { formatLastUsed, formatSignedInDate } from "@platform/core/utils/formatDeviceTimes";
 import LoadingButton from "./LoadingButton";
+import { askChoice } from "../utils/askChoice";
 
 interface DeviceRowProps {
   device: SignedInDevice;
@@ -25,7 +26,7 @@ export default function DeviceRow({ device, isThisDevice, isSigningOut, onSignOu
   const signedIn = formatSignedInDate(device.created_at);
 
   function confirmSignOut(): void {
-    Alert.alert(
+    askChoice(
       confirmSignOutDeviceTitle(name),
       `${DEVICE_SESSION_MESSAGES.confirmBody} ${DEVICE_SESSION_MESSAGES.passwordAdviceOnPhone}`,
       [

@@ -1,7 +1,7 @@
 import { useDeleteInsuranceBenchmarkMutation, useGetInsuranceBenchmarkQuery } from "@mybookkeeper/api-client/store/insuranceBenchmarksApi";
-import { EmptyState, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { EmptyState, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { MARKET_MESSAGES } from "../../constants/insuranceMarket";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { marketRemoveFailure } from "./marketFailure";
@@ -36,7 +36,7 @@ export default function MarketPremiumScreen() {
   }
 
   function confirmRemove(): void {
-    Alert.alert(MARKET_MESSAGES.removeTitle, MARKET_MESSAGES.removeBody, [
+    askChoice(MARKET_MESSAGES.removeTitle, MARKET_MESSAGES.removeBody, [
       { text: MARKET_MESSAGES.cancel, style: "cancel" },
       { text: MARKET_MESSAGES.remove, style: "destructive", onPress: () => void remove() },
     ]);

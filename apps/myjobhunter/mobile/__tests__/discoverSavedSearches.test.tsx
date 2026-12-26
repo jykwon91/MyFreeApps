@@ -290,7 +290,7 @@ describe("removing a saved search", () => {
     await showRow();
 
     await fireEvent.press(screen.getByRole("button", { name: name(SAVED.remove) }));
-    expect(Alert.alert).toHaveBeenLastCalledWith(ACTIONS.removeTitle, ACTIONS.removeBody("Backend roles"), expect.any(Array));
+    expect(Alert.alert).toHaveBeenLastCalledWith(ACTIONS.removeTitle, ACTIONS.removeBody("Backend roles"), expect.any(Array), expect.anything());
     await act(async () => alertButton(ACTIONS.keep).onPress?.());
     expect(requests(sent, "DELETE /discover/sources/src-1")).toHaveLength(0);
 

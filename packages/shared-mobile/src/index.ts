@@ -18,6 +18,7 @@ export { clearDataExportFiles } from "./utils/dataExportFiles";
 export { clearPickerCopies, releasePickedFile } from "./utils/pickerCopies";
 export { requiredFieldLabel } from "./utils/requiredFieldLabel";
 export { deviceDecimalSeparator } from "./utils/deviceDecimalSeparator";
+export { askChoice } from "./utils/askChoice";
 export { confirmDiscard } from "./utils/confirmDiscard";
 export { copyText } from "./utils/copyText";
 export { focusForScreenReader } from "./utils/focusForScreenReader";

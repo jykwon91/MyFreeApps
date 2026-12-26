@@ -465,7 +465,7 @@ describe("connecting a bank on the phone", () => {
     await screen.findByText(MSG.matchTitle);
 
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
-    expect(alertSpy).toHaveBeenLastCalledWith(LEAVE_MATCH_COPY.discardTitle, LEAVE_MATCH_COPY.discardBody, expect.any(Array));
+    expect(alertSpy).toHaveBeenLastCalledWith(LEAVE_MATCH_COPY.discardTitle, LEAVE_MATCH_COPY.discardBody, expect.any(Array), expect.anything());
     await pressAlertButton(alertSpy, LEAVE_MATCH_COPY.keepEditing);
     expect(screen.getByText(MSG.matchTitle)).toBeTruthy();
 
