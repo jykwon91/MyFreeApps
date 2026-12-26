@@ -54,11 +54,9 @@ from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Any, Final
 
-import httpx
 from platform_shared.services.discord import (
     CANNOT_SEND_MESSAGES_TO_USER,
     DiscordApiError,
-    DiscordRateLimitedError,
     DiscordRestClient,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,7 +75,7 @@ from app.repositories.wow import (
 )
 from app.services.discord import raid_copy, raid_notifications, rest
 from app.services.discord.raid_views import unix
-from app.services.wow import raid_consumables_round, raid_details, raid_notification_delivery, raid_sweeps
+from app.services.wow import raid_consumables_round, raid_details, raid_notification_delivery, raid_notification_failures, raid_sweeps
 from app.services.wow.raid_member_prefs_service import resolve_player
 from app.services.wow.raid_limits import raid_gaps
 from app.services.wow.raid_catalog import is_dungeon
@@ -118,7 +116,6 @@ MAX_LATENESS: Final[dict[str, timedelta]] = {
 DM_FALLBACK_DELAY: Final = timedelta(minutes=2)
 DM_FALLBACK_RECHECK: Final = timedelta(minutes=1)
 DM_FALLBACK_MAX_WAIT: Final = timedelta(minutes=45)
-_EDGE_STATUSES: Final = frozenset({502, 504})
 
 
 # ---------------------------------------------------------------------------
@@ -258,36 +255,8 @@ async def _dispatch_safely(client: DiscordRestClient, scope: SessionScope, claim
         if isinstance(plan, _DmPlan):
             return await _send_dm(client, scope, claim, plan, clock)
         return plan
-    except DiscordRateLimitedError as exc:
-        # The client refused to sleep past its budget, so no request is in flight: not sent.
-        logger.warning(
-            "raid_notifications: Discord rate limited id=%s kind=%s event=%s retry_after=%.2fs global=%s discord_code=%s",
-            *claim.log_fields(), exc.retry_after, exc.is_global, exc.code,
-        )
-        return Failed(
-            f"discord status=429 code={exc.code}", retry_after=timedelta(seconds=exc.retry_after)
-        )
-    except DiscordApiError as exc:
-        logger.warning(
-            "raid_notifications: Discord refused id=%s kind=%s event=%s status=%d discord_code=%s",
-            *claim.log_fields(), exc.status, exc.code,
-        )
-        # A gateway error from Discord's edge may hide a message that was made.
-        return Failed(f"discord status={exc.status} code={exc.code}", in_doubt=exc.status in _EDGE_STATUSES)
-    except TimeoutError:
-        logger.warning("raid_notifications: Discord timed out id=%s kind=%s event=%s", *claim.log_fields())
-        return Failed("discord timeout", in_doubt=True)
-    except httpx.HTTPError as exc:
-        logger.warning(
-            "raid_notifications: transport error id=%s kind=%s event=%s error=%s",
-            *claim.log_fields(), type(exc).__name__,
-        )
-        in_doubt = not raid_notification_delivery.request_never_sent(exc)
-        return Failed(f"transport {type(exc).__name__}", in_doubt=in_doubt)
     except Exception as exc:
-        # Maybe after a send (bookkeeping): keep any in-flight marker.
-        logger.exception("raid_notifications: crashed id=%s kind=%s event=%s", *claim.log_fields())
-        return Failed(f"unexpected {type(exc).__name__}", in_doubt=True)
+        return raid_notification_failures.failure_outcome(exc, claim.log_fields())
 
 
 async def _plan(db: AsyncSession, claim: _Claim, now: datetime) -> _Plan:
