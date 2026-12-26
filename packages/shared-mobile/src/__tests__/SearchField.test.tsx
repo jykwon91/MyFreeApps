@@ -22,6 +22,15 @@ function setup(value: string) {
 }
 
 describe("SearchField", () => {
+  it("shows the count it is given under the field, hidden from screen readers, and none when given none", async () => {
+    await render(<SearchField accessibilityLabel={LABEL} counter="3 / 200" onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="abc" />);
+    expect(screen.getByText("3 / 200", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("3 / 200")).toBeNull();
+    await screen.unmount();
+    await render(<SearchField accessibilityLabel={LABEL} onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="abc" />);
+    expect(screen.queryByTestId("character-counter", { includeHiddenElements: true })).toBeNull();
+  });
+
   it("takes focus when it shows only if asked to", async () => {
     await render(<SearchField accessibilityLabel={LABEL} autoFocus onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="" />);
     expect(screen.getByLabelText(LABEL).props.autoFocus).toBe(true);

@@ -1,5 +1,5 @@
 import { CONNECTION_MESSAGES } from "@myrecipes/api-client/constants/connectionCopy";
-import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
+import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_QUERY_MAX_LENGTH, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
 import { RECIPE_FORM_PROBLEMS } from "@myrecipes/api-client/constants/recipeForm";
 import type { DiscoveredDetail, DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discovery";
 import { baseApi } from "@platform/core/store/baseApi";
@@ -220,6 +220,90 @@ describe("searching", () => {
     expect(screen.getAllByTestId("discovery-thumbnail-placeholder")).toHaveLength(1);
     await fireEvent(picture, "error");
     expect(screen.getAllByTestId("discovery-thumbnail-placeholder")).toHaveLength(2);
+  });
+
+  it("shows how much of the search's limit is used from the first keystroke, and counts as it is typed", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const limit = DISCOVERY_QUERY_MAX_LENGTH.toLocaleString("en-US");
+    expect(await screen.findByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+
+    await search("flan");
+    expect(screen.getByText(`4 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("stops at the limit in characters as the counter counts them, so a query of emoji isn't cut at half of it", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+
+    await fireEvent.changeText(box, "😀".repeat(limit - 1));
+    expect(screen.getByLabelText("Dish to search the web for").props.value).toBe("😀".repeat(limit - 1));
+
+    await fireEvent.changeText(box, "😀".repeat(limit + 5));
+    expect(screen.getByLabelText("Dish to search the web for").props.value).toBe("😀".repeat(limit));
+    expect(screen.getByText(`${limit} / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("refuses text typed into a full box instead of deleting the end of the query, and still cuts a paste that doesn't fit", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+    const full = `${"a".repeat(limit - 1)}z`;
+    const valueNow = () => screen.getByLabelText("Dish to search the web for").props.value;
+
+    await fireEvent.changeText(box, full);
+    await fireEvent.changeText(box, `${"a".repeat(50)}X${"a".repeat(limit - 51)}z`);
+    expect(valueNow()).toBe(full);
+
+    await fireEvent.changeText(box, `${full}😀`);
+    expect(valueNow()).toBe(full);
+
+    await fireEvent.changeText(box, "flan");
+    await fireEvent.changeText(box, `flan${"b".repeat(limit)}`);
+    expect(valueNow()).toBe(`flan${"b".repeat(limit - 4)}`);
+  });
+
+  it("cuts the pasted text, not the old text, when a paste lands mid-query or over a selection", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+    const valueNow = () => screen.getByLabelText("Dish to search the web for").props.value;
+
+    const old = `abc${"d".repeat(limit - 13)}XYZ`;
+    await fireEvent.changeText(box, old);
+    await fireEvent.changeText(box, `abc${"p".repeat(30)}${old.slice(3)}`);
+    expect(valueNow()).toBe(`abc${"p".repeat(limit - old.length)}${old.slice(3)}`);
+    expect(valueNow().endsWith("XYZ")).toBe(true);
+
+    const filled = "q".repeat(limit);
+    await fireEvent.changeText(box, filled);
+    await fireEvent.changeText(box, `${"q".repeat(10)}${"r".repeat(8)}${"q".repeat(limit - 15)}`);
+    expect(valueNow()).toBe(`${"q".repeat(10)}${"r".repeat(5)}${"q".repeat(limit - 15)}`);
+
+    await fireEvent.changeText(box, "s".repeat(limit * 2));
+    expect(valueNow()).toBe("s".repeat(limit));
+  });
+
+  it("clears a failed search's message when coming back to Discover, and when the query changes", async () => {
+    discoveryRoutes({ "POST /discovery/search": () => reply(503, { detail: "no" }) });
+    await openDiscover();
+    await search("flan");
+    expect(await screen.findByText(/isn't available right now/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: /Recipes/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /Discover/ }));
+    await screen.findByLabelText("Dish to search the web for");
+    await waitFor(() => expect(screen.queryByText(/isn't available right now/)).toBeNull());
+    expect(store.getState().discovery.search).toBeNull();
+
+    await search("flan");
+    expect(await screen.findByText(/isn't available right now/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Dish to search the web for"), "flan de leche");
+    expect(screen.queryByText(/isn't available right now/)).toBeNull();
   });
 
   it("runs a suggestion as a search", async () => {

@@ -5,6 +5,7 @@ import {
   DISCOVERY_SEARCH_STAGES,
 } from "@myrecipes/api-client/constants/discovery";
 import { DISCOVERY_RESULTS_SUMMARY } from "@myrecipes/api-client/constants/discoveryResultsSummary";
+import { searchFailureDismissed } from "@myrecipes/api-client/store/discoverySlice";
 import { searchDiscoveredRecipes } from "@myrecipes/api-client/store/searchDiscoveredRecipes";
 import type { DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discovery";
 import { Banner, ListSeparator, LoadingButton, SearchField, useScreenFocused, useTheme, useToast } from "@platform/mobile";
@@ -14,6 +15,8 @@ import { FlatList, Keyboard, ScrollView, Text, View } from "react-native";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { DISCOVER_ROUTE, DISCOVERY_DETAIL_PATHNAME, DISCOVERY_MESSAGES } from "../../constants/discovery";
 import type { AppStore, RootState } from "../../lib/store";
+import { characterCount } from "@platform/core/utils/characterCount";
+import { limitTypedText } from "@platform/core/utils/limitTypedText";
 import { formatCount } from "@platform/core/utils/count";
 import DiscoverIdle from "./DiscoverIdle";
 import DiscoverNoResults from "./DiscoverNoResults";
@@ -45,6 +48,16 @@ export default function DiscoverSearch() {
   useEffect(() => {
     isFocusedRef.current = isFocused;
   }, [isFocused]);
+
+  // A failure belongs to the visit it happened in: coming back to Discover starts clean, and so does a new query.
+  useEffect(() => {
+    if (isFocused) dispatch(searchFailureDismissed());
+  }, [dispatch, isFocused]);
+
+  function changeInput(text: string): void {
+    setInput((current) => limitTypedText(current, text, DISCOVERY_QUERY_MAX_LENGTH));
+    dispatch(searchFailureDismissed());
+  }
 
   const canSearch = input.trim().length >= DISCOVERY_QUERY_MIN_LENGTH;
 
@@ -115,10 +128,10 @@ export default function DiscoverSearch() {
       <View style={{ padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm }}>
         <SearchField
           accessibilityLabel="Dish to search the web for"
+          counter={characterCount(input, DISCOVERY_QUERY_MAX_LENGTH)}
           editable={!isSearching}
-          maxLength={DISCOVERY_QUERY_MAX_LENGTH}
-          onChangeText={setInput}
-          onClear={() => setInput("")}
+          onChangeText={changeInput}
+          onClear={() => changeInput("")}
           onSubmit={() => void runSearch(input)}
           placeholder={DISCOVERY_QUERY_PLACEHOLDER}
           value={input}

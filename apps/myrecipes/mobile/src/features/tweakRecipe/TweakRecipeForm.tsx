@@ -1,5 +1,5 @@
 import { CHANGE_NOTE_MAX_LENGTH } from "@myrecipes/api-client/constants/recipeForm";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { TWEAK_RECIPE_MESSAGES as MESSAGES } from "../../constants/tweakRecipe";
@@ -33,7 +33,7 @@ export default function TweakRecipeForm({ recipe, version }: TweakRecipeFormProp
       </View>
       <FormField
         autoCapitalize="sentences"
-        counter={characterCounter(form.changeNote.trim(), CHANGE_NOTE_MAX_LENGTH)}
+        counter={characterCount(form.changeNote.trim(), CHANGE_NOTE_MAX_LENGTH)}
         editable={!locked}
         error={form.noteProblem}
         label={MESSAGES.changeNoteLabel}

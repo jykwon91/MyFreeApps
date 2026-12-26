@@ -2,6 +2,8 @@ import type { DiscoveredRecipe } from "@myrecipes/api-client/types/recipe/discov
 import { LARGE_TEXT_PREVIEW_LINES } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { DISCOVERY_CARD_IMAGE_ASPECT, DISCOVERY_CARD_PLACEHOLDER_ASPECT } from "../src/constants/discovery";
 import DiscoveryCard from "../src/features/discovery/DiscoveryCard";
 
 const RECIPE: DiscoveredRecipe = {
@@ -39,5 +41,21 @@ describe("DiscoveryCard text size", () => {
     expect(screen.getByText(RECIPE.site_name!).props.numberOfLines).toBeUndefined();
     expect(screen.getByText(RECIPE.summary).props.numberOfLines).toBe(LARGE_TEXT_PREVIEW_LINES);
     expect(screen.getByText(RECIPE.why_notable!).props.numberOfLines).toBe(LARGE_TEXT_PREVIEW_LINES);
+  });
+});
+
+describe("DiscoveryCard without a picture", () => {
+  it("shows a thin band, not a blank tile as tall as a picture", async () => {
+    await showCard();
+
+    const { aspectRatio } = StyleSheet.flatten(screen.getByTestId("discovery-thumbnail-placeholder").props.style);
+    expect(aspectRatio).toBe(DISCOVERY_CARD_PLACEHOLDER_ASPECT);
+    expect(aspectRatio).toBeGreaterThan(DISCOVERY_CARD_IMAGE_ASPECT);
+  });
+
+  it("keeps the picture's own shape when there is one", async () => {
+    await render(<DiscoveryCard onPress={() => {}} recipe={{ ...RECIPE, image_url: "/discovery/image?url=x&sig=t" }} />);
+
+    expect(StyleSheet.flatten(screen.getByTestId("discovery-thumbnail").props.style).aspectRatio).toBe(DISCOVERY_CARD_IMAGE_ASPECT);
   });
 });

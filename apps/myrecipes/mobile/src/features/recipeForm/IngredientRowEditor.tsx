@@ -5,7 +5,7 @@ import {
 } from "@myrecipes/api-client/constants/recipeForm";
 import type { EditableIngredientRow } from "@myrecipes/api-client/types/recipe/editable-ingredient-row";
 import type { IngredientRowProblems } from "@myrecipes/api-client/types/recipe/ingredient-row-problems";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FIELD_PRESETS, type FieldChain, FormField, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { NEW_RECIPE_MESSAGES as MESSAGES } from "../../constants/newRecipe";
@@ -43,7 +43,7 @@ export default function IngredientRowEditor({ row, number, isLast, isNew, disabl
         editable={!disabled}
         error={problems?.name}
         label={label}
-        counter={characterCounter(row.name.trim(), INGREDIENT_NAME_MAX_LENGTH)}
+        counter={characterCount(row.name.trim(), INGREDIENT_NAME_MAX_LENGTH)}
         onChangeText={(name) => onChange(row.key, { name })}
         placeholder={MESSAGES.ingredientPlaceholder}
         value={row.name}
@@ -64,7 +64,7 @@ export default function IngredientRowEditor({ row, number, isLast, isNew, disabl
         <FormField
           {...fields.field(ingredientFieldKey(row.key, "unit"))}
           accessibilityLabel={`${label} ${MESSAGES.unitLabel.toLowerCase()}`}
-          counter={characterCounter(row.unit.trim(), INGREDIENT_UNIT_MAX_LENGTH)}
+          counter={characterCount(row.unit.trim(), INGREDIENT_UNIT_MAX_LENGTH)}
           editable={!disabled}
           error={problems?.unit}
           label={MESSAGES.unitLabel}
@@ -77,7 +77,7 @@ export default function IngredientRowEditor({ row, number, isLast, isNew, disabl
       <FormField
         {...fields.field(ingredientFieldKey(row.key, "note"))}
         accessibilityLabel={`${label} ${MESSAGES.noteLabel.toLowerCase()}`}
-        counter={characterCounter(row.note.trim(), INGREDIENT_NOTE_MAX_LENGTH)}
+        counter={characterCount(row.note.trim(), INGREDIENT_NOTE_MAX_LENGTH)}
         editable={!disabled}
         error={problems?.note}
         label={MESSAGES.noteLabel}

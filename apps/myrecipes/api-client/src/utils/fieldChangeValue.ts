@@ -1,10 +1,10 @@
 import { VERSION_COPY } from "../constants/versions";
 import type { FieldChange } from "../types/recipe/field-change";
-import { formatTotalMinutes } from "./formatTotalMinutes";
+import { formatMinutes } from "./formatMinutes";
 
 function minutesValue(minutes: number | null): string {
   if (minutes === null) return VERSION_COPY.emptyValue;
-  return formatTotalMinutes(minutes) ?? `${minutes} min`;
+  return formatMinutes(minutes);
 }
 
 /** One side of a field change as a cook reads it: "4", "1 hr 30 min", or "—" when it was empty. */
