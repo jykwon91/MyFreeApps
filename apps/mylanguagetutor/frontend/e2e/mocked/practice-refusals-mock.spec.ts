@@ -57,11 +57,14 @@ test("a session that couldn't start says so, and Try again starts it and sends t
   // The words aren't left in the transcript as if they were sent.
   await expect(page.getByText(LEARNER_GREETING, { exact: true })).toHaveCount(0);
   expect(api.turnRequests).toEqual([]);
+  // The words go back into the field, so the learner can edit them instead of retyping.
+  await expect(page.getByLabel(TYPING_ONLY_LABEL)).toHaveValue(LEARNER_GREETING);
 
   api.stopFailing(CREATE_SESSION);
   await page.getByRole("button", { name: "Try again" }).click();
 
   await expect(shownText(page, TUTOR_GREETING)).toBeVisible();
+  await expect(page.getByLabel(TYPING_ONLY_LABEL)).toHaveValue("");
   await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
   expect(api.writes.filter((write) => write.path === "/sessions")).toHaveLength(2);
   expect(api.turnRequests.map((turn) => [turn.sessionId, turn.body])).toEqual([[sessionIdAt(1), { text: LEARNER_GREETING }]]);

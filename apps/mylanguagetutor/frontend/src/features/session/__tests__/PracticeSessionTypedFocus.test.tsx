@@ -92,4 +92,33 @@ describe("typed practice during a turn", () => {
     fireEvent.submit(field.closest("form") as HTMLFormElement);
     expect(send).toHaveBeenLastCalledWith("¿Cómo estás?");
   });
+
+  it("puts back the words of a turn refused before it had a bubble, and clears them once Try again sends them", () => {
+    const { rerender } = render(screenFor());
+    const field = screen.getByRole("textbox");
+
+    sessionState = {
+      ...sessionState,
+      failure: { code: "rate_limited", text: "Hola", retryable: true, entryKey: null },
+    };
+    rerender(screenFor());
+    expect(field).toHaveValue("Hola");
+
+    sessionState = { ...sessionState, failure: null, requestPhase: "waiting" };
+    rerender(screenFor());
+    expect(field).toHaveValue("");
+  });
+
+  it("keeps what the learner has since typed instead of overwriting it with the refused words", () => {
+    const { rerender } = render(screenFor());
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "Buenas" } });
+
+    sessionState = {
+      ...sessionState,
+      failure: { code: "rate_limited", text: "Hola", retryable: true, entryKey: null },
+    };
+    rerender(screenFor());
+    expect(field).toHaveValue("Buenas");
+  });
 });
