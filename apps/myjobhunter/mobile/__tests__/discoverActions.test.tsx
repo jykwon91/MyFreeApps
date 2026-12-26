@@ -154,6 +154,19 @@ describe("a discovered posting's actions", () => {
     expect(await screen.findByText(ACTIONS.promoteFailed)).toBeTruthy();
   });
 
+  it("shows a posting's salary without a dollar sign when its currency is unknown", async () => {
+    await render(
+      <Provider store={store}>
+        <ToastProvider bottomOffset={0}>
+          <DiscoveredJobCard job={{ ...POSTING, salary_min: 50000, salary_currency: null, salary_period: "annual" }} sources={[SOURCE]} profileUpdatedAt={null} isScoringInFlight={false} />
+        </ToastProvider>
+      </Provider>,
+    );
+
+    expect(screen.getByText(/50,000\+ \/ year/)).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
   it("shows an applied posting's card with its application instead of Apply, Save or Dismiss", async () => {
     // No Discover list includes an applied posting, so this renders the card on its own.
     const push = jest.spyOn(router, "push").mockImplementation(() => undefined);
