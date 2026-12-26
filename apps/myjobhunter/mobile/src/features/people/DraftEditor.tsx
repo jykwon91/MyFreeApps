@@ -3,7 +3,7 @@ import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/con
 import { outreachDraftLimit } from "@myjobhunter/api-client/utils/outreachDraftLimit";
 import { textLength } from "@platform/core/utils/textLength";
 import { FormField, LoadingButton, useTheme } from "@platform/mobile";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { COPY_BLOCK_HINTS, DRAFT_LINE_HEIGHT_RATIO, FOLLOW_UP_VISIBLE_LINES, NOTE_VISIBLE_LINES, PHONE_DRAFT_MESSAGES } from "../../constants/outreachDraft";
 import type { DraftControlsProps } from "../../types/DraftControlsProps";
 import DraftWait from "./DraftWait";
@@ -11,6 +11,7 @@ import DraftWait from "./DraftWait";
 /** One message: how to write it, the text with how much of its length is used, and the ways to get it out of the app. */
 export default function DraftEditor({ controls }: DraftControlsProps) {
   const { colors, spacing, fontSize } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { kind, text, setText, writing, isSaving, isBusy, canWrite, isTooLong, copyBlock, profileUrl, isWaitAnnounced, notice, write, copy } = controls;
   const isNote = kind === "connection_note";
   const copyHint = copyBlock === null ? undefined : COPY_BLOCK_HINTS[copyBlock];
@@ -38,7 +39,7 @@ export default function DraftEditor({ controls }: DraftControlsProps) {
           editable={!isBusy}
           error={isTooLong ? MESSAGES.noteTooLong : undefined}
           hint={isNote ? undefined : MESSAGES.followUpAim(outreachDraftLimit(kind))}
-          inputStyle={{ maxHeight: fontSize.md * DRAFT_LINE_HEIGHT_RATIO * (isNote ? NOTE_VISIBLE_LINES : FOLLOW_UP_VISIBLE_LINES) }}
+          inputStyle={{ maxHeight: fontSize.md * fontScale * DRAFT_LINE_HEIGHT_RATIO * (isNote ? NOTE_VISIBLE_LINES : FOLLOW_UP_VISIBLE_LINES) }}
           isCounterOver={isTooLong}
           label={isNote ? MESSAGES.noteLabel : MESSAGES.followUpLabel}
           multiline

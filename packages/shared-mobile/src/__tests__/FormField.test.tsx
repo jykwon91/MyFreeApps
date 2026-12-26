@@ -6,6 +6,7 @@ import { fieldErrorsSummary } from "../constants/formField";
 import { MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
 
 describe("FormField", () => {
   it("labels the input and meets the minimum touch target", async () => {
@@ -16,6 +17,7 @@ describe("FormField", () => {
   });
 
   it("draws a multi-line field tall, with the text starting at the top", async () => {
+    setFontScale(DEFAULT_FONT_SCALE);
     await render(<FormField label="Notes" multiline />);
 
     const style = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
@@ -97,6 +99,31 @@ describe("FormField", () => {
     expect(screen.getByLabelText("Note for the payment, error: Too long.")).toBeTruthy();
   });
 
+  it("grows a multi-line field's minimum height with the phone's text size, never below the default, and leaves a single line to its text", async () => {
+    setFontScale(2);
+    await render(<FormField label="Notes" multiline />);
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(MULTILINE_FIELD_MIN_HEIGHT * 2);
+    await screen.unmount();
+
+    setFontScale(0.85);
+    await render(<FormField label="Notes" multiline />);
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(MULTILINE_FIELD_MIN_HEIGHT);
+    await screen.unmount();
+
+    setFontScale(2);
+    await render(<FormField label="Email" />);
+    const style = StyleSheet.flatten(screen.getByLabelText("Email").props.style);
+    expect(style.minHeight).toBe(MIN_TOUCH_TARGET);
+    expect(style.height).toBeUndefined();
+  });
+
+  it("lets the phone's text size scale what is typed", async () => {
+    await render(<FormField label="Email" />);
+    const props = screen.getByLabelText("Email").props;
+    expect(props.allowFontScaling).not.toBe(false);
+    expect(props.maxFontSizeMultiplier).toBeUndefined();
+  });
+
   it("shows the hint when there's no error", async () => {
     await render(<FormField hint="We never share it." label="Email" />);
 
@@ -109,7 +136,7 @@ describe("FormField", () => {
 
     const input = screen.getByLabelText("Email, required, error: Enter a valid email.");
     expect(input.props.accessibilityHint).toBe("We never share it.");
-    expect(StyleSheet.flatten(input.props.style).borderColor).toBe(lightColors.destructiveText);
+    expect(StyleSheet.flatten(input.parent?.props.style).borderColor).toBe(lightColors.destructiveText);
     expect(screen.queryByText("We never share it.", { includeHiddenElements: true })).toBeNull();
 
     // Reachable by swiping for anyone with hints off, but not an alert of its own: it's announced once elsewhere.
@@ -196,6 +223,15 @@ describe("FormField", () => {
   it("outlines the input in a colour that can be seen against the background", async () => {
     await render(<FormField label="Email" />);
 
-    expect(StyleSheet.flatten(screen.getByLabelText("Email").props.style).borderColor).toBe(lightColors.inputBorder);
+    expect(StyleSheet.flatten(screen.getByLabelText("Email").parent?.props.style).borderColor).toBe(lightColors.inputBorder);
+  });
+
+  it("keeps the border off the input itself, since Android draws its native underline across a bordered multi-line input", async () => {
+    await render(<FormField label="Notes" multiline />);
+
+    const input = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
+    expect(input.borderWidth).toBeUndefined();
+    expect(input.borderColor).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").parent?.props.style).borderWidth).toBe(1);
   });
 });

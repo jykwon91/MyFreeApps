@@ -1,4 +1,4 @@
-import { Text, TextInput, View } from "react-native";
+import { Text, TextInput, useWindowDimensions, View } from "react-native";
 import CharacterCounter from "./CharacterCounter";
 import FieldError from "./FieldError";
 import FieldLabel from "./FieldLabel";
@@ -24,11 +24,20 @@ export default function FormField({
   ...inputProps
 }: FormFieldProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <View style={[{ gap: spacing.xs }, style]}>
       <FieldLabel label={label} required={required} />
-      <View style={{ justifyContent: "center" }}>
+      {/* The border is on this wrapper, not the input: Android draws its native underline across the bottom of a bordered multiline input. */}
+      <View
+        style={{
+          justifyContent: "center",
+          borderWidth: 1,
+          borderRadius: radius.md,
+          borderColor: error ? colors.destructiveText : colors.inputBorder,
+        }}
+      >
         <TextInput
           placeholderTextColor={colors.mutedForeground}
           {...inputProps}
@@ -37,13 +46,10 @@ export default function FormField({
           accessibilityHint={accessibilityHint ?? hint}
           style={[
             {
-              minHeight: multiline ? MULTILINE_FIELD_MIN_HEIGHT : MIN_TOUCH_TARGET,
+              minHeight: multiline ? MULTILINE_FIELD_MIN_HEIGHT * Math.max(1, fontScale) : MIN_TOUCH_TARGET,
               ...(multiline ? { paddingTop: spacing.md, textAlignVertical: "top" as const } : null),
               paddingHorizontal: spacing.md,
               paddingRight: trailing ? MIN_TOUCH_TARGET + spacing.md : spacing.md,
-              borderWidth: 1,
-              borderRadius: radius.md,
-              borderColor: error ? colors.destructiveText : colors.inputBorder,
               color: colors.foreground,
               fontSize: fontSize.md,
             },
