@@ -25,6 +25,7 @@ from app.core.plaid_constants import (
     PLAID_ENVIRONMENT_URLS,
     PLAID_ERROR_MUTATION_DURING_PAGINATION,
     PLAID_HTTP_TIMEOUT_SECONDS,
+    PLAID_IOS_OAUTH_REDIRECT_PATH,
     PLAID_LANGUAGE,
     PLAID_OAUTH_REDIRECT_PATH,
     PLAID_PRODUCTS,
@@ -104,7 +105,11 @@ def _parse[T: BaseModel](model: type[T], endpoint: str, data: dict[str, Any]) ->
     try:
         return model.model_validate(data)
     except ValidationError as exc:
-        logger.error("Plaid %s answered with an unexpected body: %s", endpoint, exc.errors()[:3])
+        # Without the input: a token exchange's body holds the access token.
+        logger.error(
+            "Plaid %s answered with an unexpected body: %s",
+            endpoint, exc.errors(include_input=False, include_url=False)[:3],
+        )
         raise PlaidApiError(
             endpoint=endpoint, status_code=200, error_type="API_ERROR",
             error_code=_MALFORMED_RESPONSE, request_id=data.get("request_id"),
@@ -115,9 +120,8 @@ def _oauth_return(platform: PlaidLinkPlatform) -> dict[str, str]:
     """The fields that bring an OAuth bank back to where Link runs."""
     if platform == "android":
         return {"android_package_name": PLAID_ANDROID_PACKAGE_NAME}
-    if platform == "ios":
-        return {}
-    redirect_uri = _public_url(PLAID_OAUTH_REDIRECT_PATH)
+    path = PLAID_IOS_OAUTH_REDIRECT_PATH if platform == "ios" else PLAID_OAUTH_REDIRECT_PATH
+    redirect_uri = _public_url(path)
     return {"redirect_uri": redirect_uri} if redirect_uri else {}
 
 

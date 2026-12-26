@@ -4,7 +4,7 @@ import { useListFinancialAccountsQuery } from "@mybookkeeper/api-client/store/fi
 import { useConnectPlaidItemMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidAccountSelection } from "@mybookkeeper/api-client/types/plaid/plaid-account-selection";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
-import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
+import { plaidConnectFailure } from "@mybookkeeper/api-client/utils/plaidConnectFailure";
 import { linkableFinancialAccounts, suggestPlaidAccountMatches } from "@mybookkeeper/api-client/utils/suggestPlaidAccountMatch";
 import FormDialogShell from "@/shared/components/ui/FormDialogShell";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
@@ -59,7 +59,9 @@ export default function PlaidAccountMatchDialog({ connection, onClose }: PlaidAc
       showSuccess(MSG.connected(item.institution_name ?? MSG.unknownBank));
       onClose();
     } catch (err) {
-      showError(rejectedWriteDetail(err, MSG.connectFailed));
+      // Link's public token works once and the server has spent it, so the same answers can't be sent again.
+      showError(plaidConnectFailure(err));
+      onClose();
     }
   }
 

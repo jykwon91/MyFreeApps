@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { NET_WORTH_SCREEN_MESSAGES as MESSAGES } from "../../constants/netWorth";
+import { useCanWrite } from "../workspace/useCanWrite";
 import NetWorthGroupSection from "./NetWorthGroupSection";
 import NetWorthHeadline from "./NetWorthHeadline";
 import NetWorthHistoryCard from "./NetWorthHistoryCard";
@@ -16,6 +17,7 @@ import PropertyValueSheet from "./PropertyValueSheet";
 /** What the person has minus what they owe: the total first, how it has moved, then every account, loan and property behind it. */
 export default function NetWorthScreen() {
   const { spacing } = useTheme();
+  const canWrite = useCanWrite();
   const [range, setRange] = useState<NetWorthRange>(NET_WORTH_DEFAULT_RANGE);
   const [editing, setEditing] = useState<NetWorthLine | null>(null);
   const netWorth = useGetNetWorthQuery();
@@ -51,7 +53,7 @@ export default function NetWorthScreen() {
         {data && data.groups.length === 0 ? (
           <EmptyState
             action={{ label: MESSAGES.emptyAction, onPress: () => router.push("/mortgages/new") }}
-            body={MESSAGES.emptyBody}
+            body={canWrite ? MESSAGES.emptyBody : MESSAGES.emptyBodyViewer}
             heading={MESSAGES.emptyHeading}
           />
         ) : null}

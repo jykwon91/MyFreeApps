@@ -67,9 +67,18 @@ export default function FinancialAccountsScreen() {
           </View>
         ) : null}
       </ScrollView>
-      {/* Beside the page, not inside its ScrollView, like every sheet. */}
-      {canWrite && flow.pending ? (
-        <PlaidAccountMatchSheet accounts={currentData?.items ?? (hasFailed ? [] : undefined)} connection={flow.pending} key={flow.pending.publicToken} onClose={flow.clearPending} />
+      {/* Beside the page, not inside its ScrollView, like every sheet. It stays until closed, even if the
+          role changes meanwhile: the server then refuses the save, and the sheet says so. */}
+      {flow.pending ? (
+        <PlaidAccountMatchSheet
+          accounts={currentData?.items}
+          accountsFailed={hasFailed}
+          connection={flow.pending}
+          isRetryingAccounts={isFetching}
+          key={flow.pending.publicToken}
+          onClose={flow.clearPending}
+          onRetryAccounts={() => void refetch()}
+        />
       ) : null}
     </>
   );

@@ -4,18 +4,22 @@ import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-
 import type { PlaidAccountSelection } from "@mybookkeeper/api-client/types/plaid/plaid-account-selection";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import { linkableFinancialAccounts, suggestPlaidAccountMatches } from "@mybookkeeper/api-client/utils/suggestPlaidAccountMatch";
-import { FormSheet, FormSheetCancelButton, LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { plaidConnectFailure } from "@mybookkeeper/api-client/utils/plaidConnectFailure";
+import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import { FormSheet, FormSheetCancelButton, LoadingButton, SectionError, useTheme, useToast } from "@platform/mobile";
 import { useMemo, useState } from "react";
 import { Text } from "react-native";
 import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY } from "../../constants/bankConnections";
-import { plaidConnectFailure } from "../../utils/plaidConnectFailure";
-import { useFormSubmit } from "../shell/useFormSubmit";
 import PlaidAccountMatchRow from "./PlaidAccountMatchRow";
 
 interface PlaidAccountMatchSheetProps {
   connection: PlaidPendingConnection;
-  /** The person's accounts as the screen has them; undefined while they load. */
+  /** The person's accounts as the screen has them; undefined until they load. */
   accounts: readonly FinancialAccount[] | undefined;
+  /** The accounts didn't load: without them no account could be suggested, so saving waits for a retry. */
+  accountsFailed: boolean;
+  isRetryingAccounts: boolean;
+  onRetryAccounts: () => void;
   onClose: () => void;
 }
 
@@ -23,12 +27,15 @@ interface PlaidAccountMatchSheetProps {
  * After Link: for each bank account, add it as new or keep it with one already tracked, so its history and
  * its synced transactions stay together, as on the website. An existing account with the same last digits
  * is chosen already. Closing asks first, since it drops the bank Link just connected.
+ *
+ * Link's public token works once, and the server spends it before anything can fail, so a failed save closes
+ * the sheet and says what happened (connect again, or check whether it saved) instead of offering a retry.
  */
-export default function PlaidAccountMatchSheet({ connection, accounts, onClose }: PlaidAccountMatchSheetProps) {
+export default function PlaidAccountMatchSheet({ connection, accounts, accountsFailed, isRetryingAccounts, onRetryAccounts, onClose }: PlaidAccountMatchSheetProps) {
   const { colors, fontSize } = useTheme();
   const { showToast } = useToast();
   const [connect] = useConnectPlaidItemMutation();
-  const { isBusy, failure, clearFailure, submit } = useFormSubmit();
+  const [isBusy, setIsBusy] = useState(false);
   const linkable = useMemo(() => linkableFinancialAccounts(accounts ?? []), [accounts]);
   const [selections, setSelections] = useState<PlaidAccountSelection[] | null>(null);
 
@@ -43,7 +50,6 @@ export default function PlaidAccountMatchSheet({ connection, accounts, onClose }
   }, [selections, connection.accounts, linkable]);
 
   function change(index: number, next: PlaidAccountSelection): void {
-    clearFailure();
     setSelections(current.map((selection, i) => (i === index ? next : selection)));
   }
 
@@ -53,31 +59,37 @@ export default function PlaidAccountMatchSheet({ connection, accounts, onClose }
   }
 
   async function save(): Promise<void> {
-    let bank: string = MSG.unknownBank;
-    const landed = await submit(
-      async () => {
-        const item = await connect({
-          public_token: connection.publicToken,
-          institution_id: connection.institutionId,
-          institution_name: connection.institutionName,
-          accounts: current,
-        }).unwrap();
-        bank = item.institution_name ?? MSG.unknownBank;
-      },
-      plaidConnectFailure,
-    );
-    if (!landed) return;
+    setIsBusy(true);
+    let bank: string;
+    try {
+      const item = await connect({
+        public_token: connection.publicToken,
+        institution_id: connection.institutionId,
+        institution_name: connection.institutionName,
+        accounts: current,
+      }).unwrap();
+      bank = item.institution_name ?? MSG.unknownBank;
+    } catch (error) {
+      setIsBusy(false);
+      if (isCancelledRequest(error)) return;
+      onClose();
+      showToast(plaidConnectFailure(error), "error");
+      return;
+    }
     onClose();
     showToast(MSG.connected(bank));
   }
 
   return (
-    <FormSheet discardCopy={LEAVE_MATCH_COPY} failure={failure} hasUnsavedChanges isBusy={isBusy} isOpen onRequestClose={onClose} title={MSG.matchTitle}>
+    <FormSheet discardCopy={LEAVE_MATCH_COPY} hasUnsavedChanges isBusy={isBusy} isOpen onRequestClose={onClose} title={MSG.matchTitle}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.matchHint}</Text>
+      {accountsFailed && accounts === undefined ? (
+        <SectionError isRetrying={isRetryingAccounts} message={MESSAGES.matchAccountsFailed} onRetry={onRetryAccounts} retryLabel={MESSAGES.matchAccountsRetry} retryingLabel={MESSAGES.retrying} />
+      ) : null}
       {connection.accounts.map((account, index) => (
         <PlaidAccountMatchRow account={account} isDisabled={isBusy} key={account.id} onChange={(next) => change(index, next)} options={optionsFor(index)} selection={current[index]} />
       ))}
-      <LoadingButton disabled={accounts === undefined} isLoading={isBusy} loadingText={MSG.saving} onPress={() => void save()}>
+      <LoadingButton disabled={accounts === undefined} isLoading={isBusy} loadingText={MSG.saving} onPress={save}>
         {MSG.save}
       </LoadingButton>
       <FormSheetCancelButton>{MESSAGES.cancel}</FormSheetCancelButton>

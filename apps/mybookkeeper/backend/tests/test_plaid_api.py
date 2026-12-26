@@ -86,6 +86,34 @@ class TestLinkToken:
         assert response.status_code == 502
         assert "INTERNAL_SERVER_ERROR" not in response.text
 
+    @pytest.mark.parametrize(
+        ("error_type", "error_code"),
+        [
+            ("INVALID_REQUEST", "INVALID_FIELD"),
+            ("INVALID_REQUEST", "INVALID_CONFIGURATION"),
+            ("INVALID_INPUT", "INVALID_API_KEYS"),
+            ("INVALID_INPUT", "UNAUTHORIZED_ENVIRONMENT"),
+            ("INVALID_INPUT", "INVALID_PRODUCT"),
+        ],
+    )
+    def test_a_setup_fault_is_a_503_logged_at_error(
+        self, client: TestClient, caplog: pytest.LogCaptureFixture, error_type: str, error_code: str,
+    ) -> None:
+        refused = PlaidApiError(
+            endpoint="/link/token/create", status_code=400, error_type=error_type,
+            error_code=error_code, request_id="req-9",
+        )
+        with patch(f"{_ITEMS}.create_link_token", AsyncMock(side_effect=refused)):
+            response = client.post("/plaid/link-token", json={"platform": "android"})
+        assert response.status_code == 503
+        assert response.json()["detail"] == plaid_routes._NOT_CONFIGURED
+        errors = [r for r in caplog.records if r.levelname == "ERROR" and r.name == "app.api.plaid"]
+        assert len(errors) == 1
+        message = errors[0].getMessage()
+        assert f"error_type={error_type} error_code={error_code}" in message
+        assert "request_id=req-9" in message
+        assert "platform=android" in message
+
     def test_add_investments_is_passed_through(self, client: TestClient) -> None:
         token = PlaidLinkTokenResponse(
             link_token="link-2", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),

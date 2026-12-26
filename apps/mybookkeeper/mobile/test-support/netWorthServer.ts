@@ -7,6 +7,8 @@ import api from "@platform/core/lib/api";
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 export interface NetWorthServer {
+  /** The role the workspace list gives the person. */
+  role: "owner" | "viewer";
   netWorth: NetWorth;
   history: Partial<Record<NetWorthRange, NetWorthHistory>>;
   /** Every read of that part fails with this status. */
@@ -62,6 +64,7 @@ export function startNetWorthServer(netWorth: NetWorth = aNetWorth(), history: P
   const held = new Map<NetWorthRange, Array<() => void>>();
   const holding = new Set<NetWorthRange>();
   const server: NetWorthServer = {
+    role: "owner",
     netWorth,
     history: { "3m": aHistory("3m"), "1m": aHistory("1m", historyPoints(3)), "1y": aHistory("1y", historyPoints(40)), all: aHistory("all", historyPoints(2)), ...history },
     failNetWorthWith: null, failHistoryWith: null, failValueWritesWith: null,
@@ -80,7 +83,7 @@ export function startNetWorthServer(netWorth: NetWorth = aNetWorth(), history: P
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
     const method = (config.method ?? "get").toUpperCase();
-    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: "owner", is_demo: false }]);
+    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
     if (config.url === "/net-worth") {
       server.requests.push(`${method} /net-worth`);
       return server.failNetWorthWith ? respond({ detail: "nope" }, server.failNetWorthWith) : respond(server.netWorth);

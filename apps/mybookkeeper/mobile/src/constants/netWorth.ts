@@ -8,6 +8,7 @@ export const NET_WORTH_SCREEN_MESSAGES = {
   loadFailedBody: "Want me to try again?",
   emptyHeading: "Nothing to add up yet.",
   emptyBody: "Connect a bank on Financial Accounts to bring in its accounts. You can add a mortgage here, or a property's value once it's listed.",
+  emptyBodyViewer: "Nothing has been added to this workspace yet. Its banks, mortgages and property values show up here once they are.",
   emptyAction: "Add a mortgage",
   noAmount: "—",
   updateLoanLabel: (name: string) => `Update ${name}`,

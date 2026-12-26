@@ -20,6 +20,10 @@ export interface PlaidServer {
   failNextLinkToken: FailWith | null;
   /** The next POST /plaid/items fails like this. */
   failNextConnect: FailWith | null;
+  /** The next POST /plaid/items saves the bank, then its answer is lost on the way back. */
+  loseNextConnectAnswer: boolean;
+  /** Public tokens the server has exchanged: like Plaid's, each works once. */
+  spentPublicTokens: Set<string>;
   /** POST /plaid/items/{id}/reconnected fails like this. */
   failReconnected: FailWith | null;
   linkTokensMade: number;
@@ -43,6 +47,9 @@ export function aPlaidItem(overrides: Partial<PlaidItem> = {}): PlaidItem {
   };
 }
 
+const BEFORE_EXCHANGE: ReadonlySet<number> = new Set([403, 503]);
+const PLAID_UNAVAILABLE = "The bank connection service didn't answer. Try again in a minute.";
+
 function bodyOf(config: AxiosRequestConfig): unknown {
   return typeof config.data === "string" ? JSON.parse(config.data) : config.data;
 }
@@ -56,6 +63,8 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
     requests: [],
     failNextLinkToken: null,
     failNextConnect: null,
+    loseNextConnectAnswer: false,
+    spentPublicTokens: new Set(),
     failReconnected: null,
     linkTokensMade: 0,
     workspacesAnswered: 0,
@@ -86,14 +95,26 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
       return respond({ link_token: `link-sandbox-${server.linkTokensMade}`, expiration: "2026-12-26T12:00:00Z" });
     }
     if (config.url === "/plaid/items" && method === "post") {
+      const body = bodyOf(config) as { public_token: string; institution_name: string | null; accounts: unknown[] };
       const failure = server.failNextConnect;
+      // Refused before the token is exchanged: a demo workspace, a viewer, no Plaid keys.
+      if (failure && BEFORE_EXCHANGE.has(failure.status)) {
+        server.failNextConnect = null;
+        return fail(failure);
+      }
+      // The server exchanges the token first, so a second save with it fails at Plaid.
+      if (server.spentPublicTokens.has(body.public_token)) return respond({ detail: PLAID_UNAVAILABLE }, 502);
+      server.spentPublicTokens.add(body.public_token);
       if (failure) {
         server.failNextConnect = null;
         return fail(failure);
       }
-      const body = bodyOf(config) as { institution_name: string | null; accounts: unknown[] };
       const item = aPlaidItem({ id: "p-new", institution_name: body.institution_name, account_count: body.accounts.length });
       server.items = [...server.items, item];
+      if (server.loseNextConnectAnswer) {
+        server.loseNextConnectAnswer = false;
+        return Promise.reject(Object.assign(new Error("Network Error"), { config, code: "ERR_NETWORK", isAxiosError: true }));
+      }
       return respond(item, 201);
     }
     const reconnected = /^\/plaid\/items\/([^/]+)\/reconnected$/.exec(config.url ?? "");

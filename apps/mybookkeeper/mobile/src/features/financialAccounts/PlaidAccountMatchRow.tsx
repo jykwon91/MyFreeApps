@@ -6,7 +6,7 @@ import type { TransactionScope } from "@mybookkeeper/api-client/types/transactio
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import { ChoiceGroup, ClampedText, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { BANK_CONNECTION_MESSAGES as MESSAGES, NEW_ACCOUNT_CHOICE, PLAID_SCOPE_CHOICES } from "../../constants/bankConnections";
+import { NEW_ACCOUNT_CHOICE, PLAID_SCOPE_CHOICES } from "../../constants/bankConnections";
 
 interface PlaidAccountMatchRowProps {
   account: PlaidLinkAccount;
@@ -28,14 +28,14 @@ export default function PlaidAccountMatchRow({ account, selection, options, isDi
       </ClampedText>
       <ChoiceGroup<string>
         disabled={isDisabled}
-        label={MESSAGES.matchAccountLabel}
+        label={MSG.linkTo}
         onChange={(value) => onChange({ ...selection, financial_account_id: value === NEW_ACCOUNT_CHOICE ? null : value })}
         options={accountChoices}
         value={selection.financial_account_id ?? NEW_ACCOUNT_CHOICE}
       />
       <ChoiceGroup<TransactionScope>
         disabled={isDisabled}
-        label={MESSAGES.matchScopeLabel}
+        label={MSG.filedAs}
         onChange={(scope) => onChange({ ...selection, default_transaction_scope: scope })}
         options={PLAID_SCOPE_CHOICES}
         value={selection.default_transaction_scope}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { showError, showSuccess } from "@platform/ui";
+import { PLAID_CONNECT_FAILURE_MESSAGES } from "@mybookkeeper/api-client/constants/plaidConnectFailure";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import PlaidAccountMatchDialog from "@/app/features/financial-accounts/plaid/PlaidAccountMatchDialog";
 import { aFinancialAccount } from "@/test/financial-account-fixture";
@@ -80,14 +81,26 @@ describe("PlaidAccountMatchDialog", () => {
     expect(showSuccess).toHaveBeenCalledWith(expect.stringContaining("Chase connected"));
   });
 
-  it("shows the server's reason when it refuses the connection", async () => {
+  it("closes with the server's reason when it refuses the connection, since Link's token is spent", async () => {
     connect.mockReturnValue({
       unwrap: () => Promise.reject({ status: 422, data: { detail: "This bank connection is already saved" } }),
     });
     const onClose = vi.fn();
     render(<PlaidAccountMatchDialog connection={connection} onClose={onClose} />);
     await userEvent.click(screen.getByTestId("plaid-match-save"));
-    await waitFor(() => expect(showError).toHaveBeenCalledWith("This bank connection is already saved"));
-    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(
+      "The bank wasn't saved: This bank connection is already saved. Connect it again to choose differently.",
+    ));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(showSuccess).not.toHaveBeenCalled();
+  });
+
+  it("says it couldn't tell whether the bank saved when no answer came back", async () => {
+    connect.mockReturnValue({ unwrap: () => Promise.reject({ status: "FETCH_ERROR", error: "Network Error" }) });
+    const onClose = vi.fn();
+    render(<PlaidAccountMatchDialog connection={connection} onClose={onClose} />);
+    await userEvent.click(screen.getByTestId("plaid-match-save"));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(PLAID_CONNECT_FAILURE_MESSAGES.unknownOutcome));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

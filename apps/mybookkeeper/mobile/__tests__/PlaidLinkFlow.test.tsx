@@ -3,6 +3,7 @@ import api from "@platform/core/lib/api";
 import { reportClientError } from "@platform/mobile/src/errorReporting/errorReporter";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
+import { PLAID_CONNECT_FAILURE_MESSAGES as FAILURE } from "@mybookkeeper/api-client/constants/plaidConnectFailure";
 import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY, PLAID_LINK_LOAD_TIMEOUT_MS } from "../src/constants/bankConnections";
 import { FINANCIAL_ACCOUNT_MESSAGES } from "../src/constants/financialAccounts";
 import FinancialAccountsScreen from "../src/features/financialAccounts/FinancialAccountsScreen";
@@ -247,7 +248,7 @@ describe("connecting a bank on the phone", () => {
     server.failNextLinkToken = { status: 403, detail: "This feature is not available for demo accounts" };
     await show(server);
     await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
-    expect(await screen.findByText(MESSAGES.demo)).toBeTruthy();
+    expect(await screen.findByText(FAILURE.demo)).toBeTruthy();
   });
 
   it("says Link couldn't start, and reports it, when Plaid's SDK can't build Link", async () => {
@@ -295,22 +296,80 @@ describe("connecting a bank on the phone", () => {
     expect(await screen.findByText(MSG.accountCount(2))).toBeTruthy();
   });
 
-  it("keeps the answers and says why when saving fails", async () => {
+  it("closes the sheet and says the bank wasn't saved when the server refuses an answer, since Link's token is spent", async () => {
     const server = await show(startPlaidServer({ accounts: [checking] }));
-    server.failNextConnect = { status: 422, detail: "That account is already synced from a bank" };
+    server.failNextConnect = { status: 422, detail: "Everyday Checking is already synced from a bank" };
     await connectABank(server);
     await act(async () => finishLink(aLinkSuccess(linkAccounts)));
     await screen.findByText(MSG.matchTitle);
-    await fireEvent.press(within(screen.getAllByTestId("plaid-match-row")[1]).getByRole("radio", { name: "Rental" }));
+    const listsBefore = requestsTo(server, "/plaid/items").length;
 
     await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
-    expect(await screen.findByText("That account is already synced from a bank")).toBeTruthy();
-    expect(screen.getByText(MSG.matchTitle)).toBeTruthy();
-    expect(within(screen.getAllByTestId("plaid-match-row")[1]).getByRole("radio", { name: "Rental" })).toBeChecked();
+    expect(await screen.findByText(FAILURE.refused("Everyday Checking is already synced from a bank"))).toBeTruthy();
+    expect(screen.getByText("The bank wasn't saved: Everyday Checking is already synced from a bank. Connect it again to choose differently.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
+    expect(requestsTo(server, "/plaid/items", "post")).toHaveLength(1);
+    // A bank that did connect would show: both lists are asked for again.
+    await waitFor(() => expect(requestsTo(server, "/plaid/items").length).toBeGreaterThan(listsBefore));
+    expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+  });
 
+  it("never offers to save again with a spent token: the fake server, like the real one, refuses a second use", async () => {
+    const server = await show(startPlaidServer({ accounts: [checking] }));
+    server.spentPublicTokens.add("public-sandbox-1");
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess(linkAccounts)));
+    await screen.findByText(MSG.matchTitle);
     await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
-    expect(await screen.findByText(MSG.connected("Test Bank"))).toBeTruthy();
-    expect(requestsTo(server, "/plaid/items", "post")).toHaveLength(2);
+    expect(await screen.findByText(FAILURE.notSaved)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
+    expect(screen.queryByText(MSG.connectFailed)).toBeNull();
+  });
+
+  it("says it couldn't tell, and shows the bank that did save, when the answer is lost", async () => {
+    const server = await show(startPlaidServer({ accounts: [checking] }));
+    server.loseNextConnectAnswer = true;
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess(linkAccounts)));
+    await screen.findByText(MSG.matchTitle);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
+    expect(await screen.findByText(FAILURE.unknownOutcome)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
+    expect(await screen.findByText("Test Bank")).toBeTruthy();
+  });
+
+  it("says a viewer's save was refused, without asking to connect again", async () => {
+    const server = await show(startPlaidServer({ accounts: [checking] }));
+    server.failNextConnect = { status: 403, detail: "Viewers can't change this workspace" };
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess(linkAccounts)));
+    await screen.findByText(MSG.matchTitle);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
+    expect(await screen.findByText(FAILURE.notAllowed)).toBeTruthy();
+  });
+
+  it("waits for the accounts before saving, with a retry, when they didn't load", async () => {
+    const server = startPlaidServer({ accounts: [checking] });
+    const adapter = api.defaults.adapter as (c: unknown) => Promise<unknown>;
+    let failAccounts = true;
+    api.defaults.adapter = (async (config: { url?: string }) => {
+      if (config.url === "/financial-accounts" && failAccounts) {
+        return Promise.reject(Object.assign(new Error("500"), { config, response: { status: 500, data: { detail: "x" }, headers: {}, config, statusText: "" }, isAxiosError: true }));
+      }
+      return adapter(config);
+    }) as typeof api.defaults.adapter;
+    await show(server);
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess(linkAccounts)));
+    await screen.findByText(MSG.matchTitle);
+
+    expect(screen.getByText(MESSAGES.matchAccountsFailed)).toBeTruthy();
+    expect(screen.getByRole("button", { name: MSG.save })).toBeDisabled();
+    failAccounts = false;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.matchAccountsRetry }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.matchAccountsFailed)).toBeNull());
+    expect(screen.getByRole("button", { name: MSG.save })).toBeEnabled();
+    expect(within(screen.getAllByTestId("plaid-match-row")[0]).getByRole("radio", { name: "Everyday Checking ··1111" })).toBeChecked();
   });
 
   it("asks before dropping the bank Link just connected", async () => {

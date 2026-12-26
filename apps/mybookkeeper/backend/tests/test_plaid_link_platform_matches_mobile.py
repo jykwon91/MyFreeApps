@@ -6,6 +6,12 @@ as. The api-client sends ``platform`` with the same three values the request
 schema takes. And the phone app declares Plaid's SDK, which is a native
 module, in its package.json and the root lockfile, so a development build
 includes it.
+
+On iOS an OAuth bank returns through a universal link: the redirect path the
+server sends, the path the website's apple-app-site-association claims for the
+app (Team ID + bundle id), the app's ``associatedDomains`` host, the host
+Caddy serves the website on, and the path the app ignores in its native
+intent must all be the same.
 """
 from __future__ import annotations
 
@@ -14,7 +20,7 @@ import re
 import typing
 from pathlib import Path
 
-from app.core.plaid_constants import PLAID_ANDROID_PACKAGE_NAME
+from app.core.plaid_constants import PLAID_ANDROID_PACKAGE_NAME, PLAID_IOS_OAUTH_REDIRECT_PATH
 from app.core.plaid_link_platform import PlaidLinkPlatform
 
 _APP = Path(__file__).parents[2]
@@ -22,6 +28,47 @@ _MOBILE = _APP / "mobile"
 _LOCKFILE = _APP.parents[1] / "package-lock.json"
 _API_CLIENT_PLATFORM = _APP / "api-client" / "src" / "types" / "plaid" / "plaid-link-platform.ts"
 _SDK = "react-native-plaid-link-sdk"
+_AASA = _APP / "frontend" / "public" / ".well-known" / "apple-app-site-association"
+_HOST_CADDYFILE = _APP.parents[1] / "infra" / "Caddyfile"
+_PHONE_CONSTANTS = _MOBILE / "src" / "constants"
+_TEAM_ID = re.compile(r"[A-Z0-9]{10}")
+
+
+def _ios() -> dict[str, typing.Any]:
+    return json.loads((_MOBILE / "app.json").read_text(encoding="utf-8"))["expo"]["ios"]
+
+
+def _web_host() -> str:
+    source = (_PHONE_CONSTANTS / "api.ts").read_text(encoding="utf-8")
+    match = re.search(r'WEB_BASE_URL = [^;]*?"https://([^"/]+)"', source)
+    assert match, "WEB_BASE_URL's default wasn't found"
+    return match.group(1)
+
+
+def test_the_apps_universal_link_domain_is_the_website_caddy_serves() -> None:
+    host = _web_host()
+    assert _ios()["associatedDomains"] == [f"applinks:{host}"]
+    site_addresses = re.findall(r"(?m)^([^\s#{][^{]*)\{", _HOST_CADDYFILE.read_text(encoding="utf-8"))
+    assert any(host in [a.strip() for a in line.split(",")] for line in site_addresses), host
+
+
+def test_the_website_names_the_app_for_only_the_ios_return_path() -> None:
+    ios = _ios()
+    team_id = ios.get("appleTeamId", "")
+    # The Team ID is public (it is in every AASA) but must be the real one: see the app's CLAUDE.md.
+    assert _TEAM_ID.fullmatch(team_id), f"ios.appleTeamId {team_id!r} isn't a 10-character Apple Team ID"
+    aasa = json.loads(_AASA.read_text(encoding="utf-8"))
+    [details] = aasa["applinks"]["details"]
+    assert details["appIDs"] == [f"{team_id}.{ios['bundleIdentifier']}"]
+    assert [component["/"] for component in details["components"]] == [PLAID_IOS_OAUTH_REDIRECT_PATH]
+    assert set(aasa) == {"applinks"}
+
+
+def test_the_phone_app_ignores_the_same_return_path() -> None:
+    source = (_PHONE_CONSTANTS / "bankConnections.ts").read_text(encoding="utf-8")
+    match = re.search(r'PLAID_IOS_OAUTH_RETURN_PATH = "([^"]+)"', source)
+    assert match and match.group(1) == PLAID_IOS_OAUTH_REDIRECT_PATH
+    assert PLAID_IOS_OAUTH_REDIRECT_PATH != "/plaid-oauth"
 
 
 def test_the_android_package_is_the_phone_apps() -> None:

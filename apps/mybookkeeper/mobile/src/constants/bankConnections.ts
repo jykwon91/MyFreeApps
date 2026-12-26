@@ -1,6 +1,16 @@
 import { TRANSACTION_SCOPE_LABELS, TRANSACTION_SCOPES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { LinkError, LinkExitMetadata } from "react-native-plaid-link-sdk";
 
+/**
+ * Where an OAuth bank sends the iPhone back to Plaid Link: a universal link the app claims (app.json
+ * `ios.associatedDomains`, the website's apple-app-site-association) and the server sends as
+ * `redirect_uri` (`PLAID_IOS_OAUTH_REDIRECT_PATH`). Plaid's SDK finishes Link from it.
+ */
+export const PLAID_IOS_OAUTH_RETURN_PATH = "/mobile/plaid-oauth";
+
+/** Where a cold start from that link lands: Link's session ended with the app, so the person connects again here. */
+export const PLAID_OAUTH_COLD_START_ROUTE = "/financial-accounts";
+
 /** The phone's own words around Plaid Link; the ones the website says too are `PLAID_MESSAGES` in the api-client. */
 export const BANK_CONNECTION_MESSAGES = {
   loadFailed: "I couldn't load your connected banks.",
@@ -9,8 +19,8 @@ export const BANK_CONNECTION_MESSAGES = {
   connectHint: "Connect a bank and its accounts and transactions come in on their own.",
   reconnectLabel: (bank: string) => `Reconnect ${bank}`,
   rowLabel: (bank: string, accounts: string, note: string) => `${bank}, ${accounts}, ${note}`,
-  matchAccountLabel: "Account",
-  matchScopeLabel: "File transactions as",
+  matchAccountsFailed: "I couldn't load your accounts, so I can't suggest which ones these are yet.",
+  matchAccountsRetry: "Load my accounts again",
   cancel: "Cancel",
   linkStopped: "The bank connection didn't finish.",
   linkRefused: "I couldn't start the bank connection. Please try again.",
@@ -22,7 +32,6 @@ export const BANK_CONNECTION_MESSAGES = {
   tooManyTries: "Too many tries just now. Wait a few minutes, then try again.",
   serviceTrouble: "The bank connection service is having trouble. Try again in a few minutes.",
   connectionGone: "That bank connection is gone. I've reloaded the list.",
-  demo: "Demo workspaces can't connect a bank.",
 } as const;
 
 export const BANK_CONNECTION_SKELETON_ROWS = ["a", "b"];

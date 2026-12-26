@@ -105,6 +105,18 @@ async def test_a_malformed_success_body_is_a_plaid_error() -> None:
     assert raised.value.error_code == "MALFORMED_RESPONSE"
 
 
+async def test_a_malformed_exchange_answer_never_logs_the_access_token(caplog: pytest.LogCaptureFixture) -> None:
+    # A missing field's error carries the whole body as its input: the access token with it.
+    body = {"access_token": "access-sandbox-not-for-logs", "request_id": "req-1"}
+    with _plaid(lambda _: httpx.Response(200, json=body)), pytest.raises(PlaidApiError) as raised:
+        await plaid_client.exchange_public_token("public-1")
+    assert raised.value.error_code == "MALFORMED_RESPONSE"
+    assert raised.value.request_id == "req-1"
+    assert "unexpected body" in caplog.text
+    assert "item_id" in caplog.text
+    assert "access-sandbox-not-for-logs" not in caplog.text
+
+
 async def test_a_non_json_error_body_still_raises_with_unknown_codes() -> None:
     with _plaid(lambda _: httpx.Response(502, text="bad gateway")), pytest.raises(PlaidApiError) as raised:
         await plaid_client.remove_item("access-1")
@@ -176,15 +188,23 @@ async def test_an_android_link_token_returns_oauth_banks_to_the_app() -> None:
     assert sent[0]["webhook"] == "https://books.example/api/plaid/webhook"
 
 
-async def test_an_ios_link_token_sends_no_return_address() -> None:
+async def test_an_ios_link_token_returns_oauth_banks_to_the_apps_universal_link() -> None:
     answer = {"link_token": "link-7", "expiration": "2026-11-23T12:00:00Z"}
     with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:
         await plaid_client.create_link_token(client_user_id="user-1", access_token="access-1", platform="ios")
-    # The website's page isn't a universal link of the app, so it would open in the browser.
-    assert "redirect_uri" not in sent[0]
+    # Its own path: the website's /plaid-oauth stays the website's.
+    assert sent[0]["redirect_uri"] == "https://books.example/mobile/plaid-oauth"
     assert "android_package_name" not in sent[0]
     assert sent[0]["access_token"] == "access-1"
     assert sent[0]["webhook"] == "https://books.example/api/plaid/webhook"
+
+
+async def test_an_ios_link_token_from_a_plain_http_origin_sends_no_return_address() -> None:
+    answer = {"link_token": "link-9", "expiration": "2026-11-23T12:00:00Z"}
+    with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:
+        with patch.object(settings, "frontend_url", "http://localhost:5173"):
+            await plaid_client.create_link_token(client_user_id="user-1", platform="ios")
+    assert "redirect_uri" not in sent[0]
 
 
 async def test_a_web_link_token_names_no_android_package() -> None:

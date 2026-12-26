@@ -301,9 +301,18 @@ describe("states", () => {
     startNetWorthServer(aNetWorth({ groups: [], assets_cents: 0, liabilities_cents: 0, net_cents: 0 }));
     await show();
     await screen.findByText(MESSAGES.emptyHeading);
-    expect(screen.getByText(MESSAGES.emptyBody)).toBeTruthy();
+    expect(await screen.findByText(MESSAGES.emptyBody)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.emptyAction }));
     expect(router.push).toHaveBeenCalledWith("/mortgages/new");
+  });
+
+  it("doesn't tell a viewer to connect a bank, which they can't", async () => {
+    const server = startNetWorthServer(aNetWorth({ groups: [], assets_cents: 0, liabilities_cents: 0, net_cents: 0 }));
+    server.role = "viewer";
+    await show();
+    await screen.findByText(MESSAGES.emptyHeading);
+    expect(await screen.findByText(MESSAGES.emptyBodyViewer)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.emptyBody)).toBeNull();
   });
 
   it("says it couldn't load and tries again on request", async () => {
