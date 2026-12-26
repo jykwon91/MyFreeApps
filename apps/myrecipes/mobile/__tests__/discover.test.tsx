@@ -246,6 +246,26 @@ describe("searching", () => {
     expect(screen.getByText(`${limit} / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("refuses text typed into a full box instead of deleting the end of the query, and still cuts a paste that doesn't fit", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+    const full = `${"a".repeat(limit - 1)}z`;
+    const valueNow = () => screen.getByLabelText("Dish to search the web for").props.value;
+
+    await fireEvent.changeText(box, full);
+    await fireEvent.changeText(box, `${"a".repeat(50)}X${"a".repeat(limit - 51)}z`);
+    expect(valueNow()).toBe(full);
+
+    await fireEvent.changeText(box, `${full}😀`);
+    expect(valueNow()).toBe(full);
+
+    await fireEvent.changeText(box, "flan");
+    await fireEvent.changeText(box, `flan${"b".repeat(limit)}`);
+    expect(valueNow()).toBe(`flan${"b".repeat(limit - 4)}`);
+  });
+
   it("clears a failed search's message when coming back to Discover, and when the query changes", async () => {
     discoveryRoutes({ "POST /discovery/search": () => reply(503, { detail: "no" }) });
     await openDiscover();

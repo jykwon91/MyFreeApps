@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { characterCount } from "../utils/characterCount";
 import { clipToLength } from "../utils/clipToLength";
+import { limitTypedText } from "../utils/limitTypedText";
 import { characterCounter } from "../utils/characterCounter";
 import { textLength } from "../utils/textLength";
 import { tooLongProblem } from "../utils/tooLongProblem";
@@ -68,9 +69,44 @@ describe("clipToLength", () => {
     expect(clipToLength("abcdef", 4)).toBe("abcd");
   });
 
-  it("returns text within the limit untouched, and an empty one for a limit of none", () => {
+  it("counts code points: a lone surrogate is one, a ZWJ sequence is its parts", () => {
+    const lone = "\ud83d";
+    expect(clipToLength(`${lone}ab`, 2)).toBe(`${lone}a`);
+    const family = "👨\u200d👩\u200d👧";
+    expect(textLength(family)).toBe(5);
+    expect(clipToLength(`${family}x`, 3)).toBe("👨\u200d👩");
+  });
+
+  it("floors a fractional limit and treats a negative one as zero", () => {
+    expect(clipToLength("abcdef", 2.9)).toBe("ab");
+    expect(clipToLength("abcdef", -3)).toBe("");
+  });
+
+  it("returns text within the limit untouched, and an empty one for a limit of zero", () => {
     expect(clipToLength(EMOJI.repeat(3), 3)).toBe(EMOJI.repeat(3));
     expect(clipToLength("", 3)).toBe("");
     expect(clipToLength("abc", 0)).toBe("");
+  });
+});
+
+describe("limitTypedText", () => {
+  const full = "a".repeat(10);
+
+  it("keeps text that fits", () => {
+    expect(limitTypedText("abc", "abcd", 10)).toBe("abcd");
+    expect(limitTypedText(full, "a".repeat(9), 10)).toBe("a".repeat(9));
+  });
+
+  it("refuses a character typed in the middle of a full box, so the end is never deleted", () => {
+    expect(limitTypedText(full, `${"a".repeat(5)}X${"a".repeat(5)}`, 10)).toBe(full);
+  });
+
+  it("refuses a keyboard's longer candidate in a full box, keeping what was typed", () => {
+    expect(limitTypedText(EMOJI.repeat(10), EMOJI.repeat(11), 10)).toBe(EMOJI.repeat(10));
+  });
+
+  it("cuts a paste into a box that has room", () => {
+    expect(limitTypedText("abcde", "abcde" + "x".repeat(20), 10)).toBe("abcdexxxxx");
+    expect(limitTypedText("", EMOJI.repeat(12), 10)).toBe(EMOJI.repeat(10));
   });
 });

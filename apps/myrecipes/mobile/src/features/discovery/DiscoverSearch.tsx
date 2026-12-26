@@ -16,7 +16,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import { DISCOVER_ROUTE, DISCOVERY_DETAIL_PATHNAME, DISCOVERY_MESSAGES } from "../../constants/discovery";
 import type { AppStore, RootState } from "../../lib/store";
 import { characterCount } from "@platform/core/utils/characterCount";
-import { clipToLength } from "@platform/core/utils/clipToLength";
+import { limitTypedText } from "@platform/core/utils/limitTypedText";
 import { formatCount } from "@platform/core/utils/count";
 import DiscoverIdle from "./DiscoverIdle";
 import DiscoverNoResults from "./DiscoverNoResults";
@@ -55,7 +55,7 @@ export default function DiscoverSearch() {
   }, [dispatch, isFocused]);
 
   function changeInput(text: string): void {
-    setInput(clipToLength(text, DISCOVERY_QUERY_MAX_LENGTH));
+    setInput((current) => limitTypedText(current, text, DISCOVERY_QUERY_MAX_LENGTH));
     dispatch(searchFailureDismissed());
   }
 
