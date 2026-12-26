@@ -59,6 +59,8 @@ export function useAddApplicationFlow() {
   const [values, setValues] = useState<AddApplicationFormValues>(emptyAddApplicationFormValues);
   const [submittedJdText, setSubmittedJdText] = useState("");
   const [hasTried, setHasTried] = useState(false);
+  // Whether anything on the review form was changed by hand since it was read; Back from it asks first then.
+  const [hasReviewEdits, setHasReviewEdits] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // False once the screen has gone, so a read that finishes later doesn't fill a form nobody
@@ -99,6 +101,7 @@ export function useAddApplicationFlow() {
   }
 
   function prefill(next: Partial<AddApplicationFormValues>): void {
+    setHasReviewEdits(false);
     setValues({ ...emptyAddApplicationFormValues(), ...next });
   }
 
@@ -201,6 +204,7 @@ export function useAddApplicationFlow() {
    */
   function chooseCompany(company: Company): void {
     const kind = review ? "tracked" : "manual";
+    setHasReviewEdits(true);
     setFailure(null);
     const chosen: ReviewCompanyState = { kind, companyId: company.id, name: company.name, logoUrl: company.logo_url };
     setReview((current) => ({ sourceUrl: current?.sourceUrl ?? null, summary: current?.summary ?? null, company: chosen }));
@@ -209,6 +213,7 @@ export function useAddApplicationFlow() {
   /** A company typed into the picker, not tracked yet: Save adds it. */
   function addTypedCompany(name: string): void {
     setFailure(null);
+    setHasReviewEdits(true);
     const added = typedCompany(name);
     setReview((current) => ({ sourceUrl: current?.sourceUrl ?? null, summary: current?.summary ?? null, company: added }));
   }
@@ -220,11 +225,13 @@ export function useAddApplicationFlow() {
   function backToSource(): void {
     setFailure(null);
     setReview(null);
+    setHasReviewEdits(false);
     setValues(emptyAddApplicationFormValues());
     setSubmittedJdText("");
   }
 
   function edit<Field extends keyof AddApplicationFormValues>(field: Field, value: AddApplicationFormValues[Field]): void {
+    setHasReviewEdits(true);
     setValues((current) => ({ ...current, [field]: value }));
   }
 
@@ -289,6 +296,7 @@ export function useAddApplicationFlow() {
     isSaving,
     isLeaving,
     isDirty,
+    hasReviewEdits,
     readLink,
     pasteLink,
     readText,

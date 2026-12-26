@@ -12,6 +12,7 @@ export const RESUME_MESSAGES = {
   pickResume: "Pick the resume you want to refine. I'll critique it, suggest specific rewrites, and you'll go back and forth until you're happy.",
   resumesLabel: "Your uploaded resumes",
   start: "Start refinement",
+  pickToStart: "Pick a resume to start",
   starting: "Starting…",
   noResumeHeading: "Upload a resume first",
   noResumeBody: "Refinement works on a resume I've read. Upload a PDF, DOCX, or plain text file up to 25 MB and I'll read it here.",

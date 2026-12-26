@@ -41,8 +41,9 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
 
   const completed = completedResumeJobs(jobs.data);
   const unpickable = jobs.data.filter((job) => job.status !== "complete");
-  // A file uploaded here is chosen for the person once it's read, unless they chose another.
-  const selected = picked ?? (completed.some((job) => job.id === uploads.uploadedId) ? uploads.uploadedId : null);
+  // A file uploaded here is chosen for the person once it's read, unless they chose another; so is the only resume there is.
+  const uploadedSelection = completed.some((job) => job.id === uploads.uploadedId) ? uploads.uploadedId : null;
+  const selected = picked ?? uploadedSelection ?? (completed.length === 1 ? completed[0].id : null);
   const unsentCard = uploads.unsentName ? (
     <ResumeUnsentCard isRetrying={uploads.isUploading} name={uploads.unsentName} onDiscard={uploads.discardUnsent} onRetry={uploads.retry} />
   ) : null;
@@ -91,6 +92,7 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
       <LoadingButton disabled={!selected} isLoading={isStarting} loadingText={MESSAGES.starting} onPress={start}>
         {MESSAGES.start}
       </LoadingButton>
+      {selected ? null : <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs, textAlign: "center" }}>{MESSAGES.pickToStart}</Text>}
       {unsentCard}
       {statusRows}
       <View style={{ gap: spacing.xs }}>

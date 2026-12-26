@@ -1,6 +1,7 @@
 /** The people section on an application's and a company's screen: list, add, edit and remove. */
 import { baseApi } from "@platform/core/store/baseApi";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { PERSON_NOTES_MAX_LENGTH } from "@myjobhunter/api-client/constants/personFieldLimits";
 import { PERSON_MESSAGES as PEOPLE } from "@myjobhunter/api-client/constants/personMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
@@ -89,6 +90,17 @@ const type = (label: string, value: string) => fireEvent.changeText(screen.getBy
 const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
 
 describe("the people on an application", () => {
+  it("shows the notes' count against the backend limit from the start", async () => {
+    serve(applicationDetailRoutes(APPLICATION, { people: [] }));
+    await renderApplicationDetail(APP);
+    await openAddSheet();
+    const limit = PERSON_NOTES_MAX_LENGTH.toLocaleString("en-US");
+    expect(screen.getByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+
+    await type(PEOPLE.notesLabel, "Met at a meetup");
+    expect(screen.getByText(`15 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("splits this application's people from the others, with title, relationship and note", async () => {
     const sent = serve(applicationDetailRoutes(APPLICATION, { people: [SAM, ADA] }));
     await renderApplicationDetail(APP);

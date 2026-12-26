@@ -1,4 +1,5 @@
 import { EMPTY_PERSON_FORM_VALUES } from "@myjobhunter/api-client/constants/emptyPersonFormValues";
+import { PERSON_NOTES_MAX_LENGTH } from "@myjobhunter/api-client/constants/personFieldLimits";
 import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { useCreatePersonMutation, useLazyGetPersonQuery, useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
@@ -13,6 +14,7 @@ import { personFormErrors } from "@myjobhunter/api-client/utils/personFormErrors
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
 import { personUpdateRequest } from "@myjobhunter/api-client/utils/personUpdateRequest";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { ChoiceGroup, FIELD_PRESETS, FormField, FormSheet, LoadingButton, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
@@ -162,7 +164,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
       <FormField
         {...fields.target("notes")}
         editable={!isSaving}
-        counter={counters.notes}
+        counter={characterCount(values.notes.trim(), PERSON_NOTES_MAX_LENGTH)}
         error={personFieldMessage(errors, serverErrors, "notes")}
         label={PERSON_MESSAGES.notesLabel}
         multiline

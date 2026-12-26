@@ -986,6 +986,26 @@ describe("leaving", () => {
     expect(screen).toHavePathname("/applications/new");
   });
 
+  it("asks before Back drops what was changed on the review, and goes back only on Discard", async () => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.changeText(field(MESSAGES.notesLabel), "Referred by Sam");
+
+    await act(async () => router.back());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen.getByText(MESSAGES.reviewHeading)).toBeTruthy();
+    expect(field(MESSAGES.notesLabel).props.value).toBe("Referred by Sam");
+
+    await act(async () => router.back());
+    await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
+    await waitFor(() => expect(screen.queryByText(MESSAGES.reviewHeading)).toBeNull());
+    expect(screen).toHavePathname("/applications/new");
+    expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);
+  });
+
   it("goes back from the review of pasted text with the text still entered", async () => {
     serveAdd({ "POST /applications/parse-jd": ok(parsed()) });
     await openAddScreen({ fromList: true });

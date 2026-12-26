@@ -4,7 +4,7 @@ import type { PickedDraftLine } from "@myjobhunter/api-client/types/resume-refin
 import { SuggestionMode } from "@myjobhunter/api-client/types/resume-refinement/suggestion-mode";
 import { isHeldBackAnswer } from "@myjobhunter/api-client/utils/isHeldBackAnswer";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
-import { type KeyboardAwareScrollRef, SegmentedControl, StaleDataBanner, useToast, useMotion } from "@platform/mobile";
+import { type KeyboardAwareScrollRef, SegmentedControl, StaleDataBanner, useDiscardPrompt, useToast, useMotion } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { RESUME_PANES } from "../../constants/resumePanes";
@@ -51,6 +51,8 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
     },
     externalPending: picker.isPicking,
   });
+  // Back (header, Android's button or a swipe) with an unsent note asks before the note is thrown away.
+  useDiscardPrompt(proposal.composerText.trim() !== "", false);
   useEffect(() => {
     isCustomOpen.current = proposal.mode === SuggestionMode.CUSTOM;
   }, [proposal.mode]);
