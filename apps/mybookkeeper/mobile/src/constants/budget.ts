@@ -17,7 +17,10 @@ export const BUDGET_SCREEN_MESSAGES = {
   sheetTitle: "Monthly budget",
   amountTooHigh: `Use ${formatAccountBalance(BUDGET_AMOUNT_MAX_CENTS, "USD")} or less.`,
   overBudgetCategories: (count: number) => (count === 1 ? "1 category over budget" : `${count} categories over budget`),
-  nothingOver: "nothing over budget",
+  emptyForViewer: "No personal spending categories have been set up yet.",
+  announceOverBy: (amount: string) => `over budget by ${amount}`,
+  announceLeft: (amount: string) => `${amount} left`,
+  announceNoBudgets: (spent: string) => `no budgets set, ${spent} spent`,
   nothingToBudget: "nothing to budget yet",
   monthCouldntLoad: "couldn't load",
 } as const;

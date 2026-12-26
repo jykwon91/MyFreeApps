@@ -21,7 +21,7 @@ interface BudgetBodyProps {
 export default function BudgetBody({ budget, canEdit, onEdit, onAddCategory }: BudgetBodyProps) {
   const { colors, spacing, fontSize } = useTheme();
   if (budget.lines.length === 0 && budget.uncategorized_spent_cents === 0) {
-    return <EmptyState action={canEdit ? { label: MSG.emptyAction, onPress: onAddCategory } : undefined} body={MSG.empty} heading={MESSAGES.emptyHeading} />;
+    return <EmptyState action={canEdit ? { label: MSG.emptyAction, onPress: onAddCategory } : undefined} body={canEdit ? MSG.empty : MESSAGES.emptyForViewer} heading={MESSAGES.emptyHeading} />;
   }
 
   return (

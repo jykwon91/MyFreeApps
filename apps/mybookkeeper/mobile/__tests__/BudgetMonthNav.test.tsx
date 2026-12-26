@@ -1,6 +1,7 @@
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import { monthOf } from "@mybookkeeper/api-client/utils/monthText";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES } from "../src/constants/budget";
 import BudgetMonthNav from "../src/features/budget/BudgetMonthNav";
 
@@ -26,6 +27,17 @@ describe("the budget month nav", () => {
     const nav = screen.getByTestId("budget-month-nav");
     expect(nav.props.style.flexDirection).toBeUndefined();
     expect(nav.children[0]).toBe(title);
+  });
+
+  it("keeps the two arrows on one row that never wraps, and puts This month on its own line below", async () => {
+    await render(<BudgetMonthNav currentMonth="2026-06" month="2026-03" onChange={jest.fn()} />);
+    const nav = screen.getByTestId("budget-month-nav");
+    const arrows = screen.getByTestId("budget-month-arrows");
+    expect(StyleSheet.flatten(arrows.props.style)).toMatchObject({ flexDirection: "row", justifyContent: "space-between" });
+    expect(StyleSheet.flatten(arrows.props.style).flexWrap).toBeUndefined();
+    expect(within(arrows).getAllByRole("button")).toHaveLength(2);
+    expect(within(arrows).queryByRole("button", { name: MSG.thisMonth })).toBeNull();
+    expect(within(nav).getByRole("button", { name: MSG.thisMonth })).toBeTruthy();
   });
 
   it.each([

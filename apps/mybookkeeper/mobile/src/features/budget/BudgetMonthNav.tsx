@@ -14,7 +14,7 @@ interface BudgetMonthNavProps {
   onChange: (month: string) => void;
 }
 
-/** The month's name on its own line, wrapping at large text, over previous and next arrows that say which month they go to, and a way back to this month. */
+/** The month's name on its own line, wrapping at large text, over previous and next arrows on one row that say which month they go to, and a way back to this month on its own line. */
 export default function BudgetMonthNav({ month, currentMonth, onChange }: BudgetMonthNavProps) {
   const { colors, spacing, fontSize } = useTheme();
   const previous = shiftMonth(month, -1);
@@ -25,11 +25,11 @@ export default function BudgetMonthNav({ month, currentMonth, onChange }: Budget
       <Text accessibilityRole="header" style={{ textAlign: "center", fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }} testID="budget-month-title">
         {formatMonthLong(month)}
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }} testID="budget-month-arrows">
         <CalendarMonthArrow isDisabled={previous < BUDGET_FIRST_MONTH} label={MESSAGES.previousMonth(formatMonthLong(previous))} onPress={() => onChange(previous)} symbol="‹" />
-        {month === currentMonth ? null : <LoadingButton onPress={() => onChange(currentMonth)} variant="ghost">{MSG.thisMonth}</LoadingButton>}
         <CalendarMonthArrow isDisabled={next > BUDGET_LAST_MONTH} label={MESSAGES.nextMonth(formatMonthLong(next))} onPress={() => onChange(next)} symbol="›" />
       </View>
+      {month === currentMonth ? null : <LoadingButton onPress={() => onChange(currentMonth)} variant="ghost">{MSG.thisMonth}</LoadingButton>}
     </View>
   );
 }

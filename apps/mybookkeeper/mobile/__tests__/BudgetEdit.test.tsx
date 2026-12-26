@@ -5,7 +5,7 @@ import { ToastProvider } from "@platform/mobile";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import { Provider } from "react-redux";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES, BUDGET_WRITE_MESSAGES } from "../src/constants/budget";
 import BudgetScreen from "../src/features/budget/BudgetScreen";
@@ -97,6 +97,25 @@ describe.each([{ keypad: "." as const }, { keypad: "," as const }])("setting a b
     expect(await screen.findByText(MSG.saved)).toBeTruthy();
     expect(server.writes).toEqual([{ url: "/budgets/c1", body: { effective_month: THIS_MONTH, amount_cents: 35_025 } }]);
     expect(screen.queryByText(MESSAGES.sheetTitle)).toBeNull();
+  });
+
+  it("refuses a cent more than the server allows, in dollars, and sends nothing", async () => {
+    const server = await openEditor("c1");
+    await fireEvent.changeText(amountField(), `10000000${keypad}01`);
+    expect(screen.getByText(MESSAGES.amountTooHigh)).toBeTruthy();
+    expect(MESSAGES.amountTooHigh).toBe("Use $10,000,000.00 or less.");
+    expect(saveState().disabled).toBe(true);
+    await fireEvent.press(saveButton());
+    expect(server.writes).toHaveLength(0);
+  });
+
+  it("saves exactly the most the server allows", async () => {
+    const server = await openEditor("c1");
+    await fireEvent.changeText(amountField(), `10000000${keypad}00`);
+    expect(screen.queryByText(MESSAGES.amountTooHigh)).toBeNull();
+    await fireEvent.press(saveButton());
+    await screen.findByText(MSG.saved);
+    expect(server.writes.map((write) => write.body.amount_cents)).toEqual([1_000_000_000]);
   });
 });
 
@@ -196,23 +215,23 @@ describe("setting a budget", () => {
     expect(saveState().disabled).toBeFalsy();
   });
 
-  it("refuses more than the server allows, in dollars, and sends nothing", async () => {
+  it("does not read the month out again when saving changes how many categories are over budget", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const next = shiftMonth(THIS_MONTH, 1);
     const server = await openEditor("c1");
-    await fireEvent.changeText(amountField(), "10000000.01");
-    expect(screen.getByText(MESSAGES.amountTooHigh)).toBeTruthy();
-    expect(MESSAGES.amountTooHigh).toBe("Use $10,000,000.00 or less.");
-    expect(saveState().disabled).toBe(true);
-    await fireEvent.press(saveButton());
-    expect(server.writes).toHaveLength(0);
-  });
-
-  it("saves exactly the most the server allows", async () => {
-    const server = await openEditor("c1");
-    await fireEvent.changeText(amountField(), "10000000");
-    expect(screen.queryByText(MESSAGES.amountTooHigh)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByTestId("budget-total-spent");
+    expect(announce).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId("budget-line-c3"));
+    await screen.findByText(MESSAGES.sheetTitle);
+    await fireEvent.changeText(amountField(), "5");
+    const base = aBudgetMonth();
+    server.answers[next] = aBudgetMonth({ month: next, lines: base.lines.map((line) => (line.spending_category_id === "c3" ? { ...line, budget_cents: 500, remaining_cents: -700, percent_used: 240, is_over_budget: true } : line)) });
     await fireEvent.press(saveButton());
     await screen.findByText(MSG.saved);
-    expect(server.writes.map((write) => write.body.amount_cents)).toEqual([1_000_000_000]);
+    await screen.findByText("2 categories over budget");
+    // The toast reads its own words; the month is not read a second time.
+    expect(announce.mock.calls.map(([words]) => words)).toEqual([expect.stringContaining(formatMonthLong(next)), MSG.saved]);
   });
 
   it("asks before throwing away a typed change when Cancel is pressed, and closes at once when nothing was typed", async () => {

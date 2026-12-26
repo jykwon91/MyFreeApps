@@ -4,7 +4,7 @@ import api from "@platform/core/lib/api";
 import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { SHOWN } from "@platform/mobile/test-support/shown";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
 import { Provider } from "react-redux";
@@ -328,13 +328,44 @@ describe("the budget screen", () => {
       expect(announce.mock.calls).toEqual([[`${formatMonthLong(NEXT_MONTH)}, ${MESSAGES.nothingToBudget}`]]);
       await fireEvent.press(screen.getByRole("button", { name: MSG.thisMonth }));
       await screen.findByTestId("budget-total-spent");
-      expect(announce).toHaveBeenLastCalledWith(`${formatMonthLong(THIS_MONTH)}, 1 category over budget`);
+      expect(announce).toHaveBeenLastCalledWith(`${formatMonthLong(THIS_MONTH)}, 95 dollars and 50 cents left, 1 category over budget`);
       server.failWith = 500;
       await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.previousMonth("")) }));
       await screen.findByText(MESSAGES.loadFailedHeading);
       expect(announce).toHaveBeenLastCalledWith(`${formatMonthLong(shiftMonth(THIS_MONTH, -1))}, ${MESSAGES.monthCouldntLoad}`);
       expect(announce).toHaveBeenCalledTimes(3);
     });
+  });
+
+  it("says the month is over budget when the totals are, even though no category is: unbudgeted spending counts in the total", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const groceries = { ...aBudgetMonth().lines[0], name: "Test Category 1", budget_cents: 10_000, spent_cents: 8_000, remaining_cents: 2_000, percent_used: 80, is_over_budget: false, refunded_cents: 0 };
+    const dining = { ...aBudgetMonth().lines[2], name: "Test Category 3", spent_cents: 5_000 };
+    const totals = { budgeted_cents: 10_000, spent_cents: 13_000, remaining_cents: -3_000, percent_used: 130, is_over_budget: true };
+    const server = startBudgetServer({ [NEXT_MONTH]: aBudgetMonth({ month: NEXT_MONTH, lines: [groceries, dining], uncategorized_spent_cents: 0, totals }) });
+    await loaded();
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByTestId("budget-total-left");
+    expect(shown("budget-total-left-amount")).toBe("$30.00");
+    expect(screen.getByTestId("budget-total-left")).toHaveProp("accessibilityLabel", `${MESSAGES.overBy}, 30 dollars`);
+    expect(announce.mock.calls).toEqual([[`${formatMonthLong(NEXT_MONTH)}, over budget by 30 dollars`]]);
+    expect(server.months).toEqual([THIS_MONTH, NEXT_MONTH]);
+  });
+
+  it("reads a month out once when it changes, and not again when a refresh changes its figures", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const server = startBudgetServer();
+    await loaded();
+    await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+    await screen.findByTestId("budget-total-spent");
+    expect(announce).toHaveBeenCalledTimes(1);
+    server.answers[NEXT_MONTH] = aBudgetMonth({ month: NEXT_MONTH, lines: [], uncategorized_spent_cents: 0 });
+    await act(async () => screen.getByTestId("budget-screen").props.refreshControl.props.onRefresh());
+    await screen.findByText(MSG.empty);
+    expect(announce).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.thisMonth }));
+    await screen.findByTestId("budget-total-spent");
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 
   it("says how many categories are over budget in the totals, one or more", async () => {
@@ -361,25 +392,43 @@ describe("the budget screen", () => {
   });
 
   describe("for a viewer", () => {
+    async function openAsViewer(server: ReturnType<typeof startBudgetServer>) {
+      server.role = "viewer";
+      await open();
+      await waitFor(() => expect(server.roleAnswers).toBeGreaterThan(0));
+      await act(async () => undefined);
+    }
+
     it("reads every row but offers no way to set or change a budget", async () => {
       const server = startBudgetServer();
-      server.role = "viewer";
-      await loaded();
+      await openAsViewer(server);
+      await screen.findByTestId("budget-body");
       expect(screen.queryByText(MSG.editBudget, SHOWN)).toBeNull();
       expect(screen.queryByText(MSG.setBudget, SHOWN)).toBeNull();
       const row = screen.getByTestId("budget-line-c1");
       expect(row.props.accessibilityRole).toBeUndefined();
       expect(row.props.accessibilityHint).toBeUndefined();
+      const readable = within(row).getByTestId("budget-line-c1-row");
+      expect(readable).toHaveProp("accessibilityLabel", expect.stringContaining("Test Category 1"));
+      expect(readable).toHaveProp("accessibilityLabel", expect.stringContaining("219 dollars and 50 cents"));
       expect(shown("budget-line-c1-row-amount")).toBe("$219.50");
       await fireEvent.press(row);
       expect(screen.queryByText(MESSAGES.sheetTitle)).toBeNull();
     });
 
-    it("has no Add a category button on an empty month, because the form it opens is hidden from a viewer", async () => {
-      const server = startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: [], uncategorized_spent_cents: 0 }) });
-      server.role = "viewer";
+    it("offers the same row to an owner as a button with its action, once the role is known", async () => {
+      const server = startBudgetServer();
       await open();
-      await screen.findByText(MSG.empty);
+      await waitFor(() => expect(server.roleAnswers).toBeGreaterThan(0));
+      expect((await screen.findAllByText(MSG.editBudget, SHOWN)).length).toBeGreaterThan(0);
+      expect(screen.getByTestId("budget-line-c1")).toHaveProp("accessibilityRole", "button");
+    });
+
+    it("has no Add a category button on an empty month, and no instruction to add one, because the form is hidden from a viewer", async () => {
+      const server = startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: [], uncategorized_spent_cents: 0 }) });
+      await openAsViewer(server);
+      await screen.findByText(MESSAGES.emptyForViewer);
+      expect(screen.queryByText(MSG.empty)).toBeNull();
       expect(screen.queryByRole("button", { name: MSG.emptyAction })).toBeNull();
     });
   });

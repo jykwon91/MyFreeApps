@@ -21,6 +21,9 @@ interface MoneyRowProps {
 /** A name and an amount on one row; the amount shrinks to fit, and a screen reader hears them together with the minus sign in words. */
 export default function MoneyRow({ label, cents, currency, isEmphasised = false, isLabelStrong = false, hint, testID }: MoneyRowProps) {
   const { colors, spacing, fontSize } = useTheme();
+  let labelWeight: "400" | "500" | "600" = "400";
+  if (isLabelStrong) labelWeight = "500";
+  if (isEmphasised) labelWeight = "600";
   return (
     <View
       accessibilityLabel={moneyRowLabel(label, cents, currency, hint)}
@@ -28,7 +31,7 @@ export default function MoneyRow({ label, cents, currency, isEmphasised = false,
       style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md }}
       testID={testID}
     >
-      <Text style={{ flexShrink: 1, color: isEmphasised || isLabelStrong ? colors.foreground : colors.mutedForeground, fontSize: isLabelStrong ? fontSize.md : fontSize.sm, fontWeight: isEmphasised ? "600" : isLabelStrong ? "500" : "400" }}>{label}</Text>
+      <Text style={{ flexShrink: 1, color: isEmphasised || isLabelStrong ? colors.foreground : colors.mutedForeground, fontSize: isLabelStrong ? fontSize.md : fontSize.sm, fontWeight: labelWeight }}>{label}</Text>
       <FitMoney style={{ color: colors.foreground, fontSize: isEmphasised ? fontSize.lg : fontSize.md, fontWeight: isEmphasised ? "700" : "600" }} testID={testID && `${testID}-amount`}>
         {formatAccountBalance(cents, currency)}
       </FitMoney>

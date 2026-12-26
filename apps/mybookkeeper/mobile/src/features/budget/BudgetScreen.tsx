@@ -22,8 +22,9 @@ export default function BudgetScreen() {
   const [month, setMonth] = useState(currentMonth);
   // The id, not the line: the sheet reads the line from the month on screen, so a refresh can't leave it holding a stale one.
   const [editingId, setEditingId] = useState<string | null>(null);
-  // Said once per change; opening the screen stays silent.
-  const [hasChangedMonth, setHasChangedMonth] = useState(false);
+  // The month a change just moved to, until it has been read out: said once per change, never on opening, and not again when saving or a refresh changes its figures.
+  const [monthToAnnounce, setMonthToAnnounce] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<string | undefined>(undefined);
   const budget = useGetBudgetMonthQuery(month);
   const { refresh, refreshControl } = useRefresh(async () => {
     await budget.refetch();
@@ -33,11 +34,16 @@ export default function BudgetScreen() {
   const data = budget.currentData;
   const hasFailed = Boolean(budget.error) && !data;
   const isLoading = !data && !hasFailed;
-  useAnnouncement(hasChangedMonth && (data || hasFailed) ? budgetMonthAnnouncement(month, data) : undefined);
+  const hasAnswer = Boolean(data) || hasFailed;
+  if (monthToAnnounce === month && hasAnswer) {
+    setMonthToAnnounce(null);
+    setAnnouncement(budgetMonthAnnouncement(month, data));
+  }
+  useAnnouncement(announcement);
   const editing = data?.lines.find((line) => line.spending_category_id === editingId);
 
   function changeMonth(next: string): void {
-    setHasChangedMonth(true);
+    setMonthToAnnounce(next);
     setMonth(next);
   }
 
