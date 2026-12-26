@@ -101,6 +101,7 @@ from app.api import (
     welcome_manual_section_images,
     welcome_manuals,
 )
+from app.core.admin_key_boot_guard import check_admin_api_key_strength
 from app.core.plaid_boot_guard import check_plaid_configured
 from app.core.rate_limit import (
     check_account_not_locked,
@@ -147,6 +148,7 @@ async def _on_startup() -> None:
     in exactly one. It runs in ``app.workers.scheduler_worker`` instead.
     """
     global _worker_task
+    check_admin_api_key_strength(admin_api_key=settings.admin_api_key)
     check_plaid_configured(
         environment=settings.environment,
         plaid_client_id=settings.plaid_client_id,

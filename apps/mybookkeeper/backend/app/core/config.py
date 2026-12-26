@@ -12,6 +12,10 @@ from platform_shared.services.email_backend import EmailBackend
 
 from app.core.plaid_environment import PlaidEnvironment
 
+# The /admin/db key gate's brute-force backstop is the key's entropy, so a set
+# key shorter than this is refused at boot (``app/core/admin_key_boot_guard.py``).
+ADMIN_API_KEY_MIN_LENGTH = 32
+
 
 class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
@@ -186,6 +190,8 @@ class Settings(BaseAppSettings):
     # App URL (used in email links) + admin API key
     # ------------------------------------------------------------------
     app_url: str = ""
+    # Unset leaves the /admin/db gate answering 503; set, it must be at least
+    # ADMIN_API_KEY_MIN_LENGTH characters.
     admin_api_key: str = ""
 
 
