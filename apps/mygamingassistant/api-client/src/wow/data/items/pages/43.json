@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":43,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":43,"shardCount":64,
 "items":[
 [2283,"Rat Cloth Belt","uncommon","waist","Cloth",15,10,16,null,{"spirit":2,"stamina":2},null,0,0,0],
 [2987,"Inscribed Leather Boots","uncommon","feet","Leather",18,13,51,null,{"agility":2,"stamina":3},null,0,0,0],
@@ -105,9 +105,13 @@
 [226859,"Legplates of Heroism","rare","legs","Plate",66,0,601,null,{"agility":12,"stamina":15,"strength":27},["warrior"],0,0,0],
 [226923,"Deathmist Shoulders","rare","shoulder","Cloth",65,0,69,null,{"intellect":16,"spell_power":12,"stamina":16},["warlock"],0,0,0],
 [226987,"Soulforge Pauldrons","rare","shoulder","Plate",65,0,507,null,{"block_rating":5,"defense":5,"intellect":12,"spell_power":9,"stamina":18},["paladin"],0,0,0],
+[227051,"Blood Guard's Plate Greaves","rare","feet","Plate",66,60,472,null,{"agility":9,"stamina":35,"strength":10},["warrior"],0,0,0],
 [227115,"Blood Guard's Silk Gauntlets","rare","hands","Cloth",66,60,98,null,{"intellect":10,"spell_power":18,"stamina":18},["mage"],0,0,0],
 [227179,"Legionnaire's Dragonhide Chestpiece","rare","chest","Leather",68,60,218,null,{"agility":14,"crit_rating":14,"hit_rating":10,"intellect":13,"stamina":23,"strength":14},["druid"],0,0,0],
 [227947,"Golem Fitted Pauldrons","rare","shoulder","Mail",56,51,250,null,{"agility":13,"stamina":17},null,0,0,0],
+[231531,"General's Plate Boots","epic","feet","Plate",71,60,592,null,{"agility":12,"hit_rating":10,"stamina":36,"strength":18},["warrior"],0,0,0],
+[231595,"General's Silk Trousers","epic","legs","Cloth",71,60,155,null,{"crit_rating":14,"intellect":20,"spell_power":30,"spirit":10,"stamina":39},["mage"],0,0,0],
+[231659,"Warlord's Mail Spaulders","epic","shoulder","Mail",74,60,353,null,{"crit_rating":14,"intellect":16,"spell_power":21,"stamina":27},["shaman"],0,0,0],
 [234027,"Signet Ring of the Bronze Dragonflight","epic","finger",null,70,60,null,null,{"defense":6,"stamina":21,"strength":12},null,0,0,0],
 [239531,"Dawnstalker Gauntlets","epic","hands","Mail",98,60,382,null,{"agility":34,"attack_power":46,"crit_rating":14,"expertise_rating":10,"stamina":13},["hunter"],0,0,0],
 [240043,"Inquisition Girdle","epic","waist","Plate",98,60,613,null,{"crit_rating":14,"haste_rating":30,"healing":36,"intellect":15,"spell_power":19,"stamina":14},["paladin"],0,0,0],
@@ -164,7 +168,8 @@
 [284715,"First Mate Band","rare","finger",null,22,17,null,null,{"stamina":5,"strength":4},null,0,0,0],
 [284843,"Sturdy Bearhide Legguards","uncommon","legs","Leather",45,40,106,null,{"expertise_rating":5,"stamina":15},null,0,0,0],
 [286571,"Silithid Hauberk","uncommon","chest","Mail",52,47,283,null,{"agility":16,"intellect":12},null,0,0,0],
-[287019,"Defias Enforcer's Mask","rare","head","Leather",53,48,124,null,{"attack_power":30,"expertise_rating":10,"stamina":20},null,0,0,0]
+[287019,"Defias Enforcer's Mask","rare","head","Leather",53,48,124,null,{"attack_power":30,"expertise_rating":10,"stamina":20},null,0,0,0],
+[288875,"Giantstalker's Boots","epic","feet","Leather",30,1,77,null,{"agility":14,"shadow_resistance":3,"spirit":3,"stamina":7},["hunter"],0,0,0]
 ],
 "facts":{
 "2283":{"bind":2,"buy":700},
@@ -272,9 +277,13 @@
 "226859":{"bind":1,"buy":238463},
 "226923":{"bind":1,"buy":250000},
 "226987":{"bind":1,"buy":166928},
+"227051":{"bind":1,"buy":49139},
 "227115":{"bind":1,"buy":34226},
 "227179":{"bind":1,"buy":89935},
 "227947":{"bind":1,"buy":86556},
+"231531":{"bind":1,"buy":86054},
+"231595":{"bind":1,"buy":118504},
+"231659":{"bind":1,"buy":147331},
 "234027":{"bind":1},
 "239531":{"bind":1,"buy":376028},
 "240043":{"bind":1,"buy":260279},
@@ -331,5 +340,6 @@
 "284715":{"bind":1,"buy":4516},
 "284843":{"bind":2,"buy":31573},
 "286571":{"bind":2,"buy":2039},
-"287019":{"bind":2}
+"287019":{"bind":2},
+"288875":{"bind":2,"buy":206912}
 }}

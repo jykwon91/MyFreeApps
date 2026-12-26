@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":52,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":52,"shardCount":64,
 "items":[
 [756,"Tunnel Pick","uncommon","two_hand","Axe",29,24,null,[49,74,3.1],{"agility":7,"stamina":7},null,0,0,0],
 [820,"Slicer Blade","uncommon","one_hand","Dagger",17,12,null,[9,17,1.5],{"agility":2},null,0,0,0],
@@ -103,6 +103,9 @@
 [226932,"Sorcerer's Robes","epic","chest","Cloth",60,0,93,null,{"intellect":25,"spell_penetration":5,"spell_power":16,"spirit":11,"stamina":14},["mage"],0,0,0],
 [226996,"Soulforge Legs","rare","legs","Plate",66,0,601,null,{"intellect":17,"spell_power":11,"spirit":10,"stamina":17,"strength":16},["paladin"],0,0,0],
 [227060,"Legionnaire's Leather Chestpiece","rare","chest","Leather",68,60,248,null,{"attack_power":34,"crit_rating":14,"hit_rating":10,"stamina":33},["rogue"],0,0,0],
+[227124,"Legionnaire's Satin Tunic","rare","chest","Cloth",68,60,156,null,{"healing":40,"intellect":15,"spirit":14,"stamina":29},["priest"],0,0,0],
+[227188,"Blood Guard's Dragonhide Boots","rare","feet","Leather",66,60,126,null,{"intellect":10,"spell_power":21,"spirit":4,"stamina":23},["druid"],0,0,0],
+[231540,"Marshal's Plate Legguards","epic","legs","Plate",71,60,743,null,{"crit_rating":28,"hit_rating":10,"stamina":42,"strength":20},["warrior"],0,0,0],
 [231604,"Field Marshal's Coronet","epic","head","Cloth",74,60,162,null,{"crit_rating":14,"intellect":17,"spell_power":33,"spirit":6,"stamina":42},["mage"],0,0,0],
 [231668,"Warlord's Mail Chestguard","epic","chest","Mail",74,60,470,null,{"crit_rating":14,"healing":29,"intellect":20,"spell_power":15,"stamina":52},["shaman"],0,0,0],
 [234548,"High Warlord's Pig Poker","epic","two_hand","Polearm",80,60,null,[218,328,3.4],{"agility":27,"crit_rating":28,"stamina":47},null,0,0,0],
@@ -149,7 +152,8 @@
 [278964,"Darlissa's Embrace","epic","chest","Cloth",70,60,107,null,{"spell_penetration":6,"spell_power":30,"stamina":19},null,0,1,0],
 [279860,"Convert's Bindings","uncommon","wrist","Cloth",46,1,26,null,{"spell_power":5,"spirit":7,"stamina":5},null,0,0,0],
 [281588,"Nature's Cull","rare","two_hand","Polearm",60,1,null,[135,204,3.3],{"attack_power":23,"stamina":26},null,0,0,0],
-[287028,"Tormented Cuffs","rare","wrist","Cloth",58,53,36,null,{"spell_power":9,"stamina":13},null,0,1,0]
+[287028,"Tormented Cuffs","rare","wrist","Cloth",58,53,36,null,{"spell_power":9,"stamina":13},null,0,1,0],
+[288884,"Lawbringer Belt","epic","waist","Mail",30,1,134,null,{"fire_resistance":3,"healing":9,"intellect":10,"spirit":4,"stamina":8,"strength":6},["paladin"],0,0,0]
 ],
 "facts":{
 "756":{"bind":2,"buy":24818},
@@ -255,6 +259,9 @@
 "226932":{"bind":1,"buy":135617},
 "226996":{"bind":1,"buy":500000},
 "227060":{"bind":1,"buy":90615},
+"227124":{"bind":1,"buy":74108},
+"227188":{"bind":1,"buy":59605},
+"231540":{"bind":1,"buy":109282},
 "231604":{"bind":1,"buy":102878},
 "231668":{"bind":1,"buy":193406},
 "234548":{"bind":1,"buy":1080150},
@@ -301,5 +308,6 @@
 "278964":{"bind":1,"buy":33340},
 "279860":{"bind":1},
 "281588":{"bind":1},
-"287028":{"bind":2}
+"287028":{"bind":2},
+"288884":{"bind":2,"buy":85599}
 }}

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 24,228 records)","consumables":[{"id":16166,"name":"Bean Soup","level":1,"heal":{"amount":76,"seconds":18},"mana":null,"conjure":null,"buyCopper":25},
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 24,443 records)","consumables":[{"id":16166,"name":"Bean Soup","level":1,"heal":{"amount":76,"seconds":18},"mana":null,"conjure":null,"buyCopper":25},
 {"id":5349,"name":"Conjured Muffin","level":1,"heal":{"amount":76,"seconds":18},"mana":null,"conjure":{"spell":587,"level":6},"buyCopper":null},
 {"id":5350,"name":"Conjured Water","level":1,"heal":null,"mana":{"amount":191,"seconds":18},"conjure":{"spell":5504,"level":4},"buyCopper":null},
 {"id":2070,"name":"Darnassian Bleu","level":1,"heal":{"amount":76,"seconds":18},"mana":null,"conjure":null,"buyCopper":25},

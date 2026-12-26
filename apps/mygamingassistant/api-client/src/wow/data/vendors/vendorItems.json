@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)",
-"clientBuild":"1.60.1.71427",
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)",
+"clientBuild":"1.60.1.71542",
 "attribution":"Item and faction data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.",
 "columns":["price","faction","standing"],
 "standings":["Hated","Hostile","Unfriendly","Neutral","Friendly","Honored","Revered","Exalted"],

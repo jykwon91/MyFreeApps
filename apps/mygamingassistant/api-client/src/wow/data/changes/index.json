@@ -1,10 +1,10 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 24,545 records)",
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 24,803 records)",
 "classicSource":"wago.tools DB2 wow_classic_era 1.15.9.71313",
 "attribution":"Diffed from the WoW Forever and Classic Era clients via wago.tools. Game data © Blizzard Entertainment.",
-"build":"1.60.1.71427",
+"build":"1.60.1.71542",
 "classicBuild":"1.15.9.71313",
-"previousBuild":"1.60.1.71346",
-"questsSeenOn":"2026-12-16",
-"counts":{"talents":{"changed":270,"new":119},"spells":{"changed":199,"new":31},"items":{"changed":1916,"new":4704},"quests":{"changed":0,"new":272},"zones":{"changed":0,"new":25}},
+"previousBuild":"1.60.1.71427",
+"questsSeenOn":"2026-12-19",
+"counts":{"talents":{"changed":270,"new":119},"spells":{"changed":199,"new":31},"items":{"changed":2028,"new":4831},"quests":{"changed":0,"new":287},"zones":{"changed":0,"new":25}},
 "shards":{"talents":["classic/talents.json"],"spells":["classic/spells.json"],"items":["items.json","itemsNew.json"],"quests":["quests.json"],"zones":["zones.json"]},
-"gaps":{"spellsIncomplete":444,"spellsNotInClient":0,"itemsUnlisted":1884,"questsUnnamed":1634}}
+"gaps":{"spellsIncomplete":444,"spellsNotInClient":0,"itemsUnlisted":1889,"questsUnnamed":1623}}

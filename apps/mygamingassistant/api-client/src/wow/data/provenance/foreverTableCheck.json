@@ -1,7 +1,7 @@
 {
   "branch": "wowf",
-  "build": "1.60.1.71427",
-  "checkedOn": "2026-12-14",
+  "build": "1.60.1.71542",
+  "checkedOn": "2026-12-21",
   "tablesNotFound": [
     "JournalEncounter",
     "JournalEncounterItem",

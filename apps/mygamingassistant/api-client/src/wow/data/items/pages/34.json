@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":34,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":34,"shardCount":64,
 "items":[
 [866,"Monk's Staff","uncommon","two_hand","Staff",42,37,null,[60,90,2.4],{},null,0,0,0],
 [1314,"Ghoul Fingers","uncommon","hands","Leather",21,16,49,null,{"agility":3,"strength":3},null,0,0,0],
@@ -111,6 +111,9 @@
 [226786,"Feralheart Headdress","epic","head","Leather",60,0,150,null,{"crit_rating":14,"healing":33,"intellect":17,"spell_damage":11,"spirit":16,"stamina":16},["druid"],0,0,0],
 [226850,"Darkmantle Gloves","epic","hands","Leather",55,0,108,null,{"agility":22,"stamina":9,"strength":12},["rogue"],0,0,0],
 [226978,"Soulforge Cord","rare","waist","Plate",65,0,380,null,{"crit_rating":7,"healing":18,"intellect":13,"spell_damage":6,"spirit":12,"stamina":12},["paladin"],0,0,0],
+[227042,"Champion's Plate Shoulders","rare","shoulder","Plate",71,60,552,null,{"crit_rating":14,"stamina":27,"strength":17},["warrior"],0,0,0],
+[227106,"Legionnaire's Silk Tunic","rare","chest","Cloth",68,60,156,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":5,"stamina":27},["mage"],0,0,0],
+[227170,"Blood Guard's Mail Boots","rare","feet","Mail",66,60,266,null,{"healing":29,"intellect":12,"stamina":21},["shaman"],0,0,0],
 [227810,"Dense Timbermaw Boots","epic","feet","Mail",65,60,286,null,{"defense":9,"hit_rating":10,"intellect":14,"stamina":23},null,0,0,0],
 [231586,"Marshal's Dreadweave Gloves","epic","hands","Cloth",71,60,68,null,{"intellect":6,"spell_power":30,"stamina":30},["warlock"],0,0,0],
 [231650,"Marshal's Lamellar Gauntlets","epic","hands","Plate",71,60,502,null,{"crit_rating":14,"intellect":11,"stamina":27,"strength":17},["paladin"],0,0,0],
@@ -147,7 +150,7 @@
 [279266,"Robes of Fiery Devastation","epic","chest","Cloth",65,60,100,null,{"fire_spell_damage":26,"intellect":24,"stamina":27},null,0,0,0],
 [279842,"Battle Spaulders","rare","shoulder","Mail",36,1,178,null,{"spirit":7,"stamina":11,"strength":4},null,0,0,0],
 [279906,"Potent Treads","rare","feet","Leather",62,1,120,null,{"defense":7,"intellect":11,"stamina":14,"strength":9},null,0,0,0],
-[280930,"Justice Crown","epic","head","Plate",68,60,626,null,{"intellect":20,"nature_resistance":10,"spell_power":19,"stamina":17,"strength":21},["paladin"],0,0,0],
+[280930,"Justice Crown","epic","head","Plate",70,60,643,null,{"intellect":21,"nature_resistance":10,"spell_power":20,"stamina":18,"strength":22},["paladin"],0,0,0],
 [280994,"Grovekeeper Leathers","epic","chest","Leather",72,60,215,null,{"agility":22,"intellect":15,"nature_resistance":10,"stamina":23,"strength":20},["druid"],0,0,0],
 [281250,"Forest Oracle's Cloak","uncommon","back",null,11,0,10,null,{"stamina":1},null,0,0,0],
 [281314,"Subdued Dragon's Fang","rare","one_hand","Dagger",32,0,null,[24,46,1.7],{"agility":7,"stamina":2},null,0,0,0],
@@ -159,6 +162,7 @@
 [286754,"Ukta's Conduit","uncommon","two_hand","Staff",14,9,null,[22,41,3.3],{"stamina":3},null,0,0,0],
 [287010,"Outrider's Gloves","rare","hands","Leather",44,39,82,null,{"agility":13,"strength":9},null,0,0,0],
 [287074,"Lard's Lunch Slicer","uncommon","thrown","Thrown",49,1,null,[29,55,1.6],{"stamina":5},null,0,1,0],
+[288866,"Earthfury Bracers","epic","wrist","Leather",30,1,49,null,{"intellect":8,"spell_power":3,"spirit":5,"stamina":5},["shaman"],0,0,0],
 [288930,"Cauterizing Band","epic","finger",null,30,1,null,null,{"healing":21,"intellect":5,"spell_damage":7,"stamina":4},null,0,0,0]
 ],
 "facts":{
@@ -273,6 +277,9 @@
 "226786":{"bind":1,"buy":127405},
 "226850":{"bind":1,"buy":500000},
 "226978":{"bind":1,"buy":116660},
+"227042":{"bind":1,"buy":65791},
+"227106":{"bind":1,"buy":74380},
+"227170":{"bind":1,"buy":73757},
 "227810":{"bind":1,"buy":199412},
 "231586":{"bind":1,"buy":59280},
 "231650":{"bind":1,"buy":57148},
@@ -309,7 +316,7 @@
 "279266":{"bind":2,"buy":105586,"crafted":[["tailoring",300,1306540,"Robes of Fiery Devastation",[[274030,3,"Malleable Essence of Nature"],[14342,3,"Mooncloth"],[14048,9,"Bolt of Runecloth"]],"item","Pattern: Robes of Fiery Devastation"]]},
 "279842":{"bind":1,"buy":21893},
 "279906":{"bind":1,"buy":98471},
-"280930":{"bind":1,"buy":223391},
+"280930":{"bind":1,"buy":285112},
 "280994":{"bind":1,"buy":221793},
 "281250":{"bind":1},
 "281314":{"bind":1},
@@ -321,5 +328,6 @@
 "286754":{"bind":2},
 "287010":{"bind":2},
 "287074":{"bind":1,"buy":82866},
+"288866":{"bind":2,"buy":129398},
 "288930":{"bind":2,"buy":241024}
 }}
