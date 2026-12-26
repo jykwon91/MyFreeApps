@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { vendorChunkGroups } from "../../../packages/shared-frontend/src/vite/vendorChunkGroups";
 
 // PWA / vite-plugin-pwa was removed 2026-05-01 because the service worker's
 // precache aggressively held stale frontend bundles across deploys, leaving
@@ -36,6 +37,11 @@ export default defineConfig({
         replacement: path.resolve(__dirname, "./src"),
       },
     ],
+  },
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: vendorChunkGroups } },
+    },
   },
   server: {
     proxy: {
