@@ -40,7 +40,7 @@ export const INVESTMENTS_SCREEN_MESSAGES = {
   announceDown: (amount: string) => `down ${amount}`,
   announceFlat: "no gain or loss",
   tickerPlaceholder: "VTI",
-  ambiguousNumber: (decimalSeparator: string) => `Type it without the dot, or use ${decimalSeparator} for a decimal, like 0${decimalSeparator}125.`,
+  ambiguousNumber: (decimalSeparator: string) => `Type it without the dot, or use "${decimalSeparator}" for decimals, like 0${decimalSeparator}125.`,
   keypadNumberExample: (decimalSeparator: string) => `Enter a number like 12${decimalSeparator}5.`,
   spokenDollars: (amount: string) => `${amount} dollars`,
   removeHolding: "Remove holding",
