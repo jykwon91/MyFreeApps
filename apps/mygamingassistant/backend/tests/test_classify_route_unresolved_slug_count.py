@@ -8,10 +8,10 @@ from __future__ import annotations
 import json
 import uuid
 from unittest.mock import MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 from fastapi_users.password import PasswordHelper
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession

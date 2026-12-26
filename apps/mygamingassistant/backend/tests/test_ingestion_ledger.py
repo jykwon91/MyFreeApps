@@ -15,7 +15,6 @@ from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import anthropic
 import httpx
@@ -56,6 +55,8 @@ from app.services.game.sync_job_superseded import SyncJobSuperseded
 from app.services.ingestion import ingestion_orchestrator
 from app.services.ingestion.frame_extractor import FrameExtractionError
 from app.services.ingestion.youtube_fetcher import VideoMeta
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 _FRAMES = [b"\x89PNG\r\n\x1a\n"] * 5
 _ORCH = "app.services.ingestion.ingestion_orchestrator"

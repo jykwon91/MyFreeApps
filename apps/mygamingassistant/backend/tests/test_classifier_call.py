@@ -10,13 +10,17 @@ from typing import Iterator
 from unittest.mock import patch
 
 import pytest
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
-from app.core.classifier_call_limits import CLASSIFIER_CALL_MAX_RETRIES, CLASSIFIER_CALL_TIMEOUT_SECONDS
+from app.core.classifier_call_limits import (
+    CLASSIFIER_CALL_MAX_RETRIES,
+    CLASSIFIER_CALL_TIMEOUT_SECONDS,
+)
 from app.core.ingestion_ledger_constants import CLAIM_LEASE
 from app.services.classification.classifier_call import create_classifier_message
-from app.services.classification.throw_timing_classifier import classify_throw_timing_from_frames
-
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
+from app.services.classification.throw_timing_classifier import (
+    classify_throw_timing_from_frames,
+)
 
 _SERVER_DELAY_SECONDS = 0.6
 _HEARTBEAT_EVERY_SECONDS = 0.05

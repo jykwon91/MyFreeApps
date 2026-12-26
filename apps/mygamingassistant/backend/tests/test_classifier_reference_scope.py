@@ -10,7 +10,6 @@ import json
 import logging
 import uuid
 from unittest.mock import MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -30,6 +29,8 @@ from app.services.classification.grid_classifier import classify_frames_for_line
 from app.services.classification.reference_scope import load_scoped_reference
 from app.services.classification.scope_guards import CROSS_GAME_CONFIDENCE_PENALTY
 from app.services.classification.single_image_classifier import classify_lineup
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 _SFX = uuid.uuid4().hex[:8]
 _FRAMES = [b"\x89PNG", b"\x89PNG", b"\x89PNG"]

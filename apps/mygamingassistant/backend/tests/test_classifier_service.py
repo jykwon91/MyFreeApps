@@ -14,7 +14,6 @@ import base64
 import json
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -27,6 +26,8 @@ from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
 from app.models.game.source import Source
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 
 # ---------------------------------------------------------------------------

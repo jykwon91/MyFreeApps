@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import json
 from unittest.mock import MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 from app.services.classification.stand_timing_classifier import (
     classify_stand_timing_from_frames,

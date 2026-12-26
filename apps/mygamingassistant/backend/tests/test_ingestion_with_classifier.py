@@ -13,7 +13,6 @@ import contextlib
 import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -30,6 +29,8 @@ from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 from app.services.classification.classification_result import ClassificationResult
 from app.services.ingestion.clip_generation_result import ClipGenerationResult
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH
 
 FAKE_VIDEO = VideoMeta(
     video_id="vid_cls_001",
@@ -179,7 +180,7 @@ def _grid_env(tmp_path: Path, fake_video_path: Path, *, classify_mock, clip_mock
         mock_settings.ingestion_download_dir = str(tmp_path)
         mock_storage = MagicMock()
         mock_storage.bucket = "test-bucket"
-        mock_storage._client = async_anthropic_client()
+        mock_storage._client = MagicMock()
         mock_storage_factory.return_value = mock_storage
         yield mock_settings, mock_storage
 

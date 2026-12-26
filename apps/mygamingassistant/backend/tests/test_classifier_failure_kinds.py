@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import anthropic
 import httpx
@@ -17,6 +16,8 @@ from app.services.classification.classifier_access import retrieve_model
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.classifier_failure_kinds import failure_kind_for
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 _REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
 _FRAMES = [b"\x89PNG\r\n\x1a\n"] * 3
@@ -128,7 +129,7 @@ async def test_a_database_error_processing_the_answer_is_re_raised(db: AsyncSess
 
 @pytest.mark.asyncio
 async def test_the_model_check_asks_for_the_model_on_a_short_budget_and_closes_its_client() -> None:
-    client = async_anthropic_client()
+    client = MagicMock()
     client.models.retrieve = AsyncMock(return_value=None)
     opened = MagicMock()
     opened.__aenter__ = AsyncMock(return_value=client)
@@ -147,7 +148,7 @@ async def test_the_model_check_asks_for_the_model_on_a_short_budget_and_closes_i
 @pytest.mark.asyncio
 async def test_the_model_check_raises_the_sdk_error_and_still_closes_its_client() -> None:
     refused = _status_error(anthropic.AuthenticationError, 401, "authentication_error")
-    client = async_anthropic_client()
+    client = MagicMock()
     client.models.retrieve = AsyncMock(side_effect=refused)
     opened = MagicMock()
     opened.__aenter__ = AsyncMock(return_value=client)

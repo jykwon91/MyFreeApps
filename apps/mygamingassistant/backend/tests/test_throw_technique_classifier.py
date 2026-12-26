@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import json
 from unittest.mock import MagicMock, patch
-from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 from app.services.classification.throw_technique_classifier import (
     classify_throw_technique_from_frames,
