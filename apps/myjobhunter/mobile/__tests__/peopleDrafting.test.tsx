@@ -8,7 +8,7 @@ import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/con
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { baseApi } from "@platform/core/store/baseApi";
-import { DISCARD_MESSAGES, FORM_SHEET_TEST_ID, LINK_MESSAGES } from "@platform/mobile";
+import { DISCARD_MESSAGES, FORM_SHEET_TEST_ID, fontSize, LINK_MESSAGES } from "@platform/mobile";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { serve } from "@platform/mobile/test-support/fakeServer";
@@ -17,8 +17,8 @@ import { storeSession, tokens } from "@platform/mobile/test-support/storedSessio
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { AccessibilityInfo, Alert, Linking } from "react-native";
-import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
+import { AccessibilityInfo, Alert, Dimensions, Linking, StyleSheet } from "react-native";
+import { DRAFT_LINE_HEIGHT_RATIO, DRAFT_MAX_SCREEN_SHARE, NOTE_VISIBLE_LINES, PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES as PHONE } from "../src/constants/people";
 import { store } from "../src/lib/store";
 import { EMPTY_BOARD } from "../test-support/emptyBoard";
@@ -895,5 +895,31 @@ describe("at the largest text size", () => {
 
     for (const name of [MESSAGES.write, MESSAGES.copy, MESSAGES.copyAndOpen, MESSAGES.close]) expect(screen.getByRole("button", { name })).toBeTruthy();
     expect(screen.getByRole("tab", { name: MESSAGES.followUpTab })).toBeTruthy();
+  });
+
+  it("shows as many lines of the message as at the default size, up to a share of the screen", async () => {
+    setFontScale(2);
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
+    expect(maxHeight).toBe(Math.min(fontSize.md * 2 * DRAFT_LINE_HEIGHT_RATIO * NOTE_VISIBLE_LINES, Dimensions.get("window").height * DRAFT_MAX_SCREEN_SHARE));
+  });
+
+  it("keeps the message box to a share of a short screen, so the buttons under it stay above the keyboard", async () => {
+    const tall = Dimensions.get("window");
+    setFontScale(3.5);
+    Dimensions.set({ window: { ...tall, height: 500, fontScale: 3.5 }, screen: { ...tall, height: 500, fontScale: 3.5 } });
+    try {
+      servePeople([ONE]);
+      await renderApp("/people");
+      await openDrafting("Test Person 1");
+
+      const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
+      expect(maxHeight).toBe(500 * DRAFT_MAX_SCREEN_SHARE);
+    } finally {
+      Dimensions.set({ window: tall, screen: tall });
+    }
   });
 });

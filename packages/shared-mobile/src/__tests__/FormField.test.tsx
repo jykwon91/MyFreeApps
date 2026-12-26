@@ -1,11 +1,12 @@
 import { type ComponentRef, createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Dimensions, StyleSheet, Text, TextInput, View } from "react-native";
 import FormField from "../components/FormField";
-import { fieldErrorsSummary } from "../constants/formField";
-import { MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
+import { FIELD_BORDER_TEST_ID, fieldErrorsSummary } from "../constants/formField";
+import { MULTILINE_FIELD_MAX_SCREEN_SHARE, MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
 
 describe("FormField", () => {
   it("labels the input and meets the minimum touch target", async () => {
@@ -16,6 +17,7 @@ describe("FormField", () => {
   });
 
   it("draws a multi-line field tall, with the text starting at the top", async () => {
+    setFontScale(DEFAULT_FONT_SCALE);
     await render(<FormField label="Notes" multiline />);
 
     const style = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
@@ -97,6 +99,31 @@ describe("FormField", () => {
     expect(screen.getByLabelText("Note for the payment, error: Too long.")).toBeTruthy();
   });
 
+  it("grows a multi-line field's minimum height with the phone's text size, never below the default, and leaves a single line to its text", async () => {
+    setFontScale(2);
+    await render(<FormField label="Notes" multiline />);
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(MULTILINE_FIELD_MIN_HEIGHT * 2);
+    await screen.unmount();
+
+    setFontScale(0.85);
+    await render(<FormField label="Notes" multiline />);
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(MULTILINE_FIELD_MIN_HEIGHT);
+    await screen.unmount();
+
+    setFontScale(2);
+    await render(<FormField label="Email" />);
+    const style = StyleSheet.flatten(screen.getByLabelText("Email").props.style);
+    expect(style.minHeight).toBe(MIN_TOUCH_TARGET);
+    expect(style.height).toBeUndefined();
+  });
+
+  it("lets the phone's text size scale what is typed", async () => {
+    await render(<FormField label="Email" />);
+    const props = screen.getByLabelText("Email").props;
+    expect(props.allowFontScaling).not.toBe(false);
+    expect(props.maxFontSizeMultiplier).toBeUndefined();
+  });
+
   it("shows the hint when there's no error", async () => {
     await render(<FormField hint="We never share it." label="Email" />);
 
@@ -109,7 +136,7 @@ describe("FormField", () => {
 
     const input = screen.getByLabelText("Email, required, error: Enter a valid email.");
     expect(input.props.accessibilityHint).toBe("We never share it.");
-    expect(StyleSheet.flatten(input.props.style).borderColor).toBe(lightColors.destructiveText);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).borderColor).toBe(lightColors.destructiveText);
     expect(screen.queryByText("We never share it.", { includeHiddenElements: true })).toBeNull();
 
     // Reachable by swiping for anyone with hints off, but not an alert of its own: it's announced once elsewhere.
@@ -196,6 +223,69 @@ describe("FormField", () => {
   it("outlines the input in a colour that can be seen against the background", async () => {
     await render(<FormField label="Email" />);
 
-    expect(StyleSheet.flatten(screen.getByLabelText("Email").props.style).borderColor).toBe(lightColors.inputBorder);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).borderColor).toBe(lightColors.inputBorder);
+  });
+
+  it("draws the border in a layer over the input, not on it, since Android draws its native underline across a bordered multi-line input", async () => {
+    await render(<FormField label="Notes" multiline />);
+
+    const input = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
+    expect(input.borderWidth).toBeUndefined();
+    expect(input.borderColor).toBeUndefined();
+    const border = screen.getByTestId(FIELD_BORDER_TEST_ID);
+    expect(StyleSheet.flatten(border.props.style).borderWidth).toBe(1);
+    expect(border.props.pointerEvents).toBe("none");
+  });
+
+  it("leaves a single-line field exactly the touch target tall, border included", async () => {
+    await render(<FormField label="Email" />);
+
+    expect(StyleSheet.flatten(screen.getByLabelText("Email").props.style).minHeight).toBe(MIN_TOUCH_TARGET);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).position).toBe("absolute");
+  });
+
+  it("grows the minimum height a caller asks for, as it does the default", async () => {
+    setFontScale(2);
+    await render(<FormField inputStyle={{ minHeight: 72 }} label="Notes" multiline />);
+
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(144);
+  });
+
+  it("never grows the minimum past a maximum the caller set, at any text size", async () => {
+    for (const scale of [1, 2, 3.5]) {
+      setFontScale(scale);
+      await render(<FormField inputStyle={{ maxHeight: 100 }} label="Notes" multiline />);
+      const style = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
+      expect(style.minHeight).toBeLessThanOrEqual(100);
+      expect(style.maxHeight).toBe(100);
+      await screen.unmount();
+    }
+  });
+
+  it("holds a large minimum at exactly a share of a short window at large text sizes, so the keyboard never leaves only an empty box", async () => {
+    const original = Dimensions.get("window");
+    const short = { ...original, height: 667 };
+    try {
+      for (const [minHeight, scale] of [[220, 3.57], [160, 3.57], [220, 2]] as const) {
+        Dimensions.set({ window: { ...short, fontScale: scale }, screen: { ...short, fontScale: scale } });
+        await render(<FormField inputStyle={{ minHeight }} label="Message" multiline />);
+        expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBeCloseTo(667 * MULTILINE_FIELD_MAX_SCREEN_SHARE, 5);
+        await screen.unmount();
+      }
+    } finally {
+      Dimensions.set({ window: original, screen: original });
+    }
+  });
+
+  it("never cuts a minimum asked for at the default text size, even on a short window", async () => {
+    const original = Dimensions.get("window");
+    const short = { ...original, height: 400, fontScale: 1 };
+    try {
+      Dimensions.set({ window: short, screen: short });
+      await render(<FormField inputStyle={{ minHeight: 220 }} label="Message" multiline />);
+      expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBe(220);
+    } finally {
+      Dimensions.set({ window: original, screen: original });
+    }
   });
 });

@@ -17,6 +17,7 @@ import { passChallenge } from "@platform/mobile/test-support/turnstile";
 import { webViewMounts } from "@platform/mobile/test-support/mockWebView";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { AccessibilityInfo, Dimensions, Keyboard, PixelRatio, StyleSheet } from "react-native";
 import { ASK_LAYOUT, ASK_MESSAGES, ASK_TEST_ID, ASK_TEST_IDS } from "../src/constants/wowAsk";
 import { store } from "../src/lib/store";
@@ -160,7 +161,35 @@ describe("the largest text sizes", () => {
     }
   });
 
-  it("still lets the box grow to its lines at the normal text size", async () => {
+  it.each([2, 3.5])("never draws the empty box taller than its cap at text size %s, through the real field", async (scale) => {
+    setFontScale(scale);
+    const pixelFontScale = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+    try {
+      await open();
+      const { height } = Dimensions.get("window");
+      const { minHeight, maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { minHeight: number; maxHeight: number };
+      expect(minHeight).toBeLessThanOrEqual(maxHeight);
+      expect(minHeight).toBeLessThanOrEqual(height * ASK_LAYOUT.composerMaxScreenShare);
+    } finally {
+      pixelFontScale.mockRestore();
+      setFontScale(1);
+    }
+  });
+
+  it.each([1, 2])("starts below its cap while empty, at text size %s on a tall window (at the largest sizes the two meet)", async (scale) => {
+    setFontScale(scale);
+    const pixelFontScale = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
+    try {
+      await open();
+      const { minHeight, maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { minHeight: number; maxHeight: number };
+      expect(minHeight).toBeLessThan(maxHeight);
+    } finally {
+      pixelFontScale.mockRestore();
+      setFontScale(1);
+    }
+  });
+
+  it("lets the box grow to several lines at the normal text size", async () => {
     await open();
     const { maxHeight } = StyleSheet.flatten(screen.getByTestId(T.input).props.style) as { maxHeight: number };
     expect(maxHeight).toBeGreaterThan(ASK_LAYOUT.composerLineHeightFactor * 3 * 10);
