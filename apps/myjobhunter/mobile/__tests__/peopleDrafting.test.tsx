@@ -17,8 +17,8 @@ import { storeSession, tokens } from "@platform/mobile/test-support/storedSessio
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { AccessibilityInfo, Alert, Linking, StyleSheet } from "react-native";
-import { DRAFT_LINE_HEIGHT_RATIO, NOTE_VISIBLE_LINES, PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
+import { AccessibilityInfo, Alert, Dimensions, Linking, StyleSheet } from "react-native";
+import { DRAFT_LINE_HEIGHT_RATIO, DRAFT_MAX_SCREEN_SHARE, NOTE_VISIBLE_LINES, PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../src/constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES as PHONE } from "../src/constants/people";
 import { store } from "../src/lib/store";
 import { EMPTY_BOARD } from "../test-support/emptyBoard";
@@ -897,13 +897,26 @@ describe("at the largest text size", () => {
     expect(screen.getByRole("tab", { name: MESSAGES.followUpTab })).toBeTruthy();
   });
 
-  it("shows as many lines of the message as at the default size, not fewer as the text grows", async () => {
+  it("shows as many lines of the message as at the default size, up to a share of the screen", async () => {
     setFontScale(2);
     servePeople([ONE]);
     await renderApp("/people");
     await openDrafting("Test Person 1");
 
     const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
-    expect(maxHeight).toBe(fontSize.md * 2 * DRAFT_LINE_HEIGHT_RATIO * NOTE_VISIBLE_LINES);
+    expect(maxHeight).toBe(Math.min(fontSize.md * 2 * DRAFT_LINE_HEIGHT_RATIO * NOTE_VISIBLE_LINES, Dimensions.get("window").height * DRAFT_MAX_SCREEN_SHARE));
+  });
+
+  it("keeps the message box to a share of a short screen, so the buttons under it stay above the keyboard", async () => {
+    const tall = Dimensions.get("window");
+    setFontScale(3.5);
+    Dimensions.set({ window: { ...tall, height: 500, fontScale: 3.5 }, screen: { ...tall, height: 500, fontScale: 3.5 } });
+    servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+
+    const { maxHeight } = StyleSheet.flatten(screen.getByLabelText(MESSAGES.noteLabel).props.style);
+    expect(maxHeight).toBe(500 * DRAFT_MAX_SCREEN_SHARE);
+    Dimensions.set({ window: tall, screen: tall });
   });
 });

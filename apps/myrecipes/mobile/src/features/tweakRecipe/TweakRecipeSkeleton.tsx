@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, Skeleton, useScaledFieldHeight, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { MULTILINE_MIN_HEIGHT, NEW_RECIPE_MESSAGES } from "../../constants/newRecipe";
 import { TWEAK_RECIPE_MESSAGES as MESSAGES, TWEAK_SKELETON_INGREDIENTS, TWEAK_SKELETON_STEPS } from "../../constants/tweakRecipe";
@@ -8,6 +8,7 @@ import RecipeSectionHeading from "../recipes/RecipeSectionHeading";
 export default function TweakRecipeSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const field = fontSize.md * 3;
+  const multiline = useScaledFieldHeight(MULTILINE_MIN_HEIGHT);
   const card = { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md };
 
   return (
@@ -16,7 +17,7 @@ export default function TweakRecipeSkeleton() {
         <Skeleton height={fontSize.lg} width="70%" />
         <Skeleton height={fontSize.sm} width="90%" />
       </View>
-      <Skeleton height={MULTILINE_MIN_HEIGHT} />
+      <Skeleton height={multiline} />
       <Skeleton height={field} />
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <View style={{ flex: 1 }}>
@@ -35,7 +36,7 @@ export default function TweakRecipeSkeleton() {
       ))}
       <RecipeSectionHeading>{NEW_RECIPE_MESSAGES.stepsHeading}</RecipeSectionHeading>
       {Array.from({ length: TWEAK_SKELETON_STEPS }, (_, index) => (
-        <Skeleton height={MULTILINE_MIN_HEIGHT} key={index} />
+        <Skeleton height={multiline} key={index} />
       ))}
     </LoadingRegion>
   );

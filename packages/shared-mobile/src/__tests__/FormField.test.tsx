@@ -2,7 +2,7 @@ import { type ComponentRef, createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from "react-native";
 import FormField from "../components/FormField";
-import { fieldErrorsSummary } from "../constants/formField";
+import { FIELD_BORDER_TEST_ID, fieldErrorsSummary } from "../constants/formField";
 import { MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
@@ -136,7 +136,7 @@ describe("FormField", () => {
 
     const input = screen.getByLabelText("Email, required, error: Enter a valid email.");
     expect(input.props.accessibilityHint).toBe("We never share it.");
-    expect(StyleSheet.flatten(input.parent?.props.style).borderColor).toBe(lightColors.destructiveText);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).borderColor).toBe(lightColors.destructiveText);
     expect(screen.queryByText("We never share it.", { includeHiddenElements: true })).toBeNull();
 
     // Reachable by swiping for anyone with hints off, but not an alert of its own: it's announced once elsewhere.
@@ -223,15 +223,42 @@ describe("FormField", () => {
   it("outlines the input in a colour that can be seen against the background", async () => {
     await render(<FormField label="Email" />);
 
-    expect(StyleSheet.flatten(screen.getByLabelText("Email").parent?.props.style).borderColor).toBe(lightColors.inputBorder);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).borderColor).toBe(lightColors.inputBorder);
   });
 
-  it("keeps the border off the input itself, since Android draws its native underline across a bordered multi-line input", async () => {
+  it("draws the border in a layer over the input, not on it, since Android draws its native underline across a bordered multi-line input", async () => {
     await render(<FormField label="Notes" multiline />);
 
     const input = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
     expect(input.borderWidth).toBeUndefined();
     expect(input.borderColor).toBeUndefined();
-    expect(StyleSheet.flatten(screen.getByLabelText("Notes").parent?.props.style).borderWidth).toBe(1);
+    const border = screen.getByTestId(FIELD_BORDER_TEST_ID);
+    expect(StyleSheet.flatten(border.props.style).borderWidth).toBe(1);
+    expect(border.props.pointerEvents).toBe("none");
+  });
+
+  it("leaves a single-line field exactly the touch target tall, border included", async () => {
+    await render(<FormField label="Email" />);
+
+    expect(StyleSheet.flatten(screen.getByLabelText("Email").props.style).minHeight).toBe(MIN_TOUCH_TARGET);
+    expect(StyleSheet.flatten(screen.getByTestId(FIELD_BORDER_TEST_ID).props.style).position).toBe("absolute");
+  });
+
+  it("grows the minimum height a caller asks for, as it does the default", async () => {
+    setFontScale(2);
+    await render(<FormField inputStyle={{ minHeight: 72 }} label="Notes" multiline />);
+
+    expect(StyleSheet.flatten(screen.getByLabelText("Notes").props.style).minHeight).toBe(144);
+  });
+
+  it("never grows the minimum past a maximum the caller set, at any text size", async () => {
+    for (const scale of [1, 2, 3.5]) {
+      setFontScale(scale);
+      await render(<FormField inputStyle={{ maxHeight: 100 }} label="Notes" multiline />);
+      const style = StyleSheet.flatten(screen.getByLabelText("Notes").props.style);
+      expect(style.minHeight).toBeLessThanOrEqual(100);
+      expect(style.maxHeight).toBe(100);
+      await screen.unmount();
+    }
   });
 });

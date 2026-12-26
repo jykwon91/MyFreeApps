@@ -1,10 +1,11 @@
-import { Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import CharacterCounter from "./CharacterCounter";
 import FieldError from "./FieldError";
 import FieldLabel from "./FieldLabel";
-import { MULTILINE_FIELD_MIN_HEIGHT } from "../constants/multilineField";
+import { FIELD_BORDER_TEST_ID } from "../constants/formField";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
+import { multilineFieldMinHeight } from "../utils/multilineFieldMinHeight";
 import { requiredFieldLabel } from "../utils/requiredFieldLabel";
 import type { FormFieldProps } from "../types/FormFieldProps";
 
@@ -29,15 +30,7 @@ export default function FormField({
   return (
     <View style={[{ gap: spacing.xs }, style]}>
       <FieldLabel label={label} required={required} />
-      {/* The border is on this wrapper, not the input: Android draws its native underline across the bottom of a bordered multiline input. */}
-      <View
-        style={{
-          justifyContent: "center",
-          borderWidth: 1,
-          borderRadius: radius.md,
-          borderColor: error ? colors.destructiveText : colors.inputBorder,
-        }}
-      >
+      <View style={{ justifyContent: "center" }}>
         <TextInput
           placeholderTextColor={colors.mutedForeground}
           {...inputProps}
@@ -46,7 +39,7 @@ export default function FormField({
           accessibilityHint={accessibilityHint ?? hint}
           style={[
             {
-              minHeight: multiline ? MULTILINE_FIELD_MIN_HEIGHT * Math.max(1, fontScale) : MIN_TOUCH_TARGET,
+              minHeight: MIN_TOUCH_TARGET,
               ...(multiline ? { paddingTop: spacing.md, textAlignVertical: "top" as const } : null),
               paddingHorizontal: spacing.md,
               paddingRight: trailing ? MIN_TOUCH_TARGET + spacing.md : spacing.md,
@@ -54,7 +47,17 @@ export default function FormField({
               fontSize: fontSize.md,
             },
             inputStyle,
+            multiline ? { minHeight: multilineFieldMinHeight(inputStyle, fontScale) } : null,
           ]}
+        />
+        {/* Drawn over the input rather than on it: Android paints its native underline across a bordered multi-line input. */}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderWidth: 1, borderRadius: radius.md, borderColor: error ? colors.destructiveText : colors.inputBorder },
+          ]}
+          testID={FIELD_BORDER_TEST_ID}
         />
         {trailing ? <View style={{ position: "absolute", right: 0 }}>{trailing}</View> : null}
       </View>

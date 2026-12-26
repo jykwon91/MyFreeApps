@@ -4,9 +4,9 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
-import { Alert } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 import { Provider } from "react-redux";
-import { REPLY_TEMPLATE_BODY_MAX_LENGTH, REPLY_TEMPLATE_MESSAGES as MESSAGES } from "../src/constants/replyTemplates";
+import { REPLY_TEMPLATE_BODY_MAX_LENGTH, REPLY_TEMPLATE_BODY_MIN_HEIGHT, REPLY_TEMPLATE_MESSAGES as MESSAGES } from "../src/constants/replyTemplates";
 import ReplyTemplateCreateScreen from "../src/features/replyTemplates/ReplyTemplateCreateScreen";
 import ReplyTemplateEditScreen from "../src/features/replyTemplates/ReplyTemplateEditScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
@@ -15,6 +15,7 @@ import { store } from "../src/lib/store";
 import { aReplyTemplate } from "../test-support/aReplyTemplate";
 import { anInquiry, lastInquiryWrite, startInquiryServer, type FakeInquiryServer } from "../test-support/inquiriesServer";
 import { forgetFocusedFields, lastFocusedField } from "@platform/mobile/test-support/focusedField";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { fieldLabel } from "@platform/mobile/test-support/fieldLabelPattern";
 
@@ -91,6 +92,22 @@ async function fill(name = "Welcome", subject = "About $listing", body = "Hi $na
   await fireEvent.changeText(subjectInput(), subject);
   await fireEvent.changeText(messageInput(), body);
 }
+
+describe("at a large text size", () => {
+  afterEach(() => setFontScale(1));
+
+  it("grows the message box with the text, from the height this form asks for", async () => {
+    serverWith([]);
+    setFontScale(1);
+    await showCreate();
+    expect(StyleSheet.flatten(messageInput().props.style).minHeight).toBe(REPLY_TEMPLATE_BODY_MIN_HEIGHT);
+    await screen.unmount();
+
+    setFontScale(2);
+    await showCreate();
+    expect(StyleSheet.flatten(messageInput().props.style).minHeight).toBe(REPLY_TEMPLATE_BODY_MIN_HEIGHT * 2);
+  });
+});
 
 describe("making a template", () => {
   it("sends exactly the three fields, tidied, then says so and leaves", async () => {

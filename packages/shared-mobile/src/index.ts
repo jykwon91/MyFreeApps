@@ -102,6 +102,7 @@ export { useDiscardPrompt } from "./hooks/useDiscardPrompt";
 export { useDismissal } from "./hooks/useDismissal";
 export { useFieldChain } from "./hooks/useFieldChain";
 export { useLargeText } from "./hooks/useLargeText";
+export { useScaledFieldHeight } from "./hooks/useScaledFieldHeight";
 export { useLeaveWhenSaved } from "./hooks/useLeaveWhenSaved";
 export { useRefresh } from "./hooks/useRefresh";
 export { goBackOr } from "./utils/goBackOr";

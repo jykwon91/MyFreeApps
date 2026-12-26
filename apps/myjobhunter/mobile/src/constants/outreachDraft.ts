@@ -35,3 +35,5 @@ export const COPY_BLOCK_HINTS = {
 export const DRAFT_LINE_HEIGHT_RATIO = 1.5;
 export const NOTE_VISIBLE_LINES = 8;
 export const FOLLOW_UP_VISIBLE_LINES = 12;
+/** The most of the screen the message box takes, so the caret and the buttons under it stay above the keyboard at large text sizes. */
+export const DRAFT_MAX_SCREEN_SHARE = 0.3;
