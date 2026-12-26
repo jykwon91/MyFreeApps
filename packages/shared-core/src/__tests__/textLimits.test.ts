@@ -136,4 +136,36 @@ describe("limitTypedText", () => {
     const family = "👨\u200d👩\u200d👧";
     expect(limitTypedText("", family, 4)).toBe("👨\u200d👩\u200d");
   });
+
+  it("holds for thousands of random edits: never over the limit, the unselected old text kept in order, no lone surrogates", () => {
+    const alphabet = ["a", "b", "😀", "\u200d"];
+    let seed = 20261226;
+    const random = (below: number): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed % below;
+    };
+    const randomText = (length: number): string[] => Array.from({ length }, () => alphabet[random(alphabet.length)] as string);
+    const isSubsequence = (needle: string[], haystack: string[]): boolean => {
+      let at = 0;
+      for (const item of haystack) if (item === needle[at]) at += 1;
+      return at === needle.length;
+    };
+
+    for (let run = 0; run < 5000; run += 1) {
+      const limit = random(8);
+      const current = randomText(random(limit + 1));
+      const start = random(current.length + 1);
+      const end = start + random(current.length - start + 1);
+      const pasted = randomText(random(limit + 4));
+      const incoming = [...current.slice(0, start), ...pasted, ...current.slice(end)].join("");
+
+      const result = limitTypedText(current.join(""), incoming, limit);
+      const kept = [...result];
+      const context = JSON.stringify({ limit, current, start, end, pasted });
+
+      if (textLength(incoming) > limit) expect(kept.length, context).toBeLessThanOrEqual(limit);
+      expect(isSubsequence([...current.slice(0, start), ...current.slice(end)], kept), context).toBe(true);
+      expect(kept.every((codePoint) => codePoint.length > 1 || !/[\ud800-\udfff]/.test(codePoint)), context).toBe(true);
+    }
+  });
 });
