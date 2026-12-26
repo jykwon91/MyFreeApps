@@ -995,6 +995,30 @@ class TestStaleChunkRecoveryWired:
         assert "createBrowserRouter(withRouteErrorBoundary(routes))" in _read(*scaffold, "App.tsx")
 
 
+class TestScaffoldIsBrandNeutral:
+    """A freshly scaffolded app must not carry another app's branding (name, game
+    icons, emoji favicon, game copy): every new app would have to hand-swap them."""
+
+    _BRANDING = re.compile(
+        r"MyGamingAssistant|mygamingassistant|\bMGA\b|Gamepad2|\U0001F3AE|Back to games",
+        re.IGNORECASE,
+    )
+
+    @pytest.mark.parametrize("template", ["scaffold", "scaffold-mobile"])
+    def test_template_has_no_other_app_branding(self, template: str) -> None:
+        root = _REPO_ROOT / "infra" / "templates" / template
+        hits = [
+            f"{path.relative_to(_REPO_ROOT)}: {match.group(0)}"
+            for path in root.rglob("*")
+            if path.is_file()
+            and "node_modules" not in path.parts
+            and path.suffix in {".tsx", ".ts", ".html", ".json", ".py", ".md", ".j2", ".yml", ".yaml", ".css", ".js"}
+            for match in [self._BRANDING.search(path.read_text(encoding="utf-8", errors="ignore"))]
+            if match
+        ]
+        assert not hits, f"{template} template carries another app's branding: {hits}"
+
+
 # Apps whose web store uses the shared baseApi but does not yet activate its
 # focus/reconnect listeners. mygamingassistant is owned by another session; remove
 # it here once its main.tsx calls setupListeners(store.dispatch).

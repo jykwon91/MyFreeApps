@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CenteredCard, LoadingButton, PasswordPair, describeAuthError } from "@platform/ui";
-import { Gamepad2 } from "lucide-react";
+import { Lock } from "lucide-react";
 import { resetPassword } from "@/lib/auth";
 
 export default function ResetPassword() {
@@ -78,7 +78,7 @@ export default function ResetPassword() {
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="bg-card border rounded-lg p-8 w-full max-w-sm shadow-sm">
           <div className="flex items-center gap-2 mb-6">
-            <Gamepad2 className="size-6 text-primary" />
+            <Lock className="size-6 text-primary" />
             <h1 className="text-2xl font-semibold">Choose a new password</h1>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">

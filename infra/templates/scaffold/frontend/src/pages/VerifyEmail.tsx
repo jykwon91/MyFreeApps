@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { describeAuthError, isAlreadyVerifiedError } from "@platform/ui";
+import { MailCheck } from "lucide-react";
 import api from "@/lib/api";
 
 type VerifyState = "verifying" | "success" | "error";
@@ -35,7 +36,7 @@ export default function VerifyEmail() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30 px-4">
       <div className="mb-8 flex flex-col items-center gap-2">
         <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground font-bold text-xl" aria-hidden>🎮</span>
+          <MailCheck className="w-6 h-6 text-primary-foreground" aria-hidden />
         </div>
         <span className="text-xl font-semibold tracking-tight">__APP_DISPLAY_NAME__</span>
       </div>
