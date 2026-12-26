@@ -31,7 +31,9 @@ def test_the_android_package_is_the_phone_apps() -> None:
 
 def test_the_api_client_sends_the_platforms_the_schema_takes() -> None:
     source = _API_CLIENT_PLATFORM.read_text(encoding="utf-8")
-    sent = set(re.findall(r'"([a-z]+)"', source))
+    union = re.search(r"export type PlaidLinkPlatform = ([^;]+);", source)
+    assert union, "PlaidLinkPlatform's union wasn't found"
+    sent = set(re.findall(r'"([a-z]+)"', union.group(1)))
     assert sent == set(typing.get_args(PlaidLinkPlatform))
 
 

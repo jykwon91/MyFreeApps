@@ -9,12 +9,15 @@ function anError(errorCode: string, errorType: string, displayMessage?: string):
 
 describe("plaidExitMessage", () => {
   it.each([
-    ["INVALID_LINK_TOKEN", "INVALID_INPUT", MESSAGES.linkExpired],
+    ["INVALID_LINK_TOKEN", "INVALID_INPUT", MESSAGES.linkRefused],
     ["ITEM_LOCKED", "ITEM_ERROR", MESSAGES.bankLocked],
     ["NO_ACCOUNTS", "ITEM_ERROR", MESSAGES.noAccounts],
     ["INVALID_MFA", "ITEM_ERROR", MESSAGES.signInRefused],
-    ["INSUFFICIENT_CREDENTIALS", "ITEM_ERROR", MESSAGES.signInRefused],
+    ["INSUFFICIENT_CREDENTIALS", "ITEM_ERROR", MESSAGES.signInUnfinished],
     ["INSTITUTION_NOT_RESPONDING", "INSTITUTION_ERROR", MESSAGES.bankUnavailable],
+    ["INSTITUTION_DOWN", "INSTITUTION_ERROR", MESSAGES.bankUnavailable],
+    ["INSTITUTION_NOT_AVAILABLE", "INSTITUTION_ERROR", MESSAGES.bankUnavailable],
+    ["INSTITUTION_NO_LONGER_SUPPORTED", "INSTITUTION_ERROR", "Plaid's words"],
     ["TRANSACTIONS_LIMIT", "RATE_LIMIT_EXCEEDED", MESSAGES.tooManyTries],
     ["PLANNED_MAINTENANCE", "API_ERROR", MESSAGES.serviceTrouble],
   ])("words %s (%s) on its own", (code, type, message) => {

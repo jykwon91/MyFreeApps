@@ -2606,6 +2606,8 @@
         "frontend/src/app/pages/PlaidOAuthReturn.tsx",
         "api-client/src/constants/plaidMessages.ts",
         "api-client/src/utils/plaidItemStatusNote.ts",
+        "api-client/src/constants/plaidNotConfigured.ts",
+        "api-client/src/utils/isPlaidNotConfigured.ts",
         "frontend/src/shared/lib/plaidLinkSessionStorage.ts",
         "frontend/src/shared/lib/plaidPendingConnection.ts",
         "frontend/src/shared/types/plaid/",

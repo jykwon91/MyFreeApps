@@ -3,7 +3,7 @@ import api from "@platform/core/lib/api";
 import { reportClientError } from "@platform/mobile/src/errorReporting/errorReporter";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
-import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY } from "../src/constants/bankConnections";
+import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY, PLAID_LINK_LOAD_TIMEOUT_MS } from "../src/constants/bankConnections";
 import { FINANCIAL_ACCOUNT_MESSAGES } from "../src/constants/financialAccounts";
 import FinancialAccountsScreen from "../src/features/financialAccounts/FinancialAccountsScreen";
 import { aLinkSuccess, fakePlaidLink, finishLink, leaveLink, resetFakePlaidLink } from "../test-support/fakePlaidLinkSdk";
@@ -112,7 +112,9 @@ describe("connecting a bank on the phone", () => {
 
   it.each([
     ["an institution that's down", { errorCode: "INSTITUTION_DOWN", errorType: "INSTITUTION_ERROR" }, MESSAGES.bankUnavailable],
+    ["a bank Plaid no longer supports, in Plaid's words", { errorCode: "INSTITUTION_NO_LONGER_SUPPORTED", errorType: "INSTITUTION_ERROR", displayMessage: "Plaid no longer supports this bank." }, "Plaid no longer supports this bank."],
     ["a refused sign-in", { errorCode: "ITEM_LOGIN_REQUIRED", errorType: "ITEM_ERROR" }, MESSAGES.signInRefused],
+    ["a bank sign-in left unfinished", { errorCode: "INSUFFICIENT_CREDENTIALS", errorType: "ITEM_ERROR" }, MESSAGES.signInUnfinished],
     ["wrong credentials", { errorCode: "INVALID_CREDENTIALS", errorType: "ITEM_ERROR" }, MESSAGES.signInRefused],
     ["a locked sign-in", { errorCode: "ITEM_LOCKED", errorType: "ITEM_ERROR" }, MESSAGES.bankLocked],
     ["a bank with no accounts", { errorCode: "NO_ACCOUNTS", errorType: "ITEM_ERROR" }, MESSAGES.noAccounts],
@@ -140,14 +142,73 @@ describe("connecting a bank on the phone", () => {
     await connectABank(server);
     await act(async () => leaveLink({ errorCode: "INVALID_LINK_TOKEN", errorType: "INVALID_INPUT" }));
     await waitFor(() => expect(fakePlaidLink.opened).toEqual(["link-sandbox-1", "link-sandbox-2"]));
-    expect(screen.queryByText(MESSAGES.linkExpired)).toBeNull();
+    expect(screen.queryByText(MESSAGES.linkRefused)).toBeNull();
     expect(screen.getByRole("button", { name: MSG.connecting })).toBeDisabled();
 
     await act(async () => leaveLink({ errorCode: "INVALID_LINK_TOKEN", errorType: "INVALID_INPUT" }));
-    expect(await screen.findByText(MESSAGES.linkExpired)).toBeTruthy();
+    expect(await screen.findByText(MESSAGES.linkRefused)).toBeTruthy();
     expect(linkTokenBodies(server)).toHaveLength(2);
     expect(reportClientError).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+  });
+
+  it("takes Link's exit when it comes before Link has loaded, and shows nothing more", async () => {
+    const server = await show(startPlaidServer());
+    fakePlaidLink.hangNextCreate = true;
+    await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
+    await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
+    await act(async () => leaveLink({ errorCode: "ITEM_LOCKED", errorType: "ITEM_ERROR" }));
+    expect(await screen.findByText(MESSAGES.bankLocked)).toBeTruthy();
+    expect(fakePlaidLink.opened).toEqual([]);
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+    expect(linkTokenBodies(server)).toHaveLength(1);
+  });
+
+  it("gives up on a Link that never loads, says so, and ignores Link if it answers later", async () => {
+    const server = await show(startPlaidServer());
+    fakePlaidLink.hangNextCreate = true;
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
+      await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
+      expect(screen.getByRole("button", { name: MSG.connecting })).toBeDisabled();
+      // waitFor moves fake time on a little while it polls, so this stops a second short of the limit.
+      await act(async () => jest.advanceTimersByTime(PLAID_LINK_LOAD_TIMEOUT_MS - 1000));
+      expect(screen.queryByText(MSG.startFailed)).toBeNull();
+      await act(async () => jest.advanceTimersByTime(1000));
+      expect(await screen.findByText(MSG.startFailed)).toBeTruthy();
+      expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(reportClientError).toHaveBeenCalledWith({
+        description: "Plaid Link didn't load or answer in time",
+        error: undefined,
+        code: "plaid_link_load_timeout",
+        tags: { provider: "plaid", operation: "plaid_link_open" },
+      });
+
+      await act(async () => leaveLink({ errorCode: "ITEM_LOCKED", errorType: "ITEM_ERROR" }));
+      expect(screen.queryByText(MESSAGES.bankLocked)).toBeNull();
+      expect(reportClientError).toHaveBeenCalledTimes(1);
+      expect(fakePlaidLink.opened).toEqual([]);
+      expect(linkTokenBodies(server)).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("reports a new bank that Link returned with no accounts, and says it didn't finish", async () => {
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess([])));
+    expect(await screen.findByText(MSG.linkFailed)).toBeTruthy();
+    expect(reportClientError).toHaveBeenCalledWith({
+      description: "Plaid Link succeeded with no accounts",
+      code: "plaid_link_no_accounts",
+      tags: { provider: "plaid", operation: "plaid_link_open" },
+    });
+    expect(screen.queryByText(MSG.matchTitle)).toBeNull();
+    expect(requestsTo(server, "/plaid/items", "post")).toHaveLength(0);
   });
 
   it("says when bank connections aren't set up on the server", async () => {

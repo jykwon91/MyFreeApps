@@ -318,7 +318,7 @@ Conflicts between top-level pins and transitive requirements (the `python-multip
 - `SECRET_KEY` — JWT signing
 - `ENCRYPTION_KEY` — OAuth token encryption
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Gmail OAuth
-- `PLAID_ENV` / `PLAID_CLIENT_ID` / `PLAID_SECRET` — bank sync. `app/core/plaid_boot_guard.py` fails the api and scheduler at boot when any is missing (or `FRONTEND_URL` isn't https) outside `ENVIRONMENT=development|test`. OAuth banks return to `<FRONTEND_URL>/plaid-oauth`, which must be registered in the Plaid dashboard; it is the page that resumes Link after an OAuth bank. Bank sync runs on Sync now, on Plaid's `SYNC_UPDATES_AVAILABLE` webhook (`POST /plaid/webhook`, JWT-verified), and once a day from the scheduler
+- `PLAID_ENV` / `PLAID_CLIENT_ID` / `PLAID_SECRET` — bank sync. `app/core/plaid_boot_guard.py` fails the api and scheduler at boot when any is missing (or `FRONTEND_URL` isn't https) outside `ENVIRONMENT=development|test`. OAuth banks return to `<FRONTEND_URL>/plaid-oauth`, which must be registered in the Plaid dashboard; it is the page that resumes Link after an OAuth bank. The phone app opens Link with Plaid's SDK (`react-native-plaid-link-sdk`, a native module: rebuild the development build after pulling it) and asks for a token with `platform` `ios` or `android`; Android tokens name the package `org.myfreeapps.mybookkeeper` (`PLAID_ANDROID_PACKAGE_NAME`), which must be on the dashboard's Allowed Android package names. Bank sync runs on Sync now, on Plaid's `SYNC_UPDATES_AVAILABLE` webhook (`POST /plaid/webhook`, JWT-verified), and once a day from the scheduler
 
 ## Testing
 

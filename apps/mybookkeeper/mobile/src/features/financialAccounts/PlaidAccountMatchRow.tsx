@@ -1,5 +1,4 @@
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
-import { TRANSACTION_SCOPE_LABELS, TRANSACTION_SCOPES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { PlaidAccountSelection } from "@mybookkeeper/api-client/types/plaid/plaid-account-selection";
 import type { PlaidLinkAccount } from "@mybookkeeper/api-client/types/plaid/plaid-link-account";
@@ -7,9 +6,7 @@ import type { TransactionScope } from "@mybookkeeper/api-client/types/transactio
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import { ChoiceGroup, ClampedText, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { BANK_CONNECTION_MESSAGES as MESSAGES, NEW_ACCOUNT_CHOICE } from "../../constants/bankConnections";
-
-const SCOPE_CHOICES = TRANSACTION_SCOPES.map((scope) => ({ value: scope, label: TRANSACTION_SCOPE_LABELS[scope] }));
+import { BANK_CONNECTION_MESSAGES as MESSAGES, NEW_ACCOUNT_CHOICE, PLAID_SCOPE_CHOICES } from "../../constants/bankConnections";
 
 interface PlaidAccountMatchRowProps {
   account: PlaidLinkAccount;
@@ -40,7 +37,7 @@ export default function PlaidAccountMatchRow({ account, selection, options, isDi
         disabled={isDisabled}
         label={MESSAGES.matchScopeLabel}
         onChange={(scope) => onChange({ ...selection, default_transaction_scope: scope })}
-        options={SCOPE_CHOICES}
+        options={PLAID_SCOPE_CHOICES}
         value={selection.default_transaction_scope}
       />
     </View>

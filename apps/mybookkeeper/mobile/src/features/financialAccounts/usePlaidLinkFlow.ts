@@ -4,17 +4,19 @@ import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plai
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { isNotFound } from "@platform/core/utils/isNotFound";
 import { reportClientError, useToast } from "@platform/mobile";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPlaidLinkSession } from "react-native-plaid-link-sdk";
 import type { LinkError, LinkExit, LinkSuccess } from "react-native-plaid-link-sdk";
 import { useDispatch } from "react-redux";
-import { PLAID_LINK_ERROR_CODES, PLAID_REPORT } from "../../constants/bankConnections";
+import { PLAID_LINK_ERROR_CODES, PLAID_LINK_LOAD_TIMEOUT_MS, PLAID_REPORT } from "../../constants/bankConnections";
 import type { AppDispatch } from "../../lib/store";
 import type { PlaidLinkFlow } from "../../types/PlaidLinkFlow";
 import { plaidExitMessage } from "../../utils/plaidExitMessage";
 import { plaidLinkPlatform } from "../../utils/plaidLinkPlatform";
 import { plaidLinkStartFailure } from "../../utils/plaidLinkStartFailure";
 import { toPlaidPendingConnection } from "../../utils/toPlaidPendingConnection";
+
+const REPORT_TAGS = { provider: PLAID_REPORT.provider, operation: PLAID_REPORT.openOperation };
 
 function reportExit(error: LinkError, exit: LinkExit): void {
   reportClientError({
@@ -32,7 +34,9 @@ function reportExit(error: LinkError, exit: LinkExit): void {
  * once; every other failure is reported with Plaid's code and said in plain words.
  *
  * One Link at a time: a ref refuses a second start in the same frame, before the buttons redraw, and
- * stays held until Link calls back, since a token Link refuses can exit without Link ever loading.
+ * stays held until Link answers. Each attempt takes the first of Link's success, its exit, a failure to
+ * start, or Link not loading in time, and ignores the rest: Plaid's SDK settles its session only once Link
+ * has loaded, so a token Link refuses can exit before that, or (on Android) say nothing at all.
  */
 export function usePlaidLinkFlow(): PlaidLinkFlow {
   const { showToast } = useToast();
@@ -42,6 +46,14 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
   const [starting, setStarting] = useState<string | null | undefined>(undefined);
   const [pending, setPending] = useState<PlaidPendingConnection | null>(null);
   const isOpen = useRef(false);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   function settle(): void {
     isOpen.current = false;
@@ -64,6 +76,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       return;
     }
     if (success.metadata.accounts.length === 0) {
+      reportClientError({ description: PLAID_REPORT.noAccountsDescription, code: PLAID_REPORT.noAccountsCode, tags: REPORT_TAGS });
       showToast(MSG.linkFailed, "error");
       return;
     }
@@ -76,12 +89,13 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       settle();
       return;
     }
+    const renews = error.errorCode === PLAID_LINK_ERROR_CODES.invalidLinkToken && mayRenew && isMounted.current;
+    if (!renews) settle();
     reportExit(error, exit);
-    if (error.errorCode === PLAID_LINK_ERROR_CODES.invalidLinkToken && mayRenew) {
+    if (renews) {
       void open(itemId, false);
       return;
     }
-    settle();
     showToast(plaidExitMessage(error), "error");
   }
 
@@ -96,27 +110,34 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       showToast(plaidLinkStartFailure(error), "error");
       return;
     }
-    // Link can call back before its session promise settles, or instead of it; once it has, Link has answered.
-    let hasAnswered = false;
+    let isAnswered = false;
+    function answer(handle: () => void): void {
+      if (isAnswered) return;
+      isAnswered = true;
+      clearTimeout(loadLimit);
+      handle();
+    }
+    function failedToStart(description: string, code: string, error?: unknown): void {
+      settle();
+      reportClientError({ description, error, code, tags: REPORT_TAGS });
+      showToast(MSG.startFailed, "error");
+    }
+    const loadLimit = setTimeout(
+      () => answer(() => failedToStart(PLAID_REPORT.loadTimeoutDescription, PLAID_REPORT.loadTimeoutCode)),
+      PLAID_LINK_LOAD_TIMEOUT_MS,
+    );
     try {
       const session = await createPlaidLinkSession({
         token,
-        onSuccess: (success) => {
-          hasAnswered = true;
-          succeeded(itemId, success);
-        },
-        onExit: (exit) => {
-          hasAnswered = true;
-          exited(itemId, exit, mayRenew);
-        },
+        onSuccess: (success) => answer(() => succeeded(itemId, success)),
+        onExit: (exit) => answer(() => exited(itemId, exit, mayRenew)),
         onEvent: () => undefined,
       });
+      if (isAnswered) return;
+      clearTimeout(loadLimit);
       await session.open();
     } catch (error) {
-      if (hasAnswered) return;
-      settle();
-      reportClientError({ description: PLAID_REPORT.openDescription, error, code: PLAID_REPORT.openCode, tags: { provider: PLAID_REPORT.provider, operation: PLAID_REPORT.openOperation } });
-      showToast(MSG.startFailed, "error");
+      answer(() => failedToStart(PLAID_REPORT.openDescription, PLAID_REPORT.openCode, error));
     }
   }
 

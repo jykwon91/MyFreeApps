@@ -1,3 +1,4 @@
+import { TRANSACTION_SCOPE_LABELS, TRANSACTION_SCOPES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import type { LinkError, LinkExitMetadata } from "react-native-plaid-link-sdk";
 
 /** The phone's own words around Plaid Link; the ones the website says too are `PLAID_MESSAGES` in the api-client. */
@@ -12,8 +13,9 @@ export const BANK_CONNECTION_MESSAGES = {
   matchScopeLabel: "File transactions as",
   cancel: "Cancel",
   linkStopped: "The bank connection didn't finish.",
-  linkExpired: "The bank connection timed out. Please try again.",
+  linkRefused: "I couldn't start the bank connection. Please try again.",
   signInRefused: "Your bank didn't accept that sign-in. Please try again.",
+  signInUnfinished: "The bank sign-in didn't finish. Please try again.",
   bankLocked: "Your bank has locked this sign-in. Unlock it with your bank, then try again.",
   noAccounts: "That bank has no accounts I can bring in.",
   bankUnavailable: "That bank isn't answering right now. Try again later.",
@@ -27,6 +29,9 @@ export const BANK_CONNECTION_SKELETON_ROWS = ["a", "b"];
 
 /** The account choice that adds the bank account as a new one; account ids are UUIDs, so it can't be one. */
 export const NEW_ACCOUNT_CHOICE = "new";
+
+/** The ways a new bank account's transactions can be filed. */
+export const PLAID_SCOPE_CHOICES = TRANSACTION_SCOPES.map((scope) => ({ value: scope, label: TRANSACTION_SCOPE_LABELS[scope] }));
 
 /** Closing the account step drops the bank Link just connected, so it asks first. */
 export const LEAVE_MATCH_COPY = {
@@ -44,11 +49,14 @@ export const PLAID_LINK_ERROR_CODES = {
   invalidLinkToken: "INVALID_LINK_TOKEN",
   itemLocked: "ITEM_LOCKED",
   noAccounts: "NO_ACCOUNTS",
-  signInRefused: ["INVALID_CREDENTIALS", "INVALID_MFA", "ITEM_LOGIN_REQUIRED", "INSUFFICIENT_CREDENTIALS"],
+  signInRefused: ["INVALID_CREDENTIALS", "INVALID_MFA", "ITEM_LOGIN_REQUIRED"],
+  /** The person left the bank's own sign-in, or didn't let it share the accounts. */
+  signInUnfinished: "INSUFFICIENT_CREDENTIALS",
+  /** The bank is down for now; other institution errors (one Plaid no longer supports) aren't worth a retry. */
+  bankUnavailable: ["INSTITUTION_DOWN", "INSTITUTION_NOT_RESPONDING", "INSTITUTION_NOT_AVAILABLE"],
 } as const;
 
 export const PLAID_LINK_ERROR_TYPES = {
-  institution: "INSTITUTION_ERROR",
   rateLimit: "RATE_LIMIT_EXCEEDED",
   api: "API_ERROR",
 } as const;
@@ -62,4 +70,15 @@ export const PLAID_REPORT = {
   openDescription: "Plaid Link couldn't open",
   openCode: "plaid_link_open_failed",
   openOperation: "plaid_link_open",
+  loadTimeoutDescription: "Plaid Link didn't load or answer in time",
+  loadTimeoutCode: "plaid_link_load_timeout",
+  noAccountsDescription: "Plaid Link succeeded with no accounts",
+  noAccountsCode: "plaid_link_no_accounts",
 } as const;
+
+/**
+ * How long Link may take to load before the app gives up on it. Plaid's SDK settles its session only once Link
+ * has loaded, and on Android a token Link refuses reports nothing until Link is shown, so without a limit the
+ * button could spin for good.
+ */
+export const PLAID_LINK_LOAD_TIMEOUT_MS = 30_000;

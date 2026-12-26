@@ -1,4 +1,4 @@
-import type { LinkError, LinkExit, LinkSuccess, LinkTokenConfiguration, PlaidLinkSession } from "react-native-plaid-link-sdk";
+import type { LinkExit, LinkSuccess, LinkTokenConfiguration, PlaidLinkSession } from "react-native-plaid-link-sdk";
 
 /**
  * Stands in for react-native-plaid-link-sdk, a native module that doesn't exist under Jest (jest/plaidLinkSdk.js
@@ -10,14 +10,17 @@ interface FakePlaidLink {
   opened: string[];
   /** The next session fails to start, as the native module does when it can't build Link. */
   failNextCreate: Error | null;
+  /** The next session never settles, as when Link doesn't load; its callbacks can still be called. */
+  hangNextCreate: boolean;
 }
 
-export const fakePlaidLink: FakePlaidLink = { sessions: [], opened: [], failNextCreate: null };
+export const fakePlaidLink: FakePlaidLink = { sessions: [], opened: [], failNextCreate: null, hangNextCreate: false };
 
 export function resetFakePlaidLink(): void {
   fakePlaidLink.sessions = [];
   fakePlaidLink.opened = [];
   fakePlaidLink.failNextCreate = null;
+  fakePlaidLink.hangNextCreate = false;
 }
 
 export async function createPlaidLinkSession(config: LinkTokenConfiguration): Promise<PlaidLinkSession> {
@@ -27,6 +30,10 @@ export async function createPlaidLinkSession(config: LinkTokenConfiguration): Pr
     throw failure;
   }
   fakePlaidLink.sessions.push(config);
+  if (fakePlaidLink.hangNextCreate) {
+    fakePlaidLink.hangNextCreate = false;
+    return new Promise<PlaidLinkSession>(() => undefined);
+  }
   return {
     open: async () => {
       fakePlaidLink.opened.push(config.token);
@@ -44,11 +51,18 @@ export function finishLink(success: LinkSuccess): void {
   lastSession().onSuccess(success);
 }
 
-export function leaveLink(error?: Pick<LinkError, "errorCode" | "errorType"> & Partial<LinkError>): void {
+/** A Link error as Plaid sends it: its code and type are plain strings, which the SDK's types name as enums. */
+interface FakeLinkError {
+  errorCode: string;
+  errorType: string;
+  displayMessage?: string;
+}
+
+export function leaveLink(error?: FakeLinkError): void {
   const exit = {
     error: error ? { errorMessage: "", ...error } : undefined,
     metadata: { linkSessionId: "session-1", requestId: "request-1" },
-  } as LinkExit;
+  } as unknown as LinkExit;
   lastSession().onExit(exit);
 }
 
