@@ -32,6 +32,7 @@ export default function HoldingFormFields({ values, problems, accounts, chain, d
   const problemText = (field: keyof HoldingFormProblems): string | undefined => {
     const problem = problems[field];
     if (problem === "not_a_number") return MESSAGES.keypadNumberExample(decimalSeparator);
+    if (problem === "ambiguous_number") return MESSAGES.ambiguousNumber(decimalSeparator);
     return problem ? PROBLEM[problem] : undefined;
   };
   return (

@@ -203,13 +203,13 @@ describe("a share count or price typed on a comma keypad", () => {
   it.each(["0.125", "1.234", "12.500", "250.125"])("refuses %s, which could be thousands or a pasted decimal, and sends nothing", async (typed) => {
     const server = await openEditor();
     await fireEvent.changeText(quantity(), typed);
-    expect(screen.getByText(MESSAGES.keypadNumberExample(","), SHOWN)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.ambiguousNumber(","), SHOWN)).toBeTruthy();
     expect(isSaveOff()).toBe(true);
     await fireEvent.press(save());
     await fireEvent.changeText(quantity(), "1");
     expect(isSaveOff()).toBe(false);
     await fireEvent.changeText(price(), typed);
-    expect(screen.getByText(MESSAGES.keypadNumberExample(","), SHOWN)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.ambiguousNumber(","), SHOWN)).toBeTruthy();
     expect(isSaveOff()).toBe(true);
     expect(server.attempts).toBe(0);
   });
@@ -340,6 +340,8 @@ describe("adding a holding", () => {
       last.props.onSubmitEditing();
       last.props.onSubmitEditing();
     });
+    // The refused second call must not clear "Saving..." while the first write is still in flight.
+    expect(screen.getByRole("button", { name: MSG.saving })).toBeTruthy();
     await act(async () => server.releaseWrites());
     await screen.findByText(MSG.added);
     expect(server.attempts).toBe(1);
@@ -384,13 +386,24 @@ describe("a holding that couldn't be saved", () => {
   });
 
   it("says the account is gone, and won't save to it again, when an add finds its account deleted", async () => {
+    const other = { ...TEST_ACCOUNT_1, id: "a5", name: "Test Account 5" };
+    const server = await openAdder(startInvestmentsServer({}, [TEST_ACCOUNT_1, other]));
+    await fireEvent.press(screen.getByRole("radio", { name: "Test Account 1" }));
+    await fillAdd(".");
+    server.failWritesWith = 404;
+    server.accounts = [other];
+    await fireEvent.press(save(MSG.save));
+    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.accountGone)).toBeTruthy();
+    await waitFor(() => expect(isSaveOff(MSG.save)).toBe(true));
+  });
+
+  it("says there is no other account to add to when the account an add found gone was the last", async () => {
     const server = await openAdder();
     await fillAdd(".");
     server.failWritesWith = 404;
     server.accounts = server.accounts.filter((account) => account.id !== TEST_ACCOUNT_1.id);
     await fireEvent.press(save(MSG.save));
-    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.accountGone)).toBeTruthy();
-    await waitFor(() => expect(isSaveOff(MSG.save)).toBe(true));
+    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.noAccountLeft)).toBeTruthy();
   });
 
   it("keeps the warning that an add may have happened while the person edits, since it holds until they have checked", async () => {

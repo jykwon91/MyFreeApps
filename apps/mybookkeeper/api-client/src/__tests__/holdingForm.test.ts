@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Holding } from "../types/investments/holding";
+import type { HoldingFormValues } from "../types/investments/holding-form-values";
 import { decimalText } from "../utils/decimalText";
 import {
   emptyHoldingForm,
@@ -161,5 +162,19 @@ describe("holding formatting", () => {
     expect(formatGainLossPercent(null)).toBe("—");
     expect([gainLossDirection(1), gainLossDirection(-1), gainLossDirection(0), gainLossDirection(null)])
       .toEqual(["gain", "loss", "flat", null]);
+  });
+});
+
+describe("holdingFormProblems, a number that could be thousands or decimals", () => {
+  const form = (quantity: string): HoldingFormValues => ({ ...emptyHoldingForm("a1"), ticker: "TEST1", quantity, price: "10" });
+
+  it.each(["0.125", "1.234", "12.500", "250.125"])("says %s is ambiguous on a comma keypad, not that it isn't a number", (typed) => {
+    expect(holdingFormProblems(form(typed), ",").quantity).toBe("ambiguous_number");
+  });
+
+  it("keeps 'not a number' for what is no number on any keypad, and for a leading-zero group on a dot keypad", () => {
+    expect(holdingFormProblems(form("1.abc"), ",").quantity).toBe("not_a_number");
+    expect(holdingFormProblems(form("0,125"), ".").quantity).toBe("not_a_number");
+    expect(holdingFormProblems(form("1.23"), ",").quantity).toBe("not_a_number");
   });
 });

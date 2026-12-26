@@ -13,19 +13,22 @@ interface InvestmentsTotalsProps {
   currency: string;
   /** No holding has a value (see hasNoKnownValue), so the total's zero is not a value. */
   isValueUnknown: boolean;
+  /** Some holdings have no value (see hasPartialValue), so the total counts only the others. */
+  isValuePartial: boolean;
 }
 
 /** What the holdings shown are worth, what they cost and how they've done, all as the server worked them out; a figure it can't work out is said so, not shown as zero. */
-export default function InvestmentsTotals({ totals, currency, isValueUnknown }: InvestmentsTotalsProps) {
+export default function InvestmentsTotals({ totals, currency, isValueUnknown, isValuePartial }: InvestmentsTotalsProps) {
   const { colors, fontSize } = useTheme();
   const gainHint = totalsGainHint(totals.gain_loss_cents, totals.gain_loss_percent);
   return (
     <HomeCard testID="investments-totals" title={MESSAGES.totalsTitle}>
       {isValueUnknown ? (
-        <InvestmentsMissingRow label={MSG.totalValue} testID="investments-total-value" value={MESSAGES.valueNotAvailable} />
+        <InvestmentsMissingRow label={MSG.totalValue} testID="investments-total-value" value={MESSAGES.totalValueNotAvailable} />
       ) : (
         <MoneyRow cents={totals.value_cents} currency={currency} isEmphasised label={MSG.totalValue} testID="investments-total-value" />
       )}
+      {isValuePartial ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MESSAGES.valuePartialCoverage}</Text> : null}
       {totals.cost_basis_cents === null ? (
         <InvestmentsMissingRow label={MSG.totalCostBasis} testID="investments-total-cost-basis" value={MESSAGES.notEntered} />
       ) : (

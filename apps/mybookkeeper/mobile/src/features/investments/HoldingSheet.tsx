@@ -17,6 +17,11 @@ import HoldingFormFields from "./HoldingFormFields";
 import { holdingRemovalFailure, holdingWriteFailure } from "./holdingWriteFailure";
 import { visibleHoldingProblems } from "./visibleHoldingProblems";
 
+/** The failure to show: when the account an add found gone was the last one to add to, there is no other to pick. */
+function shownFailure(failure: string | null, accountsLeft: number): string | null {
+  return failure === MESSAGES_WRITE.accountGone && accountsLeft === 0 ? MESSAGES_WRITE.noAccountLeft : failure;
+}
+
 /** The toast after a save that landed: that it was saved or added, or that the holding turned out to be gone. */
 function savedToast(wasGone: boolean, isEdit: boolean): string {
   if (wasGone) return MESSAGES_WRITE.gone;
@@ -155,7 +160,7 @@ export default function HoldingSheet({ holding, accounts, defaultAccountId, onCl
   const hasUnsavedChanges = JSON.stringify(values) !== JSON.stringify(opened);
 
   return (
-    <FormSheet failure={failure} hasUnsavedChanges={hasUnsavedChanges} isBusy={isBusy} isOpen onRequestClose={onClose} title={holding ? MSG.editTitle : MSG.addTitle}>
+    <FormSheet failure={shownFailure(failure, accounts.length)} hasUnsavedChanges={hasUnsavedChanges} isBusy={isBusy} isOpen onRequestClose={onClose} title={holding ? MSG.editTitle : MSG.addTitle}>
       <HoldingFormFields accounts={holding ? undefined : accounts} chain={chain} decimalSeparator={decimalSeparator} isDisabled={isBusy} onChange={change} problems={visibleHoldingProblems(problems, touched)} values={values} />
       <LoadingButton disabled={!canSave} isLoading={pending === "save"} loadingText={MSG.saving} onPress={() => void save()}>
         {holding ? MSG.saveChanges : MSG.save}

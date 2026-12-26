@@ -6,6 +6,7 @@ export type HoldingFormProblem =
   | "name_too_long"
   | "required"
   | "not_a_number"
+  | "ambiguous_number"
   | "must_be_positive"
   | "too_large"
   | "too_many_decimals";

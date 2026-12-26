@@ -21,11 +21,16 @@ from app.schemas.investments.holding_field_rules import _TICKER_PATTERN
 SECURITY_CONSTANTS = Path(__file__).parents[2] / "api-client" / "src" / "constants" / "securityTypes.ts"
 
 
-def _constant(name: str) -> str:
+def _raw_constant(name: str) -> str:
     source = SECURITY_CONSTANTS.read_text(encoding="utf-8")
     found = re.search(rf"export const {name} = ([^;]+);", source)
     assert found, f"{SECURITY_CONSTANTS.name} no longer exports {name}; update this test."
-    return found.group(1).replace("_", "")
+    return found.group(1)
+
+
+def _constant(name: str) -> str:
+    """A number as written in the constants file, without its ``_`` digit separators."""
+    return _raw_constant(name).replace("_", "")
 
 
 def test_the_longest_ticker_and_name_match() -> None:
@@ -44,12 +49,12 @@ def test_the_most_shares_and_the_highest_price_match() -> None:
 
 
 def test_the_ticker_pattern_names_the_longest_ticker() -> None:
-    assert re.search(rf"\{{1,{TICKER_MAX_LENGTH}\}}", _constant("HOLDING_TICKER_PATTERN"))
+    assert re.search(rf"\{{1,{TICKER_MAX_LENGTH}\}}", _raw_constant("HOLDING_TICKER_PATTERN"))
 
 
 def test_the_ticker_pattern_allows_the_same_characters() -> None:
     allowed = re.compile(r"\[([^\]]+)\]")
-    web = allowed.search(_constant("HOLDING_TICKER_PATTERN"))
+    web = allowed.search(_raw_constant("HOLDING_TICKER_PATTERN"))
     server = allowed.search(_TICKER_PATTERN.pattern)
     assert web and server, "a ticker pattern no longer has a [...] character class; update this test."
     assert web.group(1) == server.group(1)

@@ -204,6 +204,19 @@ describe("the investments screen", () => {
     expect(allText()).not.toMatch(/Needs a cost basis/);
   });
 
+  it("says holdings without a value aren't counted when only some have one, and not when all do", async () => {
+    startInvestmentsServer({ all: aHoldingList() });
+    await loaded();
+    expect(within(screen.getByTestId("investments-totals")).getByText(MESSAGES.valuePartialCoverage, SHOWN)).toBeTruthy();
+    expect(shown("investments-total-value-amount")).toBe("$3,075.00");
+  });
+
+  it("leaves out the coverage line when every holding has a value", async () => {
+    startInvestmentsServer({ all: aHoldingList({ holdings: aHoldingList().holdings.slice(0, 3) }) });
+    await loaded();
+    expect(screen.queryByText(MESSAGES.valuePartialCoverage, SHOWN)).toBeNull();
+  });
+
   it("says the value isn't available, with no total of zero and no empty By type card, when no holding has a value", async () => {
     const unknown = (n: number) => aHolding(n, { value_cents: null, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null });
     startInvestmentsServer({
@@ -215,7 +228,7 @@ describe("the investments screen", () => {
     });
     await loaded();
     const total = screen.getByTestId("investments-total-value");
-    expect(within(total).getByText(MESSAGES.valueNotAvailable, SHOWN)).toBeTruthy();
+    expect(within(total).getByText(MESSAGES.totalValueNotAvailable, SHOWN)).toBeTruthy();
     expect(screen.queryByTestId("investments-total-value-amount", SHOWN)).toBeNull();
     expect(screen.queryByTestId("investments-allocation", SHOWN)).toBeNull();
     expect(allText()).not.toMatch(/\$0\.00/);
@@ -485,7 +498,7 @@ describe("the investments screen", () => {
       await fireEvent.press(accountButton("Test Account 2"));
       await fireEvent.press(await screen.findByRole("radio", { name: MSG.allAccounts }));
       await screen.findByTestId("investments-body");
-      expect(announce).toHaveBeenLastCalledWith(`${MSG.allAccounts}, value 3,075 dollars, up 425 dollars`);
+      expect(announce).toHaveBeenLastCalledWith(`${MSG.allAccounts}, value 3,075 dollars, ${MESSAGES.announceValuePartial}, up 425 dollars`);
       server.failWith = 500;
       await fireEvent.press(accountButton(MSG.allAccounts));
       await fireEvent.press(await screen.findByRole("radio", { name: "Test Account 1" }));
