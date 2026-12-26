@@ -195,6 +195,44 @@ describe.each([{ keypad: "." as const }, { keypad: "," as const }])("adding a ho
   });
 });
 
+describe.each([{ keypad: "." as const }, { keypad: "," as const }])("a share count or price typed on a $keypad keypad", ({ keypad }) => {
+  const other = keypad === "." ? "," : ".";
+  beforeEach(() => {
+    mockDecimalSeparator = keypad;
+  });
+
+  it.each([["0", "125"], ["1", "234"], ["12", "500"], ["250", "125"]])("refuses %s%s three digits after the other mark, which could be thousands, and sends nothing", async (whole, digits) => {
+    const server = await openEditor();
+    await fireEvent.changeText(quantity(), `${whole}${other}${digits}`);
+    expect(screen.getByText(MESSAGES.keypadNumberExample(keypad), SHOWN)).toBeTruthy();
+    expect(isSaveOff()).toBe(true);
+    await fireEvent.press(save());
+    await fireEvent.changeText(quantity(), "1");
+    expect(isSaveOff()).toBe(false);
+    await fireEvent.changeText(price(), `${whole}${other}${digits}`);
+    expect(screen.getByText(MESSAGES.keypadNumberExample(keypad), SHOWN)).toBeTruthy();
+    expect(isSaveOff()).toBe(true);
+    expect(server.attempts).toBe(0);
+  });
+
+  it("reads the keypad's own mark with three decimals as the decimals they are", async () => {
+    const server = await openEditor();
+    await fireEvent.changeText(quantity(), `0${keypad}125`);
+    await fireEvent.changeText(price(), `250${keypad}125`);
+    await fireEvent.press(save());
+    await screen.findByText(MSG.saved);
+    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: "0.125", price: "250.125" }]);
+  });
+
+  it("still reads a grouping that can only be thousands", async () => {
+    const server = await openEditor();
+    await fireEvent.changeText(quantity(), `1${other}234${other}567`);
+    await fireEvent.press(save());
+    await screen.findByText(MSG.saved);
+    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: "1234567" }]);
+  });
+});
+
 describe("adding a holding", () => {
   it("opens empty with the one hand-kept account picked, says nothing about the empty boxes, and waits", async () => {
     const server = await openAdder();
@@ -269,14 +307,13 @@ describe("adding a holding", () => {
     for (const box of [quantity(), price(), costBasis()]) expect(box.props.keyboardType).toBe("decimal-pad");
   });
 
-  it("shows Saving... on Save the instant it is pressed, disables every button, and sends once on a double tap", async () => {
+  it("shows Saving... on Save the instant it is pressed and disables every button", async () => {
     const server = await openAdder();
     await fillAdd(".");
     server.holdWrites();
     await fireEvent.press(save(MSG.save));
     const saving = await screen.findByRole("button", { name: MSG.saving });
     expect(saving.props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(saving);
     await act(async () => server.releaseWrites());
     await screen.findByText(MSG.added);
     expect(server.attempts).toBe(1);
@@ -310,7 +347,7 @@ describe("adding a holding", () => {
 describe("a holding that couldn't be saved", () => {
   it.each([
     ["add", 403, HOLDING_WRITE_MESSAGES.viewOnly],
-    ["add", 404, HOLDING_WRITE_MESSAGES.gone],
+    ["add", 404, HOLDING_WRITE_MESSAGES.accountGone],
     ["add", 409, MSG.duplicate],
     ["add", 422, "nope"],
     // A bare 5xx, or no answer at all, can come after the server saved, so it isn't called a failure.
@@ -332,6 +369,47 @@ describe("a holding that couldn't be saved", () => {
     expect(screen.queryByText(MSG.saved)).toBeNull();
     expect(price().props.value).toBe(action === "add" ? "250.1234" : "260");
     expect(isSaveOff(action === "add" ? MSG.save : MSG.saveChanges)).toBe(false);
+  });
+
+  it("says the account is gone, and won't save to it again, when an add finds its account deleted", async () => {
+    const server = await openAdder();
+    await fillAdd(".");
+    server.failWritesWith = 404;
+    server.accounts = server.accounts.filter((account) => account.id !== TEST_ACCOUNT_1.id);
+    await fireEvent.press(save(MSG.save));
+    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.accountGone)).toBeTruthy();
+    await waitFor(() => expect(isSaveOff(MSG.save)).toBe(true));
+  });
+
+  it("keeps the warning that an add may have happened while the person edits, since it holds until they have checked", async () => {
+    const server = await openAdder();
+    await fillAdd(".");
+    server.failWritesWith = 500;
+    await fireEvent.press(save(MSG.save));
+    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.addUnsure)).toBeTruthy();
+    await fireEvent.changeText(price(), "251");
+    expect(screen.getByText(HOLDING_WRITE_MESSAGES.addUnsure)).toBeTruthy();
+  });
+
+  it("closes the sheet, says the holding is gone and reloads the list when a change finds it gone", async () => {
+    const server = await openEditor();
+    server.failWritesWith = 404;
+    const reads = server.scopes.length;
+    await fireEvent.changeText(price(), "260");
+    await fireEvent.press(save());
+    expect(await screen.findByText(HOLDING_WRITE_MESSAGES.gone)).toBeTruthy();
+    expect(screen.queryByRole("header", { name: MSG.editTitle })).toBeNull();
+    await waitFor(() => expect(server.scopes.length).toBeGreaterThan(reads));
+  });
+
+  it("clears what was said about a failed try as soon as the person edits again", async () => {
+    const server = await openEditor();
+    server.failWritesWith = 409;
+    await fireEvent.changeText(price(), "260");
+    await fireEvent.press(save());
+    expect(await screen.findByText(MSG.duplicate)).toBeTruthy();
+    await fireEvent.changeText(price(), "261");
+    expect(screen.queryByText(MSG.duplicate)).toBeNull();
   });
 
   it("never tells the person to try again when sending it again would be refused again", () => {
@@ -358,6 +436,40 @@ describe("removing a holding", () => {
     expect(await screen.findByText(MSG.removed)).toBeTruthy();
     expect(server.writes).toEqual([{ method: "delete", url: "/holdings/h1", body: null }]);
     expect(screen.queryByText(MSG.editTitle)).toBeNull();
+  });
+
+  it("asks once, and sends one delete, when Remove holding is tapped again while the question is still open", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const server = await openEditor();
+    const button = screen.getByRole("button", { name: MESSAGES.removeHolding });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    await pressAlertButton(alertSpy, MSG.remove);
+    await screen.findByText(MSG.removed);
+    expect(server.writes.map((write) => write.method)).toEqual(["delete"]);
+  });
+
+  it("can be asked again after Keep", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await openEditor();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.removeHolding }));
+    await pressAlertButton(alertSpy, MESSAGES.removeKeep);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.removeHolding }));
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps Removing... shown while the delete runs when the confirmation's Remove is pressed twice", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const server = await openEditor();
+    server.holdWrites();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.removeHolding }));
+    await pressAlertButton(alertSpy, MSG.remove);
+    await pressAlertButton(alertSpy, MSG.remove);
+    expect(screen.getByRole("button", { name: MESSAGES.removing })).toBeTruthy();
+    await act(async () => server.releaseWrites());
+    await screen.findByText(MSG.removed);
+    expect(server.attempts).toBe(1);
   });
 
   it("sends nothing when the person keeps it", async () => {

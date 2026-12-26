@@ -37,7 +37,35 @@ describe("decimalText", () => {
     expect(decimalText("-1", ".")).toBeUndefined();
     expect(decimalText("1.2.3", ".")).toBeUndefined();
     expect(decimalText("12,34", ".")).toBeUndefined();
+    expect(decimalText("1,234", ".")).toBeUndefined();
+    expect(decimalText("1.234", ",")).toBeUndefined();
     expect(decimalText("abc", ".")).toBeUndefined();
+  });
+});
+
+describe.each([
+  { keypad: ".", decimal: ".", other: "," },
+  { keypad: ",", decimal: ",", other: "." },
+] as const)("decimalText on a $keypad keypad, a lone group of three digits after the other mark", ({ keypad, decimal, other }) => {
+  it.each(["0", "1", "12", "250"])("refuses %s followed by the other mark and three digits, which could be a decimal or thousands", (whole) => {
+    expect(decimalText(`${whole}${other}125`, keypad)).toBeUndefined();
+    expect(decimalText(`${whole}${other}500`, keypad)).toBeUndefined();
+  });
+
+  it("reads the keypad's own mark with any number of decimals", () => {
+    expect(decimalText(`0${decimal}125`, keypad)).toBe("0.125");
+    expect(decimalText(`1${decimal}234`, keypad)).toBe("1.234");
+    expect(decimalText(`250${decimal}125`, keypad)).toBe("250.125");
+    expect(decimalText(`12${decimal}5`, keypad)).toBe("12.5");
+  });
+
+  it("still reads a grouping that can only be thousands", () => {
+    expect(decimalText(`1${other}234${other}567`, keypad)).toBe("1234567");
+    expect(decimalText(`1${other}234${decimal}5`, keypad)).toBe("1234.5");
+    expect(decimalText("1234", keypad)).toBe("1234");
+    expect(decimalText(`0${other}125${other}000`, keypad)).toBeUndefined();
+    expect(decimalText(`1${other}23`, keypad)).toBeUndefined();
+    expect(decimalText(`1${other}2345`, keypad)).toBeUndefined();
   });
 });
 

@@ -8,6 +8,7 @@ import type { WriteAccess } from "../../types/WriteAccess";
 import HomeCard from "../home/HomeCard";
 import HoldingRow from "./HoldingRow";
 import InvestmentsAllocation from "./InvestmentsAllocation";
+import { hasNoKnownValue } from "./hasNoKnownValue";
 import InvestmentsTotals from "./InvestmentsTotals";
 import StalePriceNote from "./StalePriceNote";
 import { emptyHoldingsBody } from "./emptyHoldingsBody";
@@ -38,9 +39,9 @@ export default function InvestmentsBody({ holdings, access, canAddManually, onAd
   const showAccount = holdings.financial_account_id === null;
   return (
     <View style={{ gap: spacing.lg }} testID="investments-body">
-      <InvestmentsTotals currency={holdings.currency} totals={holdings.totals} />
+      <InvestmentsTotals currency={holdings.currency} isValueUnknown={hasNoKnownValue(holdings.holdings)} totals={holdings.totals} />
       {holdings.holdings.some((holding) => holding.is_price_stale) ? <StalePriceNote /> : null}
-      <InvestmentsAllocation allocation={holdings.allocation} currency={holdings.currency} />
+      {holdings.allocation.length > 0 ? <InvestmentsAllocation allocation={holdings.allocation} currency={holdings.currency} /> : null}
       <HomeCard testID="investments-holdings" title={MSG.holdingsTitle}>
         {holdings.holdings.map((holding) => (
           <HoldingRow canEdit={canWrite} holding={holding} key={holding.id} onEdit={onEdit} showAccount={showAccount} />

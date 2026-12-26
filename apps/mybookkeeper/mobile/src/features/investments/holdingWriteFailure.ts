@@ -1,14 +1,31 @@
 import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
-import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import type { WriteFailure } from "@mybookkeeper/api-client/types/write/write-failure";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
-import { writeOutcome } from "@platform/core/utils/writeOutcome";
+import { writeFailure } from "@mybookkeeper/api-client/utils/writeFailure";
 import { HOLDING_WRITE_MESSAGES as MESSAGES } from "../../constants/investments";
 
-const FORBIDDEN = 403;
-const NOT_FOUND = 404;
-const CONFLICT = 409;
-const UNPROCESSABLE = 422;
+/** A refusal (as opposed to an answer lost on the way): sending the same thing again would be refused again. */
+function refusal(failure: WriteFailure, error: unknown, action: "add" | "change"): string | null {
+  switch (failure) {
+    case "viewOnly":
+      return MESSAGES.viewOnly;
+    case "demo":
+      return MESSAGES.demo;
+    case "gone":
+      return action === "add" ? MESSAGES.accountGone : MESSAGES.gone;
+    case "conflict":
+      return MSG.duplicate;
+    case "invalid":
+      return rejectedWriteDetail(error, MESSAGES.other);
+    case "rateLimited":
+    case "tooLarge":
+    case "other":
+      return MESSAGES.other;
+    case "noResponse":
+    case "serverError":
+      return null;
+  }
+}
 
 /**
  * Why a holding couldn't be added or changed. Adding twice makes a second holding of the same thing only until the
@@ -16,24 +33,17 @@ const UNPROCESSABLE = 422;
  * safely, so it says that. A refusal never says to try again: sending the same thing again would be refused again.
  */
 export function holdingWriteFailure(error: unknown, action: "add" | "change"): string {
-  if (writeOutcome(error) === "unknown") return action === "add" ? MESSAGES.addUnsure : MESSAGES.saveUnsure;
-  switch (httpStatus(error)) {
-    case FORBIDDEN:
-      return isDemoRefusal(error) ? MESSAGES.demo : MESSAGES.viewOnly;
-    case NOT_FOUND:
-      return MESSAGES.gone;
-    case CONFLICT:
-      return MSG.duplicate;
-    default:
-      return rejectedWriteDetail(error, MESSAGES.other);
-  }
+  const reason = refusal(writeFailure(error), error, action);
+  if (reason !== null) return reason;
+  return action === "add" ? MESSAGES.addUnsure : MESSAGES.saveUnsure;
 }
 
 /** Why a holding couldn't be removed, when the server refused on purpose; null for a failure that may succeed when tried again. */
 export function holdingRemovalRefusal(error: unknown): string | null {
-  const status = httpStatus(error);
-  if (status === FORBIDDEN) return isDemoRefusal(error) ? MESSAGES.demo : MESSAGES.viewOnly;
-  if (status === UNPROCESSABLE) return rejectedWriteDetail(error, MESSAGES.removeRefused);
+  const failure = writeFailure(error);
+  if (failure === "viewOnly") return MESSAGES.viewOnly;
+  if (failure === "demo") return MESSAGES.demo;
+  if (failure === "invalid") return rejectedWriteDetail(error, MESSAGES.removeRefused);
   return null;
 }
 
@@ -42,7 +52,8 @@ export function holdingRemovalRefusal(error: unknown): string | null {
  * says trying again is safe; a refusal, or any other answer the server chose to give, never says to try again.
  */
 export function holdingRemovalFailure(error: unknown): string {
-  const refusal = holdingRemovalRefusal(error);
-  if (refusal !== null) return refusal;
-  return writeOutcome(error) === "unknown" ? MESSAGES.removeUnsure : MESSAGES.removeFailed;
+  const reason = holdingRemovalRefusal(error);
+  if (reason !== null) return reason;
+  const failure = writeFailure(error);
+  return failure === "noResponse" || failure === "serverError" ? MESSAGES.removeUnsure : MESSAGES.removeFailed;
 }

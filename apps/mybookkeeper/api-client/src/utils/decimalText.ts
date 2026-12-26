@@ -2,14 +2,19 @@ import type { DecimalSeparator } from "@platform/core/types/text/decimal-separat
 
 const SPACES = /[\s\u00a0\u202f]/g;
 const DIGITS = /^\d+$/;
-const GROUPED = /^\d{1,3}(?:,\d{3})+$/;
+const GROUP_SIZE = 3;
+const GROUPED = /^[1-9]\d{0,2}(?:,\d{3})+$/;
 
 /**
  * A typed share count or price as the canonical "1234.5678" the server reads:
  * "" when blank, undefined when it can't be read for sure. Unlike money, any
  * number of decimals is kept (the caller limits them). The keypad's own
- * separator starts the decimals; the other mark may group thousands in threes.
- * A leading "$" is dropped; a minus sign is unreadable.
+ * separator starts the decimals; the other mark may group thousands in threes,
+ * but only where that is the one reading: "1.234.567" and "1.234,5" are, while
+ * a lone "1.234" or "0.125" typed with the other mark could as well be a decimal
+ * as a thousands group, so it is refused rather than guessed (read as 1234 it
+ * would be saved a thousand times too big). A leading "$" is dropped; a minus
+ * sign is unreadable.
  */
 export function decimalText(text: string, decimalSeparator: DecimalSeparator): string | undefined {
   const body = text.replace(SPACES, "").replace(/^\$/, "");
@@ -18,7 +23,9 @@ export function decimalText(text: string, decimalSeparator: DecimalSeparator): s
   const parts = body.split(decimalSeparator);
   if (parts.length > 2) return undefined;
   const [rawWhole, fraction] = parts;
-  const whole = rawWhole.split(grouping).join(",");
+  const groups = rawWhole.split(grouping);
+  if (fraction === undefined && groups.length === 2 && groups[1].length === GROUP_SIZE) return undefined;
+  const whole = groups.join(",");
   let digits: string;
   if (whole === "") digits = "";
   else if (DIGITS.test(whole)) digits = whole;

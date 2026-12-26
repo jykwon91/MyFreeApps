@@ -75,3 +75,10 @@ describe("allocationHint", () => {
     expect(allocationHint(null)).toBeNull();
   });
 });
+
+describe("spokenShare", () => {
+  it("says a negative share as minus, never as a hyphen", () => {
+    expect(MESSAGES.spokenShare(-5)).toBe("minus 5.0 percent");
+    expect(MESSAGES.spokenShare(16.3)).toBe("16.3 percent");
+  });
+});

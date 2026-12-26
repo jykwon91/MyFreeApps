@@ -36,6 +36,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+/** Test Account 2's one holding, with a value, so a total that is its sum is not a total of nothing. */
+const VALUED_A2 = aHolding(4, { financial_account_id: "a2", account_name: "Test Account 2", value_cents: 77_700 });
+
 async function open() {
   await render(
     <Provider store={store}>
@@ -191,6 +194,31 @@ describe("the investments screen", () => {
     expect(within(screen.getByTestId("investments-total-gain-loss")).getByText(MESSAGES.gainLossNotAvailable, SHOWN)).toBeTruthy();
     expect(screen.queryByTestId("investments-total-gain-loss-amount", SHOWN)).toBeNull();
     expect(allText()).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("doesn't say a cost basis is needed beside a cost basis it shows, when only some holdings have one", async () => {
+    startInvestmentsServer({ all: aHoldingList({ totals: { value_cents: 307_500, cost_basis_cents: 5_000, gain_loss_cents: null, gain_loss_percent: null } }) });
+    await loaded();
+    expect(shown("investments-total-cost-basis-amount")).toBe("$50.00");
+    expect(within(screen.getByTestId("investments-total-gain-loss")).getByText(MESSAGES.gainLossNotAvailable, SHOWN)).toBeTruthy();
+    expect(allText()).not.toMatch(/Needs a cost basis/);
+  });
+
+  it("says the value isn't available, with no total of zero and no empty By type card, when no holding has a value", async () => {
+    const unknown = (n: number) => aHolding(n, { value_cents: null, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null });
+    startInvestmentsServer({
+      all: aHoldingList({
+        holdings: [unknown(1), unknown(2)],
+        allocation: [],
+        totals: { value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
+      }),
+    });
+    await loaded();
+    const total = screen.getByTestId("investments-total-value");
+    expect(within(total).getByText(MESSAGES.valueNotAvailable, SHOWN)).toBeTruthy();
+    expect(screen.queryByTestId("investments-total-value-amount", SHOWN)).toBeNull();
+    expect(screen.queryByTestId("investments-allocation", SHOWN)).toBeNull();
+    expect(allText()).not.toMatch(/\$0\.00/);
   });
 
   it("states a gain with no percent (a zero cost basis) in words without a percent or a NaN", async () => {
@@ -395,7 +423,7 @@ describe("the investments screen", () => {
     });
 
     it("asks for the account picked, and shows none of the other's figures under its name while it loads", async () => {
-      const server = startInvestmentsServer({ a2: aHoldingList({ totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
+      const server = startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2], totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
       server.hold("a2");
       await loaded();
       await pick("Test Account 2 ··1234");
@@ -410,7 +438,7 @@ describe("the investments screen", () => {
     });
 
     it("names the account the answer on screen was asked for, and shows the answer for it after a quick back and forth", async () => {
-      const server = startInvestmentsServer({ a2: aHoldingList({ totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
+      const server = startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2], totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
       await loaded();
       server.hold("a2");
       await pick("Test Account 2 ··1234");
@@ -424,7 +452,7 @@ describe("the investments screen", () => {
     });
 
     it("falls back to every account, and shows its figures, when the picked account is no longer an investment account", async () => {
-      const server = startInvestmentsServer({ a2: aHoldingList({ totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
+      const server = startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2], totals: { value_cents: 77_700, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }) }, TWO);
       await loaded();
       await pick("Test Account 2 ··1234");
       await waitFor(() => expect(shown("investments-total-value-amount")).toBe("$777.00"));
@@ -468,7 +496,7 @@ describe("the investments screen", () => {
 
     it("says a loss in words when the totals are down, from the server's own figure", async () => {
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
-      startInvestmentsServer({ a2: aHoldingList({ totals: { value_cents: 50_000, cost_basis_cents: 60_000, gain_loss_cents: -10_000, gain_loss_percent: -16.67 } }) }, TWO);
+      startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2], totals: { value_cents: 50_000, cost_basis_cents: 60_000, gain_loss_cents: -10_000, gain_loss_percent: -16.67 } }) }, TWO);
       await loaded();
       await pick("Test Account 2 ··1234");
       await screen.findByTestId("investments-body");
@@ -478,12 +506,12 @@ describe("the investments screen", () => {
 
     it("reads the account out once when it changes, and not again when a refresh changes its figures", async () => {
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
-      const server = startInvestmentsServer({}, TWO);
+      const server = startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2] }) }, TWO);
       await loaded();
       await pick("Test Account 2 ··1234");
       await screen.findByTestId("investments-body");
       expect(announce).toHaveBeenCalledTimes(1);
-      server.answers.a2 = aHoldingList({ totals: { value_cents: 1_000, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
+      server.answers.a2 = aHoldingList({ holdings: [VALUED_A2], totals: { value_cents: 1_000, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
       await refresh();
       await waitFor(() => expect(shown("investments-total-value-amount")).toBe("$10.00"));
       expect(announce).toHaveBeenCalledTimes(1);
@@ -510,7 +538,7 @@ describe("the investments screen", () => {
 
     it("reads the account out when Try again gets it after it failed to load", async () => {
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
-      const server = startInvestmentsServer({}, TWO);
+      const server = startInvestmentsServer({ a2: aHoldingList({ holdings: [VALUED_A2] }) }, TWO);
       await loaded();
       server.failWith = 500;
       await pick("Test Account 2 ··1234");

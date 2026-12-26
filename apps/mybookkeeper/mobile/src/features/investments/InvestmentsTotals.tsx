@@ -11,15 +11,21 @@ import { totalsGainHint } from "./holdingWords";
 interface InvestmentsTotalsProps {
   totals: HoldingTotals;
   currency: string;
+  /** No holding has a value (see hasNoKnownValue), so the total's zero is not a value. */
+  isValueUnknown: boolean;
 }
 
 /** What the holdings shown are worth, what they cost and how they've done, all as the server worked them out; a figure it can't work out is said so, not shown as zero. */
-export default function InvestmentsTotals({ totals, currency }: InvestmentsTotalsProps) {
+export default function InvestmentsTotals({ totals, currency, isValueUnknown }: InvestmentsTotalsProps) {
   const { colors, fontSize } = useTheme();
   const gainHint = totalsGainHint(totals.gain_loss_cents, totals.gain_loss_percent);
   return (
     <HomeCard testID="investments-totals" title={MESSAGES.totalsTitle}>
-      <MoneyRow cents={totals.value_cents} currency={currency} isEmphasised label={MSG.totalValue} testID="investments-total-value" />
+      {isValueUnknown ? (
+        <InvestmentsMissingRow label={MSG.totalValue} testID="investments-total-value" value={MESSAGES.valueNotAvailable} />
+      ) : (
+        <MoneyRow cents={totals.value_cents} currency={currency} isEmphasised label={MSG.totalValue} testID="investments-total-value" />
+      )}
       {totals.cost_basis_cents === null ? (
         <InvestmentsMissingRow label={MSG.totalCostBasis} testID="investments-total-cost-basis" value={MESSAGES.notEntered} />
       ) : (

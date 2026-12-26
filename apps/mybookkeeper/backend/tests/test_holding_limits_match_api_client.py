@@ -16,6 +16,7 @@ from app.core.investment_enums import (
     SECURITY_TYPES,
     TICKER_MAX_LENGTH,
 )
+from app.schemas.investments.holding_field_rules import _TICKER_PATTERN
 
 SECURITY_CONSTANTS = Path(__file__).parents[2] / "api-client" / "src" / "constants" / "securityTypes.ts"
 
@@ -44,6 +45,14 @@ def test_the_most_shares_and_the_highest_price_match() -> None:
 
 def test_the_ticker_pattern_names_the_longest_ticker() -> None:
     assert re.search(rf"\{{1,{TICKER_MAX_LENGTH}\}}", _constant("HOLDING_TICKER_PATTERN"))
+
+
+def test_the_ticker_pattern_allows_the_same_characters() -> None:
+    allowed = re.compile(r"\[([^\]]+)\]")
+    web = allowed.search(_constant("HOLDING_TICKER_PATTERN"))
+    server = allowed.search(_TICKER_PATTERN.pattern)
+    assert web and server, "a ticker pattern no longer has a [...] character class; update this test."
+    assert web.group(1) == server.group(1)
 
 
 def test_the_security_types_match_in_order() -> None:
