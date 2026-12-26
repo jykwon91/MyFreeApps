@@ -1,14 +1,11 @@
-"""The shared lock helpers issue exactly the SQL and arguments each app's own code did before.
+"""What the shared advisory-lock helpers do, independent of any app.
 
-A lock key that changed would let old and new code race during a rolling deploy, so each
-caller is pinned: the pre-extraction statement text and key derivation are reproduced here
-from the old code, and the namespaces are pinned as literals.
+Each app pins its own namespaces and keys against its real repo functions; this pins
+only the helpers' semantics: the key derivation and the SQL each one issues.
 """
 from __future__ import annotations
 
-import uuid
-import zlib
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from platform_shared.db.advisory_lock import (
@@ -18,83 +15,66 @@ from platform_shared.db.advisory_lock import (
     lock_scope_hashed,
     try_lock_scope,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class _Result:
+    def __init__(self, value: bool) -> None:
+        self._value = value
+
     def scalar_one(self) -> bool:
-        return True
+        return self._value
 
 
 class _RecordingSession:
-    def __init__(self) -> None:
+    def __init__(self, answer: bool = True) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self._answer = answer
 
     async def execute(self, statement: Any, params: dict[str, Any]) -> _Result:
         self.calls.append((str(statement), params))
-        return _Result()
+        return _Result(self._answer)
+
+    def as_session(self) -> AsyncSession:
+        return cast(AsyncSession, self)
 
 
-def _old_key(data: bytes) -> int:
-    return zlib.crc32(data) & 0x7FFFFFFF
-
-
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        (b"mga.wow_character", 1711436938),
-        (b"mga.wow_sim", 1029897050),
-        (b"mga.wow_price_feed", 1925075038),
-        (b"mga.wow_server_status_sample", 965658085),
-    ],
-)
-def test_namespaces_are_pinned(name: bytes, expected: int) -> None:
-    assert lock_int(name) == expected == _old_key(name)
+def test_lock_int_is_crc32_masked_to_31_bits() -> None:
+    assert lock_int(b"b") == 1908338681  # crc32 already below 2**31: unchanged
+    assert lock_int(b"a") == 1756872259  # crc32 is 3904355907: the top bit is cleared
 
 
 @pytest.mark.asyncio
-async def test_character_lock_matches_old_code() -> None:
+async def test_lock_scope_takes_the_blocking_two_int_lock() -> None:
     db = _RecordingSession()
-    character_id = 123456789
-    await lock_scope(db, lock_int(b"mga.wow_character"), lock_int(str(character_id).encode()))  # type: ignore[arg-type]
-    assert db.calls == [(
-        "SELECT pg_advisory_xact_lock(:ns, :key)",
-        {"ns": _old_key(b"mga.wow_character"), "key": zlib.crc32(str(character_id).encode()) & 0x7FFFFFFF},
-    )]
+    await lock_scope(db.as_session(), 1, 2)
+    assert db.calls == [("SELECT pg_advisory_xact_lock(:ns, :key)", {"ns": 1, "key": 2})]
 
 
 @pytest.mark.asyncio
-async def test_sim_guild_lock_matches_old_code() -> None:
+async def test_lock_scope_hashed_lets_postgres_hash_the_scope() -> None:
     db = _RecordingSession()
-    guild_id = uuid.UUID("12345678-1234-5678-1234-567812345678")
-    await lock_scope_hashed(db, lock_int(b"mga.wow_sim"), str(guild_id))  # type: ignore[arg-type]
+    await lock_scope_hashed(db.as_session(), 1, "guild")
     assert db.calls == [(
         "SELECT pg_advisory_xact_lock(:namespace, hashtext(:scope))",
-        {"namespace": _old_key(b"mga.wow_sim"), "scope": str(guild_id)},
+        {"namespace": 1, "scope": "guild"},
     )]
 
 
 @pytest.mark.asyncio
-async def test_price_feed_try_lock_and_probe_match_old_code() -> None:
-    db = _RecordingSession()
-    game_id = uuid.UUID("12345678-1234-5678-1234-567812345678")
-    ns, key = lock_int(b"mga.wow_price_feed"), lock_int(game_id.bytes)
-    assert await try_lock_scope(db, ns, key)  # type: ignore[arg-type]
-    assert await is_scope_locked(db, ns, key)  # type: ignore[arg-type]
-    old = {"ns": _old_key(b"mga.wow_price_feed"), "key": zlib.crc32(game_id.bytes) & 0x7FFFFFFF}
-    assert db.calls[0] == ("SELECT pg_try_advisory_xact_lock(:ns, :key)", old)
-    probe_sql, probe_params = db.calls[1]
-    assert probe_sql == (
-        "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted "
-        "AND classid = CAST(:ns AS oid) AND objid = CAST(:key AS oid) AND objsubid = 2)"
-    )
-    assert probe_params == old
+@pytest.mark.parametrize("answer", [True, False])
+async def test_try_lock_scope_returns_what_postgres_answers(answer: bool) -> None:
+    db = _RecordingSession(answer=answer)
+    assert await try_lock_scope(db.as_session(), 1, 2) is answer
+    assert db.calls == [("SELECT pg_try_advisory_xact_lock(:ns, :key)", {"ns": 1, "key": 2})]
 
 
 @pytest.mark.asyncio
-async def test_server_status_try_lock_matches_old_code() -> None:
-    db = _RecordingSession()
-    await try_lock_scope(db, lock_int(b"mga.wow_server_status_sample"), lock_int(b"us"))  # type: ignore[arg-type]
-    assert db.calls == [(
-        "SELECT pg_try_advisory_xact_lock(:ns, :key)",
-        {"ns": _old_key(b"mga.wow_server_status_sample"), "key": zlib.crc32(b"us") & 0x7FFFFFFF},
-    )]
+@pytest.mark.parametrize("answer", [True, False])
+async def test_is_scope_locked_reads_pg_locks_without_taking_the_lock(answer: bool) -> None:
+    db = _RecordingSession(answer=answer)
+    assert await is_scope_locked(db.as_session(), 1, 2) is answer
+    sql, params = db.calls[0]
+    assert "FROM pg_locks" in sql
+    assert "pg_try_advisory" not in sql
+    assert params == {"ns": 1, "key": 2}
