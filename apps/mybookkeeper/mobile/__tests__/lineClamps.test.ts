@@ -11,6 +11,8 @@ const REVIEWED: Record<string, string> = {
   "src/features/netWorth/NetWorthAxisLabel.tsx": "chart side label centred on its gridline",
   // An amount shrinks until it fits, down to a floor sized for the longest supported amount; a longer one has no limit and wraps after a comma.
   "src/features/money/FitMoney.tsx": "amount that shrinks until it fits on one line",
+  // The month name shrinks until it fits on one line (never below 40%), so it can't break inside a word at the largest text size.
+  "src/features/budget/BudgetMonthNav.tsx": "month name that shrinks until it fits on one line",
   // The caption sits over a square photo tile of a fixed size that can't grow; the tile's label reads it out whole.
   "src/features/listings/ListingPhotoTile.tsx": "caption overlaid on a fixed-size photo tile",
 };
