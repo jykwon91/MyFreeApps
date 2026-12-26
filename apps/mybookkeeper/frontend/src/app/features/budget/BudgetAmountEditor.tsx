@@ -8,7 +8,7 @@ import { formatMonthLong } from "@mybookkeeper/api-client/utils/monthText";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { moneyTextToCents } from "@mybookkeeper/api-client/utils/moneyTextToCents";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 export interface BudgetAmountEditorProps {
   line: BudgetLine;

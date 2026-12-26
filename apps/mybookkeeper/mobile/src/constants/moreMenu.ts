@@ -39,6 +39,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
       { label: "Cash Flow", screen: "/cash-flow", keywords: ["money in", "money out", "income", "spending", "net", "monthly"] },
       { label: "Personal Finances", screen: "/personal-finances", keywords: ["income", "expenses", "salary", "spending", "one-offs", "left over", "net", "where it went"] },
       { label: "Monthly Expenses", screen: "/monthly-expenses", keywords: ["average month", "spending", "where it goes", "categories", "payees", "budget"] },
+      { label: "Budget", screen: "/budget", keywords: ["monthly budget", "spending limit", "over budget", "left to spend", "categories", "set aside"] },
       { label: "Mortgages", screen: "/mortgages", keywords: ["loans", "interest", "escrow", "refinance", "payments"] },
       { label: "Utility Plans", screen: "/utility-plans", keywords: ["electric", "gas", "water", "internet", "contracts", "rates"] },
     ],

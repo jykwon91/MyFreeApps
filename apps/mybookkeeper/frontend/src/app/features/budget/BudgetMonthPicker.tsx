@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatMonthLong, shiftMonth } from "@mybookkeeper/api-client/utils/monthText";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 export interface BudgetMonthPickerProps {
   /** "YYYY-MM". */

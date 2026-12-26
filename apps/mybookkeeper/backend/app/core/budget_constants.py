@@ -1,8 +1,10 @@
 """Canonical values for the budget and cash flow pages.
 
-``CASH_FLOW_RANGES`` and ``CASH_FLOW_SCOPES`` are mirrored in
-``api-client/src/constants/budget.ts`` — a value added here MUST be added
-there in the same PR.
+``CASH_FLOW_RANGES`` and ``CASH_FLOW_SCOPES``, ``BUDGET_AMOUNT_MAX_CENTS`` and
+the first and last month (``MONTH_MIN_YEAR``, ``MONTH_MAX_YEAR``) are mirrored
+in ``api-client/src/constants/budget.ts`` — a value added here MUST be added
+there in the same PR (the budget limits are pinned by
+``tests/test_budget_limits_match_api_client.py``).
 """
 from app.core.financial_account_enums import DEFAULT_CURRENCY
 from app.core.spending_category_enums import TRANSACTION_SCOPES

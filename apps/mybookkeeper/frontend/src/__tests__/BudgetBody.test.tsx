@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import BudgetBody, { type BudgetBodyProps } from "@/app/features/budget/BudgetBody";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 vi.mock("@mybookkeeper/api-client/store/budgetApi", () => ({
   useSetCategoryBudgetMutation: () => [vi.fn(), { isLoading: false }],

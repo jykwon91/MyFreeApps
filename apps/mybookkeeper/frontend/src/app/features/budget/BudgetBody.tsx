@@ -1,7 +1,7 @@
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import BudgetCategoryRow from "./BudgetCategoryRow";
 import BudgetSkeleton from "./BudgetSkeleton";
 import BudgetSummary from "./BudgetSummary";

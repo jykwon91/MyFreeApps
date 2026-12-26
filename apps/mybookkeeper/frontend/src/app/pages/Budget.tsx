@@ -4,7 +4,7 @@ import { isMonthText, monthOf } from "@mybookkeeper/api-client/utils/monthText";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import BudgetBody from "@/app/features/budget/BudgetBody";
 import BudgetMonthPicker from "@/app/features/budget/BudgetMonthPicker";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import { BUDGET_LINK_PAGES } from "@/shared/lib/budget-pages";
 
 /**

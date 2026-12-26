@@ -26,7 +26,7 @@ routes:
   /net-worth:
     screen: (app)/net-worth/index
   /budget:
-    not_on_mobile: A month's budget per spending category; the website only for now.
+    screen: (app)/budget/index
   /savings:
     not_on_mobile: Daily researched savings ideas; the website only for now.
   /investments:
