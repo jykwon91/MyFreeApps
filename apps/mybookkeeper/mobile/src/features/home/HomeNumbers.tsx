@@ -1,4 +1,4 @@
-import { EmptyState, LoadingRegion, MIN_TOUCH_TARGET, SectionError, Skeleton, useTheme } from "@platform/mobile";
+import { EmptyState, LoadingRegion, SectionError, Skeleton, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { HOME_SECTION_RETRY, MONEY_ANALYSIS_LINK } from "../../constants/home";
 import { MONEY_ANALYSIS_MESSAGES } from "../../constants/moneyAnalysis";
@@ -13,6 +13,7 @@ import NumbersCard from "./NumbersCard";
 import PropertyTotals from "./PropertyTotals";
 import WhereItWent from "./WhereItWent";
 import WhereItWentSkeleton from "./WhereItWentSkeleton";
+import { SKELETON_FACT_HEIGHT } from "../../constants/skeleton";
 
 export default function HomeNumbers({ summary, period, scope, isFiltered, isFetching, onShowEverything, onRetry }: HomeNumbersProps) {
   const { spacing } = useTheme();
@@ -43,7 +44,7 @@ export default function HomeNumbers({ summary, period, scope, isFiltered, isFetc
         <LoadingRegion label="Loading your numbers" style={{ gap: spacing.sm }} testID="home-numbers-skeleton">
           <Skeleton height={14} width="20%" />
           <Skeleton height={36} width="55%" />
-          <Skeleton height={MIN_TOUCH_TARGET} width="70%" />
+          <Skeleton height={SKELETON_FACT_HEIGHT} width="70%" />
         </LoadingRegion>
         {periodHasMonths(period) ? <MonthlyChartSkeleton /> : null}
         <WhereItWentSkeleton />

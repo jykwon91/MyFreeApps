@@ -1,4 +1,4 @@
-import type { LinkExit, LinkSuccess, LinkTokenConfiguration, PlaidLinkSession } from "react-native-plaid-link-sdk";
+import type { LinkEvent, LinkExit, LinkSuccess, LinkTokenConfiguration, PlaidLinkSession } from "react-native-plaid-link-sdk";
 
 /**
  * Stands in for react-native-plaid-link-sdk, a native module that doesn't exist under Jest (jest/plaidLinkSdk.js
@@ -62,21 +62,19 @@ interface FakeLinkError {
   displayMessage?: string;
 }
 
+/** Leaving Link as the native side reports it: iOS and Android both send an empty error object when the person backs out. */
 export function leaveLink(error?: FakeLinkError): void {
   const exit = {
-    error: error ? { errorMessage: "", ...error } : undefined,
+    error: error ? { errorMessage: "", ...error } : {},
     metadata: { linkSessionId: "session-1", requestId: "request-1" },
   } as unknown as LinkExit;
   lastSession().onExit(exit);
 }
 
-/** Android's native Link reports leaving it with an error object whose code and type are both missing, not with no error. */
-export function leaveLinkAsAndroidDoes(): void {
-  const exit = {
-    error: { errorCode: undefined, errorType: undefined, errorMessage: "" },
-    metadata: { linkSessionId: "session-1", requestId: "request-1" },
-  } as unknown as LinkExit;
-  lastSession().onExit(exit);
+/** An event Link sends while it is open; the ERROR one carries the code of a failure Plaid's own error page then closes on. */
+export function emitLinkEvent(eventName: string, metadata: { errorCode?: string; errorType?: string; errorMessage?: string } = {}): void {
+  const event = { eventName, metadata: { linkSessionId: "session-1", requestId: "request-1", ...metadata } } as unknown as LinkEvent;
+  lastSession().onEvent(event);
 }
 
 /** What Link returns for a bank with these accounts, as the native side sends it: strings, "" for none. */

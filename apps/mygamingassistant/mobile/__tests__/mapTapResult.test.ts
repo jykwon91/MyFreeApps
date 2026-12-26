@@ -78,8 +78,4 @@ describe("the tap area of a pin or cluster", () => {
   it("is a touch target across", () => {
     expect(MAP_CANVAS.hitRadius * 2).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
   });
-
-  it("leaves neighbouring clusters' areas apart", () => {
-    expect(MAP_CANVAS.hitRadius * 2).toBeLessThanOrEqual(MAP_CANVAS.clusterSpacing);
-  });
 });

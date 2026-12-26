@@ -7,7 +7,7 @@ import { PLAID_CONNECT_FAILURE_MESSAGES as FAILURE } from "@mybookkeeper/api-cli
 import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY, PLAID_LINK_LOAD_TIMEOUT_MS } from "../src/constants/bankConnections";
 import { FINANCIAL_ACCOUNT_MESSAGES } from "../src/constants/financialAccounts";
 import FinancialAccountsScreen from "../src/features/financialAccounts/FinancialAccountsScreen";
-import { aLinkSuccess, fakePlaidLink, finishLink, leaveLink, leaveLinkAsAndroidDoes, resetFakePlaidLink } from "../test-support/fakePlaidLinkSdk";
+import { aLinkSuccess, fakePlaidLink, emitLinkEvent, finishLink, leaveLink, resetFakePlaidLink } from "../test-support/fakePlaidLinkSdk";
 import { anAccount } from "../test-support/financialAccountsServer";
 import { aPlaidItem, bodyOfRequest, requestsTo, startPlaidServer, type PlaidServer } from "../test-support/plaidServer";
 import { pressAlertButton } from "../test-support/pressAlertButton";
@@ -114,15 +114,44 @@ describe("connecting a bank on the phone", () => {
     expect(reportClientError).not.toHaveBeenCalled();
   });
 
-  it("says nothing and reports nothing when Android Link closes with an empty error, as it does when the person backs out", async () => {
-    Platform.OS = "android";
+  it.each(["ios", "android"] as const)("says nothing and reports nothing when %s Link closes with an empty error and no ERROR event before it", async (os) => {
+    Platform.OS = os;
     const server = await show(startPlaidServer());
     await connectABank(server);
-    await act(async () => leaveLinkAsAndroidDoes());
+    await act(async () => emitLinkEvent("OPEN"));
+    await act(async () => leaveLink());
     expect(await screen.findByRole("button", { name: MSG.connect })).toBeEnabled();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(MESSAGES.linkStopped)).toBeNull();
     expect(screen.queryByText(MESSAGES.linkRefused)).toBeNull();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
+  it("reports the code of an ERROR event, once, and says it, when Plaid's own error page closes with an empty error", async () => {
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => emitLinkEvent("ERROR", { errorCode: "INSTITUTION_DOWN", errorType: "INSTITUTION_ERROR", errorMessage: "down" }));
+    await act(async () => leaveLink());
+    expect(await screen.findByText(MESSAGES.bankUnavailable)).toBeTruthy();
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith({
+      description: "Plaid Link exited with INSTITUTION_ERROR INSTITUTION_DOWN (request request-1, link session session-1)",
+      code: "INSTITUTION_DOWN",
+      tags: { provider: "plaid", operation: "plaid_link_exit" },
+    });
+    expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+  });
+
+  it("forgets an ERROR event when the next attempt starts", async () => {
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => emitLinkEvent("ERROR", { errorCode: "INSTITUTION_DOWN", errorType: "INSTITUTION_ERROR" }));
+    await act(async () => leaveLink());
+    await screen.findByText(MESSAGES.bankUnavailable);
+    jest.mocked(reportClientError).mockClear();
+    await fireEvent.press(await screen.findByRole("button", { name: MSG.connect }));
+    await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(2));
+    await act(async () => leaveLink());
     expect(reportClientError).not.toHaveBeenCalled();
   });
 
