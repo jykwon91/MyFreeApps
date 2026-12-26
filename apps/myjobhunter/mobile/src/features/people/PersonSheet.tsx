@@ -9,6 +9,7 @@ import { hasPersonFormErrors } from "@myjobhunter/api-client/utils/hasPersonForm
 import { personCreateRequest } from "@myjobhunter/api-client/utils/personCreateRequest";
 import { personFieldMessage } from "@myjobhunter/api-client/utils/personFieldMessage";
 import { personFormCounters } from "@myjobhunter/api-client/utils/personFormCounters";
+import { personSentValues } from "@myjobhunter/api-client/utils/personSentValues";
 import { personFormErrors } from "@myjobhunter/api-client/utils/personFormErrors";
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
@@ -43,7 +44,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
   const [existingId, setExistingId] = useState<string | null>(null);
   // What the server's 422 said about each field, until that field is changed.
   const [serverErrors, setServerErrors] = useState<PersonServerErrors>({});
-  const counters = personFormCounters(values);
+  const counters = personFormCounters(personSentValues(values), "always");
   const fields = useFieldChain(["name", "title", "linkedIn", "email", "notes"]);
   const errors = hasTried ? personFormErrors(values, saved) : {};
   const isSaving = isCreating || isUpdating;

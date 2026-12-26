@@ -3,12 +3,17 @@ import { REFINEMENT_POLL_INTERVAL_MS } from "@myjobhunter/api-client/constants/r
 import { REFINEMENT_TOASTS } from "@myjobhunter/api-client/constants/refinementToasts";
 import type { RefinementSession } from "@myjobhunter/api-client/types/resume-refinement/refinement-session";
 import type { ResumeUploadJob } from "@myjobhunter/api-client/types/resume-upload-job/resume-upload-job";
+import { resumesApi } from "@myjobhunter/api-client/store/resumesApi";
 import { baseApi } from "@platform/core/store/baseApi";
+import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { File } from "expo-file-system";
 import { router } from "expo-router";
-import { Linking } from "react-native";
+import { Alert, Linking } from "react-native";
+import { REFINEMENT_HINT_MAX_LENGTH } from "@myjobhunter/api-client/constants/refinementHintLimit";
+import { DISCARD_MESSAGES } from "@platform/mobile";
+import { alertButton } from "@platform/mobile/test-support/alertButton";
 import { RESUME_MESSAGES as MESSAGES } from "../src/constants/resume";
 import { RESUME_SESSION_ID_KEY } from "../src/constants/resumeStorage";
 import { store } from "../src/lib/store";
@@ -31,6 +36,7 @@ const mockShareAsync = jest.fn();
 jest.mock("expo-sharing", () => ({ shareAsync: (...args: unknown[]) => mockShareAsync(...args) }));
 
 const SESSION = "/resume-refinement/sessions/rs1";
+const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 
 function serveResume(session: RefinementSession, routes: Record<string, FakeRoute> = {}, jobs: readonly ResumeUploadJob[] = [resumeJobRecord()]) {
@@ -77,6 +83,7 @@ beforeEach(() => {
   storedItems.clear();
   storeSession();
   openURL.mockClear();
+  alert.mockClear();
   mockShareAsync.mockReset();
   resetFakeFiles();
   store.dispatch(baseApi.util.resetApiState());
@@ -96,14 +103,58 @@ describe("starting", () => {
     // An upload that couldn't be read isn't offered, only listed with its status.
     expect(screen.queryByRole("radio", { name: /old\.pdf/ })).toBeNull();
     expect(within(screen.getByLabelText(MESSAGES.uploadsLabel)).getByText(MESSAGES.readFailed)).toBeTruthy();
-    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeDisabled();
+    // The only upload that can be refined is already chosen.
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
 
-    await fireEvent.press(screen.getByRole("radio", { name: /ada\.pdf/ }));
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.start }));
 
     expect(await screen.findByText(MESSAGES.critiquingHeading)).toBeTruthy();
     expect(bodiesTo(sent, "POST /resume-refinement/sessions")).toEqual([{ source_resume_job_id: "job1" }]);
     expect(storedItems.get(RESUME_SESSION_ID_KEY)).toBe("rs1");
+  });
+
+  it("starts on the only resume without it being tapped, and says to pick one when there are several", async () => {
+    const preparing = refinementSessionRecord({ status: "preparing", improvement_targets: null, pending_proposal: null, proposals_ready_count: 0 });
+    const { sent } = serveResume(preparing, { "POST /resume-refinement/sessions": (): FakeReply => ({ status: 201, data: preparing }) });
+    await openFromMore();
+
+    expect(await screen.findByRole("radio", { name: /ada\.pdf/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+    expect(screen.queryByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.start }));
+    expect(await screen.findByText(MESSAGES.critiquingHeading)).toBeTruthy();
+    expect(bodiesTo(sent, "POST /resume-refinement/sessions")).toEqual([{ source_resume_job_id: "job1" }]);
+  });
+
+  it("says to pick a resume while several are offered and none is chosen", async () => {
+    serveResume(refinementSessionRecord(), {}, [resumeJobRecord(), resumeJobRecord({ id: "job2", file_filename: "other.pdf" })]);
+    await openFromMore();
+
+    expect(await screen.findByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeDisabled();
+    expect(screen.getByRole("button", { name: MESSAGES.start }).props.accessibilityHint).toBe(MESSAGES.pickToStart);
+    await fireEvent.press(screen.getByRole("radio", { name: /other\.pdf/ }));
+    expect(screen.queryByText(MESSAGES.pickToStart, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+  });
+
+  it("forgets a pick that is no longer a complete resume after the list reloads, and selects the one left", async () => {
+    let listed: ResumeUploadJob[] = [resumeJobRecord(), resumeJobRecord({ id: "job2", file_filename: "other.pdf" })];
+    const { sent } = serveResume(refinementSessionRecord(), { "GET /resume-upload-jobs": (): FakeReply => ({ status: 200, data: [...listed] }) });
+    await openFromMore();
+    await fireEvent.press(await screen.findByRole("radio", { name: /other\.pdf/ }));
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+
+    listed = [listed[0]];
+    await act(async () => {
+      await store.dispatch(resumesApi.endpoints.listResumeJobs.initiate(undefined, { forceRefetch: true }));
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(screen.queryByRole("radio", { name: /other\.pdf/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: /ada\.pdf/, checked: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.start })).toBeEnabled();
+    expect(sent.filter((request) => request.route === "POST /resume-refinement/sessions")).toEqual([]);
   });
 
   it("offers someone with no parsed upload an upload right here, not a trip to Profile", async () => {
@@ -211,6 +262,34 @@ describe("working through the suggestions", () => {
     await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
   });
 
+  it("asks before closing the write-my-own sheet over text that wasn't used, and keeps it on Keep editing", async () => {
+    await openWithSession(refinementSessionRecord());
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.customLabel), "Shipped 12 APIs");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen.getByLabelText(MESSAGES.customLabel).props.value).toBe("Shipped 12 APIs");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+    await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
+    await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    expect((await screen.findByLabelText(MESSAGES.customLabel)).props.value).toBe("");
+  });
+
+  it("closes the write-my-own sheet without asking when nothing was written", async () => {
+    await openWithSession(refinementSessionRecord());
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    await screen.findByLabelText(MESSAGES.customLabel);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+
+    expect(alert).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
+  });
+
   it("sends a note to the assistant, echoing it until its turn comes back, and asks for another take without one", async () => {
     const alternative = heldReplies();
     const { held, sent } = await openWithSession(refinementSessionRecord(), { [`POST ${SESSION}/alternative`]: alternative.route });
@@ -240,6 +319,54 @@ describe("working through the suggestions", () => {
       { hint: "no em dashes", seen_target_index: 0, seen_turn_count: 1 },
       { hint: null, seen_target_index: 0, seen_turn_count: 3 },
     ]);
+  });
+
+  it("shows how much of the note's limit is used, says so when it is over, and sends nothing then", async () => {
+    const { sent } = await openWithSession(refinementSessionRecord());
+    const limit = REFINEMENT_HINT_MAX_LENGTH.toLocaleString("en-US");
+    expect(screen.getByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
+    expect(screen.getByText(`12 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.send })).toBeEnabled();
+
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "a".repeat(REFINEMENT_HINT_MAX_LENGTH + 1));
+    expect(screen.getByText(`501 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(tooLongProblem("a".repeat(REFINEMENT_HINT_MAX_LENGTH + 1), REFINEMENT_HINT_MAX_LENGTH) ?? "", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: MESSAGES.send })).toBeDisabled();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.send }));
+    expect(bodiesTo(sent, `POST ${SESSION}/alternative`)).toEqual([]);
+  });
+
+  it("doesn't ask on Back when there is no note", async () => {
+    await openWithSession(refinementSessionRecord());
+    await act(async () => router.back());
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("lets Back leave once the note has been sent", async () => {
+    const { held } = await openWithSession(refinementSessionRecord(), { [`POST ${SESSION}/alternative`]: (): FakeReply => ({ status: 200, data: held.current }) });
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.send }));
+    await waitFor(() => expect(screen.getByLabelText(MESSAGES.messageLabel).props.value).toBe(""));
+
+    await act(async () => router.back());
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("asks before Back throws away an unsent note: Keep editing keeps it and Discard leaves", async () => {
+    await openWithSession(refinementSessionRecord());
+    await fireEvent.changeText(screen.getByLabelText(MESSAGES.messageLabel), "no em dashes");
+
+    await act(async () => router.back());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen).toHavePathname("/resume");
+    expect(screen.getByLabelText(MESSAGES.messageLabel).props.value).toBe("no em dashes");
+
+    await act(async () => router.back());
+    await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
+    await waitFor(() => expect(screen).not.toHavePathname("/resume"));
   });
 
   it("moves between suggestions without answering them", async () => {

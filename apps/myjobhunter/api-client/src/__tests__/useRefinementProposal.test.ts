@@ -46,8 +46,8 @@ const SHOWN = { id: "s1", seen_target_index: 3, seen_turn_count: 2 };
 function setup(turnCount = 2) {
   const onSuccess = vi.fn();
   const onError = vi.fn();
-  const hook = renderHook(({ count }) => useRefinementProposal({ id: "s1", target_index: 3, turn_count: count }, { onSuccess, onError }), {
-    initialProps: { count: turnCount },
+  const hook = renderHook(({ count, target }) => useRefinementProposal({ id: "s1", target_index: target, turn_count: count }, { onSuccess, onError }), {
+    initialProps: { count: turnCount, target: 3 },
   });
   return { ...hook, onSuccess, onError };
 }
@@ -101,6 +101,40 @@ describe("useRefinementProposal", () => {
     expect(result.current.customText).toBe("");
   });
 
+  it("keeps a draft when the editor is only closed, and empties it when it is discarded", () => {
+    const { result } = setup();
+    act(() => {
+      result.current.openCustom();
+      result.current.setCustomText("Mine");
+    });
+    act(() => result.current.closeCustom());
+    expect(result.current.customText).toBe("Mine");
+    act(() => result.current.openCustom());
+    act(() => result.current.discardCustom());
+    expect(result.current.mode).toBe(SuggestionMode.VIEW);
+    expect(result.current.customText).toBe("");
+  });
+
+  it.each([
+    ["accept", (c: ReturnType<typeof setup>["result"]["current"]) => c.accept()],
+    ["skip", (c: ReturnType<typeof setup>["result"]["current"]) => c.skip()],
+    ["accept what the guard held", (c: ReturnType<typeof setup>["result"]["current"]) => c.forceAccept()],
+  ])("does not carry a draft past %s", async (_name, act_) => {
+    const { result } = setup();
+    act(() => result.current.setCustomText("Mine"));
+    await act(() => act_(result.current));
+    expect(result.current.customText).toBe("");
+  });
+
+  it("starts a different suggestion with an empty draft, and keeps it while the same one is on screen", () => {
+    const { result, rerender } = setup();
+    act(() => result.current.setCustomText("Mine"));
+    rerender({ count: 4, target: 3 });
+    expect(result.current.customText).toBe("Mine");
+    rerender({ count: 4, target: 4 });
+    expect(result.current.customText).toBe("");
+  });
+
   it("does not send a blank rewrite or message", async () => {
     const { result } = setup();
     act(() => result.current.setComposerText("   "));
@@ -133,9 +167,9 @@ describe("useRefinementProposal", () => {
     expect(result.current.composerText).toBe("");
     expect(result.current.pendingEcho).toBe("shorter please");
 
-    rerender({ count: 2 });
+    rerender({ count: 2, target: 3 });
     expect(result.current.pendingEcho).toBe("shorter please");
-    rerender({ count: 4 });
+    rerender({ count: 4, target: 3 });
     expect(result.current.pendingEcho).toBeNull();
   });
 

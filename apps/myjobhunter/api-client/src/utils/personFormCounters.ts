@@ -9,12 +9,12 @@ import type { CharacterCounters } from "../types/character-counters";
 import type { PersonFormValues } from "../types/person/person-form-values";
 import { countersFor } from "./countersFor";
 
-export function personFormCounters(values: PersonFormValues): CharacterCounters<keyof PersonFormValues> {
+export function personFormCounters(values: PersonFormValues, show: "near-limit" | "always" = "near-limit"): CharacterCounters<keyof PersonFormValues> {
   return countersFor(values, {
     name: PERSON_NAME_MAX_LENGTH,
     title: PERSON_TITLE_MAX_LENGTH,
     email: PERSON_EMAIL_MAX_LENGTH,
     linkedin_url: PERSON_LINKEDIN_MAX_LENGTH,
     notes: PERSON_NOTES_MAX_LENGTH,
-  });
+  }, show);
 }

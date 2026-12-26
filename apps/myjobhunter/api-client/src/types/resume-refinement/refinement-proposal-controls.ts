@@ -6,6 +6,8 @@ export interface RefinementProposalControls {
   mode: SuggestionMode;
   openCustom: () => void;
   closeCustom: () => void;
+  /** Close it and empty the draft: for a screen that asked "discard?" first. `closeCustom` keeps the draft. */
+  discardCustom: () => void;
   /** "Write my own": replaces the target outright. */
   customText: string;
   setCustomText: (text: string) => void;
