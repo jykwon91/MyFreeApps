@@ -15,6 +15,7 @@ from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import anthropic
 import httpx
@@ -586,12 +587,13 @@ async def test_a_chapter_the_classifier_cannot_answer_is_abandoned(
         with (
             _mocked_sync(_video(video_id), tmp_path, extract=_frames),
             patch("app.services.classification.grid_classifier.settings") as grid_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as client_cls,
+            patch(CLASSIFIER_CALL_PATCH) as client_cls,
         ):
             ingestion_orchestrator.settings.enable_classifier = True
             ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
             grid_settings.anthropic_api_key = "sk-test"
             grid_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
+            client_cls.return_value = async_anthropic_client()
             client_cls.return_value.messages.create.return_value = MagicMock(content=[MagicMock(text=answer)])
             stats = await ingestion_orchestrator.sync_source(source.id, db)
         assert (stats.error_count, stats.failure_code) == (0, None)

@@ -33,6 +33,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.classification.classifier_call import create_classifier_message
 from app.repositories.game.reference_repo import resolve_slugs
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
@@ -245,18 +246,12 @@ async def classify_frames_for_lineup_decision(
     )
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        response = client.messages.create(
+        response = await create_classifier_message(
+            api_key=settings.anthropic_api_key,
             model=settings.claude_classifier_model,
             max_tokens=700,
-            system=[
-                {
-                    "type": "text",
-                    "text": system_prompt,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
-            messages=[{"role": "user", "content": user_content}],
+            system_prompt=system_prompt,
+            user_content=user_content,
         )
     except anthropic.APIError as exc:
         # The shared mapper logs Anthropic's error.type and status.

@@ -10,6 +10,7 @@ import json
 import logging
 import uuid
 from unittest.mock import MagicMock, patch
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -67,11 +68,11 @@ def _response(payload: dict) -> MagicMock:
 async def _classify(db: AsyncSession, payload: dict, **hints: str):
     with (
         patch("app.services.classification.grid_classifier.settings") as s,
-        patch("app.services.classification.grid_classifier.anthropic.Anthropic") as cls,
+        patch(CLASSIFIER_CALL_PATCH) as cls,
     ):
         s.anthropic_api_key = "sk-test"
         s.claude_classifier_model = "claude-haiku-4-5-20251001"
-        client = MagicMock()
+        client = async_anthropic_client()
         cls.return_value = client
         client.messages.create.return_value = _response(payload)
         result = await classify_frames_for_lineup_decision(
@@ -150,10 +151,11 @@ async def _classify_single(db: AsyncSession, payload: dict, **hints: str):
             return_value=b"\x89PNG",
         ),
         patch("app.services.classification.single_image_classifier.settings") as s,
-        patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as cls,
+        patch(CLASSIFIER_CALL_PATCH) as cls,
     ):
         s.anthropic_api_key = "sk-test"
         s.claude_classifier_model = "claude-haiku-4-5-20251001"
+        cls.return_value = async_anthropic_client()
         cls.return_value.messages.create.return_value = _response(payload)
         return await classify_lineup(db, lineup.id, **hints)
 

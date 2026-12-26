@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import uuid
 from unittest.mock import MagicMock, patch
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -106,10 +107,11 @@ async def test_classify_response_carries_unresolved_slug_count(
             return_value=b"\x89PNG",
         ),
         patch("app.services.classification.single_image_classifier.settings") as s,
-        patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as cls,
+        patch(CLASSIFIER_CALL_PATCH) as cls,
     ):
         s.anthropic_api_key = "sk-test"
         s.claude_classifier_model = "claude-haiku-4-5-20251001"
+        cls.return_value = async_anthropic_client()
         cls.return_value.messages.create.return_value = _anthropic_response(payload)
         resp = await authed.post(f"/api/lineups/{lineup.id}/classify")
 

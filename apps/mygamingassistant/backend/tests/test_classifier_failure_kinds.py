@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import anthropic
 import httpx
@@ -65,11 +66,11 @@ def test_each_api_error_maps_to_its_kind(exc: anthropic.APIError, kind: Classifi
 async def _classify(db: AsyncSession, *, api_key: str = "sk-test", raises: Exception | None = None, text: str = ""):
     with (
         patch("app.services.classification.grid_classifier.settings") as settings,
-        patch("app.services.classification.grid_classifier.anthropic.Anthropic") as client_cls,
+        patch(CLASSIFIER_CALL_PATCH) as client_cls,
     ):
         settings.anthropic_api_key = api_key
         settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-        client = MagicMock()
+        client = async_anthropic_client()
         client_cls.return_value = client
         if raises is not None:
             client.messages.create.side_effect = raises
@@ -127,7 +128,7 @@ async def test_a_database_error_processing_the_answer_is_re_raised(db: AsyncSess
 
 @pytest.mark.asyncio
 async def test_the_model_check_asks_for_the_model_on_a_short_budget_and_closes_its_client() -> None:
-    client = MagicMock()
+    client = async_anthropic_client()
     client.models.retrieve = AsyncMock(return_value=None)
     opened = MagicMock()
     opened.__aenter__ = AsyncMock(return_value=client)
@@ -146,7 +147,7 @@ async def test_the_model_check_asks_for_the_model_on_a_short_budget_and_closes_i
 @pytest.mark.asyncio
 async def test_the_model_check_raises_the_sdk_error_and_still_closes_its_client() -> None:
     refused = _status_error(anthropic.AuthenticationError, 401, "authentication_error")
-    client = MagicMock()
+    client = async_anthropic_client()
     client.models.retrieve = AsyncMock(side_effect=refused)
     opened = MagicMock()
     opened.__aenter__ = AsyncMock(return_value=client)

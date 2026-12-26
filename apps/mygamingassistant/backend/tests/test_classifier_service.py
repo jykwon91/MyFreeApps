@@ -14,6 +14,7 @@ import base64
 import json
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 import pytest
 import pytest_asyncio
@@ -205,12 +206,12 @@ class TestClassifyLineup:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_anthropic_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_anthropic_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
 
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_anthropic_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(classifier_output)
 
@@ -268,11 +269,11 @@ class TestClassifyLineup:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(
                 classifier_output
@@ -328,11 +329,11 @@ class TestClassifyLineup:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = bad_response
 
@@ -357,11 +358,11 @@ class TestClassifyLineup:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
 
             exc = anthropic_lib.RateLimitError.__new__(anthropic_lib.RateLimitError)
@@ -390,11 +391,11 @@ class TestClassifyLineup:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
 
             mock_response = MagicMock()
@@ -749,11 +750,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -797,11 +798,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -845,11 +846,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -905,11 +906,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -976,11 +977,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = bad_response
 
@@ -1007,11 +1008,11 @@ class TestClassifyFramesForLineupDecision:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -1462,11 +1463,11 @@ class TestGridMaxTokens:
 
         with (
             patch("app.services.classification.grid_classifier.settings") as mock_settings,
-            patch("app.services.classification.grid_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(payload)
 
@@ -1645,11 +1646,11 @@ class TestStructuredFailureSurfacing:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(
                 classifier_output
@@ -1703,11 +1704,11 @@ class TestStructuredFailureSurfacing:
                 return_value=_FAKE_PNG,
             ),
             patch("app.services.classification.single_image_classifier.settings") as mock_settings,
-            patch("app.services.classification.single_image_classifier.anthropic.Anthropic") as mock_cls,
+            patch(CLASSIFIER_CALL_PATCH) as mock_cls,
         ):
             mock_settings.anthropic_api_key = "sk-test"
             mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-            mock_client = MagicMock()
+            mock_client = async_anthropic_client()
             mock_cls.return_value = mock_client
             mock_client.messages.create.return_value = _make_anthropic_response(
                 classifier_output
