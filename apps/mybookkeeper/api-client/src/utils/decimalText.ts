@@ -5,16 +5,23 @@ const DIGITS = /^\d+$/;
 const GROUP_SIZE = 3;
 const GROUPED = /^[1-9]\d{0,2}(?:,\d{3})+$/;
 
+/** A comma keypad's lone "." followed by exactly three digits, with no decimal mark typed. */
+function isAmbiguousDecimal(decimalSeparator: DecimalSeparator, fraction: string | undefined, groups: string[]): boolean {
+  return decimalSeparator === "," && fraction === undefined && groups.length === 2 && groups[1].length === GROUP_SIZE;
+}
+
 /**
  * A typed share count or price as the canonical "1234.5678" the server reads:
  * "" when blank, undefined when it can't be read for sure. Unlike money, any
  * number of decimals is kept (the caller limits them). The keypad's own
- * separator starts the decimals; the other mark may group thousands in threes,
- * but only where that is the one reading: "1.234.567" and "1.234,5" are, while
- * a lone "1.234" or "0.125" typed with the other mark could as well be a decimal
- * as a thousands group, so it is refused rather than guessed (read as 1234 it
- * would be saved a thousand times too big). A leading "$" is dropped; a minus
- * sign is unreadable.
+ * separator starts the decimals; the other mark may group thousands in threes.
+ * On a comma keypad a lone "." with exactly three digits after it ("1.234",
+ * "0.125") is German thousands or a decimal pasted from a dot locale, so it is
+ * refused rather than guessed (read as 1234 it would be saved a thousand times
+ * too big); "1.234.567" and "1.234,5" are unambiguous. On a dot keypad "1,000"
+ * is ordinary thousands grouping, but a group starting with 0 ("0,125") can't
+ * be one: it is a decimal typed on the wrong keypad, so it is refused. A
+ * leading "$" is dropped; a minus sign is unreadable.
  */
 export function decimalText(text: string, decimalSeparator: DecimalSeparator): string | undefined {
   const body = text.replace(SPACES, "").replace(/^\$/, "");
@@ -24,7 +31,7 @@ export function decimalText(text: string, decimalSeparator: DecimalSeparator): s
   if (parts.length > 2) return undefined;
   const [rawWhole, fraction] = parts;
   const groups = rawWhole.split(grouping);
-  if (fraction === undefined && groups.length === 2 && groups[1].length === GROUP_SIZE) return undefined;
+  if (isAmbiguousDecimal(decimalSeparator, fraction, groups)) return undefined;
   const whole = groups.join(",");
   let digits: string;
   if (whole === "") digits = "";

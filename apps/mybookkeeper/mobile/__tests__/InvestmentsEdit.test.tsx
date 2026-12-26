@@ -195,41 +195,53 @@ describe.each([{ keypad: "." as const }, { keypad: "," as const }])("adding a ho
   });
 });
 
-describe.each([{ keypad: "." as const }, { keypad: "," as const }])("a share count or price typed on a $keypad keypad", ({ keypad }) => {
-  const other = keypad === "." ? "," : ".";
+describe("a share count or price typed on a comma keypad", () => {
   beforeEach(() => {
-    mockDecimalSeparator = keypad;
+    mockDecimalSeparator = ",";
   });
 
-  it.each([["0", "125"], ["1", "234"], ["12", "500"], ["250", "125"]])("refuses %s%s three digits after the other mark, which could be thousands, and sends nothing", async (whole, digits) => {
+  it.each(["0.125", "1.234", "12.500", "250.125"])("refuses %s, which could be thousands or a pasted decimal, and sends nothing", async (typed) => {
     const server = await openEditor();
-    await fireEvent.changeText(quantity(), `${whole}${other}${digits}`);
-    expect(screen.getByText(MESSAGES.keypadNumberExample(keypad), SHOWN)).toBeTruthy();
+    await fireEvent.changeText(quantity(), typed);
+    expect(screen.getByText(MESSAGES.keypadNumberExample(","), SHOWN)).toBeTruthy();
     expect(isSaveOff()).toBe(true);
     await fireEvent.press(save());
     await fireEvent.changeText(quantity(), "1");
     expect(isSaveOff()).toBe(false);
-    await fireEvent.changeText(price(), `${whole}${other}${digits}`);
-    expect(screen.getByText(MESSAGES.keypadNumberExample(keypad), SHOWN)).toBeTruthy();
+    await fireEvent.changeText(price(), typed);
+    expect(screen.getByText(MESSAGES.keypadNumberExample(","), SHOWN)).toBeTruthy();
     expect(isSaveOff()).toBe(true);
     expect(server.attempts).toBe(0);
   });
 
-  it("reads the keypad's own mark with three decimals as the decimals they are", async () => {
+  it.each([["0,125", "0.125"], ["1.234.567", "1234567"], ["1.234,5", "1234.5"]])("reads %s as %s", async (typed, sent) => {
     const server = await openEditor();
-    await fireEvent.changeText(quantity(), `0${keypad}125`);
-    await fireEvent.changeText(price(), `250${keypad}125`);
+    await fireEvent.changeText(quantity(), typed);
     await fireEvent.press(save());
     await screen.findByText(MSG.saved);
-    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: "0.125", price: "250.125" }]);
+    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: sent }]);
+  });
+});
+
+describe("a share count or price typed on a dot keypad", () => {
+  beforeEach(() => {
+    mockDecimalSeparator = ".";
   });
 
-  it("still reads a grouping that can only be thousands", async () => {
+  it.each([["1,000", "1000"], ["12,500", "12500"], ["1,234", "1234"], ["1,234.5", "1234.5"], ["0.125", "0.125"]])("reads %s as %s", async (typed, sent) => {
     const server = await openEditor();
-    await fireEvent.changeText(quantity(), `1${other}234${other}567`);
+    await fireEvent.changeText(quantity(), typed);
     await fireEvent.press(save());
     await screen.findByText(MSG.saved);
-    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: "1234567" }]);
+    expect(server.writes.map((write) => write.body)).toEqual([{ quantity: sent }]);
+  });
+
+  it.each(["0,125", "0,125,000"])("refuses %s, which can't be thousands, and sends nothing", async (typed) => {
+    const server = await openEditor();
+    await fireEvent.changeText(quantity(), typed);
+    expect(screen.getByText(MESSAGES.keypadNumberExample("."), SHOWN)).toBeTruthy();
+    expect(isSaveOff()).toBe(true);
+    expect(server.attempts).toBe(0);
   });
 });
 
