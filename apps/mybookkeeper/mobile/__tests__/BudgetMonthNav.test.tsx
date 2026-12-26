@@ -17,6 +17,12 @@ describe("the budget month nav", () => {
     expect(onChange).toHaveBeenLastCalledWith("2026-11");
   });
 
+  it("keeps the month's name on one line, shrinking it, so it never breaks inside a word at the largest text size", async () => {
+    await render(<BudgetMonthNav currentMonth="2026-06" month="2026-09" onChange={jest.fn()} />);
+    expect(screen.getByTestId("budget-month-title")).toHaveProp("adjustsFontSizeToFit", true);
+    expect(screen.getByTestId("budget-month-title")).toHaveProp("numberOfLines", 1);
+  });
+
   it("goes back to January from the new year", async () => {
     const onChange = jest.fn();
     await render(<BudgetMonthNav currentMonth="2027-01" month="2027-01" onChange={onChange} />);
