@@ -266,6 +266,28 @@ describe("searching", () => {
     expect(valueNow()).toBe(`flan${"b".repeat(limit - 4)}`);
   });
 
+  it("cuts the pasted text, not the old text, when a paste lands mid-query or over a selection", async () => {
+    discoveryRoutes();
+    await openDiscover();
+    const box = await screen.findByLabelText("Dish to search the web for");
+    const limit = DISCOVERY_QUERY_MAX_LENGTH;
+    const valueNow = () => screen.getByLabelText("Dish to search the web for").props.value;
+
+    const old = `abc${"d".repeat(limit - 13)}XYZ`;
+    await fireEvent.changeText(box, old);
+    await fireEvent.changeText(box, `abc${"p".repeat(30)}${old.slice(3)}`);
+    expect(valueNow()).toBe(`abc${"p".repeat(limit - old.length)}${old.slice(3)}`);
+    expect(valueNow().endsWith("XYZ")).toBe(true);
+
+    const filled = "q".repeat(limit);
+    await fireEvent.changeText(box, filled);
+    await fireEvent.changeText(box, `${"q".repeat(10)}${"r".repeat(8)}${"q".repeat(limit - 15)}`);
+    expect(valueNow()).toBe(`${"q".repeat(10)}${"r".repeat(5)}${"q".repeat(limit - 15)}`);
+
+    await fireEvent.changeText(box, "s".repeat(limit * 2));
+    expect(valueNow()).toBe("s".repeat(limit));
+  });
+
   it("clears a failed search's message when coming back to Discover, and when the query changes", async () => {
     discoveryRoutes({ "POST /discovery/search": () => reply(503, { detail: "no" }) });
     await openDiscover();

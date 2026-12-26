@@ -98,15 +98,42 @@ describe("limitTypedText", () => {
   });
 
   it("refuses a character typed in the middle of a full box, so the end is never deleted", () => {
-    expect(limitTypedText(full, `${"a".repeat(5)}X${"a".repeat(5)}`, 10)).toBe(full);
+    const current = "abcdefghij";
+    expect(limitTypedText(current, "abcdeXfghij", 10)).toBe(current);
   });
 
   it("refuses a keyboard's longer candidate in a full box, keeping what was typed", () => {
     expect(limitTypedText(EMOJI.repeat(10), EMOJI.repeat(11), 10)).toBe(EMOJI.repeat(10));
   });
 
-  it("cuts a paste into a box that has room", () => {
+  it("cuts a paste at the end of a box that has room", () => {
     expect(limitTypedText("abcde", "abcde" + "x".repeat(20), 10)).toBe("abcdexxxxx");
     expect(limitTypedText("", EMOJI.repeat(12), 10)).toBe(EMOJI.repeat(10));
+  });
+
+  it("cuts a paste into the middle to the room left, keeping the old text on both sides", () => {
+    const current = "abcdefgh";
+    expect(limitTypedText(current, "abc" + "X".repeat(20) + "defgh", 10)).toBe("abcXXdefgh");
+  });
+
+  it("cuts a longer paste over a selection in a full box to fit, and allows an equal or shorter one", () => {
+    const current = "abcdefghij";
+    expect(limitTypedText(current, "ab" + "XXXXXXXX" + "ghij", 10)).toBe("abXXXXghij");
+    expect(limitTypedText(current, "ab" + "XXXX" + "ghij", 10)).toBe("abXXXXghij");
+    expect(limitTypedText(current, "ab" + "XX" + "ghij", 10)).toBe("abXXghij");
+  });
+
+  it("cuts a paste over everything (select all) to the limit", () => {
+    expect(limitTypedText("abcdefghij", "y".repeat(30), 10)).toBe("y".repeat(10));
+  });
+
+  it("always allows a deletion", () => {
+    expect(limitTypedText("abcdefghij", "abcghij", 10)).toBe("abcghij");
+  });
+
+  it("keeps a surrogate pair or a ZWJ sequence's parts whole when it cuts", () => {
+    expect(limitTypedText(EMOJI.repeat(4), EMOJI.repeat(2) + "😎😎😎" + EMOJI.repeat(2), 6)).toBe(EMOJI.repeat(2) + "😎😎" + EMOJI.repeat(2));
+    const family = "👨\u200d👩\u200d👧";
+    expect(limitTypedText("", family, 4)).toBe("👨\u200d👩\u200d");
   });
 });
