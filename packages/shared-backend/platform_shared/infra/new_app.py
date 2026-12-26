@@ -453,6 +453,10 @@ def _cli() -> int:
             "  Run `npm install --package-lock-only` from the monorepo root before pushing — "
             "without it, CI fails on `npm ci EUSAGE` for the new workspace."
         )
+    print(
+        f"List apps/{args.slug}/frontend in _LAZY_ROUTE_APPS in "
+        'packages/shared-backend/tests/test_lazy_routes_conformance.py: ("routes.tsx", {"Home", "NotFound"}).'
+    )
     print(INSTALL_HINT)
     return 0
 
