@@ -14,18 +14,14 @@ export function askOnce(
   const release = () => {
     asking.current = false;
   };
-  askChoice(
-    title,
-    body,
-    [
-      { text: FORM_MESSAGES.cancel, style: "cancel", onPress: release },
-      {
-        ...confirm,
-        onPress: () => {
-          release();
-          confirm.onPress();
-        },
+  askChoice(title, body, [
+    { text: FORM_MESSAGES.cancel, style: "cancel", onPress: release },
+    {
+      ...confirm,
+      onPress: () => {
+        release();
+        confirm.onPress();
       },
-    ],
-  );
+    },
+  ]);
 }

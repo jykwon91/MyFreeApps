@@ -31,21 +31,17 @@ export function useRecalculate(taxReturn: TaxReturn | undefined): { recalculate:
     const stopAsking = () => {
       isAsking.current = false;
     };
-    askChoice(
-      MESSAGES.filedTitle,
-      MESSAGES.filedBody,
-      [
-        { text: MESSAGES.cancel, style: "cancel", onPress: stopAsking },
-        {
-          text: MESSAGES.recalculateAnyway,
-          style: "destructive",
-          onPress: () => {
-            stopAsking();
-            void run(id);
-          },
+    askChoice(MESSAGES.filedTitle, MESSAGES.filedBody, [
+      { text: MESSAGES.cancel, style: "cancel", onPress: stopAsking },
+      {
+        text: MESSAGES.recalculateAnyway,
+        style: "destructive",
+        onPress: () => {
+          stopAsking();
+          void run(id);
         },
-      ],
-    );
+      },
+    ]);
   }
 
   return { recalculate, isRecalculating: isLoading };

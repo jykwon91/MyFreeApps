@@ -90,14 +90,10 @@ export default function ExtendLeaseSheet({ leaseId, applicantId, tenantName, end
     const release = () => {
       isSubmitting.current = false;
     };
-    askChoice(
-      extendAndEmailTitle(tenantName),
-      extendAndEmailBody(formatLongDate(picked)),
-      [
-        { text: LEASE_MESSAGES.cancel, style: "cancel", onPress: release },
-        { text: LEASE_MESSAGES.extendAndEmail, onPress: () => void send(picked) },
-      ],
-    );
+    askChoice(extendAndEmailTitle(tenantName), extendAndEmailBody(formatLongDate(picked)), [
+      { text: LEASE_MESSAGES.cancel, style: "cancel", onPress: release },
+      { text: LEASE_MESSAGES.extendAndEmail, onPress: () => void send(picked) },
+    ]);
   }
 
   async function send(newEndsOn: string): Promise<void> {

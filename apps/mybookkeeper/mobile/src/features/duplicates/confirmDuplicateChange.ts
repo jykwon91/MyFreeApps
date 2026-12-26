@@ -7,13 +7,9 @@ export function confirmDuplicateChange(kind: "merge" | "keep"): Promise<boolean>
   const body = kind === "merge" ? MESSAGES.confirmMergeBody : MESSAGES.confirmKeepBody;
   const confirm = kind === "merge" ? MESSAGES.merge : MESSAGES.keepOnly;
   return new Promise((resolve) => {
-    askChoice(
-      title,
-      body,
-      [
-        { text: MESSAGES.cancel, style: "cancel", onPress: () => resolve(false) },
-        { text: confirm, style: "destructive", onPress: () => resolve(true) },
-      ],
-    );
+    askChoice(title, body, [
+      { text: MESSAGES.cancel, style: "cancel", onPress: () => resolve(false) },
+      { text: confirm, style: "destructive", onPress: () => resolve(true) },
+    ]);
   });
 }

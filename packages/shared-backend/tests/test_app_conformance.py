@@ -2463,8 +2463,23 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
-_NATIVE_DIALOG = re.compile(r"\bAlert\s*\.\s*alert\s*\(")
+# The native dialog reached by name, as a second guard behind the import rule below.
+_NATIVE_DIALOG_CALL = re.compile(r"\bAlert\s*(?:\.\s*alert|\[\s*[\"']alert[\"']\s*\])\s*\(")
+# `import { Alert, type AlertButton as B } from "react-native"`: what is inside the braces.
+_REACT_NATIVE_NAMED_IMPORT = re.compile(r"import\s*\{([^}]*)\}\s*from\s*[\"']react-native[\"']")
+# `Alert` taken as a value, under its own name or an alias: not `type Alert`, not `AlertButton`.
+_ALERT_VALUE_SPECIFIER = re.compile(r"(?<![\w$])(?<!type\s)Alert(?![\w$])")
+_REACT_NATIVE_NAMESPACE_ALERT = re.compile(r"\bRN\s*\.\s*Alert\b|require\(\s*[\"']react-native[\"']\s*\)\s*\.\s*Alert\b")
 _DIALOG_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "askChoice.ts"
+
+
+def _opens_native_dialog(source: str) -> bool:
+    """Whether the source takes React Native's `Alert` as a value (so can open a dialog under any name)."""
+    for named in _REACT_NATIVE_NAMED_IMPORT.finditer(source):
+        for specifier in named.group(1).split(","):
+            if _ALERT_VALUE_SPECIFIER.match(specifier.strip()):
+                return True
+    return bool(_NATIVE_DIALOG_CALL.search(source) or _REACT_NATIVE_NAMESPACE_ALERT.search(source))
 
 
 class TestPhoneDialogsGoThroughAskChoice:
@@ -2493,29 +2508,40 @@ class TestPhoneDialogsGoThroughAskChoice:
             "Alert.alert('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
             "    Alert.alert(\n      title,",
             "Alert . alert(title, body);",
+            "import { Alert } from 'react-native';",
+            "import { Text, Alert, View } from \"react-native\";",
+            "import {\n  Alert as RNAlert,\n  Text,\n} from 'react-native';",
+            "import { Alert as RNAlert } from 'react-native';\nRNAlert.alert(title);",
+            "import { Alert } from 'react-native';\nconst { alert } = Alert;\nalert(title);",
+            "import { Alert } from 'react-native';\nAlert['alert'](title, body);",
+            "RN.Alert.alert(title);",
         ],
     )
     def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
-        assert _NATIVE_DIALOG.search(source), source
+        assert _opens_native_dialog(source), source
 
     @pytest.mark.parametrize(
         "source",
         [
             "askChoice('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
-            "import { Alert, Text } from 'react-native';",
+            "import { Text, View } from 'react-native';",
+            "import { type AlertButton, Text } from 'react-native';",
+            "import { Alert as Unused } from 'not-react-native';",
+            "import type { Alert } from 'react-native';\n",
+            "import { type Alert, Text } from 'react-native';",
+            "import { Text, type AlertOptions } from 'react-native';",
             "const alertCount = alerts.length;",
-            "jest.spyOn(Alert, 'alert');",
         ],
     )
     def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
-        assert not _NATIVE_DIALOG.search(source)
+        assert not _opens_native_dialog(source), source
 
     def test_the_helper_is_the_only_place_that_opens_a_native_dialog(self) -> None:
-        assert _NATIVE_DIALOG.search(_DIALOG_HELPER.read_text(encoding="utf-8"))
+        assert _opens_native_dialog(_DIALOG_HELPER.read_text(encoding="utf-8"))
         found = [
             path.relative_to(_REPO_ROOT).as_posix()
             for path in _phone_source_files()
-            if path != _DIALOG_HELPER and _NATIVE_DIALOG.search(path.read_text(encoding="utf-8"))
+            if path != _DIALOG_HELPER and _opens_native_dialog(path.read_text(encoding="utf-8"))
         ]
         assert not found, f"{found}: {self._RULE}"
 

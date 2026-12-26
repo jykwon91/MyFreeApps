@@ -8,14 +8,10 @@ import { askChoice } from "@platform/mobile";
  */
 export function confirmTaxYearChange(currentYear: number, newYear: number): Promise<TaxYearChoice> {
   return new Promise((resolve) => {
-    askChoice(
-      MESSAGES.title(newYear),
-      MESSAGES.body(currentYear, newYear),
-      [
-        { text: MESSAGES.keepEditing, style: "cancel", onPress: () => resolve(TAX_YEAR_CHOICE.cancel) },
-        { text: MESSAGES.keep(currentYear), onPress: () => resolve(TAX_YEAR_CHOICE.keep) },
-        { text: MESSAGES.move(newYear), onPress: () => resolve(TAX_YEAR_CHOICE.move) },
-      ],
-    );
+    askChoice(MESSAGES.title(newYear), MESSAGES.body(currentYear, newYear), [
+      { text: MESSAGES.keepEditing, style: "cancel", onPress: () => resolve(TAX_YEAR_CHOICE.cancel) },
+      { text: MESSAGES.keep(currentYear), onPress: () => resolve(TAX_YEAR_CHOICE.keep) },
+      { text: MESSAGES.move(newYear), onPress: () => resolve(TAX_YEAR_CHOICE.move) },
+    ]);
   });
 }

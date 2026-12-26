@@ -137,21 +137,17 @@ export default function HoldingSheet({ holding, accounts, defaultAccountId, onCl
     const done = (): void => {
       isConfirming.current = false;
     };
-    askChoice(
-      MSG.removeTitle,
-      MSG.removeDescription,
-      [
-        { text: MESSAGES.removeKeep, style: "cancel", onPress: done },
-        {
-          text: MSG.remove,
-          style: "destructive",
-          onPress: () => {
-            done();
-            void remove(removable);
-          },
+    askChoice(MSG.removeTitle, MSG.removeDescription, [
+      { text: MESSAGES.removeKeep, style: "cancel", onPress: done },
+      {
+        text: MSG.remove,
+        style: "destructive",
+        onPress: () => {
+          done();
+          void remove(removable);
         },
-      ],
-    );
+      },
+    ]);
   }
 
   const chain = useFieldChain<HoldingFieldKey>(["ticker", "name", "quantity", "price", "costBasis"], { onLast: () => void save(), isLastBlocked: !canSave });
