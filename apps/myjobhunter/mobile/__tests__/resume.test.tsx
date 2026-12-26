@@ -275,6 +275,9 @@ describe("working through the suggestions", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
     await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
     await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    expect((await screen.findByLabelText(MESSAGES.customLabel)).props.value).toBe("");
   });
 
   it("closes the write-my-own sheet without asking when nothing was written", async () => {
