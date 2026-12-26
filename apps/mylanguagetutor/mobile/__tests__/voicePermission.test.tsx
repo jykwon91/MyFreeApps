@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { AppState, Linking } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { useSpeechInput } from "../src/hooks/useSpeechInput";
-import { PHONE_VOICE_COPY } from "../src/constants/voice";
+import { PERMISSION_ANSWER_TIMEOUT_MS, PHONE_VOICE_COPY } from "../src/constants/voice";
 import { setAppState } from "../test-support/appForeground";
 import { moveApp } from "../test-support/conversation";
 import { goQuiet, installRecognizer, isListening, permissionRequests, started } from "../test-support/fakeSpeechRecognition";
@@ -140,6 +140,46 @@ describe("the microphone permission on Android", () => {
     appMovesTo("active");
     await waitFor(() => expect(isListening()).toBe(true));
     expect(started).toHaveLength(1);
+  });
+
+  describe("a permission request that is never answered", () => {
+    async function neverAnswered(): Promise<void> {
+      installRecognizer({ permission: "undetermined", duringPermissionDialog: () => new Promise<void>(() => {}) });
+      await openCafeConversation();
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+      await act(async () => {});
+      expect(permissionRequests).toHaveLength(1);
+    }
+
+    it("gives up after the wait and says it wasn't answered, not that the microphone is blocked", async () => {
+      await neverAnswered();
+
+      await act(async () => jest.advanceTimersByTime(PERMISSION_ANSWER_TIMEOUT_MS));
+
+      expect(await screen.findByText(VOICE_COPY.permissionUnanswered)).toBeTruthy();
+      expect(screen.queryByRole("header", { name: VOICE_COPY.micBlocked })).toBeNull();
+      expect(micButton(VOICE_COPY.micLabels.idle)).toBeTruthy();
+      expect(started).toHaveLength(0);
+    });
+
+    it("lets later background events end the next attempt, as the claim is released", async () => {
+      await neverAnswered();
+      await act(async () => jest.advanceTimersByTime(PERMISSION_ANSWER_TIMEOUT_MS));
+      installRecognizer({ permission: "granted" });
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+      await waitFor(() => expect(isListening()).toBe(true));
+
+      await moveApp("background");
+      await waitFor(() => expect(isListening()).toBe(false));
+    });
+
+    it("keeps waiting until the wait is up", async () => {
+      await neverAnswered();
+
+      await act(async () => jest.advanceTimersByTime(PERMISSION_ANSWER_TIMEOUT_MS - 1));
+
+      expect(screen.queryByText(VOICE_COPY.permissionUnanswered)).toBeNull();
+    });
   });
 
   it("says the microphone is unavailable when the phone can't tell whether it is allowed", async () => {

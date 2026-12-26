@@ -33,5 +33,12 @@ export const MIC_BUTTON_SIZE = 72;
 export const MIC_GLYPH_SIZE = 30;
 export const MIC_PRESSED_OPACITY = 0.85;
 
+/**
+ * How long the phone's microphone question may stay unanswered before the attempt gives up. Android can
+ * dismiss the dialog without answering (Home pressed over it, its activity killed), and the request then
+ * never settles, which would leave the attempt's claim set for good.
+ */
+export const PERMISSION_ANSWER_TIMEOUT_MS = 60_000;
+
 /** Back from Settings, the microphone may have been allowed: checked as soon as the app is back. */
 export const RECHECK_PERMISSION_MS = 0;
