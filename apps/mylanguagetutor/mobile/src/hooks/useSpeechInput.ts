@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RECHECK_PERMISSION_MS } from "../constants/voice";
 import { microphoneAllowed } from "../lib/microphoneAllowed";
 import { abortOrphanedAttempt, orphanedAttemptEnded } from "../lib/orphanedAttempt";
+import { untilAppActive } from "../lib/untilAppActive";
 import { releaseAudioSession } from "../lib/releaseAudioSession";
 import type { SpeechAttempt } from "../types/SpeechAttempt";
 import { heardFromResult } from "../utils/heardFromResult";
@@ -27,8 +28,8 @@ function couldNotListen(error: unknown): void {
  * as they're heard, then `onFinal` with what was said once the learner goes quiet or taps stop.
  * The phone asks for the microphone (and, on iOS, speech recognition) on first use. A refused
  * permission is cleared when the learner comes back having allowed it in Settings. `abort` (the
- * learner switching to typing, the app going to the background, except for the permission dialog) drops what was heard, as does an
- * error while the learner is still talking: the phone taking the microphone for a call (iOS says
+ * learner switching to typing, or the app going to the background other than for the permission
+ * dialog) drops what was heard, as does an error while the learner is still talking: the phone taking the microphone for a call (iOS says
  * interrupted; Android, which has no such signal, says audio-capture or client) must not send half an
  * answer. Running out of speech, or an error once the answer ended normally (the learner asked to
  * send, or a final result arrived), still sends, with no failure shown. The screen closing aborts
@@ -46,8 +47,8 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
   const [interim, setInterim] = useState("");
   const [failure, setFailure] = useState<RecognitionFailure | null>(null);
   const attempt = useRef<SpeechAttempt | null>(null);
-  /** The phone's own permission dialog is up. */
-  const askingPermission = useRef(false);
+  /** The attempt whose permission dialog is up. */
+  const askingPermission = useRef<SpeechAttempt | null>(null);
   const onFinalRef = useRef(onFinal);
 
   useEffect(() => {
@@ -128,7 +129,7 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     setListening(true);
     void (async () => {
       try {
-        const { granted } = await microphoneAllowed(askingPermission);
+        const { granted } = await microphoneAllowed(current, askingPermission);
         // Stopped, or the screen closed, while the phone was asking.
         if (attempt.current !== current) return;
         if (!granted) {
@@ -136,6 +137,9 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
           setFailure("denied");
           return;
         }
+        // Home pressed over the dialog: recording waits for the learner to come back.
+        await untilAppActive();
+        if (attempt.current !== current) return;
         // An attempt left behind by a closed screen would take this one's events: wait for its end.
         await orphanedAttemptEnded();
         if (attempt.current !== current) return;
@@ -177,7 +181,7 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
    * would end the attempt the dialog is answering.
    */
   const abortOnBackground = useCallback(() => {
-    if (!askingPermission.current) abort();
+    if (askingPermission.current === null) abort();
   }, [abort]);
   useOnBackground(abortOnBackground);
 

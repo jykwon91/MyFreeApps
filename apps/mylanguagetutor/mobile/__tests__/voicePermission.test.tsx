@@ -1,10 +1,12 @@
 import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 import { VOICE_PRIVACY_ACK_STORAGE_ITEM } from "@mylanguagetutor/api-client/constants/voicePrivacyAck";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
 import { AppState, Linking } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { PHONE_VOICE_COPY } from "../src/constants/voice";
+import { setAppState } from "../test-support/appForeground";
 import { moveApp } from "../test-support/conversation";
 import { goQuiet, installRecognizer, isListening, permissionRequests, started } from "../test-support/fakeSpeechRecognition";
 import { micButton, openCafeConversation, phone, resetVoiceConversation, tapToSpeak } from "../test-support/voiceConversation";
@@ -91,6 +93,61 @@ describe("the microphone permission on Android", () => {
     expect(await screen.findByRole("header", { name: VOICE_COPY.micBlocked })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: PHONE_VOICE_COPY.openSettings }));
     expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(started).toHaveLength(0);
+  });
+
+  it("keeps a newer attempt's dialog protected when an older request settles after it began", async () => {
+    const dialogs: Array<() => void> = [];
+    installRecognizer({
+      permission: "undetermined",
+      duringPermissionDialog: () => new Promise<void>((resolve) => dialogs.push(resolve)),
+    });
+    await openCafeConversation();
+    await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+    await waitFor(() => expect(dialogs).toHaveLength(1));
+    // The learner taps stop, then speak again, while the first dialog is still up.
+    await fireEvent.press(micButton(VOICE_COPY.micLabels.listening));
+    await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+    await waitFor(() => expect(dialogs).toHaveLength(2));
+
+    await act(async () => dialogs[0]());
+    appMovesTo("background");
+    await act(async () => dialogs[1]());
+    appMovesTo("active");
+
+    await waitFor(() => expect(isListening()).toBe(true));
+    expect(started).toHaveLength(1);
+  });
+
+  it("waits for the learner to come back when the answer arrives while the app is away", async () => {
+    installRecognizer({
+      permission: "undetermined",
+      duringPermissionDialog: async () => {
+        appMovesTo("background");
+        setAppState("background");
+      },
+    });
+    await openCafeConversation();
+    await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+    await act(async () => {});
+
+    expect(permissionRequests).toHaveLength(1);
+    expect(started).toHaveLength(0);
+
+    setAppState("active");
+    appMovesTo("active");
+    await waitFor(() => expect(isListening()).toBe(true));
+    expect(started).toHaveLength(1);
+  });
+
+  it("says the microphone is unavailable when the phone can't tell whether it is allowed", async () => {
+    installRecognizer({ permission: "granted" });
+    jest.spyOn(ExpoSpeechRecognitionModule, "getPermissionsAsync").mockRejectedValueOnce(new Error("no module"));
+    jest.spyOn(console, "warn").mockImplementationOnce(() => {});
+    await openCafeConversation();
+    await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+
+    expect(await screen.findByText(VOICE_COPY.unavailable)).toBeTruthy();
     expect(started).toHaveLength(0);
   });
 });
