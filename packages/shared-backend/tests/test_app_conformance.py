@@ -1963,6 +1963,7 @@ _ANTHROPIC_REQUIRED = {
     "mylanguagetutor": "True",
     "mygamingassistant": "settings.enable_classifier",
     "myrecipes": "True",
+    "myquicklist": "True",
     "mypizzatracker": "False",
     "scaffold": "False",
 }
@@ -2180,7 +2181,11 @@ _REPORT_TABLE_BACKENDS = [
 # Every app's E2E specs that look a client error report up by its text.
 _E2E_LOOKUP_SPECS = [spec for e2e_dir in sorted(_REPO_ROOT.glob("apps/*/frontend/e2e")) for spec in e2e_lookup_specs(e2e_dir)]
 # Backends whose user table is "user", not MBK's "users".
-_SINGULAR_USER_TABLE_BACKENDS = [_SCAFFOLD_BACKEND, ("apps", "mygamingassistant", "backend")]
+_SINGULAR_USER_TABLE_BACKENDS = [
+    _SCAFFOLD_BACKEND,
+    ("apps", "mygamingassistant", "backend"),
+    ("apps", "myquicklist", "backend"),
+]
 
 # Routes that serve signed-out callers on purpose, besides POST /errors.
 _OPTIONAL_SIGN_IN_ROUTES = {
@@ -4090,6 +4095,14 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "public_read_limiter"),
         (_CORE_LIMITS, "public_asset_limiter"),
         ("app.api.discord_interactions", "interactions_limiter"),
+    }),
+    "myquicklist": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "password_reset_submit_limiter"),
+        (_CORE_LIMITS, "health_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
     }),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),

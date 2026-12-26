@@ -1,0 +1,24 @@
+app_slug: myquicklist
+app_display_name: MyQuickList
+api_port: 8012
+caddy_host_port: 8104
+node_version: '20'
+postgres_image: postgres:16
+has_minio_subdomain: false
+joins_minio_network: true
+block_api_docs: false
+include_bundle_tripwire: false
+automated_deploy: true
+registry_images: true
+serve_only_build_arg: false
+permissions_policy_self: []
+env_seed_command: seed with 'cd /srv/myfreeapps && PYTHONPATH=packages/shared-backend
+  python3 -m platform_shared.infra.seed_env --app myquicklist'
+csp: 'default-src ''self''; script-src ''self'' https://challenges.cloudflare.com;
+  style-src ''self'' ''unsafe-inline''; img-src ''self'' data: blob:; font-src ''self'';
+  connect-src ''self'' https://challenges.cloudflare.com; frame-src ''self'' https://challenges.cloudflare.com
+  https://www.youtube-nocookie.com; frame-ancestors ''none''; base-uri ''self''; form-action
+  ''self''; object-src ''none''; upgrade-insecure-requests'
+drain_on_shutdown: true
+workers: []
+post_deploy_commands: []

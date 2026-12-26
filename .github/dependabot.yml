@@ -634,6 +634,68 @@ updates:
     open-pull-requests-limit: 3
     labels: ["dependencies", "docker", "mypizzatracker"]
 
+  # MyQuickList (single-user)
+  #
+  # No fastapi ignore — same reasoning as mygamingassistant.
+  - package-ecosystem: "pip"
+    directory: "/apps/myquicklist/backend"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "python", "myquicklist"]
+    groups:
+      python-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # email-validator and pwdlib held where fastapi-users 15.0.5 (the latest)
+      # needs them: email-validator<2.4 and pwdlib==0.3.0. A bump of either
+      # can't resolve and turns the whole group PR red. Drop both when a newer
+      # fastapi-users loosens them.
+      - dependency-name: "email-validator"
+        versions: [">=2.4"]
+      - dependency-name: "pwdlib"
+        versions: [">=0.3.1"]
+      # sqlalchemy held < 2.1: fastapi-users[sqlalchemy]==15.0.5 (via
+      # fastapi-users-db-sqlalchemy 7.0.0, which caps sqlalchemy < 2.1) cannot
+      # resolve against 2.1.x, so the bump is unsatisfiable and leaves
+      # backend-deps-resolve red (#1299 broke main this way). Every app pins
+      # fastapi-users, so every app carries this hold; drop it everywhere once
+      # fastapi-users-db-sqlalchemy supports 2.1.
+      - dependency-name: "sqlalchemy"
+        versions: [">=2.1"]
+
+  - package-ecosystem: "npm"
+    directory: "/apps/myquicklist/frontend"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "npm", "myquicklist"]
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # react/react-dom are pinned to the exact version the current Expo SDK
+      # requires, via root package.json overrides. Web and mobile share one
+      # copy, so these move together with an Expo upgrade (expo install --fix).
+      # `ignore` also stops Dependabot security PRs for them: a React CVE shows
+      # up as an alert and needs a manual bump of the override and the ranges.
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      # Root overrides pin this to what the Expo SDK expects, for the same reason.
+      - dependency-name: "@types/react"
+      # @types/node must track the Node runtime, not leap ahead. Major bumps
+      # (e.g. 25 -> 26) desync the lock / break tsc against the version we
+      # actually run. Allow minor+patch; hold majors until the runtime moves.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "docker"
+    directory: "/apps/myquicklist"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "docker", "myquicklist"]
+
   # MyLanguageTutor (multi-user)
   - package-ecosystem: "pip"
     directory: "/apps/mylanguagetutor/backend"
