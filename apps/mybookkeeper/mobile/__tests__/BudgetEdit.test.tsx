@@ -1,16 +1,18 @@
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
-import { formatMonthLong, shiftMonth } from "@mybookkeeper/api-client/utils/monthText";
+import { formatMonthLong, monthOf, shiftMonth } from "@mybookkeeper/api-client/utils/monthText";
 import api from "@platform/core/lib/api";
 import { ToastProvider } from "@platform/mobile";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { Provider } from "react-redux";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES, BUDGET_WRITE_MESSAGES } from "../src/constants/budget";
 import BudgetScreen from "../src/features/budget/BudgetScreen";
-import { thisMonth } from "../src/features/budget/thisMonth";
 import { store } from "../src/lib/store";
 import { aBudgetMonth, startBudgetServer, type BudgetServer } from "../test-support/budgetServer";
 import { labelStartingWith } from "../test-support/labelStartingWith";
+import { pressAlertButton } from "../test-support/pressAlertButton";
 import { resetSignedInStore } from "../test-support/renderScreen";
 
 let mockDecimalSeparator: "." | "," = ".";
@@ -23,7 +25,7 @@ jest.mock("expo-router", () => ({
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const originalAdapter = api.defaults.adapter;
-const THIS_MONTH = thisMonth();
+const THIS_MONTH = monthOf(new Date());
 
 beforeEach(() => {
   mockDecimalSeparator = ".";
@@ -178,7 +180,7 @@ describe("setting a budget", () => {
   it.each([
     [403, BUDGET_WRITE_MESSAGES.viewOnly],
     [404, BUDGET_WRITE_MESSAGES.gone],
-    [409, MSG.saveFailed],
+    [409, BUDGET_WRITE_MESSAGES.archived],
     [422, "nope"],
     // A bare 5xx can come from the proxy after the server saved, so it isn't called a failure.
     [500, BUDGET_WRITE_MESSAGES.unsure],
@@ -190,7 +192,44 @@ describe("setting a budget", () => {
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.getByText(MESSAGES.sheetTitle)).toBeTruthy();
     expect(screen.queryByText(MSG.saved)).toBeNull();
+    expect(amountField().props.value).toBe("350");
     expect(saveState().disabled).toBeFalsy();
+  });
+
+  it("refuses more than the server allows, in dollars, and sends nothing", async () => {
+    const server = await openEditor("c1");
+    await fireEvent.changeText(amountField(), "10000000.01");
+    expect(screen.getByText(MESSAGES.amountTooHigh)).toBeTruthy();
+    expect(MESSAGES.amountTooHigh).toBe("Use $10,000,000.00 or less.");
+    expect(saveState().disabled).toBe(true);
+    await fireEvent.press(saveButton());
+    expect(server.writes).toHaveLength(0);
+  });
+
+  it("saves exactly the most the server allows", async () => {
+    const server = await openEditor("c1");
+    await fireEvent.changeText(amountField(), "10000000");
+    expect(screen.queryByText(MESSAGES.amountTooHigh)).toBeNull();
+    await fireEvent.press(saveButton());
+    await screen.findByText(MSG.saved);
+    expect(server.writes.map((write) => write.body.amount_cents)).toEqual([1_000_000_000]);
+  });
+
+  it("asks before throwing away a typed change when Cancel is pressed, and closes at once when nothing was typed", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const server = await openEditor("c1");
+    await fireEvent.changeText(amountField(), "350");
+    await fireEvent.press(screen.getByRole("button", { name: MSG.cancel }));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(MESSAGES.sheetTitle)).toBeTruthy();
+    await pressAlertButton(alertSpy, DISCARD_MESSAGES.discard);
+    expect(screen.queryByText(MESSAGES.sheetTitle)).toBeNull();
+    expect(server.writes).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId("budget-line-c1"));
+    await screen.findByText(MESSAGES.sheetTitle);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.cancel }));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(MESSAGES.sheetTitle)).toBeNull();
   });
 
   it("holds from the month on screen, not this month, when an earlier month is open", async () => {
@@ -224,7 +263,7 @@ describe("setting a budget", () => {
     await fireEvent.changeText(amountField(), "75");
     await fireEvent.press(saveButton());
     await screen.findByText(MSG.saved);
-    expect(await within(screen.getByTestId("budget-line-c3")).findByText(MSG.editBudget)).toBeTruthy();
-    expect(within(screen.getByTestId("budget-line-c3")).queryByText(MSG.setBudget)).toBeNull();
+    expect(await within(screen.getByTestId("budget-line-c3")).findByText(MSG.editBudget, SHOWN)).toBeTruthy();
+    expect(within(screen.getByTestId("budget-line-c3")).queryByText(MSG.setBudget, SHOWN)).toBeNull();
   });
 });

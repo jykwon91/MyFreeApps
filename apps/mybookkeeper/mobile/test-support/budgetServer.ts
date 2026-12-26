@@ -14,6 +14,8 @@ export interface BudgetServer {
   answers: Record<string, BudgetMonth>;
   /** Fails reads with this status. */
   failWith: number | null;
+  /** My role in the workspace; a viewer is shown no way to change a budget. */
+  role: "owner" | "viewer";
   /** Fails writes with this status. */
   failWritesWith: number | null;
   /** The month asked for by every read, in order. */
@@ -54,7 +56,7 @@ export function startBudgetServer(setup: Record<string, BudgetMonth> = {}): Budg
   const writeWaiting: Array<() => void> = [];
   let isHoldingWrites = false;
   const server: BudgetServer = {
-    answers: { ...setup }, failWith: null, failWritesWith: null, months: [], writes: [],
+    answers: { ...setup }, failWith: null, role: "owner", failWritesWith: null, months: [], writes: [],
     hold: (month) => void holding.add(month),
     release: (month) => {
       holding.delete(month);
@@ -75,7 +77,7 @@ export function startBudgetServer(setup: Record<string, BudgetMonth> = {}): Budg
       if (status < 400) return Promise.resolve(response);
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
-    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: "owner", is_demo: false }]);
+    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
     const categoryId = /^\/budgets\/(.+)$/.exec(config.url ?? "")?.[1];
     if (config.method?.toLowerCase() === "put" && categoryId) {
       const body = JSON.parse(String(config.data)) as BudgetWrite["body"];

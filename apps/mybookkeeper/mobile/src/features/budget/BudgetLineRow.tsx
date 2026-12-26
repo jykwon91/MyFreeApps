@@ -11,26 +11,29 @@ import { budgetLineHint } from "./budgetLineHint";
 interface BudgetLineRowProps {
   line: BudgetLine;
   currency: string;
+  /** A viewer can't change a budget, so for them the row only reads. */
+  canEdit: boolean;
   /** Opens the budget editor; an archived category can't be budgeted again, so it has none. */
   onEdit: (line: BudgetLine) => void;
 }
 
 /** One category: what was spent against its budget in words and a bar. A live category opens its budget to set or change. */
-export default function BudgetLineRow({ line, currency, onEdit }: BudgetLineRowProps) {
+export default function BudgetLineRow({ line, currency, canEdit, onEdit }: BudgetLineRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const hint = budgetLineHint(line, currency);
   const hasBudget = line.budget_cents !== null;
+  const isEditable = canEdit && !line.is_archived;
   const content = (
     <View style={{ gap: spacing.xs }}>
-      <MoneyRow cents={line.spent_cents} currency={currency} hint={hint} label={line.name} testID={`budget-line-${line.spending_category_id}-row`} />
+      <MoneyRow cents={line.spent_cents} currency={currency} hint={hint} isLabelStrong label={line.name} testID={`budget-line-${line.spending_category_id}-row`} />
       {hasBudget && line.percent_used !== null ? <BudgetBar isOver={line.is_over_budget} name={line.name} percent={line.percent_used} /> : null}
-      {line.is_archived ? null : (
+      {isEditable ? (
         <Text style={{ color: colors.primary, fontSize: fontSize.sm, fontWeight: "600" }}>{hasBudget ? MSG.editBudget : MSG.setBudget}</Text>
-      )}
+      ) : null}
     </View>
   );
 
-  if (line.is_archived) return <View testID={`budget-line-${line.spending_category_id}`}>{content}</View>;
+  if (!isEditable) return <View testID={`budget-line-${line.spending_category_id}`}>{content}</View>;
   return (
     <Pressable
       accessibilityHint={MESSAGES.editHint}
@@ -40,7 +43,8 @@ export default function BudgetLineRow({ line, currency, onEdit }: BudgetLineRowP
       style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
       testID={`budget-line-${line.spending_category_id}`}
     >
-      {content}
+      {/* The row's own label is already on the button; reading its parts again would make a screen reader stop twice. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{content}</View>
     </Pressable>
   );
 }

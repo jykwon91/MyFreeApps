@@ -1,7 +1,13 @@
 /**
  * Mirrors ``backend/app/core/budget_constants.py``: the cash flow ranges and
- * scopes, in the order the page shows them.
+ * scopes, in the order the page shows them, the most a monthly budget may be
+ * and the first and last month the server answers for.
  */
+/** $10,000,000.00 a month, in cents. */
+export const BUDGET_AMOUNT_MAX_CENTS = 1_000_000_000;
+export const BUDGET_FIRST_MONTH = "2020-01";
+export const BUDGET_LAST_MONTH = "2099-12";
+
 export const CASH_FLOW_RANGES = [
   { key: "6m", label: "6M" },
   { key: "12m", label: "12M" },

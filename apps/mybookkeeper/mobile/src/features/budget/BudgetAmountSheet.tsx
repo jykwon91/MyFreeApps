@@ -1,3 +1,4 @@
+import { BUDGET_AMOUNT_MAX_CENTS } from "@mybookkeeper/api-client/constants/budget";
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import { useSetCategoryBudgetMutation } from "@mybookkeeper/api-client/store/budgetApi";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
@@ -35,7 +36,7 @@ export default function BudgetAmountSheet({ line, month, onClose }: BudgetAmount
 
   const cents = moneyTextToCents(text, decimalSeparator);
   // Nothing is said about an empty box until something is typed; Save just waits.
-  const problem = text.trim() === "" ? undefined : moneyInputError(text, decimalSeparator);
+  const problem = text.trim() === "" ? undefined : (moneyInputError(text, decimalSeparator) ?? (typeof cents === "number" && cents > BUDGET_AMOUNT_MAX_CENTS ? MESSAGES.amountTooHigh : undefined));
   const canSave = !isBusy && problem === undefined && typeof cents === "number" && cents !== line.budget_cents;
 
   async function write(amountCents: number | null, action: BudgetWrite): Promise<void> {

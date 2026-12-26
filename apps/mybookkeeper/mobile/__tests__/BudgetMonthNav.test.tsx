@@ -1,8 +1,8 @@
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
+import { monthOf } from "@mybookkeeper/api-client/utils/monthText";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES } from "../src/constants/budget";
 import BudgetMonthNav from "../src/features/budget/BudgetMonthNav";
-import { thisMonth } from "../src/features/budget/thisMonth";
 
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -17,10 +17,33 @@ describe("the budget month nav", () => {
     expect(onChange).toHaveBeenLastCalledWith("2026-11");
   });
 
-  it("keeps the month's name on one line, shrinking it, so it never breaks inside a word at the largest text size", async () => {
+  it("puts the month's name on its own line above the arrows, wrapping at large text instead of shrinking", async () => {
     await render(<BudgetMonthNav currentMonth="2026-06" month="2026-09" onChange={jest.fn()} />);
-    expect(screen.getByTestId("budget-month-title")).toHaveProp("adjustsFontSizeToFit", true);
-    expect(screen.getByTestId("budget-month-title")).toHaveProp("numberOfLines", 1);
+    const title = screen.getByTestId("budget-month-title");
+    expect(title).toHaveProp("accessibilityRole", "header");
+    expect(title.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(title.props.numberOfLines).toBeUndefined();
+    const nav = screen.getByTestId("budget-month-nav");
+    expect(nav.props.style.flexDirection).toBeUndefined();
+    expect(nav.children[0]).toBe(title);
+  });
+
+  it.each([
+    ["the first month the server answers for", "2020-01", MESSAGES.previousMonth("December 2019")],
+    ["the last month the server answers for", "2099-12", MESSAGES.nextMonth("January 2100")],
+  ])("stops at %s, so there is no arrow to a month that can only fail to load", async (_name, month, arrow) => {
+    const onChange = jest.fn();
+    await render(<BudgetMonthNav currentMonth="2026-06" month={month} onChange={onChange} />);
+    const button = screen.getByRole("button", { name: arrow });
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(button);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps both arrows one month inside the limits", async () => {
+    await render(<BudgetMonthNav currentMonth="2026-06" month="2020-02" onChange={jest.fn()} />);
+    expect(screen.getByRole("button", { name: MESSAGES.previousMonth("January 2020") }).props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByRole("button", { name: MESSAGES.nextMonth("March 2020") }).props.accessibilityState.disabled).toBe(false);
   });
 
   it("goes back to January from the new year", async () => {
@@ -39,11 +62,11 @@ describe("the budget month nav", () => {
     expect(onChange).toHaveBeenLastCalledWith("2026-06");
   });
 
-  // The screen opens on thisMonth(): the month on the phone's clock, never the one UTC reads, which differs at the edges of a month.
+  // The screen opens on monthOf(new Date()): the month on the phone's clock, never the one UTC reads, which differs at the edges of a month.
   it.each([
     ["the last evening of a month", new Date(2026, 11, 31, 23, 30), "2026-12"],
     ["the first minutes of a month", new Date(2027, 0, 1, 0, 30), "2027-01"],
-  ])("today's month on %s is the phone's local one", (_name, moment, expected) => {
-    expect(thisMonth(moment)).toBe(expected);
+  ])("the month of %s is the phone's local one", (_name, moment, expected) => {
+    expect(monthOf(moment)).toBe(expected);
   });
 });

@@ -11,13 +11,15 @@ interface MoneyRowProps {
   currency: string;
   /** The larger, bold figure a block ends on. */
   isEmphasised?: boolean;
+  /** The name in the main text colour and size, for rows where the name is what is read first. */
+  isLabelStrong?: boolean;
   /** A line under the row, read after the amount. */
   hint?: MoneyHint;
   testID?: string;
 }
 
 /** A name and an amount on one row; the amount shrinks to fit, and a screen reader hears them together with the minus sign in words. */
-export default function MoneyRow({ label, cents, currency, isEmphasised = false, hint, testID }: MoneyRowProps) {
+export default function MoneyRow({ label, cents, currency, isEmphasised = false, isLabelStrong = false, hint, testID }: MoneyRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   return (
     <View
@@ -26,7 +28,7 @@ export default function MoneyRow({ label, cents, currency, isEmphasised = false,
       style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md }}
       testID={testID}
     >
-      <Text style={{ flexShrink: 1, color: isEmphasised ? colors.foreground : colors.mutedForeground, fontSize: fontSize.sm, fontWeight: isEmphasised ? "600" : "400" }}>{label}</Text>
+      <Text style={{ flexShrink: 1, color: isEmphasised || isLabelStrong ? colors.foreground : colors.mutedForeground, fontSize: isLabelStrong ? fontSize.md : fontSize.sm, fontWeight: isEmphasised ? "600" : isLabelStrong ? "500" : "400" }}>{label}</Text>
       <FitMoney style={{ color: colors.foreground, fontSize: isEmphasised ? fontSize.lg : fontSize.md, fontWeight: isEmphasised ? "700" : "600" }} testID={testID && `${testID}-amount`}>
         {formatAccountBalance(cents, currency)}
       </FitMoney>

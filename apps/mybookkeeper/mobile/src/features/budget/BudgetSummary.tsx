@@ -6,6 +6,7 @@ import { BUDGET_SCREEN_MESSAGES as MESSAGES } from "../../constants/budget";
 import HomeCard from "../home/HomeCard";
 import MoneyRow from "../money/MoneyRow";
 import BudgetBar from "./BudgetBar";
+import { overBudgetCount } from "./budgetSummaryWords";
 
 interface BudgetSummaryProps {
   budget: BudgetMonth;
@@ -15,6 +16,7 @@ interface BudgetSummaryProps {
 export default function BudgetSummary({ budget }: BudgetSummaryProps) {
   const { colors, fontSize } = useTheme();
   const { totals, currency } = budget;
+  const over = overBudgetCount(budget);
 
   return (
     <HomeCard testID="budget-summary" title={MESSAGES.totalsTitle}>
@@ -31,6 +33,9 @@ export default function BudgetSummary({ budget }: BudgetSummaryProps) {
           label={totals.is_over_budget ? MESSAGES.overBy : MSG.left}
           testID="budget-total-left"
         />
+      )}
+      {over === 0 ? null : (
+        <Text style={{ color: colors.foreground, fontSize: fontSize.sm }} testID="budget-over-count">{MESSAGES.overBudgetCategories(over)}</Text>
       )}
       {totals.percent_used === null ? null : <BudgetBar isOver={totals.is_over_budget} name={MSG.pageTitle} percent={totals.percent_used} />}
     </HomeCard>

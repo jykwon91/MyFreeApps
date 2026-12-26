@@ -1,18 +1,17 @@
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
-import { shiftMonth } from "@mybookkeeper/api-client/utils/monthText";
+import { formatMonthLong, monthOf, shiftMonth } from "@mybookkeeper/api-client/utils/monthText";
 import api from "@platform/core/lib/api";
 import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
 import { Provider } from "react-redux";
 import { BUDGET_SCREEN_MESSAGES as MESSAGES } from "../src/constants/budget";
 import { FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_MIN_FONT_SCALE } from "../src/constants/fitMoney";
 import { MONEY_VIEWS_MESSAGES } from "../src/constants/moneyViews";
 import BudgetScreen from "../src/features/budget/BudgetScreen";
-import { thisMonth } from "../src/features/budget/thisMonth";
 import { store } from "../src/lib/store";
 import { aBudgetMonth, startBudgetServer } from "../test-support/budgetServer";
 import { labelStartingWith } from "../test-support/labelStartingWith";
@@ -22,15 +21,22 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
 }));
+// Today comes from monthOf, so a test can set the clock without fake timers.
+jest.mock("@mybookkeeper/api-client/utils/monthText", () => {
+  const actual = jest.requireActual<{ monthOf: (day: Date) => string }>("@mybookkeeper/api-client/utils/monthText");
+  return { ...actual, monthOf: jest.fn(actual.monthOf) };
+});
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const originalAdapter = api.defaults.adapter;
-const THIS_MONTH = thisMonth();
+const actualMonthOf = (day: Date): string => jest.requireActual<{ monthOf: (day: Date) => string }>("@mybookkeeper/api-client/utils/monthText").monthOf(day);
+const THIS_MONTH = monthOf(new Date());
 const NEXT_MONTH = shiftMonth(THIS_MONTH, 1);
 
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  jest.mocked(monthOf).mockImplementation(actualMonthOf);
   setFontScale(1);
 });
 
@@ -55,7 +61,7 @@ async function loaded() {
 }
 
 function shown(testID: string): string {
-  return String(screen.getByTestId(testID).props.children);
+  return String(screen.getByTestId(testID, SHOWN).props.children);
 }
 
 /** Every testID in the rendered tree, in reading order. */
@@ -73,7 +79,7 @@ function testIdsInOrder(): string[] {
 }
 
 describe("the budget screen", () => {
-  it("opens on this month, in the phone's own time, and shows the totals", async () => {
+  it("opens on this month and shows the totals", async () => {
     const server = startBudgetServer();
     await loaded();
     expect(server.months).toEqual([THIS_MONTH]);
@@ -83,12 +89,20 @@ describe("the budget screen", () => {
     expect(screen.getByTestId("budget-total-left")).toHaveProp("accessibilityLabel", `${MSG.left}, 95 dollars and 50 cents`);
   });
 
+  it("opens on the month the phone's clock names, whatever that is", async () => {
+    jest.mocked(monthOf).mockReturnValue("2027-01");
+    const server = startBudgetServer();
+    await loaded();
+    expect(server.months).toEqual(["2027-01"]);
+    expect(screen.getByTestId("budget-month-title")).toHaveTextContent("January 2027");
+  });
+
   it("shows each category's spent amount with its budget, what is left and what was refunded, and reads them in words", async () => {
     startBudgetServer();
     await loaded();
     const row = screen.getByTestId("budget-line-c1");
     expect(shown("budget-line-c1-row-amount")).toBe("$219.50");
-    expect(within(row).getByText(`${MESSAGES.ofBudget("$400.00")} · ${MSG.remaining("$180.50")} · ${MSG.refunded("$30.50")}`)).toBeTruthy();
+    expect(within(row).getByText(`${MESSAGES.ofBudget("$400.00")} · ${MSG.remaining("$180.50")} · ${MSG.refunded("$30.50")}`, SHOWN)).toBeTruthy();
     expect(row).toHaveProp(
       "accessibilityLabel",
       "Test Category 1, 219 dollars and 50 cents. of 400 dollars · 180 dollars and 50 cents left · includes 30 dollars and 50 cents refunded",
@@ -99,7 +113,7 @@ describe("the budget screen", () => {
     startBudgetServer();
     await loaded();
     const row = screen.getByTestId("budget-line-c2");
-    expect(within(row).getByText(`${MESSAGES.ofBudget("$100.00")} · ${MSG.over("$20.00")}`)).toBeTruthy();
+    expect(within(row).getByText(`${MESSAGES.ofBudget("$100.00")} · ${MSG.over("$20.00")}`, SHOWN)).toBeTruthy();
     expect(row.props.accessibilityLabel).toContain(MSG.over("20 dollars"));
   });
 
@@ -125,10 +139,10 @@ describe("the budget screen", () => {
     startBudgetServer();
     await loaded();
     const row = screen.getByTestId("budget-line-c3");
-    expect(within(row).getByText(MSG.noBudget)).toBeTruthy();
-    expect(within(row).getByText(MSG.setBudget)).toBeTruthy();
+    expect(within(row).getByText(MSG.noBudget, SHOWN)).toBeTruthy();
+    expect(within(row).getByText(MSG.setBudget, SHOWN)).toBeTruthy();
     expect(within(row).queryByTestId("budget-bar", SHOWN)).toBeNull();
-    expect(within(screen.getByTestId("budget-line-c1")).getByText(MSG.editBudget)).toBeTruthy();
+    expect(within(screen.getByTestId("budget-line-c1")).getByText(MSG.editBudget, SHOWN)).toBeTruthy();
   });
 
   it("hides the bars from a screen reader because each row already says where it stands", async () => {
@@ -291,14 +305,82 @@ describe("the budget screen", () => {
       expect(screen.queryByText(SHOWING_LAST_LOADED_MESSAGE)).toBeNull();
     });
 
-    it("steps back a month across a year boundary and names it, with the arrows saying where they go", async () => {
+    it("steps back across a year boundary and names the month, with the arrows saying where they go", async () => {
+      jest.mocked(monthOf).mockReturnValue("2027-01");
       const server = startBudgetServer();
       await loaded();
-      const previous = shiftMonth(THIS_MONTH, -1);
-      await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.previousMonth("")) }));
+      await fireEvent.press(screen.getByRole("button", { name: MESSAGES.previousMonth("December 2026") }));
       await screen.findByTestId("budget-body");
-      expect(server.months).toEqual([THIS_MONTH, previous]);
+      expect(server.months).toEqual(["2027-01", "2026-12"]);
+      expect(screen.getByTestId("budget-month-title")).toHaveTextContent("December 2026");
+      expect(screen.getByRole("button", { name: MESSAGES.previousMonth("November 2026") })).toBeTruthy();
+      expect(screen.getByRole("button", { name: MESSAGES.nextMonth("January 2027") })).toBeTruthy();
       expect(screen.getByRole("button", { name: MSG.thisMonth })).toBeTruthy();
+    });
+
+    it("says nothing when it opens, then once per change what the new month holds, or that it couldn't load", async () => {
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+      const server = startBudgetServer({ [NEXT_MONTH]: aBudgetMonth({ month: NEXT_MONTH, lines: [], uncategorized_spent_cents: 0 }) });
+      await loaded();
+      expect(announce).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.nextMonth("")) }));
+      await screen.findByText(MSG.empty);
+      expect(announce.mock.calls).toEqual([[`${formatMonthLong(NEXT_MONTH)}, ${MESSAGES.nothingToBudget}`]]);
+      await fireEvent.press(screen.getByRole("button", { name: MSG.thisMonth }));
+      await screen.findByTestId("budget-total-spent");
+      expect(announce).toHaveBeenLastCalledWith(`${formatMonthLong(THIS_MONTH)}, 1 category over budget`);
+      server.failWith = 500;
+      await fireEvent.press(screen.getByRole("button", { name: labelStartingWith(MESSAGES.previousMonth("")) }));
+      await screen.findByText(MESSAGES.loadFailedHeading);
+      expect(announce).toHaveBeenLastCalledWith(`${formatMonthLong(shiftMonth(THIS_MONTH, -1))}, ${MESSAGES.monthCouldntLoad}`);
+      expect(announce).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  it("says how many categories are over budget in the totals, one or more", async () => {
+    const base = aBudgetMonth();
+    startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: base.lines.map((line) => (line.spending_category_id === "c1" ? { ...line, is_over_budget: true } : line)) }) });
+    await loaded();
+    expect(shown("budget-over-count")).toBe("2 categories over budget");
+  });
+
+  it("says no such thing when nothing is over budget", async () => {
+    const base = aBudgetMonth();
+    startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: base.lines.map((line) => ({ ...line, is_over_budget: false })) }) });
+    await loaded();
+    expect(screen.queryByTestId("budget-over-count")).toBeNull();
+  });
+
+  it("gives a row to a screen reader once, as the button's own label, with the parts inside hidden", async () => {
+    startBudgetServer();
+    await loaded();
+    const row = screen.getByTestId("budget-line-c1");
+    expect(row).toHaveProp("accessibilityLabel", expect.stringContaining("Test Category 1"));
+    expect(within(row).queryByTestId("budget-line-c1-row")).toBeNull();
+    expect(within(row).getByTestId("budget-line-c1-row", SHOWN)).toBeTruthy();
+  });
+
+  describe("for a viewer", () => {
+    it("reads every row but offers no way to set or change a budget", async () => {
+      const server = startBudgetServer();
+      server.role = "viewer";
+      await loaded();
+      expect(screen.queryByText(MSG.editBudget, SHOWN)).toBeNull();
+      expect(screen.queryByText(MSG.setBudget, SHOWN)).toBeNull();
+      const row = screen.getByTestId("budget-line-c1");
+      expect(row.props.accessibilityRole).toBeUndefined();
+      expect(row.props.accessibilityHint).toBeUndefined();
+      expect(shown("budget-line-c1-row-amount")).toBe("$219.50");
+      await fireEvent.press(row);
+      expect(screen.queryByText(MESSAGES.sheetTitle)).toBeNull();
+    });
+
+    it("has no Add a category button on an empty month, because the form it opens is hidden from a viewer", async () => {
+      const server = startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ lines: [], uncategorized_spent_cents: 0 }) });
+      server.role = "viewer";
+      await open();
+      await screen.findByText(MSG.empty);
+      expect(screen.queryByRole("button", { name: MSG.emptyAction })).toBeNull();
     });
   });
 
@@ -307,7 +389,7 @@ describe("the budget screen", () => {
     startBudgetServer({ [THIS_MONTH]: aBudgetMonth({ totals: { budgeted_cents: 50_000, spent_cents: 99_999_999_999_999, remaining_cents: -99_999_999_499_999, percent_used: 999, is_over_budget: true } }) });
     await loaded();
     for (const id of ["budget-total-spent-amount", "budget-total-left-amount", "budget-line-c1-row-amount"]) {
-      const amount = screen.getAllByTestId(id)[0];
+      const amount = screen.getAllByTestId(id, SHOWN)[0];
       expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 1, minWidth: 0 });
     }
     expect(screen.getByTestId("budget-total-spent-amount").props.adjustsFontSizeToFit).toBe(true);

@@ -11,15 +11,17 @@ import BudgetUncategorizedRow from "./BudgetUncategorizedRow";
 
 interface BudgetBodyProps {
   budget: BudgetMonth;
+  /** False for a viewer: rows only read, and the empty state has no way to add. */
+  canEdit: boolean;
   onEdit: (line: BudgetLine) => void;
   onAddCategory: () => void;
 }
 
 /** The totals, then every category; with no category and no spending there is nothing to budget, and the empty state says how to start. */
-export default function BudgetBody({ budget, onEdit, onAddCategory }: BudgetBodyProps) {
+export default function BudgetBody({ budget, canEdit, onEdit, onAddCategory }: BudgetBodyProps) {
   const { colors, spacing, fontSize } = useTheme();
   if (budget.lines.length === 0 && budget.uncategorized_spent_cents === 0) {
-    return <EmptyState action={{ label: MSG.emptyAction, onPress: onAddCategory }} body={MSG.empty} heading={MESSAGES.emptyHeading} />;
+    return <EmptyState action={canEdit ? { label: MSG.emptyAction, onPress: onAddCategory } : undefined} body={MSG.empty} heading={MESSAGES.emptyHeading} />;
   }
 
   return (
@@ -27,7 +29,7 @@ export default function BudgetBody({ budget, onEdit, onAddCategory }: BudgetBody
       <BudgetSummary budget={budget} />
       <HomeCard testID="budget-categories" title={MESSAGES.categoriesTitle}>
         {budget.lines.map((line) => (
-          <BudgetLineRow currency={budget.currency} key={line.spending_category_id} line={line} onEdit={onEdit} />
+          <BudgetLineRow canEdit={canEdit} currency={budget.currency} key={line.spending_category_id} line={line} onEdit={onEdit} />
         ))}
         {budget.uncategorized_spent_cents === 0 ? null : <BudgetUncategorizedRow cents={budget.uncategorized_spent_cents} currency={budget.currency} />}
       </HomeCard>

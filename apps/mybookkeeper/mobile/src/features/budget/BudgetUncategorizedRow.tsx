@@ -9,5 +9,5 @@ interface BudgetUncategorizedRowProps {
 
 /** Personal spending with no category, counted in the month's total. It has nothing to open. */
 export default function BudgetUncategorizedRow({ cents, currency }: BudgetUncategorizedRowProps) {
-  return <MoneyRow cents={cents} currency={currency} hint={plainHint(MSG.uncategorizedHint)} label={MSG.uncategorized} testID="budget-uncategorized" />;
+  return <MoneyRow cents={cents} currency={currency} hint={plainHint(MSG.uncategorizedHint)} isLabelStrong label={MSG.uncategorized} testID="budget-uncategorized" />;
 }
