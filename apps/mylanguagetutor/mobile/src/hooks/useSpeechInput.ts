@@ -9,11 +9,14 @@ import { recognitionFailure } from "@mylanguagetutor/api-client/utils/recognitio
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RECHECK_PERMISSION_MS } from "../constants/voice";
+import { microphoneAllowed } from "../lib/microphoneAllowed";
 import { abortOrphanedAttempt, orphanedAttemptEnded } from "../lib/orphanedAttempt";
 import { releaseAudioSession } from "../lib/releaseAudioSession";
+import { untilAppActive } from "../lib/untilAppActive";
 import type { SpeechAttempt } from "../types/SpeechAttempt";
 import { heardFromResult } from "../utils/heardFromResult";
 import { recognitionOptions } from "../utils/recognitionOptions";
+import { useOnBackground } from "./useOnBackground";
 import { useOnResume } from "./useOnResume";
 
 function couldNotListen(error: unknown): void {
@@ -23,15 +26,18 @@ function couldNotListen(error: unknown): void {
 /**
  * One utterance of the phone's speech recognition, as the website's browser recognition: the words
  * as they're heard, then `onFinal` with what was said once the learner goes quiet or taps stop.
- * The phone asks for the microphone (and, on iOS, speech recognition) on first use. A refused
- * permission is cleared when the learner comes back having allowed it in Settings. `abort` (the
- * learner switching to typing, the app going to the background) drops what was heard, as does an
- * error while the learner is still talking: the phone taking the microphone for a call (iOS says
- * interrupted; Android, which has no such signal, says audio-capture or client) must not send half an
- * answer. Running out of speech, or an error once the answer ended normally (the learner asked to
- * send, or a final result arrived), still sends, with no failure shown. The screen closing aborts
- * too. `onDevice` is null until it's known whether the phone recognizes the language on the device;
- * listening waits for that.
+ * The phone asks for the microphone (and, on iOS, speech recognition) on first use, and only when it
+ * isn't already allowed. A refused permission is cleared when the learner comes back having allowed
+ * it in Settings. An answer that arrives while the app is away (Home pressed over Android's dialog)
+ * waits for the learner to come back before recording starts.
+ *
+ * `abort` (the learner switching to typing, or the app going to the background other than for the
+ * permission dialog) drops what was heard, as does an error while the learner is still talking: the
+ * phone taking the microphone for a call (iOS says interrupted; Android, which has no such signal,
+ * says audio-capture or client) must not send half an answer. Running out of speech, or an error once
+ * the answer ended normally (the learner asked to send, or a final result arrived), still sends, with
+ * no failure shown. The screen closing aborts too. `onDevice` is null until it's known whether the
+ * phone recognizes the language on the device; listening waits for that.
  *
  * The phone's events carry no attempt, and iOS runs start, stop and abort in no fixed order: a stop
  * sent straight after start can end before recording begins, leaving the microphone on. So each tap
@@ -44,6 +50,10 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
   const [interim, setInterim] = useState("");
   const [failure, setFailure] = useState<RecognitionFailure | null>(null);
   const attempt = useRef<SpeechAttempt | null>(null);
+  /** The attempt whose permission dialog is up. */
+  const askingPermission = useRef<SpeechAttempt | null>(null);
+  /** Ends the wait for the learner to come back after a permission answer, if one is under way. */
+  const cancelWait = useRef<() => void>(() => {});
   const onFinalRef = useRef(onFinal);
 
   useEffect(() => {
@@ -52,6 +62,7 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
 
   const finish = useCallback(() => {
     attempt.current = null;
+    cancelWait.current();
     setListening(false);
     setInterim("");
   }, []);
@@ -124,7 +135,7 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     setListening(true);
     void (async () => {
       try {
-        const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        const { granted } = await microphoneAllowed(current, askingPermission);
         // Stopped, or the screen closed, while the phone was asking.
         if (attempt.current !== current) return;
         if (!granted) {
@@ -132,6 +143,12 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
           setFailure("denied");
           return;
         }
+        // Home pressed over the dialog: recording waits for the learner to come back.
+        const back = untilAppActive();
+        cancelWait.current = back.cancel;
+        await back.active;
+        cancelWait.current = () => {};
+        if (attempt.current !== current) return;
         // An attempt left behind by a closed screen would take this one's events: wait for its end.
         await orphanedAttemptEnded();
         if (attempt.current !== current) return;
@@ -167,10 +184,22 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     else ExpoSpeechRecognitionModule.abort();
   }, [finish]);
 
+  /**
+   * The app going to the background drops the answer, except for the phone's permission dialog: on
+   * Android it is an activity of its own, which sends the app to the background, and aborting then
+   * would end the attempt the dialog is answering. The claim lasts from the request to its answer, so a
+   * background reported after the answer has arrived aborts the attempt like any other.
+   */
+  const abortOnBackground = useCallback(() => {
+    if (askingPermission.current === null) abort();
+  }, [abort]);
+  useOnBackground(abortOnBackground);
+
   useEffect(
     () => () => {
       const current = attempt.current;
       attempt.current = null;
+      cancelWait.current();
       if (current?.stage === "starting" || current?.stage === "live") abortOrphanedAttempt(current);
     },
     [],
