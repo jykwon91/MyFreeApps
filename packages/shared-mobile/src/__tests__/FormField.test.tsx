@@ -262,14 +262,14 @@ describe("FormField", () => {
     }
   });
 
-  it("keeps a large minimum within a share of a short window at the largest text size, so the keyboard never leaves only an empty box", async () => {
+  it("holds a large minimum at exactly a share of a short window at large text sizes, so the keyboard never leaves only an empty box", async () => {
     const original = Dimensions.get("window");
     const short = { ...original, height: 667 };
     try {
       for (const [minHeight, scale] of [[220, 3.57], [160, 3.57], [220, 2]] as const) {
         Dimensions.set({ window: { ...short, fontScale: scale }, screen: { ...short, fontScale: scale } });
         await render(<FormField inputStyle={{ minHeight }} label="Message" multiline />);
-        expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBeLessThanOrEqual(667 * MULTILINE_FIELD_MAX_SCREEN_SHARE);
+        expect(StyleSheet.flatten(screen.getByLabelText("Message").props.style).minHeight).toBeCloseTo(667 * MULTILINE_FIELD_MAX_SCREEN_SHARE, 5);
         await screen.unmount();
       }
     } finally {

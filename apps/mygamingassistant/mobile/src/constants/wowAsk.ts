@@ -63,7 +63,7 @@ export const ASK_LAYOUT = {
   nudge: 8,
   /** A "You" pill's side padding. */
   pillPadding: 4,
-  /** The empty text box is this many lines tall (plus its padding), grows to `composerMaxLines`, then scrolls inside. */
+  /** The empty text box is this many lines tall (plus its padding) and grows to `composerMaxLines` lines, padding included, then scrolls inside. */
   composerMinLines: 2,
   composerMaxLines: 4,
   composerLineHeightFactor: 1.4,

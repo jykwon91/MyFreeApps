@@ -176,7 +176,7 @@ describe("the largest text sizes", () => {
     }
   });
 
-  it.each([1, 2])("starts small and grows to its cap, not drawn at the cap while empty, at text size %s", async (scale) => {
+  it.each([1, 2])("starts below its cap while empty, at text size %s on a tall window (at the largest sizes the two meet)", async (scale) => {
     setFontScale(scale);
     const pixelFontScale = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
     try {
