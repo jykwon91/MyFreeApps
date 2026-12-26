@@ -181,6 +181,27 @@ describe("usePlaidLinkFlow", () => {
     expect(showError).not.toHaveBeenCalledWith(MSG.investmentsNotEnabled);
   });
 
+  it("says to wait, not to try again, when Link tokens are refused for too many attempts", async () => {
+    createLinkToken.mockReturnValue({ unwrap: () => Promise.reject({ status: 429, data: { detail: "Too many attempts" } }) });
+    const { result } = renderHook(() => usePlaidLinkFlow());
+    await act(() => result.current.begin(null));
+    expect(showError).toHaveBeenCalledWith(MSG.tooManyAttempts);
+    expect(showError).not.toHaveBeenCalledWith(MSG.startFailed);
+    expect(open).not.toHaveBeenCalled();
+    expect(result.current.starting).toBeUndefined();
+  });
+
+  it("says to wait, not to try again, when a reconnect is refused for too many attempts", async () => {
+    tokenIs("link-2");
+    markReconnected.mockReturnValue({ unwrap: () => Promise.reject({ status: 429, data: { detail: "Too many attempts" } }) });
+    const { result } = renderHook(() => usePlaidLinkFlow());
+    await act(() => result.current.begin("item-1"));
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    act(() => linkOptions?.onSuccess("public-2", metadata));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(MSG.tooManyAttempts));
+    expect(showError).not.toHaveBeenCalledWith(MSG.reconnectFailed);
+  });
+
   it("says when bank connections are not set up on the server", async () => {
     createLinkToken.mockReturnValue({ unwrap: () => Promise.reject({ status: 503, data: {} }) });
     const { result } = renderHook(() => usePlaidLinkFlow());

@@ -163,3 +163,16 @@ PLAID_ERROR_TYPE_MAX_LENGTH: Final = 50
 # ``chk_txn_tax_year`` floor. Plaid can return older history for some banks;
 # those rows are skipped rather than violating the constraint.
 PLAID_MIN_TRANSACTION_YEAR: Final = 2020
+
+# Per-user budgets for the routes that call Plaid or queue a sync, so one signed-in
+# caller can't spend the server's shared Plaid client rate limit.
+# Sync now, connect (which queues the first sync) and reconnect (which queues one) share one budget:
+# a person pressing Sync now by hand stays far under 30 an hour, and connecting or reconnecting a few banks
+# in a sitting fits beside it.
+PLAID_SYNC_TRIGGERS_PER_HOUR: Final = 30
+# Opening Link takes one token; a person may open it a few times (a wrong bank, a closed window) and the phone
+# renews an expired token once per attempt, so 20 an hour covers a long sitting.
+PLAID_LINK_TOKENS_PER_HOUR: Final = 20
+# Each disconnect calls Plaid to remove the item; a person has few banks, so 30 an hour is never reached by hand.
+PLAID_DISCONNECTS_PER_HOUR: Final = 30
+PLAID_LIMIT_WINDOW_SECONDS: Final = 3600

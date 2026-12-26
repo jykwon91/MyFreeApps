@@ -2,6 +2,7 @@ import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidM
 import { plaidApi, useCreatePlaidLinkTokenMutation, useMarkPlaidItemReconnectedMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { isNotFound } from "@platform/core/utils/isNotFound";
 import { reportClientError, useToast } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +59,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       await markReconnected(itemId).unwrap();
       showToast(MSG.reconnected);
     } catch (error) {
-      if (!isCancelledRequest(error)) showToast(MSG.reconnectFailed, "error");
+      if (!isCancelledRequest(error)) showToast(isRateLimited(error) ? MSG.tooManyAttempts : MSG.reconnectFailed, "error");
     }
   }
 

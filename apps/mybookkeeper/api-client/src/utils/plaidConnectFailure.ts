@@ -1,3 +1,4 @@
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { PLAID_CONNECT_FAILURE_MESSAGES as FAILURE } from "../constants/plaidConnectFailure";
 import { PLAID_MESSAGES as MSG } from "../constants/plaidMessages";
 import { httpStatus } from "./httpStatus";
@@ -14,6 +15,7 @@ export function plaidConnectFailure(error: unknown): string {
   if (typeof status !== "number") return FAILURE.unknownOutcome;
   if (isPlaidNotConfigured(error)) return MSG.notConfigured;
   if (isDemoRefusal(error)) return FAILURE.demo;
+  if (isRateLimited(error)) return FAILURE.rateLimited;
   if (status === FORBIDDEN) return FAILURE.notAllowed;
   if (status === REFUSED) return FAILURE.refused(rejectedWriteDetail(error, FAILURE.notSaved));
   return FAILURE.notSaved;

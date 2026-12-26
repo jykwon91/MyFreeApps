@@ -24,6 +24,7 @@ export const PLAID_MESSAGES = {
   disconnected: "Bank disconnected.",
   disconnectFailed: "Couldn't disconnect. Your bank still has access; please try again.",
   notConfigured: "Bank connections aren't set up on this server yet.",
+  tooManyAttempts: "Too many bank attempts for now. Wait a while before trying again.",
   startFailed: "Couldn't start connecting a bank. Please try again.",
   linkFailed: "The bank connection didn't finish. Please try again.",
   matchTitle: "Add your bank accounts",

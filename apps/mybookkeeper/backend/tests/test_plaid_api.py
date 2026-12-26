@@ -18,8 +18,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
 
 from app.api import plaid as plaid_routes
+from app.core.plaid_constants import (
+    PLAID_DISCONNECTS_PER_HOUR,
+    PLAID_LINK_TOKENS_PER_HOUR,
+    PLAID_SYNC_TRIGGERS_PER_HOUR,
+)
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
@@ -61,6 +67,8 @@ def client() -> Iterator[TestClient]:
     app.dependency_overrides[reject_demo_org_write] = lambda: ctx
     app.dependency_overrides[current_org_member] = lambda: ctx
     plaid_routes._sync_limiter.reset()
+    plaid_routes._link_token_limiter.reset()
+    plaid_routes._disconnect_limiter.reset()
     plaid_routes._webhook_limiter.reset()
     try:
         yield TestClient(app)
@@ -257,6 +265,96 @@ class TestSyncReconnectDisconnect:
         with patch(f"{_ITEMS}.list_items", AsyncMock(return_value=[_item()])):
             response = client.get("/plaid/items")
         assert [i["account_count"] for i in response.json()] == [1]
+
+
+def _as_user(user_id: uuid.UUID) -> None:
+    ctx = RequestContext(organization_id=uuid.uuid4(), user_id=user_id, org_role=OrgRole.OWNER)
+    app.dependency_overrides[reject_demo_org_write] = lambda: ctx
+    app.dependency_overrides[current_org_member] = lambda: ctx
+
+
+class TestPerUserLimits:
+    """Each route that calls Plaid or queues a sync charges the caller's own budget before any Plaid work."""
+
+    def test_link_token_refuses_past_the_hourly_budget_before_asking_plaid(self, client: TestClient) -> None:
+        make = AsyncMock(return_value=PlaidLinkTokenResponse(link_token="link-1", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc)))
+        with patch(f"{_ITEMS}.create_link_token", make):
+            for _ in range(PLAID_LINK_TOKENS_PER_HOUR):
+                assert client.post("/plaid/link-token", json={}).status_code == 200
+            refused = client.post("/plaid/link-token", json={})
+        assert refused.status_code == 429
+        assert refused.json()["detail"] == RATE_LIMIT_GENERIC_DETAIL
+        assert make.await_count == PLAID_LINK_TOKENS_PER_HOUR
+
+    def test_link_token_budget_is_per_user(self, client: TestClient) -> None:
+        make = AsyncMock(return_value=PlaidLinkTokenResponse(link_token="link-1", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc)))
+        with patch(f"{_ITEMS}.create_link_token", make):
+            for _ in range(PLAID_LINK_TOKENS_PER_HOUR):
+                client.post("/plaid/link-token", json={})
+            assert client.post("/plaid/link-token", json={}).status_code == 429
+            _as_user(uuid.uuid4())
+            assert client.post("/plaid/link-token", json={}).status_code == 200
+
+    def test_reconnected_refuses_past_the_budget_and_queues_no_sync(self, client: TestClient) -> None:
+        sync = AsyncMock()
+        mark = AsyncMock(return_value=_item())
+        with patch(f"{_ITEMS}.mark_reconnected", mark), patch(f"{_SYNC}.sync_item_in_background", sync):
+            for _ in range(PLAID_SYNC_TRIGGERS_PER_HOUR):
+                assert client.post(f"/plaid/items/{_ITEM_ID}/reconnected").status_code == 200
+            refused = client.post(f"/plaid/items/{_ITEM_ID}/reconnected")
+        assert refused.status_code == 429
+        assert refused.json()["detail"] == RATE_LIMIT_GENERIC_DETAIL
+        assert mark.await_count == PLAID_SYNC_TRIGGERS_PER_HOUR
+        assert sync.await_count == PLAID_SYNC_TRIGGERS_PER_HOUR
+
+    def test_reconnected_budget_is_per_user(self, client: TestClient) -> None:
+        with patch(f"{_ITEMS}.mark_reconnected", AsyncMock(return_value=_item())), patch(f"{_SYNC}.sync_item_in_background", AsyncMock()):
+            for _ in range(PLAID_SYNC_TRIGGERS_PER_HOUR):
+                client.post(f"/plaid/items/{_ITEM_ID}/reconnected")
+            assert client.post(f"/plaid/items/{_ITEM_ID}/reconnected").status_code == 429
+            _as_user(uuid.uuid4())
+            assert client.post(f"/plaid/items/{_ITEM_ID}/reconnected").status_code == 200
+
+    def test_sync_now_reconnect_and_connect_spend_one_budget(self, client: TestClient) -> None:
+        result = PlaidSyncResult(added=0, modified=0, removed=0, matched_existing=0, transfers_matched=0, status="active")
+        connect = AsyncMock(return_value=_item())
+        with (
+            patch(f"{_SYNC}.sync_for_user", AsyncMock(return_value=result)),
+            patch(f"{_ITEMS}.mark_reconnected", AsyncMock(return_value=_item())),
+            patch(f"{_ITEMS}.connect", connect),
+            patch(f"{_SYNC}.sync_item_in_background", AsyncMock()),
+        ):
+            for _ in range(PLAID_SYNC_TRIGGERS_PER_HOUR):
+                assert client.post(f"/plaid/items/{_ITEM_ID}/sync").status_code == 200
+            assert client.post(f"/plaid/items/{_ITEM_ID}/reconnected").status_code == 429
+            assert client.post("/plaid/items", json=_CONNECT_BODY).status_code == 429
+        connect.assert_not_awaited()
+
+    def test_connect_refuses_past_the_budget_before_spending_the_public_token(self, client: TestClient) -> None:
+        connect = AsyncMock(return_value=_item())
+        sync = AsyncMock()
+        with patch(f"{_ITEMS}.connect", connect), patch(f"{_SYNC}.sync_item_in_background", sync):
+            for _ in range(PLAID_SYNC_TRIGGERS_PER_HOUR):
+                assert client.post("/plaid/items", json=_CONNECT_BODY).status_code == 201
+            refused = client.post("/plaid/items", json=_CONNECT_BODY)
+            _as_user(uuid.uuid4())
+            other = client.post("/plaid/items", json=_CONNECT_BODY)
+        assert refused.status_code == 429
+        assert other.status_code == 201
+        assert connect.await_count == PLAID_SYNC_TRIGGERS_PER_HOUR + 1
+        assert sync.await_count == PLAID_SYNC_TRIGGERS_PER_HOUR + 1
+
+    def test_disconnect_refuses_past_the_budget_before_calling_plaid(self, client: TestClient) -> None:
+        disconnect = AsyncMock()
+        with patch(f"{_ITEMS}.disconnect", disconnect):
+            for _ in range(PLAID_DISCONNECTS_PER_HOUR):
+                assert client.delete(f"/plaid/items/{_ITEM_ID}").status_code == 204
+            refused = client.delete(f"/plaid/items/{_ITEM_ID}")
+            _as_user(uuid.uuid4())
+            other = client.delete(f"/plaid/items/{_ITEM_ID}")
+        assert refused.status_code == 429
+        assert other.status_code == 204
+        assert disconnect.await_count == PLAID_DISCONNECTS_PER_HOUR + 1
 
 
 class TestWebhook:
