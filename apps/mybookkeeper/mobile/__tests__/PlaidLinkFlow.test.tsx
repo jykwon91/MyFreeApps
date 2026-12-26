@@ -159,6 +159,8 @@ describe("connecting a bank on the phone", () => {
     await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
     await act(async () => leaveLink({ errorCode: "ITEM_LOCKED", errorType: "ITEM_ERROR" }));
     expect(await screen.findByText(MESSAGES.bankLocked)).toBeTruthy();
+    // Link loading after it has already exited doesn't show it.
+    await act(async () => fakePlaidLink.finishLoading());
     expect(fakePlaidLink.opened).toEqual([]);
     expect(reportClientError).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();

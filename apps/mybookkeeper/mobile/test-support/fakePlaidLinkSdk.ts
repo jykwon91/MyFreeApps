@@ -10,17 +10,20 @@ interface FakePlaidLink {
   opened: string[];
   /** The next session fails to start, as the native module does when it can't build Link. */
   failNextCreate: Error | null;
-  /** The next session never settles, as when Link doesn't load; its callbacks can still be called. */
+  /** The next session doesn't settle until `finishLoading` is called, as when Link is slow to load; its callbacks can still be called. */
   hangNextCreate: boolean;
+  /** Lets a held session settle, as Link does once it has loaded. */
+  finishLoading: () => void;
 }
 
-export const fakePlaidLink: FakePlaidLink = { sessions: [], opened: [], failNextCreate: null, hangNextCreate: false };
+export const fakePlaidLink: FakePlaidLink = { sessions: [], opened: [], failNextCreate: null, hangNextCreate: false, finishLoading: () => undefined };
 
 export function resetFakePlaidLink(): void {
   fakePlaidLink.sessions = [];
   fakePlaidLink.opened = [];
   fakePlaidLink.failNextCreate = null;
   fakePlaidLink.hangNextCreate = false;
+  fakePlaidLink.finishLoading = () => undefined;
 }
 
 export async function createPlaidLinkSession(config: LinkTokenConfiguration): Promise<PlaidLinkSession> {
@@ -30,15 +33,16 @@ export async function createPlaidLinkSession(config: LinkTokenConfiguration): Pr
     throw failure;
   }
   fakePlaidLink.sessions.push(config);
-  if (fakePlaidLink.hangNextCreate) {
-    fakePlaidLink.hangNextCreate = false;
-    return new Promise<PlaidLinkSession>(() => undefined);
-  }
-  return {
+  const session: PlaidLinkSession = {
     open: async () => {
       fakePlaidLink.opened.push(config.token);
     },
   };
+  if (!fakePlaidLink.hangNextCreate) return session;
+  fakePlaidLink.hangNextCreate = false;
+  return new Promise<PlaidLinkSession>((resolve) => {
+    fakePlaidLink.finishLoading = () => resolve(session);
+  });
 }
 
 function lastSession(): LinkTokenConfiguration {
