@@ -2604,10 +2604,12 @@
         "backend/alembic/versions/plaidsync261123_plaid_bank_sync.py",
         "frontend/src/app/features/financial-accounts/plaid/",
         "frontend/src/app/pages/PlaidOAuthReturn.tsx",
+        "frontend/src/app/pages/PlaidPhoneReturn.tsx",
         "api-client/src/constants/plaidMessages.ts",
         "api-client/src/utils/plaidItemStatusNote.ts",
         "api-client/src/constants/plaidNotConfigured.ts",
         "api-client/src/utils/isPlaidNotConfigured.ts",
+        "api-client/src/utils/isPlaidInvestmentsUnavailable.ts",
         "api-client/src/constants/plaidConnectFailure.ts",
         "api-client/src/utils/plaidConnectFailure.ts",
         "frontend/public/.well-known/apple-app-site-association",
@@ -2667,7 +2669,8 @@
         "ConnectedBanksSection.test.tsx",
         "PlaidAccountMatchDialog.test.tsx",
         "usePlaidLinkFlow.test.tsx",
-        "FinancialAccountsBody.test.tsx"
+        "FinancialAccountsBody.test.tsx",
+        "PlaidPhoneReturn.test.tsx"
       ],
       "e2e_specs": [
         "mocked/plaid-connect-mock.spec.ts",

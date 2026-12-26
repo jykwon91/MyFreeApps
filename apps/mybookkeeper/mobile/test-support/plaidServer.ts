@@ -1,7 +1,7 @@
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import api from "@platform/core/lib/api";
-import type { AxiosAdapter, AxiosRequestConfig, AxiosResponse } from "axios";
+import { CanceledError, type AxiosAdapter, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 type Role = "owner" | "admin" | "user" | "viewer";
 
@@ -22,6 +22,8 @@ export interface PlaidServer {
   failNextConnect: FailWith | null;
   /** The next POST /plaid/items saves the bank, then its answer is lost on the way back. */
   loseNextConnectAnswer: boolean;
+  /** The next POST /plaid/items saves the bank, then the app cancels the request (a sign-out or workspace switch). */
+  cancelNextConnectAnswer: boolean;
   /** Public tokens the server has exchanged: like Plaid's, each works once. */
   spentPublicTokens: Set<string>;
   /** POST /plaid/items/{id}/reconnected fails like this. */
@@ -64,6 +66,7 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
     failNextLinkToken: null,
     failNextConnect: null,
     loseNextConnectAnswer: false,
+    cancelNextConnectAnswer: false,
     spentPublicTokens: new Set(),
     failReconnected: null,
     linkTokensMade: 0,
@@ -114,6 +117,10 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
       if (server.loseNextConnectAnswer) {
         server.loseNextConnectAnswer = false;
         return Promise.reject(Object.assign(new Error("Network Error"), { config, code: "ERR_NETWORK", isAxiosError: true }));
+      }
+      if (server.cancelNextConnectAnswer) {
+        server.cancelNextConnectAnswer = false;
+        return Promise.reject(new CanceledError(undefined, undefined, config));
       }
       return respond(item, 201);
     }

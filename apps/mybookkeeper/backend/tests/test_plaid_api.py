@@ -10,8 +10,10 @@ sync of the item it names.
 from __future__ import annotations
 
 import datetime as _dt
+import re
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -167,7 +169,18 @@ class TestLinkToken:
                 "/plaid/link-token", json={"item_id": str(_ITEM_ID), "add_investments": True},
             )
         assert response.status_code == 503
+        assert response.json()["detail"] == plaid_routes._INVESTMENTS_UNAVAILABLE
         assert "INVALID_PRODUCT" not in response.text
+
+    def test_the_investments_503_detail_is_the_one_the_website_tells_apart(self) -> None:
+        # The website tells this 503 from a setup 503 by its detail, so the two must not drift.
+        constants = (
+            Path(__file__).parents[2] / "api-client" / "src" / "constants" / "plaidNotConfigured.ts"
+        ).read_text()
+        match = re.search(r'PLAID_INVESTMENTS_UNAVAILABLE_DETAIL = "([^"]+)"', constants)
+        assert match is not None
+        assert match.group(1) == plaid_routes._INVESTMENTS_UNAVAILABLE
+        assert plaid_routes._INVESTMENTS_UNAVAILABLE != plaid_routes._NOT_CONFIGURED
 
     def test_reconnecting_someone_elses_item_is_a_404(self, client: TestClient) -> None:
         with patch(f"{_ITEMS}.create_link_token", AsyncMock(side_effect=PlaidItemNotFoundError("x"))):

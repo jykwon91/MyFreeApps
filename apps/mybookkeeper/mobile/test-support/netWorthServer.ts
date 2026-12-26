@@ -20,6 +20,9 @@ export interface NetWorthServer {
   /** The bodies of the property-value writes, in order. */
   valueWrites: Array<{ propertyId: string; estimated_value_cents: number | null }>;
   /** History for these ranges stays unanswered until `release` is called. */
+  /** The workspace list (which carries the role) stays unanswered until `releaseRole`. */
+  holdRole: () => void;
+  releaseRole: () => void;
   holdHistory: (range: NetWorthRange) => void;
   release: (range: NetWorthRange) => void;
 }
@@ -63,12 +66,21 @@ export function aHistory(range: NetWorthRange, points: NetWorthHistoryPoint[] = 
 export function startNetWorthServer(netWorth: NetWorth = aNetWorth(), history: Partial<Record<NetWorthRange, NetWorthHistory>> = {}): NetWorthServer {
   const held = new Map<NetWorthRange, Array<() => void>>();
   const holding = new Set<NetWorthRange>();
+  const roleWaiting: Array<() => void> = [];
+  let isHoldingRole = false;
   const server: NetWorthServer = {
     role: "owner",
     netWorth,
     history: { "3m": aHistory("3m"), "1m": aHistory("1m", historyPoints(3)), "1y": aHistory("1y", historyPoints(40)), all: aHistory("all", historyPoints(2)), ...history },
     failNetWorthWith: null, failHistoryWith: null, failValueWritesWith: null,
     requests: [], valueWrites: [],
+    holdRole: () => {
+      isHoldingRole = true;
+    },
+    releaseRole: () => {
+      isHoldingRole = false;
+      roleWaiting.splice(0).forEach((answer) => answer());
+    },
     holdHistory: (range) => void holding.add(range),
     release: (range) => {
       holding.delete(range);
@@ -83,7 +95,10 @@ export function startNetWorthServer(netWorth: NetWorth = aNetWorth(), history: P
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
     const method = (config.method ?? "get").toUpperCase();
-    if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
+    if (config.url === "/organizations") {
+      const answerRole = () => respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
+      return isHoldingRole ? new Promise<AxiosResponse>((resolve) => roleWaiting.push(() => void answerRole().then(resolve))) : answerRole();
+    }
     if (config.url === "/net-worth") {
       server.requests.push(`${method} /net-worth`);
       return server.failNetWorthWith ? respond({ detail: "nope" }, server.failNetWorthWith) : respond(server.netWorth);

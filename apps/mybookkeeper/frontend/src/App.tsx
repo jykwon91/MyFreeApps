@@ -56,6 +56,7 @@ import {
   PendingReceipts,
   PersonalFinances,
   PlaidOAuthReturn,
+  PlaidPhoneReturn,
   PrivacyPolicy,
   Properties,
   PublicInquiryForm,
@@ -125,6 +126,8 @@ export default function App() {
               <Route path="/invite/:token" element={standalone(<InviteAccept />)} />
               <Route path="/oauth-callback" element={standalone(<OAuthCallback />)} />
               <Route path="/verify-email" element={standalone(<VerifyEmail />)} />
+              {/* Where Safari lands when an OAuth bank's return link doesn't open the iPhone app. */}
+              <Route path="/mobile/plaid-oauth" element={standalone(<PlaidPhoneReturn />)} />
               {/* Public inquiry form (T0) — unauthenticated, no Layout. */}
               <Route path="/apply/:slug" element={standalone(<PublicInquiryForm />)} />
               {/* Public PIN-protected welcome manual guide — unauthenticated, no Layout. */}

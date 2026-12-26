@@ -115,6 +115,9 @@ async def test_a_malformed_exchange_answer_never_logs_the_access_token(caplog: p
     assert "unexpected body" in caplog.text
     assert "item_id" in caplog.text
     assert "access-sandbox-not-for-logs" not in caplog.text
+    # Nothing chained either: a traceback (Sentry, an unhandled log) would print the ValidationError's input.
+    assert raised.value.__cause__ is None
+    assert raised.value.__suppress_context__ is True
 
 
 async def test_a_non_json_error_body_still_raises_with_unknown_codes() -> None:

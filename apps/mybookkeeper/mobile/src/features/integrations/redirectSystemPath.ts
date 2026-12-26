@@ -1,10 +1,9 @@
-import { PLAID_IOS_OAUTH_RETURN_PATH, PLAID_OAUTH_COLD_START_ROUTE } from "../../constants/bankConnections";
-import { WEB_BASE_URL } from "../../constants/api";
+import { PLAID_IOS_OAUTH_RETURN_HOST, PLAID_IOS_OAUTH_RETURN_PATH, PLAID_OAUTH_COLD_START_ROUTE } from "../../constants/bankConnections";
 import { GMAIL_CONNECT_RETURN_PATH, GMAIL_CONNECT_RETURN_URL } from "../../constants/gmailConnect";
 import { isReturnPath } from "../../utils/isReturnPath";
 
 const GMAIL_RETURNS = [GMAIL_CONNECT_RETURN_URL, `/${GMAIL_CONNECT_RETURN_PATH}`];
-const PLAID_RETURNS = [`${WEB_BASE_URL}${PLAID_IOS_OAUTH_RETURN_PATH}`, PLAID_IOS_OAUTH_RETURN_PATH];
+const PLAID_RETURNS = [`https://${PLAID_IOS_OAUTH_RETURN_HOST}${PLAID_IOS_OAUTH_RETURN_PATH}`, PLAID_IOS_OAUTH_RETURN_PATH];
 
 /**
  * Expo Router's hook for links that open the app, for the ones another part of the app answers, so the router

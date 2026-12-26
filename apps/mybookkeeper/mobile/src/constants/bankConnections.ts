@@ -8,6 +8,9 @@ import type { LinkError, LinkExitMetadata } from "react-native-plaid-link-sdk";
  */
 export const PLAID_IOS_OAUTH_RETURN_PATH = "/mobile/plaid-oauth";
 
+/** The host the app's universal link is tied to: app.json's ios.associatedDomains, fixed at build time. Not WEB_BASE_URL, which EXPO_PUBLIC_WEB_BASE_URL can point elsewhere while iOS still opens the app only for this host. */
+export const PLAID_IOS_OAUTH_RETURN_HOST = "mybookkeeper.myfreeapps.org";
+
 /** Where a cold start from that link lands: Link's session ended with the app, so the person connects again here. */
 export const PLAID_OAUTH_COLD_START_ROUTE = "/financial-accounts";
 

@@ -71,9 +71,10 @@ export default function PlaidAccountMatchSheet({ connection, accounts, accountsF
       bank = item.institution_name ?? MSG.unknownBank;
     } catch (error) {
       setIsBusy(false);
-      if (isCancelledRequest(error)) return;
+      // Its public token may be spent either way, so the sheet never stays open to save it again.
       onClose();
-      showToast(plaidConnectFailure(error), "error");
+      // A cancelled request has been moved on from (a sign-out or workspace switch): nothing to tell.
+      if (!isCancelledRequest(error)) showToast(plaidConnectFailure(error), "error");
       return;
     }
     onClose();

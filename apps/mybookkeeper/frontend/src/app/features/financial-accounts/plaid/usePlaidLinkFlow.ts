@@ -4,6 +4,7 @@ import type { PlaidLinkError, PlaidLinkOnSuccessMetadata } from "react-plaid-lin
 import { showError, showSuccess } from "@platform/ui";
 import { useCreatePlaidLinkTokenMutation, useMarkPlaidItemReconnectedMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
+import { isPlaidInvestmentsUnavailable } from "@mybookkeeper/api-client/utils/isPlaidInvestmentsUnavailable";
 import { isPlaidNotConfigured } from "@mybookkeeper/api-client/utils/isPlaidNotConfigured";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { forgetPlaidLinkSession, persistPlaidLinkSession } from "@/shared/lib/plaidLinkSessionStorage";
@@ -101,8 +102,9 @@ export function usePlaidLinkFlow({ receivedRedirectUri, resume = null, onSettled
       setSession(next);
     } catch (err) {
       setStarting(undefined);
-      if (!isPlaidNotConfigured(err)) showError(MSG.startFailed);
-      else showError(addInvestments ? MSG.investmentsNotEnabled : MSG.notConfigured);
+      if (isPlaidInvestmentsUnavailable(err)) showError(MSG.investmentsNotEnabled);
+      else if (isPlaidNotConfigured(err)) showError(MSG.notConfigured);
+      else showError(MSG.startFailed);
     }
   }, [createLinkToken]);
 

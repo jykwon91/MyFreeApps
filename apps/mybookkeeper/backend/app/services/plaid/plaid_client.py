@@ -105,7 +105,7 @@ def _parse[T: BaseModel](model: type[T], endpoint: str, data: dict[str, Any]) ->
     try:
         return model.model_validate(data)
     except ValidationError as exc:
-        # Without the input: a token exchange's body holds the access token.
+        # Without the input, here and in the raised error's chain: a token exchange's body holds the access token.
         logger.error(
             "Plaid %s answered with an unexpected body: %s",
             endpoint, exc.errors(include_input=False, include_url=False)[:3],
@@ -113,7 +113,7 @@ def _parse[T: BaseModel](model: type[T], endpoint: str, data: dict[str, Any]) ->
         raise PlaidApiError(
             endpoint=endpoint, status_code=200, error_type="API_ERROR",
             error_code=_MALFORMED_RESPONSE, request_id=data.get("request_id"),
-        ) from exc
+        ) from None
 
 
 def _oauth_return(platform: PlaidLinkPlatform) -> dict[str, str]:

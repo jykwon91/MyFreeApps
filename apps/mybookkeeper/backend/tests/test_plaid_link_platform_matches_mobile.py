@@ -69,6 +69,9 @@ def test_the_phone_app_ignores_the_same_return_path() -> None:
     match = re.search(r'PLAID_IOS_OAUTH_RETURN_PATH = "([^"]+)"', source)
     assert match and match.group(1) == PLAID_IOS_OAUTH_REDIRECT_PATH
     assert PLAID_IOS_OAUTH_REDIRECT_PATH != "/plaid-oauth"
+    # It matches the link by the host iOS ties the app to, which can't drift from app.json.
+    host = re.search(r'PLAID_IOS_OAUTH_RETURN_HOST = "([^"]+)"', source)
+    assert host and _ios()["associatedDomains"] == [f"applinks:{host.group(1)}"]
 
 
 def test_the_android_package_is_the_phone_apps() -> None:

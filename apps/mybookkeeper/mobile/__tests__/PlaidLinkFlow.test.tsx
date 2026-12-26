@@ -323,7 +323,6 @@ describe("connecting a bank on the phone", () => {
     await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
     expect(await screen.findByText(FAILURE.notSaved)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
-    expect(screen.queryByText(MSG.connectFailed)).toBeNull();
   });
 
   it("says it couldn't tell, and shows the bank that did save, when the answer is lost", async () => {
@@ -336,6 +335,19 @@ describe("connecting a bank on the phone", () => {
     expect(await screen.findByText(FAILURE.unknownOutcome)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
     expect(await screen.findByText("Test Bank")).toBeTruthy();
+  });
+
+  it("closes without a word when the save is cancelled, so its spent token is never sent again", async () => {
+    const server = await show(startPlaidServer({ accounts: [checking] }));
+    server.cancelNextConnectAnswer = true;
+    await connectABank(server);
+    await act(async () => finishLink(aLinkSuccess(linkAccounts)));
+    await screen.findByText(MSG.matchTitle);
+    await fireEvent.press(screen.getByRole("button", { name: MSG.save }));
+    await waitFor(() => expect(screen.queryByText(MSG.matchTitle)).toBeNull());
+    for (const words of [FAILURE.unknownOutcome, FAILURE.notSaved, MSG.connected("Test Bank")]) {
+      expect(screen.queryByText(words)).toBeNull();
+    }
   });
 
   it("says a viewer's save was refused, without asking to connect again", async () => {
