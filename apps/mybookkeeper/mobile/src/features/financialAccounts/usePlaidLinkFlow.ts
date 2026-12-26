@@ -11,6 +11,7 @@ import type { LinkExit, LinkSuccess } from "react-native-plaid-link-sdk";
 import { useDispatch } from "react-redux";
 import { PLAID_LINK_ERROR_CODES, PLAID_LINK_LOAD_TIMEOUT_MS, PLAID_REPORT } from "../../constants/bankConnections";
 import type { AppDispatch } from "../../lib/store";
+import type { PlaidLinkBeginOptions } from "../../types/PlaidLinkBeginOptions";
 import type { PlaidLinkFlow } from "../../types/PlaidLinkFlow";
 import { plaidErrorOfEvent, plaidExitError, type PlaidErrorEvent } from "../../utils/plaidExitError";
 import { plaidExitMessage } from "../../utils/plaidExitMessage";
@@ -20,7 +21,7 @@ import { reportPlaidExit } from "../../utils/reportPlaidExit";
 import { toPlaidPendingConnection } from "../../utils/toPlaidPendingConnection";
 
 /**
- * Plaid Link, in the app, from "Connect a bank" or "Reconnect" to its result. The server makes a Link
+ * Plaid Link, in the app, from "Connect a bank", "Reconnect" or "Add investments" to its result. The server makes a Link
  * token for this phone, Plaid's SDK shows Link over the app, and what it returns is handled here: a new
  * bank waits in `pending` for the person to say what each account is; a reconnect is told to the
  * server. Leaving Link on purpose says nothing. A token that expired before Link used it is replaced
@@ -56,19 +57,19 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     setStarting(undefined);
   }
 
-  async function reconnected(itemId: string): Promise<void> {
+  async function reconnected(itemId: string, addedInvestments: boolean): Promise<void> {
     try {
       await markReconnected(itemId).unwrap();
-      showToast(MSG.reconnected);
+      showToast(addedInvestments ? MSG.investmentsAdded : MSG.reconnected);
     } catch (error) {
       if (!isCancelledRequest(error)) showToast(isRateLimited(error) ? MSG.tooManyAttempts : MSG.reconnectFailed, "error");
     }
   }
 
-  function succeeded(itemId: string | null, success: LinkSuccess): void {
+  function succeeded(itemId: string | null, addInvestments: boolean, success: LinkSuccess): void {
     settle();
     if (itemId !== null) {
-      void reconnected(itemId);
+      void reconnected(itemId, addInvestments);
       return;
     }
     if (success.metadata.accounts.length === 0) {
@@ -79,7 +80,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     setPending(toPlaidPendingConnection(success));
   }
 
-  function exited(itemId: string | null, exit: LinkExit, mayRenew: boolean): void {
+  function exited(itemId: string | null, addInvestments: boolean, exit: LinkExit, mayRenew: boolean): void {
     const error = plaidExitError(exit, lastErrorEvent.current);
     // Leaving Link is no failure: both platforms send an empty error then, and no ERROR event came before it.
     if (!error) {
@@ -90,16 +91,16 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     if (!renews) settle();
     reportPlaidExit(error, exit);
     if (renews) {
-      void open(itemId, false);
+      void open(itemId, addInvestments, false);
       return;
     }
     showToast(plaidExitMessage(error), "error");
   }
 
-  async function open(itemId: string | null, mayRenew: boolean): Promise<void> {
+  async function open(itemId: string | null, addInvestments: boolean, mayRenew: boolean): Promise<void> {
     let token: string;
     try {
-      token = (await createLinkToken({ item_id: itemId, platform: plaidLinkPlatform() }).unwrap()).link_token;
+      token = (await createLinkToken({ item_id: itemId, platform: plaidLinkPlatform(), ...(addInvestments ? { add_investments: true } : {}) }).unwrap()).link_token;
     } catch (error) {
       settle();
       if (isCancelledRequest(error)) return;
@@ -128,8 +129,8 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     try {
       const session = await createPlaidLinkSession({
         token,
-        onSuccess: (success) => answer(() => succeeded(itemId, success)),
-        onExit: (exit) => answer(() => exited(itemId, exit, mayRenew)),
+        onSuccess: (success) => answer(() => succeeded(itemId, addInvestments, success)),
+        onExit: (exit) => answer(() => exited(itemId, addInvestments, exit, mayRenew)),
         onEvent: (event) => {
           lastErrorEvent.current = plaidErrorOfEvent(event) ?? lastErrorEvent.current;
         },
@@ -142,11 +143,11 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     }
   }
 
-  function begin(itemId: string | null): void {
+  function begin(itemId: string | null, { addInvestments = false }: PlaidLinkBeginOptions = {}): void {
     if (isOpen.current) return;
     isOpen.current = true;
     setStarting(itemId);
-    void open(itemId, true);
+    void open(itemId, addInvestments, true);
   }
 
   return { begin, starting, pending, clearPending: () => setPending(null) };

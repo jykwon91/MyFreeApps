@@ -1,5 +1,8 @@
+import { answerAccountAndBankWrites } from "./plaidAccountWrites";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
+import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
+import type { PlaidSyncResult } from "@mybookkeeper/api-client/types/plaid/plaid-sync-result";
 import api from "@platform/core/lib/api";
 import { CanceledError, type AxiosAdapter, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
@@ -29,6 +32,14 @@ export interface PlaidServer {
   /** POST /plaid/items/{id}/reconnected fails like this. */
   failReconnected: FailWith | null;
   linkTokensMade: number;
+  /** The next account write, Sync now or Disconnect fails like this. */
+  failNextWrite: FailWith | null;
+  /** What `POST /plaid/items/{id}/sync` answers. */
+  syncResult: PlaidSyncResult;
+  /** The mortgages `GET /mortgages` lists. */
+  mortgages: Mortgage[];
+  /** Ids of the accounts deleted and not yet restored. */
+  deletedAccountIds: Set<string>;
   /** How often the workspace list, which carries the role, was answered. */
   workspacesAnswered: number;
 }
@@ -57,7 +68,7 @@ function bodyOf(config: AxiosRequestConfig): unknown {
 }
 
 /** Answers the workspace list, the accounts, the bank connections and Plaid's routes like the server does. */
-export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "accounts" | "items">> = {}): PlaidServer {
+export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "accounts" | "items" | "mortgages">> = {}): PlaidServer {
   const server: PlaidServer = {
     role: "owner",
     accounts: [],
@@ -70,6 +81,10 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
     spentPublicTokens: new Set(),
     failReconnected: null,
     linkTokensMade: 0,
+    failNextWrite: null,
+    syncResult: { added: 0, modified: 0, removed: 0, matched_existing: 0, transfers_matched: 0, status: "active" },
+    mortgages: [],
+    deletedAccountIds: new Set(),
     workspacesAnswered: 0,
     ...initial,
   };
@@ -86,7 +101,10 @@ export function startPlaidServer(initial: Partial<Pick<PlaidServer, "role" | "ac
     }
     server.requests.push(config);
     const method = (config.method ?? "get").toLowerCase();
-    if (config.url === "/financial-accounts") return respond({ items: server.accounts, totals: [] });
+    const accountWrite = answerAccountAndBankWrites(server, config, method, respond, fail);
+    if (accountWrite) return accountWrite;
+    if (config.url === "/mortgages") return respond({ items: server.mortgages, total: server.mortgages.length, has_more: false });
+    if (config.url === "/financial-accounts") return respond({ items: server.accounts.filter((account) => !server.deletedAccountIds.has(account.id)), totals: [] });
     if (config.url === "/plaid/items" && method === "get") return respond(server.items);
     if (config.url === "/plaid/link-token") {
       const failure = server.failNextLinkToken;

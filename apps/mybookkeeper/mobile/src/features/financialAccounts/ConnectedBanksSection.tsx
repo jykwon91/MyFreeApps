@@ -12,12 +12,12 @@ interface ConnectedBanksSectionProps {
   hasFailed: boolean;
   isRetrying: boolean;
   onRetry: () => Promise<void>;
-  /** Connect and Reconnect are offered only to someone who may change things; while the role loads, neither shows. */
+  /** Connect, Reconnect, Sync now and Disconnect are offered only to someone who may change things; while the role loads, none shows. */
   canWrite: boolean;
   flow: PlaidLinkFlow;
 }
 
-/** The banks this person connected through Plaid, and the way to connect another or reconnect one that needs a sign-in. */
+/** The banks this person connected through Plaid, and the way to connect another, sync one, reconnect one that needs a sign-in, or disconnect it. */
 export default function ConnectedBanksSection({ items, hasFailed, isRetrying, onRetry, canWrite, flow }: ConnectedBanksSectionProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLinkBusy = flow.starting !== undefined;
@@ -43,12 +43,12 @@ export default function ConnectedBanksSection({ items, hasFailed, isRetrying, on
           <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>{MSG.sectionHint}</Text>
           {items.map((item) => (
             <ConnectedBankRow
-              canReconnect={canWrite}
+              canManage={canWrite}
               isLinkBusy={isLinkBusy}
               isReconnecting={flow.starting === item.id}
               item={item}
               key={item.id}
-              onReconnect={flow.begin}
+              onOpenLink={flow.begin}
             />
           ))}
         </>

@@ -3,10 +3,10 @@ import {
   PLAID_INVESTMENTS_STATUS_CONSENT_REQUIRED,
   PLAID_INVESTMENTS_STATUS_ERROR,
   PLAID_INVESTMENTS_STATUS_NOT_READY,
-} from "@mybookkeeper/api-client/constants/plaidItemStatuses";
-import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
-import { formatLastSynced } from "@mybookkeeper/api-client/utils/plaidItemFormat";
-import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+} from "../constants/plaidItemStatuses";
+import type { PlaidItem } from "../types/plaid/plaid-item";
+import { formatLastSynced } from "./plaidItemFormat";
+import { PLAID_MESSAGES as MSG } from "../constants/plaidMessages";
 
 /**
  * A second line about a connection's investment holdings, or null. A bank

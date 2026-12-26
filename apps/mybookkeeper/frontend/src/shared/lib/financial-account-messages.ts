@@ -1,7 +1,9 @@
+import { FINANCIAL_ACCOUNT_FORM_TEXT as FORM_TEXT, financialAccountProblemMessages } from "@mybookkeeper/api-client/constants/financialAccountFormText";
 import { FINANCIAL_ACCOUNT_LIST_TEXT as LIST_TEXT } from "@mybookkeeper/api-client/constants/financialAccountListText";
-import type { FinancialAccountFormProblem } from "@mybookkeeper/api-client/types/financial-account/financial-account-form-problem";
+import { NUMBER_INPUT_DECIMAL_SEPARATOR } from "@platform/ui/constants/number-input-decimal-separator";
 
 export const FINANCIAL_ACCOUNT_MESSAGES = {
+  ...FORM_TEXT,
   pageTitle: "Financial Accounts",
   pageSubtitle: "Your bank, card, loan and investment accounts, and what they add up to.",
   assets: LIST_TEXT.assets,
@@ -12,45 +14,12 @@ export const FINANCIAL_ACCOUNT_MESSAGES = {
   totalNet: LIST_TEXT.totalNet,
   totalsNote: LIST_TEXT.totalsNote,
   noTotalsYet: LIST_TEXT.noTotalsYet,
-  add: "Add account",
   emptyList: "No accounts yet. Add your checking, savings, cards and loans to see what you have and what you owe in one place.",
   emptyListAction: "Add your first account",
   loadFailed: "Couldn't load your accounts.",
   loading: "Loading accounts…",
   seeNetWorth: "See your net worth",
-  updateBalance: "Update balance",
-  edit: "Edit",
   viewTransactions: "Transactions",
-  saved: "Account saved.",
-  added: "Account added.",
-  saveFailed: "Couldn't save the account. Please try again.",
-  balanceSaved: "Balance updated.",
-  closeAccount: "Close account",
-  reopenAccount: "Reopen account",
-  closedToast: "Account closed.",
-  reopenedToast: "Account reopened.",
-  deleteAccount: "Delete account",
-  deleteTitle: "Delete this account?",
-  deleteDescription: "Transactions filed under it are kept; they just won't name an account any more.",
-  deleted: "Account deleted.",
-  deleteFailed: "Couldn't delete the account. Please try again.",
-  undo: "Undo",
-  undoAltText: "Restore the account you just deleted",
-  restoreFailed: "Couldn't restore the account.",
-  addTitle: "Add account",
-  editTitle: "Edit account",
-  balanceTitle: "Update balance",
-  balanceHint: "What the statement or the bank's app says today. For a card or loan, what you owe.",
-  mortgageHint: "Tie this account to a mortgage you already track, so the two are kept together.",
-  mortgageNone: "Not linked",
-  mortgagesLoading: "Loading mortgages…",
-  maskHint: "Only the last 2 to 4 characters — never the full account number.",
 } as const;
 
-export const FINANCIAL_ACCOUNT_PROBLEM_MESSAGES: Record<FinancialAccountFormProblem, string> = {
-  name_required: "Give the account a name.",
-  type_required: "Pick the kind of account.",
-  mask_format: "Use 2 to 4 letters or digits.",
-  not_a_number: "Enter an amount like 1234.56 (a minus sign is fine).",
-  needs_balance_date: "Say what date that balance is from.",
-};
+export const FINANCIAL_ACCOUNT_PROBLEM_MESSAGES = financialAccountProblemMessages(NUMBER_INPUT_DECIMAL_SEPARATOR);

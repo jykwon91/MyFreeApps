@@ -35,6 +35,14 @@ export const BANK_CONNECTION_MESSAGES = {
   tooManyTries: "Too many tries just now. Wait a few minutes, then try again.",
   serviceTrouble: "The bank connection service is having trouble. Try again in a few minutes.",
   connectionGone: "That bank connection is gone. I've reloaded the list.",
+  alreadyDisconnected: "That bank was already disconnected. I've reloaded the list.",
+  syncViewOnly: "You have view-only access, so I can't sync this bank.",
+  disconnectViewOnly: "You have view-only access, so I can't disconnect this bank.",
+  disconnectConfirm: "Disconnect",
+  disconnectLabel: (bank: string) => `Disconnect ${bank}`,
+  syncLabel: (bank: string) => `Sync ${bank} now`,
+  addInvestmentsLabel: (bank: string) => `Add the investments at ${bank}`,
+  disconnecting: "Disconnecting...",
 } as const;
 
 export const BANK_CONNECTION_SKELETON_ROWS = ["a", "b"];

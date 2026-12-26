@@ -7,7 +7,7 @@ import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { describeSyncChanges } from "@mybookkeeper/api-client/utils/plaidItemFormat";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { isRateLimited } from "@platform/core/utils/isRateLimited";
-import { plaidInvestmentsNote } from "@/shared/lib/plaidInvestmentsNote";
+import { plaidInvestmentsNote } from "@mybookkeeper/api-client/utils/plaidInvestmentsNote";
 import { plaidItemStatusNote } from "@mybookkeeper/api-client/utils/plaidItemStatusNote";
 
 const CONFLICT = 409;
