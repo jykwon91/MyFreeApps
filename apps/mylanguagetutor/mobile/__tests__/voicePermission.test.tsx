@@ -1,10 +1,12 @@
 import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 import { VOICE_PRIVACY_ACK_STORAGE_ITEM } from "@mylanguagetutor/api-client/constants/voicePrivacyAck";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react-native";
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
+import { router } from "expo-router";
 import { AppState, Linking } from "react-native";
 import type { AppStateStatus } from "react-native";
+import { useSpeechInput } from "../src/hooks/useSpeechInput";
 import { PHONE_VOICE_COPY } from "../src/constants/voice";
 import { setAppState } from "../test-support/appForeground";
 import { moveApp } from "../test-support/conversation";
@@ -149,5 +151,79 @@ describe("the microphone permission on Android", () => {
 
     expect(await screen.findByText(VOICE_COPY.unavailable)).toBeTruthy();
     expect(started).toHaveLength(0);
+  });
+
+  describe("an answer that arrives while the app is away", () => {
+    function awayDuringDialog(permission: "undetermined" | "denied"): void {
+      installRecognizer({
+        permission,
+        duringPermissionDialog: async () => {
+          appMovesTo("background");
+          setAppState("background");
+        },
+      });
+    }
+
+    async function comeBack(): Promise<void> {
+      setAppState("active");
+      await act(async () => appMovesTo("active"));
+    }
+
+    it("shows the blocked notice at once when it was a refusal, without waiting for the learner", async () => {
+      awayDuringDialog("denied");
+      await openCafeConversation();
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+
+      expect(await screen.findByRole("header", { name: VOICE_COPY.micBlocked })).toBeTruthy();
+      expect(started).toHaveLength(0);
+    });
+
+    it("never starts when the learner stops while it waits", async () => {
+      awayDuringDialog("undetermined");
+      await openCafeConversation();
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+      await act(async () => {});
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.listening));
+
+      // Its listener is gone at once, not left until the learner next returns.
+      const waiter = jest.mocked(AppState.addEventListener).mock.results.at(-1)?.value as { remove: jest.Mock };
+      expect(waiter.remove).toHaveBeenCalledTimes(1);
+      await comeBack();
+      expect(started).toHaveLength(0);
+      expect(micButton(VOICE_COPY.micLabels.idle)).toBeTruthy();
+    });
+
+    it("never starts when the learner switches to typing while it waits", async () => {
+      awayDuringDialog("undetermined");
+      await openCafeConversation();
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+      await act(async () => {});
+      await fireEvent.press(screen.getByRole("button", { name: VOICE_COPY.typeInstead }));
+
+      await comeBack();
+      expect(started).toHaveLength(0);
+    });
+
+    it("never starts when the screen closes while it waits", async () => {
+      awayDuringDialog("undetermined");
+      await openCafeConversation();
+      await fireEvent.press(micButton(VOICE_COPY.micLabels.idle));
+      await act(async () => {});
+      await act(async () => router.back());
+
+      await comeBack();
+      expect(started).toHaveLength(0);
+    });
+
+    it("ignores a second start while it waits, and starts once", async () => {
+      awayDuringDialog("undetermined");
+      const { result } = await renderHook(() => useSpeechInput("es-MX", true, () => {}));
+      await act(async () => result.current.start());
+      await act(async () => result.current.start());
+
+      await comeBack();
+      expect(permissionRequests).toHaveLength(1);
+      await waitFor(() => expect(started).toHaveLength(1));
+    });
   });
 });
