@@ -1026,6 +1026,20 @@ describe("leaving", () => {
     expect(screen.getByText(shown)).toBeTruthy();
   });
 
+  it("doesn't count picking the company the review already shows as a change", async () => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.press(screen.getByRole("button", { name: `${MESSAGES.companyLabel}, Stripe` }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.searchLabel), "stripe");
+    await fireEvent.press(await screen.findByRole("button", { name: "Stripe, stripe.com" }));
+
+    await act(async () => router.back());
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByText(MESSAGES.reviewHeading)).toBeNull();
+  });
+
   it("goes back from the review of pasted text with the text still entered", async () => {
     serveAdd({ "POST /applications/parse-jd": ok(parsed()) });
     await openAddScreen({ fromList: true });

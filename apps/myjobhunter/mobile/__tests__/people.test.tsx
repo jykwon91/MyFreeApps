@@ -104,6 +104,17 @@ describe("the people on an application", () => {
     expect(screen.getByText(`15 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("counts the link and the address as they will be sent, so the count and the too-long check on Save agree", async () => {
+    serve(applicationDetailRoutes(APPLICATION, { people: [] }));
+    await renderApplicationDetail(APP);
+    await openAddSheet();
+
+    await type(PEOPLE.linkedinLabel, `linkedin.com/in/${"a".repeat(2045 - 16)}`);
+    expect(screen.getByText("2,053 / 2,048", { includeHiddenElements: true })).toBeTruthy();
+    await type(PEOPLE.emailLabel, `Sam Lee <${"b".repeat(250)}>`);
+    expect(screen.getByText("250 / 254", { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("splits this application's people from the others, with title, relationship and note", async () => {
     const sent = serve(applicationDetailRoutes(APPLICATION, { people: [SAM, ADA] }));
     await renderApplicationDetail(APP);

@@ -8,6 +8,8 @@ import { alreadySavedPersonId } from "@myjobhunter/api-client/utils/alreadySaved
 import { hasPersonFormErrors } from "@myjobhunter/api-client/utils/hasPersonFormErrors";
 import { personCreateRequest } from "@myjobhunter/api-client/utils/personCreateRequest";
 import { personFieldMessage } from "@myjobhunter/api-client/utils/personFieldMessage";
+import { personFormCounters } from "@myjobhunter/api-client/utils/personFormCounters";
+import { personSentValues } from "@myjobhunter/api-client/utils/personSentValues";
 import { personFormErrors } from "@myjobhunter/api-client/utils/personFormErrors";
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
@@ -19,7 +21,6 @@ import { Text } from "react-native";
 import SheetButtons from "../../components/forms/SheetButtons";
 import { PHONE_PEOPLE_MESSAGES as MESSAGES } from "../../constants/people";
 import { PERSON_ROLE_CHOICES } from "../../constants/personRoleChoices";
-import { personFieldCounts } from "../../lib/personFieldCounts";
 import { createFailure, readFailure, writeFailure } from "../../lib/writeFailure";
 import type { PersonSheetProps } from "../../types/PersonSheetProps";
 
@@ -43,7 +44,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
   const [existingId, setExistingId] = useState<string | null>(null);
   // What the server's 422 said about each field, until that field is changed.
   const [serverErrors, setServerErrors] = useState<PersonServerErrors>({});
-  const counters = personFieldCounts(values);
+  const counters = personFormCounters(personSentValues(values), "always");
   const fields = useFieldChain(["name", "title", "linkedIn", "email", "notes"]);
   const errors = hasTried ? personFormErrors(values, saved) : {};
   const isSaving = isCreating || isUpdating;

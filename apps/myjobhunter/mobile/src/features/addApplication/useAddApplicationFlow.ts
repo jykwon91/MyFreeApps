@@ -204,7 +204,8 @@ export function useAddApplicationFlow() {
    */
   function chooseCompany(company: Company): void {
     const kind = review ? "tracked" : "manual";
-    setHasReviewEdits(true);
+    const shownCompanyId = review && "companyId" in review.company ? review.company.companyId : null;
+    if (shownCompanyId !== company.id) setHasReviewEdits(true);
     setFailure(null);
     const chosen: ReviewCompanyState = { kind, companyId: company.id, name: company.name, logoUrl: company.logo_url };
     setReview((current) => ({ sourceUrl: current?.sourceUrl ?? null, summary: current?.summary ?? null, company: chosen }));

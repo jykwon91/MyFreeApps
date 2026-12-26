@@ -262,6 +262,31 @@ describe("working through the suggestions", () => {
     await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
   });
 
+  it("asks before closing the write-my-own sheet over text that wasn't used, and keeps it on Keep editing", async () => {
+    await openWithSession(refinementSessionRecord());
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.customLabel), "Shipped 12 APIs");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen.getByLabelText(MESSAGES.customLabel).props.value).toBe("Shipped 12 APIs");
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+    await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
+    await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
+  });
+
+  it("closes the write-my-own sheet without asking when nothing was written", async () => {
+    await openWithSession(refinementSessionRecord());
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.writeMyOwn }));
+    await screen.findByLabelText(MESSAGES.customLabel);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
+
+    expect(alert).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText(MESSAGES.customLabel)).toBeNull());
+  });
+
   it("sends a note to the assistant, echoing it until its turn comes back, and asks for another take without one", async () => {
     const alternative = heldReplies();
     const { held, sent } = await openWithSession(refinementSessionRecord(), { [`POST ${SESSION}/alternative`]: alternative.route });
