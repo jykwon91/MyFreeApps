@@ -16,7 +16,8 @@ async def refresh_open_receipt(
 
     The receipt's lease and period are fixed when it is created, while the address
     and the lease the PDF is filed under follow the transaction's current house, so
-    a re-placed payment would otherwise name one house and another house's period.
+    a re-placed payment would otherwise name one house and another house's period. The
+    receipt's tenant follows the payment's too, in the same write.
     A receipt that is sending or sent is the record of what was sent and stays as it
     is. The receipt row is read under its lock, so a send claiming it waits for this
     write, and the write itself is conditional on the receipt still being pending.
@@ -32,8 +33,8 @@ async def refresh_open_receipt(
         db, user_id=user_id, organization_id=organization_id, applicant_id=txn.applicant_id,
         txn_date=txn.transaction_date, property_id=txn.property_id,
     )
-    await pending_rent_receipt_repo.set_lease_and_period_if_pending(
-        db, receipt_id=receipt.id, organization_id=organization_id,
+    await pending_rent_receipt_repo.set_applicant_lease_and_period_if_pending(
+        db, receipt_id=receipt.id, organization_id=organization_id, applicant_id=txn.applicant_id,
         signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
     )
 

@@ -80,3 +80,27 @@ async def claim(seeded: Seeded, *, automatic: bool = False, message_id: str = "<
             send_message_id=message_id, sender_gmail_address="host@example.com",
             claimed_at=dt.datetime.now(dt.timezone.utc), automatic=automatic,
         )
+
+
+@dataclass(frozen=True)
+class SecondTenant:
+    applicant_id: uuid.UUID
+    lease_id: uuid.UUID
+
+
+async def add_second_tenant(seeded: Seeded, *, house: uuid.UUID | None = None, ends: date = date(2026, 12, 31)) -> SecondTenant:
+    """Another tenant of the workspace with one signed lease (default: at the old house, holding the payment date)."""
+    ws = seeded.ws
+    applicant_id, lease_id = uuid.uuid4(), uuid.uuid4()
+    async with ws.sessions() as db, db.begin():
+        db.add(Applicant(
+            id=applicant_id, organization_id=ws.org_id, user_id=ws.user_id, stage="lease_signed",
+            legal_name="Alex Kim", contact_email="alex@example.com",
+        ))
+        await db.flush()
+        db.add(SignedLease(
+            id=lease_id, user_id=ws.user_id, organization_id=ws.org_id, applicant_id=applicant_id,
+            property_id=house or ws.old_house, kind="imported", status="active",
+            starts_on=date(2026, 3, 1), ends_on=ends,
+        ))
+    return SecondTenant(applicant_id, lease_id)

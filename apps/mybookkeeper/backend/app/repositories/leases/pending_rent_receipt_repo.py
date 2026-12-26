@@ -170,10 +170,7 @@ async def get_open_by_transaction_id(
     return PendingReceiptListRow.model_validate(dict(row._mapping)) if row is not None else None
 
 
-async def count_open(
-    db: AsyncSession,
-    organization_id: uuid.UUID,
-) -> int:
+async def count_open(db: AsyncSession, organization_id: uuid.UUID) -> int:
     """Rows ``list_open`` returns: still to send, or a send still to confirm."""
     result = await db.execute(
         select(func.count())
@@ -209,11 +206,17 @@ async def create_idempotent(
     """Create a pending receipt, or return the existing one if already present.
 
     Idempotent on ``transaction_id`` — the UNIQUE constraint means there can
-    only ever be one row per transaction.
+    only ever be one row per transaction. A receipt still pending for another tenant
+    moves to this one, with its lease and period; one a send has claimed stays as it is.
     """
-    existing = await get_by_transaction_id(db, transaction_id, organization_id)
+    existing = await get_by_transaction_id(db, transaction_id, organization_id, for_update=True)
     if existing is not None:
-        return existing
+        if existing.applicant_id == applicant_id:
+            return existing
+        return await set_applicant_lease_and_period_if_pending(
+            db, receipt_id=existing.id, organization_id=organization_id, applicant_id=applicant_id,
+            signed_lease_id=signed_lease_id, period_start_date=period_start_date, period_end_date=period_end_date,
+        ) or existing
 
     row = PendingRentReceipt(
         user_id=user_id,
@@ -299,33 +302,32 @@ async def set_lease_and_period_if_claimed(
     return len(changed) == 1
 
 
-async def set_lease_and_period_if_pending(
+async def set_applicant_lease_and_period_if_pending(
     db: AsyncSession,
     *,
     receipt_id: uuid.UUID,
     organization_id: uuid.UUID,
+    applicant_id: uuid.UUID,
     signed_lease_id: uuid.UUID | None,
     period_start_date: _dt.date,
     period_end_date: _dt.date,
-) -> bool:
-    """Write the lease and period only while the receipt is still ``pending``.
+) -> PendingRentReceipt | None:
+    """Write the tenant, lease and period only while the receipt is still ``pending``; the row, or None.
 
-    A send that claimed the row meanwhile keeps the lease and period it is sending.
+    A send that claimed the row meanwhile keeps what it is sending.
     """
     changed = await update_rows(
-        db,
-        PendingRentReceipt,
+        db, PendingRentReceipt,
         PendingRentReceipt.id == receipt_id,
         PendingRentReceipt.organization_id == organization_id,
         PendingRentReceipt.status == "pending",
         PendingRentReceipt.deleted_at.is_(None),
         values={
-            "signed_lease_id": signed_lease_id,
-            "period_start_date": period_start_date,
-            "period_end_date": period_end_date,
+            "applicant_id": applicant_id, "signed_lease_id": signed_lease_id,
+            "period_start_date": period_start_date, "period_end_date": period_end_date,
         },
     )
-    return len(changed) == 1
+    return changed[0] if changed else None
 
 
 def _held_by(

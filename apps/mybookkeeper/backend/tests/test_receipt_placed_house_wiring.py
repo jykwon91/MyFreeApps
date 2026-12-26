@@ -314,8 +314,8 @@ async def test_the_receipt_write_skips_a_receipt_a_send_claimed_meanwhile(db: As
     receipt = await _receipt(db, ids, s.txn)
     await _mark(db, receipt, "sending")
 
-    written = await pending_rent_receipt_repo.set_lease_and_period_if_pending(
-        db, receipt_id=receipt.id, organization_id=ids[0],
+    written = await pending_rent_receipt_repo.set_applicant_lease_and_period_if_pending(
+        db, receipt_id=receipt.id, organization_id=ids[0], applicant_id=receipt.applicant_id,
         signed_lease_id=s.earlier.id, period_start_date=PAID, period_end_date=PAID,
     )
 
