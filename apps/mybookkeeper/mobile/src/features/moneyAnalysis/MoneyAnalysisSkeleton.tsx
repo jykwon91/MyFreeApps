@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { MONEY_ANALYSIS_MESSAGES as MESSAGES, MONEY_ANALYSIS_SKELETON_ROWS } from "../../constants/moneyAnalysis";
 import HomeCard from "../home/HomeCard";
 
@@ -10,7 +10,7 @@ export default function MoneyAnalysisSkeleton() {
       <HomeCard>
         <Skeleton height={14} width="20%" />
         <Skeleton height={36} width="55%" />
-        <Skeleton height={44} width="70%" />
+        <Skeleton height={MIN_TOUCH_TARGET} width="70%" />
       </HomeCard>
       <HomeCard>
         <Skeleton height={14} width="35%" />

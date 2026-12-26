@@ -114,23 +114,16 @@ describe("connecting a bank on the phone", () => {
     expect(reportClientError).not.toHaveBeenCalled();
   });
 
-  it("says nothing when iOS Link closes with no error at all", async () => {
-    Platform.OS = "ios";
-    const server = await show(startPlaidServer());
-    await connectABank(server);
-    await act(async () => leaveLink());
-    expect(await screen.findByRole("button", { name: MSG.connect })).toBeEnabled();
-    expect(screen.queryByText(MESSAGES.linkStopped)).toBeNull();
-  });
-
-  it("says the connection didn't finish when Android Link closes with an error that has no code or type", async () => {
+  it("says nothing and reports nothing when Android Link closes with an empty error, as it does when the person backs out", async () => {
     Platform.OS = "android";
     const server = await show(startPlaidServer());
     await connectABank(server);
     await act(async () => leaveLinkAsAndroidDoes());
-    expect(await screen.findByText(MESSAGES.linkStopped)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: MSG.connect })).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(MESSAGES.linkStopped)).toBeNull();
     expect(screen.queryByText(MESSAGES.linkRefused)).toBeNull();
-    expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
+    expect(reportClientError).not.toHaveBeenCalled();
   });
 
   it.each([

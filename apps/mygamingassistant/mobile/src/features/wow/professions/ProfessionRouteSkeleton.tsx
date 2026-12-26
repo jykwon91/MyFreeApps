@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_SKELETON_ROWS, PROFESSIONS_TEST_IDS, PROFESSION_ICON_SIZE } from "../../../constants/wowProfessions";
 import SectionCard from "../shared/SectionCard";
@@ -10,7 +10,7 @@ export default function ProfessionRouteSkeleton() {
     <SectionCard title={PROFESSIONS_MESSAGES.route}>
       <LoadingRegion label={PROFESSIONS_MESSAGES.loadingRoute} style={{ gap: spacing.md }} testID={PROFESSIONS_TEST_IDS.skeleton}>
         <Skeleton height={fontSize.md} width="80%" />
-        <Skeleton height={44} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
         <Skeleton height={fontSize.sm} width="60%" />
         {Array.from({ length: PROFESSIONS_SKELETON_ROWS }, (_, index) => (
           <View key={index} style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }}>

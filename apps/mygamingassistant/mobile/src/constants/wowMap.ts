@@ -66,7 +66,7 @@ export const MAP_GESTURE_IDS = {
 /** The canvas, in points on the screen. */
 export const MAP_CANVAS = {
   /** A pin or cluster this close to a tap is what was tapped. */
-  hitRadius: 22,
+  hitRadius: MIN_TOUCH_TARGET / 2,
   /** Clusters are drawn at least this far apart, so each is its own touch target. */
   clusterSpacing: MIN_TOUCH_TARGET,
   /** The left edge the map leaves to the system's swipe back. */

@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { TAX_REVIEW_MESSAGES as MESSAGES, TAX_REVIEW_SKELETON_ROWS } from "../../constants/taxReview";
 
 export default function TaxReviewSkeleton() {
@@ -6,7 +6,7 @@ export default function TaxReviewSkeleton() {
   return (
     <LoadingRegion label={MESSAGES.loading} style={{ gap: spacing.md, paddingHorizontal: spacing.lg }} testID="tax-review-skeleton">
       <Skeleton height={20} width="40%" />
-      <Skeleton height={44} width="100%" />
+      <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
       {TAX_REVIEW_SKELETON_ROWS.map((row) => (
         <Skeleton height={64} key={row} width="100%" />
       ))}

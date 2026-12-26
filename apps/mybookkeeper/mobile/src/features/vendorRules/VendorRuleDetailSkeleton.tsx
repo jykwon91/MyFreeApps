@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { VENDOR_RULE_DETAIL_SKELETON_FACTS, VENDOR_RULE_MESSAGES } from "../../constants/vendorRules";
 
@@ -17,7 +17,7 @@ export default function VendorRuleDetailSkeleton() {
           <Skeleton height={20} width="55%" />
         </View>
       ))}
-      <Skeleton height={44} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
     </LoadingRegion>
   );
 }

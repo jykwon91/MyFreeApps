@@ -6,6 +6,7 @@ import { worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeomet
 import { FULL_VIEW } from "@mygamingassistant/api-client/wow/worldMap/mapViewport";
 import { MAP_CANVAS } from "../src/constants/wowMap";
 import type { MapPinTarget } from "../src/types/MapPinTarget";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 import { mapTapResult } from "../src/utils/mapTapResult";
 import { artToScreen, mapFrame } from "../src/utils/worldMapScreen";
 import { defaultLayerPins } from "../test-support/continentPins";
@@ -70,5 +71,15 @@ describe("a tap on the map", () => {
     const elwynn = data.maps.get(ELWYNN);
     if (!elwynn) throw new Error("no Elwynn map");
     expect(mapTapResult(data, elwynn, [], frame, FULL_VIEW, { x: 200, y: 250 })).toEqual({ kind: "clear" });
+  });
+});
+
+describe("the tap area of a pin or cluster", () => {
+  it("is a touch target across", () => {
+    expect(MAP_CANVAS.hitRadius * 2).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+  });
+
+  it("leaves neighbouring clusters' areas apart", () => {
+    expect(MAP_CANVAS.hitRadius * 2).toBeLessThanOrEqual(MAP_CANVAS.clusterSpacing);
   });
 });

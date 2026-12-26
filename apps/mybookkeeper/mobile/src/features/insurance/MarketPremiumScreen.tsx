@@ -1,5 +1,5 @@
 import { useDeleteInsuranceBenchmarkMutation, useGetInsuranceBenchmarkQuery } from "@mybookkeeper/api-client/store/insuranceBenchmarksApi";
-import { EmptyState, LoadingButton, LoadingRegion, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { EmptyState, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast } from "@platform/mobile";
 import { useRef, useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { MARKET_MESSAGES } from "../../constants/insuranceMarket";
@@ -47,7 +47,7 @@ export default function MarketPremiumScreen() {
       <LoadingRegion label={MARKET_MESSAGES.loading} style={{ gap: spacing.md, padding: spacing.lg }} testID="market-premium-skeleton">
         <Skeleton height={20} width="40%" />
         <Skeleton height={28} />
-        <Skeleton height={44} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
       </LoadingRegion>
     );
   }

@@ -1537,6 +1537,28 @@ class TestCameraPhoneAppsKeepTheCameraPermission:
         )
 
 
+class TestSkeletonsMirrorTouchTargets:
+    """A skeleton bar standing in for a button, field or row is as tall as the control (`MIN_TOUCH_TARGET`), or the
+    screen jumps when the real controls arrive. A bare 44 or 48 hides the constant it should follow."""
+
+    _SOURCES = [
+        *sorted(_REPO_ROOT.glob("apps/*/mobile/src/**/*.tsx")),
+        *sorted((_REPO_ROOT / "packages" / "shared-mobile" / "src").glob("**/*.tsx")),
+    ]
+    _BARE_HEIGHT = re.compile(r"<Skeleton\b[^>]*\bheight=\{(?:44|48)\}")
+
+    def test_there_are_sources_to_check(self) -> None:
+        assert len(self._SOURCES) > 100
+
+    def test_no_skeleton_has_a_bare_touch_target_height(self) -> None:
+        offenders = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in self._SOURCES
+            if self._BARE_HEIGHT.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not offenders, f"Use height={{MIN_TOUCH_TARGET}} for a skeleton that stands in for a control: {offenders}"
+
+
 class TestMobileManifestsGetDependabotUpdates:
     """Dependabot only updates directories it's told about, so an app's mobile code
     with no entry would never get a dependency update and nothing would say so."""

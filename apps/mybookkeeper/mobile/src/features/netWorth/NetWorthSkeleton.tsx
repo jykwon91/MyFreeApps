@@ -1,5 +1,5 @@
 import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import SkeletonCard from "../moneyViews/SkeletonCard";
 import { NET_WORTH_CHART_HEIGHT, NET_WORTH_SKELETON_GROUPS, NET_WORTH_SKELETON_TILES } from "../../constants/netWorth";
@@ -21,7 +21,7 @@ export default function NetWorthSkeleton() {
       </SkeletonCard>
       <SkeletonCard testID="net-worth-skeleton-history">
         <Skeleton height={20} width="35%" />
-        <Skeleton height={44} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
         <Skeleton height={NET_WORTH_CHART_HEIGHT} />
       </SkeletonCard>
       {NET_WORTH_SKELETON_GROUPS.map((rows) => (

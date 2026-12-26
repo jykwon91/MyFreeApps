@@ -79,7 +79,8 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
 
   function exited(itemId: string | null, exit: LinkExit, mayRenew: boolean): void {
     const { error } = exit;
-    if (!error) {
+    // Leaving Link is no error. iOS sends none; Android sends an empty one (no code, no type), also when Link closes mid-flow.
+    if (!error || (!error.errorCode && !error.errorType)) {
       settle();
       return;
     }

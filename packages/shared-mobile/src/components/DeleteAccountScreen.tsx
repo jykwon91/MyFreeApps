@@ -16,6 +16,7 @@ import LoadingButton from "./LoadingButton";
 import LoadingRegion from "./LoadingRegion";
 import SecondFactorCodeField from "./SecondFactorCodeField";
 import Skeleton from "./Skeleton";
+import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
 const NOT_DELETED = "Your account wasn't deleted.";
 const UNCONFIRMED = "We couldn't confirm whether your account was deleted. Check again once you're connected.";
@@ -149,7 +150,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
         {showsCode ? <SecondFactorCodeField {...fields.target("code")} error={fieldErrors.code} secondFactor={secondFactor} /> : null}
         {twoFactor.enabled === null && twoFactor.failure === null ? (
           <LoadingRegion label={SECURITY_MESSAGES.loadingTwoStep}>
-            <Skeleton height={48} testID="two-factor-skeleton" />
+            <Skeleton height={MIN_TOUCH_TARGET} testID="two-factor-skeleton" />
           </LoadingRegion>
         ) : null}
         {twoFactor.failure !== null ? (

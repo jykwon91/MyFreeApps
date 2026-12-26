@@ -2,7 +2,7 @@ import { Pressable, Text } from "react-native";
 import { WELCOME_MANUAL_PHOTO_VIEWER_STYLE as STYLE } from "../../constants/welcomeManualPhotoViewer";
 import type { WelcomeManualViewerButtonProps } from "../../types/WelcomeManualViewerButtonProps";
 
-/** A round 44pt button over the photo. */
+/** A round touch-target button over the photo. */
 export default function WelcomeManualViewerButton({ disabled = false, glyph, label, onPress }: WelcomeManualViewerButtonProps) {
   return (
     <Pressable
