@@ -28,10 +28,10 @@ export function useRefinementProposal(
   const [mode, setMode] = useState<SuggestionMode>(SuggestionMode.VIEW);
   const [customText, setCustomText] = useState("");
   const [composerText, setComposerText] = useState("");
+  const [draftTarget, setDraftTarget] = useState(session.target_index);
   // Set at send time with the turn count before it; cleared when the real turn rows arrive (the
   // count goes up), not when the request settles, which would flicker the bubble out before the
   // refetched history holds it.
-  const [draftTarget, setDraftTarget] = useState(session.target_index);
   const [pendingEcho, setPendingEcho] = useState<{ text: string; baselineTurnCount: number } | null>(null);
 
   const [acceptPending, accept] = useAcceptPendingMutation();
