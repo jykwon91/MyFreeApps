@@ -261,6 +261,7 @@ async def classify_frames_for_lineup_decision(
             error_codes=[failure.error_type],
             reasoning=f"Claude API error ({failure.kind}, status={failure.status})",
             failure_kind=failure_kind_for(failure),
+            api_status=failure.status,
         )
 
     # A response arrived: whatever goes wrong from here on is deterministic for

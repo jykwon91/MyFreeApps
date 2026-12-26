@@ -57,6 +57,7 @@ from app.services.ingestion.chapter_post_processors import (
 )
 from app.services.ingestion import ingestion_ledger, sync_preflight
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.classifier_rejection_streak import ClassifierRejectionStreak
 from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import (
     Chapter,
@@ -210,6 +211,7 @@ async def _process_chapter(
     video_path: Path,
     db: AsyncSession,
     source: Source,
+    rejections: ClassifierRejectionStreak,
     claim: ChapterClaim,
 ) -> ChapterOutcome:
     """Strategy A: grid-extract, let Claude detect+pick, then create the row.
@@ -227,6 +229,8 @@ async def _process_chapter(
         return ChapterOutcome.FAILED
 
     result = await _classify_chapter(db, frames, video_meta, chapter, source)
+    if result is not None:
+        rejections.observe(result, (video_meta.video_id, chapter.start_seconds))
     verdict = chapter_verdict(result, video_meta, chapter, source) if result is not None else None
     if verdict is not None:
         return verdict
@@ -273,6 +277,7 @@ async def _process_video(
     source: Source,
     stats: SyncStats,
     on_progress: SyncProgressCallback,
+    rejections: ClassifierRejectionStreak,
 ) -> VideoOutcome:
     """Fetch full metadata, parse chapters, download, and create lineup rows.
 
@@ -360,7 +365,7 @@ async def _process_video(
         for chapter_idx, chapter in enumerate(chapters):
             outcome = await ingestion_ledger.run_claimed(
                 db, video_meta.video_id, chapter,
-                partial(_process_chapter, video_meta, chapter, video_path, db, source),
+                partial(_process_chapter, video_meta, chapter, video_path, db, source, rejections),
             )
             if outcome is ChapterOutcome.FAILED:
                 chapters_failed += 1
@@ -461,9 +466,10 @@ async def sync_source(
     )
 
     failed_videos = 0
+    rejections = ClassifierRejectionStreak()
     try:
         for video_meta in new_videos:
-            outcome = await _process_video(video_meta, download_dir, db, source, stats, on_progress)
+            outcome = await _process_video(video_meta, download_dir, db, source, stats, on_progress, rejections)
             if outcome is VideoOutcome.FAILED:
                 failed_videos += 1
             await on_progress(stats)
