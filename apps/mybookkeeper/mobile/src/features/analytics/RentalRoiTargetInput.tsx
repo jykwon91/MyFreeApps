@@ -91,7 +91,7 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
         )}
       </View>
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={{ fontSize: fontSize.xs, color: colors.destructiveText }} testID="rental-roi-target-error">
+        <Text style={{ fontSize: fontSize.xs, color: colors.destructiveText }} testID="rental-roi-target-error">
           {problem}
         </Text>
       ) : null}
