@@ -5,7 +5,7 @@ import {
 import type { RentalRoiCostLine } from "@mybookkeeper/api-client/types/analytics/rental-roi-cost-line";
 import type { RentalRoiProperty } from "@mybookkeeper/api-client/types/analytics/rental-roi-property";
 import { formatExactMoneyCents, rentalRoiCostLineLabel } from "@mybookkeeper/api-client/utils/rentalRoi";
-import { useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { RENTAL_ROI_MESSAGES } from "../../constants/rentalRoi";
@@ -36,7 +36,7 @@ export default function RentalRoiBreakEvenBreakdown({ property }: RentalRoiBreak
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push("/mortgages")}
-            style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-start" }}
           >
             <Text style={{ fontSize: fontSize.sm, color: colors.primary, fontWeight: "500" }}>{RENTAL_ROI_MESSAGES.addLoan}</Text>
           </Pressable>

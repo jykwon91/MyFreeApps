@@ -13,7 +13,7 @@ interface MapIconButtonProps {
   isLabelShown?: boolean;
 }
 
-/** A 44-point button over or beside the map; disabled, it is muted with only its outline. */
+/** A touch-target button over or beside the map; disabled, it is muted with only its outline. */
 export default function MapIconButton({ icon: Icon, label, onPress, disabled = false, isLabelShown = false }: MapIconButtonProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const tint = disabled ? colors.mutedForeground : colors.foreground;

@@ -2,6 +2,7 @@ import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worl
 import { MAP_ZOOM_STEP } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 import type { MapTab } from "../types/MapTab";
 import { RETRY_MESSAGES } from "./retry";
 
@@ -65,9 +66,9 @@ export const MAP_GESTURE_IDS = {
 /** The canvas, in points on the screen. */
 export const MAP_CANVAS = {
   /** A pin or cluster this close to a tap is what was tapped. */
-  hitRadius: 22,
-  /** Clusters are drawn at least this far apart, so each is its own 44-point target. */
-  clusterSpacing: 44,
+  hitRadius: MIN_TOUCH_TARGET / 2,
+  /** Clusters are drawn at least this far apart, so each is its own touch target. */
+  clusterSpacing: MIN_TOUCH_TARGET,
   /** The left edge the map leaves to the system's swipe back. */
   backSwipeEdge: 24,
   /** How far inside the visible part a zoomed picture's top or bottom edge may come: room for a pin's ring and name. */

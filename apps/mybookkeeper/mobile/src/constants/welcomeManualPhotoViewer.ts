@@ -1,3 +1,5 @@
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
+
 export const WELCOME_MANUAL_PHOTO_VIEWER_MESSAGES = {
   close: "Close photo viewer",
   previous: "Previous photo",
@@ -19,7 +21,7 @@ export const WELCOME_MANUAL_PHOTO_VIEWER_STYLE = {
   overlay: "rgba(0, 0, 0, 0.6)",
   onBackdrop: "#ffffff",
   mutedOnBackdrop: "#d4d4d4",
-  touchTarget: 44,
+  touchTarget: MIN_TOUCH_TARGET,
   glyphSize: 28,
   disabledOpacity: 0.4,
 } as const;

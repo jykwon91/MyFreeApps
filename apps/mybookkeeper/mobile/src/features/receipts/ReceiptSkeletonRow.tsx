@@ -1,4 +1,4 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 
 export default function ReceiptSkeletonRow() {
@@ -8,8 +8,8 @@ export default function ReceiptSkeletonRow() {
       <Skeleton height={20} width="70%" />
       <Skeleton height={14} width="45%" />
       <Skeleton height={14} width="35%" />
-      <Skeleton height={44} />
-      <Skeleton height={44} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
     </View>
   );
 }

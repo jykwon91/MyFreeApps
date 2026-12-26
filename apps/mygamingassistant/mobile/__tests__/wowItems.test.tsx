@@ -13,6 +13,7 @@ import { ITEM_COUNT_ANNOUNCE_DELAY_MS, ITEM_LEVEL_FIELDS_TEST_ID, ITEM_SKELETON_
 import { NUMBER_FIELD_MESSAGES } from "../src/constants/numberField";
 import { WOW_FOOTER_TEST_ID } from "../src/constants/wowFooter";
 import { renderApp } from "../test-support/renderApp";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -336,6 +337,6 @@ describe("while the list loads, again", () => {
     load.mockReturnValueOnce(new Promise(() => undefined));
     await renderApp(PAGE);
     await screen.findByTestId(`${ITEMS_TEST_ID}-pending`);
-    expect(screen.getByTestId(ITEM_SKELETON_ABOUT_TEST_ID, { includeHiddenElements: true })).toHaveStyle({ minHeight: 44 });
+    expect(screen.getByTestId(ITEM_SKELETON_ABOUT_TEST_ID, { includeHiddenElements: true })).toHaveStyle({ minHeight: MIN_TOUCH_TARGET });
   });
 });

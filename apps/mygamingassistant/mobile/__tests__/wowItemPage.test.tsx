@@ -11,6 +11,7 @@ import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src
 import { propValues } from "../test-support/renderedProps";
 import { renderApp } from "../test-support/renderApp";
 import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -199,7 +200,7 @@ describe("while an item loads, and when it fails", () => {
     const skeleton = await screen.findByTestId(ITEM_TEST_ID);
     for (const id of [ITEM_TEST_IDS.header, ITEM_TEST_IDS.tooltip, ITEM_TEST_IDS.howToGet]) expect(within(skeleton).getAllByTestId(id)).toHaveLength(1);
     // The About row's place, so nothing jumps when the page arrives.
-    expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: 44 });
+    expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: MIN_TOUCH_TARGET });
   });
 
   it("has those pieces once loaded", async () => {

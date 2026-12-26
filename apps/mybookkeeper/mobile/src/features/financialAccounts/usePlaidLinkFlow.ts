@@ -12,6 +12,7 @@ import { useDispatch } from "react-redux";
 import { PLAID_LINK_ERROR_CODES, PLAID_LINK_LOAD_TIMEOUT_MS, PLAID_REPORT } from "../../constants/bankConnections";
 import type { AppDispatch } from "../../lib/store";
 import type { PlaidLinkFlow } from "../../types/PlaidLinkFlow";
+import { plaidErrorOfEvent, plaidExitError, type PlaidErrorEvent } from "../../utils/plaidExitError";
 import { plaidExitMessage } from "../../utils/plaidExitMessage";
 import { plaidLinkPlatform } from "../../utils/plaidLinkPlatform";
 import { plaidLinkStartFailure } from "../../utils/plaidLinkStartFailure";
@@ -39,6 +40,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
   const [pending, setPending] = useState<PlaidPendingConnection | null>(null);
   const isOpen = useRef(false);
   const isMounted = useRef(true);
+  const lastErrorEvent = useRef<PlaidErrorEvent | null>(null);
   const loadLimit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -78,7 +80,8 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
   }
 
   function exited(itemId: string | null, exit: LinkExit, mayRenew: boolean): void {
-    const { error } = exit;
+    const error = plaidExitError(exit, lastErrorEvent.current);
+    // Leaving Link is no failure: both platforms send an empty error then, and no ERROR event came before it.
     if (!error) {
       settle();
       return;
@@ -104,6 +107,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       showToast(plaidLinkStartFailure(error), "error");
       return;
     }
+    lastErrorEvent.current = null;
     let isAnswered = false;
     function answer(handle: () => void): void {
       if (isAnswered) return;
@@ -126,7 +130,9 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
         token,
         onSuccess: (success) => answer(() => succeeded(itemId, success)),
         onExit: (exit) => answer(() => exited(itemId, exit, mayRenew)),
-        onEvent: () => undefined,
+        onEvent: (event) => {
+          lastErrorEvent.current = plaidErrorOfEvent(event) ?? lastErrorEvent.current;
+        },
       });
       if (isAnswered) return;
       clearTimeout(loadLimit.current);

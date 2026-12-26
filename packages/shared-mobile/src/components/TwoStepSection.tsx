@@ -12,6 +12,7 @@ import LoadingButton from "./LoadingButton";
 import LoadingRegion from "./LoadingRegion";
 import Skeleton from "./Skeleton";
 import TwoStepTurnOffSheet from "./TwoStepTurnOffSheet";
+import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
 /** Two-step sign-in: whether it's on, and turning it on or off. For a screen to scroll and refresh. */
 export default function TwoStepSection({ status, whatItProtects, confirmOwner, onTurnOn }: TwoStepSectionProps) {
@@ -57,7 +58,7 @@ export default function TwoStepSection({ status, whatItProtects, confirmOwner, o
       <LoadingRegion label={SECURITY_MESSAGES.loadingTwoStep} style={{ gap: spacing.md }} testID="two-step-skeleton">
         <Skeleton height={24} width="50%" />
         <Skeleton height={64} />
-        <Skeleton height={48} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
       </LoadingRegion>
     );
   }

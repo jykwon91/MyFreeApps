@@ -1537,6 +1537,53 @@ class TestCameraPhoneAppsKeepTheCameraPermission:
         )
 
 
+class TestSkeletonsMirrorTouchTargets:
+    """A skeleton bar standing in for a button, field or row is as tall as the control (`MIN_TOUCH_TARGET`), or the
+    screen jumps when the real controls arrive; a bar standing in for text takes the text's own height (MyBookkeeper's
+    `SKELETON_FACT_HEIGHT` for a label over a value). A bare 44 or 48 is neither, so it fails here.
+
+    What this does not catch: a bar sized by a variable or expression, a height in a `style` array built outside
+    the `<Skeleton ... />` element, other literals that are merely close to a target (46, 50), and whether the
+    constant chosen is the right one (control versus text): that is a review question."""
+
+    _SOURCES = [
+        *sorted(_REPO_ROOT.glob("apps/*/mobile/src/**/*.tsx")),
+        *sorted((_REPO_ROOT / "packages" / "shared-mobile" / "src").glob("**/*.tsx")),
+    ]
+    # Inside one <Skeleton ... /> element (an arrow function's `>` can't end it): height={44}, height={ 48 }, style={{ height: 44 }}.
+    _BARE_HEIGHT = re.compile(r"<Skeleton\b(?:(?!/>).)*?(?:\bheight=\{\s*(?:44|48)\s*\}|\bheight:\s*(?:44|48)\b)", re.DOTALL)
+
+    def test_there_are_sources_to_check(self) -> None:
+        assert len(self._SOURCES) > 100
+
+    @pytest.mark.parametrize(
+        "element",
+        [
+            "<Skeleton height={44} />",
+            "<Skeleton height={ 48 } width=\"100%\" />",
+            "<Skeleton style={{ height: 44 }} />",
+            "<Skeleton onLayout={(event) => size(event)} height={44} />",
+            "<Skeleton\n  height={48}\n/>",
+        ],
+    )
+    def test_the_pattern_catches_each_spelling(self, element: str) -> None:
+        assert self._BARE_HEIGHT.search(element)
+
+    def test_the_pattern_leaves_the_constants_and_other_heights_alone(self) -> None:
+        assert not self._BARE_HEIGHT.search("<Skeleton height={MIN_TOUCH_TARGET} /><Skeleton height={20} /><Chip height={44} />")
+
+    def test_no_skeleton_has_a_bare_touch_target_height(self) -> None:
+        offenders = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in self._SOURCES
+            if self._BARE_HEIGHT.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not offenders, (
+            "A skeleton bar's height is MIN_TOUCH_TARGET for a control, or the text's own height "
+            f"(SKELETON_FACT_HEIGHT in MyBookkeeper) for text, never a bare 44 or 48: {offenders}"
+        )
+
+
 class TestMobileManifestsGetDependabotUpdates:
     """Dependabot only updates directories it's told about, so an app's mobile code
     with no entry would never get a dependency update and nothing would say so."""

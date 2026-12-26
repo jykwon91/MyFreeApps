@@ -3,7 +3,7 @@ import { refreshCooldownCopy } from "@mygamingassistant/api-client/wow/data/refr
 import { usePriceRefresh } from "@mygamingassistant/api-client/wow/hooks/usePriceRefresh";
 import { cooldownMinutes } from "@mygamingassistant/api-client/wow/lib/refreshCooldown";
 import type { PriceHouse } from "@mygamingassistant/api-client/wow/types/priceHouse";
-import { LoadingButton, LoadingRegion, Skeleton, useAnnouncement, useTheme } from "@platform/mobile";
+import { LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { PRICE_MESSAGES, PRICE_NOTE_ANNOUNCE_DELAY_MS, PRICE_TEST_IDS } from "../../../constants/wowPrices";
@@ -34,7 +34,7 @@ export default function PriceRefreshButton({ house }: { house: PriceHouse }) {
   if (!isReady) {
     return (
       <LoadingRegion label={PRICE_MESSAGES.loadingRefresh} testID={PRICE_TEST_IDS.refreshSkeleton}>
-        <Skeleton height={44} width={128} />
+        <Skeleton height={MIN_TOUCH_TARGET} width={128} />
       </LoadingRegion>
     );
   }

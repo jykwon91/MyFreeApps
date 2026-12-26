@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { WELCOME_MANUAL_MESSAGES } from "../../constants/welcomeManuals";
 
 export default function WelcomeManualDetailSkeleton() {
@@ -8,7 +8,7 @@ export default function WelcomeManualDetailSkeleton() {
       <Skeleton height={28} width="70%" />
       <Skeleton height={20} width="40%" />
       <Skeleton height={60} />
-      <Skeleton height={44} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
       <Skeleton height={100} />
       <Skeleton height={100} />
     </LoadingRegion>

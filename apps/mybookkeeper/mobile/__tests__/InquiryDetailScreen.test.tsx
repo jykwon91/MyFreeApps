@@ -15,6 +15,7 @@ import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { aMessage, anInquiry, lastInquiryWrite, startInquiryServer } from "../test-support/inquiriesServer";
 import { holdWrites } from "../test-support/holdWrites";
 import { isInsideAccessibleParent } from "../test-support/isInsideAccessibleParent";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -426,7 +427,7 @@ describe("InquiryDetailScreen", () => {
       await renderScreen();
       await openNotes();
       const style = StyleSheet.flatten(screen.getByLabelText("Your notes").props.style);
-      expect(style.minHeight).toBeGreaterThan(44);
+      expect(style.minHeight).toBeGreaterThan(MIN_TOUCH_TARGET);
       expect(style.textAlignVertical).toBe("top");
     });
 

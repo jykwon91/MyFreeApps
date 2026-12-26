@@ -73,6 +73,9 @@ export const PLAID_LINK_ERROR_TYPES = {
   api: "API_ERROR",
 } as const;
 
+/** Link's event names the app reads. */
+export const PLAID_LINK_EVENT_NAMES = { error: "ERROR" } as const;
+
 /** Reports of Plaid Link failures carry these, so every one can be found by them. */
 export const PLAID_REPORT = {
   exitDescription: (error: Pick<LinkError, "errorType" | "errorCode">, metadata: Pick<LinkExitMetadata, "requestId" | "linkSessionId">) =>
