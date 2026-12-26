@@ -1,3 +1,4 @@
+import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import { formatTag } from "@platform/core/utils/tag";
 import { format, parseISO } from "date-fns";
 import { RENTAL_ROI_LOAN_LINE_LABELS } from "../constants/rentalRoiBreakdown";
@@ -10,6 +11,7 @@ import { RENTAL_ROI_FULL_WINDOW_MONTHS } from "../constants/rentalRoiWindow";
 import type { RentalRoiHeadline } from "../types/analytics/rental-roi-headline";
 import type { RentalRoiSummary } from "../types/analytics/rental-roi-summary";
 import { formatMoneyCents } from "./mortgageFormat";
+import { normalizeMoneyText } from "./normalizeMoneyText";
 
 /**
  * The target return from a URL param or input: clamped to 0–100, and anything
@@ -20,6 +22,18 @@ export function parseTargetReturnPct(raw: string | null): number {
   const value = Number(raw);
   if (!Number.isFinite(value)) return RENTAL_ROI_DEFAULT_TARGET_PCT;
   return Math.min(RENTAL_ROI_MAX_TARGET_PCT, Math.max(RENTAL_ROI_MIN_TARGET_PCT, value));
+}
+
+/**
+ * A target return typed on a keypad, clamped to 0–100: "7,5" and "7.5" both read as 7.5 whichever
+ * mark the keypad types. Blank is the default; anything that isn't a number is undefined, so the
+ * input can say so instead of quietly using the default.
+ */
+export function parseTypedTargetReturnPct(text: string, decimalSeparator: DecimalSeparator): number | undefined {
+  const normalized = normalizeMoneyText(text, decimalSeparator);
+  if (normalized === undefined) return undefined;
+  if (normalized === "") return RENTAL_ROI_DEFAULT_TARGET_PCT;
+  return Math.min(RENTAL_ROI_MAX_TARGET_PCT, Math.max(RENTAL_ROI_MIN_TARGET_PCT, Number(normalized)));
 }
 
 /** Cents → "+$300" / "-$420" / "$0" (whole dollars). */

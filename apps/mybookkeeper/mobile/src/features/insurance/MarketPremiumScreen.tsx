@@ -56,7 +56,14 @@ export default function MarketPremiumScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" refreshControl={refreshControl} testID="market-premium">
+    <>
+      <ScrollView
+        contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        testID="market-premium"
+      >
       <StaleDataBanner isShown={Boolean(error)} />
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MARKET_MESSAGES.blurb}</Text>
       {benchmark ? <MarketPremiumSummary benchmark={benchmark} /> : <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{MARKET_MESSAGES.none}</Text>}
@@ -72,7 +79,8 @@ export default function MarketPremiumScreen() {
           ) : null}
         </View>
       ) : null}
+      </ScrollView>
       {isEditing ? <MarketPremiumSheet existing={benchmark} onClose={() => setIsEditing(false)} /> : null}
-    </ScrollView>
+    </>
   );
 }

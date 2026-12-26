@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeGap, formatRatioPct, formatSignedMoneyCents, parseTargetReturnPct, rentalRoiHeadline } from "../utils/rentalRoi";
+import { describeGap, formatRatioPct, formatSignedMoneyCents, parseTargetReturnPct, parseTypedTargetReturnPct, rentalRoiHeadline } from "../utils/rentalRoi";
 
 describe("parseTargetReturnPct", () => {
   it("reads a number, including a fraction", () => {
@@ -70,5 +70,27 @@ describe("rentalRoiHeadline", () => {
     expect(rentalRoiHeadline({ ...base, properties_with_target: 0, gap_basis: "break_even" }).coverage).toBe(
       "add a purchase price to see a target",
     );
+  });
+});
+
+describe("parseTypedTargetReturnPct", () => {
+  it.each([".", ","] as const)("reads both '7,5' and '7.5' as 7.5 on a '%s' keypad", (separator) => {
+    expect(parseTypedTargetReturnPct("7,5", separator)).toBe(7.5);
+    expect(parseTypedTargetReturnPct("7.5", separator)).toBe(7.5);
+  });
+
+  it("clamps to 0-100", () => {
+    expect(parseTypedTargetReturnPct("250", ".")).toBe(100);
+    expect(parseTypedTargetReturnPct("0", ",")).toBe(0);
+  });
+
+  it("uses the default for a blank field", () => {
+    expect(parseTypedTargetReturnPct("  ", ",")).toBe(8);
+  });
+
+  it("is undefined, never the default, for text that isn't a number", () => {
+    expect(parseTypedTargetReturnPct("abc", ".")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("7,5,5", ",")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("-5", ".")).toBeUndefined();
   });
 });

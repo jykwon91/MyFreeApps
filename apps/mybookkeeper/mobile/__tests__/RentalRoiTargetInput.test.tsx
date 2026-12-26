@@ -1,8 +1,12 @@
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
-import { render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { RENTAL_ROI_MESSAGES as MESSAGES, RENTAL_ROI_TARGET_INPUT_MIN_WIDTH } from "../src/constants/rentalRoi";
 import RentalRoiTargetInput from "../src/features/analytics/RentalRoiTargetInput";
+
+let mockDecimalSeparator: "." | "," = ".";
+// deviceDecimalSeparator reads the device locale through this.
+jest.mock("@platform/core/utils/localeDecimalSeparator", () => ({ localeDecimalSeparator: () => mockDecimalSeparator }));
 
 async function showInput(isUpdating = false) {
   await render(<RentalRoiTargetInput isUpdating={isUpdating} onChange={jest.fn()} value={8} />);
@@ -39,5 +43,39 @@ describe("RentalRoiTargetInput accessibility", () => {
   it("shows the updating region as a busy progress indicator while updating", async () => {
     await showInput(true);
     expect(screen.getByRole("progressbar", { name: MESSAGES.updatingLabel })).toBeTruthy();
+  });
+});
+
+describe("RentalRoiTargetInput typed percentage", () => {
+  beforeEach(() => {
+    mockDecimalSeparator = ",";
+  });
+  afterEach(() => {
+    mockDecimalSeparator = ".";
+  });
+
+  async function typeAndBlur(text: string, onChange = jest.fn()) {
+    await render(<RentalRoiTargetInput isUpdating={false} onChange={onChange} value={8} />);
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId("rental-roi-target-input"), text);
+    });
+    await act(async () => {
+      fireEvent(screen.getByTestId("rental-roi-target-input"), "blur");
+    });
+    return { input: screen.getByTestId("rental-roi-target-input"), onChange };
+  }
+
+  it.each(["7,5", "7.5"])("commits %s as 7.5 on a comma keypad", async (text) => {
+    const { input, onChange } = await typeAndBlur(text);
+    expect(onChange).toHaveBeenCalledWith(7.5);
+    expect(input.props.value).toBe("7,5");
+    expect(screen.queryByTestId("rental-roi-target-error")).toBeNull();
+  });
+
+  it("names text that isn't a number and sends nothing, instead of using the default", async () => {
+    const { input, onChange } = await typeAndBlur("abc");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.props.value).toBe("abc");
+    expect(screen.getByTestId("rental-roi-target-error")).toHaveTextContent(MESSAGES.targetInvalid(","));
   });
 });
