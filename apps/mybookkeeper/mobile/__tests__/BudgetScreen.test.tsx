@@ -16,6 +16,7 @@ import { store } from "../src/lib/store";
 import { aBudgetMonth, startBudgetServer } from "../test-support/budgetServer";
 import { labelStartingWith } from "../test-support/labelStartingWith";
 import { resetSignedInStore } from "../test-support/renderScreen";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
@@ -195,10 +196,10 @@ describe("the budget screen", () => {
     expect(screen.getByTestId("budget-line-c3").props.accessibilityLabel).not.toContain("-$");
   });
 
-  it("gives every row and button a touch target of 44 points and the headings their role", async () => {
+  it("gives every row and button a touch target of the shared minimum and the headings their role", async () => {
     startBudgetServer();
     await loaded();
-    expect(StyleSheet.flatten(screen.getByTestId("budget-line-c1").props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByTestId("budget-line-c1").props.style).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     expect(within(screen.getByTestId("budget-summary")).getByRole("header")).toHaveTextContent(MESSAGES.totalsTitle);
     expect(within(screen.getByTestId("budget-categories")).getAllByRole("header")[0]).toHaveTextContent(MESSAGES.categoriesTitle);
     expect(screen.getByTestId("budget-month-title")).toHaveProp("accessibilityRole", "header");

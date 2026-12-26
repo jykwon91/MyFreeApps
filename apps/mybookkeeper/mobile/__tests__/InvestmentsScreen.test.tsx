@@ -16,6 +16,7 @@ import { aHolding, aHoldingList, startInvestmentsServer, TEST_ACCOUNT_1, TEST_AC
 import { labelStartingWith } from "../test-support/labelStartingWith";
 import { textContaining } from "../test-support/textContaining";
 import { resetSignedInStore } from "../test-support/renderScreen";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
@@ -270,13 +271,13 @@ describe("the investments screen", () => {
     expect(StyleSheet.flatten(screen.getByTestId("investments-total-value").props.style).flexWrap).toBe("wrap");
   });
 
-  it("gives the headings their role and a hand-kept holding a touch target of 44 points", async () => {
+  it("gives the headings their role and a hand-kept holding a touch target of the shared minimum", async () => {
     startInvestmentsServer();
     await loaded();
     expect(within(screen.getByTestId("investments-totals")).getByRole("header")).toHaveTextContent(MESSAGES.totalsTitle);
     expect(within(screen.getByTestId("investments-allocation")).getByRole("header")).toHaveTextContent(MSG.allocationTitle);
     expect(within(screen.getByTestId("investments-holdings")).getAllByRole("header")[0]).toHaveTextContent(MSG.holdingsTitle);
-    expect(StyleSheet.flatten(screen.getByTestId("holding-h1").props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByTestId("holding-h1").props.style).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     expect(screen.getByRole("button", { name: MSG.add }).props.accessibilityState?.disabled).toBeFalsy();
   });
 

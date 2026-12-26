@@ -29,6 +29,11 @@ describe("plaidExitMessage", () => {
     expect(plaidExitMessage(anError("NEW_CODE", "INVALID_REQUEST", "   "))).toBe(MESSAGES.linkStopped);
     expect(plaidExitMessage(anError("NEW_CODE", "INVALID_REQUEST"))).toBe(MESSAGES.linkStopped);
   });
+
+  it("says the connection didn't finish for an error with no code and no type, as Android's Link sends on leaving", () => {
+    const empty = { errorCode: undefined, errorType: undefined, errorMessage: "" } as unknown as LinkError;
+    expect(plaidExitMessage(empty)).toBe(MESSAGES.linkStopped);
+  });
 });
 
 describe("toPlaidPendingConnection", () => {

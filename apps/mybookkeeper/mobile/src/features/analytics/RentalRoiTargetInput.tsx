@@ -3,7 +3,7 @@ import {
   RENTAL_ROI_TARGET_DEBOUNCE_MS,
 } from "@mybookkeeper/api-client/constants/rentalRoi";
 import { parseTargetReturnPct } from "@mybookkeeper/api-client/utils/rentalRoi";
-import { FIELD_PRESETS, FieldLabel, LoadingRegion, useTheme } from "@platform/mobile";
+import { FIELD_PRESETS, FieldLabel, LoadingRegion, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { RENTAL_ROI_MESSAGES as MESSAGES, RENTAL_ROI_TARGET_INPUT_MIN_WIDTH } from "../../constants/rentalRoi";
@@ -69,7 +69,7 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
             borderWidth: 1,
             color: colors.foreground,
             fontSize: fontSize.sm,
-            minHeight: 44,
+            minHeight: MIN_TOUCH_TARGET,
             paddingHorizontal: spacing.sm,
             minWidth: RENTAL_ROI_TARGET_INPUT_MIN_WIDTH * fontScale,
           }}

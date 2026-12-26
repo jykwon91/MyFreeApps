@@ -7,7 +7,7 @@ import { PLAID_CONNECT_FAILURE_MESSAGES as FAILURE } from "@mybookkeeper/api-cli
 import { BANK_CONNECTION_MESSAGES as MESSAGES, LEAVE_MATCH_COPY, PLAID_LINK_LOAD_TIMEOUT_MS } from "../src/constants/bankConnections";
 import { FINANCIAL_ACCOUNT_MESSAGES } from "../src/constants/financialAccounts";
 import FinancialAccountsScreen from "../src/features/financialAccounts/FinancialAccountsScreen";
-import { aLinkSuccess, fakePlaidLink, finishLink, leaveLink, resetFakePlaidLink } from "../test-support/fakePlaidLinkSdk";
+import { aLinkSuccess, fakePlaidLink, finishLink, leaveLink, leaveLinkAsAndroidDoes, resetFakePlaidLink } from "../test-support/fakePlaidLinkSdk";
 import { anAccount } from "../test-support/financialAccountsServer";
 import { aPlaidItem, bodyOfRequest, requestsTo, startPlaidServer, type PlaidServer } from "../test-support/plaidServer";
 import { pressAlertButton } from "../test-support/pressAlertButton";
@@ -112,6 +112,25 @@ describe("connecting a bank on the phone", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(MESSAGES.linkStopped)).toBeNull();
     expect(reportClientError).not.toHaveBeenCalled();
+  });
+
+  it("says nothing when iOS Link closes with no error at all", async () => {
+    Platform.OS = "ios";
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => leaveLink());
+    expect(await screen.findByRole("button", { name: MSG.connect })).toBeEnabled();
+    expect(screen.queryByText(MESSAGES.linkStopped)).toBeNull();
+  });
+
+  it("says the connection didn't finish when Android Link closes with an error that has no code or type", async () => {
+    Platform.OS = "android";
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => leaveLinkAsAndroidDoes());
+    expect(await screen.findByText(MESSAGES.linkStopped)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.linkRefused)).toBeNull();
+    expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
   });
 
   it.each([

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import CheckRow from "../src/features/wow/checklists/CheckRow";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 describe("a check row", () => {
   it("is one checkbox with its state, named for what it ticks, a touch target tall", async () => {
@@ -8,7 +9,7 @@ describe("a check row", () => {
     await render(<CheckRow accessibilityLabel="Found: Book" isChecked label="Found" onToggle={onToggle} />);
     const box = screen.getByRole("checkbox", { name: "Found: Book" });
     expect(box.props.accessibilityState).toEqual({ checked: true, disabled: false });
-    expect(StyleSheet.flatten(box.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(box.props.style).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     await fireEvent.press(box);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });

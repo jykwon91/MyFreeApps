@@ -70,6 +70,15 @@ export function leaveLink(error?: FakeLinkError): void {
   lastSession().onExit(exit);
 }
 
+/** Android's native Link reports leaving it with an error object whose code and type are both missing, not with no error. */
+export function leaveLinkAsAndroidDoes(): void {
+  const exit = {
+    error: { errorCode: undefined, errorType: undefined, errorMessage: "" },
+    metadata: { linkSessionId: "session-1", requestId: "request-1" },
+  } as unknown as LinkExit;
+  lastSession().onExit(exit);
+}
+
 /** What Link returns for a bank with these accounts, as the native side sends it: strings, "" for none. */
 export function aLinkSuccess(accounts: { id: string; name: string; mask: string; type: string; subtype: string }[], bank = "Test Bank"): LinkSuccess {
   return {
