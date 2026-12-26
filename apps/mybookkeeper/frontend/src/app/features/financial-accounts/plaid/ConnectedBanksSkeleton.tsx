@@ -1,5 +1,5 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 
 const SKELETON_ROWS = 1;
 

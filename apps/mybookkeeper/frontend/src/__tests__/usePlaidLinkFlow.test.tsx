@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { PlaidLinkOnSuccessMetadata, PlaidLinkOptionsWithLinkToken } from "react-plaid-link";
 import { showError, showSuccess } from "@platform/ui";
 import { usePlaidLinkFlow } from "@/app/features/financial-accounts/plaid/usePlaidLinkFlow";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { PLAID_LINK_SESSION_STORAGE_KEY } from "@/shared/lib/session-storage-keys";
 
 const open = vi.fn<(linkToken: string | null) => void>();

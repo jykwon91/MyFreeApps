@@ -99,6 +99,31 @@ class TestLinkToken:
         assert create.await_args.kwargs["add_investments"] is True
         assert create.await_args.kwargs["item_id"] == _ITEM_ID
 
+    def test_the_website_is_the_default_platform(self, client: TestClient) -> None:
+        token = PlaidLinkTokenResponse(
+            link_token="link-3", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),
+        )
+        create = AsyncMock(return_value=token)
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={}).status_code == 200
+        assert create.await_args.kwargs["platform"] == "web"
+
+    @pytest.mark.parametrize("platform", ["ios", "android"])
+    def test_the_phone_says_which_platform_it_is(self, client: TestClient, platform: str) -> None:
+        token = PlaidLinkTokenResponse(
+            link_token="link-4", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),
+        )
+        create = AsyncMock(return_value=token)
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={"platform": platform}).status_code == 200
+        assert create.await_args.kwargs["platform"] == platform
+
+    def test_an_unknown_platform_is_a_422(self, client: TestClient) -> None:
+        create = AsyncMock()
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={"platform": "desktop"}).status_code == 422
+        create.assert_not_awaited()
+
     def test_add_investments_without_an_item_is_a_422(self, client: TestClient) -> None:
         assert client.post("/plaid/link-token", json={"add_investments": True}).status_code == 422
 

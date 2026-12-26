@@ -19,6 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
 from app.core.plaid_constants import (
+    PLAID_ANDROID_PACKAGE_NAME,
     PLAID_CLIENT_NAME,
     PLAID_COUNTRY_CODES,
     PLAID_ENVIRONMENT_URLS,
@@ -32,6 +33,7 @@ from app.core.plaid_constants import (
     PLAID_TRANSACTIONS_DAYS_REQUESTED,
     PLAID_WEBHOOK_PATH,
 )
+from app.core.plaid_link_platform import PlaidLinkPlatform
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
 from app.schemas.plaid.plaid_sync_batch import PlaidSyncBatch
 from app.schemas.plaid.wire.plaid_wire_account import PlaidWireAccount
@@ -109,11 +111,22 @@ def _parse[T: BaseModel](model: type[T], endpoint: str, data: dict[str, Any]) ->
         ) from exc
 
 
+def _oauth_return(platform: PlaidLinkPlatform) -> dict[str, str]:
+    """The fields that bring an OAuth bank back to where Link runs."""
+    if platform == "android":
+        return {"android_package_name": PLAID_ANDROID_PACKAGE_NAME}
+    if platform == "ios":
+        return {}
+    redirect_uri = _public_url(PLAID_OAUTH_REDIRECT_PATH)
+    return {"redirect_uri": redirect_uri} if redirect_uri else {}
+
+
 async def create_link_token(
     *,
     client_user_id: str,
     access_token: str | None = None,
     additional_consented_products: tuple[str, ...] = (),
+    platform: PlaidLinkPlatform = "web",
 ) -> PlaidWireLinkTokenResponse:
     """A Link token. With ``access_token`` it opens Link in update mode
     (reconnect an existing item) and asks for no products.
@@ -122,6 +135,8 @@ async def create_link_token(
     the app may call later without pulling or billing them now; in update
     mode it is how an existing item gains consent to a new product
     (https://plaid.com/docs/link/update-mode/).
+
+    ``platform`` picks how an OAuth bank returns (``plaid_link_platform``).
     """
     body: dict[str, Any] = {
         "client_name": PLAID_CLIENT_NAME,
@@ -139,9 +154,7 @@ async def create_link_token(
     webhook = _public_url(PLAID_WEBHOOK_PATH)
     if webhook:
         body["webhook"] = webhook
-    redirect_uri = _public_url(PLAID_OAUTH_REDIRECT_PATH)
-    if redirect_uri:
-        body["redirect_uri"] = redirect_uri
+    body.update(_oauth_return(platform))
     endpoint = "/link/token/create"
     return _parse(PlaidWireLinkTokenResponse, endpoint, await _post(endpoint, body))
 

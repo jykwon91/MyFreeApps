@@ -5,7 +5,7 @@ import { showError, showSuccess } from "@platform/ui";
 import { useCreatePlaidLinkTokenMutation, useMarkPlaidItemReconnectedMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { forgetPlaidLinkSession, persistPlaidLinkSession } from "@/shared/lib/plaidLinkSessionStorage";
 import { toPendingConnection } from "@/shared/lib/plaidPendingConnection";
 import type { PlaidLinkBeginOptions } from "@/shared/types/plaid/plaid-link-begin-options";

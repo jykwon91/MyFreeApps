@@ -1,0 +1,61 @@
+import type { LinkError, LinkExit, LinkSuccess, LinkTokenConfiguration, PlaidLinkSession } from "react-native-plaid-link-sdk";
+
+/**
+ * Stands in for react-native-plaid-link-sdk, a native module that doesn't exist under Jest (jest/plaidLinkSdk.js
+ * maps it here). It keeps each Link session the app starts, so a test can finish or leave Link as Plaid would.
+ */
+interface FakePlaidLink {
+  sessions: LinkTokenConfiguration[];
+  /** The tokens whose Link was shown. */
+  opened: string[];
+  /** The next session fails to start, as the native module does when it can't build Link. */
+  failNextCreate: Error | null;
+}
+
+export const fakePlaidLink: FakePlaidLink = { sessions: [], opened: [], failNextCreate: null };
+
+export function resetFakePlaidLink(): void {
+  fakePlaidLink.sessions = [];
+  fakePlaidLink.opened = [];
+  fakePlaidLink.failNextCreate = null;
+}
+
+export async function createPlaidLinkSession(config: LinkTokenConfiguration): Promise<PlaidLinkSession> {
+  const failure = fakePlaidLink.failNextCreate;
+  if (failure) {
+    fakePlaidLink.failNextCreate = null;
+    throw failure;
+  }
+  fakePlaidLink.sessions.push(config);
+  return {
+    open: async () => {
+      fakePlaidLink.opened.push(config.token);
+    },
+  };
+}
+
+function lastSession(): LinkTokenConfiguration {
+  const session = fakePlaidLink.sessions.at(-1);
+  if (!session) throw new Error("No Plaid Link session was started");
+  return session;
+}
+
+export function finishLink(success: LinkSuccess): void {
+  lastSession().onSuccess(success);
+}
+
+export function leaveLink(error?: Pick<LinkError, "errorCode" | "errorType"> & Partial<LinkError>): void {
+  const exit = {
+    error: error ? { errorMessage: "", ...error } : undefined,
+    metadata: { linkSessionId: "session-1", requestId: "request-1" },
+  } as LinkExit;
+  lastSession().onExit(exit);
+}
+
+/** What Link returns for a bank with these accounts, as the native side sends it: strings, "" for none. */
+export function aLinkSuccess(accounts: { id: string; name: string; mask: string; type: string; subtype: string }[], bank = "Test Bank"): LinkSuccess {
+  return {
+    publicToken: "public-sandbox-1",
+    metadata: { institution: { id: "ins_1", name: bank }, accounts, linkSessionId: "session-1" },
+  } as unknown as LinkSuccess;
+}

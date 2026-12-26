@@ -7,7 +7,7 @@ export const NET_WORTH_SCREEN_MESSAGES = {
   loadFailedHeading: "I couldn't load your net worth.",
   loadFailedBody: "Want me to try again?",
   emptyHeading: "Nothing to add up yet.",
-  emptyBody: "Accounts are connected on the website for now. You can add a mortgage here, or a property's value once it's listed.",
+  emptyBody: "Connect a bank on Financial Accounts to bring in its accounts. You can add a mortgage here, or a property's value once it's listed.",
   emptyAction: "Add a mortgage",
   noAmount: "—",
   updateLoanLabel: (name: string) => `Update ${name}`,

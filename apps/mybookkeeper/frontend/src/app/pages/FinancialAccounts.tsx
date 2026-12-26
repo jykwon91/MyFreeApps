@@ -11,7 +11,7 @@ import ConnectedBanksSection from "@/app/features/financial-accounts/plaid/Conne
 import PlaidAccountMatchDialog from "@/app/features/financial-accounts/plaid/PlaidAccountMatchDialog";
 import { usePlaidLinkFlow } from "@/app/features/financial-accounts/plaid/usePlaidLinkFlow";
 import { FINANCIAL_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/financial-account-messages";
-import { PLAID_MESSAGES } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES } from "@mybookkeeper/api-client/constants/plaidMessages";
 
 /**
  * Every account the person holds money in or owes money on, grouped into what

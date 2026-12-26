@@ -6,7 +6,7 @@ import {
 } from "@mybookkeeper/api-client/constants/plaidItemStatuses";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import { formatLastSynced } from "@mybookkeeper/api-client/utils/plaidItemFormat";
-import { PLAID_MESSAGES as MSG } from "./plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 
 /**
  * A second line about a connection's investment holdings, or null. A bank

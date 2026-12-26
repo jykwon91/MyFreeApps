@@ -166,6 +166,34 @@ async def test_link_token_in_update_mode_asks_for_no_products() -> None:
     assert "products" not in sent[0]
 
 
+async def test_an_android_link_token_returns_oauth_banks_to_the_app() -> None:
+    answer = {"link_token": "link-6", "expiration": "2026-11-23T12:00:00Z"}
+    with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:
+        await plaid_client.create_link_token(client_user_id="user-1", platform="android")
+    assert sent[0]["android_package_name"] == "org.myfreeapps.mybookkeeper"
+    # Plaid: "Do not pass a redirect_uri" with android_package_name.
+    assert "redirect_uri" not in sent[0]
+    assert sent[0]["webhook"] == "https://books.example/api/plaid/webhook"
+
+
+async def test_an_ios_link_token_sends_no_return_address() -> None:
+    answer = {"link_token": "link-7", "expiration": "2026-11-23T12:00:00Z"}
+    with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:
+        await plaid_client.create_link_token(client_user_id="user-1", access_token="access-1", platform="ios")
+    # The website's page isn't a universal link of the app, so it would open in the browser.
+    assert "redirect_uri" not in sent[0]
+    assert "android_package_name" not in sent[0]
+    assert sent[0]["access_token"] == "access-1"
+    assert sent[0]["webhook"] == "https://books.example/api/plaid/webhook"
+
+
+async def test_a_web_link_token_names_no_android_package() -> None:
+    answer = {"link_token": "link-8", "expiration": "2026-11-23T12:00:00Z"}
+    with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:
+        await plaid_client.create_link_token(client_user_id="user-1")
+    assert "android_package_name" not in sent[0]
+
+
 async def test_no_webhook_is_registered_from_a_plain_http_origin() -> None:
     answer = {"link_token": "link-3", "expiration": "2026-11-23T12:00:00Z"}
     with _plaid(lambda _: httpx.Response(200, json=answer)) as sent:

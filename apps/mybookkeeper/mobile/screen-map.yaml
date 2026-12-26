@@ -38,7 +38,7 @@ routes:
   /monthly-expenses:
     screen: (app)/monthly-expenses/index
   /plaid-oauth:
-    not_on_mobile: The return page of the website's bank-connect flow; bank linking is web-only for now.
+    not_on_mobile: The page an OAuth bank sends a browser back to mid-Link on the website. The phone connects banks on Financial Accounts with Plaid's own SDK, which handles the bank's return itself, so it has no page to come back to.
   /spending-categories:
     screen: (app)/spending-categories/index
   /forbidden:

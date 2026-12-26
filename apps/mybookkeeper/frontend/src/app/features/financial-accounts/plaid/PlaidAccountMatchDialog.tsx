@@ -7,7 +7,7 @@ import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plai
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { linkableFinancialAccounts, suggestPlaidAccountMatches } from "@mybookkeeper/api-client/utils/suggestPlaidAccountMatch";
 import FormDialogShell from "@/shared/components/ui/FormDialogShell";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import PlaidAccountMatchRow from "./PlaidAccountMatchRow";
 
 export interface PlaidAccountMatchDialogProps {

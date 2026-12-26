@@ -1,6 +1,6 @@
 import { useListPlaidItemsQuery } from "@mybookkeeper/api-client/store/plaidApi";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import ConnectedBankRow from "./ConnectedBankRow";
 import ConnectedBanksSkeleton from "./ConnectedBanksSkeleton";
 

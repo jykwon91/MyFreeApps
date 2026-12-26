@@ -72,6 +72,7 @@ async def create_link_token(
             organization_id=ctx.organization_id,
             item_id=payload.item_id,
             add_investments=payload.add_investments,
+            platform=payload.platform,
         )
     except PlaidItemNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_NOT_FOUND) from exc

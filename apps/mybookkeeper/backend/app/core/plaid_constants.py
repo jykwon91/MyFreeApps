@@ -47,6 +47,11 @@ PLAID_WEBHOOK_PATH: Final = "/api/plaid/webhook"
 # dashboard (Team Settings > API > Allowed redirect URIs).
 PLAID_OAUTH_REDIRECT_PATH: Final = "/plaid-oauth"
 
+# The phone app's Android package (``android.package`` in
+# ``mobile/app.json``), which OAuth banks return to on Android. It must be on
+# the Plaid dashboard's allowed Android package names.
+PLAID_ANDROID_PACKAGE_NAME: Final = "org.myfreeapps.mybookkeeper"
+
 # Webhook verification (https://plaid.com/docs/api/webhooks/webhook-verification/).
 PLAID_VERIFICATION_HEADER: Final = "Plaid-Verification"
 PLAID_WEBHOOK_JWT_ALGORITHM: Final = "ES256"

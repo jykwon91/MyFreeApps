@@ -5,7 +5,7 @@ import type { PlaidLinkAccount } from "@mybookkeeper/api-client/types/plaid/plai
 import type { TransactionScope } from "@mybookkeeper/api-client/types/transaction/TransactionScope";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import Select from "@/shared/components/ui/Select";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 
 const NEW_ACCOUNT = "";
 
