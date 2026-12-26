@@ -29,6 +29,8 @@ export const PLAID_MESSAGES = {
   linkFailed: "The bank connection didn't finish. Please try again.",
   matchTitle: "Add your bank accounts",
   matchHint: "For each account, add it as new or pick one you already track so its history stays together.",
+  matchAccountsLoading: "Loading your accounts…",
+  matchAccountsFailed: "Couldn't load your accounts, so I can't suggest which ones these are yet.",
   addAsNew: "Add as a new account",
   linkTo: "Account",
   filedAs: "File transactions as",

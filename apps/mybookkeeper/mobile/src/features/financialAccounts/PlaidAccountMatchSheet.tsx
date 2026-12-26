@@ -4,6 +4,7 @@ import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-
 import type { PlaidAccountSelection } from "@mybookkeeper/api-client/types/plaid/plaid-account-selection";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import { linkableFinancialAccounts, suggestPlaidAccountMatches } from "@mybookkeeper/api-client/utils/suggestPlaidAccountMatch";
+import { plaidMatchAccountsState } from "@mybookkeeper/api-client/utils/plaidMatchAccountsState";
 import { plaidConnectFailure } from "@mybookkeeper/api-client/utils/plaidConnectFailure";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { FormSheet, FormSheetCancelButton, LoadingButton, SectionError, useTheme, useToast } from "@platform/mobile";
@@ -36,6 +37,7 @@ export default function PlaidAccountMatchSheet({ connection, accounts, accountsF
   const { showToast } = useToast();
   const [connect] = useConnectPlaidItemMutation();
   const [isBusy, setIsBusy] = useState(false);
+  const accountsState = plaidMatchAccountsState(accounts, accountsFailed);
   const linkable = useMemo(() => linkableFinancialAccounts(accounts ?? []), [accounts]);
   const [selections, setSelections] = useState<PlaidAccountSelection[] | null>(null);
 
@@ -84,13 +86,13 @@ export default function PlaidAccountMatchSheet({ connection, accounts, accountsF
   return (
     <FormSheet discardCopy={LEAVE_MATCH_COPY} hasUnsavedChanges isBusy={isBusy} isOpen onRequestClose={onClose} title={MSG.matchTitle}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.matchHint}</Text>
-      {accountsFailed && accounts === undefined ? (
+      {accountsState === "failed" ? (
         <SectionError isRetrying={isRetryingAccounts} message={MESSAGES.matchAccountsFailed} onRetry={onRetryAccounts} retryLabel={MESSAGES.matchAccountsRetry} retryingLabel={MESSAGES.retrying} />
       ) : null}
       {connection.accounts.map((account, index) => (
         <PlaidAccountMatchRow account={account} isDisabled={isBusy} key={account.id} onChange={(next) => change(index, next)} options={optionsFor(index)} selection={current[index]} />
       ))}
-      <LoadingButton disabled={accounts === undefined} isLoading={isBusy} loadingText={MSG.saving} onPress={save}>
+      <LoadingButton disabled={accountsState !== "ready"} isLoading={isBusy} loadingText={MSG.saving} onPress={save}>
         {MSG.save}
       </LoadingButton>
       <FormSheetCancelButton>{MESSAGES.cancel}</FormSheetCancelButton>
