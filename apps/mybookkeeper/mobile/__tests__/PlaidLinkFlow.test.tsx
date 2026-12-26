@@ -142,6 +142,28 @@ describe("connecting a bank on the phone", () => {
     expect(screen.getByRole("button", { name: MSG.connect })).toBeEnabled();
   });
 
+  it("renews once and reports once when an ERROR event for an expired token is followed by an empty exit, as on Android", async () => {
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => emitLinkEvent("ERROR", { errorCode: "INVALID_LINK_TOKEN", errorType: "INVALID_INPUT" }));
+    await act(async () => leaveLink());
+    await waitFor(() => expect(fakePlaidLink.opened).toEqual(["link-sandbox-1", "link-sandbox-2"]));
+    expect(linkTokenBodies(server)).toHaveLength(2);
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "INVALID_LINK_TOKEN" }));
+    expect(screen.queryByText(MESSAGES.linkRefused)).toBeNull();
+  });
+
+  it("does not remember an error code carried by an event that is not an ERROR event", async () => {
+    const server = await show(startPlaidServer());
+    await connectABank(server);
+    await act(async () => emitLinkEvent("HANDOFF", { errorCode: "INSTITUTION_DOWN", errorType: "INSTITUTION_ERROR" }));
+    await act(async () => leaveLink());
+    expect(await screen.findByRole("button", { name: MSG.connect })).toBeEnabled();
+    expect(screen.queryByText(MESSAGES.bankUnavailable)).toBeNull();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
   it("forgets an ERROR event when the next attempt starts", async () => {
     const server = await show(startPlaidServer());
     await connectABank(server);
