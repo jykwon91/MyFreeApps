@@ -19,7 +19,7 @@ const PRINTED: Writer = { money: (cents, currency) => formatAccountBalance(cents
 const SPOKEN: Writer = {
   money: spokenBalance,
   price: spokenPrice,
-  share: (percent) => MESSAGES.spokenShare(formatShare(percent)),
+  share: MESSAGES.spokenShare,
   join: ", ",
 };
 
