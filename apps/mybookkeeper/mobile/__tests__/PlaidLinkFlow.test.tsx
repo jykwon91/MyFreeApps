@@ -94,8 +94,11 @@ describe("connecting a bank on the phone", () => {
   it("starts one Link for two quick taps", async () => {
     const server = await show(startPlaidServer());
     const button = screen.getByRole("button", { name: MSG.connect });
-    await fireEvent.press(button);
-    await fireEvent.press(button);
+    // Both taps land in the same frame, before the button can redraw as busy.
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
     await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(1));
     expect(linkTokenBodies(server)).toHaveLength(1);
   });
@@ -193,6 +196,22 @@ describe("connecting a bank on the phone", () => {
       expect(screen.queryByText(MESSAGES.bankLocked)).toBeNull();
       expect(reportClientError).toHaveBeenCalledTimes(1);
       expect(fakePlaidLink.opened).toEqual([]);
+      expect(linkTokenBodies(server)).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("lets a Link that was still loading go when the screen closes, saying nothing later", async () => {
+    const server = await show(startPlaidServer());
+    fakePlaidLink.hangNextCreate = true;
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
+      await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
+      await act(async () => screen.unmount());
+      await act(async () => jest.advanceTimersByTime(PLAID_LINK_LOAD_TIMEOUT_MS));
+      expect(reportClientError).not.toHaveBeenCalled();
       expect(linkTokenBodies(server)).toHaveLength(1);
     } finally {
       jest.useRealTimers();
@@ -351,6 +370,18 @@ describe("reconnecting a bank on the phone", () => {
     expect(await screen.findByText(MESSAGES.connectionGone)).toBeTruthy();
     await waitFor(() => expect(requestsTo(server, "/plaid/items")).toHaveLength(2));
     await waitFor(() => expect(screen.queryByRole("button", { name: MESSAGES.reconnectLabel("Test Bank") })).toBeNull());
+  });
+
+  it("starts one Link when Connect and Reconnect are tapped in the same frame", async () => {
+    const server = await show(startPlaidServer({ items: [needsSignIn] }));
+    const connect = screen.getByRole("button", { name: MSG.connect });
+    const reconnect = screen.getByRole("button", { name: MESSAGES.reconnectLabel("Test Bank") });
+    await act(async () => {
+      void fireEvent.press(reconnect);
+      void fireEvent.press(connect);
+    });
+    await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(1));
+    expect(linkTokenBodies(server)).toEqual([{ item_id: "p1", platform: "ios" }]);
   });
 
   it("offers no Reconnect for a working connection", async () => {

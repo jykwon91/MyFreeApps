@@ -2627,6 +2627,7 @@
         "mobile/src/utils/plaidExitMessage.ts",
         "mobile/src/utils/plaidLinkPlatform.ts",
         "mobile/src/utils/plaidLinkStartFailure.ts",
+        "mobile/src/utils/reportPlaidExit.ts",
         "mobile/src/utils/toPlaidPendingConnection.ts",
         "mobile/app.json",
         "mobile/package.json"

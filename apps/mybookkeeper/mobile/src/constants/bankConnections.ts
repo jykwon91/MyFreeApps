@@ -63,13 +63,12 @@ export const PLAID_LINK_ERROR_TYPES = {
 
 /** Reports of Plaid Link failures carry these, so every one can be found by them. */
 export const PLAID_REPORT = {
-  provider: "plaid",
   exitDescription: (error: Pick<LinkError, "errorType" | "errorCode">, metadata: Pick<LinkExitMetadata, "requestId" | "linkSessionId">) =>
     `Plaid Link exited with ${error.errorType} ${error.errorCode} (request ${metadata.requestId}, link session ${metadata.linkSessionId})`,
-  exitOperation: "plaid_link_exit",
   openDescription: "Plaid Link couldn't open",
   openCode: "plaid_link_open_failed",
-  openOperation: "plaid_link_open",
+  openTags: { provider: "plaid", operation: "plaid_link_open" },
+  exitTags: { provider: "plaid", operation: "plaid_link_exit" },
   loadTimeoutDescription: "Plaid Link didn't load or answer in time",
   loadTimeoutCode: "plaid_link_load_timeout",
   noAccountsDescription: "Plaid Link succeeded with no accounts",

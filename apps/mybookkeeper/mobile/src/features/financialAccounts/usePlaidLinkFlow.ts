@@ -6,7 +6,7 @@ import { isNotFound } from "@platform/core/utils/isNotFound";
 import { reportClientError, useToast } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { createPlaidLinkSession } from "react-native-plaid-link-sdk";
-import type { LinkError, LinkExit, LinkSuccess } from "react-native-plaid-link-sdk";
+import type { LinkExit, LinkSuccess } from "react-native-plaid-link-sdk";
 import { useDispatch } from "react-redux";
 import { PLAID_LINK_ERROR_CODES, PLAID_LINK_LOAD_TIMEOUT_MS, PLAID_REPORT } from "../../constants/bankConnections";
 import type { AppDispatch } from "../../lib/store";
@@ -14,17 +14,8 @@ import type { PlaidLinkFlow } from "../../types/PlaidLinkFlow";
 import { plaidExitMessage } from "../../utils/plaidExitMessage";
 import { plaidLinkPlatform } from "../../utils/plaidLinkPlatform";
 import { plaidLinkStartFailure } from "../../utils/plaidLinkStartFailure";
+import { reportPlaidExit } from "../../utils/reportPlaidExit";
 import { toPlaidPendingConnection } from "../../utils/toPlaidPendingConnection";
-
-const REPORT_TAGS = { provider: PLAID_REPORT.provider, operation: PLAID_REPORT.openOperation };
-
-function reportExit(error: LinkError, exit: LinkExit): void {
-  reportClientError({
-    description: PLAID_REPORT.exitDescription(error, exit.metadata),
-    code: error.errorCode,
-    tags: { provider: PLAID_REPORT.provider, operation: PLAID_REPORT.exitOperation },
-  });
-}
 
 /**
  * Plaid Link, in the app, from "Connect a bank" or "Reconnect" to its result. The server makes a Link
@@ -47,11 +38,13 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
   const [pending, setPending] = useState<PlaidPendingConnection | null>(null);
   const isOpen = useRef(false);
   const isMounted = useRef(true);
+  const loadLimit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      clearTimeout(loadLimit.current);
     };
   }, []);
 
@@ -76,7 +69,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
       return;
     }
     if (success.metadata.accounts.length === 0) {
-      reportClientError({ description: PLAID_REPORT.noAccountsDescription, code: PLAID_REPORT.noAccountsCode, tags: REPORT_TAGS });
+      reportClientError({ description: PLAID_REPORT.noAccountsDescription, code: PLAID_REPORT.noAccountsCode, tags: PLAID_REPORT.openTags });
       showToast(MSG.linkFailed, "error");
       return;
     }
@@ -91,7 +84,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     }
     const renews = error.errorCode === PLAID_LINK_ERROR_CODES.invalidLinkToken && mayRenew && isMounted.current;
     if (!renews) settle();
-    reportExit(error, exit);
+    reportPlaidExit(error, exit);
     if (renews) {
       void open(itemId, false);
       return;
@@ -114,15 +107,16 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
     function answer(handle: () => void): void {
       if (isAnswered) return;
       isAnswered = true;
-      clearTimeout(loadLimit);
+      clearTimeout(loadLimit.current);
       handle();
     }
     function failedToStart(description: string, code: string, error?: unknown): void {
       settle();
-      reportClientError({ description, error, code, tags: REPORT_TAGS });
+      reportClientError({ description, error, code, tags: PLAID_REPORT.openTags });
       showToast(MSG.startFailed, "error");
     }
-    const loadLimit = setTimeout(
+    // Cleared when Link answers, loads, or the screen goes away.
+    loadLimit.current = setTimeout(
       () => answer(() => failedToStart(PLAID_REPORT.loadTimeoutDescription, PLAID_REPORT.loadTimeoutCode)),
       PLAID_LINK_LOAD_TIMEOUT_MS,
     );
@@ -134,7 +128,7 @@ export function usePlaidLinkFlow(): PlaidLinkFlow {
         onEvent: () => undefined,
       });
       if (isAnswered) return;
-      clearTimeout(loadLimit);
+      clearTimeout(loadLimit.current);
       await session.open();
     } catch (error) {
       answer(() => failedToStart(PLAID_REPORT.openDescription, PLAID_REPORT.openCode, error));
