@@ -25,7 +25,12 @@ from fastapi import (
 )
 from platform_shared.api.storage_http import storage_not_configured_http_exception
 
-from app.api.lease_email_guard import record_lease_email, refuse_if_lease_email_limited, require_tenant_email
+from app.api.lease_email_guard import (
+    record_lease_email,
+    refuse_if_lease_email_limited,
+    require_tenant_email,
+    spend_automatic_lease_email,
+)
 from app.api.lease_reference_error_mapping import lease_reference_errors
 from app.api.lease_render_error_mapping import lease_render_errors
 from app.api.signed_lease_import_files import read_import_files
@@ -317,11 +322,14 @@ async def generate_lease(
     except signed_lease_service.SignedLeaseNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Lease not found") from exc
 
-    # Schedule auto-email out-of-band — never blocks the HTTP response.
-    # send_lease_to_tenant is fail-soft: skips silently with a logged
-    # event row when the applicant has no contact_email or when SMTP
-    # isn't configured.
+    # Auto-email goes out-of-band, never blocking the response; send_lease_to_tenant is
+    # fail-soft (skips with a logged event row when there's no contact_email or no SMTP).
+    # It counts against the per-user email allowance; past it the lease is still generated,
+    # the email is skipped, and the response carries the wait until a manual send can go.
     if should_auto_email:
+        wait = spend_automatic_lease_email(lease_id, ctx)
+        if wait is not None:
+            return detail.model_copy(update={"auto_email_skipped_retry_after_seconds": wait})
         background_tasks.add_task(
             send_lease_to_tenant,
             lease_id=lease_id,

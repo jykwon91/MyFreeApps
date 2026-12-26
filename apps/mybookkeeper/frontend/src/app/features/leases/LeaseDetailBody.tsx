@@ -30,6 +30,7 @@ import LeaseAttachmentsSection from "@/app/features/leases/LeaseAttachmentsSecti
 import LeaseTemplateSources from "@/app/features/leases/LeaseTemplateSources";
 import LeaseHouseCard from "@/app/features/leases/LeaseHouseCard";
 import { LEASE_DOCUMENTS_LOCKED_MESSAGE } from "@mybookkeeper/api-client/constants/leaseDocumentsLocked";
+import { leaseMadeText } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { isLeaseDocumentsLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseDocumentsLockedFailure";
 import LeaseAddTemplateModal from "@/app/features/leases/LeaseAddTemplateModal";
 import UndoExtensionDialog from "@/app/features/leases/UndoExtensionDialog";
@@ -111,8 +112,8 @@ export default function LeaseDetailBody({ leaseId }: Props) {
   async function handleGenerate() {
     if (!lease) return;
     try {
-      await generateLease(lease.id).unwrap();
-      showSuccess("Lease generated.");
+      const generated = await generateLease(lease.id).unwrap();
+      showSuccess(leaseMadeText("Lease generated.", generated.auto_email_skipped_retry_after_seconds));
     } catch (err) {
       if (isLeaseDocumentsLockedFailure(err)) {
         void refetch();

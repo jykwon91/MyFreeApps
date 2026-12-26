@@ -17,3 +17,10 @@ export function leaseExtendEmailTooMany(retryAfterSeconds: number | null): strin
     "Or extend without emailing and send the addendum to the tenant yourself."
   );
 }
+
+// The automatic email on a lease's first generate is skipped past the per-user allowance (the response then
+// carries the wait): say so after the usual "made it" text. No wait means the email went out as before.
+export function leaseMadeText(madeText: string, emailSkippedRetryAfterSeconds: number | null | undefined): string {
+  if (emailSkippedRetryAfterSeconds == null) return madeText;
+  return `${madeText} The email was not sent: limit reached. ${tryAgainIn(emailSkippedRetryAfterSeconds)}`;
+}
