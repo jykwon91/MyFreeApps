@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { vendorChunkGroups } from "../../../packages/shared-frontend/src/vite/vendorChunkGroups";
 
 const sharedFrontend = path.resolve(
   __dirname,
@@ -33,6 +34,11 @@ export default defineConfig({
         replacement: path.resolve(__dirname, "./src"),
       },
     ],
+  },
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: vendorChunkGroups } },
+    },
   },
   server: {
     port: 5174,
