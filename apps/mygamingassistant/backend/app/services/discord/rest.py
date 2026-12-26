@@ -20,11 +20,17 @@ from app.core.config import settings
 
 REST_TIMEOUT_S: Final = 8.0
 
+# Most a delivery client sleeps on 429s in one call.  A longer ``retry_after``
+# raises ``DiscordRateLimitedError`` (provably not sent) instead of letting
+# ``bounded`` cut the sleep off as a ``TimeoutError`` (which reads as in doubt).
+# Leaves room inside REST_TIMEOUT_S for the requests either side of the sleep.
+RATE_LIMIT_WAIT_BUDGET_S: Final = 3.0
+
 T = TypeVar("T")
 
 
-def make_rest_client() -> DiscordRestClient:
-    return DiscordRestClient(settings.discord_bot_token)
+def make_rest_client(*, max_rate_limit_wait_s: float | None = None) -> DiscordRestClient:
+    return DiscordRestClient(settings.discord_bot_token, max_rate_limit_wait_s=max_rate_limit_wait_s)
 
 
 async def bounded(call: Awaitable[T]) -> T:

@@ -76,6 +76,27 @@ class DiscordApiError(Exception):
         self.message = message
 
 
+class DiscordRateLimitedError(DiscordApiError):
+    """A 429 whose ``retry_after`` doesn't fit the caller's rate-limit wait budget.
+
+    Raised only by a client built with ``max_rate_limit_wait_s``, *before* the
+    wait: the 429 proves Discord refused the request, so no request is in
+    flight and nothing was delivered.  A caller that bounds the whole call with
+    a timeout can therefore tell this apart from a ``TimeoutError`` (a request
+    that may have reached Discord).  A subclass of :class:`DiscordApiError`
+    (``status`` 429), so existing ``except DiscordApiError`` handlers still work.
+
+    Attributes:
+        retry_after: The wait Discord asked for, in seconds (not capped).
+        is_global:   Whether Discord reports a global rate limit.
+    """
+
+    def __init__(self, code: int | None, message: str, *, retry_after: float, is_global: bool) -> None:
+        super().__init__(429, code, message)
+        self.retry_after = retry_after
+        self.is_global = is_global
+
+
 class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMembers, MessagePins):
     """Async Discord REST API client.
 
@@ -90,6 +111,12 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
         transport: Optional ``httpx.AsyncBaseTransport`` injected for tests
                    (e.g. ``httpx.MockTransport(handler)``).  When ``None``
                    (the default) the real network is used.
+        max_rate_limit_wait_s:
+                   Total seconds the client may sleep on 429s within one request.
+                   When the next sleep would exceed it, the client raises
+                   :class:`DiscordRateLimitedError` instead of sleeping.  ``None``
+                   (the default) keeps the plain behaviour: sleep up to
+                   ``MAX_SLEEP_CAP_S`` per 429, retry ``MAX_RETRIES`` times.
     """
 
     BASE_URL: Final = "https://discord.com/api/v10"
@@ -104,8 +131,10 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
         *,
         sleep: Any = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        max_rate_limit_wait_s: float | None = None,
     ) -> None:
         self._bot_token = bot_token
+        self._max_rate_limit_wait_s = max_rate_limit_wait_s
         self._sleep: Any = sleep if sleep is not None else asyncio.sleep
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -159,10 +188,13 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
         and the ``Retry-After`` header as a fallback.  Sleeps are bounded to
         ``MAX_SLEEP_CAP_S`` per attempt.  After ``MAX_RETRIES`` exhausted,
         returns the last (still-429) response so ``_raise_for_status`` can
-        convert it to ``DiscordApiError``.
+        convert it to ``DiscordApiError``.  With ``max_rate_limit_wait_s`` set, a
+        429 whose wait would push the request's total sleeping past it raises
+        :class:`DiscordRateLimitedError` instead.
         """
         client = self._assert_open()
         resp: httpx.Response | None = None
+        waited = 0.0
         for attempt in range(self.MAX_RETRIES):
             # httpx logs the full URL at INFO; a webhook path carries the token.
             hide = hide_request_urls.set(True)
@@ -177,17 +209,29 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
             except Exception:
                 data = {}
             raw_retry = data.get("retry_after") or resp.headers.get("Retry-After") or 1.0
-            retry_after = min(float(raw_retry), self.MAX_SLEEP_CAP_S)
+            requested = float(raw_retry)
+            retry_after = min(requested, self.MAX_SLEEP_CAP_S)
             is_global = bool(data.get("global", False))
             logger.warning(
-                "Discord rate limited: route=%s attempt=%d retry_after=%.2fs global=%s",
+                "Discord rate limited: route=%s attempt=%d retry_after=%.2fs global=%s discord_code=%s message=%r",
                 route_template(path),
                 attempt + 1,
-                retry_after,
+                requested,
                 is_global,
+                data.get("code"),
+                data.get("message", ""),
             )
             if attempt + 1 < self.MAX_RETRIES:
+                budget = self._max_rate_limit_wait_s
+                if budget is not None and waited + retry_after > budget:
+                    raise DiscordRateLimitedError(
+                        data.get("code"),
+                        str(data.get("message", "")),
+                        retry_after=requested,
+                        is_global=is_global,
+                    )
                 await self._sleep(retry_after)
+                waited += retry_after
         assert resp is not None
         return resp  # 429 after all retries; caller will raise DiscordApiError
 

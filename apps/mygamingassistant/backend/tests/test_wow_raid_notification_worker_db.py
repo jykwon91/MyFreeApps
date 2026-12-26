@@ -132,8 +132,13 @@ def fake_discord(monkeypatch: pytest.MonkeyPatch) -> FakeDiscord:
     async def _no_sleep(_seconds: float) -> None:
         return None
 
-    def _factory() -> DiscordRestClient:
-        return DiscordRestClient("test-bot-token", transport=httpx.MockTransport(fake.handler), sleep=_no_sleep)
+    def _factory(*, max_rate_limit_wait_s: float | None = None) -> DiscordRestClient:
+        return DiscordRestClient(
+            "test-bot-token",
+            transport=httpx.MockTransport(fake.handler),
+            sleep=_no_sleep,
+            max_rate_limit_wait_s=max_rate_limit_wait_s,
+        )
 
     monkeypatch.setattr(rest, "make_rest_client", _factory)
     monkeypatch.setattr(settings, "discord_enabled", True)
@@ -741,6 +746,51 @@ async def test_the_bounded_timeout_is_in_doubt(
     await db.refresh(row)
     assert row.last_error == "discord timeout"
     assert row.send_started_at == _NOW and row.next_attempt_at == _NOW + IN_DOUBT_RETRY_DELAY
+
+
+async def test_a_long_rate_limit_is_not_in_doubt_and_waits_the_retry_after(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    retry_after = 7200.0  # longer than the client's wait budget and any backoff
+    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(429, {"retry_after": retry_after, "global": False})]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.last_error == "discord status=429 code=None"
+    assert row.send_started_at is None  # nothing was sent: not in doubt
+    assert row.next_attempt_at == _NOW + timedelta(seconds=retry_after)
+    assert len(fake_discord.posts(CHANNEL)) == 1  # the client didn't sleep and retry
+
+
+async def test_a_short_retry_after_never_shortens_the_backoff(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    await wow_raid_notification_delivery_repo.mark_failed(
+        db, row, error="429", now=_NOW, retry_after=timedelta(seconds=1)
+    )
+    assert row.next_attempt_at == _NOW + wow_raid_notification_delivery_repo.backoff_delay(1)
+
+
+async def test_giving_up_after_rate_limits_is_not_delivery_unknown(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    row.attempts = MAX_ATTEMPTS - 1
+    await db.flush()
+    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(429, {"retry_after": 7200.0, "global": False})]
+
+    assert (await process_due_notifications(now=_NOW)).failed == 1
+    await db.refresh(row)
+    assert row.sent_at is not None and row.send_started_at is None
+    assert not (row.last_error or "").startswith("delivery_unknown")
 
 
 async def test_a_dm_in_doubt_is_retried_with_the_same_nonce(

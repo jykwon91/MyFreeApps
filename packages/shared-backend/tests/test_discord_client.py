@@ -28,6 +28,7 @@ from platform_shared.services.discord.client import (
     MISSING_PERMISSIONS,
     UNKNOWN_MESSAGE,
     DiscordApiError,
+    DiscordRateLimitedError,
     DiscordRestClient,
 )
 
@@ -64,6 +65,77 @@ def _json_response(data: Any, *, status: int = 200) -> httpx.Response:
 # ---------------------------------------------------------------------------
 # 429 rate-limit handling
 # ---------------------------------------------------------------------------
+
+class TestRateLimitWaitBudget:
+    @staticmethod
+    def _client(handler: Callable[[httpx.Request], httpx.Response], slept: list[float], budget: float | None) -> DiscordRestClient:
+        async def _sleep(n: float) -> None:
+            slept.append(n)
+
+        return DiscordRestClient(
+            _SECRET_TOKEN, transport=httpx.MockTransport(handler), sleep=_sleep, max_rate_limit_wait_s=budget
+        )
+
+    async def test_a_retry_after_over_the_budget_raises_without_sleeping(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        calls = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return _json_response({"retry_after": 30.0, "global": True, "code": 20028, "message": "slow down"}, status=429)
+
+        slept: list[float] = []
+        with caplog.at_level("WARNING"):
+            async with self._client(handler, slept, budget=3.0) as client:
+                with pytest.raises(DiscordRateLimitedError) as caught:
+                    await client.create_message("ch1", {"content": "hi"})
+
+        assert calls == 1 and slept == []
+        assert caught.value.retry_after == 30.0  # the real wait, not the 10 s sleep cap
+        assert caught.value.is_global is True
+        assert caught.value.status == 429 and caught.value.code == 20028
+        assert isinstance(caught.value, DiscordApiError)
+        assert "discord_code=20028" in caplog.text and "slow down" in caplog.text
+
+    async def test_a_retry_after_within_the_budget_still_sleeps_and_retries(self) -> None:
+        calls = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return _json_response({"retry_after": 1.5, "global": False}, status=429)
+            return _json_response({"id": "msg-ok"})
+
+        slept: list[float] = []
+        async with self._client(handler, slept, budget=3.0) as client:
+            assert (await client.create_message("ch1", {"content": "hi"}))["id"] == "msg-ok"
+        assert slept == [pytest.approx(1.5)]
+
+    async def test_sleeps_in_one_request_share_the_budget(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return _json_response({"retry_after": 2.0, "global": False}, status=429)
+
+        slept: list[float] = []
+        async with self._client(handler, slept, budget=3.0) as client:
+            with pytest.raises(DiscordRateLimitedError):
+                await client.create_message("ch1", {"content": "hi"})
+        assert slept == [pytest.approx(2.0)]  # a second 2 s would pass 3 s
+
+    async def test_without_a_budget_a_long_retry_after_is_capped_and_exhausts_as_before(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return _json_response({"retry_after": 30.0, "global": False}, status=429)
+
+        slept: list[float] = []
+        async with self._client(handler, slept, budget=None) as client:
+            with pytest.raises(DiscordApiError) as caught:
+                await client.create_message("ch1", {"content": "hi"})
+        assert not isinstance(caught.value, DiscordRateLimitedError)
+        assert caught.value.status == 429
+        assert slept == [DiscordRestClient.MAX_SLEEP_CAP_S] * (DiscordRestClient.MAX_RETRIES - 1)
+
 
 class TestRateLimit:
     async def test_retries_on_429_then_succeeds(self) -> None:
