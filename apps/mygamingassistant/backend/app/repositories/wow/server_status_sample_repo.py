@@ -5,18 +5,18 @@ transaction; these only flush.
 """
 from __future__ import annotations
 
-import zlib
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import and_, delete, func, insert, select, text
+from platform_shared.db.advisory_lock import lock_int, try_lock_scope
+from sqlalchemy import and_, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.server_status_sample import WowServerStatusSample
 from app.repositories.wow.status_streak import StatusStreak
 
 # Advisory-lock namespace (first int of the two-int form) for the recorder.
-_LOCK_NAMESPACE = zlib.crc32(b"mga.wow_server_status_sample") & 0x7FFFFFFF
+_LOCK_NAMESPACE = lock_int(b"mga.wow_server_status_sample")
 
 
 async def try_lock_region(db: AsyncSession, region: str) -> bool:
@@ -25,11 +25,7 @@ async def try_lock_region(db: AsyncSession, region: str) -> bool:
     False when another worker holds it — that worker is recording the same
     region, so this one can skip. Released automatically on commit / rollback.
     """
-    key = zlib.crc32(region.encode()) & 0x7FFFFFFF
-    result = await db.execute(
-        text("SELECT pg_try_advisory_xact_lock(:ns, :key)"), {"ns": _LOCK_NAMESPACE, "key": key},
-    )
-    return bool(result.scalar_one())
+    return await try_lock_scope(db, _LOCK_NAMESPACE, lock_int(region.encode()))
 
 
 async def latest_per_ruleset(db: AsyncSession, region: str) -> dict[str, WowServerStatusSample]:
