@@ -30,6 +30,7 @@ from .client_events import ScheduledEventsAndThreads
 from .client_files import InteractionFiles
 from .client_members import GuildMembers
 from .client_pins import MessagePins
+from .rate_limit import parse_rate_limit
 from .route_template import route_template
 
 logger = logging.getLogger(__name__)
@@ -164,32 +165,21 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
                 hide_request_urls.reset(hide)
             if resp.status_code != 429:
                 return resp
-            try:
-                data: dict[str, Any] = resp.json()
-            except Exception:
-                data = {}
-            raw_retry = data.get("retry_after") or resp.headers.get("Retry-After") or 1.0
-            requested = float(raw_retry)
+            requested, is_global, code, message = parse_rate_limit(resp)
             retry_after = min(requested, self.MAX_SLEEP_CAP_S)
-            is_global = bool(data.get("global", False))
             logger.warning(
                 "Discord rate limited: route=%s attempt=%d retry_after=%.2fs global=%s discord_code=%s message=%r",
                 route_template(path),
                 attempt + 1,
                 requested,
                 is_global,
-                data.get("code"),
-                data.get("message", ""),
+                code,
+                message,
             )
             if attempt + 1 < self.MAX_RETRIES:
                 budget = self._max_rate_limit_wait_s
                 if budget is not None and waited + retry_after > budget:
-                    raise DiscordRateLimitedError(
-                        data.get("code"),
-                        str(data.get("message", "")),
-                        retry_after=requested,
-                        is_global=is_global,
-                    )
+                    raise DiscordRateLimitedError(code, message, retry_after=requested, is_global=is_global)
                 await self._sleep(retry_after)
                 waited += retry_after
         assert resp is not None

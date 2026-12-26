@@ -225,6 +225,9 @@ async def process_due_notifications(
                 outcome = await _dispatch_safely(client, scope, claim, clock)
                 await _record(scope, claim, outcome, clock())
                 stats.count(outcome)
+                if isinstance(outcome, Failed) and outcome.global_limit:
+                    logger.warning("raid_notifications: global rate limit, ending the run")
+                    break
     except Exception:
         logger.exception("raid_notifications: run aborted")
 

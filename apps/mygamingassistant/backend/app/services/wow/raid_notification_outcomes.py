@@ -29,6 +29,8 @@ class Failed:
     in_doubt: bool = False
     # Discord's own ``retry_after`` for a 429 the shared client wouldn't sleep out.
     retry_after: timedelta | None = None
+    # A global limit: every send is refused until it lifts, so the run stops.
+    global_limit: bool = False
 
 
 @dataclass(frozen=True)

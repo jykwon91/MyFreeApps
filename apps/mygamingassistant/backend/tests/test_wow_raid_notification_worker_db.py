@@ -395,7 +395,7 @@ async def test_late_signups_get_one_dm_and_earlier_players_none_extra(
     await process_due_notifications(now=_NOW + timedelta(minutes=3))  # fallback: every DM delivered
 
     # Two hours on: a new signup, a queued player, a tentative one with DMs closed.
-    later = _NOW + timedelta(hours=2)
+    later = _NOW + timedelta(seconds=3000)
     await _signup(db, event, "52")
     await _signup(db, event, "53", status="queued")
     await _signup(db, event, "54", status="tentative")
@@ -754,7 +754,7 @@ async def test_a_long_rate_limit_is_not_in_doubt_and_waits_the_retry_after(
     db = bound_unit_of_work
     event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
     row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
-    retry_after = 7200.0  # longer than the client's wait budget and any backoff
+    retry_after = 3000.0  # longer than the client's wait budget and any backoff
     fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(429, {"retry_after": retry_after, "global": False})]
 
     assert (await process_due_notifications(now=_NOW)).failed == 1
@@ -785,7 +785,7 @@ async def test_giving_up_after_rate_limits_is_not_delivery_unknown(
     row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
     row.attempts = MAX_ATTEMPTS - 1
     await db.flush()
-    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(429, {"retry_after": 7200.0, "global": False})]
+    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [(429, {"retry_after": 3000.0, "global": False})]
 
     assert (await process_due_notifications(now=_NOW)).failed == 1
     await db.refresh(row)
@@ -1016,3 +1016,84 @@ async def test_a_send_taken_over_after_its_lease_posts_one_message(
     finally:
         async with scope() as db:
             await db.execute(delete(WowRaidGuild).where(WowRaidGuild.discord_guild_id == guild_discord_id))
+
+
+# ---------------------------------------------------------------------------
+# Rate limits that provably sent nothing
+# ---------------------------------------------------------------------------
+
+
+async def test_a_rate_limit_after_an_in_doubt_attempt_keeps_the_doubt_and_never_re_sends_past_the_window(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    row = await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1))
+    route = ("POST", f"/channels/{CHANNEL}/messages")
+    fake_discord.errors[route] = [(httpx.ReadTimeout("response lost"), True)]  # made, then lost
+
+    fake_discord.now = _NOW
+    await process_due_notifications(now=_NOW)
+    retry_at = _NOW + IN_DOUBT_RETRY_DELAY
+    retry_after = timedelta(seconds=3000)
+    fake_discord.queued[route] = [(429, {"retry_after": retry_after.total_seconds(), "global": False})]
+    fake_discord.now = retry_at
+    await process_due_notifications(now=retry_at)
+
+    await db.refresh(row)
+    assert row.send_started_at == _NOW  # the earlier doubt survives the clear refusal
+    assert row.next_attempt_at == retry_at + retry_after
+    assert row.sent_at is None
+
+    calls_before = len(fake_discord.calls)
+    past_window = row.next_attempt_at
+    assert past_window - _NOW > NONCE_DEDUPE_WINDOW
+    fake_discord.now = past_window
+    await process_due_notifications(now=past_window)
+
+    await db.refresh(row)
+    assert len(fake_discord.calls) == calls_before  # not re-sent
+    assert len(fake_discord.messages(CHANNEL)) == 1
+    assert row.sent_at is not None
+    assert (row.last_error or "").startswith("delivery_unknown")
+
+
+async def test_a_dm_rate_limit_is_a_failure_not_undeliverable_and_not_in_doubt(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    round_due = _NOW - timedelta(minutes=1)
+    event = await _raid(db, starts_at=_starts_for_round(round_due))
+    await _signup(db, event, "55")
+    dm = await _row(db, event, "consumables_reminder", round_due, target="55")
+    fake_discord.queued[("POST", "/channels/dm-55/messages")] = [(429, {"retry_after": 3000.0, "global": False})]
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert (stats.failed, stats.undeliverable) == (1, 0)
+    await db.refresh(dm)
+    assert dm.last_error == "discord status=429 code=None"
+    assert dm.send_started_at is None and dm.sent_at is None
+    assert dm.next_attempt_at == _NOW + timedelta(seconds=3000)
+
+
+@pytest.mark.parametrize(("is_global", "claimed"), [(True, 1), (False, 2)])
+async def test_only_a_global_rate_limit_ends_the_run(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, is_global: bool, claimed: int
+) -> None:
+    db = bound_unit_of_work
+    first_event = await _raid(db, starts_at=_NOW + timedelta(hours=40))
+    second_event = await _raid(db, starts_at=_NOW + timedelta(hours=41))
+    first = await _row(db, first_event, "signup_nudge", _NOW - timedelta(minutes=2))
+    second = await _row(db, second_event, "signup_nudge", _NOW - timedelta(minutes=1))
+    fake_discord.queued[("POST", f"/channels/{CHANNEL}/messages")] = [
+        (429, {"retry_after": 3000.0, "global": is_global})
+    ] * 2
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert (stats.claimed, stats.failed) == (claimed, claimed)
+    await db.refresh(first)
+    await db.refresh(second)
+    assert first.attempts == 1
+    assert second.attempts == claimed - 1  # a global limit leaves the next row unsent and unspent

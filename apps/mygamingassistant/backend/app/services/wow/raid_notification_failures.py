@@ -39,7 +39,11 @@ def failure_outcome(exc: Exception, fields: LogFields) -> Failed:
             "raid_notifications: Discord rate limited id=%s kind=%s event=%s retry_after=%.2fs global=%s discord_code=%s",
             *fields, exc.retry_after, exc.is_global, exc.code,
         )
-        return Failed(f"discord status=429 code={exc.code}", retry_after=timedelta(seconds=exc.retry_after))
+        return Failed(
+            f"discord status=429 code={exc.code}",
+            retry_after=timedelta(seconds=exc.retry_after),
+            global_limit=exc.is_global,
+        )
     if isinstance(exc, DiscordApiError):
         logger.warning(
             "raid_notifications: Discord refused id=%s kind=%s event=%s status=%d discord_code=%s",
