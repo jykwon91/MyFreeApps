@@ -7,15 +7,25 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { NET_WORTH_SCREEN_MESSAGES as MESSAGES } from "../../constants/netWorth";
+import type { WriteAccess } from "../../types/WriteAccess";
+import { useWriteAccess } from "../workspace/useWriteAccess";
 import NetWorthGroupSection from "./NetWorthGroupSection";
 import NetWorthHeadline from "./NetWorthHeadline";
 import NetWorthHistoryCard from "./NetWorthHistoryCard";
 import NetWorthSkeleton from "./NetWorthSkeleton";
 import PropertyValueSheet from "./PropertyValueSheet";
 
+/** Until the role is known the empty state gives no instruction: an owner would be misled by the viewer's words and a viewer by the owner's. */
+const EMPTY_BODY: Record<WriteAccess, string> = {
+  allowed: MESSAGES.emptyBody,
+  denied: MESSAGES.emptyBodyViewer,
+  loading: MESSAGES.emptyWhileRoleLoads,
+};
+
 /** What the person has minus what they owe: the total first, how it has moved, then every account, loan and property behind it. */
 export default function NetWorthScreen() {
   const { spacing } = useTheme();
+  const access = useWriteAccess();
   const [range, setRange] = useState<NetWorthRange>(NET_WORTH_DEFAULT_RANGE);
   const [editing, setEditing] = useState<NetWorthLine | null>(null);
   const netWorth = useGetNetWorthQuery();
@@ -50,8 +60,8 @@ export default function NetWorthScreen() {
         ) : null}
         {data && data.groups.length === 0 ? (
           <EmptyState
-            action={{ label: MESSAGES.emptyAction, onPress: () => router.push("/mortgages/new") }}
-            body={MESSAGES.emptyBody}
+            action={access === "allowed" ? { label: MESSAGES.emptyAction, onPress: () => router.push("/mortgages/new") } : undefined}
+            body={EMPTY_BODY[access]}
             heading={MESSAGES.emptyHeading}
           />
         ) : null}

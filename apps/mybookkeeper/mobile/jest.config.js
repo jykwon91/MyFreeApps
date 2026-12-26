@@ -19,6 +19,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
     "<rootDir>/../../../packages/shared-mobile/jest/safeAreaInsets.js",
     "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
+    "<rootDir>/jest/plaidLinkSdk.js",
   ],
   setupFilesAfterEnv: [
     "<rootDir>/../../../packages/shared-mobile/test-support/flushTimersAfterEach.ts",

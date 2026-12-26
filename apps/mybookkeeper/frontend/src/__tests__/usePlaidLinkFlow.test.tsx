@@ -3,7 +3,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { PlaidLinkOnSuccessMetadata, PlaidLinkOptionsWithLinkToken } from "react-plaid-link";
 import { showError, showSuccess } from "@platform/ui";
 import { usePlaidLinkFlow } from "@/app/features/financial-accounts/plaid/usePlaidLinkFlow";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+import { PLAID_INVESTMENTS_UNAVAILABLE_DETAIL } from "@mybookkeeper/api-client/constants/plaidNotConfigured";
 import { PLAID_LINK_SESSION_STORAGE_KEY } from "@/shared/lib/session-storage-keys";
 
 const open = vi.fn<(linkToken: string | null) => void>();
@@ -165,11 +166,19 @@ describe("usePlaidLinkFlow", () => {
   });
 
   it("says when investment syncing isn't turned on for this server", async () => {
-    createLinkToken.mockReturnValue({ unwrap: () => Promise.reject({ status: 503, data: {} }) });
+    createLinkToken.mockReturnValue({ unwrap: () => Promise.reject({ status: 503, data: { detail: PLAID_INVESTMENTS_UNAVAILABLE_DETAIL } }) });
     const { result } = renderHook(() => usePlaidLinkFlow());
     await act(() => result.current.begin("item-1", { addInvestments: true }));
     expect(showError).toHaveBeenCalledWith(MSG.investmentsNotEnabled);
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("blames the server's setup, not investments, when Add investments hits a setup fault", async () => {
+    createLinkToken.mockReturnValue({ unwrap: () => Promise.reject({ status: 503, data: { detail: "Bank sync isn't set up on this server" } }) });
+    const { result } = renderHook(() => usePlaidLinkFlow());
+    await act(() => result.current.begin("item-1", { addInvestments: true }));
+    expect(showError).toHaveBeenCalledWith(MSG.notConfigured);
+    expect(showError).not.toHaveBeenCalledWith(MSG.investmentsNotEnabled);
   });
 
   it("says when bank connections are not set up on the server", async () => {

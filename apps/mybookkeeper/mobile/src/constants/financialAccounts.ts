@@ -11,4 +11,5 @@ export const FINANCIAL_ACCOUNT_MESSAGES = {
   retrying: "Trying again...",
   noneHeading: "You don't have any accounts yet.",
   noneBody: "Your bank, card, loan and investment accounts show up here once they're set up.",
+  noneBodyWriter: "Connect a bank above and its accounts show up here.",
 } as const;

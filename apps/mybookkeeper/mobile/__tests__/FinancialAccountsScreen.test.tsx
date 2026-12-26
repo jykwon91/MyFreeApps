@@ -2,11 +2,12 @@ import api from "@platform/core/lib/api";
 import { financialAccountsApi } from "@mybookkeeper/api-client/store/financialAccountsApi";
 import { baseApi } from "@platform/core/store/baseApi";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
-import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
+import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { Provider } from "react-redux";
 import { FINANCIAL_ACCOUNT_LIST_TEXT as TEXT } from "@mybookkeeper/api-client/constants/financialAccountListText";
+import { PLAID_MESSAGES } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { FINANCIAL_ACCOUNT_MESSAGES as MESSAGES, FINANCIAL_ACCOUNT_SKELETON_SECTIONS } from "../src/constants/financialAccounts";
 import FinancialAccountsScreen from "../src/features/financialAccounts/FinancialAccountsScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
@@ -39,7 +40,9 @@ afterEach(() => {
 async function show() {
   await render(
     <Provider store={store}>
-      <FinancialAccountsScreen />
+      <ToastProvider bottomOffset={0}>
+        <FinancialAccountsScreen />
+      </ToastProvider>
     </Provider>,
   );
 }
@@ -87,7 +90,7 @@ describe("the financial accounts list", () => {
     await show();
     await screen.findByText("Everyday Checking ··4821");
     const headings = screen.getAllByRole("header").map((node) => node.props.children);
-    expect(headings).toEqual([TEXT.assets, TEXT.liabilities, TEXT.closed]);
+    expect(headings).toEqual([PLAID_MESSAGES.sectionTitle, TEXT.assets, TEXT.liabilities, TEXT.closed]);
   });
 
   it("leaves out a section with no accounts", async () => {
@@ -130,20 +133,22 @@ describe("the financial accounts list", () => {
     expect(screen.queryByTestId("financial-accounts-totals")).toBeNull();
   });
 
-  it("offers nothing to add, edit or link, and never points at the website", async () => {
+  it("offers only connecting a bank, in the app, and never points at the website", async () => {
     startFinancialAccountsServer({ items: [checking, card], totals: [usdTotals] });
     await show();
     await screen.findByText("Everyday Checking ··4821");
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    await screen.findByRole("button", { name: PLAID_MESSAGES.connect });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("explains an empty list in the app's own words, with no way to add one", async () => {
+  it("explains an empty list in the app's own words, pointing at Connect", async () => {
     startFinancialAccountsServer({ items: [], totals: [] });
     await show();
     await screen.findByText(MESSAGES.noneHeading);
-    expect(screen.getByText(MESSAGES.noneBody)).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    await screen.findByRole("button", { name: PLAID_MESSAGES.connect });
+    expect(screen.getByText(MESSAGES.noneBodyWriter)).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByText(/website|web|online/i)).toBeNull();
   });
 });

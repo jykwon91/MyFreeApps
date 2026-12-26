@@ -10,8 +10,10 @@ sync of the item it names.
 from __future__ import annotations
 
 import datetime as _dt
+import re
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -86,6 +88,34 @@ class TestLinkToken:
         assert response.status_code == 502
         assert "INTERNAL_SERVER_ERROR" not in response.text
 
+    @pytest.mark.parametrize(
+        ("error_type", "error_code"),
+        [
+            ("INVALID_REQUEST", "INVALID_FIELD"),
+            ("INVALID_REQUEST", "INVALID_CONFIGURATION"),
+            ("INVALID_INPUT", "INVALID_API_KEYS"),
+            ("INVALID_INPUT", "UNAUTHORIZED_ENVIRONMENT"),
+            ("INVALID_INPUT", "INVALID_PRODUCT"),
+        ],
+    )
+    def test_a_setup_fault_is_a_503_logged_at_error(
+        self, client: TestClient, caplog: pytest.LogCaptureFixture, error_type: str, error_code: str,
+    ) -> None:
+        refused = PlaidApiError(
+            endpoint="/link/token/create", status_code=400, error_type=error_type,
+            error_code=error_code, request_id="req-9",
+        )
+        with patch(f"{_ITEMS}.create_link_token", AsyncMock(side_effect=refused)):
+            response = client.post("/plaid/link-token", json={"platform": "android"})
+        assert response.status_code == 503
+        assert response.json()["detail"] == plaid_routes._NOT_CONFIGURED
+        errors = [r for r in caplog.records if r.levelname == "ERROR" and r.name == "app.api.plaid"]
+        assert len(errors) == 1
+        message = errors[0].getMessage()
+        assert f"error_type={error_type} error_code={error_code}" in message
+        assert "request_id=req-9" in message
+        assert "platform=android" in message
+
     def test_add_investments_is_passed_through(self, client: TestClient) -> None:
         token = PlaidLinkTokenResponse(
             link_token="link-2", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),
@@ -98,6 +128,31 @@ class TestLinkToken:
         assert response.status_code == 200
         assert create.await_args.kwargs["add_investments"] is True
         assert create.await_args.kwargs["item_id"] == _ITEM_ID
+
+    def test_the_website_is_the_default_platform(self, client: TestClient) -> None:
+        token = PlaidLinkTokenResponse(
+            link_token="link-3", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),
+        )
+        create = AsyncMock(return_value=token)
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={}).status_code == 200
+        assert create.await_args.kwargs["platform"] == "web"
+
+    @pytest.mark.parametrize("platform", ["ios", "android"])
+    def test_the_phone_says_which_platform_it_is(self, client: TestClient, platform: str) -> None:
+        token = PlaidLinkTokenResponse(
+            link_token="link-4", expiration=_dt.datetime(2026, 11, 23, tzinfo=_dt.timezone.utc),
+        )
+        create = AsyncMock(return_value=token)
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={"platform": platform}).status_code == 200
+        assert create.await_args.kwargs["platform"] == platform
+
+    def test_an_unknown_platform_is_a_422(self, client: TestClient) -> None:
+        create = AsyncMock()
+        with patch(f"{_ITEMS}.create_link_token", create):
+            assert client.post("/plaid/link-token", json={"platform": "desktop"}).status_code == 422
+        create.assert_not_awaited()
 
     def test_add_investments_without_an_item_is_a_422(self, client: TestClient) -> None:
         assert client.post("/plaid/link-token", json={"add_investments": True}).status_code == 422
@@ -114,7 +169,18 @@ class TestLinkToken:
                 "/plaid/link-token", json={"item_id": str(_ITEM_ID), "add_investments": True},
             )
         assert response.status_code == 503
+        assert response.json()["detail"] == plaid_routes._INVESTMENTS_UNAVAILABLE
         assert "INVALID_PRODUCT" not in response.text
+
+    def test_the_investments_503_detail_is_the_one_the_website_tells_apart(self) -> None:
+        # The website tells this 503 from a setup 503 by its detail, so the two must not drift.
+        constants = (
+            Path(__file__).parents[2] / "api-client" / "src" / "constants" / "plaidNotConfigured.ts"
+        ).read_text()
+        match = re.search(r'PLAID_INVESTMENTS_UNAVAILABLE_DETAIL = "([^"]+)"', constants)
+        assert match is not None
+        assert match.group(1) == plaid_routes._INVESTMENTS_UNAVAILABLE
+        assert plaid_routes._INVESTMENTS_UNAVAILABLE != plaid_routes._NOT_CONFIGURED
 
     def test_reconnecting_someone_elses_item_is_a_404(self, client: TestClient) -> None:
         with patch(f"{_ITEMS}.create_link_token", AsyncMock(side_effect=PlaidItemNotFoundError("x"))):

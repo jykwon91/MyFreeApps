@@ -42,6 +42,7 @@ export const Onboarding = lazy(() => import("@/app/pages/Onboarding"));
 export const PendingReceipts = lazy(() => import("@/app/pages/PendingReceipts"));
 export const PersonalFinances = lazy(() => import("@/app/pages/PersonalFinances"));
 export const PlaidOAuthReturn = lazy(() => import("@/app/pages/PlaidOAuthReturn"));
+export const PlaidPhoneReturn = lazy(() => import("@/app/pages/PlaidPhoneReturn"));
 export const PrivacyPolicy = lazy(() => import("@/app/pages/PrivacyPolicy"));
 export const Properties = lazy(() => import("@/app/pages/Properties"));
 export const PublicInquiryForm = lazy(() => import("@/app/pages/PublicInquiryForm"));

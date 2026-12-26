@@ -15,7 +15,11 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "bundleIdentifier": "org.myfreeapps.mybookkeeper"
+      "bundleIdentifier": "org.myfreeapps.mybookkeeper",
+      "appleTeamId": "68C2M8JL6K",
+      "associatedDomains": [
+        "applinks:mybookkeeper.myfreeapps.org"
+      ]
     },
     "android": {
       "allowBackup": false,

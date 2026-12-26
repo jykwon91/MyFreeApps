@@ -118,6 +118,15 @@
 
         root * /srv/frontend
 
+        # A phone app's universal links (apps/<app>/frontend/public/.well-known/):
+        # Apple reads this file as JSON, served as is, with no redirect. The
+        # `file` condition leaves an app without one on the SPA fallback.
+        @apple_app_site_association {
+            path /.well-known/apple-app-site-association
+            file
+        }
+        header @apple_app_site_association Content-Type "application/json"
+
         # Build assets. Vite emits every bundle under /assets/ with a content
         # hash in the filename (`WowProfessionsPage-BY91k5ug.js`), so an asset
         # that exists is safe to cache forever. An asset that does NOT exist

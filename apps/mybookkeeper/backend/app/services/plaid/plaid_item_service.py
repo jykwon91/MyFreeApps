@@ -22,6 +22,7 @@ from app.core.plaid_constants import (
     PLAID_ERROR_ITEM_NOT_FOUND,
 )
 from app.core.plaid_item_enums import PLAID_ITEM_STATUS_ACTIVE
+from app.core.plaid_link_platform import PlaidLinkPlatform
 from app.db.session import unit_of_work
 from app.mappers import plaid_account_mapper, plaid_item_mapper
 from app.models.integrations.plaid_item import PlaidItem
@@ -47,12 +48,14 @@ async def create_link_token(
     organization_id: uuid.UUID,
     item_id: uuid.UUID | None,
     add_investments: bool = False,
+    platform: PlaidLinkPlatform = "web",
 ) -> PlaidLinkTokenResponse:
     """A Link token for a new bank, a reconnect (``item_id``), or — with
     ``add_investments`` — update mode asking an existing item's owner to allow
-    investment holdings."""
+    investment holdings. ``platform`` is where Link runs (the website or the
+    phone app)."""
     if item_id is None:
-        token = await _new_connection_link_token(str(user_id))
+        token = await _new_connection_link_token(str(user_id), platform)
         return PlaidLinkTokenResponse(link_token=token.link_token, expiration=token.expiration)
     async with unit_of_work() as db:
         item = await _get_owned(db, item_id, user_id=user_id, organization_id=organization_id)
@@ -61,11 +64,14 @@ async def create_link_token(
         client_user_id=str(user_id),
         access_token=access_token,
         additional_consented_products=PLAID_ADDITIONAL_CONSENTED_PRODUCTS if add_investments else (),
+        platform=platform,
     )
     return PlaidLinkTokenResponse(link_token=token.link_token, expiration=token.expiration)
 
 
-async def _new_connection_link_token(client_user_id: str) -> PlaidWireLinkTokenResponse:
+async def _new_connection_link_token(
+    client_user_id: str, platform: PlaidLinkPlatform,
+) -> PlaidWireLinkTokenResponse:
     """New banks ask consent for investments too. If this server's Plaid
     account isn't enabled for Investments, Plaid refuses the whole token with
     INVALID_PRODUCT; connecting a bank must not depend on that, so the token
@@ -75,6 +81,7 @@ async def _new_connection_link_token(client_user_id: str) -> PlaidWireLinkTokenR
         return await plaid_client.create_link_token(
             client_user_id=client_user_id,
             additional_consented_products=PLAID_ADDITIONAL_CONSENTED_PRODUCTS,
+            platform=platform,
         )
     except PlaidApiError as exc:
         if exc.error_code != PLAID_ERROR_INVALID_PRODUCT:
@@ -84,7 +91,7 @@ async def _new_connection_link_token(client_user_id: str) -> PlaidWireLinkTokenR
             "request_id=%s. Enable Investments for this Plaid account; connecting banks only.",
             exc.error_type, exc.error_code, exc.request_id,
         )
-    return await plaid_client.create_link_token(client_user_id=client_user_id)
+    return await plaid_client.create_link_token(client_user_id=client_user_id, platform=platform)
 
 
 async def list_items(*, user_id: uuid.UUID, organization_id: uuid.UUID) -> list[PlaidItemResponse]:

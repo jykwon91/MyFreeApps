@@ -1,7 +1,7 @@
-import { PLAID_ITEM_STATUS_ERROR, PLAID_ITEM_STATUS_LOGIN_REQUIRED } from "@mybookkeeper/api-client/constants/plaidItemStatuses";
-import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
-import { formatLastSynced } from "@mybookkeeper/api-client/utils/plaidItemFormat";
-import { PLAID_MESSAGES as MSG } from "./plaid-messages";
+import { PLAID_ITEM_STATUS_ERROR, PLAID_ITEM_STATUS_LOGIN_REQUIRED } from "../constants/plaidItemStatuses";
+import { PLAID_MESSAGES as MSG } from "../constants/plaidMessages";
+import type { PlaidItem } from "../types/plaid/plaid-item";
+import { formatLastSynced } from "./plaidItemFormat";
 
 /** The one line under a connection's name: what's wrong with it, or when it last synced. */
 export function plaidItemStatusNote(item: PlaidItem): string {

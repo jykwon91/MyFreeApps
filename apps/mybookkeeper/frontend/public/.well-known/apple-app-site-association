@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["68C2M8JL6K.org.myfreeapps.mybookkeeper"],
+        "components": [
+          {
+            "/": "/mobile/plaid-oauth",
+            "comment": "Where an OAuth bank returns to Plaid Link in the phone app (PLAID_IOS_OAUTH_REDIRECT_PATH). Only this path: every website page stays in the browser."
+          }
+        ]
+      }
+    ]
+  }
+}

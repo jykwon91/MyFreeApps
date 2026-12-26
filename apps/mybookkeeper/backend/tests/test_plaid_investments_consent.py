@@ -74,7 +74,7 @@ async def test_a_new_bank_is_asked_consent_for_investments(
         token = await svc.create_link_token(user_id=test_user.id, organization_id=test_org.id, item_id=None)
     assert token.link_token == "link-1"
     create.assert_awaited_once_with(
-        client_user_id=str(test_user.id), additional_consented_products=("investments",),
+        client_user_id=str(test_user.id), additional_consented_products=("investments",), platform="web",
     )
 
 
@@ -85,7 +85,7 @@ async def test_without_investments_enabled_a_bank_still_connects(
     with _session(db), patch(_CREATE, create):
         token = await svc.create_link_token(user_id=test_user.id, organization_id=test_org.id, item_id=None)
     assert token.link_token == "link-1"
-    assert create.await_args_list[1].kwargs == {"client_user_id": str(test_user.id)}
+    assert create.await_args_list[1].kwargs == {"client_user_id": str(test_user.id), "platform": "web"}
 
 
 async def test_any_other_refusal_still_raises(
@@ -108,7 +108,7 @@ async def test_add_investments_opens_update_mode_with_the_consent(
         )
     create.assert_awaited_once_with(
         client_user_id=str(test_user.id), access_token="access-1",
-        additional_consented_products=("investments",),
+        additional_consented_products=("investments",), platform="web",
     )
 
 
@@ -120,6 +120,42 @@ async def test_a_plain_reconnect_asks_no_new_consent(
     with _session(db), patch(_CREATE, create):
         await svc.create_link_token(user_id=test_user.id, organization_id=test_org.id, item_id=item.id)
     assert create.await_args.kwargs["additional_consented_products"] == ()
+
+
+@pytest.mark.parametrize("platform", ["ios", "android"])
+async def test_a_phone_link_token_says_where_link_runs(
+    db: AsyncSession, test_user: User, test_org: Organization, platform: str,
+) -> None:
+    create = AsyncMock(return_value=_TOKEN)
+    with _session(db), patch(_CREATE, create):
+        await svc.create_link_token(
+            user_id=test_user.id, organization_id=test_org.id, item_id=None, platform=platform,
+        )
+    assert create.await_args.kwargs["platform"] == platform
+
+
+async def test_a_phone_still_connects_without_investments_enabled(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    create = AsyncMock(side_effect=[_refusal("INVALID_PRODUCT"), _TOKEN])
+    with _session(db), patch(_CREATE, create):
+        await svc.create_link_token(
+            user_id=test_user.id, organization_id=test_org.id, item_id=None, platform="android",
+        )
+    assert create.await_args_list[1].kwargs == {"client_user_id": str(test_user.id), "platform": "android"}
+
+
+async def test_a_phone_reconnect_says_where_link_runs(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    item = await _item(db, test_org, test_user)
+    create = AsyncMock(return_value=_TOKEN)
+    with _session(db), patch(_CREATE, create):
+        await svc.create_link_token(
+            user_id=test_user.id, organization_id=test_org.id, item_id=item.id, platform="ios",
+        )
+    assert create.await_args.kwargs["access_token"] == "access-1"
+    assert create.await_args.kwargs["platform"] == "ios"
 
 
 async def test_someone_elses_connection_cannot_gain_consent(

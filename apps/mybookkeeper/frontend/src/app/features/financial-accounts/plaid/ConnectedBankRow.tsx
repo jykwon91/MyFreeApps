@@ -5,9 +5,9 @@ import { useDisconnectPlaidItemMutation, useSyncPlaidItemMutation } from "@myboo
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { describeSyncChanges } from "@mybookkeeper/api-client/utils/plaidItemFormat";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { plaidInvestmentsNote } from "@/shared/lib/plaidInvestmentsNote";
-import { plaidItemStatusNote } from "@/shared/lib/plaidItemStatusNote";
+import { plaidItemStatusNote } from "@mybookkeeper/api-client/utils/plaidItemStatusNote";
 
 const CONFLICT = 409;
 

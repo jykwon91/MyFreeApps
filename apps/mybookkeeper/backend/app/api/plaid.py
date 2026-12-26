@@ -17,7 +17,7 @@ from platform_shared.core.provider_webhook_limit import make_check_provider_webh
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
-from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
+from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT, PLAID_LINK_CONFIG_ERROR_CODES
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
 from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
@@ -72,6 +72,7 @@ async def create_link_token(
             organization_id=ctx.organization_id,
             item_id=payload.item_id,
             add_investments=payload.add_investments,
+            platform=payload.platform,
         )
     except PlaidItemNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_NOT_FOUND) from exc
@@ -80,6 +81,13 @@ async def create_link_token(
     except PlaidApiError as exc:
         if payload.add_investments and exc.error_code == PLAID_ERROR_INVALID_PRODUCT:
             raise HTTPException(status_code=503, detail=_INVESTMENTS_UNAVAILABLE) from exc
+        if exc.error_code in PLAID_LINK_CONFIG_ERROR_CODES:
+            logger.error(
+                "Plaid refused a Link token over this server's setup: error_type=%s error_code=%s "
+                "request_id=%s platform=%s",
+                exc.error_type, exc.error_code, exc.request_id, payload.platform,
+            )
+            raise HTTPException(status_code=503, detail=_NOT_CONFIGURED) from exc
         raise _plaid_failure() from exc
 
 
