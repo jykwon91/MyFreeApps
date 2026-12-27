@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 /** The names a screen shows as links or text, none of which may be a way off the phone's own pages. */
-const NOT_YET = ["Directions", "Crafting guide", "See who sells it on Reputation rewards", "Materials for one craft", "Buy one at the auction house", "Find an item"];
+const NOT_YET = ["Crafting guide", "See who sells it on Reputation rewards", "Materials for one craft", "Buy one at the auction house", "Find an item"];
 
 describe("an item with a dungeon boss", () => {
   it("shows its header, its tooltip block and where it drops, with its source tag", async () => {
@@ -56,6 +56,8 @@ describe("an item with a dungeon boss", () => {
     expect(within(how).getByText(/Emperor Dagran Thaurissan · boss/)).toBeTruthy();
     expect(within(how).getByText(/In Blackrock Depths/)).toBeTruthy();
     expect(within(how).getByRole("button", { name: "No Forever source: what this means" })).toBeTruthy();
+    // The door's Directions, which the website has next to it.
+    expect(within(how).getByRole("link", { name: "Directions to Blackrock Depths entrance" })).toBeTruthy();
   });
 
   it("has Back only the phone's own, and no link to what the phone doesn't have yet", async () => {
