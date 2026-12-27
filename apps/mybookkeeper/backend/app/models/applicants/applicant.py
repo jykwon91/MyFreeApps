@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -178,12 +177,12 @@ class Applicant(Base):
 
     @property
     def contract_end(self) -> _dt.date | None:
-        """When this applicant's tenancy ends, from their non-deleted executed leases (``tenancy_end``).
+        """When this applicant's tenancy ends, from their non-deleted leases (``tenancy_end``).
 
-        Returns ``None`` when:
-        - no executed lease exists yet (pre-signature; a draft, generated or sent lease
-          does not count),
-        - no executed lease has an end (``ends_on``, or the day it was ended), or the latest
+        Executed leases decide; a draft, generated or sent lease counts only while the tenant
+        has no executed lease at all. Returns ``None`` when:
+        - the applicant has no lease,
+        - no counted lease has an end (``ends_on``, or the day it was ended), or the latest
           running one has no ``ends_on`` (month-to-month), OR
         - the ``signed_leases`` relationship has not been eager-loaded —
           we deliberately do NOT trigger a lazy-load here because the

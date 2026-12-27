@@ -374,8 +374,9 @@ def is_ended(applicant: Applicant, today: _dt.date) -> bool:
     True if:
     - ``tenant_ended_at`` is set (manual end by host), OR
     - the tenancy's end (``Applicant.contract_end``: the latest end among the
-      executed leases, a host-ended lease ending when it was ended) is before today. Reads ``applicant.contract_end`` — caller MUST
-      eager-load ``signed_leases`` or this returns ``False`` regardless
+      executed leases, or among the others while there is none; a host-ended lease
+      ends when it was ended) is before today. Reads ``applicant.contract_end``;
+      the caller MUST eager-load ``signed_leases`` or this returns ``False`` regardless
       of the actual lease state.
     """
     if applicant.tenant_ended_at is not None:

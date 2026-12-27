@@ -8,7 +8,7 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.expression import FunctionElement
 
 
-class utc_date(FunctionElement):  # noqa: N801 - reads as a SQL function
+class utc_date(FunctionElement):
     type = Date()
     name = "utc_date"
     inherit_cache = True

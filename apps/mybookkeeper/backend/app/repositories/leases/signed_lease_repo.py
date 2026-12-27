@@ -149,6 +149,20 @@ async def list_for_applicant(
     return list(result.scalars().all())
 
 
+async def list_live_for_applicant(
+    db: AsyncSession, *, organization_id: uuid.UUID, applicant_id: uuid.UUID,
+) -> list[SignedLease]:
+    """Every non-deleted lease of one applicant whoever created it: the set ``Applicant.signed_leases`` holds."""
+    result = await db.execute(
+        select(SignedLease).where(
+            SignedLease.organization_id == organization_id,
+            SignedLease.applicant_id == applicant_id,
+            SignedLease.deleted_at.is_(None),
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def list_for_tenant(
     db: AsyncSession,
     *,

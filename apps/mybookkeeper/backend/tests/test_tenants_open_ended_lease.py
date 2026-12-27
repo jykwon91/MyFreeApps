@@ -11,6 +11,7 @@ SQL runs on SQLite and, when ``MBK_TEST_POSTGRES_URL`` is set, on Postgres too.
 """
 import datetime as _dt
 import os
+import time
 import uuid
 from collections.abc import AsyncIterator
 
@@ -19,6 +20,7 @@ import pytest_asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.core.lease_term_end import effective_end
 from app.core.tenancy_window_constants import POST_END_GRACE_DAYS
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
@@ -417,3 +419,49 @@ async def test_the_end_day_of_an_ended_lease_is_its_utc_day_under_any_session_ti
 
     assert (await _with_leases_loaded(session, tenant)).contract_end == D(2025, 3, 1)
     assert [row.id for row in rows] == [tenant.id]
+
+
+async def test_one_tenants_signed_lease_does_not_decide_another_tenants_unsigned_one(session, owner) -> None:
+    """The "tenant has no executed lease" test is per tenant: a signed lease elsewhere must not hide a draft's end."""
+    signed = await _tenant(session, owner, (D(2024, 1, 1), D(2027, 1, 1), 0, "active"))
+    draft_only = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0, "draft"))
+    future_draft = await _tenant(session, owner, (D(2024, 1, 1), D(2027, 1, 1), 0, "draft"))
+    renewed_draft = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0, "active"), (D(2025, 1, 1), D(2027, 1, 1), 1, "draft"))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert sorted(listed) == sorted([signed.id, future_draft.id])
+    assert count == 2
+    assert draft_only.id not in listed and renewed_draft.id not in listed
+
+
+async def test_another_organizations_signed_lease_never_changes_this_lists_tenants(session, owner) -> None:
+    other_user = User(
+        id=uuid.uuid4(), email=f"x-{uuid.uuid4().hex[:8]}@example.com", hashed_password="h",
+        is_active=True, is_superuser=False, is_verified=True,
+    )
+    other_org = Organization(id=uuid.uuid4(), name="Other", created_by=other_user.id)
+    session.add_all([other_user, other_org])
+    await session.flush()
+    session.add(OrganizationMember(organization_id=other_org.id, user_id=other_user.id, org_role="owner"))
+    await session.flush()
+    await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0, "draft"))
+    before = await _listed_and_counted(session, owner)
+
+    await _tenant(session, (other_org.id, other_user.id), (D(2024, 1, 1), D(2027, 1, 1), 0, "active"))
+
+    assert await _listed_and_counted(session, owner) == before == ([], 0)
+
+
+async def test_a_naive_stored_ended_at_is_read_as_utc_whatever_the_machine_time_zone(session, owner, monkeypatch) -> None:
+    """SQLite returns naive timestamps; they are UTC, so 20:00 on 03-01 is the 1st even where the machine is behind UTC (local reading gives the 2nd)."""
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    try:
+        tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0, "terminated"))
+        await session.refresh(tenant, ["signed_leases"])
+        tenant.signed_leases[0].ended_at = _dt.datetime(2025, 3, 1, 20)
+        assert effective_end(tenant.signed_leases[0]) == D(2025, 3, 1)
+    finally:
+        monkeypatch.undo()
+        time.tzset()

@@ -20,29 +20,32 @@ from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
-from app.repositories import attribution_repo
-from app.repositories import payer_alias_repo
+from app.repositories import attribution_repo, payer_alias_repo
+from app.repositories import transaction_repo as txn_repo
 from app.repositories.applicants import applicant_repo
 from app.repositories.properties import property_repo
 from app.repositories.tax import tax_return_repo
-from app.repositories import transaction_repo as txn_repo
 from app.schemas.transactions.attribution import AttributionReviewItemRead
 from app.services.leases import receipt_service
+from app.services.transactions import personal_transfer_service, tenancy_window
 from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
+from app.services.transactions.attribution_confirm import confirm_applicant_review
 from app.services.transactions.attribution_helpers import (
-    get_tenant_roster,
     _get_property_id_for_applicant,
+    get_tenant_roster,
     queue_if_houses_conflict,
     require_tenant,
 )
-from app.services.transactions import personal_transfer_service, tenancy_window
-from app.services.transactions.attribution_confirm import confirm_applicant_review
+from app.services.transactions.attribution_matcher import (
+    find_best_match,
+    find_tied_matches,
+    resolve_alias,
+)
 from app.services.transactions.attribution_review_items import to_review_items
-from app.services.transactions.attribution_matcher import find_best_match, find_tied_matches, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
 from app.services.transactions.placement_precedence import is_placed
-from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.transactions.rent_payment_rules import file_as_rent
+from app.services.transactions.row_invariants import enforce_row_invariants
 
 logger = logging.getLogger(__name__)
 

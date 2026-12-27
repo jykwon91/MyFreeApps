@@ -19,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
-from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
+from app.models.transactions.rent_attribution_review_queue import (
+    RentAttributionReviewQueue,
+)
 from app.models.transactions.transaction import Transaction
 from app.repositories.applicants import applicant_repo
 from app.repositories.transactions import payer_alias_repo

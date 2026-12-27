@@ -17,7 +17,6 @@ from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
 from app.services.leases.lease_selection import lease_covers
 
-
 # ``Applicant.signed_leases`` already excludes soft-deleted leases.
 
 

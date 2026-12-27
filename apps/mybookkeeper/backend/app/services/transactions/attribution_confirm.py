@@ -3,7 +3,9 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
+from app.models.transactions.rent_attribution_review_queue import (
+    RentAttributionReviewQueue,
+)
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo, payer_alias_repo
 from app.repositories.applicants import applicant_repo
