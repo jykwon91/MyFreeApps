@@ -2,10 +2,11 @@
 
 Auto-attribution asks "was this applicant a tenant on the payment's date?", not
 "are they a tenant today": a bank sync pulls years of history, and a late final
-payment can arrive after move-out. A lease's ``ends_on`` never disqualifies
-(holdover tenants keep paying); only the host ending the tenancy does, and then
-only after a grace period. ``ends_on`` is used solely to break a tie between
-same-named tenants.
+payment can arrive after move-out. A lease's ``ends_on`` does not disqualify a tenant
+(holdover tenants keep paying), but a payment dated past it plus the grace period, for a
+tenant the host never ended, is only proposed for review (``is_lapsed_on``), never
+auto-attributed. The host ending the tenancy disqualifies after the same grace period.
+``ends_on`` also breaks a tie between same-named tenants.
 """
 import datetime as _dt
 from collections.abc import Sequence
@@ -32,6 +33,16 @@ def is_tenant_on(applicant: Applicant, on: _dt.date) -> bool:
         return False
     ended_at = applicant.tenant_ended_at
     return ended_at is None or on <= ended_at.date() + POST_END_GRACE
+
+
+def is_lapsed_on(applicant: Applicant, on: _dt.date) -> bool:
+    """True when the lease ran out more than the grace period before ``on`` and the host never ended the tenancy.
+
+    Such a tenant may still be paying (a holdover), so the payment is proposed to the host,
+    not attributed on its own. Needs ``signed_leases`` loaded, as the roster loads it.
+    """
+    end = applicant.contract_end
+    return applicant.tenant_ended_at is None and end is not None and on > end + POST_END_GRACE
 
 
 def tenants_on(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:

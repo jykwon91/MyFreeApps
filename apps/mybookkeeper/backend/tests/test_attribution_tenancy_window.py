@@ -106,10 +106,58 @@ async def test_last_day_of_lease_rent_ingested_later_attributes(db: AsyncSession
 
 
 @pytest.mark.asyncio
-async def test_payment_after_lease_end_is_a_holdover_not_a_move_out(db: AsyncSession, ids: Ids):
+async def test_payment_shortly_after_lease_end_is_a_holdover_not_a_move_out(db: AsyncSession, ids: Ids):
     org, user = ids
     tenant = await _tenant(db, org, user, lease=LEASE)
     assert (await _attribute(db, org, user, D(2026, 7, 5))).applicant_id == tenant.id
+    assert (await _attribute(db, org, user, LEASE[1] + _dt.timedelta(days=POST_END_GRACE_DAYS))).applicant_id == tenant.id
+
+
+@pytest.mark.asyncio
+async def test_payment_past_the_grace_of_a_lease_never_ended_is_proposed_not_attributed(db: AsyncSession, ids: Ids):
+    """A tenant the host never ended may be a holdover, so the host confirms, but nothing auto-approves."""
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE)
+    txn = await _attribute(db, org, user, LEASE[1] + _dt.timedelta(days=POST_END_GRACE_DAYS + 1))
+    assert txn.applicant_id is None and txn.attribution_source is None
+    rows = await _review_rows(db, txn)
+    assert [(r.proposed_applicant_id, r.confidence) for r in rows] == [(tenant.id, "fuzzy")]
+    later = await _attribute(db, org, user, D(2027, 3, 1))
+    assert later.applicant_id is None
+    assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, later)] == [(tenant.id, "fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_a_learned_alias_is_proposed_not_auto_attributed_past_the_grace(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, "Rahul Kapoor", lease=LEASE)
+    await payer_alias_repo.upsert(
+        db, user_id=user, organization_id=org, payer_name="Tushar Kapoor",
+        applicant_id=tenant.id, source="confirm",
+    )
+    within = await _attribute(db, org, user, D(2026, 7, 5), "Tushar Kapoor")
+    assert within.applicant_id == tenant.id and within.attribution_source == "auto_alias"
+    past = await _attribute(db, org, user, D(2027, 3, 1), "Tushar Kapoor")
+    assert past.applicant_id is None and past.attribution_source is None
+    assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, past)] == [(tenant.id, "fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_a_month_to_month_tenant_is_never_lapsed(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=(D(2025, 1, 1), None))
+    assert (await _attribute(db, org, user, D(2027, 3, 1))).applicant_id == tenant.id
+
+
+@pytest.mark.asyncio
+async def test_a_signed_renewal_keeps_the_tenant_current(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE)
+    db.add(SignedLease(
+        user_id=user, organization_id=org, applicant_id=tenant.id,
+        kind="imported", status="active", starts_on=D(2026, 7, 1), ends_on=D(2027, 6, 30),
+    ))
+    await db.flush()
     assert (await _attribute(db, org, user, D(2027, 3, 1))).applicant_id == tenant.id
 
 

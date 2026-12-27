@@ -18,12 +18,14 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.core.tenancy_window_constants import POST_END_GRACE_DAYS
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
 from app.models.organization.organization import Organization
 from app.models.organization.organization_member import OrganizationMember
 from app.models.user.user import User
 from app.repositories.applicants import applicant_repo
+from app.services.transactions.tenancy_window import is_lapsed_on
 
 POSTGRES_URL = os.environ.get("MBK_TEST_POSTGRES_URL")
 D = _dt.date
@@ -357,3 +359,21 @@ async def test_a_terminated_month_to_month_then_a_signed_fixed_lease_follows_the
 
     assert (listed, count) == ([tenant.id], 1)
     assert (await _with_leases_loaded(session, tenant)).contract_end == D(2027, 1, 1)
+
+
+async def test_the_roster_a_batch_attribution_loads_knows_which_tenants_have_lapsed(session, owner) -> None:
+    """``is_lapsed_on`` reads the leases ``list_tenants`` loads, on either database."""
+    lapsed = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0))
+    kept = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), D(2027, 1, 1), 10, "signed"))
+    open_ended = await _tenant(session, owner, (D(2024, 1, 1), None, 0))
+    org_id, user_id = owner
+    roster = await applicant_repo.list_tenants(
+        session, organization_id=org_id, user_id=user_id, include_ended=True, limit=50,
+    )
+    on = D(2025, 1, 1) + _dt.timedelta(days=POST_END_GRACE_DAYS)
+
+    by_id = {row.id: row for row in roster}
+    assert {tid: is_lapsed_on(by_id[tid], on + _dt.timedelta(days=1)) for tid in (lapsed.id, kept.id, open_ended.id)} == {
+        lapsed.id: True, kept.id: False, open_ended.id: False,
+    }
+    assert not is_lapsed_on(by_id[lapsed.id], on)
