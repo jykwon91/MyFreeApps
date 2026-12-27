@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from app.core.rate_limit import check_health_rate_limit
+from app.core.version import GIT_COMMIT
 from app.services.system import health_service
 
 router = APIRouter()
@@ -15,9 +16,6 @@ async def health_check():
     the running container matches the expected revision without parsing
     container logs. Mirrors apps/mybookkeeper/backend/app/main.py:/health.
     """
-    # Lazy import to avoid a circular dep on app.main at module import time.
-    from app.main import GIT_COMMIT
-
     if await health_service.check_database():
         return {"status": "ok", "database": "connected", "version": GIT_COMMIT}
     return JSONResponse(
