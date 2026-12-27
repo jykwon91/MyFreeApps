@@ -28,17 +28,16 @@ from typing import Any, Optional
 
 import anthropic
 from platform_shared.core.storable_exception_text import storable_exception_text
-from platform_shared.extraction.anthropic_errors import map_anthropic_error
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.classification.classifier_api_failure import classifier_api_failure
 from app.services.classification.classifier_call import create_classifier_message
 from app.repositories.game.reference_repo import resolve_slugs
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
-from app.services.classification.classifier_failure_kinds import failure_kind_for
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
@@ -254,14 +253,13 @@ async def classify_frames_for_lineup_decision(
             user_content=user_content,
         )
     except anthropic.APIError as exc:
-        # The shared mapper logs Anthropic's error.type and status.
-        failure = map_anthropic_error(exc, log_prefix="classify_frames", logger=logger)
+        failure = classifier_api_failure(exc, log_prefix="classify_frames", logger=logger)
         return ClassificationResult(
             success=False,
-            error_codes=[failure.error_type],
-            reasoning=f"Claude API error ({failure.kind}, status={failure.status})",
-            failure_kind=failure_kind_for(failure),
-            api_status=failure.status,
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
+            failure_kind=failure.failure_kind,
+            api_status=failure.api_status,
         )
 
     # A response arrived: whatever goes wrong from here on is deterministic for

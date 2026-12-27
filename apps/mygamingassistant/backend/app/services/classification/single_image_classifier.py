@@ -22,6 +22,7 @@ import anthropic
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.classification.classifier_api_failure import classifier_api_failure
 from app.services.classification.classifier_call import create_classifier_message
 from app.repositories.game import lineup_repo
 from app.repositories.game.reference_repo import resolve_slugs
@@ -206,38 +207,14 @@ async def classify_lineup(
             system_prompt=system_prompt,
             user_content=user_content,
         )
-    except anthropic.RateLimitError as exc:
-        error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"
-        logger.warning(
-            "classify_lineup: rate limit hit: lineup_id=%s error_type=%s message=%s",
-            lineup_id, error_type, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API rate limit: {exc}",
-        )
-    except anthropic.APIStatusError as exc:
-        error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
-        logger.error(
-            "classify_lineup: API status error: lineup_id=%s error_type=%s status_code=%s message=%s",
-            lineup_id, error_type, exc.status_code, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error ({exc.status_code}): {exc}",
-        )
     except anthropic.APIError as exc:
-        error_type = getattr(exc, "type", "api_error") or "api_error"
-        logger.error(
-            "classify_lineup: API error: lineup_id=%s error_type=%s message=%s",
-            lineup_id, error_type, str(exc),
-        )
+        failure = classifier_api_failure(exc, log_prefix="classify_lineup", logger=logger)
         return ClassificationResult(
             success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error: {exc}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
+            failure_kind=failure.failure_kind,
+            api_status=failure.api_status,
         )
 
     raw_text = response.content[0].text if response.content else ""

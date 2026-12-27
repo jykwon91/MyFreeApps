@@ -14,10 +14,10 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
-from app.services.classification.classifier_failure_kind import ClassifierFailureKind
+from app.services.classification.classifier_call_failure_fields import ClassifierCallFailureFields
 
 @dataclass
-class ClassificationResult:
+class ClassificationResult(ClassifierCallFailureFields):
     """Result of a single lineup classification call.
 
     On success:
@@ -62,18 +62,6 @@ class ClassificationResult:
     # Used by callers to distinguish rate limits from config errors.
     error_codes: list[str] = field(default_factory=list)
 
-    # On a failed call (success=False): whether to retry the chapter, count it
-    # against the chapter, or stop the sync. Set from the exception class, so
-    # callers route on this, never on the error_codes strings. None on success
-    # and on paths that predate it (treated as CHAPTER).
-    failure_kind: Optional[ClassifierFailureKind] = None
-
-    # HTTP status of the Anthropic error behind a failed call; None when the
-    # failure was not an API error (unparseable answer, no frames) or on success.
-    # With ``error_codes[0]`` (Anthropic's error.type) it lets the sync spot the
-    # same rejection repeating across chapters (``ClassifierRejectionStreak``).
-    api_status: Optional[int] = None
-
     # Structured, machine-readable classification failures (per
     # rules/check-third-party-error-codes.md: a wrapper that knows WHY it
     # failed must not collapse to bare prose). Each entry is a stable code
@@ -93,7 +81,7 @@ class ClassificationResult:
 
 
 @dataclass
-class ThrowTimingResult:
+class ThrowTimingResult(ClassifierCallFailureFields):
     """Result of the PR2 throw-localization Claude call.
 
     Deliberately a SEPARATE type from :class:`ClassificationResult` — the
@@ -148,7 +136,7 @@ class ThrowTimingResult:
 
 
 @dataclass
-class StandTimingResult:
+class StandTimingResult(ClassifierCallFailureFields):
     """Result of the STAND-localization Claude call.
 
     Separate type from :class:`ThrowTimingResult` — STAND is a distinct code
@@ -178,7 +166,7 @@ class StandTimingResult:
 
 
 @dataclass
-class AimTimingResult:
+class AimTimingResult(ClassifierCallFailureFields):
     """Result of the AIM-localization Claude call.
 
     Separate type from :class:`StandTimingResult` and :class:`ThrowTimingResult`
@@ -214,7 +202,7 @@ class AimTimingResult:
 
 
 @dataclass
-class ThrowTechniqueResult:
+class ThrowTechniqueResult(ClassifierCallFailureFields):
     """Result of the PR3 throw-technique Claude call.
 
     Deliberately a SEPARATE type from :class:`ThrowTimingResult` and
