@@ -6,7 +6,6 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -26,6 +25,7 @@ from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddlewar
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
 from app.db.session import unit_of_work
 from app.core.rate_limit import (
@@ -69,9 +69,7 @@ async def _on_startup() -> None:
         )
 
 
-# Used by the deploy workflow's freshness tripwire and by /api/version +
-# /health for deploy verification.
-GIT_COMMIT = resolve_git_commit()
+# Used by /api/version for deploy verification.
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(

@@ -17,7 +17,6 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -33,6 +32,7 @@ from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
 from app.core.rate_limit import (
     check_account_not_locked,
@@ -50,7 +50,6 @@ from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa:
 from app.services.storage.bucket_initializer import ensure_bucket
 from app.services.system.admin_user_service_factory import shared_admin_user_service
 
-GIT_COMMIT = resolve_git_commit()
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
