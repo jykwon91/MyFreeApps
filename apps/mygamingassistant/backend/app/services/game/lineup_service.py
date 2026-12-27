@@ -40,14 +40,12 @@ from app.services.game.lineup_url_signing import (
     _object_key_from_value,  # noqa: F401 — re-exported for tests / call-site parity
     _sign_screenshot_url,
 )
-from app.schemas.game.lineup_schemas import (
-    LineupAcceptBody,
-    LineupCreate,
-    LineupPatch,
-    LineupRead,
-    PendingLineupsResponse,
-    UploadUrlResponse,
-)
+from app.schemas.game.lineup_accept_body import LineupAcceptBody
+from app.schemas.game.lineup_create import LineupCreate
+from app.schemas.game.lineup_patch import LineupPatch
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.pending_lineups_response import PendingLineupsResponse
+from app.schemas.game.upload_url_response import UploadUrlResponse
 
 # reclassify / reclassify_source_pending were extracted to reclassify_service to
 # keep this module under the file-size budget. Re-exported here so the existing

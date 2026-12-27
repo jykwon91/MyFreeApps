@@ -1,7 +1,7 @@
 """Map an ingested chapter onto the column values of its new ``lineup`` row."""
 from __future__ import annotations
 
-from app.schemas.game.lineup_schemas import LineupIngestCreate
+from app.schemas.game.lineup_ingest_create import LineupIngestCreate
 
 
 def ingestion_lineup_fields(

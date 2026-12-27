@@ -35,7 +35,7 @@ from app.repositories.game.lineup_repo import (
     set_stand_clip_url,
     set_stand_screenshot_url,
 )
-from app.schemas.game.lineup_schemas import LineupRead
+from app.schemas.game.lineup_read import LineupRead
 from app.schemas.game.pane_upload_schemas import (
     ALLOWED_CLIP_MIMES,
     ALLOWED_STILL_MIMES,

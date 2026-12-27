@@ -43,18 +43,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.models.user.user import User
-from app.schemas.game.lineup_schemas import (
-    BulkAcceptBody,
-    BulkAcceptResult,
-    BulkAcceptSkip,
-    ClassifyResponse,
-    LineupAcceptBody,
-    LineupCreate,
-    LineupPatch,
-    LineupRead,
-    PendingLineupsResponse,
-    UploadUrlResponse,
-)
+from app.schemas.game.bulk_accept_body import BulkAcceptBody
+from app.schemas.game.bulk_accept_result import BulkAcceptResult
+from app.schemas.game.bulk_accept_skip import BulkAcceptSkip
+from app.schemas.game.classify_response import ClassifyResponse
+from app.schemas.game.lineup_accept_body import LineupAcceptBody
+from app.schemas.game.lineup_create import LineupCreate
+from app.schemas.game.lineup_patch import LineupPatch
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.pending_lineups_response import PendingLineupsResponse
+from app.schemas.game.upload_url_response import UploadUrlResponse
 from app.services.game import (
     lineup_query_service,
     lineup_service,
