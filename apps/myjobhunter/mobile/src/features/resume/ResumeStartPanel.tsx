@@ -8,6 +8,8 @@ import { Text, View } from "react-native";
 import { NO_HINT, RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { refinementFailure } from "../../lib/refinementFailure";
 import type { ResumeStartPanelProps } from "../../types/ResumeStartPanelProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ResumeJobRow from "./ResumeJobRow";
 import ResumeStartSkeleton from "./ResumeStartSkeleton";
 import ResumeUnsentCard from "./ResumeUnsentCard";
@@ -27,6 +29,7 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
   const [startSession, { isLoading: isStarting }] = useStartRefinementSessionMutation();
   const uploads = useResumeUpload();
   const [picked, setPicked] = useState<string | null>(null);
+  const isAiEnabled = useAiEnabled();
 
   if (jobs.isLoading) return <ResumeStartSkeleton />;
   if (!jobs.data) {
@@ -91,7 +94,8 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
           <ResumeJobRow isSelected={selected === job.id} job={job} key={job.id} onSelect={() => setPicked(job.id)} />
         ))}
       </View>
-      <LoadingButton accessibilityHint={selected ? undefined : MESSAGES.pickToStart} disabled={!selected} isLoading={isStarting} loadingText={MESSAGES.starting} onPress={start}>
+      {isAiEnabled ? null : <AiNotEnabledNotice />}
+      <LoadingButton accessibilityHint={selected ? undefined : MESSAGES.pickToStart} disabled={!selected || !isAiEnabled} isLoading={isStarting} loadingText={MESSAGES.starting} onPress={start}>
         {MESSAGES.start}
       </LoadingButton>
       {/* Its line is always there, so picking one doesn't move what is under it; the button carries the same words as its hint. */}

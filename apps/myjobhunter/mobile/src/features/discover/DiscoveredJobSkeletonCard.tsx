@@ -1,4 +1,4 @@
-import { CHIP_HEIGHT, Skeleton, useTheme } from "@platform/mobile";
+import { CHIP_HEIGHT, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { DISCOVER_SKELETON_HEIGHTS as HEIGHTS } from "../../constants/discoverSkeleton";
 import type { DiscoveredJobSkeletonCardProps } from "../../types/DiscoveredJobSkeletonCardProps";
@@ -6,7 +6,7 @@ import ButtonRowSkeleton from "./ButtonRowSkeleton";
 
 /**
  * The chips, title, company, facts, description and the buttons: the same lines as DiscoveredJobCard.
- * Two rows of triage buttons, or (Dismissed) the dismissal line and one row of Open + Restore.
+ * Two rows of triage buttons and the People button, or (Dismissed) the dismissal line and one row of Open + Restore.
  */
 export default function DiscoveredJobSkeletonCard({ view }: DiscoveredJobSkeletonCardProps) {
   const { colors, spacing, radius } = useTheme();
@@ -34,6 +34,7 @@ export default function DiscoveredJobSkeletonCard({ view }: DiscoveredJobSkeleto
         <>
           <ButtonRowSkeleton />
           <ButtonRowSkeleton />
+          <Skeleton borderRadius={radius.md} height={MIN_TOUCH_TARGET} testID="people-button-skeleton" />
         </>
       )}
     </View>

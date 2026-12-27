@@ -7,6 +7,8 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { refinementFailure } from "../../lib/refinementFailure";
 import type { ResumeSessionCardProps } from "../../types/ResumeSessionCardProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ResumeCard from "./ResumeCard";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -19,6 +21,7 @@ export default function ResumePreparingCard({ session }: ResumeSessionCardProps)
   const { colors, spacing, fontSize } = useTheme();
   const { showToast } = useToast();
   const [retryPreparation, { isLoading: isRetrying }] = useRetryPreparationMutation();
+  const isAiEnabled = useAiEnabled();
   const preparation = refinementPreparation(session);
   const heading =
     preparation.stage === "failed" ? MESSAGES.failedHeading : preparation.stage === "critiquing" ? MESSAGES.critiquingHeading : MESSAGES.draftingHeading(preparation.total);
@@ -48,9 +51,13 @@ export default function ResumePreparingCard({ session }: ResumeSessionCardProps)
       <ResumeCard testID="resume-preparing" tone="danger">
         {title}
         {body(MESSAGES.failedBody)}
-        <LoadingButton isLoading={isRetrying} loadingText={MESSAGES.retrying} onPress={retry}>
-          {MESSAGES.tryAgain}
-        </LoadingButton>
+        {isAiEnabled ? (
+          <LoadingButton isLoading={isRetrying} loadingText={MESSAGES.retrying} onPress={retry}>
+            {MESSAGES.tryAgain}
+          </LoadingButton>
+        ) : (
+          <AiNotEnabledNotice />
+        )}
       </ResumeCard>
     );
   }

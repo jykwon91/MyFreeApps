@@ -5,6 +5,7 @@ import { researchFailureMessage } from "../../lib/researchFailureMessage";
 import { canRetryResearch } from "@myjobhunter/api-client/utils/canRetryResearch";
 import { researchFailureFixedMessage } from "@myjobhunter/api-client/utils/researchFailureFixedMessage";
 import type { ResearchFailedProps } from "../../types/ResearchFailedProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
 
 /**
  * A run that failed: why, with the server's reason as the website shows it, and Try again only when
@@ -12,7 +13,7 @@ import type { ResearchFailedProps } from "../../types/ResearchFailedProps";
  * and a run already going elsewhere once it has finished.
  * The reason isn't announced here: the run's error toast already reads it out.
  */
-export default function ResearchFailed({ failure, isRunning, onRun }: ResearchFailedProps) {
+export default function ResearchFailed({ failure, isRunning, canRun, onRun }: ResearchFailedProps) {
   const { colors, spacing, fontSize } = useTheme();
   const reason = failure?.reason ?? "retryable";
   const message = researchFailureMessage(reason, MESSAGES.failedBody);
@@ -26,11 +27,12 @@ export default function ResearchFailed({ failure, isRunning, onRun }: ResearchFa
           {failure.detail}
         </Text>
       ) : null}
-      {canRetryResearch(reason) ? (
+      {canRetryResearch(reason) && canRun ? (
         <LoadingButton isLoading={isRunning} loadingText={MESSAGES.running} onPress={onRun}>
           {MESSAGES.tryAgain}
         </LoadingButton>
       ) : null}
+      {canRetryResearch(reason) && !canRun ? <AiNotEnabledNotice /> : null}
     </View>
   );
 }
