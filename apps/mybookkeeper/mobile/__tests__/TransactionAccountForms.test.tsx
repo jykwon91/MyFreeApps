@@ -116,6 +116,18 @@ describe("the account on a new transaction", () => {
     expect(lastPost(server)).toMatchObject({ transaction_type: "transfer", account_id: CHECKING, transfer_to_account_id: CARD });
   });
 
+  it("leaves the other side's account out of each transfer picker, since a transfer must move between two accounts", async () => {
+    withAccounts([]);
+    await renderNew();
+    await addWithAmount("200");
+    await fireEvent.press(screen.getByRole("tab", { name: "Transfer" }));
+    await fireEvent.press(await screen.findByLabelText("From account, No account"));
+    await fireEvent.press(await screen.findByRole("radio", { name: "Test Checking ··1111" }));
+    await fireEvent.press(screen.getByLabelText("To account, No account"));
+    expect(await screen.findByRole("radio", { name: "Test Card" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Test Checking ··1111" })).toBeNull();
+  });
+
   it("drops a destination picked for a transfer when the type is changed back", async () => {
     const server = withAccounts([]);
     await renderNew();
@@ -134,7 +146,8 @@ describe("the account on a new transaction", () => {
     const server = withAccounts([]);
     server.failAccountsWith = 500;
     await renderNew();
-    await fireEvent.press(await screen.findByLabelText("Account, No account"));
+    await waitFor(() => expect(screen.getByLabelText("Account, No account")).toBeEnabled());
+    await fireEvent.press(screen.getByLabelText("Account, No account"));
     expect(await screen.findByText("I couldn't load your accounts.")).toBeTruthy();
     server.failAccountsWith = null;
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));

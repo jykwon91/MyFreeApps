@@ -102,7 +102,7 @@ export default function TransactionsScreen({
   const isNarrowed = filterCount > 0 || filters.vendor.trim() !== "";
   const summary = [
     filters.propertyId === UNASSIGNED_PROPERTY ? "No property" : filters.propertyId ? propertyLabel(filters.propertyId, properties) : null,
-    filters.accountId ? (accountNames?.get(filters.accountId) ?? TRANSACTION_ACCOUNT_MESSAGES.unknown) : null,
+    filters.accountId && accountNames ? (accountNames.get(filters.accountId) ?? TRANSACTION_ACCOUNT_MESSAGES.unknown) : null,
     filters.category ? categoryLabel(filters.category) : null,
     filters.type ? TYPE_FILTER_SUMMARY[filters.type] : null,
     periodSummaryLabel(filters),

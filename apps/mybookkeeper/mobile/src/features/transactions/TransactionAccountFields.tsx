@@ -6,7 +6,7 @@ import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import type { TransactionAccountValues } from "../../types/TransactionAccountValues";
-import { accountChoices, accountFieldLabel, accountValueLabel } from "./transactionAccountChoices";
+import { accountChoices, accountFieldLabel, accountValueLabel, otherSideAccountId } from "./transactionAccountChoices";
 import { fromChoice } from "./transactionCreateValues";
 
 type AccountField = keyof TransactionAccountValues;
@@ -22,6 +22,7 @@ export default function TransactionAccountFields({ isTransfer, accountId, transf
   const [openField, setOpenField] = useState<AccountField | null>(null);
   const accountNames = useMemo(() => (data ? financialAccountLabelMap(data.items) : null), [data]);
   const current = openField === "transferToAccountId" ? transferToAccountId : accountId;
+  const otherSide = openField ? otherSideAccountId(openField, isTransfer, { accountId, transferToAccountId }) : null;
 
   return (
     <>
@@ -48,7 +49,7 @@ export default function TransactionAccountFields({ isTransfer, accountId, transf
           if (openField) onChange({ [openField]: fromChoice(value) || null });
           setOpenField(null);
         }}
-        options={data ? accountChoices(data.items, current) : []}
+        options={data ? accountChoices(data.items, current, otherSide) : []}
         title={openField ? accountFieldLabel(openField, isTransfer) : ""}
         value={current ?? NONE_OPTION_VALUE}
       />

@@ -9,7 +9,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ACCOUNT_FILTER, SCOPE_FILTER, STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { SCOPE_FILTER, STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -166,8 +166,8 @@ export default function TransactionFilterSheet({
             onPress={() => update({ propertyId: UNASSIGNED_PROPERTY })}
           />
         </FilterSheetSection>
-        {accounts.length > 0 || accountsLoadError ? (
-          <FilterSheetSection title={ACCOUNT_FILTER.title}>
+        {accounts.length > 0 || accountsLoadError || draft.accountId !== null ? (
+          <FilterSheetSection title={TRANSACTION_ACCOUNT_MESSAGES.label}>
             <OptionRow isSelected={draft.accountId === null} label={TRANSACTION_ACCOUNT_MESSAGES.allAccounts} onPress={() => update({ accountId: null })} />
             {accountsLoadError ? <SectionError {...accountsLoadError} /> : null}
             {accounts.map((account) => (

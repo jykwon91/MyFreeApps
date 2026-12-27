@@ -6,11 +6,14 @@ import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
 import type { TransactionAccountValues } from "../../types/TransactionAccountValues";
 import type { TransactionChoice } from "../../types/TransactionChoice";
 
-/** "No account", then the open accounts and the one the row already names, so editing an old row never drops it. */
-export function accountChoices(accounts: readonly FinancialAccount[], currentId: string | null): TransactionChoice[] {
+/**
+ * "No account", then the open accounts and the one the row already names, so editing an old row never drops it.
+ * `otherSideId` is the account on the other side of a transfer, left out because the server refuses a transfer from an account to itself.
+ */
+export function accountChoices(accounts: readonly FinancialAccount[], currentId: string | null, otherSideId: string | null = null): TransactionChoice[] {
   return [
     { value: NONE_OPTION_VALUE, label: MESSAGES.none },
-    ...selectableFinancialAccounts(accounts, currentId).map((account) => ({ value: account.id, label: financialAccountLabel(account) })),
+    ...selectableFinancialAccounts(accounts, currentId).filter((account) => account.id !== otherSideId).map((account) => ({ value: account.id, label: financialAccountLabel(account) })),
   ];
 }
 
@@ -25,4 +28,10 @@ export function accountValueLabel(accountId: string | null, accountNames: Readon
 export function accountFieldLabel(field: keyof TransactionAccountValues, isTransfer: boolean): string {
   if (field === "transferToAccountId") return MESSAGES.toLabel;
   return isTransfer ? MESSAGES.fromLabel : MESSAGES.label;
+}
+
+/** The account on the other side of a transfer from the picker being edited, or null when the row isn't a transfer. */
+export function otherSideAccountId(field: keyof TransactionAccountValues, isTransfer: boolean, values: TransactionAccountValues): string | null {
+  if (!isTransfer) return null;
+  return field === "transferToAccountId" ? values.accountId : values.transferToAccountId;
 }

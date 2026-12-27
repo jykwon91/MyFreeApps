@@ -40,10 +40,6 @@ export const NO_FILTERS: TransactionFilters = {
   sortDir: DEFAULT_TRANSACTION_SORT_DIRECTION,
 };
 
-export const ACCOUNT_FILTER = {
-  title: "Account",
-} as const;
-
 export const STATUS_FILTER = {
   title: "Status",
   any: "Any status",

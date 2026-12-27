@@ -129,6 +129,33 @@ describe("the transaction list's account filter", () => {
     await waitFor(() => expect(shownVendors()).toHaveLength(4));
   });
 
+  it("Clear all in the filter sheet removes the account filter too", async () => {
+    twoAccounts();
+    await renderScreen({ ...NO_FILTERS, accountId: CHECKING });
+    await waitFor(() => expect(shownVendors()).toEqual(["Paid by checking", "Card payoff"]));
+    await fireEvent.press(screen.getByRole("button", { name: /^Filters/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clear all" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Show results" }));
+    await waitFor(() => expect(shownVendors()).toHaveLength(4));
+    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+  });
+
+  it("doesn't call the filtered account deleted while the accounts are missing", async () => {
+    const server = twoAccounts();
+    server.failAccountsWith = 500;
+    await renderScreen({ ...NO_FILTERS, accountId: CHECKING });
+    await waitFor(() => expect(shownVendors()).toEqual(["Paid by checking", "Card payoff"]));
+    expect(screen.queryByText(/Deleted account/)).toBeNull();
+  });
+
+  it("still shows the account section when an account filter is on but no account is known, so it can be cleared", async () => {
+    const server = twoAccounts();
+    server.accounts = [];
+    await renderScreen({ ...NO_FILTERS, accountId: CHECKING });
+    await fireEvent.press(await screen.findByRole("button", { name: /^Filters/ }));
+    expect(screen.getByRole("radio", { name: "All Accounts" })).toBeTruthy();
+  });
+
   it("has no account section for someone with no accounts", async () => {
     startTransactionServer([aTransaction({ id: "a", vendor: "Only one" })]);
     await renderScreen();
