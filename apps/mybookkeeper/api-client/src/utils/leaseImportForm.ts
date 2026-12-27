@@ -8,6 +8,7 @@ export const EMPTY_LEASE_IMPORT_FORM: LeaseImportFormValues = { applicantId: "",
 export function leaseImportProblems(values: LeaseImportFormValues, fileCount: number): LeaseImportProblems {
   const problems: LeaseImportProblems = {};
   if (values.applicantId === "") problems.applicantId = "applicant_required";
+  if (values.startsOn === "") problems.startsOn = "start_required";
   if (fileCount === 0) problems.files = "files_required";
   if (values.startsOn !== "" && values.endsOn !== "" && values.endsOn < values.startsOn) problems.endsOn = "ends_before_starts";
   if (values.notes.length > LEASE_NOTES_MAX_LENGTH) problems.notes = "notes_too_long";

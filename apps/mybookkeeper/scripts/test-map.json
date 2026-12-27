@@ -1797,6 +1797,8 @@
         "test_lease_date_text.py",
         "test_lease_computed_dates.py",
         "test_lease_unreadable_dates.py",
+        "test_lease_start_fill_in.py",
+        "test_lease_start_fill_in_postgres.py",
         "test_lease_email_lock.py",
         "test_lease_per_file_email_lock.py",
         "test_lease_file_emailed_migration.py",

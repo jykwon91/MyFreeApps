@@ -176,6 +176,7 @@ test.describe("Import Signed Lease", () => {
         const applicantSelect = page.getByTestId("import-applicant-select");
         await applicantSelect.selectOption({ label: applicantName });
         await page.getByTestId("import-property-select").selectOption({ label: `E2E Import House ${runId}` });
+        await page.getByTestId("import-starts-on").fill("2026-06-01");
 
         // Upload a PDF.
         const pdfFixture = path.join(
@@ -255,6 +256,7 @@ test.describe("Import Signed Lease", () => {
         await expect(dialog).toBeVisible({ timeout: 5000 });
         await page.getByTestId("import-applicant-select").selectOption({ label: applicantName });
         await page.getByTestId("import-property-select").selectOption({ label: `${applicantName} house` });
+        await page.getByTestId("import-starts-on").fill("2026-06-01");
 
         // JPEG magic bytes on a body that isn't an image, labelled as a PDF:
         // the server reads the bytes, sees a photo, and can't re-encode it.

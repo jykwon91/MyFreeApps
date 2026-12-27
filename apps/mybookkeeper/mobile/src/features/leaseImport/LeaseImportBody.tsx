@@ -74,7 +74,7 @@ export default function LeaseImportBody() {
         value={house.propertyId}
       />
       <LeaseListingField disabled={locked} onChange={(listingId) => edit("listingId", listingId)} value={values.listingId} />
-      <OptionalDateField disabled={locked} label={MESSAGES.startsOn} onChange={(iso) => edit("startsOn", iso ?? "")} startsAt={new Date()} value={values.startsOn || null} />
+      <OptionalDateField disabled={locked} error={problemFor("startsOn")} label={MESSAGES.startsOn} required onChange={(iso) => edit("startsOn", iso ?? "")} startsAt={new Date()} value={values.startsOn || null} />
       <OptionalDateField disabled={locked} error={problemFor("endsOn")} label={MESSAGES.endsOn} onChange={(iso) => edit("endsOn", iso ?? "")} startsAt={new Date()} value={values.endsOn || null} />
       <FormField
         editable={!locked}

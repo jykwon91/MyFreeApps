@@ -19,6 +19,7 @@ import { leaseCanHaveSuccessor, leaseCountdown, leaseDatesLine, leaseIsInEffect,
 import DeleteLeaseButton from "./DeleteLeaseButton";
 import EmailLeaseButton from "./EmailLeaseButton";
 import LeaseHouseCard from "./LeaseHouseCard";
+import LeaseStartCard from "./LeaseStartCard";
 import LeaseDetailSkeleton from "./LeaseDetailSkeleton";
 import ExtendLeaseSheet from "./ExtendLeaseSheet";
 import LeaseFileRow from "./LeaseFileRow";
@@ -90,6 +91,8 @@ export default function LeaseDetailScreen({ id }: { id: string }) {
         </View>
   
         {canWrite && leaseNeedsFiles(lease) ? <MakeLeaseFilesButton lease={lease} /> : null}
+
+        {lease.starts_on === null && lease.status !== "draft" ? <LeaseStartCard canWrite={canWrite} key={`start-${lease.id}`} leaseId={lease.id} /> : null}
 
         <LeaseHouseCard canWrite={canWrite} key={lease.id} leaseId={lease.id} propertyId={lease.property_id} />
 

@@ -76,6 +76,10 @@ class InvalidStatusTransitionError(ValueError):
     pass
 
 
+class InvalidLeaseStartError(ValueError):
+    """A start date can't be set on this lease."""
+
+
 class CannotEditValuesError(ValueError):
     """``values`` can only be edited while status=draft."""
 

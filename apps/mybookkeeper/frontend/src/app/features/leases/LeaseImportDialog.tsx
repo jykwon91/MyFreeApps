@@ -168,7 +168,7 @@ export default function LeaseImportDialog({ onClose }: LeaseImportDialogProps) {
               >
                 Lease starts
                 <span className="text-muted-foreground text-xs font-normal ml-1">
-                  (optional)
+                  (required)
                 </span>
               </label>
               <input

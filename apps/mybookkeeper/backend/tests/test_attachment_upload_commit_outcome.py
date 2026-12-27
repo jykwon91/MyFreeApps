@@ -6,6 +6,7 @@ removes it, and a commit that raised but landed keeps it.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -68,7 +69,7 @@ async def _lease_import(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Pa
     async def upload() -> object:
         return await svc.import_signed_lease(
             user_id=user_id, organization_id=org_id, applicant_id=uuid.uuid4(), listing_id=None,
-            starts_on=None, ends_on=None, notes=None, status="signed", files=[(b"x", "lease.pdf")],
+            starts_on=_dt.date(2026, 5, 1), ends_on=None, notes=None, status="signed", files=[(b"x", "lease.pdf")],
         )
 
     return Path(svc, svc.signed_lease_attachment_repo, SignedLeaseAttachment, "storage_key", upload)
