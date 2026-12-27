@@ -8,7 +8,7 @@ const Input = forwardRef<HTMLInputElement, Props>(({ className, ...props }, ref)
     <input
       ref={ref}
       className={cn(
-        "w-full px-3 py-2 border border-input rounded-md bg-background text-foreground",
+        "w-full min-h-[44px] px-3 py-2 border border-input rounded-md bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         className,
       )}
       {...props}

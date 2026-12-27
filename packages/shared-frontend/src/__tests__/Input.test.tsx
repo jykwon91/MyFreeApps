@@ -12,6 +12,13 @@ describe("Input", () => {
     );
   });
 
+  it("has a 44px touch target and a visible focus ring", () => {
+    render(<Input aria-label="City" />);
+    expect(screen.getByLabelText("City")).toHaveClass(
+      "min-h-[44px]", "focus-visible:outline-none", "focus-visible:ring-2", "focus-visible:ring-primary",
+    );
+  });
+
   it("lets a caller override a base class", () => {
     render(<Input aria-label="City" className="px-1" />);
     const input = screen.getByLabelText("City");
