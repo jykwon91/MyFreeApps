@@ -11,6 +11,7 @@ import {
 } from "@platform/ui";
 import ResendVerificationAction from "@/components/ResendVerificationAction";
 import { RESEND_STATUS } from "@/constants/resendStatus";
+import { SIGN_IN_STATUS } from "@/constants/signInStatus";
 import { requestVerifyToken, signIn } from "@/lib/auth";
 
 interface LocationState {
@@ -69,7 +70,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       const result = await signIn(email, password);
-      if (result.status === "totp_required") {
+      if (result.status === SIGN_IN_STATUS.TOTP_REQUIRED) {
         setPendingCredentials({ email, password });
         setTotpCode("");
         setTotpError("");
@@ -112,7 +113,7 @@ export default function Login() {
         pendingCredentials.password,
         totpCode,
       );
-      if (result.status === "ok") {
+      if (result.status === SIGN_IN_STATUS.OK) {
         navigateAfterLogin();
       } else {
         setTotpError("Authentication code didn't go through. Please try again.");
