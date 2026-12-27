@@ -163,6 +163,13 @@ describe("mortgageToFormValues", () => {
   describe.each([[".", "250.5"], [",", "250,5"]] as const)("on a %s keypad", (separator, shown) => {
     const loanWith = (cents: number | null) => ({ ...MORTGAGE, current_balance_cents: cents });
 
+    it("shows the stored rate with the keypad's own decimal separator and sends the same rate back", () => {
+      const prefilled = mortgageToFormValues(MORTGAGE, separator);
+      expect(prefilled.interestRate).toBe(`2${separator}990`);
+      expect(toMortgagePayload(prefilled, separator).interest_rate).toBe("2.990");
+      expect(mortgageFormProblems(prefilled, separator).interestRate).toBeUndefined();
+    });
+
     it("shows an amount with the keypad's own decimal separator", () => {
       expect(mortgageToFormValues(loanWith(25_050), separator).balanceDollars).toBe(shown);
     });

@@ -4,6 +4,7 @@ import type { MortgageFormValues } from "../types/mortgage/mortgage-form-values"
 import { MORTGAGE_RATE_TYPES } from "../types/mortgage/mortgage-rate-type";
 import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
 import { centsToOptionalMoneyText } from "./centsToOptionalMoneyText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 
 /**
  * Turning a read statement into form state.
@@ -29,7 +30,7 @@ function draftedFields(draft: MortgageDraft, decimalSeparator: DecimalSeparator)
     lender: draft.lender,
     accountNumber: draft.account_number,
     rateType: asRateType(draft.rate_type),
-    interestRate: draft.interest_rate,
+    interestRate: draft.interest_rate === null ? null : decimalTextForKeypad(draft.interest_rate, decimalSeparator),
     fixedUntil: draft.fixed_until,
     balanceDollars: centsToOptionalMoneyText(draft.current_balance_cents, decimalSeparator),
     statementDate: draft.statement_date,

@@ -144,10 +144,24 @@ describe("holdingToFormValues", () => {
 
 describe("holding formatting", () => {
   it("keeps every share decimal and sub-cent prices", () => {
-    expect(formatQuantity("1234.5000")).toBe("1,234.5");
+    expect(formatQuantity("1234.5000", "en-US")).toBe("1,234.5");
+    expect(formatQuantity("1234.5000", "de-DE")).toBe("1.234,5");
+    expect(formatQuantity("10.5000000000", "de-DE")).toBe("10,5");
+    expect(formatQuantity("1234", "de-DE")).toBe("1.234");
     expect(formatQuantity(null)).toBe("—");
     expect(formatPrice("250.12340000", "USD")).toBe("$250.1234");
     expect(formatPrice("10", "USD")).toBe("$10.00");
+  });
+
+  it("needs nothing but format(): iOS Hermes has no Intl.NumberFormat formatToParts", () => {
+    const original = Intl.NumberFormat.prototype.formatToParts;
+    Object.defineProperty(Intl.NumberFormat.prototype, "formatToParts", { value: undefined, configurable: true });
+    try {
+      expect(formatQuantity("10.5000000000", "de-DE")).toBe("10,5");
+      expect(formatQuantity("1234.5", "en-US")).toBe("1,234.5");
+    } finally {
+      Object.defineProperty(Intl.NumberFormat.prototype, "formatToParts", { value: original, configurable: true });
+    }
   });
 
   it("writes a share of a total with one decimal and no sign", () => {
