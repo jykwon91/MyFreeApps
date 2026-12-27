@@ -1,6 +1,7 @@
 import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { resolveRoute } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
-import { specQuestsFor } from "@mygamingassistant/api-client/wow/crafting/specQuests";
+import { itemCountsText, specQuestsFor } from "@mygamingassistant/api-client/wow/crafting/specQuests";
+import { CAMP_BLUEPRINT_DROPS } from "@mygamingassistant/api-client/wow/data/professions/crafting/campBlueprintDrops";
 import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
 import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
@@ -38,6 +39,7 @@ const realLoad = jest.requireActual("@mygamingassistant/api-client/wow/crafting/
 const ok = (data: unknown): FakeRoute => () => ({ status: 200, data });
 const offline: FakeRoute = () => Promise.reject(new Error("offline"));
 const NO_LOCATION: VendorPlace = { faction: FACTION.alliance, here: null, zoneById: new Map() };
+const PROFESSIONS_WITH_VENDORS: readonly CraftingProfession[] = ["tailoring", "enchanting", "alchemy", "blacksmithing", "leatherworking", "engineering", "firstaid"];
 let restore = () => undefined as void;
 
 async function open(path: string) {
@@ -76,19 +78,26 @@ describe("recipe vendors", () => {
     expect(within(section).queryByRole("button", { name: RECIPE_VENDOR_TEXT.showAll(groups.yours.length) })).toBeNull();
   });
 
-  it("keeps the other faction's vendors behind their own button, and says who sells what only they sell", async () => {
-    const { groups, theirsOnly } = await vendorGroups("tailoring");
+  it("keeps the other faction's vendors behind their own button", async () => {
+    const { groups } = await vendorGroups("tailoring");
     await open(`${PAGE}?p=tailoring`);
     const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.vendors, HIDDEN);
     const faction = otherFactionName(FACTION.alliance);
     expect(groups.other.length).toBeGreaterThan(0);
-    if (theirsOnly.length > 0) {
-      expect(within(section).getByText(RECIPE_VENDOR_TEXT.otherFactionOnly(faction, theirsOnly.map((r) => r.name)), HIDDEN)).toBeTruthy();
-    }
     const before = within(section).getAllByTestId(PROFESSIONS_TEST_IDS.vendorGroup, HIDDEN).length;
     await fireEvent.press(within(section).getByRole("button", { name: RECIPE_VENDOR_TEXT.showOther(groups.other.length, faction) }));
     expect(within(section).getAllByTestId(PROFESSIONS_TEST_IDS.vendorGroup, HIDDEN)).toHaveLength(before + groups.other.length);
     expect(within(section).getByText(RECIPE_VENDOR_TEXT.otherVendorsHeading(faction), { ...HIDDEN, exact: false })).toBeTruthy();
+  });
+
+  it("says which recipes only the other faction's vendors sell", async () => {
+    const withTheirsOnly = await Promise.all(PROFESSIONS_WITH_VENDORS.map(async (profession) => ({ profession, ...(await vendorGroups(profession)) })));
+    const found = withTheirsOnly.find((each) => each.theirsOnly.length > 0);
+    expect(found).toBeDefined();
+    await open(`${PAGE}?p=${found!.profession}`);
+    const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.vendors, HIDDEN);
+    const note = RECIPE_VENDOR_TEXT.otherFactionOnly(otherFactionName(FACTION.alliance), found!.theirsOnly.map((r) => r.name));
+    expect(within(section).getByText(note, HIDDEN)).toBeTruthy();
   });
 
   it("opens the vendor holding a route recipe and leaves the others shut", async () => {
@@ -170,6 +179,23 @@ describe("camp objects", () => {
     expect(within(cards[0]!).getByText(CAMP_OBJECTS_TEXT.learnLabel, HIDDEN)).toBeTruthy();
     expect(within(cards[0]!).getByText(CAMP_OBJECTS_TEXT.materialsLabel, HIDDEN)).toBeTruthy();
   });
+
+  it("says where a Blueprint drops, or that it is not known", async () => {
+    const data = await realLoad("tailoring");
+    const camp = campRecipes(data.file.recipes);
+    await open(`${PAGE}?p=tailoring`);
+    const cards = within(await screen.findByTestId(PROFESSIONS_TEST_IDS.camp, HIDDEN)).getAllByTestId(PROFESSIONS_TEST_IDS.campObject, HIDDEN);
+    camp.forEach((recipe, index) => {
+      if (recipe.learn.source !== "item") {
+        expect(within(cards[index]!).getByText(CAMP_OBJECTS_TEXT.trainer("Tailoring"), { ...HIDDEN, exact: false })).toBeTruthy();
+        return;
+      }
+      expect(within(cards[index]!).getByText(CAMP_OBJECTS_TEXT.blueprint(recipe.learn.item, recipe.learn.skill), HIDDEN)).toBeTruthy();
+      const drop = CAMP_BLUEPRINT_DROPS[recipe.learn.itemId];
+      const where = drop ? CAMP_OBJECTS_TEXT.dropsFrom(drop.boss, drop.place) : CAMP_OBJECTS_TEXT.dropUnknown;
+      expect(within(cards[index]!).getByText(where, { ...HIDDEN, exact: false })).toBeTruthy();
+    });
+  });
 });
 
 describe("the specialization fork", () => {
@@ -185,7 +211,14 @@ describe("the specialization fork", () => {
       expect(within(card).getByText(choice.summary, HIDDEN)).toBeTruthy();
       const record = data.file.specs?.find((r) => r.spell === choice.spell);
       const quests = specQuestsFor(record, data.sources, FACTION.alliance);
-      if (choice.howTo.kind === "quests") expect(within(card).getAllByText(/^Classic quest /, HIDDEN)).toHaveLength(quests.length);
+      if (choice.howTo.kind === "quests") {
+        expect(quests.length).toBeGreaterThan(0);
+        expect(within(card).getAllByText(/^Classic quest /, HIDDEN)).toHaveLength(quests.length);
+        quests.forEach((q) => expect(within(card).getByText(`${SPEC_ROW_TEXT.handIn} ${itemCountsText(q.items)}.`, HIDDEN)).toBeTruthy());
+      } else {
+        expect(within(card).queryByText(/^Classic quest /, HIDDEN)).toBeNull();
+        expect(within(card).getByText(choice.howTo.text, HIDDEN)).toBeTruthy();
+      }
     }
   });
 
