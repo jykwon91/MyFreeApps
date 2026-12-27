@@ -80,7 +80,7 @@ async def set_split(
             return None
         await apply_split(db, txn, requested_shares(txn.amount, request))
         mark_filed_by_person(txn)
-        await refresh_open_receipt(db, txn=txn, user_id=ctx.user_id, organization_id=ctx.organization_id)
+        await refresh_open_receipt(db, txn=txn, organization_id=ctx.organization_id)
         return txn
 
 

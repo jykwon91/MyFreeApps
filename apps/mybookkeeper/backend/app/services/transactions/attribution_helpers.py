@@ -136,4 +136,4 @@ async def place_picked_house(
     # The house is validated for ``applicant``, and the receipt is re-resolved for the payment's tenant,
     # so the payment's tenant is this one before that happens (not the one it was attributed to before).
     txn.applicant_id = applicant.id
-    await refresh_open_receipt(db, txn=txn, user_id=user_id, organization_id=organization_id)
+    await refresh_open_receipt(db, txn=txn, organization_id=organization_id)

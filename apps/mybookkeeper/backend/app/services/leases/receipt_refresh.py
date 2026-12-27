@@ -5,14 +5,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
 from app.models.transactions.transaction import Transaction
-from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories import transaction_repo
+from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
 
 
-async def refresh_open_receipt(
-    db: AsyncSession, *, txn: Transaction, user_id: uuid.UUID, organization_id: uuid.UUID,
-) -> None:
+# Rows locked per query: a bind parameter per id must stay under the driver's 32,767 limit.
+_REFRESH_CHUNK = 1000
+
+
+async def refresh_open_receipt(db: AsyncSession, *, txn: Transaction, organization_id: uuid.UUID) -> None:
     """Re-resolve an attributed payment's unsent receipt after the payment was re-placed.
 
     The receipt's lease and period are fixed when it is created, while the address
@@ -21,7 +23,8 @@ async def refresh_open_receipt(
     receipt's tenant follows the payment's too, in the same write.
     A receipt that is sending or sent is the record of what was sent and stays as it
     is. The receipt row is read under its lock, so a send claiming it waits for this
-    write, and the write itself is conditional on the receipt still being pending.
+    write, and the write itself is conditional on the receipt still being pending. Leases
+    are read as the receipt's user, as the send does, whoever made the edit.
     """
     if txn.applicant_id is None:
         return
@@ -31,7 +34,7 @@ async def refresh_open_receipt(
     if receipt is None or receipt.status != "pending":
         return
     lease_id, start, end = await resolve_lease_and_period(
-        db, user_id=user_id, organization_id=organization_id, applicant_id=txn.applicant_id,
+        db, user_id=receipt.user_id, organization_id=organization_id, applicant_id=txn.applicant_id,
         txn_date=txn.transaction_date, property_id=txn.property_id,
     )
     await pending_rent_receipt_repo.set_applicant_lease_and_period_if_pending(
@@ -44,8 +47,10 @@ async def refresh_open_receipts_of(
     db: AsyncSession, *, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
 ) -> None:
     """``refresh_open_receipt`` for payments a bulk write re-placed; the rows are locked first, as an edit locks its row."""
-    for txn in await transaction_repo.lock_live_transactions(db, transaction_ids, organization_id):
-        await refresh_open_receipt(db, txn=txn, user_id=txn.user_id, organization_id=organization_id)
+    for start in range(0, len(transaction_ids), _REFRESH_CHUNK):
+        chunk = transaction_ids[start:start + _REFRESH_CHUNK]
+        for txn in await transaction_repo.lock_live_transactions(db, chunk, organization_id):
+            await refresh_open_receipt(db, txn=txn, organization_id=organization_id)
 
 
 async def realign_claimed_receipt(
@@ -64,12 +69,13 @@ async def realign_claimed_receipt(
         db, user_id=user_id, organization_id=organization_id, applicant_id=txn.applicant_id,
         txn_date=txn.transaction_date, property_id=txn.property_id,
     )
-    if lease_id == claimed.signed_lease_id:
+    lease_changed = lease_id != claimed.signed_lease_id
+    if not lease_changed and txn.applicant_id == claimed.applicant_id:
         return False
-    moved_off_a_lease = claimed.signed_lease_id is not None
-    await pending_rent_receipt_repo.set_lease_and_period_if_claimed(
+    moved_off_a_lease = lease_changed and claimed.signed_lease_id is not None
+    await pending_rent_receipt_repo.set_applicant_lease_and_period_if_claimed(
         db, receipt_id=claimed.id, organization_id=organization_id, send_message_id=claimed.send_message_id or "",
-        signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
+        applicant_id=txn.applicant_id, signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
     )
     # A receipt queued before any lease existed just gains one; it is not the house moving.
     return moved_off_a_lease

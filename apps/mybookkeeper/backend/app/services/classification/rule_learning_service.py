@@ -292,7 +292,7 @@ async def _retroactive_property_fix(
         if _is_filed_under_another_property(txn, normalized_vendor, normalized_addr, new_property_id):
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id
-            await refresh_open_receipt(db, txn=txn, user_id=txn.user_id, organization_id=organization_id)
+            await refresh_open_receipt(db, txn=txn, organization_id=organization_id)
             updated += 1
 
     if totals_moved:

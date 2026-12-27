@@ -51,7 +51,7 @@ async def test_a_claim_waits_for_a_refresh_in_progress_and_takes_the_new_lease(s
             txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
             txn.property_id = ws.new_house
             await db.flush()
-            await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+            await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
 
     with patch.object(receipt_refresh, "resolve_lease_and_period", resolve_after_a_pause):
         refreshing = asyncio.create_task(refresh())
@@ -77,7 +77,7 @@ async def test_a_refresh_after_a_committed_claim_writes_nothing(seeded: Seeded) 
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
         txn.property_id = ws.new_house
         await db.flush()
-        await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+        await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
 
     receipt = await _receipt(seeded)
     assert (receipt.status, receipt.signed_lease_id) == ("sending", seeded.earlier_lease)
@@ -98,7 +98,7 @@ async def test_a_refresh_that_read_the_receipt_before_a_claim_still_writes_nothi
             return stale
 
         with patch.object(pending_rent_receipt_repo, "get_by_transaction_id", return_the_pending_read):
-            await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+            await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
 
     receipt = await _receipt(seeded)
     assert (receipt.status, receipt.signed_lease_id) == ("sending", seeded.earlier_lease)

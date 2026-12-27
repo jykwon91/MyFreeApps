@@ -6,7 +6,7 @@ export const RECEIPT_SEND_BLOCKER_MESSAGES: Readonly<Record<ReceiptSendBlocker, 
   not_attributed: "This payment isn't linked to a tenant anymore. Link it in Payment Review first.",
   tenant_of_other_member: "A teammate added this tenant, so only they can send this receipt.",
   tenant_no_email: "There's no email on file for this tenant, so I can't send it.",
-  no_lease: "I can't find a signed lease to save this receipt with. Add their lease, then come back.",
+  no_lease: "I can't find their lease at the house this payment is filed under. Add that lease, or move the payment to the right house, then come back.",
 };
 
 /** Why Send is off for every receipt. Absent when Gmail is ready. */

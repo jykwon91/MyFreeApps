@@ -110,12 +110,13 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     shares = _target_shares(rule, txn)
     if shares is not None:
         await apply_split(db, txn, shares)
+        await refresh_open_receipt(db, txn=txn, organization_id=txn.organization_id)
     else:
         target = _target_property(rule, txn)
         if target is not None:
             txn.property_id = target
             property_split_repo.clear_shares(txn)
-            await refresh_open_receipt(db, txn=txn, user_id=txn.user_id, organization_id=txn.organization_id)
+            await refresh_open_receipt(db, txn=txn, organization_id=txn.organization_id)
 
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
     rule.times_applied = (rule.times_applied or 0) + 1

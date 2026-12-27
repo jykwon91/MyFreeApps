@@ -17,9 +17,9 @@ from sqlalchemy.orm import aliased
 from app.models.applicants.applicant import Applicant
 from app.models.inquiries.inquiry import Inquiry
 from app.models.leases.pending_rent_receipt import OPEN_RECEIPT_STATUSES, PendingRentReceipt
-from app.models.leases.signed_lease import SignedLease
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_auto_send_repo as auto_send_repo
+from app.repositories.leases.pending_receipt_has_lease import has_lease_for_payment
 from app.schemas.leases.pending_receipt_list_row import PendingReceiptListRow
 
 
@@ -68,16 +68,7 @@ def _open_rows(organization_id: uuid.UUID, user_id: uuid.UUID) -> Select[tuple[A
     teammate's tenant from a deleted one. The lease is read as the requesting
     user, as ``send_receipt`` reads it.
     """
-    has_lease = (
-        select(SignedLease.id)
-        .where(
-            SignedLease.applicant_id == Transaction.applicant_id,
-            SignedLease.user_id == user_id,
-            SignedLease.organization_id == organization_id,
-            SignedLease.deleted_at.is_(None),
-        )
-        .exists()
-    )
+    has_lease = has_lease_for_payment(user_id, organization_id)
     return (
         select(
             PendingRentReceipt.id.label("id"),
@@ -278,22 +269,24 @@ async def claim_for_send(
     return changed[0] if changed else None
 
 
-async def set_lease_and_period_if_claimed(
+async def set_applicant_lease_and_period_if_claimed(
     db: AsyncSession,
     *,
     receipt_id: uuid.UUID,
     organization_id: uuid.UUID,
     send_message_id: str,
+    applicant_id: uuid.UUID,
     signed_lease_id: uuid.UUID | None,
     period_start_date: _dt.date,
     period_end_date: _dt.date,
 ) -> bool:
-    """Write the lease and period onto the row this attempt claimed, only while it still holds the claim."""
+    """Write the tenant, lease and period onto the row this attempt claimed, only while it still holds the claim."""
     changed = await update_rows(
         db,
         PendingRentReceipt,
         *_held_by(receipt_id, organization_id, send_message_id),
         values={
+            "applicant_id": applicant_id,
             "signed_lease_id": signed_lease_id,
             "period_start_date": period_start_date,
             "period_end_date": period_end_date,

@@ -13,7 +13,6 @@ from app.core.db_admin_query_error import DbAdminQueryError
 from app.core.db_admin_query_messages import UNREADABLE_RESULT_MESSAGE
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.repositories import db_admin_repo
-from app.services.leases.receipt_refresh import refresh_open_receipts_of
 from app.schemas.system.db_admin import (
     BulkPropertyReassignRequest,
     BulkSoftDeleteRequest,
@@ -22,6 +21,7 @@ from app.schemas.system.db_admin import (
     DbQueryResponse,
     ReExtractDocumentsRequest,
 )
+from app.services.leases.receipt_refresh import refresh_open_receipts_of
 
 logger = logging.getLogger(__name__)
 

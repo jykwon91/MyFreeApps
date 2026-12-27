@@ -82,7 +82,7 @@ async def _edit_the_house_while_sending(seeded: Seeded) -> None:
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
         txn.property_id = ws.new_house
         await db.flush()
-        await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+        await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
     await discard_attempt(
         receipt_id=claimed.id, organization_id=ws.org_id, send_message_id="<m@x>", attachment_id=None,
     )

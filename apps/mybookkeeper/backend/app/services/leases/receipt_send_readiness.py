@@ -81,8 +81,8 @@ def blocker_error(blocker: ReceiptSendBlocker) -> ReceiptBlockerError:
             "Tenant has no email address on file. Cannot send the receipt."
         )
     return ReceiptMissingLeaseError(
-        "This tenant has no signed lease to file the receipt under. "
-        "Add the lease, then send."
+        "This tenant has no lease at the house this payment is filed under. "
+        "Add their lease for that house, or move the payment to the right house, then send."
     )
 
 

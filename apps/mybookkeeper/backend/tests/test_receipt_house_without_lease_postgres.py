@@ -38,7 +38,7 @@ async def _move_to_a_house_with_no_lease(seeded: Seeded) -> uuid.UUID:
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
         txn.property_id = third
         await db.flush()
-        await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+        await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
     return third
 
 

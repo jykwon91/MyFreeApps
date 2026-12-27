@@ -269,9 +269,7 @@ async def update_transaction(
 
         await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
         if (txn.property_id, txn.transaction_date, txn.applicant_id) != old_placement:
-            await refresh_open_receipt(
-                db, txn=txn, user_id=ctx.user_id, organization_id=ctx.organization_id,
-            )
+            await refresh_open_receipt(db, txn=txn, organization_id=ctx.organization_id)
 
         # Clearing a property teaches nothing: a rule with no property would take
         # the property off every other row from this vendor at this address.

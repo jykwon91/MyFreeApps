@@ -37,7 +37,7 @@ async def _reattribute(seeded: Seeded, applicant_id) -> None:
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
         txn.applicant_id = applicant_id
         await db.flush()
-        await refresh_open_receipt(db, txn=txn, user_id=ws.user_id, organization_id=ws.org_id)
+        await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
 
 
 @pytest.mark.asyncio
