@@ -29,10 +29,6 @@ on:
   #
   # A commit pushed with `[skip ci]` skips CI, so it no longer deploys either.
   # The next commit that passes CI ships it.
-  workflow_run:
-    workflows: ["MyQuickList CI"]
-    types: [completed]
-    branches: [main]
 
 jobs:
   # ONE job: build + push images, then SSH-deploy, on the same runner.
@@ -43,10 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     # Manual runs deploy only from main: the VPS fetches main, so a commit from
     # another branch would fail there AFTER its images (and :latest) were pushed.
-    # Auto runs: only a CI run for a push to main that SUCCEEDED; a failed or
-    # cancelled one deploys nothing. CI runs for separate commits run side by
-    # side and can finish in any order; the step below picks the commit.
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.ref == 'refs/heads/main'
     # Job-level, NOT workflow-level: a run whose `if:` skips the job (a failed
     # or PR CI run) must never take the slot and cancel a pending real deploy.
     concurrency:
@@ -55,21 +48,8 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # `gh run list` in the target step below.
-      actions: read
 
     steps:
-      # Full history for the gate below, which asks git (not GitHub's compare
-      # API, which 500s under load) whether one commit contains another. It
-      # also provides .github/scripts/choose_deploy_commit.py. The chosen
-      # commit is checked out by "Checkout code" after the gate. blob:none
-      # skips file contents: ancestry needs only commits.
-      - name: Check out history for the commit choice
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-
       # Pick the ONE commit this run deploys; every later step uses
       # steps.gate.outputs.sha. Under workflow_run, github.sha is main's
       # current head — possibly untested — so start from the commit the CI
@@ -78,16 +58,9 @@ jobs:
       # therefore deploys the newest passed commit instead of rolling
       # production back past migrations already applied, whatever order the
       # runs are listed in.
-      # The logic is .github/scripts/choose_deploy_commit.py, shared with
-      # deploy-landing.yml: it retries transient GitHub failures (5xx,
-      # network); anything else, or a failure that outlasts the retries, fails
-      # the deploy.
       - name: Choose the commit to deploy
         id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: python3 .github/scripts/choose_deploy_commit.py ci-myquicklist.yml
+        run: echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

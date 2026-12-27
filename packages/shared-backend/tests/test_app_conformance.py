@@ -1996,6 +1996,14 @@ class TestAnthropicKeyBootGuard:
             f"{app}: create_app_lifespan needs anthropic_required={_ANTHROPIC_REQUIRED[app]}."
         )
 
+    @pytest.mark.parametrize("app", sorted(a for a, v in _ANTHROPIC_REQUIRED.items() if v == "True"))
+    def test_an_app_that_requires_the_key_declares_it_for_seed_env(self, app: str) -> None:
+        """seed_env builds .env.docker from the example, so a missing line boots production without the key."""
+        example = _read("apps", app, "backend", ".env.docker.example")
+        assert re.search(r"^ANTHROPIC_API_KEY=", example, re.MULTILINE), (
+            f"{app}: add ANTHROPIC_API_KEY= to backend/.env.docker.example (anthropic_required=True)."
+        )
+
     def test_no_app_keeps_its_own_claude_key_guard(self) -> None:
         for app in _ALL_APPS:
             source = _read("apps", app, "backend", "app", "main.py")
