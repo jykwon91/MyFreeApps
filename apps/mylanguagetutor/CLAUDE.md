@@ -61,7 +61,7 @@ fake widget (plus one smoke test on Cloudflare's always-pass TEST site key) thro
 server, so the mocked suite never sees the check).
 
 **Full-stack E2E.** `frontend/e2e/full-stack/` (`npm run test:fullstack`, `playwright.fullstack.config.ts`) boots the real
-backend and the dev server against a migrated Postgres (it refuses to start unless `DATABASE_URL` and `DATABASE_URL_SYNC` are set, so it never falls back to a developer's `backend/.env` database), and each test deletes its conversations in `afterEach`: sign-in is the boot-seeded admin, and Claude is replaced by a
+backend and the dev server against a migrated Postgres. It refuses to start unless `DATABASE_URL` and `DATABASE_URL_SYNC` are set, so it never falls back to a developer's `backend/.env` database, and each test deletes its conversations in `afterEach`. Sign-in is the boot-seeded admin, and Claude is replaced by a
 scripted fake (`APP_FAKE_CLAUDE=1`, `app/test_helpers/fake_claude.py`, the same class the pytest `fake_claude` fixture uses).
 The flag is behind the same boot guard as `APP_ENABLE_TEST_HELPERS`: it refuses to boot outside an explicit
 development/test `ENVIRONMENT`. CI runs it as `frontend-fullstack-e2e / mylanguagetutor`; the mocked specs stay for

@@ -36,6 +36,8 @@ async function finishOnboardingIfAsked(page: Page): Promise<void> {
 
 /** Deletes every conversation the run left behind, through the same API the website uses. Nothing to delete before sign-in. */
 async function deleteConversations(page: Page, request: APIRequestContext): Promise<void> {
+  // A test that failed before it navigated is still on about:blank, where localStorage is off limits.
+  if (page.url() === "about:blank") return;
   const token = await page.evaluate(() => window.localStorage.getItem("token"));
   if (token === null) return;
   const headers = { Authorization: `Bearer ${token}` };
