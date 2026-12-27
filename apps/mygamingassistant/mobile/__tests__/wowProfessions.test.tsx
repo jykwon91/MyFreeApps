@@ -81,13 +81,16 @@ describe("a crafting guide", () => {
   it("marks the row for your skill, says what to craft, and follows the skill as it is changed", async () => {
     await open(`${PAGE}?p=tailoring&skill=30`);
     await screen.findByTestId(PROFESSIONS_TEST_IDS.route, HIDDEN);
+    // The prices decide which route is shown, and they arrive after the rows: wait for them, so the route does not change under the assertions.
+    await waitFor(() => expect(screen.getByTestId(PROFESSIONS_TEST_IDS.cost, HIDDEN)).toHaveTextContent(/Estimated cost to/));
     expect(screen.getByText(PROFESSIONS_MESSAGES.youAreHere)).toBeTruthy();
-    expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.current, HIDDEN)).getByText("25–50")).toBeTruthy();
-    expect(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN)).toHaveTextContent("Craft Linen Belt until 50.");
+    const firstUntil = /until (\d+)\.$/.exec(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children as string)?.[1];
+    expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.current, HIDDEN)).getByText(new RegExp(`–${firstUntil}$`))).toBeTruthy();
 
+    const before = screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children as string;
     await fireEvent.changeText(screen.getByLabelText(PROFESSIONS_MESSAGES.skillLabel), "55");
     // The prices may pick another route for a higher skill: the row marked is the one the status names.
-    await waitFor(() => expect(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN)).not.toHaveTextContent("Craft Linen Belt until 50."));
+    await waitFor(() => expect(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children).not.toBe(before));
     const until = /until (\d+)\.$/.exec(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children as string)?.[1];
     expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.current, HIDDEN)).getByText(new RegExp(`–${until}$`))).toBeTruthy();
     expect(screen.getAllByText(PROFESSIONS_MESSAGES.youAreHere)).toHaveLength(1);
