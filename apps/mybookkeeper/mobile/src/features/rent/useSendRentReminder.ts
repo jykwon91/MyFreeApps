@@ -1,7 +1,7 @@
 import { useGetRentReminderSendsQuery, useSendRentReminderNowMutation } from "@mybookkeeper/api-client/store/rentRemindersApi";
 import type { RentReminderChannel } from "@mybookkeeper/api-client/types/rent/rent-reminder-channel";
 import type { RentReminderPreview } from "@mybookkeeper/api-client/types/rent/rent-reminder-preview";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { mayHaveBeenSentRefusalMessage } from "@mybookkeeper/api-client/utils/mayHaveBeenSentRefusalMessage";
 import { useToast } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ function refusal(error: unknown): string | null {
   if (mayHaveBeenSentRefusalMessage(error) !== null) return REMINDER_MESSAGES.possiblySentRefused;
   switch (httpStatus(error)) {
     case 403:
-      return isDemoRefusal(error) ? REMINDER_MESSAGES.demo : UPLOAD_MESSAGES.notAllowed;
+      return forbiddenMessage(error, { demo: REMINDER_MESSAGES.demo, viewOnly: UPLOAD_MESSAGES.notAllowed });
     case 404:
       return REMINDER_MESSAGES.gone;
     case 409:

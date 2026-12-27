@@ -1,7 +1,7 @@
 import { DEMO_WORKSPACE_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { BANK_CONNECTION_MESSAGES as MESSAGES } from "../constants/bankConnections";
 import type { PlaidWriteFailure } from "../types/PlaidWriteFailure";
@@ -20,6 +20,6 @@ export function plaidSyncFailure(error: unknown): PlaidWriteFailure {
   if (status === CONFLICT) return { message: MSG.needsSignIn, isGone: false };
   if (isRateLimited(error)) return { message: MSG.tooManyAttempts, isGone: false };
   if (status === NOT_FOUND) return { message: MESSAGES.connectionGone, isGone: true };
-  if (status === FORBIDDEN) return { message: isDemoRefusal(error) ? DEMO_WORKSPACE_REFUSED : MESSAGES.syncViewOnly, isGone: false };
+  if (status === FORBIDDEN) return { message: forbiddenMessage(error, { demo: DEMO_WORKSPACE_REFUSED, viewOnly: MESSAGES.syncViewOnly }), isGone: false };
   return { message: MSG.syncFailed, isGone: false };
 }
