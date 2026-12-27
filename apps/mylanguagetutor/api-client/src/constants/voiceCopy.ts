@@ -17,6 +17,8 @@ export const VOICE_COPY = {
   noSpeech: "Didn't catch anything. Tap the microphone and try again.",
   /** A call or another app took the microphone mid-answer: nothing was sent. */
   interrupted: "Listening was interrupted, so nothing was sent. Tap the microphone when you're ready.",
+  /** The permission question went unanswered: not a refusal, so the microphone stays on offer. */
+  permissionUnanswered: "The microphone question wasn't answered. Tap the microphone to be asked again.",
   unavailable: "Speech recognition isn't working right now. You can type instead.",
   typeInstead: "Type instead",
   useMicrophone: "Use the microphone",

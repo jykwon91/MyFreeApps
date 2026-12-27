@@ -135,12 +135,13 @@ export function useSpeechInput(locale: string, onDevice: boolean | null, onFinal
     setListening(true);
     void (async () => {
       try {
-        const { granted } = await microphoneAllowed(current, askingPermission);
+        const { granted, answered } = await microphoneAllowed(current, askingPermission);
         // Stopped, or the screen closed, while the phone was asking.
         if (attempt.current !== current) return;
         if (!granted) {
           finish();
-          setFailure("denied");
+          // Nobody answered: not a refusal, so the microphone stays on offer.
+          setFailure(answered ? "denied" : "unanswered");
           return;
         }
         // Home pressed over the dialog: recording waits for the learner to come back.
