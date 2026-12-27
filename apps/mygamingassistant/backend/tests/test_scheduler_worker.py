@@ -33,6 +33,7 @@ from app.core.scheduler_constants import (
     JOB_REFRESH_GUILD_ROSTERS,
     JOB_PURGE_FEATURE_SUBMISSIONS,
     JOB_PURGE_SERVER_STATUS,
+    JOB_PURGE_SOURCE_SYNC_JOBS,
     JOB_RECORD_SERVER_STATUS,
     JOB_REFRESH_WOW_PRICES,
     JOB_RUN_PRICE_REFRESH_REQUESTS,
@@ -49,6 +50,7 @@ _JOB_BODIES = (
     "run_price_refresh_requests",
     "run_record_server_status",
     "run_purge_server_status_history",
+    "run_purge_source_sync_jobs",
     "run_purge_character_metrics",
     "run_refresh_guild_rosters",
     "run_purge_feature_submissions",
@@ -126,7 +128,7 @@ async def test_worker_boots_registers_jobs_reports_and_stops(
     assert scheduler is not None
     assert scheduler.running
     assert {j.id for j in scheduler.get_jobs()} == {
-        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
+        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_SOURCE_SYNC_JOBS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
         JOB_SYNC_ALL_SOURCES,
         JOB_CLEANUP_DOWNLOADS, JOB_REFRESH_WOW_PRICES, JOB_RUN_PRICE_REFRESH_REQUESTS, JOB_RECORD_SERVER_STATUS,
     }
@@ -157,7 +159,7 @@ async def test_switches_and_discord_choose_the_jobs(
     scheduler = scheduler_service._scheduler
     assert scheduler is not None
     assert {j.id for j in scheduler.get_jobs()} == {
-        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
+        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_SOURCE_SYNC_JOBS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
         JOB_REFRESH_WOW_PRICES, JOB_RUN_PRICE_REFRESH_REQUESTS,
     }
     stop.set()

@@ -1533,6 +1533,8 @@ route, for the chosen class, spec and faction. Logic in
   (`purge_wow_server_status_history`, daily, always on). By hand:
   `python -m app.cli record-wow-server-status`. Constants:
   `app/core/wow_server_status.py`.
+- Source sync jobs: scheduler job `purge_source_sync_jobs` (daily, always on) deletes finished jobs older than 90 days
+  (`JOB_RETENTION`), never a source's newest (the source list shows it) and never an active one.
 - `GET /api/wow/server-status/history?region=` (public, both modes,
   `max-age=60`): 7 days of points per ruleset (+ the row before the window),
   the current streak's start (`since`, `since_exact` false = older than the

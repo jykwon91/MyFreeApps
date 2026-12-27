@@ -11,13 +11,14 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import column, select, text, update, values
+from sqlalchemy import column, delete, select, text, update, values
 from sqlalchemy.dialects.postgresql import UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.sync_counts import SyncCounts
 from app.core.source_sync_job_constants import (
     ACTIVE_STATUSES,
+    FINISHED_STATUSES,
     STATUS_FAILED,
     STATUS_QUEUED,
     STATUS_RUNNING,
@@ -125,6 +126,22 @@ async def fail_stale(
             SourceSyncJob.updated_at < stale_before,
         )
         .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=now, updated_at=now)
+    )
+    result = await db.execute(stmt)
+    return result.rowcount
+
+
+async def delete_finished_before(db: AsyncSession, *, before: datetime) -> int:
+    """Delete finished jobs that ended before ``before``, never a source's newest job; returns how many."""
+    newest = (
+        select(SourceSyncJob.id)
+        .distinct(SourceSyncJob.source_id)
+        .order_by(SourceSyncJob.source_id, SourceSyncJob.created_at.desc(), SourceSyncJob.id.desc())
+    )
+    stmt = delete(SourceSyncJob).where(
+        SourceSyncJob.status.in_(FINISHED_STATUSES),
+        SourceSyncJob.finished_at < before,
+        SourceSyncJob.id.not_in(newest),
     )
     result = await db.execute(stmt)
     return result.rowcount

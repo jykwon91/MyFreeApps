@@ -123,6 +123,15 @@ async def run_purge_server_status_history() -> None:
         logger.exception("scheduler_service: purge_wow_server_status_history: run failed")
 
 
+async def run_purge_source_sync_jobs() -> None:
+    """Source sync job retention."""
+    try:
+        await source_sync_job_service.purge_old()
+    except Exception:
+        # Retried on the next run; logged so a persistent failure is visible.
+        logger.exception("scheduler_service: purge_source_sync_jobs: run failed")
+
+
 async def run_purge_character_metrics() -> None:
     """WoW Forever character daily-history retention."""
     try:

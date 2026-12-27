@@ -34,6 +34,7 @@ from app.core.source_sync_job_constants import (
     ERROR_CODE_UNEXPECTED,
     ERROR_MAX_LENGTH,
     HEARTBEAT_INTERVAL,
+    JOB_RETENTION,
     STALE_AFTER,
     STALE_JOB_ERROR,
     STATUS_FAILED,
@@ -225,6 +226,15 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
         stats.skipped_count,
     )
     return status
+
+
+async def purge_old(*, now: datetime | None = None) -> int:
+    """Delete finished jobs older than ``JOB_RETENTION`` (each source keeps its newest); returns how many."""
+    cutoff = (now or _now()) - JOB_RETENTION
+    async with unit_of_work() as db:
+        deleted = await source_sync_job_repo.delete_finished_before(db, before=cutoff)
+    logger.info("source_sync_job: purged %d finished job(s) older than %s", deleted, cutoff.isoformat())
+    return deleted
 
 
 async def get_job(source_id: uuid.UUID, job_id: uuid.UUID) -> SourceSyncJob | None:
