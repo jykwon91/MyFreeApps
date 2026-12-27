@@ -6,6 +6,7 @@ import {
   leaseValues,
   missingRequired,
   placeholderProvenance,
+  placeholderDisplayValue,
   placeholderValue,
   unreadableNumbers,
 } from "../utils/leaseFormValues";
@@ -23,6 +24,16 @@ describe("lease form values", () => {
     expect(placeholderValue(FIELDS[0], {})).toBe("Jane");
     expect(placeholderValue(FIELDS[0], { name: "Typed" })).toBe("Typed");
     expect(placeholderValue(FIELDS[1], {})).toBe("");
+  });
+
+  it("shows a pulled number in the keypad's own decimal mark and sends it as pulled", () => {
+    const rent = aField("rent", "1200.00", "number");
+    expect(placeholderDisplayValue(rent, {}, ",")).toBe("1200,00");
+    expect(placeholderDisplayValue(rent, {}, ".")).toBe("1200.00");
+    expect(placeholderDisplayValue(rent, { rent: "1200,005" }, ",")).toBe("1200,005");
+    expect(placeholderDisplayValue(aField("name", "Jane.Doe"), {}, ",")).toBe("Jane.Doe");
+    expect(placeholderDisplayValue(aField("rent", null, "number"), {}, ",")).toBe("");
+    expect(leaseValues([rent], {})).toEqual({ rent: "1200.00" });
   });
 
   it("calls an edit manual only when it differs from the pulled value", () => {
