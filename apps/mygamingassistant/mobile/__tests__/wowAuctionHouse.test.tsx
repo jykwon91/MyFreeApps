@@ -447,9 +447,28 @@ describe("the category filter", () => {
     await launch(`${PAGE}?cat=consumable`, WITH_POTION);
     expect(await screen.findByText("Couldn't load the item categories.")).toBeTruthy();
     expect(screen.queryByText("Minor Healing Potion")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: AUCTION_MESSAGES.retry, busy: false }));
+    await fireEvent.press(screen.getByRole("button", { name: "Filters (1)" }));
+    expect(await screen.findAllByText("Couldn't load the item categories.")).toHaveLength(2);
+    await fireEvent.press(screen.getAllByRole("button", { name: AUCTION_MESSAGES.retry, busy: false })[0]);
     expect(await screen.findByText(count(1, true))).toBeTruthy();
     expect(names()).toEqual(["Minor Healing Potion"]);
+  });
+
+  it("drops the subclass when another category is picked, and reads a subclass the category lacks as all of it", async () => {
+    await openFilters(`${PAGE}?cat=consumable&sub=1`, WITH_POTION);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Category: Trade Goods" }));
+    expect(screen).toHaveSearchParams({ cat: "trade-goods" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Category: Trade Goods" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Category: Consumable" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Kind of consumable: Potions" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable", sub: "1" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Kind of consumable: All consumable" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable" });
+  });
+
+  it("treats a subclass the category doesn't have as all of the category", async () => {
+    await openFilters(`${PAGE}?cat=consumable&sub=98`, WITH_POTION);
+    expect(await screen.findByRole("checkbox", { name: "Kind of consumable: All consumable", checked: true })).toBeTruthy();
   });
 
   it("points a Gear pick at the gear filters, which have no subclasses", async () => {
@@ -465,6 +484,8 @@ describe("the gear filters", () => {
     clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
     await openFilters(PAGE);
     expect(clientItems).not.toHaveBeenCalled();
+    expect(categories).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.gearSkeleton, HIDDEN)).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Slot: Hands" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
     expect(await screen.findByTestId(AUCTION_TEST_IDS.gearSkeleton, HIDDEN)).toBeTruthy();
@@ -528,6 +549,15 @@ describe("the gear filters", () => {
     expect(await screen.findByRole("checkbox", { name: "Slot: Hands" })).toBeTruthy();
   });
 
+  it("take a type off by pressing it again", async () => {
+    await openFilters(PAGE);
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Armor or weapon type: Sword" }));
+    expect(screen).toHaveSearchParams({ type: "Sword" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Armor or weapon type: Sword" }));
+    expect(screen).toHaveSearchParams({});
+  });
+
   it("are dropped by Clear, with a level typed and not applied", async () => {
     await openFilters(`${PAGE}?slot=hands&type=Leather&lvl=5-30&cat=gear&sort=low`);
     await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
@@ -563,6 +593,46 @@ describe("gear for a class, and its top picks", () => {
     expect(await screen.findByRole("checkbox", { name: "Best in slot (BiS) for Warlock: #1" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("checkbox", { name: "Best in slot (BiS) for Warlock: #1" }));
     expect(screen).toHaveSearchParams({ bis: "1" });
+  });
+
+  it("marks the player's own class when a link asks for what they can use, and picking another replaces that", async () => {
+    await openFilters(`${PAGE}?usable=1`);
+    expect(await screen.findByRole("checkbox", { name: "Gear for: Warlock", checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(screen).toHaveSearchParams({ class: "mage" });
+  });
+
+  it("keeps the rank chosen when a level is typed, and takes the level off when the box is emptied", async () => {
+    await openFilters(`${PAGE}?bis=1`);
+    const level = await screen.findByLabelText(/^Level/);
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "5");
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({ bis: "1", bisLvl: "5" });
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "");
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({ bis: "1" });
+  });
+
+  it("turns the picks off by pressing the rank that is on", async () => {
+    await openFilters(`${PAGE}?bis=2&bisLvl=23`);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Top picks for level 23 Warlock: #2" }));
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it("drops a level typed and not applied, in either group, when Clear is pressed", async () => {
+    await openFilters(`${PAGE}?slot=hands`);
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    const from = await screen.findByLabelText(/^From level/);
+    await fireEvent(from, "focus");
+    await fireEvent.changeText(from, "3");
+    const picks = screen.getByLabelText(/^Level/);
+    await fireEvent(picks, "focus");
+    await fireEvent.changeText(picks, "7");
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByLabelText(/^From level/).props.value).toBe("");
+    expect(screen.getByLabelText(/^Level/).props.value).toBe("");
   });
 
   it("refuses a level outside 1 to 60 and applies nothing", async () => {
