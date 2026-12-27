@@ -14,11 +14,22 @@ export const AUCTION_TEST_IDS = {
   row: "wow-auction-house-row",
   priceBlock: "wow-auction-house-price-block",
   goldFields: "wow-auction-house-gold-fields",
+  gearFor: "wow-auction-house-gear-for",
+  levelFields: "wow-auction-house-level-fields",
+  categoryGroup: "wow-auction-house-category-group",
+  categorySkeleton: "wow-auction-house-category-skeleton",
+  gearGroup: "wow-auction-house-gear-group",
+  gearSkeleton: "wow-auction-house-gear-skeleton",
+  bisBadge: "wow-auction-house-bis-badge",
+  picksSkeleton: "wow-auction-house-picks-skeleton",
 } as const;
 
 /** The list keeps the Items list's short window of mounted rows: a house has about 9,100 items. */
 export const AUCTION_LIST_WINDOW = ITEMS_LIST_WINDOW;
 export const AUCTION_ROW_ICON_SIZE = 40;
+/** Corner radii of a row's top-pick tag and of its needs tag. */
+export const AUCTION_BIS_BADGE_RADIUS = 999;
+export const AUCTION_NEEDS_BADGE_RADIUS = 4;
 /** Lines of an item's name in a row before it is cut short. */
 export const AUCTION_ROW_NAME_LINES = 2;
 /** Rows a loading outline draws. */
