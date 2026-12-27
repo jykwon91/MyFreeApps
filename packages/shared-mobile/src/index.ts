@@ -93,6 +93,7 @@ export { default as TwoStepSection } from "./components/TwoStepSection";
 export { default as TwoStepTurnOnFlow } from "./components/TwoStepTurnOnFlow";
 export { default as UnreadableSession } from "./components/UnreadableSession";
 
+export { useAfterSheetCloses } from "./hooks/useAfterSheetCloses";
 export { useAnnouncement } from "./hooks/useAnnouncement";
 export { useFieldErrorAnnouncement } from "./hooks/useFieldErrorAnnouncement";
 export { useConfirmLeave } from "./hooks/useConfirmLeave";
@@ -134,6 +135,7 @@ export { useTheme } from "./theme/useTheme";
 export { useToneColor } from "./theme/useToneColor";
 
 export type { AccountMessage } from "./types/AccountMessage";
+export type { AfterSheetCloses } from "./types/AfterSheetCloses";
 export type { AnnouncementOptions } from "./types/AnnouncementOptions";
 export type { AccountSettingsProps } from "./types/AccountSettingsProps";
 export type { AppTab } from "./types/AppTab";

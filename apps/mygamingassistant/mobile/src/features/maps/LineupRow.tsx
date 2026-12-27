@@ -2,6 +2,7 @@ import type { Game, Lineup } from "@mygamingassistant/api-client/types/game";
 import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
+import { FOCUSED_ROW_BAR } from "../../constants/mapBoardLayout";
 import { lineupExtraTitle, sideLabel, utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { lineupHeading } from "../../utils/lineupLabels";
 import { sideTone } from "../../utils/sideTone";
@@ -10,12 +11,14 @@ import LineupThumb from "./LineupThumb";
 interface LineupRowProps {
   lineup: Lineup;
   game: Game | undefined;
+  /** The board was opened on this lineup (from its own screen's map link), so it stands out. */
+  isFocused?: boolean;
   /** Opens the lineup's screen. */
   onPress: () => void;
 }
 
 /** One lineup: where it's thrown from and lands, its side and utility, and the stand and landing stills. */
-export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
+export default function LineupRow({ lineup, game, isFocused = false, onPress }: LineupRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const heading = lineupHeading(lineup);
   const side = sideLabel(lineup.side, game);
@@ -26,6 +29,7 @@ export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
     <Pressable
       accessibilityLabel={`${heading}, ${utility}, ${side}${technique ? `, ${technique}` : ""}${extraTitle ? `, ${extraTitle}` : ""}`}
       accessibilityRole="button"
+      accessibilityState={{ selected: isFocused }}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: MIN_TOUCH_TARGET,
@@ -34,6 +38,9 @@ export default function LineupRow({ lineup, game, onPress }: LineupRowProps) {
         gap: spacing.md,
         paddingVertical: spacing.sm,
         backgroundColor: pressed ? colors.muted : undefined,
+        borderLeftWidth: isFocused ? FOCUSED_ROW_BAR : 0,
+        borderLeftColor: colors.primary,
+        paddingLeft: isFocused ? spacing.sm : 0,
       })}
     >
       <View style={{ gap: spacing.xs }}>

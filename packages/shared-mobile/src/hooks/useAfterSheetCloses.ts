@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { AfterSheetCloses } from "../../types/AfterSheetCloses";
+import type { AfterSheetCloses } from "../types/AfterSheetCloses";
 
 /**
  * Leaves a sheet for another screen only once it has finished closing: a screen opened while

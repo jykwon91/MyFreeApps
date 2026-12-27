@@ -1,12 +1,12 @@
 import { gamesApi, useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
-import { useGetLineupsQuery } from "@mygamingassistant/api-client/store/lineupsApi";
+import { useGetLineupsQuery, useGetZoneDensityQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
 import { WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
 import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
-import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -14,7 +14,11 @@ import { SectionList, Text, View } from "react-native";
 import FiltersButton from "../../components/filters/FiltersButton";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
+import { useMapBoardView } from "../../hooks/useMapBoardView";
+import { useScrollToFocusedLineup } from "../../hooks/useScrollToFocusedLineup";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
+import type { LineupSection } from "../../types/LineupSection";
+import type { MinimapPinsView } from "../../types/MinimapPinsView";
 import type { SideSegment } from "../../types/SideSegment";
 import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
@@ -52,6 +56,7 @@ export default function MapDetailScreen() {
   // Only a game with agents (Valorant) has the agent filter.
   const isValorant = (detail?.agents.length ?? 0) > 0;
   const { filters, setFilters } = useMapBoardFilters(detail);
+  const { pinMode, setPinMode, focusedLineupId, clearFocusedLineup } = useMapBoardView();
   const lineupsQuery = useGetLineupsQuery(
     isCompanion
       ? skipToken
@@ -62,20 +67,36 @@ export default function MapDetailScreen() {
           utility_type_slugs: filters.utilities.length ? filters.utilities.join(",") : undefined,
         },
   );
+  // The zones' lineup counts follow the side and utility the board is narrowed to, as on the website.
+  const densityQuery = useGetZoneDensityQuery(
+    isCompanion
+      ? skipToken
+      : {
+          game_slug: gameSlug,
+          map_slug: mapSlug,
+          side: filters.side === "any" ? undefined : filters.side,
+          util: filters.utilities.length ? filters.utilities.join(",") : undefined,
+        },
+  );
   // currentData is empty while a changed filter loads, so the list shows a skeleton; the chips use data, the last answer, so they stay put.
   const lineups = lineupsQuery.currentData;
 
   const { refresh, refreshControl, isRefreshing } = useRefresh(() => Promise.all([detailQuery.refetch(), lineupsQuery.refetch()]), [detailQuery.error, lineupsQuery.error]);
 
   const options = useMemo(() => (detail ? boardChipOptions(detail, lineupsQuery.data, filters, isValorant) : null), [detail, lineupsQuery.data, filters, isValorant]);
-  const sections = useMemo(
+  const sections = useMemo<LineupSection[]>(
     () => groupByZone(filterByZone(filterByAgent(lineups ?? [], filters.agent, isValorant), filters.zone)).map((group) => ({ ...group, data: group.lineups })),
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
+  const { listRef, onContentSizeChange, onScrollToIndexFailed, isFocusedLineupMissing } = useScrollToFocusedLineup(sections, focusedLineupId, lineups !== undefined);
+
   const companionName = game?.name ?? (gameSlug === WOW_FOREVER_SLUG ? WOW_GAME_NAME : MAPS_MESSAGES.fallbackTitle);
   const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
   const filterCount = activeFilterCount(filters);
+  let densityStatus: MinimapPinsView["densityStatus"] = "loading";
+  if (densityQuery.currentData) densityStatus = "ready";
+  else if (densityQuery.isError) densityStatus = "failed";
   const header = (
     <Stack.Screen
       options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} isHeaderButton onPress={() => setIsSheetOpen(true)} /> : undefined }}
@@ -125,6 +146,16 @@ export default function MapDetailScreen() {
 
   const sideSegments: SideSegment[] = (["side_a", "side_b", "any"] as const).map((value) => ({ value, label: sideLabel(value, game) }));
   const zoneName = filters.zone ? zoneNameOf(detail, filters.zone) : null;
+  const minimapPins: MinimapPinsView = {
+    zones: detail.zones,
+    density: densityQuery.currentData,
+    densityStatus,
+    lineups: lineups ?? [],
+    pinMode,
+    activeZoneSlug: filters.zone,
+    focusedLineupId,
+  };
+  const openLineup = (id: string) => router.push({ pathname: "/lineups/[id]", params: { id } });
 
   function removeChip(chip: ActiveFilterChip): void {
     if (chip.kind === "agent") setFilters(toggleAgent(filters, chip.value));
@@ -167,11 +198,21 @@ export default function MapDetailScreen() {
         ListEmptyComponent={renderEmpty()}
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
+            {isFocusedLineupMissing ? (
+              <Banner actions={[{ label: MAP_BOARD_MESSAGES.dismiss, onPress: clearFocusedLineup }]} message={MAP_BOARD_MESSAGES.focusedLineupMissing} tone="info" />
+            ) : null}
             <StaleDataBanner isShown={Boolean(detailQuery.error || lineupsQuery.error) && Boolean(lineups)} />
             <MapBoardHeader
               activeChips={activeFilterChips(filters, options, zoneName)}
               detail={detail}
               onRemoveChip={removeChip}
+              minimap={{
+                pins: minimapPins,
+                onPinModeChange: setPinMode,
+                onToggleZone: (zone) => setFilters(toggleZone(filters, zone.slug)),
+                onRetryCounts: () => densityQuery.refetch(),
+                onOpenLineup: openLineup,
+              }}
               onRetryPicture={() => void detailQuery.refetch()}
               onSideChange={(side: SideFilter) => setFilters(withSide(filters, side))}
               side={filters.side}
@@ -183,7 +224,10 @@ export default function MapDetailScreen() {
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
         keyExtractor={(lineup) => lineup.id}
         refreshControl={refreshControl}
-        renderItem={({ item }) => <LineupRow game={game} lineup={item} onPress={() => router.push({ pathname: "/lineups/[id]", params: { id: item.id } })} />}
+        onContentSizeChange={onContentSizeChange}
+        onScrollToIndexFailed={onScrollToIndexFailed}
+        ref={listRef}
+        renderItem={({ item }) => <LineupRow game={game} isFocused={item.id === focusedLineupId} lineup={item} onPress={() => openLineup(item.id)} />}
         renderSectionHeader={({ section }) => <ZoneHeading count={section.data.length} name={section.zoneName} />}
         sections={sections}
         stickySectionHeadersEnabled

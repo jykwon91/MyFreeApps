@@ -80,6 +80,11 @@ export function screenToPicture(frame: MapFrame, view: MapViewport, at: ScreenPo
   };
 }
 
+/** Where a picture point (0..1 across and down) is on the canvas. */
+export function pictureToScreen(frame: MapFrame, view: MapViewport, x: number, y: number): ScreenPoint {
+  return { x: pictureLeft(frame, view) + x * frame.frameWidth * view.scale, y: pictureTop(frame, view) + y * frame.frameHeight * view.scale };
+}
+
 /** Where a pixel of the map art is on the canvas. */
 export function artToScreen(frame: MapFrame, view: MapViewport, px: number, py: number): ScreenPoint {
   const perPixel = pointsPerArtPixel(frame, view);

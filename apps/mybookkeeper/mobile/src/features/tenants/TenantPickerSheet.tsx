@@ -1,4 +1,4 @@
-import { OptionSheet } from "@platform/mobile";
+import { OptionSheet, useAfterSheetCloses } from "@platform/mobile";
 import { router } from "expo-router";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { TENANT_PICKER_MESSAGES as MESSAGES } from "../../constants/tenantPicker";
@@ -7,7 +7,6 @@ import type { TenantChoice } from "../../types/TenantChoice";
 import { useTodayIso } from "../../lib/useTodayIso";
 import PagedChoicesFooter from "../shell/PagedChoicesFooter";
 import SheetEmptyAction from "../shell/SheetEmptyAction";
-import { useAfterSheetCloses } from "../shell/useAfterSheetCloses";
 import { useTenantChoices } from "./useTenantChoices";
 
 interface TenantPickerSheetProps {
