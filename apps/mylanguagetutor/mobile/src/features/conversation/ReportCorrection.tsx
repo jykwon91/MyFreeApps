@@ -1,6 +1,6 @@
 import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
 import { useCorrectionReport } from "@mylanguagetutor/api-client/hooks/useCorrectionReport";
-import { useTheme } from "@platform/mobile";
+import { useAnnouncement, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import type { ReportCorrectionProps } from "../../types/ReportCorrectionProps";
 import TutorBubbleAction from "./TutorBubbleAction";
@@ -9,9 +9,11 @@ import TutorBubbleAction from "./TutorBubbleAction";
 export default function ReportCorrection({ turnId, correctionIndex }: ReportCorrectionProps) {
   const { colors, fontSize } = useTheme();
   const { status, report } = useCorrectionReport(turnId, correctionIndex);
+  // A live region is read only by TalkBack, so the outcome is announced for both screen readers.
+  useAnnouncement(status === "reported" ? PRACTICE_COPY.reportedCorrection : status === "failed" ? PRACTICE_COPY.reportFailed : undefined, status === "failed" ? "assertive" : "polite");
   if (status === "reported") {
     return (
-      <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>
+      <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>
         {PRACTICE_COPY.reportedCorrection}
       </Text>
     );
