@@ -106,6 +106,30 @@ describe("opening the reputation rewards", () => {
     expect(row.getAllByTestId(REPUTATION_TEST_IDS.vendor).length).toBeGreaterThan(0);
   });
 
+  it("gives each reward vendor with a place a Directions link to it, and none to a vendor inside an instance", async () => {
+    const group = viewFor().groups.find((g) => g.rewards.slice(0, REPUTATION_REWARDS_SHOWN).some((r) => r.reward.vendors.some((v) => v.spot)));
+    const entry = group?.rewards.slice(0, REPUTATION_REWARDS_SHOWN).find((r) => r.reward.vendors.some((v) => v.spot));
+    const vendor = entry?.reward.vendors.find((v) => v.spot);
+    if (!group || !entry || !vendor?.spot) throw new Error("no reward sold at a place");
+    await open(`${PAGE}?faction=${group.faction.id}`);
+    const row = within(screen.getAllByTestId(REPUTATION_TEST_IDS.reward)[group.rewards.indexOf(entry)]);
+    const links = row.getAllByRole("link", { name: `Directions: ${vendor.name}` });
+    expect(links.length).toBeGreaterThan(0);
+    expect(row.getAllByRole("link", { name: /^Directions: / })).toHaveLength(entry.reward.vendors.filter((v) => v.spot).length);
+    await fireEvent.press(links[0]);
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(vendor.spot.zoneId)) }));
+  });
+
+  it("gives each creature to farm for a standing a Directions link", async () => {
+    const group = viewFor().groups.find((g) => g.earn && g.earn.kills.some((k) => k.side !== FACTION.horde));
+    if (!group?.earn) throw new Error("no faction with creatures to farm");
+    const kill = group.earn.kills.find((k) => k.side !== FACTION.horde);
+    await open(`${PAGE}?faction=${group.faction.id}`);
+    await fireEvent.press(screen.getByRole("button", { name: `${REPUTATION_MESSAGES.earnTitle}, ${group.faction.name}` }));
+    expect((await screen.findAllByRole("link", { name: `Directions: ${kill?.name}` })).length).toBeGreaterThan(0);
+  });
+
   it("keeps the first few rewards of a long faction and names the rest on a button", async () => {
     await open(`${PAGE}?faction=${viewFor().groups.find((g) => g.rewards.length > REPUTATION_REWARDS_SHOWN)?.faction.id}`);
     const [group] = viewFor(REWARD_SHOW.mine, viewFor().groups.find((g) => g.rewards.length > REPUTATION_REWARDS_SHOWN)?.faction.id ?? null).groups;

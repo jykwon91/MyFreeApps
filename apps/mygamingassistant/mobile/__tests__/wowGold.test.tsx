@@ -96,7 +96,7 @@ describe("opening Making gold", () => {
     expect(screen.getByText(/checked 2026-11-05/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: GOLD_MESSAGES.aboutTitle }));
     expect(await screen.findByText(GOLD_COPY.priceNote)).toBeTruthy();
-    expect(screen.queryByText(/directions|wowhead/i)).toBeNull();
+    expect(screen.queryByText(/wowhead/i)).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
   });
 });
@@ -151,6 +151,16 @@ describe("where to farm", () => {
     }
     expect(screen.getByText(GOLD_COPY.farm.range(45))).toBeTruthy();
     expect(within(cards[0]).getByText(/at auction prices/)).toBeTruthy();
+  });
+
+  it("gives each spot a Directions link that opens the map's route to it, as the website's does", async () => {
+    setPlayer({ level: 45 });
+    await open();
+    const [farm] = farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.gold });
+    const card = within(screen.getAllByTestId(GOLD_TEST_IDS.farmCard)[0]);
+    await fireEvent.press(card.getByRole("link", { name: `${GOLD_MESSAGES.farmDirections}: ${farm.name}` }));
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(farm.zoneId)) }));
   });
 
   it("sorts by cloth and counts Skinning in, as the website does", async () => {
@@ -292,6 +302,24 @@ describe("gold from herbs", () => {
     expect(summary.getAllByTestId(/^game-icon/, HIDDEN).length).toBeGreaterThan(0);
     expect(screen.getAllByTestId(GOLD_TEST_IDS.herbCheap)).toHaveLength(1);
     expect(screen.getAllByTestId(GOLD_TEST_IDS.herbPrice).length).toBe(herbRowsShown.length);
+  });
+
+  it("gives the best herb spot, and each other spot, a Directions link to it", async () => {
+    setPlayer({ level: 45 });
+    setSkill(200);
+    const rows = herbRows(200, 45);
+    const withOthers = rows.findIndex((row) => row.others.length > 0);
+    expect(withOthers).toBeGreaterThanOrEqual(0);
+    priced(rows);
+    await open();
+    const row = within((await screen.findAllByTestId(GOLD_TEST_IDS.herbRow))[withOthers]);
+    const best = rows[withOthers];
+    expect(row.getByRole("link", { name: `Directions: ${best.name} in ${best.spot.zoneName}` })).toBeTruthy();
+    const others = within(row.getByTestId(GOLD_TEST_IDS.herbOthers));
+    for (const other of best.others) expect(others.getByRole("link", { name: `Directions: ${best.name} in ${other.spot.zoneName}` })).toBeTruthy();
+    await fireEvent.press(others.getByRole("link", { name: `Directions: ${best.name} in ${best.others[0].spot.zoneName}` }));
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
   });
 
   it("says the herb has no auction price when prices loaded but nobody sells it", async () => {

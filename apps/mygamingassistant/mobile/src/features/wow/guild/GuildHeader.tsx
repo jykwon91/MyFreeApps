@@ -19,14 +19,16 @@ interface GuildHeaderProps {
   isChecking: boolean;
   /** Set when the last check or pull to refresh failed; the guild shown is what was loaded before. */
   loadProblem: string | null;
+  /** Reads the guild again, for "Refresh now" to watch for the new roster. */
+  onRefreshGuild: () => unknown;
 }
 
 /** What sits above every tab: the banner, the notes about the roster, and the tabs. */
-export default function GuildHeader({ guild, tab, onTab, onCheck, isChecking, loadProblem }: GuildHeaderProps) {
+export default function GuildHeader({ guild, tab, onTab, onCheck, isChecking, loadProblem, onRefreshGuild }: GuildHeaderProps) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.lg }}>
-      <GuildBanner guild={guild} />
+      <GuildBanner guild={guild} refetch={onRefreshGuild} />
       {loadProblem === null ? null : <PlainNote testID={GUILD_TEST_IDS.loadProblem} text={loadProblem} />}
       {guild.refresh_failed ? (
         <PlainNote testID={GUILD_TEST_IDS.notice} text={GUILD_NOTICE_COPY.refreshFailed(guild.roster_updated_at ? relativeTime(guild.roster_updated_at) : null)} />

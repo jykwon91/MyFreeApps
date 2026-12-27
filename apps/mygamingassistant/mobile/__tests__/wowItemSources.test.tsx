@@ -2,6 +2,7 @@ import { VENDORS_FIRST, VENDORS_MAX } from "@mygamingassistant/api-client/wow/da
 import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 import { INSTANCE_MOB_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceMobKind";
 import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemPages/instanceDrop";
+import { directionsHref } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { MOB_KIND, type DropMob, type VendorSpot } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import { FACTION, TERRITORY } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { fireEvent, render, screen } from "@testing-library/react-native";
@@ -10,6 +11,13 @@ import { SOURCE_ROWS_SHOWN } from "../src/constants/wowItems";
 import InstanceDropList from "../src/features/wow/sources/InstanceDropList";
 import MobList from "../src/features/wow/sources/MobList";
 import VendorList from "../src/features/wow/sources/VendorList";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("expo-router"),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useNavigation: () => ({ getState: () => ({ index: 0, routes: [{ name: "x" }] }) }),
+}));
 
 const vendor = (index: number, faction: VendorSpot["faction"], overrides: Partial<VendorSpot> = {}): VendorSpot => ({
   npcId: index,
@@ -47,13 +55,22 @@ const instanceDrop = (index: number): InstanceDrop => ({
 });
 
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
-beforeEach(() => announce.mockClear());
+beforeEach(() => {
+  announce.mockClear();
+  mockPush.mockClear();
+});
 
 describe("the vendors of an item", () => {
   const vendors = [
     ...Array.from({ length: 40 }, (_, index) => vendor(index, FACTION.alliance)),
     ...Array.from({ length: 4 }, (_, index) => vendor(100 + index, FACTION.horde)),
   ];
+
+  it("gives each vendor a Directions link that opens the map's route to where they stand", async () => {
+    await render(<VendorList faction={FACTION.alliance} vendors={[vendor(1, FACTION.alliance, { zoneId: 1519, x: 77.5, y: 52.7 })]} zoneId={null} />);
+    await fireEvent.press(screen.getByRole("link", { name: "Directions: Vendor 1" }));
+    expect(mockPush).toHaveBeenCalledWith(directionsHref({ zoneId: 1519, x: 77.5, y: 52.7 }));
+  });
 
   it("lists the first three, then up to thirty, and says how many are not listed", async () => {
     await render(<VendorList faction={FACTION.alliance} vendors={vendors} zoneId={null} />);

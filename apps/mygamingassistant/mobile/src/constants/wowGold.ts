@@ -60,6 +60,8 @@ export const GOLD_MESSAGES = {
   unticked: (title: string, done: number, total: number): string => `${title}, not ticked. ${GOLD_COPY.dont.done(done, total)}.`,
   dontIntro: "Tick these off as you go — your progress is saved on this phone.",
   rankLabel: (rank: number, name: string): string => `${rank}. ${name}`,
+  /** The website's link text under a farm spot. */
+  farmDirections: "Directions on the World Map",
 } as const;
 
 /** The About row: the page's price note, then how the farm spots are worked out with where the loot tables come from. */

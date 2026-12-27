@@ -6,6 +6,7 @@ import type { ReputationVendor } from "@mygamingassistant/api-client/wow/types/r
 import { Chip, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { REPUTATION_TEST_IDS } from "../../../constants/wowReputation";
+import DirectionsLink from "../shared/DirectionsLink";
 
 /** Who sells it and where: name · title, place and coordinates — or the instance they stand in — with their side and stock. */
 export default function RewardVendorLine({ vendor }: { vendor: ReputationVendor }) {
@@ -22,6 +23,7 @@ export default function RewardVendorLine({ vendor }: { vendor: ReputationVendor 
         <Chip label={FACTION_NAME[vendor.faction]} />
         {vendor.stock > 0 ? <Text style={small}>{stockLabel({ stock: vendor.stock, restockMinutes: vendor.restockMinutes })}</Text> : null}
       </View>
+      {vendor.spot ? <DirectionsLink name={vendor.name} spot={vendor.spot} /> : null}
     </View>
   );
 }

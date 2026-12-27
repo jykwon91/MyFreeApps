@@ -46,7 +46,7 @@ export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, load
       </WowScreenScroll>
     );
   }
-  const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} onCheck={onCheck} onTab={onTab} tab={tab} />;
+  const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} onCheck={onCheck} onRefreshGuild={onRefreshGuild} onTab={onTab} tab={tab} />;
   if (guild.members.length > 0 && tab === "roster") {
     return <GuildRoster header={header} members={guild.members} refreshControl={refreshControl} rosterUpdatedAt={guild.roster_updated_at} titles={titles.bySlug} />;
   }

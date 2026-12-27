@@ -105,8 +105,30 @@ describe("opening the vendors", () => {
     const place = view.sections.flatMap((s) => s.cards).flatMap((c) => c.vendors).flatMap((v) => v.places).find((p) => p.kind === "spot");
     if (place?.kind !== "spot") throw new Error("no open-world vendor");
     expect(screen.getAllByText(spotText(place)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/directions|wowhead/i)).toBeNull();
+    expect(screen.queryByText(/wowhead/i)).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("gives each place a vendor stands a Directions link to it, and none to a vendor inside an instance", async () => {
+    setPlayer({});
+    await open();
+    const vendors = viewFor("warlock", FACTION.alliance, 60).sections.flatMap((s) => s.cards).flatMap((c) => c.vendors);
+    const spots = vendors.flatMap((v) => v.places.filter((p) => p.kind === "spot").map((place) => ({ vendor: v, place })));
+    expect(spots.length).toBeGreaterThan(0);
+    const [{ vendor, place }] = spots;
+    const hallLinks = within(screen.getByTestId(VENDORS_TEST_IDS.pvp)).getAllByRole("link", { name: /^Directions: / });
+    expect(screen.getAllByRole("link", { name: /^Directions: / })).toHaveLength(spots.length + hallLinks.length);
+    const [link] = screen.getAllByRole("link", { name: `Directions: ${vendor.name}` });
+    await fireEvent.press(link);
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(place.zoneId)) }));
+  });
+
+  it("has a Directions link on the hall of the PvP quartermaster", async () => {
+    setPlayer({});
+    await open();
+    const hall = within(screen.getAllByTestId(VENDORS_TEST_IDS.hall)[0]);
+    expect(hall.getByRole("link", { name: /^Directions: / })).toBeTruthy();
   });
 
   it("follows the saved class and level", async () => {

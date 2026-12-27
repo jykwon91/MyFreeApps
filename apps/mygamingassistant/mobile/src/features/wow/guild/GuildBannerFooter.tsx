@@ -8,17 +8,20 @@ import { Text, View } from "react-native";
 import { GUILD_ICON_SIZES, GUILD_TEST_IDS } from "../../../constants/wowGuild";
 import Disclosure from "../shared/Disclosure";
 import GuildMemberName from "./GuildMemberName";
+import GuildRefreshButton from "./GuildRefreshButton";
 
 interface GuildBannerFooterProps {
   guild: GuildResponse;
+  /** Reads the guild again; "Refresh now" waits on it for the new roster. */
+  refetch: () => unknown;
 }
 
 /** Under the banner on the screen's own colours: the guild master, how fresh the roster is, and who isn't listed. */
-export default function GuildBannerFooter({ guild }: GuildBannerFooterProps) {
+export default function GuildBannerFooter({ guild, refetch }: GuildBannerFooterProps) {
   const { colors, spacing, fontSize } = useTheme();
   const master = guild.members.find((m) => m.rank === 0);
   const { missing, unlisted, updatedAt, isStale: stale } = guildRosterStatus(guild);
-  if (!master && !updatedAt && missing === 0) return null;
+  if (!master && !updatedAt && !guild.can_refresh && missing === 0) return null;
   const note = { fontSize: fontSize.xs, color: colors.mutedForeground } as const;
   return (
     <View style={{ gap: spacing.xs, padding: spacing.md, backgroundColor: colors.card }}>
@@ -34,6 +37,7 @@ export default function GuildBannerFooter({ guild }: GuildBannerFooterProps) {
           {GUILD_BANNER_COPY.rosterUpdated(stale)} {relativeTime(updatedAt)}
         </Text>
       ) : null}
+      {guild.can_refresh ? <GuildRefreshButton guild={guild} refetch={refetch} /> : null}
       {missing > 0 ? <Text style={note}>{GUILD_BANNER_COPY.missing(missing)}</Text> : null}
       {unlisted.length > 0 ? (
         <Disclosure label={GUILD_BANNER_COPY.unlistedSummary}>
@@ -56,6 +60,7 @@ export default function GuildBannerFooter({ guild }: GuildBannerFooterProps) {
         </Disclosure>
       ) : null}
       {stale ? <Text style={note}>{GUILD_BANNER_COPY.stale}</Text> : null}
+      {guild.can_refresh ? <Text style={note}>{GUILD_BANNER_COPY.refreshExplainer}</Text> : null}
     </View>
   );
 }

@@ -7,6 +7,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { REPUTATION_MESSAGES, REPUTATION_TEST_IDS } from "../../../constants/wowReputation";
+import DirectionsLink from "../shared/DirectionsLink";
 import FoldingSection from "../shared/FoldingSection";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 
@@ -51,9 +52,10 @@ export default function FactionEarn({ factionName, earn, faction }: FactionEarnP
             {earnKillsHeading(earn, faction)}
           </Text>
           {kills.map((k) => (
-            <Text key={k.npcId} style={{ fontSize: fontSize.md, color: colors.foreground }}>
-              {earnKillText(k)}
-            </Text>
+            <View key={k.npcId}>
+              <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{earnKillText(k)}</Text>
+              <DirectionsLink name={k.name} spot={k.spot} />
+            </View>
           ))}
         </View>
       ) : null}

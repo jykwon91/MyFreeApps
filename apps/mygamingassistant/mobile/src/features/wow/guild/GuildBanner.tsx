@@ -15,10 +15,11 @@ const CHIP_ICONS = { hks: Swords, dungeons: Mountain, cap: Trophy } as const;
 
 interface GuildBannerProps {
   guild: GuildResponse;
+  refetch: () => unknown;
 }
 
 /** The guild's banner in its faction's colour: faction, how many members are shown, the name big and the guild's totals; the roster's freshness and who leads it underneath. */
-export default function GuildBanner({ guild }: GuildBannerProps) {
+export default function GuildBanner({ guild, refetch }: GuildBannerProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const style = GUILD_BANNER_STYLES[guild.faction] ?? GUILD_BANNER_FALLBACK;
   const chips = guildBannerChips(guildTotals(guild.members));
@@ -46,7 +47,7 @@ export default function GuildBanner({ guild }: GuildBannerProps) {
           })}
         </View>
       </View>
-      <GuildBannerFooter guild={guild} />
+      <GuildBannerFooter guild={guild} refetch={refetch} />
     </View>
   );
 }
