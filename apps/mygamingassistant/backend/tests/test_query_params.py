@@ -23,7 +23,7 @@ def test_parse_slug_csv(raw, expected):
 
 @pytest.mark.parametrize(
     ("side", "expected"),
-    [(None, None), ("any", None), ("side_a", "side_a"), ("side_b", "side_b")],
+    [(None, None), ("", None), ("any", None), ("side_a", "side_a"), ("side_b", "side_b")],
 )
 def test_parse_side_filter_accepts_known_values(side, expected):
     assert parse_side_filter(side) == expected

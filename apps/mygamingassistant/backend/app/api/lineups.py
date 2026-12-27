@@ -85,7 +85,7 @@ async def list_lineups(
     game_slug: Optional[str] = Query(None),
     map_slug: Optional[str] = Query(None),
     target_zone_slug: Optional[str] = Query(None),
-    side: Optional[str] = Query(None, description="side_a, side_b, or any"),
+    side: Optional[str] = Query(None, description="side_a, side_b or any; empty or omitted means no side filter"),
     utility_type_slugs: Optional[str] = Query(
         None, description="Comma-separated utility type slugs"
     ),
@@ -146,7 +146,7 @@ async def get_lineup(
 async def get_zone_density(
     game_slug: str,
     map_slug: str,
-    side: Optional[str] = Query(None, description="side_a or side_b; omit for both"),
+    side: Optional[str] = Query(None, description="side_a, side_b or any; empty or omitted means both sides"),
     util: Optional[str] = Query(None, description="Comma-separated utility type slugs"),
     db: AsyncSession = Depends(get_db),
 ) -> dict:

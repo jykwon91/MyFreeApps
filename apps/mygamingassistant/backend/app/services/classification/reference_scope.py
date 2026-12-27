@@ -94,13 +94,20 @@ async def validate_source_hints(
 
     Runs the classifier's own resolution (:func:`load_scoped_reference`), so a
     source passes here exactly when every chapter of it would get a reference
-    set. A source with no hints has nothing to validate.
+    set. That resolution only consults ``agent_hint`` when no map or game hint
+    is set, so the agent is also checked on its own: a typo'd agent beside a
+    valid map would otherwise silently drop the intended agent scope. A source
+    with no hints has nothing to validate.
     """
     if not (game_hint or map_hint or agent_hint):
         return
     await load_scoped_reference(
         db, game_hint=game_hint, map_hint=map_hint, agent_hint=agent_hint
     )
+    if agent_hint and await get_game_id_for_agent_slug(db, agent_hint) is None:
+        raise ReferenceScopeError(
+            f"agent_hint '{agent_hint}' matches no agent", scope=SCOPE_AGENT_HINT
+        )
 
 
 async def _game_id_for_slug(db: AsyncSession, game_slug: str) -> uuid.UUID:

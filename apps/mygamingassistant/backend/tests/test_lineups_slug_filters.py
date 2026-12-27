@@ -283,11 +283,10 @@ async def test_list_side_filter(client, world):
 
 
 @pytest.mark.asyncio
-async def test_list_empty_side_returns_only_any_side_lineups(client, world):
-    # KNOWN QUIRK, pinned as current behaviour (ticketed as a bug): ``side=`` is
-    # falsy so it skips validation, but it is not None / "any", so the repository
-    # filters ``side IN ('', 'any')`` and only the side="any" lineup matches.
-    assert _titles(await client.get("/api/lineups?side=")) == {"anyside"}
+async def test_list_empty_side_is_no_side_filter(client, world):
+    # ``?side=`` is an absent filter, exactly like omitting it; it must never
+    # narrow the list to the side="any" lineups.
+    assert _titles(await client.get("/api/lineups?side=")) == ALL
 
 
 @pytest.mark.asyncio
@@ -373,6 +372,14 @@ async def test_density_side_filter_and_invalid_side(client, world):
     bad = await client.get(_density_url("slug-game", "shared-map", "?side=bogus"))
     assert bad.status_code == 422
     assert bad.json()["detail"] == "side must be side_a, side_b, or any"
+
+
+@pytest.mark.asyncio
+async def test_density_empty_side_is_no_side_filter(client, world):
+    everything = (await client.get(_density_url("slug-game", "shared-map"))).json()
+    resp = await client.get(_density_url("slug-game", "shared-map", "?side="))
+    assert resp.status_code == 200
+    assert resp.json() == everything
 
 
 # ---------------------------------------------------------------------------
