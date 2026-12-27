@@ -13,24 +13,27 @@ interface RefreshWatchOptions {
 
 /**
  * While `active`, re-read the refreshed thing every `pollMs` and give up after `timeoutMs`.
- * Stops as soon as `active` turns false (the page saw the refresh finish).
+ * Stops as soon as `active` turns false (the page saw the refresh finish). A new `refetch` function each render
+ * does not restart the wait, so the give-up timer always runs its full length.
  */
 export function useRefreshWatch(active: boolean, refetch: () => unknown, options: RefreshWatchOptions): void {
   const latest = useRef(options);
+  const latestRefetch = useRef(refetch);
   useEffect(() => {
     latest.current = options;
+    latestRefetch.current = refetch;
   });
 
   useEffect(() => {
     if (!active) return undefined;
     const poll = setInterval(() => {
       latest.current.onPoll();
-      void refetch();
+      void latestRefetch.current();
     }, latest.current.pollMs);
     const giveUp = setTimeout(() => latest.current.onGiveUp(), latest.current.timeoutMs);
     return () => {
       clearInterval(poll);
       clearTimeout(giveUp);
     };
-  }, [active, refetch]);
+  }, [active]);
 }

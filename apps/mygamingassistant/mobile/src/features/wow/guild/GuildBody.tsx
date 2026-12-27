@@ -1,6 +1,7 @@
 import type { GuildTab } from "@mygamingassistant/api-client/wow/types/guild/guildTab";
 import { GUILD_PAGE_STATES } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { awardGuildTitles } from "@mygamingassistant/api-client/wow/lib/guild/guildTitles";
+import { useGuildRefresh } from "@mygamingassistant/api-client/wow/hooks/useGuildRefresh";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { lazy, Suspense, useMemo, type ComponentProps } from "react";
 import type { ScrollView } from "react-native";
@@ -29,7 +30,7 @@ interface GuildBodyProps {
   /** Why the last check or pull to refresh failed while the guild is on screen; null when it didn't. */
   loadProblem: string | null;
   refreshControl: ComponentProps<typeof ScrollView>["refreshControl"];
-  /** Reads the guild again, for a pull to refresh on a tab that has reads of its own. */
+  /** Reads the guild again, for a pull to refresh on a tab that has reads of its own, and for "Refresh now" to watch for the new roster. Stable between renders. */
   onRefreshGuild: () => Promise<unknown>;
   /** When the guild last loaded (a pull to refresh moves it), for what loads on its own beside it. */
   loadedAt: number;
@@ -37,6 +38,8 @@ interface GuildBodyProps {
 
 /** A stored guild: its banner and tabs, and the open tab. */
 export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, loadProblem, refreshControl, loadedAt, onRefreshGuild }: GuildBodyProps) {
+  // Here, above the tabs, so a refresh keeps being watched, and says how it went, whichever tab is open.
+  const guildRefresh = useGuildRefresh(guild, onRefreshGuild);
   const titles = useMemo(() => awardGuildTitles(guild.members, guild.milestones), [guild.members, guild.milestones]);
   if (guild.gone) {
     return (
@@ -46,7 +49,7 @@ export default function GuildBody({ guild, tab, onTab, onCheck, isChecking, load
       </WowScreenScroll>
     );
   }
-  const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} onCheck={onCheck} onTab={onTab} tab={tab} />;
+  const header = <GuildHeader guild={guild} isChecking={isChecking} loadProblem={loadProblem} guildRefresh={guildRefresh} onCheck={onCheck} onTab={onTab} tab={tab} />;
   if (guild.members.length > 0 && tab === "roster") {
     return <GuildRoster header={header} members={guild.members} refreshControl={refreshControl} rosterUpdatedAt={guild.roster_updated_at} titles={titles.bySlug} />;
   }

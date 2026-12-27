@@ -32,6 +32,8 @@ export const GUILD_TEST_IDS = {
   tabs: "wow-guild-tabs",
   tabsSkeleton: "wow-guild-tabs-skeleton",
   loadProblem: "wow-guild-load-problem",
+  refresh: "wow-guild-refresh",
+  refreshNote: "wow-guild-refresh-note",
   notice: "wow-guild-notice",
   state: "wow-guild-state",
   roster: "wow-guild-roster",

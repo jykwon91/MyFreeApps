@@ -4,7 +4,7 @@ import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/m
 import { View } from "react-native";
 import { GOLD_TEST_IDS } from "../../../constants/wowGold";
 
-/** Stands in for the herb ranking: the same cards as `GoldHerbRow`, one per herb shown (a name and price, the spot, then where else). */
+/** Stands in for the herb ranking: the same cards as `GoldHerbRow`, one per herb shown (a name and price, the spot, its Directions link, then where else). */
 export default function GoldHerbsSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   return (
@@ -14,6 +14,9 @@ export default function GoldHerbsSkeleton() {
           <Skeleton height={MIN_TOUCH_TARGET} width="60%" />
           <Skeleton height={fontSize.lg} width="30%" />
           <Skeleton height={fontSize.sm} width="90%" />
+          <View testID={GOLD_TEST_IDS.directionsSkeleton}>
+            <Skeleton height={MIN_TOUCH_TARGET} width="45%" />
+          </View>
         </View>
       ))}
     </LoadingRegion>

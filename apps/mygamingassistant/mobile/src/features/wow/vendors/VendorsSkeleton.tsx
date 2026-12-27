@@ -21,6 +21,9 @@ export default function VendorsSkeleton() {
             <View style={{ gap: spacing.xs }} testID={VENDORS_TEST_IDS.vendor}>
               <Skeleton height={fontSize.md} width="60%" />
               <Skeleton height={fontSize.sm} width="45%" />
+              <View testID={VENDORS_TEST_IDS.directionsSkeleton}>
+                <Skeleton height={MIN_TOUCH_TARGET} width="40%" />
+              </View>
             </View>
             {Array.from({ length: VENDORS_SKELETON.picks }, (_, pick) => (
               <View key={pick} style={{ gap: spacing.xs }} testID={VENDORS_TEST_IDS.pick}>

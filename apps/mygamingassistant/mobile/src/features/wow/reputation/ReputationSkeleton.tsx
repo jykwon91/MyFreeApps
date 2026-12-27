@@ -29,6 +29,9 @@ export default function ReputationSkeleton() {
               <Skeleton height={MIN_TOUCH_TARGET} width="65%" />
               <Skeleton height={fontSize.sm} width="40%" />
               <Skeleton height={fontSize.sm} width="70%" />
+              <View testID={REPUTATION_TEST_IDS.directionsSkeleton}>
+                <Skeleton height={MIN_TOUCH_TARGET} width="40%" />
+              </View>
             </View>
           ))}
         </View>
