@@ -631,6 +631,24 @@ it("refuses an Undo once the person was changed on another device, says so, and 
   expect(person.now().status).toBe("connected");
 });
 
+it("refuses a status already set on another device, offers no Undo, and leaves that device's status and date", async () => {
+  const person = storedPerson(SAM);
+  const sent = servePeople([SAM], { "PATCH /people/p-1": person.route });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  // The website moves them on and sets a follow-up day; this card still shows them as they were.
+  person.changeElsewhere({ status: "messaged" });
+  person.changeElsewhere({ next_follow_up_on: "2031-05-05" });
+
+  // The same status the website set: nothing to save on the card's version, so nothing to undo.
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PERSON_MESSAGES.changedElsewhere))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: PHONE.undo })).toBeNull();
+  expect(sentOn(sent)).toEqual([SAM.updated_at]);
+  expect(person.now()).toMatchObject({ status: "messaged", next_follow_up_on: "2031-05-05" });
+});
+
 it("says a follow-up date changed elsewhere, shows that date, and saves again on its version", async () => {
   const person = storedPerson(SAM);
   const sent = servePeople([SAM], { "PATCH /people/p-1": person.route });

@@ -59,7 +59,9 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   const [saved, setSaved] = useState(texts);
   // The saved texts as of the last answer, for a save that follows another before the screen has drawn it.
   const savedRef = useRef(saved);
-  const [version, setVersion] = useState(person.updated_at);
+  // The person as this sheet's last answer had them: a version and the values saved on it, never one without the other
+  // (the cached person can be a reload behind or ahead of it). Mark sent goes on this version, and its Undo puts these values back.
+  const [known, setKnown] = useState(person);
   // Opened while a message is still being written, it starts on that one.
   const [kind, setKind] = useState<OutreachDraftKind>(() => pendingKind ?? defaultOutreachDraftKind(person.status));
   const [copied, setCopied] = useState<OutreachDraftKind | null>(null);
@@ -114,7 +116,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     if (isEditReplaced(texts, base, theirs)) setFailure(PERSON_MESSAGES.changedElsewhere);
     setTexts((typed) => rebasedEdits(typed, base, theirs));
     setSaved(theirs);
-    setVersion(server.updated_at);
+    setKnown(server);
     // A message on screen that changed elsewhere has to be copied again before it is marked sent.
     if (theirs[kind] !== base[kind]) setCopied(null);
     return theirs;
@@ -159,19 +161,19 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   }
 
   /**
-   * Saves one message's edit on version `base`: the version it leaves them on and their messages as saved (as they were
-   * when there was nothing to save), or null, with the reason shown, when it couldn't be.
+   * Saves one message's edit on `base`'s version: the person it leaves (`base` when there was nothing to save) and their
+   * messages as saved, or null, with the reason shown, when it couldn't be.
    */
-  async function save(which: OutreachDraftKind, base: string): Promise<{ version: string; saved: Record<OutreachDraftKind, string> } | null> {
+  async function save(which: OutreachDraftKind, base: Person): Promise<{ person: Person; saved: Record<OutreachDraftKind, string> } | null> {
     const edited = texts[which];
-    if (edited === saved[which]) return { version: base, saved: savedRef.current };
+    if (edited === saved[which]) return { person: base, saved: savedRef.current };
     setIsSaving(true);
     setFailure(null);
     try {
-      const result = await updatePerson({ id: person.id, patch: outreachDraftPatch(which, edited), expectedUpdatedAt: base }).unwrap();
+      const result = await updatePerson({ id: person.id, patch: outreachDraftPatch(which, edited), expectedUpdatedAt: base.updated_at }).unwrap();
       const theirs = isMounted.current ? adopt(result, { ...savedRef.current, [which]: edited }) : outreachDraftTexts(result);
       savedRef.current = theirs;
-      return { version: result.updated_at, saved: theirs };
+      return { person: result, saved: theirs };
     } catch (error) {
       const message = personWriteFailure(error, PHONE_DRAFT_MESSAGES.couldntSave);
       const current = personChangedCurrent(error);
@@ -198,7 +200,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     say(MESSAGES.copied);
     // What was copied is what is kept, so the saved message and the one that was sent can't differ.
-    if ((await save(kind, version)) === null) return;
+    if ((await save(kind, known)) === null) return;
     setCopied(kind);
     // A toast would show behind this sheet, so a link that won't open is said here.
     if (openProfile && profileUrl && isMounted.current && !(await openLink(profileUrl, false)) && isMounted.current) setFailure(LINK_MESSAGES.couldntOpen);
@@ -206,14 +208,14 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
 
   /**
    * Saves every edited message but the one being written, one after the other, each on the version the last left them on.
-   * Says which are left unsaved because they are over the limit (the others are saved first) and the version they are on
-   * now, or "failed" when a save didn't go through, with its reason shown. An answer that brings a change made elsewhere
+   * Says which are left unsaved because they are over the limit (the others are saved first) and the person as the last
+   * answer left them, or "failed" when a save didn't go through, with its reason shown. An answer that brings a change made elsewhere
    * to a message not saved here also stops it, said so: that message is on screen to review, not to be saved over or sent.
    */
-  async function keepEdits(): Promise<{ tooLong: OutreachDraftKind[]; version: string } | "failed"> {
+  async function keepEdits(): Promise<{ tooLong: OutreachDraftKind[]; person: Person } | "failed"> {
     const tooLong: OutreachDraftKind[] = [];
     const savedHere: OutreachDraftKind[] = [];
-    let base = version;
+    let base = known;
     for (const which of OUTREACH_DRAFT_KINDS) {
       // A message being written is replaced by the answer; an edit of it would only be saved over that.
       if (which === writing || texts[which] === saved[which]) continue;
@@ -224,14 +226,14 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
       const next = await save(which, base);
       if (next === null) return "failed";
       savedHere.push(which);
-      base = next.version;
+      base = next.person;
       // The message being written changes with its own draft, which is no change made elsewhere.
       if (OUTREACH_DRAFT_KINDS.some((other) => other !== writing && !savedHere.includes(other) && next.saved[other] !== saved[other])) {
         if (isMounted.current) setFailure(PERSON_MESSAGES.changedElsewhere);
         return "failed";
       }
     }
-    return { tooLong, version: base };
+    return { tooLong, person: base };
   }
 
   async function markSent(): Promise<void> {
@@ -248,8 +250,8 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     setIsMarking(true);
     setFailure(null);
-    // On the version the edits just left them on; Undo then puts back what they were before it.
-    const result = await onMarkSent({ ...person, updated_at: kept.version }, status);
+    // On the person as the edits just left them, version and values together; Undo then puts back those values.
+    const result = await onMarkSent(kept.person, status);
     if (!isMounted.current) return;
     setIsMarking(false);
     if (!result.saved) {

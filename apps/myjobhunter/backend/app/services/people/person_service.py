@@ -95,8 +95,7 @@ async def update_person(
     """Apply a PATCH. ``None`` when the person isn't the caller's.
 
     Raises:
-        PersonChangedError: ``expected_updated_at`` is not the person's version and the
-            update would change something (see ``_is_already_applied``).
+        PersonChangedError: ``expected_updated_at`` is not the person's version.
     """
     slug: str | None = None
     updates = request.model_dump(exclude_unset=True)
@@ -107,10 +106,7 @@ async def update_person(
             if person is None:
                 return None
             if expected is not None and expected != person.updated_at:
-                current = await _to_response(db, person, await today_for_user(db, user_id))
-                if _is_already_applied(person, updates):
-                    return current
-                raise PersonChangedError(current)
+                raise PersonChangedError(await _to_response(db, person, await today_for_user(db, user_id)))
             if "linkedin_url" in updates:
                 slug = await _apply_linkedin_change(db, person, updates)
             application_id = updates.get("application_id")
@@ -140,23 +136,6 @@ async def delete_person(user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
 async def _to_response(db: AsyncSession, person: Person, today: date) -> PersonResponse:
     first_degree = await first_degree_person_ids(db, person.user_id, [person])
     return to_person_response(person, today, is_first_degree=person.id in first_degree)
-
-
-def _is_already_applied(person: Person, updates: dict[str, object]) -> bool:
-    """Every field the update sends already holds its value: a retry of an update whose
-    answer was lost, or the same change made elsewhere. Writing it would change nothing."""
-    return all(_holds(person, key, value) for key, value in updates.items())
-
-
-def _holds(person: Person, key: str, value: object) -> bool:
-    """Whether the person already holds ``value`` as the update would store it (a profile link is normalised)."""
-    stored = getattr(person, key)
-    if key != "linkedin_url" or value is None:
-        return value == stored
-    if str(value).strip() == (stored or "").strip():
-        return True
-    profile = parse_linkedin_profile(str(value))
-    return profile is not None and profile.url == stored
 
 
 def _apply_status_change(person: Person, updates: dict[str, object], today: date) -> None:

@@ -763,6 +763,49 @@ describe("marking it sent", () => {
     expect(patches(sent).at(-1)).toEqual({ status: "requested" });
   });
 
+  it("refuses marking sent a status already set on another device, offers no Undo, and leaves that device's status and date", async () => {
+    const { sent, set } = await copied();
+    // The website marks them requested and sets a follow-up day; the sheet is still on its own last save.
+    set("p-1", { status: "requested" });
+    set("p-1", { next_follow_up_on: "2031-05-05" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PHONE.undo })).toBeNull();
+    // Already requested, so there is nothing left to mark.
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).toBeNull();
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { status: "requested" }]);
+    const stored = peopleApi.endpoints.listPeople.select()(store.getState() as never).data?.items.find((person) => person.id === "p-1");
+    expect(stored).toMatchObject({ status: "requested", next_follow_up_on: "2031-05-05" });
+  });
+
+  it("puts back the values of the version it marked sent on, not a reload of the list that landed after its save", async () => {
+    // A reload read before the note was saved answers after it: the list behind the sheet goes back a version, with a
+    // follow-up day the person no longer has.
+    let isReloadStale = false;
+    const { sent } = servePeople([ONE, TWO], {
+      "GET /people": () => {
+        const items = isReloadStale ? [{ ...ONE, next_follow_up_on: "2000-01-01" }, TWO] : [ONE, TWO];
+        return { status: 200, data: { items, total: items.length } };
+      },
+    });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    isReloadStale = true;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    await waitFor(() => expect(cachedVersion()).toBe(ONE.updated_at));
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+    await waitFor(() => expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null }));
+  });
+
   it("keeps an edit of the other message when this one is marked sent", async () => {
     const { sent } = await copied();
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));

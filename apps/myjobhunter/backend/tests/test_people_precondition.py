@@ -1,5 +1,5 @@
 """PATCH /people/{id} with ``expected_updated_at``: an update is refused when the
-person changed since the caller read them, unless it would change nothing.
+person changed since the caller read them.
 
 The version is the row's ``updated_at``, sent back exactly as the API returned it.
 """
@@ -147,47 +147,42 @@ class TestNoVersion:
         assert "expected_updated_at" in logged[0].getMessage()
 
 
-class TestRetryAfterALostAnswer:
-    async def test_the_same_change_again_succeeds_and_writes_nothing(self, session, db: AsyncSession) -> None:
+class TestStaleVersionWithValuesAlreadyHeld:
+    """A stale version is refused even when the person already holds what the update sends:
+    answering 200 would hand the caller the current version, and an Undo sent on it would
+    write the caller's old values over another device's change."""
+
+    async def test_the_same_change_sent_again_is_refused_with_the_current_person(self, session, db: AsyncSession) -> None:
         authed, _, person = session
         first = (await _patch(authed, person["id"], status="requested", expected_updated_at=person["updated_at"])).json()
 
-        retry = await _patch(authed, person["id"], status="requested", expected_updated_at=person["updated_at"])
+        again = await _patch(authed, person["id"], status="requested", expected_updated_at=person["updated_at"])
 
-        assert retry.status_code == 200, retry.text
-        assert retry.json() == first
+        assert again.status_code == 409, again.text
+        assert again.json()["detail"]["current"] == first
         assert (await _stored(db, person["id"])).updated_at.isoformat() == first["updated_at"].replace("Z", "+00:00")
 
-    async def test_an_undo_sent_again_succeeds(self, session) -> None:
-        authed, _, person = session
-        changed = (await _patch(authed, person["id"], status="requested", expected_updated_at=person["updated_at"])).json()
-        undo = {"status": "to_contact", "next_follow_up_on": None, "expected_updated_at": changed["updated_at"]}
-        undone = await _patch(authed, person["id"], **undo)
-        assert undone.status_code == 200, undone.text
+    async def test_a_change_made_elsewhere_then_undone_here_keeps_the_other_devices_change(self, session, db: AsyncSession) -> None:
+        """The phone holds the person at V1 (to_contact, no follow-up). The website moves them
+        to requested and sets a follow-up day. The phone then taps requested on V1."""
+        authed, _, phone_card = session
+        person_id = phone_card["id"]
+        web = (await _patch(authed, person_id, status="requested", expected_updated_at=phone_card["updated_at"])).json()
+        web = (await _patch(authed, person_id, next_follow_up_on="2031-05-05", expected_updated_at=web["updated_at"])).json()
 
-        again = await _patch(authed, person["id"], **undo)
+        tapped = await _patch(authed, person_id, status="requested", expected_updated_at=phone_card["updated_at"])
 
-        assert again.status_code == 200, again.text
-        assert again.json() == undone.json()
-
-    async def test_a_profile_link_sent_again_in_another_form_succeeds(self, session) -> None:
-        authed, _, person = session
-        link = "https://www.linkedin.com/in/ada-byron"
-        first = await _patch(authed, person["id"], linkedin_url=link, expected_updated_at=person["updated_at"])
-        assert first.status_code == 200, first.text
-
-        retry = await _patch(authed, person["id"], linkedin_url="linkedin.com/in/ada-byron/", expected_updated_at=person["updated_at"])
-
-        assert retry.status_code == 200, retry.text
-        assert retry.json()["updated_at"] == first.json()["updated_at"]
-
-    async def test_a_different_change_on_the_old_version_is_refused(self, session) -> None:
-        authed, _, person = session
-        await _patch(authed, person["id"], status="requested", expected_updated_at=person["updated_at"])
-
-        resp = await _patch(authed, person["id"], status="messaged", expected_updated_at=person["updated_at"])
-
-        assert resp.status_code == 409, resp.text
+        assert tapped.status_code == 409, tapped.text
+        assert tapped.json()["detail"]["current"] == web
+        # Nothing was written, so the phone has no change to undo. Were it offered one on the
+        # version it was handed, the Undo would carry the phone's old values:
+        undo = await _patch(
+            authed, person_id, status=phone_card["status"], next_follow_up_on=phone_card["next_follow_up_on"],
+            expected_updated_at=phone_card["updated_at"],
+        )
+        assert undo.status_code == 409, undo.text
+        stored = await _stored(db, person_id)
+        assert (stored.status, stored.next_follow_up_on.isoformat()) == ("requested", "2031-05-05")
 
 
 async def test_of_two_concurrent_writers_on_one_version_one_wins_and_one_is_refused(
