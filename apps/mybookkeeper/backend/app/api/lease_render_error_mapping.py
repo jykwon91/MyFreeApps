@@ -29,7 +29,7 @@ from app.services.leases.exceptions.lease_value_locked_error import LeaseValueLo
 from app.services.leases.exceptions.template_storage_unavailable_error import (
     TemplateStorageUnavailableError,
 )
-from app.services.leases._lease_helpers import CannotEditValuesError
+from app.services.leases._lease_helpers import CannotEditValuesError, UnreadableLeaseDateError
 from app.services.storage.stored_file import StoredFileMissingError
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ def lease_attachment_lock_errors() -> Iterator[None]:
 
 @contextmanager
 def lease_render_errors() -> Iterator[None]:
-    """409 for a vanished template object, a lease changed mid-render or locked documents; 503 for storage trouble."""
+    """409 for a vanished template object, a lease changed mid-render or locked documents; 422 for a value that is locked or a date that is unreadable; 503 for storage trouble."""
     try:
         yield
     except StoredFileMissingError as exc:
@@ -71,6 +71,8 @@ def lease_render_errors() -> Iterator[None]:
             status_code=422,
             detail={"code": LEASE_VALUE_LOCKED_CODE, "message": LEASE_VALUE_LOCKED_MESSAGE, "keys": []},
         ) from exc
+    except UnreadableLeaseDateError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except TemplateStorageUnavailableError as exc:
         logger.error("Storage failed while rendering lease documents", exc_info=True)
         raise HTTPException(status_code=503, detail=STORAGE_UNAVAILABLE_MESSAGE) from exc

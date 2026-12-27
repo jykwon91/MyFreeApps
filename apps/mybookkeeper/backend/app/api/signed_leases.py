@@ -80,7 +80,7 @@ async def create_lease(
     ctx: RequestContext = Depends(require_write_access),
 ) -> SignedLeaseResponse:
     try:
-        with lease_reference_errors():
+        with lease_render_errors(), lease_reference_errors():
             return await signed_lease_service.create_lease(
                 user_id=ctx.user_id,
                 organization_id=ctx.organization_id,
