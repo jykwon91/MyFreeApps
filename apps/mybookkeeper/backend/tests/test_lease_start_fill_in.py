@@ -28,13 +28,14 @@ def _fake_uow_for(session: AsyncSession):
 async def _lease(
     db: AsyncSession, user_id: uuid.UUID, org_id: uuid.UUID,
     *, starts_on: _dt.date | None, ends_on: _dt.date | None = None,
+    status: str = "signed", ended_at: _dt.datetime | None = None,
 ) -> uuid.UUID:
     applicant = Applicant(organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Tenant")
     db.add(applicant)
     await db.flush()
     lease = SignedLease(
-        user_id=user_id, organization_id=org_id, applicant_id=applicant.id, kind="imported", status="signed",
-        starts_on=starts_on, ends_on=ends_on,
+        user_id=user_id, organization_id=org_id, applicant_id=applicant.id, kind="imported", status=status,
+        starts_on=starts_on, ends_on=ends_on, ended_at=ended_at,
     )
     db.add(lease)
     await db.flush()
@@ -76,6 +77,38 @@ async def test_a_start_already_set_is_never_changed(db: AsyncSession) -> None:
 async def test_a_start_after_the_end_is_refused(db: AsyncSession) -> None:
     user_id, org_id = uuid.uuid4(), uuid.uuid4()
     lease_id = await _lease(db, user_id, org_id, starts_on=None, ends_on=_dt.date(2026, 4, 30))
-    with pytest.raises(InvalidLeaseStartError, match="after the lease's end"):
+    with pytest.raises(InvalidLeaseStartError, match="after the day the lease ends"):
         await _set_start(db, user_id, org_id, lease_id, _START)
+    assert await _stored_start(db, user_id, org_id, lease_id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_start_on_the_end_day_is_accepted(db: AsyncSession) -> None:
+    user_id, org_id = uuid.uuid4(), uuid.uuid4()
+    lease_id = await _lease(db, user_id, org_id, starts_on=None, ends_on=_START)
+    await _set_start(db, user_id, org_id, lease_id, _START)
+    assert await _stored_start(db, user_id, org_id, lease_id) == _START
+
+
+@pytest.mark.asyncio
+async def test_a_terminated_lease_ends_when_the_host_ended_it_not_on_its_end_date(db: AsyncSession) -> None:
+    user_id, org_id = uuid.uuid4(), uuid.uuid4()
+    lease_id = await _lease(
+        db, user_id, org_id, starts_on=None, ends_on=_dt.date(2027, 4, 30),
+        status="terminated", ended_at=_dt.datetime(2026, 3, 1, 12, tzinfo=_dt.timezone.utc),
+    )
+    with pytest.raises(InvalidLeaseStartError, match="after the day the lease ends"):
+        await _set_start(db, user_id, org_id, lease_id, _START)
+    assert await _stored_start(db, user_id, org_id, lease_id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_start_with_values_in_one_edit_is_refused(db: AsyncSession) -> None:
+    user_id, org_id = uuid.uuid4(), uuid.uuid4()
+    lease_id = await _lease(db, user_id, org_id, starts_on=None, status="draft")
+    with patch.object(lease_lifecycle_service, "unit_of_work", _fake_uow_for(db)), pytest.raises(InvalidLeaseStartError, match="same edit"):
+        await lease_lifecycle_service.update_lease(
+            user_id=user_id, organization_id=org_id, lease_id=lease_id,
+            notes=None, status=None, values={"MOVE-IN DATE": "2026-01-01"}, starts_on=_START,
+        )
     assert await _stored_start(db, user_id, org_id, lease_id) is None

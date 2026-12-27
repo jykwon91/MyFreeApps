@@ -31,6 +31,7 @@ from app.schemas.leases.signed_lease_list_response import SignedLeaseListRespons
 from app.schemas.leases.signed_lease_response import SignedLeaseResponse
 from app.services.leases.lease_start_fill_in import check_start_fill_in
 from app.services.leases._lease_helpers import (
+    InvalidLeaseStartError,
     CannotEditValuesError,
     MissingRequiredValuesError,
     SignedLeaseNotFoundError,
@@ -318,6 +319,8 @@ async def update_lease(
                 fields["ended_at"] = now
 
         if starts_on is not None:
+            if values is not None:
+                raise InvalidLeaseStartError("A start date can't be set in the same edit as the lease's values, which set the dates themselves.")
             check_start_fill_in(lease, starts_on)
             fields["starts_on"] = starts_on
 
