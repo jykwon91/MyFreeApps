@@ -12,6 +12,8 @@
  *       show lineups where utility_type.slug is in (loadout ∩ selectedUtils)
  *   - If loadout is non-empty but no utility chips selected:
  *       show lineups where utility_type.slug is in loadout
+ *   - If loadout is non-empty and the chips share nothing with it:
+ *       the board is empty (isLoadoutExcludingAll), never "everything"
  *   - If loadout is empty:
  *       existing utility chip filter applies (no change from pre-PR6 behavior)
  *
@@ -111,7 +113,8 @@ export function useLoadout(gameSlug: string, side: string): UseLoadoutReturn {
  *
  * @param loadout - slugs in current loadout ([] = no loadout set)
  * @param selectedUtils - slugs selected via utility chips ([] = all)
- * @returns slugs to actually filter by, or [] meaning "no filter" (show all)
+ * @returns slugs to actually filter by, or [] meaning "no filter" (show all) —
+ *   except when both are set and share nothing (see isLoadoutExcludingAll)
  */
 export function computeEffectiveUtilFilter(
   loadout: string[],
@@ -129,10 +132,17 @@ export function computeEffectiveUtilFilter(
     // Only loadout set — filter to loadout utilities
     return loadout;
   }
-  // Both set — intersection
+  // Both set — intersection. An empty one is NOT "no filter": callers check
+  // isLoadoutExcludingAll first and show nothing for it.
   const loadoutSet = new Set(loadout);
-  const intersection = selectedUtils.filter((s) => loadoutSet.has(s));
-  // If intersection is empty (player doesn't have any of the chip-filtered
-  // utilities in their loadout), show nothing (strict intersection)
-  return intersection;
+  return selectedUtils.filter((s) => loadoutSet.has(s));
+}
+
+/**
+ * isLoadoutExcludingAll — true when a loadout is set, utility chips are picked
+ * and they share no utility, so the strict intersection matches nothing. The
+ * effective filter is [] then, which on its own would read as "no filter".
+ */
+export function isLoadoutExcludingAll(loadout: string[], selectedUtils: string[]): boolean {
+  return loadout.length > 0 && computeEffectiveUtilFilter(loadout, selectedUtils).length === 0;
 }

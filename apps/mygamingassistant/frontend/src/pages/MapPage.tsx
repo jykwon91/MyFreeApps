@@ -48,7 +48,10 @@ import MinimapUploadDialog from "@/components/game/MinimapUploadDialog";
 import RoundMode from "@/pages/RoundMode";
 import StorageUnavailableBanner from "@/components/map/StorageUnavailableBanner";
 import { usePins } from "@/hooks/usePins";
-import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
+import { useLoadout, computeEffectiveUtilFilter, isLoadoutExcludingAll } from "@/hooks/useLoadout";
+import { NO_LINEUPS } from "@/constants/noLineups";
+import LoadoutNoneMatch from "@/components/lineup/LoadoutNoneMatch";
+import { pinnedLineupsInOrder } from "@/lib/lineup/pinnedLineupsInOrder";
 import { useAgentFilter } from "@/hooks/useAgentFilter";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";
@@ -119,6 +122,8 @@ export default function MapPage() {
   const { loadout, toggleLoadout, clearLoadout } = useLoadout(gameSlug ?? "", side);
 
   const effectiveUtils = computeEffectiveUtilFilter(loadout, selectedUtils);
+  // The chips and the loadout share nothing: the board is empty, not unfiltered.
+  const loadoutExcludesAll = isLoadoutExcludingAll(loadout, selectedUtils);
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -130,12 +135,12 @@ export default function MapPage() {
       side:      side !== "any" ? side : undefined,
       util:      effectiveUtils.length > 0 ? effectiveUtils.join(",") : undefined,
     },
-    { skip: !gameSlug || !mapSlug },
+    { skip: !gameSlug || !mapSlug || loadoutExcludesAll },
   );
 
   // Glance board always fetches all map lineups (no zone filter).
   const {
-    data: allMapLineups = [],
+    data: allMapLineups = NO_LINEUPS,
     isFetching: allMapFetching,
   } = useGetLineupsQuery(
     {
@@ -144,7 +149,7 @@ export default function MapPage() {
       side:                 side !== "any" ? side : undefined,
       utility_type_slugs:   effectiveUtils.length > 0 ? effectiveUtils.join(",") : undefined,
     },
-    { skip: !gameSlug || !mapSlug },
+    { skip: !gameSlug || !mapSlug || loadoutExcludesAll },
   );
 
   // ---------------------------------------------------------------------------
@@ -175,7 +180,7 @@ export default function MapPage() {
   // Pin system (used by round mode)
   // ---------------------------------------------------------------------------
   const pins          = usePins(gameSlug ?? "", mapSlug ?? "", side);
-  const pinnedLineups = allMapLineups.filter((l) => pins.isPinned(l.id));
+  const pinnedLineups = pinnedLineupsInOrder(allMapLineups, pins.pinnedIds);
 
   // Unplaceable count — for operator ⚙ menu notice
   const unplaceableCount =
@@ -420,6 +425,9 @@ export default function MapPage() {
               </div>
             )}
 
+            {loadoutExcludesAll ? (
+              <LoadoutNoneMatch onClearLoadout={() => clearLoadout()} />
+            ) : (
             <MapBoardBody
               lineups={visibleLineups}
               isFetching={allMapFetching}
@@ -446,11 +454,12 @@ export default function MapPage() {
                 onAgentChange("");
               }}
             />
+            )}
 
             {/* Add lineup CTA at bottom if completely empty (no lineups AND
                 no filters applied) — the truly-empty-map state. Not in the
                 read-only sessions (serve-only build, Discord Activity), where /lineups/new bounces home. */}
-            {!readOnly && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
+            {!readOnly && allMapLineups.length === 0 && !allMapFetching && !loadoutExcludesAll && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
               <div className="mt-6 text-center">
                 <Link
                   to={`/lineups/new?game=${gameSlug}&map=${mapSlug}`}
