@@ -260,6 +260,13 @@ describe("the loadout", () => {
     expect(boardPrefs.read(loadoutKey("cs2", "any"))).toBeNull();
   });
 
+  it("names a listed utility once when the loadout and the chip ask for it, and the zone and side it was narrowed to", async () => {
+    boardPrefs.write(loadoutKey("cs2", "side_a"), JSON.stringify(["flash"]));
+    serve(API);
+    app = await renderApp("/cs2/mirage?side=side_a&zone=b-site&util=flash");
+    expect(await screen.findByText("No Flash T lineups in B Site.")).toBeTruthy();
+  });
+
   it("doesn't leave the minimap counting forever when the loadout and the chips share nothing", async () => {
     boardPrefs.write(loadoutKey("cs2", "any"), JSON.stringify(["smoke"]));
     serve(API);
