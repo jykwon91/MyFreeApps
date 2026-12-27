@@ -72,6 +72,8 @@ function UrlPanel({
   const canSubmit = aiEnabled && !isSubmitting && urlValue.trim().length > 0;
 
   function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    // Outside private testing the server would refuse the analysis: let the link land in the field.
+    if (!aiEnabled) return;
     const pasted = e.clipboardData.getData("text").trim();
     if (URL_REGEX.test(pasted)) {
       e.preventDefault();
