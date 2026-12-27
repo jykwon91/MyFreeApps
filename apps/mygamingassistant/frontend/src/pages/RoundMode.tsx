@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import type { Game, MapDetail, Lineup } from "@mygamingassistant/api-client/types/game";
 import type { UsePinsReturn } from "@/hooks/usePins";
+import type { RoundModeHiddenPins } from "@/types/roundMode/roundModeHiddenPins";
 import RoundModeBody from "@/components/roundMode/RoundModeBody";
 
 const SIDE_BG: Record<string, string> = {
@@ -42,6 +43,7 @@ interface RoundModeProps {
   pins: UsePinsReturn;
   /** Base href for "Open plan mode" link when 0 pins */
   planModeHref: string;
+  hiddenPins: RoundModeHiddenPins | null;
 }
 
 export default function RoundMode({
@@ -54,6 +56,7 @@ export default function RoundMode({
   exitHref,
   pins,
   planModeHref,
+  hiddenPins,
 }: RoundModeProps) {
   const sideBg = SIDE_BG[side] ?? "rgba(0,0,0,0)";
 
@@ -97,6 +100,7 @@ export default function RoundMode({
           activeCardIndex={activeCardIndex}
           pins={pins}
           planModeHref={planModeHref}
+          hiddenPins={hiddenPins}
         />
       </div>
     </div>

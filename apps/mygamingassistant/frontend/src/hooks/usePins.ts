@@ -23,6 +23,11 @@ export interface UsePinsReturn {
   isPinned: (id: string) => boolean;
 }
 
+/** One past the highest order kept, so a new pin can't land before a later one after a gap. */
+function nextSortOrder(entries: PinEntry[]): number {
+  return Math.max(-1, ...entries.map((e) => e.sort_order)) + 1;
+}
+
 function storageKey(gameSlug: string, mapSlug: string, side: string): string {
   return `mga.pins.${gameSlug}.${mapSlug}.${side}`;
 }
@@ -99,7 +104,7 @@ export function usePins(
         if (prev.some((e) => e.lineup_id === id)) return prev;
         const next: PinEntry[] = [
           ...prev,
-          { lineup_id: id, sort_order: prev.length },
+          { lineup_id: id, sort_order: nextSortOrder(prev) },
         ];
         writeEntries(key, next, handleStorageUnavailable);
         return next;

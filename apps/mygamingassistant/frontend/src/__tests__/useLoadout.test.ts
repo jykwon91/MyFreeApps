@@ -11,7 +11,7 @@
  */
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, beforeEach } from "vitest";
-import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
+import { useLoadout, computeEffectiveUtilFilter, isLoadoutExcludingAll } from "@/hooks/useLoadout";
 
 beforeEach(() => {
   localStorage.clear();
@@ -114,5 +114,15 @@ describe("computeEffectiveUtilFilter", () => {
   it("returns empty array when intersection is empty (player lacks chip-filtered utils)", () => {
     const result = computeEffectiveUtilFilter(["molly"], ["smoke"]);
     expect(result).toEqual([]);
+  });
+});
+
+describe("isLoadoutExcludingAll", () => {
+  it("is true only when a loadout and chips are both set and share nothing", () => {
+    expect(isLoadoutExcludingAll(["smoke"], ["flash"])).toBe(true);
+    expect(isLoadoutExcludingAll(["smoke", "flash"], ["flash"])).toBe(false);
+    expect(isLoadoutExcludingAll([], ["flash"])).toBe(false);
+    expect(isLoadoutExcludingAll(["smoke"], [])).toBe(false);
+    expect(isLoadoutExcludingAll([], [])).toBe(false);
   });
 });

@@ -105,6 +105,7 @@ function renderRound(activeCardIndex: number, pinnedLineups: Lineup[] = PINNED) 
         exitHref="/cs2/mirage"
         pins={PINS}
         planModeHref="/cs2/mirage"
+        hiddenPins={null}
       />
     </MemoryRouter>,
   );
