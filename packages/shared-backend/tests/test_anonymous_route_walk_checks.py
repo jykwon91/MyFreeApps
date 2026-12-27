@@ -13,6 +13,11 @@ def test_a_test_asserting_no_problems_counts() -> None:
     assert runs_the_anonymous_route_walk(source)
 
 
+def test_other_marks_do_not_stop_it_counting() -> None:
+    source = _IMPORT + "import pytest\n@pytest.mark.asyncio\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n"
+    assert runs_the_anonymous_route_walk(source)
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -20,6 +25,11 @@ def test_a_test_asserting_no_problems_counts() -> None:
         pytest.param(_IMPORT + "def helper():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="not-a-test"),
         pytest.param(_IMPORT + "def test_walk():\n    anonymous_route_problems(app, exempt={})\n", id="result-unchecked"),
         pytest.param(_IMPORT + "def test_walk():\n    assert anonymous_route_problems(app, exempt={}) != ['x']\n", id="wrong-check"),
+        pytest.param(_IMPORT + "import pytest\n@pytest.mark.skip(reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="skipped"),
+        pytest.param(_IMPORT + "import pytest\n@pytest.mark.skipif(True, reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="skipif"),
+        pytest.param(_IMPORT + "import pytest\n@pytest.mark.xfail\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="xfail"),
+        pytest.param(_IMPORT + "import pytest\npytestmark = pytest.mark.skip(reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="module-mark"),
+        pytest.param(_IMPORT + "import pytest\ndef test_walk():\n    pytest.skip('x')\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="skip-call"),
         pytest.param(
             "from platform_shared.testing.anonymous_routes import anonymous_route_problems as walk\n"
             "def test_walk():\n    assert walk(app, exempt={}) == []\n",
