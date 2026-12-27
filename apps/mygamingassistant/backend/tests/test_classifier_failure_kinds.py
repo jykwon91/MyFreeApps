@@ -1,4 +1,7 @@
-"""The grid classifier tells a passing outage from a bad chapter from a config fault, by exception class."""
+"""The grid classifier tells a passing outage from a bad chapter from a config fault.
+
+It routes on the shared mapper's reading of the SDK error (its class, HTTP status and ``error.type``), and
+reports Anthropic's own ``error.type`` as the error code."""
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -9,7 +12,7 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.extraction.anthropic_errors import map_anthropic_error
+from platform_shared.extraction.anthropic_errors import AnthropicFailureKind, map_anthropic_error
 
 from app.core.classifier_access_limits import MODEL_CHECK_MAX_RETRIES, MODEL_CHECK_TIMEOUT_SECONDS
 from app.services.classification.classifier_access import retrieve_model
@@ -104,6 +107,32 @@ async def test_a_failure_processing_a_received_answer_is_the_chapters(db: AsyncS
 async def test_an_overloaded_api_is_transient(db: AsyncSession) -> None:
     result = await _classify(db, raises=_status_error(anthropic.InternalServerError, 529))
     assert (result.success, result.failure_kind) == (False, ClassifierFailureKind.TRANSIENT)
+
+
+def test_a_429_stays_rate_limited_whatever_error_type_it_carries() -> None:
+    """The status class decides first: a 429 whose body says authentication_error is still a passing outage."""
+    exc = _status_error(anthropic.RateLimitError, 429, "authentication_error")
+    failure = map_anthropic_error(exc, log_prefix="test")
+    assert failure.kind is AnthropicFailureKind.RATE_LIMITED
+    assert failure_kind_for(failure) is ClassifierFailureKind.TRANSIENT
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exc", "error_type"),
+    [
+        (_status_error(anthropic.BadRequestError, 400, "invalid_request_error"), "invalid_request_error"),
+        (_status_error(anthropic.RequestTooLargeError, 413, "request_too_large"), "request_too_large"),
+        (_status_error(anthropic.PreconditionFailedError, 412, "made_up_error"), "made_up_error"),
+        (_status_error(anthropic.RateLimitError, 429, "rate_limit_error"), "rate_limit_error"),
+        (_status_error(anthropic.AuthenticationError, 401, "authentication_error"), "authentication_error"),
+    ],
+)
+async def test_the_error_code_is_the_error_type_anthropic_returned(
+    db: AsyncSession, exc: anthropic.APIStatusError, error_type: str
+) -> None:
+    result = await _classify(db, raises=exc)
+    assert result.error_codes == [error_type]
 
 
 @pytest.mark.asyncio

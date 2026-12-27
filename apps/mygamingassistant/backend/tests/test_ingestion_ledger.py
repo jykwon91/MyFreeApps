@@ -22,7 +22,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.ingestion_ledger_constants import (
@@ -743,3 +743,39 @@ async def test_only_a_lineup_chapter_points_at_a_lineup(db: AsyncSession, source
     with pytest.raises(IntegrityError, match="ck_ingestionchapter_lineup_id"):
         await db.flush()
     await nested.rollback()
+
+
+@pytest.mark.asyncio
+async def test_a_database_error_from_the_classifier_stops_the_sync_instead_of_becoming_a_failed_call(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """A SQLAlchemyError has aborted the transaction, so no outcome can be recorded for the chapter:
+    it propagates out of ``sync_source`` (and is not turned into a TRANSIENT result the way any
+    other unexpected error is)."""
+    broken = OperationalError("SELECT 1", {}, Exception("connection lost"))
+    with (
+        _mocked_sync(_video(_video_id()), tmp_path, extract=_frames),
+        patch(f"{_ORCH}.classify_frames_for_lineup_decision", new_callable=AsyncMock, side_effect=broken),
+        pytest.raises(OperationalError),
+    ):
+        ingestion_orchestrator.settings.enable_classifier = True
+        ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
+        await ingestion_orchestrator.sync_source(source.id, db)
+
+
+@pytest.mark.asyncio
+async def test_any_other_unexpected_classifier_error_is_a_passing_failure(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """The counterpart: a non-database error leaves the chapters to be retried without using an attempt."""
+    video_id = _video_id()
+    with (
+        _mocked_sync(_video(video_id), tmp_path, extract=_frames),
+        patch(f"{_ORCH}.classify_frames_for_lineup_decision", new_callable=AsyncMock, side_effect=RuntimeError("boom")),
+    ):
+        ingestion_orchestrator.settings.enable_classifier = True
+        ingestion_orchestrator.settings.anthropic_api_key = "sk-test"
+        stats = await ingestion_orchestrator.sync_source(source.id, db)
+
+    assert (stats.error_count, stats.failure_code) == (0, None)
+    assert OUTCOME_ABANDONED not in (await _ledger(db, video_id))[1].values()
