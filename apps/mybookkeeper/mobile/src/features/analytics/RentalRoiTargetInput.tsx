@@ -2,8 +2,8 @@ import {
   RENTAL_ROI_DEFAULT_TARGET_PCT,
   RENTAL_ROI_TARGET_DEBOUNCE_MS,
 } from "@mybookkeeper/api-client/constants/rentalRoi";
-import { parseTargetReturnPct } from "@mybookkeeper/api-client/utils/rentalRoi";
-import { FIELD_PRESETS, FieldLabel, LoadingRegion, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { parseTypedTargetReturnPct } from "@mybookkeeper/api-client/utils/rentalRoi";
+import { deviceDecimalSeparator, FIELD_PRESETS, FieldError, FieldLabel, LoadingRegion, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { RENTAL_ROI_MESSAGES as MESSAGES, RENTAL_ROI_TARGET_INPUT_MIN_WIDTH } from "../../constants/rentalRoi";
@@ -15,13 +15,17 @@ export interface RentalRoiTargetInputProps {
 }
 
 /**
- * Commits the typed return after a pause in typing (or on blur), clamped to
- * 0–100 with junk read as the default.
+ * Commits the typed return after a pause in typing (or on blur). Either
+ * decimal mark is read; text that isn't a number from 0 to 100 (including
+ * anything above 100) is named under the field and never sent.
  */
 export default function RentalRoiTargetInput({ value, onChange, isUpdating }: RentalRoiTargetInputProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const [draft, setDraft] = useState(String(value));
+  const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const shown = (pct: number) => String(pct).replace(".", decimalSeparator);
+  const [draft, setDraft] = useState(() => shown(value));
+  const [problem, setProblem] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function cancelPending() {
@@ -31,9 +35,11 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
 
   useEffect(() => cancelPending, []);
 
-  function commit(text: string): number {
-    const pct = parseTargetReturnPct(text);
-    if (pct !== value) onChange(pct);
+  /** The committed return, or undefined (with the problem shown) when the text isn't a number. */
+  function commit(text: string): number | undefined {
+    const pct = parseTypedTargetReturnPct(text, decimalSeparator);
+    setProblem(pct === undefined ? MESSAGES.targetInvalid(decimalSeparator) : undefined);
+    if (pct !== undefined && pct !== value) onChange(pct);
     return pct;
   }
 
@@ -45,7 +51,8 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
 
   function handleBlur() {
     cancelPending();
-    setDraft(String(commit(draft)));
+    const pct = commit(draft);
+    if (pct !== undefined) setDraft(shown(pct));
   }
 
   return (
@@ -54,12 +61,13 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
         <FieldLabel label={MESSAGES.targetLabel} size="sm" />
         <TextInput
           {...FIELD_PRESETS.decimal}
+          accessibilityHint={problem}
           accessibilityLabel={MESSAGES.targetLabel}
-          accessibilityValue={{ text: draft, min: 0, max: 100, now: parseTargetReturnPct(draft) }}
+          accessibilityValue={{ text: draft, min: 0, max: 100, now: parseTypedTargetReturnPct(draft, decimalSeparator) ?? value }}
           editable
           onBlur={handleBlur}
           onChangeText={handleChange}
-          placeholder={String(RENTAL_ROI_DEFAULT_TARGET_PCT)}
+          placeholder={shown(RENTAL_ROI_DEFAULT_TARGET_PCT)}
           returnKeyType="done"
           selectTextOnFocus
           style={{
@@ -83,6 +91,7 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
           </LoadingRegion>
         )}
       </View>
+      <FieldError message={problem} name={MESSAGES.targetLabel} />
       <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{MESSAGES.basedOn}</Text>
     </View>
   );

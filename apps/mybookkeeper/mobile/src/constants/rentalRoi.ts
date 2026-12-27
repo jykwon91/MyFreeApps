@@ -3,6 +3,7 @@ export const RENTAL_ROI_MESSAGES = {
   backTitle: "More",
   loading: "Loading your rental ROI",
   targetLabel: "Target cash-on-cash return (%)",
+  targetInvalid: (decimalSeparator: string) => `Use a percentage from 0 to 100, like 7${decimalSeparator}5.`,
   basedOn: "Based on your last 12 months of approved transactions.",
   updatingLabel: "Updating…",
   details: "Details",

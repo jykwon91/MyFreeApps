@@ -1,6 +1,6 @@
 import api from "@platform/core/lib/api";
 import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { BENCHMARK_FORM_PROBLEMS } from "@mybookkeeper/api-client/constants/benchmarkForm";
 import { MONEY_INPUT_MESSAGES } from "@mybookkeeper/api-client/constants/moneyInput";
@@ -75,6 +75,16 @@ describe("market premium", () => {
       body: { annual_premium_cents: 120000, coverage_amount_cents: 40000000, region_label: "Houston, TX" },
     });
     expect(await screen.findByText("Comparing against")).toBeTruthy();
+  });
+
+  it("opens the sheet beside the scrolling page, not inside it, so a tap on Save is not spent closing the keyboard", async () => {
+    startInsuranceServer();
+    await renderInsurance(<MarketPremiumScreen />);
+    const page = await screen.findByTestId("market-premium");
+    expect(page.props.keyboardShouldPersistTaps).toBe("handled");
+    await fireEvent.press(await screen.findByRole("button", { name: "Record a market premium" }));
+    expect(await screen.findByRole("button", { name: "Save market premium" })).toBeTruthy();
+    expect(within(page).queryByRole("button", { name: "Save market premium" })).toBeNull();
   });
 
   it("reads a premium typed with a comma on a comma keypad and sends dollars and cents", async () => {
