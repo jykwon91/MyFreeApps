@@ -1,6 +1,7 @@
 import { useGetSignedLeaseByIdQuery } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { LeaseAttachmentKind } from "@mybookkeeper/api-client/types/lease/lease-attachment-kind";
 import type { SignedLeaseAttachment } from "@mybookkeeper/api-client/types/lease/signed-lease-attachment";
+import { emailableLeaseAttachments } from "@mybookkeeper/api-client/utils/emailableLeaseAttachments";
 import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
 import { Chip, EmptyState, LoadingButton, MIN_TOUCH_TARGET, StaleDataBanner, useRefresh, useTheme, goBackOr } from "@platform/mobile";
 import { router } from "expo-router";
@@ -14,9 +15,10 @@ import { templatesPath } from "../newLease/newLeaseFlow";
 import { addDocumentPath } from "./addDocumentFlow";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { leaseCanHaveSuccessor, leaseCountdown, leaseHasEmailableFile, leaseDatesLine, leaseIsInEffect, leaseKindLabel, leaseNeedsFiles, leaseStatusLabel, leaseTerm, sortLeaseFiles } from "./leaseDisplay";
+import { leaseCanHaveSuccessor, leaseCountdown, leaseDatesLine, leaseIsInEffect, leaseKindLabel, leaseNeedsFiles, leaseStatusLabel, leaseTerm, sortLeaseFiles } from "./leaseDisplay";
 import DeleteLeaseButton from "./DeleteLeaseButton";
 import EmailLeaseButton from "./EmailLeaseButton";
+import LeaseHouseCard from "./LeaseHouseCard";
 import LeaseDetailSkeleton from "./LeaseDetailSkeleton";
 import ExtendLeaseSheet from "./ExtendLeaseSheet";
 import LeaseFileRow from "./LeaseFileRow";
@@ -52,6 +54,7 @@ export default function LeaseDetailScreen({ id }: { id: string }) {
   const mutedText = { fontSize: fontSize.sm, color: colors.mutedForeground };
   const extension = lease.latest_extension;
   const datesLine = leaseDatesLine(lease);
+  const emailableFiles = emailableLeaseAttachments(lease.attachments);
   const valueCount = Object.keys(lease.values).length;
   const fileRow = (file: SignedLeaseAttachment) => (
     <LeaseFileRow file={file} leaseId={id} isDisabled={openingId !== null} isDocumentsLocked={lease.documents_locked} isOpening={openingId === file.id} key={file.id} onOpen={() => void open(file)} />
@@ -88,6 +91,8 @@ export default function LeaseDetailScreen({ id }: { id: string }) {
   
         {canWrite && leaseNeedsFiles(lease) ? <MakeLeaseFilesButton lease={lease} /> : null}
 
+        <LeaseHouseCard canWrite={canWrite} key={lease.id} leaseId={lease.id} propertyId={lease.property_id} />
+
         <InquirySection title={LEASE_MESSAGES.term}>
           <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{leaseTerm(lease.starts_on, lease.ends_on)}</Text>
           {countdown ? <Text style={mutedText}>{countdown}</Text> : null}
@@ -107,8 +112,8 @@ export default function LeaseDetailScreen({ id }: { id: string }) {
               {LEASE_MESSAGES.addSignedCopy}
             </LoadingButton>
           ) : null}
-          {canWrite && leaseHasEmailableFile(lease.attachments) ? (
-            <EmailLeaseButton applicantId={lease.applicant_id} leaseId={lease.id} tenantName={lease.applicant_legal_name} />
+          {canWrite && emailableFiles.length > 0 ? (
+            <EmailLeaseButton applicantId={lease.applicant_id} files={emailableFiles} leaseId={lease.id} tenantName={lease.applicant_legal_name} />
           ) : null}
           {lease.last_emailed_to_tenant_at ? <Text style={mutedText}>{lastEmailed(formatLongDate(lease.last_emailed_to_tenant_at))}</Text> : null}
         </InquirySection>

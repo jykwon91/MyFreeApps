@@ -1,13 +1,15 @@
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
 import type { SignedLeaseTemplatePrefillItem } from "@mybookkeeper/api-client/types/lease/signed-lease-template-prefill";
+import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import { act, waitFor } from "@testing-library/react-native";
 import api from "@platform/core/lib/api";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
 import { aLease } from "./aLease";
+import { LEASE_HOUSES } from "./withLeaseHouses";
 import { failedBody } from "./failedBody";
 
 export type LeaseWriteFailure = { status: number; detail?: unknown } | "offline";
-export type LeaseWriteRoute = "patch" | "attachmentPatch" | "attachmentDelete" | "prefill" | "addTemplates" | "import" | "templates" | "applicants" | "listings";
+export type LeaseWriteRoute = "patch" | "attachmentPatch" | "attachmentDelete" | "prefill" | "addTemplates" | "import" | "templates" | "applicants" | "listings" | "properties";
 
 export interface FakeLeaseWritesServer {
   lease: SignedLeaseDetail;
@@ -15,6 +17,9 @@ export interface FakeLeaseWritesServer {
   templates: { id: string; name: string }[];
   applicants: { id: string; legal_name: string | null }[];
   listings: { id: string; title: string }[];
+  houses: readonly Property[];
+  /** An applicant's id to the house their inquiry's listing is for. The rest came with no inquiry. */
+  inquiryHouses: Record<string, string>;
   prefill: SignedLeaseTemplatePrefillItem[];
   failures: Partial<Record<LeaseWriteRoute, LeaseWriteFailure>>;
   requests: AxiosRequestConfig[];
@@ -36,6 +41,8 @@ export function startLeaseWritesServer(overrides: Partial<FakeLeaseWritesServer>
     templates: [{ id: "t1", name: "Standard lease" }, { id: "t2", name: "Pet addendum" }],
     applicants: [{ id: "a1", legal_name: "Dana Reed" }, { id: "a2", legal_name: "Sam Lee" }],
     listings: [{ id: "li1", title: "Back room" }],
+    houses: LEASE_HOUSES,
+    inquiryHouses: {},
     prefill: [],
     failures: {},
     requests: [],
@@ -67,6 +74,13 @@ export function startLeaseWritesServer(overrides: Partial<FakeLeaseWritesServer>
     if (url === "/applicants") {
       return failed("applicants") ?? respond({ items: server.applicants.map((a) => ({ ...a, organization_id: "w1", user_id: "u1", inquiry_id: null, employer_or_hospital: null, contract_start: null, contract_end: null, stage: "approved", created_at: "2026-11-01T12:00:00Z", updated_at: "2026-11-01T12:00:00Z" })), total: server.applicants.length, has_more: false });
     }
+    if (url === "/properties") return failed("properties") ?? respond(server.houses);
+    const applicantRow = /^\/applicants\/([^/]+)$/.exec(url);
+    if (applicantRow) return respond({ id: applicantRow[1], legal_name: null, inquiry_id: applicantRow[1] in server.inquiryHouses ? `inq-${applicantRow[1]}` : null });
+    const inquiryRow = /^\/inquiries\/inq-([^/]+)$/.exec(url);
+    if (inquiryRow) return respond({ id: `inq-${inquiryRow[1]}`, listing_id: `house-listing-${inquiryRow[1]}` });
+    const houseListing = /^\/listings\/house-listing-([^/]+)$/.exec(url);
+    if (houseListing) return respond({ id: `house-listing-${houseListing[1]}`, property_id: server.inquiryHouses[houseListing[1]] });
     if (url === "/listings") {
       return failed("listings") ?? respond({ items: server.listings, total: server.listings.length, has_more: false });
     }

@@ -12,6 +12,11 @@ export default function LeaseDetailSkeleton() {
         <Skeleton height={28} width="60%" />
         <Skeleton height={20} width="25%" />
       </View>
+      <View style={{ gap: spacing.sm }} testID="lease-skeleton-house">
+        <Skeleton height={16} width="20%" />
+        <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
+        <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
+      </View>
       <View style={{ gap: spacing.sm }}>
         <Skeleton height={16} width="20%" />
         <Skeleton height={20} width="85%" />

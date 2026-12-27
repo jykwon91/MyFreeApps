@@ -1,3 +1,5 @@
+import { isLeasePropertyNotFoundFailure } from "@mybookkeeper/api-client/utils/isLeasePropertyNotFoundFailure";
+import { LEASE_HOUSE_MESSAGES } from "../../constants/leaseHouse";
 import { NEW_LEASE_MESSAGES as MESSAGES } from "../../constants/newLease";
 import { UPLOAD_MESSAGES } from "../../constants/uploads";
 import { leaseConflictCode } from "../leases/leaseConflictCode";
@@ -10,6 +12,7 @@ export function isOutOfDateForm(error: unknown): boolean {
 
 /** Creating a lease isn't safe to repeat blindly, so a lost answer has to say so. */
 export function newLeaseFailure(error: unknown): string {
+  if (isLeasePropertyNotFoundFailure(error)) return LEASE_HOUSE_MESSAGES.propertyNotFound;
   if (leaseConflictCode(error) === "INVALID_PARENT_LEASE") return MESSAGES.invalidParent;
   const status = httpStatus(error);
   if (status === 403) return UPLOAD_MESSAGES.notAllowed;

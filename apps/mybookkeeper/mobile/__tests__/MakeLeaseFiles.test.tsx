@@ -18,6 +18,7 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aLease } from "../test-support/aLease";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -48,7 +49,7 @@ function startServer(lease: SignedLeaseDetail, options: { role?: string; generat
     if (config.url === `/signed-leases/${lease.id}`) return generates.length > 0 && !options.generateStatus && !options.generateLost ? new Promise(() => undefined) : respond(lease);
     return respond({ detail: "no" }, 404);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return generates;
 }
 
