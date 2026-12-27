@@ -259,6 +259,43 @@ class TestPostProcessorOrderAndArguments:
         assert unsure["technique"].call_args.kwargs["game_slug"] is None
         assert unsure["clip"].call_args.kwargs["utility_hint"] is None
 
+    @pytest.mark.asyncio
+    async def test_confident_verdict_passes_both_slug_hints(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        mocks = _generator_mocks()
+        with _ingest_env(tmp_path, verdict=_lineup_verdict(), generators=mocks):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] == "pipe-smoke"
+        assert mocks["technique"].call_args.kwargs["game_slug"] == "pipe-game"
+
+    @pytest.mark.asyncio
+    async def test_confidence_at_the_gate_is_not_confident_enough_for_either_hint(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        # The gate is strictly greater than 0.6: a verdict at exactly 0.6 passes none.
+        mocks = _generator_mocks()
+        with _ingest_env(
+            tmp_path, verdict=_lineup_verdict(confidence=0.6), generators=mocks
+        ):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] is None
+        assert mocks["technique"].call_args.kwargs["game_slug"] is None
+
+    @pytest.mark.asyncio
+    async def test_verdict_without_ids_passes_no_hints(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        mocks = _generator_mocks()
+        with _ingest_env(
+            tmp_path,
+            verdict=_lineup_verdict(suggested_game_id=None, suggested_utility_type_id=None),
+            generators=mocks,
+        ):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] is None
+        assert mocks["technique"].call_args.kwargs["game_slug"] is None
+
 
 class TestGeneratorFailureIsolation:
     @pytest.mark.asyncio

@@ -31,6 +31,12 @@ async def get_game_by_slug(db: AsyncSession, slug: str) -> Game | None:
     return result.scalar_one_or_none()
 
 
+async def get_game_slug_by_id(db: AsyncSession, game_id: uuid.UUID) -> str | None:
+    """The slug of the game with this id, or None when there is no such game."""
+    result = await db.execute(select(Game.slug).where(Game.id == game_id))
+    return result.scalar_one_or_none()
+
+
 async def list_games(db: AsyncSession) -> Sequence[Game]:
     result = await db.execute(select(Game).order_by(Game.name))
     return result.scalars().all()
@@ -68,6 +74,16 @@ async def list_utility_types_for_game(
         select(UtilityType).where(UtilityType.game_id == game_id).order_by(UtilityType.name)
     )
     return result.scalars().all()
+
+
+async def get_utility_type_slug_by_id(
+    db: AsyncSession, utility_type_id: uuid.UUID
+) -> str | None:
+    """The slug of the utility type with this id, or None when there is no such row."""
+    result = await db.execute(
+        select(UtilityType.slug).where(UtilityType.id == utility_type_id)
+    )
+    return result.scalar_one_or_none()
 
 
 async def list_present_utility_type_slugs_for_map(
