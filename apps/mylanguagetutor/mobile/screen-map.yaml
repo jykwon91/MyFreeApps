@@ -6,6 +6,11 @@ routes:
   # Opened from sign-in's "Forgot your password?". The emailed link opens /reset-password on the website.
   /forgot-password:
     screen: forgot-password
+  # Reading saved transcripts is a website view for now; the phone's Practice tab starts new ones.
+  /history:
+    not_on_mobile: Past-conversation review (list, transcript, delete) is not built on the phone yet.
+  /history/:sessionId:
+    not_on_mobile: Past-conversation review (list, transcript, delete) is not built on the phone yet.
   /login:
     screen: sign-in
   # Opened over the Practice tab by its profile gate, before a learner has picked a language.

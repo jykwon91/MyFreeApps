@@ -3,13 +3,15 @@ import { CATALOG_COPY } from "@mylanguagetutor/api-client/constants/catalogCopy"
 
 interface CatalogErrorProps {
   onRetry: () => void;
+  /** What failed to load; the scenario list's by default. */
+  message?: string;
 }
 
-export default function CatalogError({ onRetry }: CatalogErrorProps) {
+export default function CatalogError({ onRetry, message = CATALOG_COPY.loadFailed }: CatalogErrorProps) {
   return (
     <AlertBox variant="error">
       <div className="flex items-center justify-between gap-3">
-        <span role="alert">{CATALOG_COPY.loadFailed}</span>
+        <span role="alert">{message}</span>
         <button
           type="button"
           onClick={onRetry}

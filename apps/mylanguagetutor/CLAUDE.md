@@ -68,6 +68,8 @@ user at the router level): `GET /languages`, `GET /scenarios?language=es`,
 `GET /usage/today[?session_id=]` (caller's remaining fraction only; `cap_reached` sized for that conversation's next turn, or a first turn),
 `POST /sessions/{id}/turns` (SSE).
 
+The website's `/history` lists the caller's conversations (`GET /sessions`, newest 100) and `/history/:sessionId` shows one read-only with its corrections and a confirmed delete. Rows show the scenario, date and turn count, never a mistake count. The phone has no history screen yet (`not_on_mobile` in `mobile/screen-map.yaml`).
+
 Phone sign-in (`backend/app/api/mobile_auth.py`, routes from
 `platform_shared.api.mobile_auth_router`, file identical to MyBookkeeper's):
 `POST /auth/mobile/login` (login + TOTP rate limits and lockout),
