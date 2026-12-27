@@ -5,6 +5,7 @@ import { LoadingButton, SectionError, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
 import type { PeopleSectionProps } from "../../types/PeopleSectionProps";
+import CompanyConnections from "../connections/CompanyConnections";
 import SectionHeading from "../applicationDetail/SectionHeading";
 import SectionSkeletonCards from "../applicationDetail/SectionSkeletonCards";
 import PeopleList from "./PeopleList";
@@ -43,6 +44,7 @@ export default function PeopleSection({ companyId, companyName, applicationId, p
           {MESSAGES.add}
         </LoadingButton>
         {body()}
+        <CompanyConnections applicationId={applicationId} companyId={companyId} companyName={companyName} />
         {sheet ? <PersonSheet applicationId={applicationId} companyId={companyId} onClose={() => setSheet(null)} person={sheet.person} /> : null}
       </View>
     </PersonOutreachHost>
