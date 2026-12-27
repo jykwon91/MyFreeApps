@@ -51,7 +51,7 @@ import { usePins } from "@/hooks/usePins";
 import { useLoadout, computeEffectiveUtilFilter, isLoadoutExcludingAll } from "@/hooks/useLoadout";
 import { NO_LINEUPS } from "@/constants/noLineups";
 import LoadoutNoneMatch from "@/components/lineup/LoadoutNoneMatch";
-import { pinnedLineupsInOrder } from "@/lib/lineup/pinnedLineupsInOrder";
+import { pinnedLineupsInOrder } from "@mygamingassistant/api-client/utils/pinnedLineupsInOrder";
 import { useAgentFilter } from "@/hooks/useAgentFilter";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";

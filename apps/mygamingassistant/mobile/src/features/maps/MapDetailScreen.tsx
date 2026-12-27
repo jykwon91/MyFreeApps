@@ -29,7 +29,7 @@ import type { SideSegment } from "../../types/SideSegment";
 import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
 import { noLineupsMessage } from "../../utils/lineupLabels";
-import { pinnedLineupsInOrder } from "../../utils/pinnedLineupsInOrder";
+import { pinnedLineupsInOrder } from "@mygamingassistant/api-client/utils/pinnedLineupsInOrder";
 import { effectiveUtilities, isLoadoutExcludingAll } from "../../utils/loadout";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
 import { WOW_GAME_NAME } from "../../constants/wowMenu";
