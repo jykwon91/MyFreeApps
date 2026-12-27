@@ -22,6 +22,7 @@ import asyncio
 import sys
 from pathlib import Path
 
+from app.cli.reset_ingestion_chapter import run_reset_ingestion_chapter
 from app.services.wow.feature_requests.feature_retention_service import purge_feature_request_data
 from app.services.wow.prices.house_price_survey import survey_item
 from app.services.wow.prices.price_fetch_error import PriceFetchError
@@ -454,6 +455,8 @@ def main() -> None:
         sys.exit(asyncio.run(_run_backfill_posters()))
     elif command == "widen-source":
         sys.exit(asyncio.run(_run_widen_source()))
+    elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or sys.argv[3].isdigit()):
+        sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
     elif command == "discord-register-commands":
         sys.exit(_run_discord_register_commands())
     elif command == "discord-sync-emojis":
@@ -477,6 +480,8 @@ def main() -> None:
         print("  backfill-micro-clips   — generate stand + aim micro-clips for accepted lineups missing one")
         print("  backfill-posters       — generate stand + landing poster stills for accepted lineups missing one")
         print("  widen-source           — replace tight=wide pairs with a wider trim-editor source")
+        print("  reset-ingestion-chapter <video id> [chapter start seconds]")
+        print("                         — retry a video's abandoned chapter(s) on the next sync")
         print("  discord-register-commands [--guild GUILD_ID]")
         print("                         — register slash commands with Discord (no-op when DISCORD_ENABLED=false)")
         print("  discord-sync-emojis [--dry-run]")
