@@ -1,3 +1,4 @@
+import { SHOPPING_TEXT } from "../data/professions/crafting/shoppingText";
 import { expectedCrafts } from "./craftRoute";
 import type { CraftingFile, CraftReagent, CraftRecipe, ResolvedRouteEntry, ShoppingLine } from "../types/crafting";
 
@@ -119,7 +120,7 @@ function madeByNote(line: ShoppingLine): string {
 
 /** The list as plain text, for pasting into notes or chat — with where to get each item when `where` is given. */
 export function shoppingListText(list: ShoppingList, where?: (line: ShoppingLine) => string): string {
-  const lines = list.buy.map((l) => `${l.count}x ${l.name}${where ? ` — ${where(l)}` : madeByNote(l)}${l.buyNote ? ` — buy these; ${l.buyNote}` : ""}`);
+  const lines = list.buy.map((l) => `${l.count}x ${l.name}${where ? ` — ${where(l)}` : madeByNote(l)}${l.buyNote ? SHOPPING_TEXT.buyNote(l.buyNote) : ""}`);
   for (const l of list.make) {
     const from = (l.makesFrom ?? []).map((r) => `${r.count}x ${r.name}`).join(", ");
     lines.push(`Make ${l.count}x ${l.name} (from ${from})`);

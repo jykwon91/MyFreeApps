@@ -11,6 +11,13 @@ export const LOOT_CALL = {
 } as const;
 export type LootCall = (typeof LOOT_CALL)[keyof typeof LOOT_CALL];
 
+/** What each call is named on a rule's badge. */
+export const LOOT_CALL_LABEL: Readonly<Record<LootCall, string>> = {
+  disenchant: "Disenchant",
+  compare: "Check the price first",
+  vendor: "Vendor it",
+};
+
 export interface LootRule {
   id: string;
   /** The kind of item, as the player sees it on the tooltip. */

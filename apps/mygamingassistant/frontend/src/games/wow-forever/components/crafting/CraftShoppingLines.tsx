@@ -1,6 +1,7 @@
 import CraftLineCost from "@/games/wow-forever/components/crafting/CraftLineCost";
 import CraftMatItem from "@/games/wow-forever/components/crafting/CraftMatItem";
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
+import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
 import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftShoppingLinesProps {
@@ -27,7 +28,7 @@ export default function CraftShoppingLines({ title, lines, place, professionLabe
               <>
                 <span className="tabular-nums font-medium">{l.count}</span> {l.name}
                 {costOf ? <CraftLineCost cost={costOf(l)} /> : null}
-                {l.buyNote ? <span className="text-muted-foreground" data-testid="buy-note"> — buy these; {l.buyNote}</span> : null}
+                {l.buyNote ? <span className="text-muted-foreground" data-testid="buy-note">{SHOPPING_TEXT.buyNote(l.buyNote)}</span> : null}
               </>
             }
             place={place}
