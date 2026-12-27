@@ -9,6 +9,11 @@ export default function LinkedInSearchRow({ search, onChange }: LinkedInSearchRo
   const { spacing } = useTheme();
   const openLink = useOpenLink();
   const { url } = search;
+
+  async function open(): Promise<void> {
+    if (url !== null) await openLink(url);
+  }
+
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm }} testID={`linkedin-search-${search.id}`}>
       <FormField
@@ -17,6 +22,8 @@ export default function LinkedInSearchRow({ search, onChange }: LinkedInSearchRo
         autoCorrect={false}
         label={search.label}
         onChangeText={(keywords) => onChange(search.id, keywords)}
+        onSubmitEditing={() => void open()}
+        returnKeyType="search"
         style={{ flex: 1 }}
         value={search.keywords}
       />
@@ -25,9 +32,8 @@ export default function LinkedInSearchRow({ search, onChange }: LinkedInSearchRo
         accessibilityLabel={MESSAGES.searchFor(search.label)}
         disabled={url === null}
         loadingText={MESSAGES.opening}
-        onPress={async () => {
-          if (url !== null) await openLink(url);
-        }}
+        onPress={open}
+        style={{ minWidth: PHONE.searchButtonMinWidth }}
         variant="secondary"
       >
         {MESSAGES.search}

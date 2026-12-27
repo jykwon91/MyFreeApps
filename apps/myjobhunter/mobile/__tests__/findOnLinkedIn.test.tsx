@@ -1,8 +1,12 @@
 import { LINKEDIN_SEARCH_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/linkedInSearchMessages";
 import { baseApi } from "@platform/core/store/baseApi";
 import { LINK_MESSAGES } from "@platform/mobile";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { Linking } from "react-native";
+import { PHONE_LINKEDIN_MESSAGES as PHONE } from "../src/constants/linkedIn";
+import FindOnLinkedInScreenSkeleton from "../src/features/linkedin/FindOnLinkedInScreenSkeleton";
 import { store } from "../src/lib/store";
 import { applicationDetailRecord } from "../test-support/applicationDetailRecord";
 import { applicationDetailRoutes } from "../test-support/applicationDetailRoutes";
@@ -77,6 +81,18 @@ describe("Find on LinkedIn on the company screen", () => {
     expect(searchButton(MESSAGES.everyone).props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(searchButton(MESSAGES.everyone));
     expect(openURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("searches from the keyboard's search key, and keeps the Search button as wide while it opens as before", async () => {
+    serve({ ...companyDetailRoutes(COMPANY), ...schools() });
+    await renderCompanyDetail(COMPANY_ID);
+    await screen.findByText(MESSAGES.heading);
+
+    const words = screen.getByLabelText(MESSAGES.recruiters);
+    expect(words.props.returnKeyType).toBe("search");
+    expect(StyleSheet.flatten(searchButton(MESSAGES.recruiters).props.style).minWidth).toBe(PHONE.searchButtonMinWidth);
+    await fireEvent(words, "submitEditing");
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(`${SEARCH_URL}${encodeURIComponent(wordsFor("recruiter"))}`));
   });
 
   it("says so on the screen when the phone cannot open LinkedIn", async () => {
@@ -165,5 +181,26 @@ describe("Find on LinkedIn on the application screen", () => {
     expect(await screen.findByTestId("application-detail")).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId("skeleton-find-on-linkedin", SHOWN)).toBeNull());
     expect(screen.queryByText(MESSAGES.heading)).toBeNull();
+  });
+});
+
+describe("the Find on LinkedIn skeleton at a large text size", () => {
+  afterEach(() => setFontScale(1));
+
+  it("draws its label and hint placeholders taller as the text grows, so the section does not jump when it loads", async () => {
+    const heights = async (scale: number) => {
+      setFontScale(scale);
+      const { unmount } = await render(<FindOnLinkedInScreenSkeleton />);
+      const rows = screen.getAllByTestId("linkedin-search-skeleton-row", SHOWN);
+      const label = StyleSheet.flatten(rows[0].children[0] && (rows[0].children[0] as { props: { style: object } }).props.style).height as number;
+      const section = StyleSheet.flatten((screen.getByTestId("skeleton-find-on-linkedin", SHOWN).children[0] as { children: { props: { style: object } }[] }).children[1].props.style).height as number;
+      unmount();
+      return { label, hint: section };
+    };
+    const normal = await heights(1);
+    const large = await heights(2);
+
+    expect(large.label).toBeGreaterThan(normal.label);
+    expect(large.hint).toBeGreaterThan(normal.hint);
   });
 });
