@@ -69,6 +69,16 @@ describe("MapPage empty-map Add lineup CTA", () => {
     );
   });
 
+  it("is hidden while a filter narrows the set", () => {
+    renderMapPage("?side=side_a");
+    expect(screen.queryByRole("link", { name: /Add the first lineup/ })).not.toBeInTheDocument();
+  });
+
+  it("is hidden while a zone filter narrows the set", () => {
+    renderMapPage("?zone=a-site");
+    expect(screen.queryByRole("link", { name: /Add the first lineup/ })).not.toBeInTheDocument();
+  });
+
   it("is hidden on a serve-only build", () => {
     vi.stubEnv("VITE_SERVE_ONLY", "true");
     renderMapPage();
