@@ -12,10 +12,16 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
 import FiltersButton from "../../components/filters/FiltersButton";
+import { NO_DENSITY, NO_LINEUPS } from "../../constants/noLineups";
+import { LOADOUT_MESSAGES, PIN_MESSAGES, ROUND_MODE_MESSAGES } from "../../constants/boardPins";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
+import { useLoadout } from "../../hooks/useLoadout";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import { useMapBoardView } from "../../hooks/useMapBoardView";
+import { usePins } from "../../hooks/usePins";
+import { useExitRoundModeOnBack } from "../../hooks/useExitRoundModeOnBack";
 import { useScrollToFocusedLineup } from "../../hooks/useScrollToFocusedLineup";
+import { useBoardPrefsUnwritable } from "../../lib/boardPrefs";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { LineupSection } from "../../types/LineupSection";
 import type { MinimapPinsView } from "../../types/MinimapPinsView";
@@ -23,6 +29,8 @@ import type { SideSegment } from "../../types/SideSegment";
 import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
 import { noLineupsMessage } from "../../utils/lineupLabels";
+import { pinnedLineupsInOrder } from "../../utils/pinnedLineupsInOrder";
+import { effectiveUtilities, isLoadoutExcludingAll } from "../../utils/loadout";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
 import { WOW_GAME_NAME } from "../../constants/wowMenu";
 import CompanionGameNotice from "./CompanionGameNotice";
@@ -31,6 +39,7 @@ import LineupRow from "./LineupRow";
 import LineupRowsSkeleton from "./LineupRowsSkeleton";
 import MapBoardHeader from "./MapBoardHeader";
 import MapBoardSkeleton from "./MapBoardSkeleton";
+import RoundModeBoard from "./RoundModeBoard";
 import ZoneHeading from "./ZoneHeading";
 
 /**
@@ -56,34 +65,44 @@ export default function MapDetailScreen() {
   // Only a game with agents (Valorant) has the agent filter.
   const isValorant = (detail?.agents.length ?? 0) > 0;
   const { filters, setFilters } = useMapBoardFilters(detail);
-  const { pinMode, setPinMode, focusedLineupId, clearFocusedLineup } = useMapBoardView();
+  const { pinMode, setPinMode, focusedLineupId, clearFocusedLineup, isRoundMode, setRoundMode } = useMapBoardView();
+  // What's carried this round and what's pinned are kept per side, on the phone, as on the website.
+  const loadout = useLoadout(gameSlug, filters.side);
+  const pins = usePins(gameSlug, mapSlug, filters.side);
+  const isUnwritable = useBoardPrefsUnwritable();
+  const [isUnwritableDismissed, setIsUnwritableDismissed] = useState(false);
+  // The loadout and the utility chips narrow together, to what both allow; when they allow nothing the board is empty, not unfiltered.
+  const utilities = effectiveUtilities(loadout.loadout, filters.utilities);
+  const isLoadoutEmpty = isLoadoutExcludingAll(loadout.loadout, filters.utilities);
+  const utilitiesParam = utilities.length ? utilities.join(",") : undefined;
+  useExitRoundModeOnBack(isRoundMode, () => setRoundMode(false));
   const lineupsQuery = useGetLineupsQuery(
-    isCompanion
+    isCompanion || isLoadoutEmpty
       ? skipToken
       : {
           game_slug: gameSlug,
           map_slug: mapSlug,
           side: filters.side === "any" ? undefined : filters.side,
-          utility_type_slugs: filters.utilities.length ? filters.utilities.join(",") : undefined,
+          utility_type_slugs: utilitiesParam,
         },
   );
   // The zones' lineup counts follow the side and utility the board is narrowed to, as on the website.
   const densityQuery = useGetZoneDensityQuery(
-    isCompanion
+    isCompanion || isLoadoutEmpty
       ? skipToken
       : {
           game_slug: gameSlug,
           map_slug: mapSlug,
           side: filters.side === "any" ? undefined : filters.side,
-          util: filters.utilities.length ? filters.utilities.join(",") : undefined,
+          util: utilitiesParam,
         },
   );
   // currentData is empty while a changed filter loads, so the list shows a skeleton; the chips use data, the last answer, so they stay put.
-  const lineups = lineupsQuery.currentData;
+  const lineups = isLoadoutEmpty ? NO_LINEUPS : lineupsQuery.currentData;
 
   const { refresh, refreshControl, isRefreshing } = useRefresh(() => Promise.all([detailQuery.refetch(), lineupsQuery.refetch()]), [detailQuery.error, lineupsQuery.error]);
 
-  const options = useMemo(() => (detail ? boardChipOptions(detail, lineupsQuery.data, filters, isValorant) : null), [detail, lineupsQuery.data, filters, isValorant]);
+  const options = useMemo(() => (detail ? boardChipOptions(detail, lineupsQuery.data, filters, isValorant, loadout.loadout) : null), [detail, lineupsQuery.data, filters, isValorant, loadout.loadout]);
   const sections = useMemo<LineupSection[]>(
     () => groupByZone(filterByZone(filterByAgent(lineups ?? [], filters.agent, isValorant), filters.zone)).map((group) => ({ ...group, data: group.lineups })),
     [lineups, filters.agent, filters.zone, isValorant],
@@ -93,13 +112,14 @@ export default function MapDetailScreen() {
 
   const companionName = game?.name ?? (gameSlug === WOW_FOREVER_SLUG ? WOW_GAME_NAME : MAPS_MESSAGES.fallbackTitle);
   const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
-  const filterCount = activeFilterCount(filters);
+  const filterCount = activeFilterCount(filters) + loadout.loadout.length;
   let densityStatus: MinimapPinsView["densityStatus"] = "loading";
-  if (densityQuery.currentData) densityStatus = "ready";
+  // A board the loadout and chips leave empty asks for no counts: every area has none.
+  if (densityQuery.currentData || isLoadoutEmpty) densityStatus = "ready";
   else if (densityQuery.isError) densityStatus = "failed";
   const header = (
     <Stack.Screen
-      options={{ headerShown: true, title, headerRight: detail ? () => <FiltersButton count={filterCount} isHeaderButton onPress={() => setIsSheetOpen(true)} /> : undefined }}
+      options={{ headerShown: true, title, headerRight: detail && !isRoundMode ? () => <FiltersButton count={filterCount} isHeaderButton onPress={() => setIsSheetOpen(true)} /> : undefined }}
     />
   );
 
@@ -148,7 +168,7 @@ export default function MapDetailScreen() {
   const zoneName = filters.zone ? zoneNameOf(detail, filters.zone) : null;
   const minimapPins: MinimapPinsView = {
     zones: detail.zones,
-    density: densityQuery.currentData,
+    density: isLoadoutEmpty ? NO_DENSITY : densityQuery.currentData,
     densityStatus,
     lineups: lineups ?? [],
     pinMode,
@@ -160,7 +180,21 @@ export default function MapDetailScreen() {
   function removeChip(chip: ActiveFilterChip): void {
     if (chip.kind === "agent") setFilters(toggleAgent(filters, chip.value));
     else if (chip.kind === "utility") setFilters(toggleUtility(filters, chip.value));
+    else if (chip.kind === "loadout") loadout.toggle(chip.value);
     else setFilters(toggleZone(filters, chip.value));
+  }
+
+  /** Everything off, as on the website: the loadout of the side shown and of the side the view moves to ("any"). */
+  function clearFilters(): void {
+    setFilters(NO_FILTERS);
+    loadout.clear("any");
+  }
+
+  /** One tap to the way out: just the loadout when it is all that narrows the board, else everything off. */
+  function emptyBoardAction() {
+    if (hasActiveFilter(filters)) return { label: MAP_BOARD_MESSAGES.clearFilters, onPress: clearFilters };
+    if (loadout.loadout.length > 0) return { label: LOADOUT_MESSAGES.clearLoadout, onPress: () => loadout.clear() };
+    return undefined;
   }
 
   function renderEmpty() {
@@ -172,12 +206,35 @@ export default function MapDetailScreen() {
       }
       return <LineupRowsSkeleton />;
     }
+    if (isLoadoutEmpty) {
+      return <EmptyState action={{ label: LOADOUT_MESSAGES.clearLoadout, onPress: () => loadout.clear() }} body={LOADOUT_MESSAGES.noneMatchBody} heading={LOADOUT_MESSAGES.noneMatchHeading} />;
+    }
     return (
       <EmptyState
-        action={hasActiveFilter(filters) ? { label: MAP_BOARD_MESSAGES.clearFilters, onPress: () => setFilters(NO_FILTERS) } : undefined}
-        body={noLineupsMessage(detail?.name ?? "", filters, options?.utilities ?? [], game, zoneName)}
+        action={emptyBoardAction()}
+        body={noLineupsMessage(detail?.name ?? "", { ...filters, utilities }, [...(options?.utilities ?? []), ...(options?.loadout ?? [])], game, zoneName)}
         heading={MAP_BOARD_MESSAGES.noLineupsHeading}
       />
+    );
+  }
+
+  if (isRoundMode) {
+    return (
+      <>
+        {header}
+        <RoundModeBoard
+          game={game}
+          hasFailed={Boolean(lineupsQuery.error)}
+          lineups={lineups && pinnedLineupsInOrder(lineups, pins.pinnedIds)}
+          onClearFilters={clearFilters}
+          onExit={() => setRoundMode(false)}
+          onOpenLineup={openLineup}
+          onRetry={() => void lineupsQuery.refetch()}
+          onUnpin={pins.unpin}
+          pinnedCount={pins.pinnedIds.length}
+          status={ROUND_MODE_MESSAGES.statusLabel(game?.name ?? gameSlug, detail.name, sideLabel(filters.side, game))}
+        />
+      </>
     );
   }
 
@@ -189,6 +246,7 @@ export default function MapDetailScreen() {
         filters={filters}
         isOpen={isSheetOpen}
         isValorant={isValorant}
+        loadout={loadout}
         onChange={setFilters}
         onClose={() => setIsSheetOpen(false)}
         options={options}
@@ -202,8 +260,9 @@ export default function MapDetailScreen() {
               <Banner actions={[{ label: MAP_BOARD_MESSAGES.dismiss, onPress: clearFocusedLineup }]} message={MAP_BOARD_MESSAGES.focusedLineupMissing} tone="info" />
             ) : null}
             <StaleDataBanner isShown={Boolean(detailQuery.error || lineupsQuery.error) && Boolean(lineups)} />
+            {isUnwritable && !isUnwritableDismissed ? <Banner actions={[{ label: PIN_MESSAGES.dismiss, onPress: () => setIsUnwritableDismissed(true) }]} message={PIN_MESSAGES.unwritable} tone="warning" /> : null}
             <MapBoardHeader
-              activeChips={activeFilterChips(filters, options, zoneName)}
+              activeChips={activeFilterChips(filters, options, zoneName, loadout.loadout)}
               detail={detail}
               onRemoveChip={removeChip}
               minimap={{
@@ -214,6 +273,7 @@ export default function MapDetailScreen() {
                 onOpenLineup: openLineup,
               }}
               onRetryPicture={() => void detailQuery.refetch()}
+              round={{ pinnedCount: lineups?.filter((lineup) => pins.isPinned(lineup.id)).length ?? 0, onEnter: () => setRoundMode(true) }}
               onSideChange={(side: SideFilter) => setFilters(withSide(filters, side))}
               side={filters.side}
               sideSegments={sideSegments}
@@ -227,7 +287,15 @@ export default function MapDetailScreen() {
         onContentSizeChange={onContentSizeChange}
         onScrollToIndexFailed={onScrollToIndexFailed}
         ref={listRef}
-        renderItem={({ item }) => <LineupRow game={game} isFocused={item.id === focusedLineupId} lineup={item} onPress={() => openLineup(item.id)} />}
+        renderItem={({ item }) => (
+          <LineupRow
+            game={game}
+            isFocused={item.id === focusedLineupId}
+            lineup={item}
+            onPress={() => openLineup(item.id)}
+            pin={{ isPinned: pins.isPinned(item.id), onToggle: () => (pins.isPinned(item.id) ? pins.unpin(item.id) : pins.pin(item.id)) }}
+          />
+        )}
         renderSectionHeader={({ section }) => <ZoneHeading count={section.data.length} name={section.zoneName} />}
         sections={sections}
         stickySectionHeadersEnabled

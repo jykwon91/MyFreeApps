@@ -65,6 +65,17 @@ describe("the WoW settings saved on the phone", () => {
     move.mockRestore();
   });
 
+  it("name the store that failed to save, and tell the screen, when a store is given its own label", () => {
+    const onWriteFailed = jest.fn();
+    const write = jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    createFileStorage("prefs.json", undefined, { onWriteFailed, label: "pins", code: "board_prefs" }).write("key", "value");
+    write.mockRestore();
+    expect(onWriteFailed).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "board_prefs_write_failed", description: "Couldn't save the pins for next time" }));
+  });
+
   it("never replaces a file set aside earlier", () => {
     new File(Paths.document, "settings.json.unreadable").writeSync("first");
     new File(Paths.document, "settings.json").writeSync("second");

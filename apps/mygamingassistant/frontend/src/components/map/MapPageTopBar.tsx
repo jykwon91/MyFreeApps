@@ -13,7 +13,7 @@
 import { ArrowLeft, HelpCircle, LayoutGrid, List } from "lucide-react";
 import GlanceBoardOperatorMenu from "@/components/lineup/GlanceBoardOperatorMenu";
 import AgentSelect from "@/components/map/AgentSelect";
-import type { AgentGroup } from "@/constants/agentDisplay";
+import type { AgentGroup } from "@mygamingassistant/api-client/types/agentGroup";
 
 interface ChipOption {
   value: string;
