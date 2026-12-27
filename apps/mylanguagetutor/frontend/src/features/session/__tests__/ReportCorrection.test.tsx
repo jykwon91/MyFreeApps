@@ -25,12 +25,16 @@ const CORRECTION = {
   explanation: "Use me llamo.",
 } as const;
 
-function renderCard(turnId: string | null | undefined) {
-  return render(
+function card(turnId: string | null | undefined) {
+  return (
     <ul>
       <CorrectionCard correction={CORRECTION} languageName="Spanish" turnId={turnId} index={1} />
-    </ul>,
+    </ul>
   );
+}
+
+function renderCard(turnId: string | null | undefined) {
+  return render(card(turnId));
 }
 
 describe("ReportCorrection on a correction card", () => {
@@ -59,6 +63,14 @@ describe("ReportCorrection on a correction card", () => {
     renderCard("turn-9");
     expect(screen.getByRole("status")).toHaveTextContent(PRACTICE_COPY.reportedCorrection);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("has the status line in the page before the report is sent, and moves focus to it once reported", () => {
+    const { rerender } = renderCard("turn-9");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    state = "reported";
+    rerender(card("turn-9"));
+    expect(document.activeElement).toBe(screen.getByRole("status"));
   });
 
   it("disables the button while sending, and says when it failed", () => {

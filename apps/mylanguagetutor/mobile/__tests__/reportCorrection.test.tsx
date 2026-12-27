@@ -3,6 +3,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { storeSession } from "@platform/mobile/test-support/storedSession";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { store } from "../src/lib/store";
 import { finish, openCafe, serveConversation, serverWrites, write } from "../test-support/conversation";
 import { serveTurns, turnStream } from "../test-support/fakeExpoFetch";
@@ -18,7 +19,12 @@ jest.mock("expo-keep-awake", () => ({ useKeepAwake: () => {} }));
 
 const TURN_ID = "00000002-0000-4000-8000-000000000001";
 
+const announcePolite = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+const announceAssertive = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+
 beforeEach(() => {
+  announcePolite.mockClear();
+  announceAssertive.mockClear();
   storedItems.clear();
   storeSession();
   resetSpeech();
@@ -45,6 +51,7 @@ describe("flagging a correction", () => {
     await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.reportCorrection }));
 
     expect(await screen.findByText(PRACTICE_COPY.reportedCorrection)).toBeTruthy();
+    expect(announcePolite).toHaveBeenCalledWith(PRACTICE_COPY.reportedCorrection, { queue: true });
     expect(screen.queryByRole("button", { name: PRACTICE_COPY.reportCorrection })).toBeNull();
     const reports = sent.filter((request) => request.route === "POST /feedback/corrections");
     expect(reports.map((request) => request.body)).toEqual([{ turn_id: TURN_ID, correction_index: 0 }]);
@@ -58,6 +65,7 @@ describe("flagging a correction", () => {
     });
     await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.reportCorrection }));
     expect(await screen.findByText(PRACTICE_COPY.reportFailed)).toBeTruthy();
+    expect(announceAssertive).toHaveBeenCalledWith(PRACTICE_COPY.reportFailed);
 
     await fireEvent.press(screen.getByRole("button", { name: PRACTICE_COPY.reportCorrection }));
     await waitFor(() => expect(screen.getByText(PRACTICE_COPY.reportedCorrection)).toBeTruthy());

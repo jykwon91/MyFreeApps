@@ -70,9 +70,10 @@ class TestReportCorrection:
                 resp = await authed.post("/feedback/corrections", json={"turn_id": turn_id, "correction_index": 1})
         assert resp.status_code == 204, resp.text
         [record] = [r for r in caplog.records if r.name == "app.services.tutor.correction_report_service"]
-        assert (record.user_id, record.session_id, record.turn_id, record.correction_index) == (
-            user["id"], session_id, turn_id, 1,
-        )
+        # The app's log format prints only the message, so the ids must be in it.
+        message = record.getMessage()
+        for expected in (f"user_id={user['id']}", f"session_id={session_id}", f"turn_id={turn_id}", "correction_index=1"):
+            assert expected in message
         assert "Zorblax" not in caplog.text
 
     @pytest.mark.asyncio

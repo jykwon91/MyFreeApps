@@ -34,11 +34,6 @@ async def report_correction(
     if not isinstance(items, list) or correction_index >= len(items):
         raise CorrectionNotFoundError
     logger.warning(
-        "correction reported by learner",
-        extra={
-            "user_id": str(user_id),
-            "session_id": str(turn.session_id),
-            "turn_id": str(turn_id),
-            "correction_index": correction_index,
-        },
+        "correction reported by learner: user_id=%s session_id=%s turn_id=%s correction_index=%d",
+        user_id, turn.session_id, turn_id, correction_index,
     )
