@@ -38,6 +38,7 @@ _BACKENDS = {
         "myjobhunter",
         "mygamingassistant",
         "mypizzatracker",
+        "myquicklist",
         "myrecipes",
         "mylanguagetutor",
     )

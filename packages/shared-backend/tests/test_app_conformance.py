@@ -79,6 +79,8 @@ _APPS = [
     # mylanguagetutor is MULTI-USER (public registration + per-user tutor
     # sessions), converted from the scaffold the same way as myrecipes.
     "mylanguagetutor",
+    # myquicklist is single-user, scaffolded the same way as mypizzatracker.
+    "myquicklist",
 ]
 
 # Apps that have intentionally opted OUT of Sentry error monitoring.
@@ -1227,7 +1229,8 @@ class TestWorkerHealthchecksGateDeploy:
 # keep its push trigger.
 #
 # - mypizzatracker: paused until it is converted to a mobile app.
-_NO_AUTO_DEPLOY = {"mypizzatracker"}
+# - myquicklist: not on the server yet (env not seeded, key and Turnstile variable unset).
+_NO_AUTO_DEPLOY = {"mypizzatracker", "myquicklist"}
 
 
 class TestReactVersionAlignment:
@@ -1963,6 +1966,7 @@ _ANTHROPIC_REQUIRED = {
     "mylanguagetutor": "True",
     "mygamingassistant": "settings.enable_classifier",
     "myrecipes": "True",
+    "myquicklist": "True",
     "mypizzatracker": "False",
     "scaffold": "False",
 }
@@ -1990,6 +1994,14 @@ class TestAnthropicKeyBootGuard:
         value = _lifespan_keyword(_read(*parts, "backend", "app", "main.py"), "anthropic_required")
         assert value == _ANTHROPIC_REQUIRED[app], (
             f"{app}: create_app_lifespan needs anthropic_required={_ANTHROPIC_REQUIRED[app]}."
+        )
+
+    @pytest.mark.parametrize("app", sorted(a for a, v in _ANTHROPIC_REQUIRED.items() if v == "True"))
+    def test_an_app_that_requires_the_key_declares_it_for_seed_env(self, app: str) -> None:
+        """seed_env builds .env.docker from the example, so a missing line boots production without the key."""
+        example = _read("apps", app, "backend", ".env.docker.example")
+        assert re.search(r"^ANTHROPIC_API_KEY=", example, re.MULTILINE), (
+            f"{app}: add ANTHROPIC_API_KEY= to backend/.env.docker.example (anthropic_required=True)."
         )
 
     def test_no_app_keeps_its_own_claude_key_guard(self) -> None:
@@ -2180,7 +2192,11 @@ _REPORT_TABLE_BACKENDS = [
 # Every app's E2E specs that look a client error report up by its text.
 _E2E_LOOKUP_SPECS = [spec for e2e_dir in sorted(_REPO_ROOT.glob("apps/*/frontend/e2e")) for spec in e2e_lookup_specs(e2e_dir)]
 # Backends whose user table is "user", not MBK's "users".
-_SINGULAR_USER_TABLE_BACKENDS = [_SCAFFOLD_BACKEND, ("apps", "mygamingassistant", "backend")]
+_SINGULAR_USER_TABLE_BACKENDS = [
+    _SCAFFOLD_BACKEND,
+    ("apps", "mygamingassistant", "backend"),
+    ("apps", "myquicklist", "backend"),
+]
 
 # Routes that serve signed-out callers on purpose, besides POST /errors.
 _OPTIONAL_SIGN_IN_ROUTES = {
@@ -3289,6 +3305,7 @@ _SUPPORT_ROUTING_FILE = {
     "myjobhunter": ("frontend", "src", "routes.tsx"),
     "mygamingassistant": ("frontend", "src", "routes.tsx"),
     "mypizzatracker": ("frontend", "src", "routes.tsx"),
+    "myquicklist": ("frontend", "src", "routes.tsx"),
     "myrecipes": ("frontend", "src", "routes.tsx"),
     "mylanguagetutor": ("frontend", "src", "routes.tsx"),
 }
@@ -3297,6 +3314,7 @@ _SUPPORT_LINK_FILE = {
     "myjobhunter": ("frontend", "src", "pages", "Login.tsx"),
     "mygamingassistant": ("frontend", "src", "pages", "Login.tsx"),
     "mypizzatracker": ("frontend", "src", "pages", "Login.tsx"),
+    "myquicklist": ("frontend", "src", "pages", "Login.tsx"),
     "myrecipes": ("frontend", "src", "pages", "Login.tsx"),
     "mylanguagetutor": ("frontend", "src", "pages", "Login.tsx"),
 }
@@ -4090,6 +4108,14 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "public_read_limiter"),
         (_CORE_LIMITS, "public_asset_limiter"),
         ("app.api.discord_interactions", "interactions_limiter"),
+    }),
+    "myquicklist": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "password_reset_submit_limiter"),
+        (_CORE_LIMITS, "health_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
     }),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),

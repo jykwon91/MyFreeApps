@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CenteredCard, LoadingButton, PasswordPair, describeAuthError } from "@platform/ui";
+import { Gamepad2 } from "lucide-react";
+import { resetPassword } from "@/lib/auth";
+
+export default function ResetPassword() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [token] = useState(() => searchParams.get("token"));
+
+  useEffect(() => {
+    if (token) {
+      window.history.replaceState(null, "", "/reset-password");
+    }
+  }, [token]);
+
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  if (!token) {
+    return (
+      <CenteredCard title="Invalid link">
+        <p className="text-sm text-muted-foreground mb-6">
+          This password reset link is invalid or has expired. Request a
+          fresh one to continue.
+        </p>
+        <Link to="/forgot-password" className="text-sm text-primary hover:underline">
+          Request new link
+        </Link>
+      </CenteredCard>
+    );
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    if (password.length < 12) {
+      setError("Password must be at least 12 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords don't match.");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await resetPassword(token!, password);
+      setSuccess(true);
+    } catch (err) {
+      setError(describeAuthError(err));
+    }
+    setIsLoading(false);
+  }
+
+  if (success) {
+    return (
+      <CenteredCard title="Password updated">
+        <p className="text-sm text-muted-foreground mb-6">
+          You can sign in with your new password now.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate("/login", { replace: true })}
+          className="w-full bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium hover:bg-primary/90"
+        >
+          Sign in
+        </button>
+      </CenteredCard>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-muted">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="bg-card border rounded-lg p-8 w-full max-w-sm shadow-sm">
+          <div className="flex items-center gap-2 mb-6">
+            <Gamepad2 className="size-6 text-primary" />
+            <h1 className="text-2xl font-semibold">Choose a new password</h1>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <PasswordPair
+              password={password}
+              onPasswordChange={setPassword}
+              confirmPassword={confirmPassword}
+              onConfirmPasswordChange={setConfirmPassword}
+              label="New password"
+              disabled={isLoading}
+            />
+            {error ? (
+              <p className="text-destructive text-sm" role="alert">{error}</p>
+            ) : null}
+            <LoadingButton
+              type="submit"
+              isLoading={isLoading}
+              loadingText="Resetting..."
+              className="w-full"
+              disabled={isLoading || password.length < 12 || password !== confirmPassword}
+            >
+              Reset password
+            </LoadingButton>
+          </form>
+          <p className="text-sm text-muted-foreground text-center mt-4">
+            <Link to="/login" className="text-primary hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

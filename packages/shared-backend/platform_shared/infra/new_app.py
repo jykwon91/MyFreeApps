@@ -223,7 +223,7 @@ def _write_app_yaml(repo_root: Path, slug: str, *,
         ),
         "csp": (
             "default-src 'self'; "
-            "script-src 'self' https://challenges.cloudflare.com; "
+            "script-src 'self' 'sha256-pRmp+e9Kbp/gMfqkTunUSwQiXg5fOIUXX1ZIdhOiwW8=' https://challenges.cloudflare.com; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: blob:; "
             "font-src 'self'; "

@@ -57,6 +57,7 @@ jobs:
       mygamingassistant_sim: ${{ steps.filter.outputs.mygamingassistant_sim }}
       mylanguagetutor: ${{ steps.filter.outputs.mylanguagetutor }}
       mypizzatracker: ${{ steps.filter.outputs.mypizzatracker }}
+      myquicklist: ${{ steps.filter.outputs.myquicklist }}
       myrecipes: ${{ steps.filter.outputs.myrecipes }}
       landing: ${{ steps.filter.outputs.landing }}
       myjobhunter_integration: ${{ steps.filter.outputs.myjobhunter_integration }}
@@ -225,6 +226,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mypizzatracker != 'false' }}
     uses: ./.github/workflows/ci-mypizzatracker.yml
 
+  myquicklist:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.myquicklist != 'false' }}
+    uses: ./.github/workflows/ci-myquicklist.yml
+
   myrecipes:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.myrecipes != 'false' }}
@@ -288,6 +294,7 @@ jobs:
       - mygamingassistant-sim
       - mylanguagetutor
       - mypizzatracker
+      - myquicklist
       - myrecipes
       - landing
       - mobile-foundation
