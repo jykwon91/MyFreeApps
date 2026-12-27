@@ -30,6 +30,7 @@ from platform_shared.core.model_output_log import describe_model_output
 from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.extraction import create_with_backoff, extraction_error_from_anthropic
 
+from app.core.claude_cost import claude_cost_usd
 from app.core.claude_retry_constants import CLAUDE_SDK_MAX_RETRIES, WORKER_CLAUDE_RETRY
 from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.config import settings
@@ -200,7 +201,7 @@ async def call_claude_with_meta(
     )
     input_tokens = message.usage.input_tokens if message and message.usage else 0
     output_tokens = message.usage.output_tokens if message and message.usage else 0
-    cost_usd = Decimal(input_tokens * 3 + output_tokens * 15) / Decimal(1_000_000)
+    cost_usd = claude_cost_usd(message.usage) if message and message.usage else Decimal(0)
     return {
         "parsed": parsed,
         "input_tokens": input_tokens,
@@ -287,11 +288,9 @@ async def _record_log(
     output_tokens = message.usage.output_tokens if message else None
     model_name = message.model if message else _MODEL
 
-    # Cost estimate: claude-sonnet-4-6 pricing.
-    # Input: $3 / 1M tokens, Output: $15 / 1M tokens (as of 2026-05).
-    cost_usd: float | None = None
-    if input_tokens is not None and output_tokens is not None:
-        cost_usd = (input_tokens * 3 + output_tokens * 15) / 1_000_000
+    cache_read_tokens = (message.usage.cache_read_input_tokens or 0) if message else None
+    cache_write_tokens = (message.usage.cache_creation_input_tokens or 0) if message else None
+    cost_usd = float(claude_cost_usd(message.usage)) if message else None
 
     async with AsyncSessionLocal() as db:
         await extraction_log_repository.create(
@@ -302,6 +301,8 @@ async def _record_log(
             model=model_name,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            cache_read_tokens=cache_read_tokens,
+            cache_write_tokens=cache_write_tokens,
             cost_usd=cost_usd,
             duration_ms=duration_ms,
             status=status,
