@@ -1,7 +1,4 @@
-import { FormField, MultiChipInput } from "@platform/ui";
-
-const INPUT_CLASS =
-  "w-full px-3 py-2 border border-input rounded-md bg-background text-foreground";
+import { FormField, Input, MultiChipInput } from "@platform/ui";
 
 interface SearchInputsSectionProps {
   roles: string[];
@@ -64,12 +61,11 @@ export default function SearchInputsSection({
       <FormField label="Location (optional)">
         {(field) => (
           <>
-            <input
+            <Input
               type="text"
               value={location}
               onChange={(e) => onLocationChange(e.target.value)}
               placeholder="City or 'Remote'"
-              className={INPUT_CLASS}
               disabled={locationDisabled}
               {...field}
             />
