@@ -71,6 +71,7 @@ function makeLineup(over: Partial<Lineup> = {}): Lineup {
     suggested_utility_type_id: null,
     classification_confidence: null,
     classification_reasoning: null,
+    classification_error_codes: [],
     target_zone: { id: "z1", slug: "mid", name: "Mid", polygon_points: [] },
     stand_zone: null,
     utility_type: { id: "u1", slug: "smoke", name: "Smoke", placement: "thrown", agent: null },

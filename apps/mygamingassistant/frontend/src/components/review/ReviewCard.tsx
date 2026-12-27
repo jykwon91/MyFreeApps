@@ -24,6 +24,7 @@ import {
 } from "@/lib/review/classificationFields";
 import GameMapZoneUtilitySelector from "@/components/lineup/GameMapZoneUtilitySelector";
 import type { ClassificationFields } from "@/types/review/classificationFields";
+import ClassifierFlags from "./ClassifierFlags";
 import ConfidenceBadge from "./ConfidenceBadge";
 import { confidenceBorderClass } from "./confidenceUtils";
 import ReviewScreenshot from "./ReviewScreenshot";
@@ -262,6 +263,8 @@ export default function ReviewCard({
           />
         </label>
       </div>
+
+      <ClassifierFlags codes={lineup.classification_error_codes ?? []} />
 
       {/* Classifier reasoning */}
       {lineup.classification_reasoning && (

@@ -257,6 +257,8 @@ export interface Lineup {
   suggested_utility_type_id: string | null;
   classification_confidence: number | null;
   classification_reasoning: string | null;
+  // Stable classifier code tokens (unresolved_slug:..., game_hint_override:...); [] = no flags.
+  classification_error_codes: string[];
   target_zone: ZoneRead | null;
   stand_zone: ZoneRead | null;
   utility_type: UtilityTypeRead | null;
