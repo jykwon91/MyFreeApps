@@ -120,6 +120,7 @@ function makeUnclassifiedLineup(overrides: Partial<Lineup> = {}): Lineup {
     suggested_utility_type_id: null,
     classification_confidence: null,
     classification_reasoning: null,
+    classification_error_codes: [],
     target_zone: null,
     stand_zone: null,
     utility_type: null,
@@ -279,6 +280,30 @@ describe("ReviewCard — classification selector rendering", () => {
 // ---------------------------------------------------------------------------
 // Tests: Accept button gating
 // ---------------------------------------------------------------------------
+
+describe("ReviewCard — classifier flags", () => {
+  beforeEach(() => {
+    mockGamesQuery.mockReturnValue({ data: [GAME_CS2, GAME_VAL], isLoading: false, isFetching: false, isError: false });
+    mockMapsQuery.mockReturnValue({ data: [MAP_MIRAGE, MAP_DUST2], isLoading: false, isFetching: false, isError: false });
+    mockMapDetailQuery.mockReturnValue({ data: MAP_DETAIL, isLoading: false, isFetching: false, isError: false });
+  });
+
+  it("shows why a suggestion is blank when the classifier raised flags", () => {
+    renderCard(
+      makeUnclassifiedLineup({
+        classification_error_codes: ["unresolved_slug:target_zone:a-short:game=cs2"],
+      }),
+    );
+    const flags = screen.getByTestId("classifier-flags");
+    expect(flags).toHaveTextContent("Classifier flags");
+    expect(flags).toHaveTextContent('target zone "a-short"');
+  });
+
+  it("shows nothing when the classifier raised no flags", () => {
+    renderCard(makeUnclassifiedLineup());
+    expect(screen.queryByTestId("classifier-flags")).not.toBeInTheDocument();
+  });
+});
 
 describe("ReviewCard — Accept button gating", () => {
   beforeEach(() => {

@@ -131,6 +131,7 @@ function lineup(zoneIndex: number, utilIndex: number): Lineup {
     suggested_utility_type_id: null,
     classification_confidence: null,
     classification_reasoning: null,
+    classification_error_codes: [],
     target_zone: TARGET_ZONES[zoneIndex]!,
     stand_zone: stand,
     utility_type: utilityRead(util),
