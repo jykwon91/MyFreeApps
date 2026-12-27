@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaseEmailTooMany, leaseExtendEmailTooMany } from "../constants/leaseEmailLimits";
+import { leaseEmailTooMany, leaseExtendEmailTooMany, leaseMadeText } from "../constants/leaseEmailLimits";
 import { leaseEmailRateLimit } from "../utils/leaseEmailRateLimit";
 import { tryAgainIn } from "../utils/tryAgainIn";
 
@@ -47,5 +47,17 @@ describe("the limit messages", () => {
       "That's a lot of lease emails in the last hour, so nothing was changed. Try again in a minute. " +
         "Or extend without emailing and send the addendum to the tenant yourself.",
     );
+  });
+});
+
+describe("leaseMadeText", () => {
+  it("adds that the email was not sent, with the wait", () => {
+    expect(leaseMadeText("Lease generated.", 1830)).toBe(
+      "Lease generated. The email was not sent: limit reached. Try again in about 31 minutes.",
+    );
+  });
+
+  it.each([[null], [undefined]])("is the made text alone when the email was not skipped (%s)", (skipped) => {
+    expect(leaseMadeText("Lease generated.", skipped)).toBe("Lease generated.");
   });
 });

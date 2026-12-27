@@ -1,5 +1,6 @@
 import { useGenerateSignedLeaseMutation, useGetSignedLeaseByIdQuery } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
+import { leaseMadeText } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
 import { LEASE_DOCUMENTS_LOCKED_MESSAGE } from "@mybookkeeper/api-client/constants/leaseDocumentsLocked";
 import { isLeaseDocumentsLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseDocumentsLockedFailure";
 import { LoadingButton, useToast } from "@platform/mobile";
@@ -19,8 +20,8 @@ export default function MakeLeaseFilesButton({ lease }: { lease: SignedLeaseDeta
 
   async function makeFiles(): Promise<void> {
     try {
-      await generate(lease.id).unwrap();
-      showToast(MESSAGES.madeFiles);
+      const made = await generate(lease.id).unwrap();
+      showToast(leaseMadeText(MESSAGES.madeFiles, made.auto_email_skipped_retry_after_seconds));
     } catch (error) {
       if (isCancelledRequest(error)) return;
       if (isLeaseDocumentsLockedFailure(error)) {
