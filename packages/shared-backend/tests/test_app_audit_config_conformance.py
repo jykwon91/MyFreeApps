@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID
 
+from platform_shared.infra import render as _render
 from platform_shared.core.audit_baseline_constants import (
     AUDIT_BASELINE_SENSITIVE_FIELDS,
     AUDIT_BASELINE_SKIP_TABLES,
@@ -31,18 +32,9 @@ _FASTAPI_USERS_COLUMNS = {
 }
 
 # backend/ directories of every app and the scaffold new apps are rendered from.
-_BACKENDS = {
-    app: _REPO_ROOT / "apps" / app / "backend"
-    for app in (
-        "mybookkeeper",
-        "myjobhunter",
-        "mygamingassistant",
-        "mypizzatracker",
-        "myquicklist",
-        "myrecipes",
-        "mylanguagetutor",
-    )
-} | {"scaffold": _REPO_ROOT / "infra" / "templates" / "scaffold" / "backend"}
+_BACKENDS = {app: _REPO_ROOT / "apps" / app / "backend" for app in _render._list_apps(_REPO_ROOT)} | {
+    "scaffold": _REPO_ROOT / "infra" / "templates" / "scaffold" / "backend"
+}
 
 
 def _config_names(backend: Path, suffix: str) -> set[str]:
@@ -53,9 +45,10 @@ def _model_dirs(backend: Path) -> list[Path]:
     return [backend / "app" / "models", *_SHARED_MODEL_DIRS]
 
 
-def test_every_app_is_listed() -> None:
-    apps = {p.name for p in (_REPO_ROOT / "apps").iterdir() if (p / "backend" / "app" / "core" / "audit.py").exists()}
-    assert apps <= set(_BACKENDS), f"add {sorted(apps - set(_BACKENDS))} to _BACKENDS"
+def test_every_app_has_an_audit_config() -> None:
+    """The walk is every app on disk, so each one must have the file the checks below read."""
+    missing = [name for name, backend in _BACKENDS.items() if not (backend / "app" / "core" / "audit.py").exists()]
+    assert not missing, f"no app/core/audit.py in {missing}"
 
 
 @pytest.mark.parametrize("name", sorted(_BACKENDS))
