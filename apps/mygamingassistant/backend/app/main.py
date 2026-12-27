@@ -10,13 +10,10 @@ TOTP routes, admin router, version endpoint). MGA-specific divergences
 are called out inline.
 """
 import logging
-import time
 from datetime import datetime, timezone
 
-import jwt
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from jwt.exceptions import PyJWTError as JWTError
 
 from platform_shared.core.boot_guards import check_test_mode_off
 from platform_shared.api.admin_router import build_admin_router
@@ -24,6 +21,7 @@ from platform_shared.api.discord_activity_router import build_discord_activity_r
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.logging_safety import install_crlf_safe_logging
+from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
@@ -58,7 +56,7 @@ from app.api import (
 # MGA uses public-read / auth-write — each of those modules exports two
 # routers: ``public_router`` (no auth) and ``auth_router`` (operator only).
 # See apps/mygamingassistant/CLAUDE.md → Authentication Model.
-from app.core.audit import current_user_id
+from app.core.audit import current_user_id  # noqa: F401 -- importing app.core.audit fills the audit registry the lifespan checks
 from app.core.auth import auth_backend, fastapi_users
 from app.core.config import Settings, settings
 from app.core.version import GIT_COMMIT
@@ -398,44 +396,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         BodySizeCapMiddleware, path=CHAT_TURN_PATH, max_bytes=MAX_BODY_BYTES, detail=DETAIL_BODY_TOO_LARGE
     )
 
-    @app.middleware("http")
-    async def set_audit_user(request: Request, call_next):
-        """Populate ``current_user_id`` ContextVar from the request's JWT and
-        emit a structured access log line for every request.
-
-        Mirrors apps/myjobhunter/backend/app/main.py — the access log is the
-        primary triage surface in production, on top of Sentry.
-        """
-        start = time.perf_counter()
-        token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-        user_id = None
-        if token:
-            try:
-                payload = jwt.decode(
-                    token,
-                    settings.secret_key,
-                    algorithms=["HS256"],
-                    audience="fastapi-users:auth",
-                )
-                user_id = payload.get("sub")
-                ctx_token = current_user_id.set(user_id)
-                try:
-                    response = await call_next(request)
-                finally:
-                    current_user_id.reset(ctx_token)
-            except JWTError:
-                response = await call_next(request)
-        else:
-            response = await call_next(request)
-
-        ms = (time.perf_counter() - start) * 1000
-        logger.info(
-            "%s %s %s %.0fms user=%s",
-            request.method, request.url.path, response.status_code, ms, user_id or "anonymous",
-        )
-        if response.status_code >= 500:
-            logger.error("5xx on %s %s", request.method, request.url.path)
-        return response
+    app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)
 
     # Mount order matters for the literal-vs-parametric /lineups routes: the
     # auth_router (literal /lineups/pending, /lineups/bulk-accept) must be
