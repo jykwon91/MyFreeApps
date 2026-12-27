@@ -16,6 +16,7 @@ import { holdingsAccountFrom, holdingsSearchParams } from "@/app/features/holdin
 import { investmentAccounts, manualInvestmentAccounts } from "@mybookkeeper/api-client/utils/investmentAccounts";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
 import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 const ACCOUNTS_PATH = "/financial-accounts";
 
@@ -28,6 +29,7 @@ const ACCOUNTS_PATH = "/financial-accounts";
  */
 export default function Investments() {
   const navigate = useNavigate();
+  const canWrite = useCanWrite();
   const [searchParams, setSearchParams] = useSearchParams();
   const accountId = holdingsAccountFrom(searchParams);
   const accountsQuery = useListFinancialAccountsQuery();
@@ -39,7 +41,7 @@ export default function Investments() {
   const allAccounts = accountsQuery.data?.items ?? [];
   const accounts = investmentAccounts(allAccounts);
   const scopedManual = manualInvestmentAccounts(allAccounts).filter((account) => accountId === null || account.id === accountId);
-  const canAdd = scopedManual.length > 0;
+  const canAdd = canWrite && scopedManual.length > 0;
   const defaultAccountId = scopedManual.length === 1 ? scopedManual[0].id : null;
 
   function body() {

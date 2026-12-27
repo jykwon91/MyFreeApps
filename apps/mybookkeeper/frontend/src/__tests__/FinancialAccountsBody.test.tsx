@@ -6,6 +6,7 @@ import FinancialAccountsBody, { type FinancialAccountsBodyProps } from "@/app/fe
 import type { FinancialAccountListResponse } from "@mybookkeeper/api-client/types/financial-account/financial-account-list-response";
 import { FINANCIAL_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/financial-account-messages";
 import { aFinancialAccount } from "@/test/financial-account-fixture";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const CHECKING = aFinancialAccount();
 const CARD = aFinancialAccount({ id: "acct-2", name: "Sapphire", account_type: "credit_card", mask: "1234", current_balance_cents: 50000 });

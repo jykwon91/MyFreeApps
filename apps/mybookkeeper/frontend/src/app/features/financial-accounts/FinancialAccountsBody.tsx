@@ -7,6 +7,7 @@ import { FINANCIAL_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/financial-accoun
 import FinancialAccountSection from "./FinancialAccountSection";
 import FinancialAccountsSkeleton from "./FinancialAccountsSkeleton";
 import FinancialAccountsTotals from "./FinancialAccountsTotals";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface FinancialAccountsBodyProps {
   data: FinancialAccountListResponse | undefined;
@@ -22,10 +23,13 @@ export interface FinancialAccountsBodyProps {
 export default function FinancialAccountsBody({
   data, isLoading, isError, isRetrying, onRetry, onAdd, onEdit, onUpdateBalance,
 }: FinancialAccountsBodyProps) {
+  const canWrite = useCanWrite();
   if (isLoading) return <FinancialAccountsSkeleton />;
   if (isError || !data) return <LoadErrorAlert message={MSG.loadFailed} isRetrying={isRetrying} onRetry={onRetry} />;
   if (data.items.length === 0) {
-    return <EmptyState message={MSG.emptyList} action={{ label: MSG.emptyListAction, onClick: onAdd }} />;
+    return canWrite
+      ? <EmptyState message={MSG.emptyList} action={{ label: MSG.emptyListAction, onClick: onAdd }} />
+      : <EmptyState message={MSG.emptyListViewer} />;
   }
 
   const groups = groupFinancialAccounts(data.items);

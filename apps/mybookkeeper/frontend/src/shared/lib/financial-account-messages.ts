@@ -16,6 +16,7 @@ export const FINANCIAL_ACCOUNT_MESSAGES = {
   noTotalsYet: LIST_TEXT.noTotalsYet,
   emptyList: "No accounts yet. Add your checking, savings, cards and loans to see what you have and what you owe in one place.",
   emptyListAction: "Add your first account",
+  emptyListViewer: "No accounts yet.",
   loadFailed: "Couldn't load your accounts.",
   loading: "Loading accounts…",
   seeNetWorth: "See your net worth",

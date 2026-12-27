@@ -5,12 +5,14 @@ import type { SpendingCategory } from "@mybookkeeper/api-client/types/spending-c
 import { useArchiveSpendingCategoryMutation, useUpdateSpendingCategoryMutation } from "@mybookkeeper/api-client/store/spendingCategoriesApi";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { SPENDING_CATEGORY_MESSAGES as MSG } from "@/shared/lib/spending-category-messages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 interface SpendingCategoryRowProps {
   category: SpendingCategory;
 }
 
 export default function SpendingCategoryRow({ category }: SpendingCategoryRowProps) {
+  const canWrite = useCanWrite();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
   const [updateCategory, { isLoading: isRenaming }] = useUpdateSpendingCategoryMutation();
@@ -73,15 +75,17 @@ export default function SpendingCategoryRow({ category }: SpendingCategoryRowPro
             {category.is_default ? (
               <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{MSG.defaultBadge}</span>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setEditing(true)}
-            >
-              Rename
-            </Button>
-            {!category.is_default ? (
+            {canWrite ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditing(true)}
+              >
+                Rename
+              </Button>
+            ) : null}
+            {canWrite && !category.is_default ? (
               <Button
                 type="button"
                 variant="ghost"

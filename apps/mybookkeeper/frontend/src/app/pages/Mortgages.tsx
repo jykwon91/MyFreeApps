@@ -10,6 +10,7 @@ import ListPagesErrorAlert from "@/shared/components/ui/ListPagesErrorAlert";
 import LoadMoreButton from "@/shared/components/ui/LoadMoreButton";
 import { useMortgagesPages } from "@mybookkeeper/api-client/hooks/useMortgagesPages";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 /**
  * Every loan on record, then what the market is doing to them.
@@ -20,6 +21,7 @@ import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage"
  * covers everything you owe on.
  */
 export default function Mortgages() {
+  const canWrite = useCanWrite();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editing, setEditing] = useState<Mortgage | null>(null);
 
@@ -31,7 +33,7 @@ export default function Mortgages() {
       <SectionHeader
         title="Mortgages"
         subtitle="Track what you owe on each property, and whether a better rate exists."
-        actions={
+        actions={canWrite ? (
           <Button
             type="button"
             variant="primary"
@@ -41,7 +43,7 @@ export default function Mortgages() {
           >
             Add mortgage
           </Button>
-        }
+        ) : null}
       />
 
       <ListPagesErrorAlert pages={pages} noun="mortgages" loadMessage="Couldn't load mortgages." />

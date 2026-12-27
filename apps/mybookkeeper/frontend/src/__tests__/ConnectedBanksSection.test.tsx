@@ -5,6 +5,7 @@ import { showError, showSuccess } from "@platform/ui";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import ConnectedBanksSection from "@/app/features/financial-accounts/plaid/ConnectedBanksSection";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const listQuery = vi.fn();
 const syncItem = vi.fn();

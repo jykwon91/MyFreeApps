@@ -7,6 +7,7 @@ import HoldingsAllocationChart from "./HoldingsAllocationChart";
 import HoldingsList from "./HoldingsList";
 import HoldingsSkeleton from "./HoldingsSkeleton";
 import HoldingsTotals from "./HoldingsTotals";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface HoldingsBodyProps {
   data: HoldingList | undefined;
@@ -21,9 +22,15 @@ export interface HoldingsBodyProps {
   onRemove: (holding: Holding) => void;
 }
 
+function emptyMessage(canWrite: boolean, canAddManually: boolean): string {
+  if (!canWrite) return MSG.noHoldings;
+  return canAddManually ? MSG.noHoldingsManual : MSG.noHoldingsSynced;
+}
+
 export default function HoldingsBody({
   data, isLoading, isError, isRetrying, onRetry, canAddManually, onAdd, onEdit, onRemove,
 }: HoldingsBodyProps) {
+  const canWrite = useCanWrite();
   if (isLoading) return <HoldingsSkeleton />;
   if (isError || !data) return <LoadErrorAlert message={MSG.loadFailed} isRetrying={isRetrying} onRetry={onRetry} />;
 
@@ -31,8 +38,8 @@ export default function HoldingsBody({
     return (
       <div className="border rounded-lg" data-testid="holdings-empty">
         <EmptyState
-          message={canAddManually ? MSG.noHoldingsManual : MSG.noHoldingsSynced}
-          action={canAddManually ? { label: MSG.addFirst, onClick: onAdd } : undefined}
+          message={emptyMessage(canWrite, canAddManually)}
+          action={canWrite && canAddManually ? { label: MSG.addFirst, onClick: onAdd } : undefined}
         />
       </div>
     );

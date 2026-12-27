@@ -17,6 +17,8 @@ import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage"
 import { queryStatus } from "@/test/rtk-query-status";
 import { infiniteQueryData } from "@/test/rtk-infinite-query-data";
 
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
+
 const mockRefetch = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;

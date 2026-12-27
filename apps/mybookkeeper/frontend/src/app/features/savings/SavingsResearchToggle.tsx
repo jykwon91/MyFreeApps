@@ -1,6 +1,7 @@
 import { LoadingButton, showError, showSuccess } from "@platform/ui";
 import { useSetSavingsResearchEnabledMutation } from "@mybookkeeper/api-client/store/savingsApi";
 import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface SavingsResearchToggleProps {
   /** The state the button switches research to. */
@@ -9,6 +10,7 @@ export interface SavingsResearchToggleProps {
 
 /** Turns daily research on or off; the response is the new overview, so the page switches at once. */
 export default function SavingsResearchToggle({ turnOn }: SavingsResearchToggleProps) {
+  const canWrite = useCanWrite();
   const [setEnabled, { isLoading }] = useSetSavingsResearchEnabledMutation();
 
   async function handleClick() {
@@ -20,6 +22,7 @@ export default function SavingsResearchToggle({ turnOn }: SavingsResearchToggleP
     }
   }
 
+  if (!canWrite) return null;
   return (
     <LoadingButton
       type="button"

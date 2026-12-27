@@ -18,6 +18,8 @@ import { restoreApi, stubApi } from "@/test/api-stub";
 import { renderWithStore } from "@/test/render-with-store";
 import { answerListPage } from "@/test/paged-list-server";
 
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
+
 // The market panels around each list read other endpoints; this file is about the list.
 vi.mock("@/app/features/mortgages/MortgageRateWatchSection", () => ({ default: () => null }));
 vi.mock("@/app/features/utility/MarketRateBenchmarkSummary", () => ({ default: () => null }));

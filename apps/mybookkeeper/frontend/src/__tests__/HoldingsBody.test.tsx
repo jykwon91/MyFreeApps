@@ -5,6 +5,7 @@ import type { Holding } from "@mybookkeeper/api-client/types/investments/holding
 import type { HoldingList } from "@mybookkeeper/api-client/types/investments/holding-list";
 import HoldingsBody, { type HoldingsBodyProps } from "@/app/features/holdings/HoldingsBody";
 import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
