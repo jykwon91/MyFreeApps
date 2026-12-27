@@ -18,6 +18,7 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mybookkeeper/mobile/src/features/leaseTemplates/LeaseTemplatesSkeleton.tsx": "LeaseTemplateSkeletonRow, exported from here, is rendered only inside LeaseTemplatesSkeleton's LoadingRegion and the template pickers' load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/receipts/ReceiptSkeletonRow.tsx": "Row; rendered only inside ReceiptsSkeleton's LoadingRegion and ReceiptsScreen's load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/welcomeManuals/WelcomeManualsSkeleton.tsx": "WelcomeManualSkeletonRow, exported from here, is rendered only inside WelcomeManualsSkeleton's LoadingRegion and WelcomeManualsScreen's load-more LoadingRegion (PagedListFooter).",
+  "apps/mybookkeeper/mobile/src/features/shell/FactSkeleton.tsx": "A fact's stand-in; rendered only inside the LoadingRegions of the detail skeletons, HomeNumbers and LoanPayeeSkeleton.",
   "apps/mybookkeeper/mobile/src/features/shell/PagedChoicesFooter.tsx": "Row; passed to PagedListFooter, which renders it only inside a load-more LoadingRegion.",
   "apps/mybookkeeper/mobile/src/features/mortgages/MortgageSkeletonRow.tsx": "Row; rendered only inside MortgagesSkeleton's LoadingRegion and MortgagesScreen's load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/utilityPlans/UtilityPlanSkeletonRow.tsx": "Row; rendered only inside UtilityPlansSkeleton's LoadingRegion and UtilityPlansScreen's load-more LoadingRegion (PagedListFooter).",
