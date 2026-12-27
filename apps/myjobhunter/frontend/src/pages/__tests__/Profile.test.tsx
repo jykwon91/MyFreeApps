@@ -145,9 +145,25 @@ const mockCreateScreening = vi.mocked(useCreateScreeningAnswerMutation);
 const mockUpdateScreening = vi.mocked(useUpdateScreeningAnswerMutation);
 const mockDeleteScreening = vi.mocked(useDeleteScreeningAnswerMutation);
 
-// Generic stub for any mutation hook — all we need is isLoading: false and a no-op trigger.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const stubMutation = [vi.fn(), { isLoading: false }] as unknown as any;
+// Every mutation hook returns [trigger, { isLoading }]; the page reads nothing else.
+function stubMutation<R>(hook: { mockReturnValue: (value: R) => unknown }): void {
+  hook.mockReturnValue([vi.fn(), { isLoading: false }] as unknown as R);
+}
+
+function setupMutationStubs() {
+  stubMutation(mockUpdateProfile);
+  stubMutation(mockDeleteWorkHistory);
+  stubMutation(mockDeleteEducation);
+  stubMutation(mockCreateWorkHistory);
+  stubMutation(mockUpdateWorkHistory);
+  stubMutation(mockCreateEducation);
+  stubMutation(mockUpdateEducation);
+  stubMutation(mockCreateSkill);
+  stubMutation(mockDeleteSkill);
+  stubMutation(mockCreateScreening);
+  stubMutation(mockUpdateScreening);
+  stubMutation(mockDeleteScreening);
+}
 
 const STUB_PROFILE = {
   id: "p1",
@@ -187,7 +203,7 @@ function setupAllMocks() {
     error: undefined,
   } as unknown as ReturnType<typeof useGetProfileQuery>);
 
-  mockUpdateProfile.mockReturnValue(stubMutation as unknown as ReturnType<typeof useUpdateProfileMutation>);
+  setupMutationStubs();
 
   mockListWorkHistory.mockReturnValue({
     currentData: { items: [], total: 0 },
@@ -209,17 +225,7 @@ function setupAllMocks() {
     isLoading: false,
   } as unknown as ReturnType<typeof useListScreeningAnswersQuery>);
 
-  mockDeleteWorkHistory.mockReturnValue(stubMutation);
-  mockDeleteEducation.mockReturnValue(stubMutation);
-  mockCreateWorkHistory.mockReturnValue(stubMutation);
-  mockUpdateWorkHistory.mockReturnValue(stubMutation);
-  mockCreateEducation.mockReturnValue(stubMutation);
-  mockUpdateEducation.mockReturnValue(stubMutation);
-  mockCreateSkill.mockReturnValue(stubMutation);
-  mockDeleteSkill.mockReturnValue(stubMutation);
-  mockCreateScreening.mockReturnValue(stubMutation);
-  mockUpdateScreening.mockReturnValue(stubMutation);
-  mockDeleteScreening.mockReturnValue(stubMutation);
+  setupMutationStubs();
 }
 
 describe("Profile page", () => {
@@ -243,18 +249,7 @@ describe("Profile page", () => {
       mockListEducation.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListEducationQuery>);
       mockListSkills.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListSkillsQuery>);
       mockListScreening.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListScreeningAnswersQuery>);
-      mockUpdateProfile.mockReturnValue(stubMutation as unknown as ReturnType<typeof useUpdateProfileMutation>);
-      mockDeleteWorkHistory.mockReturnValue(stubMutation);
-      mockDeleteEducation.mockReturnValue(stubMutation);
-      mockCreateWorkHistory.mockReturnValue(stubMutation);
-      mockUpdateWorkHistory.mockReturnValue(stubMutation);
-      mockCreateEducation.mockReturnValue(stubMutation);
-      mockUpdateEducation.mockReturnValue(stubMutation);
-      mockCreateSkill.mockReturnValue(stubMutation);
-      mockDeleteSkill.mockReturnValue(stubMutation);
-      mockCreateScreening.mockReturnValue(stubMutation);
-      mockUpdateScreening.mockReturnValue(stubMutation);
-      mockDeleteScreening.mockReturnValue(stubMutation);
+  setupMutationStubs();
 
       renderProfile();
 
@@ -275,18 +270,7 @@ describe("Profile page", () => {
       mockListEducation.mockReturnValue({ currentData: { items: [], total: 0 }, isLoading: false } as unknown as ReturnType<typeof useListEducationQuery>);
       mockListSkills.mockReturnValue({ currentData: { items: [], total: 0 }, isLoading: false } as unknown as ReturnType<typeof useListSkillsQuery>);
       mockListScreening.mockReturnValue({ currentData: { items: [], total: 0 }, isLoading: false } as unknown as ReturnType<typeof useListScreeningAnswersQuery>);
-      mockUpdateProfile.mockReturnValue(stubMutation as unknown as ReturnType<typeof useUpdateProfileMutation>);
-      mockDeleteWorkHistory.mockReturnValue(stubMutation);
-      mockDeleteEducation.mockReturnValue(stubMutation);
-      mockCreateWorkHistory.mockReturnValue(stubMutation);
-      mockUpdateWorkHistory.mockReturnValue(stubMutation);
-      mockCreateEducation.mockReturnValue(stubMutation);
-      mockUpdateEducation.mockReturnValue(stubMutation);
-      mockCreateSkill.mockReturnValue(stubMutation);
-      mockDeleteSkill.mockReturnValue(stubMutation);
-      mockCreateScreening.mockReturnValue(stubMutation);
-      mockUpdateScreening.mockReturnValue(stubMutation);
-      mockDeleteScreening.mockReturnValue(stubMutation);
+  setupMutationStubs();
 
       renderProfile();
 
@@ -489,18 +473,7 @@ describe("Profile page", () => {
       mockListEducation.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListEducationQuery>);
       mockListSkills.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListSkillsQuery>);
       mockListScreening.mockReturnValue({ data: undefined, isLoading: true } as unknown as ReturnType<typeof useListScreeningAnswersQuery>);
-      mockUpdateProfile.mockReturnValue(stubMutation as unknown as ReturnType<typeof useUpdateProfileMutation>);
-      mockDeleteWorkHistory.mockReturnValue(stubMutation);
-      mockDeleteEducation.mockReturnValue(stubMutation);
-      mockCreateWorkHistory.mockReturnValue(stubMutation);
-      mockUpdateWorkHistory.mockReturnValue(stubMutation);
-      mockCreateEducation.mockReturnValue(stubMutation);
-      mockUpdateEducation.mockReturnValue(stubMutation);
-      mockCreateSkill.mockReturnValue(stubMutation);
-      mockDeleteSkill.mockReturnValue(stubMutation);
-      mockCreateScreening.mockReturnValue(stubMutation);
-      mockUpdateScreening.mockReturnValue(stubMutation);
-      mockDeleteScreening.mockReturnValue(stubMutation);
+  setupMutationStubs();
 
       renderProfile();
 
