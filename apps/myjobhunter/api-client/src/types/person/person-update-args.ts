@@ -6,7 +6,7 @@ export interface PersonUpdateArgs {
   patch: PersonUpdateRequest;
   /**
    * The `updated_at` of the person as the caller read them, exactly as the API returned it (never parsed). The server
-   * refuses the change with a 409 when the person has changed since, unless it would change nothing.
+   * refuses the change with a 409 when the person has changed since, even when it would change nothing.
    */
   expectedUpdatedAt: string;
 }

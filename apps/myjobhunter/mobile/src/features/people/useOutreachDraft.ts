@@ -237,7 +237,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   }
 
   async function markSent(): Promise<void> {
-    const status = copied === kind ? outreachSentStatus(kind, person.status) : null;
+    const status = copied === kind ? outreachSentStatus(kind, known.status) : null;
     if (isBusy || status === null) return;
     // Edits are kept before the message is marked sent, so closing afterwards loses nothing.
     const kept = await keepEdits();
@@ -319,7 +319,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     isTooLong,
     copyBlock,
     profileUrl,
-    sentStatus: !isGone && copied === kind ? outreachSentStatus(kind, person.status) : null,
+    sentStatus: !isGone && copied === kind ? outreachSentStatus(kind, known.status) : null,
     isWaitAnnounced: startedHere,
     notice,
     failure: isGone ? PHONE_PEOPLE_MESSAGES.gonePerson : failure,

@@ -6,8 +6,7 @@ predates the profile-link rule must survive being sent back unchanged.
 
 ``expected_updated_at`` is the ``updated_at`` the caller read, sent back as it
 came: the update is refused with a 409 when the person has changed since,
-unless it would change nothing (a retry of an update that already went
-through). Optional while older clients still send none.
+even when it would change nothing. Optional while older clients still send none.
 """
 from __future__ import annotations
 

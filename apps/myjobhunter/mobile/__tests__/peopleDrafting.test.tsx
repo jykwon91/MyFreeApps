@@ -806,6 +806,25 @@ describe("marking it sent", () => {
     await waitFor(() => expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null }));
   });
 
+  it("offers the send for the status its last answer holds, not a stale reload of the list, so it can't be marked over a change elsewhere", async () => {
+    // Every reload of the list answers with a read from before any write: after the refusal the list shows them still
+    // to contact, while the sheet's last answer has them connected.
+    const { sent, set } = servePeople([ONE, TWO], { "GET /people": () => ({ status: 200, data: { items: [ONE, TWO], total: 2 } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    set("p-1", { status: "connected" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    await waitFor(() => expect(cachedVersion()).toBe(ONE.updated_at));
+
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).toBeNull();
+    expect(patches(sent).filter((patch) => patch.status !== undefined)).toEqual([{ status: "requested" }]);
+  });
+
   it("keeps an edit of the other message when this one is marked sent", async () => {
     const { sent } = await copied();
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
@@ -990,12 +1009,14 @@ describe("marking it sent", () => {
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
     await fireEvent.changeText(noteField(), NOTE);
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), `${FOLLOW_UP}!`);
+
+    // The sheet's edits were based on the version before that change: the first save is refused, says so, and moves
+    // the sheet onto them as they are now (connected), keeping the edit.
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
     await screen.findByText(MESSAGES.sentQuestion);
-
-    // The sheet's edits were based on the version before that change: the first send is refused, and says so.
-    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markMessaged }));
-    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markMessaged }));
 
