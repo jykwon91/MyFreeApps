@@ -16,7 +16,7 @@ dependencies = [
     "fastapi-users[sqlalchemy]==15.0.5",
     "pyjwt[crypto]==2.15.0",
     "passlib[bcrypt]==1.7.4",
-    "cryptography==50.0.1",
+    "cryptography==51.0.1",
     "httpx==0.28.1",
     "anyio==4.15.1",
     "minio==7.2.20",
