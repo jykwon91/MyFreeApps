@@ -89,6 +89,8 @@ Domain: `mygamingassistant.myfreeapps.org`
   Sync again returns the running job. The API button and the scheduler both go through
   `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
   next read or started (`app/core/source_sync_job_constants.py`).
+  The daily scheduler job `purge_source_sync_jobs` deletes finished jobs older than 90 days (`JOB_RETENTION`),
+  never a source's newest (the source list shows it) and never an active one.
 - `lineup` — A → B trajectory (source + destination zone/site, side, description)
 - `lineup_package` — named collection of lineups
 - `lineup_package_lineup` — M2M join

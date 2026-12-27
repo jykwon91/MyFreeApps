@@ -33,6 +33,11 @@ FINISHED_STATUSES: Final[tuple[str, ...]] = (STATUS_SUCCEEDED, STATUS_FAILED)
 HEARTBEAT_INTERVAL: Final = timedelta(seconds=60)
 STALE_AFTER: Final = timedelta(minutes=10)
 
+# A finished job older than this is deleted by the daily purge, except each source's newest
+# (the source list shows it). A source syncs a few times a day, so the table only grows.
+JOB_RETENTION: Final = timedelta(days=90)
+PURGE_INTERVAL_HOURS: Final = 24
+
 # Column width of ``source_sync_job.error``; longer reasons are cut to fit.
 ERROR_MAX_LENGTH: Final = 300
 
