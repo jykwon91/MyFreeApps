@@ -34,7 +34,7 @@ export function parseTargetReturnPct(raw: string | null): number {
  */
 export function parseTypedTargetReturnPct(text: string, decimalSeparator: DecimalSeparator): number | undefined {
   const trimmed = text.trim();
-  const body = trimmed.replace(/\s*%$/, "").trim();
+  const body = trimmed.endsWith("%") ? trimmed.slice(0, -1).trim() : trimmed;
   if (body === "") return trimmed === "" ? RENTAL_ROI_DEFAULT_TARGET_PCT : undefined;
   const match = RENTAL_ROI_TYPED_TARGET.exec(body);
   if (match === null) return undefined;

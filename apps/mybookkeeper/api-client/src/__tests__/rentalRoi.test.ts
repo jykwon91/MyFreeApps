@@ -100,6 +100,13 @@ describe("parseTypedTargetReturnPct", () => {
     expect(parseTypedTargetReturnPct("%", ".")).toBeUndefined();
   });
 
+  it("reads a very long run of spaces before a percent sign quickly", () => {
+    const started = performance.now();
+    expect(parseTypedTargetReturnPct(`7${" ".repeat(100_000)}%`, ".")).toBe(7);
+    expect(parseTypedTargetReturnPct(`7${" ".repeat(100_000)}x`, ".")).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+
   it("rounds extra decimals to two places on the keypad's own mark", () => {
     expect(parseTypedTargetReturnPct("7.555", ".")).toBe(7.56);
     expect(parseTypedTargetReturnPct("7,555", ",")).toBe(7.56);

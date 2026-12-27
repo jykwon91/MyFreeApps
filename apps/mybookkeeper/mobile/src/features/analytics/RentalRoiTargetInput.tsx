@@ -15,9 +15,9 @@ export interface RentalRoiTargetInputProps {
 }
 
 /**
- * Commits the typed return after a pause in typing (or on blur), clamped to
- * 0–100. Either decimal mark is read; text that isn't a number is named under
- * the field and never sent.
+ * Commits the typed return after a pause in typing (or on blur). Either
+ * decimal mark is read; text that isn't a number from 0 to 100 (including
+ * anything above 100) is named under the field and never sent.
  */
 export default function RentalRoiTargetInput({ value, onChange, isUpdating }: RentalRoiTargetInputProps) {
   const { colors, spacing, fontSize } = useTheme();
