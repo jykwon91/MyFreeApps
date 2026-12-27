@@ -21,6 +21,7 @@ from app.schemas.system.db_admin import (
     DbQueryResponse,
     ReExtractDocumentsRequest,
 )
+from app.services.leases.receipt_refresh import refresh_open_receipts_of
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ async def reassign_property(body: BulkPropertyReassignRequest) -> BulkUpdateResp
             db, str(body.organization_id),
             body.vendor, body.filename_pattern, str(body.target_property_id),
         )
+        await refresh_open_receipts_of(db, transaction_ids=counts.updated_ids, organization_id=body.organization_id)
     logger.info(
         "ADMIN_DB reassign_property org=%s target=%s count=%d skipped_split=%d skipped_personal=%d",
         body.organization_id, body.target_property_id,

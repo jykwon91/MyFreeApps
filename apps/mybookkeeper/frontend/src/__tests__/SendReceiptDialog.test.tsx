@@ -159,7 +159,7 @@ describe("SendReceiptDialog", () => {
     ["receipt_already_sent", /already went out/, true],
     ["receipt_dismissed", /was dismissed/, true],
     ["receipt_send_in_progress", /won't email it twice/, false],
-    ["receipt_refiled", /lease and period were updated/, true],
+    ["receipt_refiled", /moved to another house or tenant, so the receipt was updated/, true],
     ["receipt_send_unconfirmed", /check Gmail first/, false],
     ["receipt_sent_not_recorded", /couldn't save that it was sent/, false],
   ])("explains %s instead of showing the raw code", async (detail, message, closes) => {
@@ -220,7 +220,7 @@ describe("SendReceiptDialog", () => {
   });
 
   it("shows the server's sentence for a request it can't act on", async () => {
-    const detail = "This tenant has no signed lease to file the receipt under. Add the lease, then send.";
+    const detail = "This tenant has no lease to file the receipt under. Add their lease (for the house the payment is filed under, if it has one), or move the payment to the right house, then send.";
     mockSendReceipt.mockReturnValue({
       unwrap: () => Promise.reject({ data: { detail } }),
     });

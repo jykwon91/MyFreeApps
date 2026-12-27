@@ -79,10 +79,17 @@ async def bulk_update_property(
                 WHERE id IN (
                     SELECT id FROM matched WHERE NOT is_split AND transaction_scope <> 'personal'
                 )
-                RETURNING id
+                RETURNING id, applicant_id
             )
             SELECT
                 (SELECT count(*) FROM updated) AS updated,
+                ARRAY(
+                    SELECT u.id FROM updated u
+                    WHERE u.applicant_id IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM pending_rent_receipts r
+                        WHERE r.transaction_id = u.id AND r.status = 'pending' AND r.deleted_at IS NULL
+                    )
+                ) AS updated_ids,
                 (SELECT count(*) FROM matched WHERE is_split) AS skipped_split,
                 (SELECT count(*) FROM matched
                  WHERE NOT is_split AND transaction_scope = 'personal') AS skipped_personal

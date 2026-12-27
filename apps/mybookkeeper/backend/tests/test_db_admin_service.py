@@ -101,6 +101,7 @@ class TestDbAdminService:
         self, sessions, caplog,
     ) -> None:
         org_id, prop_id = uuid.uuid4(), uuid.uuid4()
+        updated_ids = [uuid.uuid4() for _ in range(3)]
         body = BulkPropertyReassignRequest(
             organization_id=org_id, vendor="ACME",
             filename_pattern="%inv%", target_property_id=prop_id,
@@ -108,8 +109,11 @@ class TestDbAdminService:
         with (
             patch.object(
                 db_admin_service.db_admin_repo, "bulk_update_property",
-                new=AsyncMock(return_value=PropertyReassignCounts(updated=3, skipped_split=2, skipped_personal=1)),
+                new=AsyncMock(return_value=PropertyReassignCounts(
+                    updated=3, skipped_split=2, skipped_personal=1, updated_ids=updated_ids,
+                )),
             ) as repo,
+            patch.object(db_admin_service, "refresh_open_receipts_of", new=AsyncMock()) as refresh,
             caplog.at_level(logging.INFO, logger="app.services.system.db_admin_service"),
         ):
             result = await db_admin_service.reassign_property(body)
@@ -117,6 +121,7 @@ class TestDbAdminService:
         repo.assert_awaited_once_with(
             sessions["write"], str(org_id), "ACME", "%inv%", str(prop_id),
         )
+        refresh.assert_awaited_once_with(sessions["write"], transaction_ids=updated_ids, organization_id=org_id)
         assert result == BulkUpdateResponse(updated=3, skipped_split=2, skipped_personal=1)
         assert (
             f"ADMIN_DB reassign_property org={org_id} target={prop_id} count=3 skipped_split=2 skipped_personal=1"
