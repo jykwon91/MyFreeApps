@@ -42,6 +42,29 @@ describe("describeClassifierCode", () => {
     expect(describeClassifierCode("invalid_confidence:high")).toContain('("high")');
   });
 
+  it("keeps a slug that contains a colon whole", () => {
+    expect(describeClassifierCode("unresolved_slug:target_zone:a:b:game=cs2")).toContain('"a:b"');
+  });
+
+  it("does not claim the library lacks a slug when the game did not resolve", () => {
+    const text = describeClassifierCode("unresolved_slug:map:mirage:game=?");
+    expect(text).toContain("no game was identified");
+    expect(text).not.toContain("not in the library");
+  });
+
+  it("returns the raw code when a part is missing, never undefined", () => {
+    for (const code of [
+      "game_hint_override:claude=cs2",
+      "map_hint_override",
+      "agent_hint_override:claude=smoke",
+      "cross_game_rejected:map=mirage",
+      "unresolved_slug:map",
+      "invalid_side",
+    ]) {
+      expect(describeClassifierCode(code)).toBe(code);
+    }
+  });
+
   it("returns an unknown code unchanged", () => {
     expect(describeClassifierCode("something_new:x")).toBe("something_new:x");
   });

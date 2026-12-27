@@ -299,6 +299,14 @@ describe("ReviewCard — classifier flags", () => {
     expect(flags).toHaveTextContent('target zone "a-short"');
   });
 
+  it("renders when the server omits the field (older API)", () => {
+    const lineup = makeUnclassifiedLineup() as Partial<Lineup>;
+    delete lineup.classification_error_codes;
+    renderCard(lineup as Lineup);
+    expect(screen.queryByTestId("classifier-flags")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^accept$/i })).toBeInTheDocument();
+  });
+
   it("shows nothing when the classifier raised no flags", () => {
     renderCard(makeUnclassifiedLineup());
     expect(screen.queryByTestId("classifier-flags")).not.toBeInTheDocument();

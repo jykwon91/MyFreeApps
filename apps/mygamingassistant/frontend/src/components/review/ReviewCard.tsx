@@ -264,7 +264,7 @@ export default function ReviewCard({
         </label>
       </div>
 
-      <ClassifierFlags codes={lineup.classification_error_codes} />
+      <ClassifierFlags codes={lineup.classification_error_codes ?? []} />
 
       {/* Classifier reasoning */}
       {lineup.classification_reasoning && (
