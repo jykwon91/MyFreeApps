@@ -17,6 +17,8 @@ from app.core.lease_render_constants import (
     LEASE_DOCUMENTS_LOCKED_MESSAGE,
     LEASE_VALUE_LOCKED_CODE,
     LEASE_VALUE_LOCKED_MESSAGE,
+    UNREADABLE_LEASE_DATE_CODE,
+    UNREADABLE_LEASE_DATE_MESSAGE,
 )
 from app.core.lease_template_constants import STORAGE_UNAVAILABLE_MESSAGE
 from app.core.stored_file_constants import MISSING_TEMPLATE_FILE_DETAIL
@@ -72,7 +74,10 @@ def lease_render_errors() -> Iterator[None]:
             detail={"code": LEASE_VALUE_LOCKED_CODE, "message": LEASE_VALUE_LOCKED_MESSAGE, "keys": []},
         ) from exc
     except UnreadableLeaseDateError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail={"code": UNREADABLE_LEASE_DATE_CODE, "message": UNREADABLE_LEASE_DATE_MESSAGE, "keys": exc.keys},
+        ) from exc
     except TemplateStorageUnavailableError as exc:
         logger.error("Storage failed while rendering lease documents", exc_info=True)
         raise HTTPException(status_code=503, detail=STORAGE_UNAVAILABLE_MESSAGE) from exc

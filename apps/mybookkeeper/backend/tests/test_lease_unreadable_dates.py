@@ -106,10 +106,12 @@ _LEASE_ID = "5b07bb9a-5a8f-436c-9433-7d0a91a68fde"
 def test_the_routes_answer_422_with_the_reason(method: str, path: str, target: str, body: dict) -> None:
     app.dependency_overrides[require_write_access] = _ctx
     try:
-        error = UnreadableLeaseDateError("Couldn't read MOVE-IN DATE as a date.")
+        error = UnreadableLeaseDateError(["MOVE-IN DATE"])
         with patch(f"app.services.leases.signed_lease_service.{target}", new=AsyncMock(side_effect=error)):
             response = getattr(TestClient(app), method)(path, json=body)
     finally:
         app.dependency_overrides.pop(require_write_access, None)
     assert response.status_code == 422
-    assert "MOVE-IN DATE" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert detail["code"] == "UNREADABLE_LEASE_DATE"
+    assert detail["keys"] == ["MOVE-IN DATE"]

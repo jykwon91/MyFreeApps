@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import datetime as _dt
+import importlib
+import locale
 
 import pytest
 
@@ -10,6 +12,7 @@ from app.services.leases._lease_helpers import (
     _check_dates_readable,
     _denormalise_dates,
 )
+from app.services.leases import lease_date_text
 from app.services.leases.lease_date_text import parse_lease_date
 
 _MAY_1 = _dt.date(2026, 5, 1)
@@ -46,6 +49,9 @@ def test_sept_and_full_month_names_parse() -> None:
     "Febtober 1, 2026",
     "February 30, 2026",
     "May 1, 26",
+    "1 May 2026 (approx)",
+    "Lease starts May 1, 2026",
+    "May 1, 2026 and then some",
 ])
 def test_an_ambiguous_or_unreadable_text_is_none(text: str) -> None:
     assert parse_lease_date(text) is None
@@ -63,12 +69,30 @@ def test_denormalise_reads_a_spelled_out_move_in_date() -> None:
     assert (starts, ends) == (_MAY_1, _dt.date(2026, 12, 31))
 
 
+def test_the_months_do_not_follow_the_server_locale() -> None:
+    before = locale.setlocale(locale.LC_TIME)
+    try:
+        try:
+            locale.setlocale(locale.LC_TIME, "de_DE.UTF-8")
+        except locale.Error:
+            pytest.skip("no German locale installed here")
+        # The month names are built when the module loads, so load it under the locale.
+        reloaded = importlib.reload(lease_date_text)
+        assert reloaded.parse_lease_date("May 1, 2026") == _MAY_1
+        assert reloaded.parse_lease_date("Mai 1, 2026") is None
+    finally:
+        locale.setlocale(locale.LC_TIME, before)
+        importlib.reload(lease_date_text)
+
+
 def test_a_blank_date_is_allowed() -> None:
+    _check_dates_readable({"MOVE-IN DATE": " ", "MOVE-OUT DATE": "\t"})
     _check_dates_readable({"MOVE-IN DATE": "2026-05-01", "MOVE-OUT DATE": ""})
     _check_dates_readable({"TENANT NAME": "Sam"})
 
 
 @pytest.mark.parametrize("key", ["MOVE-IN DATE", "MOVE_OUT_DATE"])
 def test_a_filled_in_date_that_names_no_day_is_refused(key: str) -> None:
-    with pytest.raises(UnreadableLeaseDateError, match=key):
+    with pytest.raises(UnreadableLeaseDateError, match=key) as refused:
         _check_dates_readable({key: "05/01/2026"})
+    assert refused.value.keys == [key]

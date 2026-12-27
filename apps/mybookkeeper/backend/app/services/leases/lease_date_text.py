@@ -4,14 +4,18 @@ Only forms with one reading are accepted: ISO (``2026-05-01``, what a date input
 spelled-out month (``May 1, 2026``, ``1st May 2026``). ``05/01/2026`` is refused rather than
 guessed: it is the 5th of January in half the world, and a wrong start date moves rent between houses.
 """
-import calendar
 import datetime as _dt
 import re
 from typing import Any
 
+# Written out, not read from ``calendar``, whose names follow the server's locale.
+_MONTH_NAMES = (
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+)
 _MONTHS: dict[str, int] = {
-    **{name.lower(): number for number, name in enumerate(calendar.month_name) if name},
-    **{name.lower(): number for number, name in enumerate(calendar.month_abbr) if name},
+    **{name: number for number, name in enumerate(_MONTH_NAMES, start=1)},
+    **{name[:3]: number for number, name in enumerate(_MONTH_NAMES, start=1)},
     "sept": 9,
 }
 _MONTH = r"(?P<month>[A-Za-z]{3,9})\.?"

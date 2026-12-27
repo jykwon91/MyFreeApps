@@ -65,7 +65,11 @@ class MissingRequiredValuesError(ValueError):
 
 
 class UnreadableLeaseDateError(ValueError):
-    """A move-in or move-out date was entered that names no single day."""
+    """A move-in or move-out date was entered that names no single day. ``keys`` are the placeholders holding one."""
+
+    def __init__(self, keys: list[str]) -> None:
+        super().__init__(f"Couldn't read {', '.join(keys)} as a date. Use a form like 2026-05-01 or May 1, 2026.")
+        self.keys = keys
 
 
 class InvalidStatusTransitionError(ValueError):
@@ -338,6 +342,10 @@ def _denormalise_dates(values: dict[str, Any]) -> tuple[_dt.date | None, _dt.dat
     return starts, ends
 
 
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and value.strip() == "")
+
+
 def _check_dates_readable(values: dict[str, Any]) -> None:
     """Refuse a move-in or move-out date that is filled in but names no single day.
 
@@ -346,12 +354,10 @@ def _check_dates_readable(values: dict[str, Any]) -> None:
     """
     unreadable = [
         key for key in (*_START_DATE_KEYS, *_END_DATE_KEYS)
-        if values.get(key) not in (None, "") and parse_lease_date(values[key]) is None
+        if not _is_blank(values.get(key)) and parse_lease_date(values[key]) is None
     ]
     if unreadable:
-        raise UnreadableLeaseDateError(
-            f"Couldn't read {', '.join(unreadable)} as a date. Use a form like 2026-05-01 or May 1, 2026."
-        )
+        raise UnreadableLeaseDateError(unreadable)
 
 
 async def _validate_parent_lease(

@@ -6,7 +6,7 @@
  * 3. "Pull from source" button overwrites fields + resets provenance
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Provider } from "react-redux";
 import { store } from "@/shared/store";
@@ -14,6 +14,7 @@ import LeaseGenerateForm from "@/app/features/leases/LeaseGenerateForm";
 import { queryData } from "@/test/rtk-query-data";
 import { queryStatus } from "@/test/rtk-query-status";
 import { LEASE_PROPERTY_MESSAGES } from "@/shared/lib/lease-property-messages";
+import { UNREADABLE_DATE_FIELD_ERROR, unreadableDatesMessage } from "@/shared/lib/lease-date-messages";
 import type { LeaseTemplateDetail } from "@mybookkeeper/api-client/types/lease/lease-template-detail";
 
 // ---------------------------------------------------------------------------
@@ -560,6 +561,36 @@ describe("LeaseGenerateForm", () => {
 
       expect(screen.getByTestId("lease-generate-property-skeleton")).toBeInTheDocument();
       expect(screen.getByTestId("lease-generate-submit")).toBeDisabled();
+    });
+
+    it("names an unreadable move-in date by its label, marks that field, and clears the mark on an edit", async () => {
+      const { showError } = await import("@platform/ui");
+      const withDate = {
+        ...TEMPLATE,
+        placeholders: [
+          ...TEMPLATE.placeholders,
+          { ...TEMPLATE.placeholders[1], id: "ph-3", key: "MOVE-IN DATE", display_label: "Move-in date", input_type: "text" as const, required: false, default_source: null },
+        ],
+      };
+      const unwrap = vi.fn().mockRejectedValue({ status: 422, data: { detail: { code: "UNREADABLE_LEASE_DATE", message: "x", keys: ["MOVE-IN DATE"] } } });
+      mockUseCreateSignedLeaseMutation.mockReturnValue([vi.fn().mockReturnValue({ unwrap }), { isLoading: false }]);
+      render(
+        <MemoryRouter>
+          <Provider store={store}>
+            <LeaseGenerateForm template={withDate} applicantId="applicant-1" defaultPropertyId="prop-1" />
+          </Provider>
+        </MemoryRouter>,
+      );
+
+      fireEvent.submit(screen.getByTestId("lease-generate-form"));
+
+      await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(unreadableDatesMessage(["Move-in date"])));
+      expect(showError).not.toHaveBeenCalledWith(expect.stringContaining("MOVE-IN DATE"));
+      expect(screen.getByTestId("generate-field-error-MOVE-IN DATE")).toHaveTextContent(UNREADABLE_DATE_FIELD_ERROR);
+      expect(screen.queryByTestId("generate-field-error-TENANT EMAIL")).not.toBeInTheDocument();
+
+      fireEvent.change(within(screen.getByTestId("generate-field-MOVE-IN DATE")).getByRole("textbox"), { target: { value: "2026-05-01" } });
+      expect(screen.queryByTestId("generate-field-error-MOVE-IN DATE")).not.toBeInTheDocument();
     });
 
     it("says so when the listing is for another house", async () => {

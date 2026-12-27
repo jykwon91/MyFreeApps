@@ -16,6 +16,7 @@ import PlaceholderField from "./PlaceholderField";
 import type { PlaceholderEdits } from "@mybookkeeper/api-client/types/lease/placeholder-edits";
 import { hasChanges, leaseValues, missingRequired, placeholderDisplayValue, placeholderProvenance, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
 import { useLeaveNewLeaseFlow } from "./useLeaveNewLeaseFlow";
+import { unreadableLeaseDateKeys } from "@mybookkeeper/api-client/utils/unreadableLeaseDateKeys";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
 interface NewLeaseFormProps {
@@ -44,6 +45,8 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
   const [edits, setEdits] = useState<PlaceholderEdits>({});
   const [showMissing, setShowMissing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // Keys of the date fields the server couldn't read, until each is edited.
+  const [unreadableDates, setUnreadableDates] = useState<string[]>([]);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [isFindingNewer, setIsFindingNewer] = useState(false);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
@@ -117,6 +120,11 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
       if (isCancelledRequest(error)) return;
       if (flow.parentLeaseId && leaseConflictCode(error) === "SUCCESSOR_ALREADY_EXISTS") {
         await openNewerLease(flow.parentLeaseId);
+      } else if (unreadableLeaseDateKeys(error)) {
+        const keys = unreadableLeaseDateKeys(error) ?? [];
+        setUnreadableDates(keys);
+        setShowMissing(true);
+        setFailure(MESSAGES.unreadableDates(keys.map((key) => fields.find((field) => field.placeholder.key === key)?.placeholder.display_label ?? key)));
       } else if (isOutOfDateForm(error)) {
         setShowMissing(true);
         setFailure(MESSAGES.changedSince);
@@ -133,6 +141,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
 
   function fieldProblem(field: MergedPlaceholder): string | undefined {
     if (missing.includes(field)) return PLACEHOLDER_PROBLEM_MESSAGES.required;
+    if (unreadableDates.includes(field.placeholder.key)) return PLACEHOLDER_PROBLEM_MESSAGES.unreadable_date;
     return unreadable.includes(field) ? PLACEHOLDER_PROBLEM_MESSAGES.not_a_number(decimalSeparator) : undefined;
   }
 
@@ -205,6 +214,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
               isDisabled={isBusy}
               onChange={(value) => {
                 setFailure(null);
+                setUnreadableDates((current) => current.filter((unreadable) => unreadable !== key));
                 setEdits((current) => ({ ...current, [key]: value }));
               }}
               inputType={field.placeholder.input_type}
