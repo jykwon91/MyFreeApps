@@ -1,5 +1,6 @@
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { ScrollView, View } from "react-native";
+import DirectionsLinkSkeleton from "../shared/DirectionsLinkSkeleton";
 import { FARM_MATERIAL_ICON_SIZE, FARM_MESSAGES, FARM_RECIPE_ICON_SIZE, FARM_SKELETON, FARM_TEST_IDS } from "../../../constants/wowFarm";
 
 /** The page while it loads: the recipe's name, the faction and level card, the materials strip and a few material cards, each as tall as the loaded one. */
@@ -45,7 +46,10 @@ export default function FarmSkeleton() {
           <Skeleton height={fontSize.sm} width="30%" />
           <Skeleton height={fontSize.md} width="85%" />
           {Array.from({ length: FARM_SKELETON.rows }, (_, row) => (
-            <Skeleton height={fontSize.md} key={row} width="75%" />
+            <View key={row} style={{ gap: spacing.xs }}>
+              <Skeleton height={fontSize.md} width="75%" />
+              <DirectionsLinkSkeleton testID={FARM_TEST_IDS.skeletonDirections} />
+            </View>
           ))}
         </View>
       ))}

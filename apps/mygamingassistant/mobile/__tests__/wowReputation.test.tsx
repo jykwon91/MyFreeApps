@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { REPUTATION_PROFESSIONS_STORAGE_KEY, REPUTATION_REWARDS_SHOWN, REPUTATION_SKELETON_CARDS, REPUTATION_TEXT, REWARD_SHOW_LABEL } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 import { REPUTATION_NOTE } from "@mygamingassistant/api-client/wow/data/reputation/reputationNote";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
@@ -114,9 +115,9 @@ describe("opening the reputation rewards", () => {
     if (!group || !entry || !vendor?.spot) throw new Error("no reward sold at a place");
     await open(`${PAGE}?faction=${group.faction.id}`);
     const row = within(screen.getAllByTestId(REPUTATION_TEST_IDS.reward)[group.rewards.indexOf(entry)]);
-    const links = row.getAllByRole("link", { name: `Directions: ${vendor.name}` });
+    const links = row.getAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(vendor.name) });
     expect(links.length).toBeGreaterThan(0);
-    expect(row.getAllByRole("link", { name: /^Directions: / })).toHaveLength(entry.reward.vendors.filter((v) => v.spot).length);
+    expect(row.getAllByRole("link", { name: /^Directions to / })).toHaveLength(entry.reward.vendors.filter((v) => v.spot).length);
     await fireEvent.press(links[0]);
     expect(screen).toHavePathname("/wow-forever/map");
     expect(screen).toHaveSearchParams(directionsParams(vendor.spot));
@@ -128,7 +129,7 @@ describe("opening the reputation rewards", () => {
     const kill = group.earn.kills.find((k) => k.side !== FACTION.horde);
     await open(`${PAGE}?faction=${group.faction.id}`);
     await fireEvent.press(screen.getByRole("button", { name: `${REPUTATION_MESSAGES.earnTitle}, ${group.faction.name}` }));
-    expect((await screen.findAllByRole("link", { name: `Directions: ${kill?.name}` })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(kill?.name ?? "") })).length).toBeGreaterThan(0);
   });
 
   it("keeps the first few rewards of a long faction and names the rest on a button", async () => {

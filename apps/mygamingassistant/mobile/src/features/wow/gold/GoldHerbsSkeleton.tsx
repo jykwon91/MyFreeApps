@@ -3,6 +3,7 @@ import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { GOLD_TEST_IDS } from "../../../constants/wowGold";
+import DirectionsLinkSkeleton from "../shared/DirectionsLinkSkeleton";
 
 /** Stands in for the herb ranking: the same cards as `GoldHerbRow`, one per herb shown (a name and price, the spot, its Directions link, then where else). */
 export default function GoldHerbsSkeleton() {
@@ -14,9 +15,7 @@ export default function GoldHerbsSkeleton() {
           <Skeleton height={MIN_TOUCH_TARGET} width="60%" />
           <Skeleton height={fontSize.lg} width="30%" />
           <Skeleton height={fontSize.sm} width="90%" />
-          <View testID={GOLD_TEST_IDS.directionsSkeleton}>
-            <Skeleton height={MIN_TOUCH_TARGET} width="45%" />
-          </View>
+          <DirectionsLinkSkeleton testID={GOLD_TEST_IDS.directionsSkeleton} />
         </View>
       ))}
     </LoadingRegion>

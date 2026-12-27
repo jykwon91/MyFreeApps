@@ -101,7 +101,7 @@ describe("one advice card", () => {
     expect(steps.getByText("x2", HIDDEN)).toBeTruthy();
     expect(steps.getByText("(from the bank)", HIDDEN)).toBeTruthy();
     expect(steps.getByText("Bolt of Linen Cloth", HIDDEN)).toBeTruthy();
-    expect(steps.getByRole("link", { name: MAP_MESSAGES.placeOnMapLabel("Goldshire, Elwynn Forest (42.1, 65.9)"), ...HIDDEN })).toBeTruthy();
+    expect(steps.getByRole("link", { name: MAP_MESSAGES.placeDirectionsLabel("Goldshire, Elwynn Forest (42.1, 65.9)"), ...HIDDEN })).toBeTruthy();
     expect(steps.getByText(PRE_BIS_COPY.placeMissing, HIDDEN)).toBeTruthy();
   });
 
