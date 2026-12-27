@@ -55,6 +55,7 @@ def repo(tmp_path: Path) -> Path:
     routes = app_dir / "frontend" / "src" / "routes.tsx"
     routes.parent.mkdir(parents=True)
     routes.write_text(_ROUTES, "utf-8")
+    shutil.copy(_TEMPLATES / "scaffold" / "frontend" / "index.html", app_dir / "frontend" / "index.html")
     return tmp_path
 
 

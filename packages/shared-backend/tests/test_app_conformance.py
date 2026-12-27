@@ -36,6 +36,7 @@ from platform_shared.core.tracked_task_constants import (
 )
 from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
+from platform_shared.infra.theme_bootstrap import theme_bootstrap_csp_source
 from platform_shared.testing.scrub_proof_marker import MARKER_PREFIX, scrub_proof_marker
 
 from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
@@ -3176,7 +3177,11 @@ class TestScaffolderProducesBootableApp:
             skip_uv=True,
             skip_npm=True,
         )
-        assert len(summary["rendered"]) == len(_render.TEMPLATE_MAP)
+        # Every template, plus the app's index.html (its theme-bootstrap script).
+        assert len(summary["rendered"]) == len(_render.TEMPLATE_MAP) + 1
+        assert theme_bootstrap_csp_source(_REPO_ROOT) in (tmp_path / "apps" / "scaffoldtest" / "docker" / "Caddyfile.docker").read_text(
+            encoding="utf-8"
+        ), "the scaffolded CSP must allow the theme-bootstrap script"
         caddyfile = (tmp_path / "apps" / "scaffoldtest" / "docker" / "Caddyfile.docker").read_text(
             encoding="utf-8"
         )

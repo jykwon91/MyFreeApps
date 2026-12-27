@@ -9,8 +9,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍳</text></svg>" />
     <title>MyRecipes</title>
-    <script>
-      (function(){var t=localStorage.getItem("v1_theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches);if(d)document.documentElement.classList.add("dark")})();
+    <!-- DO NOT EDIT the inline script below by hand: its source is infra/templates/theme-bootstrap.js
+         (`python -m platform_shared.infra.render --all` copies it here), and any byte change breaks its CSP
+         hash in app.yaml (rules/inline-script-csp-hashes.md). -->
+    <script data-theme-bootstrap>
+      (function(){var t=null;try{t=localStorage.getItem("v1_theme")}catch(e){}var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches);if(d)document.documentElement.classList.add("dark")})();
     </script>
   </head>
   <body>
