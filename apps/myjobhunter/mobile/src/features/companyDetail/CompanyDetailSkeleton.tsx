@@ -2,10 +2,11 @@ import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/m
 import { View } from "react-native";
 import { COMPANY_DETAIL_MESSAGES as MESSAGES } from "../../constants/companyDetail";
 import { COMPANY_HEADER_SKELETON_CHIPS, COMPANY_OVERVIEW_SKELETON_FACTS } from "../../constants/companyDetailSkeleton";
+import FindOnLinkedInScreenSkeleton from "../linkedin/FindOnLinkedInScreenSkeleton";
 import CompanyApplicationSkeletonRows from "./CompanyApplicationSkeletonRows";
 import ResearchSkeleton from "./ResearchSkeleton";
 
-/** The company screen's shape while it loads: header, overview, people, research, applications, then Delete. */
+/** The company screen's shape while it loads: header, overview, people, Find on LinkedIn, research, applications, then Delete. */
 export default function CompanyDetailSkeleton() {
   const { spacing, radius } = useTheme();
   return (
@@ -33,6 +34,7 @@ export default function CompanyDetailSkeleton() {
         <Skeleton borderRadius={radius.md} height={MIN_TOUCH_TARGET} />
         <Skeleton borderRadius={radius.md} height={88} />
       </View>
+      <FindOnLinkedInScreenSkeleton />
       <View style={{ gap: spacing.md }} testID="skeleton-company-research">
         <Skeleton height={22} width="35%" />
         <ResearchSkeleton />

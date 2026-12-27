@@ -10,7 +10,7 @@ const ok = (data: unknown): FakeRoute => () => ({ status: 200, data }) satisfies
 
 /**
  * What the server answers for one application's screen: the application, its company,
- * its timeline, its documents and the people at the company. Spread first, so a test's own routes override these.
+ * its timeline, its documents, the people at the company, the profile's schools (none) and no imported LinkedIn connections. Spread first, so a test's own routes override these.
  */
 export function applicationDetailRoutes(
   application: ApplicationDetail,
@@ -25,6 +25,8 @@ export function applicationDetailRoutes(
     [`GET /applications/${application.id}/events`]: ok({ items: events, total: events.length }),
     [`GET /companies/${application.company_id}`]: ok(companyRecord({ id: application.company_id, name: "Stripe" })),
     "GET /documents": ok({ items: documents, total: documents.length }),
+    "GET /education": ok({ items: [], total: 0 }),
+    "GET /linkedin-connections/summary": ok({ count: 0, imported_at: null }),
     "GET /people": ok({ items: people, total: people.length }),
   };
 }
