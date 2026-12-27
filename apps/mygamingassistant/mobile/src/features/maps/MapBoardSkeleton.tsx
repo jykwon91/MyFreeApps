@@ -15,6 +15,7 @@ export default function MapBoardSkeleton() {
           <Skeleton height={MIN_TOUCH_TARGET} />
         </View>
       </View>
+      <Skeleton height={MIN_TOUCH_TARGET} testID="map-board-skeleton-round-button" />
       <Skeleton height={fontSize.sm} width="60%" />
       <LineupSkeletonRows />
     </LoadingRegion>

@@ -1,4 +1,4 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { LINEUP_SKELETON_ROWS, LINEUP_THUMB_HEIGHT, LINEUP_THUMB_WIDTH } from "../../constants/mapBoardLayout";
 
@@ -20,6 +20,7 @@ export default function LineupSkeletonRows() {
             <Skeleton height={fontSize.md} width="70%" />
             <Skeleton height={fontSize.md} width="40%" />
           </View>
+          <Skeleton height={MIN_TOUCH_TARGET} testID="lineup-skeleton-pin" width={MIN_TOUCH_TARGET} />
         </View>
       ))}
     </View>

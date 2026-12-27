@@ -2,7 +2,7 @@
 export const PIN_MESSAGES = {
   pin: "Pin lineup",
   unpin: "Unpin lineup",
-  unwritable: "Pins won't persist (storage unavailable)",
+  unwritable: "Pins and loadout won't persist (storage unavailable)",
   dismiss: "Dismiss",
 } as const;
 
@@ -10,7 +10,6 @@ export const PIN_MESSAGES = {
 export const PIN_ALL_MESSAGES = {
   label: "Pin all",
   loadingText: "Pinning…",
-  ready: "Pin all lineups in this package",
   failed: "This package's map isn't available, so its lineups can't be pinned",
   pinnedOne: "Pinned 1 lineup.",
   pinnedMany: (count: number) => `Pinned ${count} lineups.`,
@@ -35,6 +34,8 @@ export const ROUND_MODE_MESSAGES = {
   exit: "Exit round mode",
   noPinsHeading: "No pins yet.",
   noPinsBody: "Pin lineups on the board to see them here.",
+  noneMatchHeading: (count: number) => `None of your ${count} ${count === 1 ? "pin matches" : "pins match"} the filters`,
+  noneMatchBody: "The side, utility or loadout hides them. Clear the filters to see them again.",
   backToLineups: "Back to the lineups",
   loading: "Loading pinned lineups",
   statusLabel: (game: string, map: string, side: string) => `${game} · ${map} · ${side}`,

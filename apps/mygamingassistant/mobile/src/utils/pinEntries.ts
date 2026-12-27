@@ -33,11 +33,12 @@ export function pinnedIdsOf(entries: readonly PinEntry[]): string[] {
   return [...entries].sort((a, b) => a.sort_order - b.sort_order).map((entry) => entry.lineup_id);
 }
 
-/** The pins with these lineups added after the ones already there; a lineup that is pinned already keeps its place. */
+/** The pins with these lineups added after the ones already there (past the highest order kept, so a gap can't sort one ahead); a lineup that is pinned already keeps its place. */
 export function withPins(entries: readonly PinEntry[], lineupIds: readonly string[]): PinEntry[] {
   const next = [...entries];
+  let nextOrder = Math.max(-1, ...entries.map((entry) => entry.sort_order)) + 1;
   for (const id of lineupIds) {
-    if (!next.some((entry) => entry.lineup_id === id)) next.push({ lineup_id: id, sort_order: next.length });
+    if (!next.some((entry) => entry.lineup_id === id)) next.push({ lineup_id: id, sort_order: nextOrder++ });
   }
   return next;
 }

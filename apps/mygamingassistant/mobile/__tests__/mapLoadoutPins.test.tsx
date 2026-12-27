@@ -1,8 +1,10 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeParams } from "@platform/mobile/test-support/types/FakeParams";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { MIN_TOUCH_TARGET, reportClientError } from "@platform/mobile";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { File } from "expo-file-system";
+import { BackHandler } from "react-native";
 import { boardPrefs } from "../src/lib/boardPrefs";
 import { store } from "../src/lib/store";
 import { loadoutKey } from "../src/utils/loadout";
@@ -11,6 +13,7 @@ import { ASCENT, GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, PACKAGE_IDS, PACKAGES
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@platform/mobile", () => ({ ...jest.requireActual("@platform/mobile"), reportClientError: jest.fn() }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const ok = (data: unknown) => () => ({ status: 200, data });
@@ -35,6 +38,8 @@ const API = {
   [`GET /lineups/${LINEUP_IDS[0]}`]: ok(LINEUPS[0]),
 };
 
+type BackHandlerCallback = Parameters<typeof BackHandler.addEventListener>[1];
+const HIDDEN = { includeHiddenElements: true };
 const A_SITE_FROM_RAMP = "A Site from Ramp";
 const MID_FROM_SPAWN = "Mid from Spawn";
 const SIDES = ["any", "side_a", "side_b"] as const;
@@ -139,6 +144,47 @@ describe("round mode", () => {
     expect(screen.getByText("Counter-Strike 2 · Mirage · T")).toBeTruthy();
   });
 
+  it("lists the pins in the order they were pinned, as a package's throw order is", async () => {
+    boardPrefs.write(pinsKey("cs2", "mirage", "any"), JSON.stringify([{ lineup_id: LINEUP_IDS[2], sort_order: 0 }, { lineup_id: LINEUP_IDS[0], sort_order: 1 }]));
+    serve(API);
+    app = await renderApp("/cs2/mirage?round=1");
+    const round = await screen.findByTestId("round-mode");
+    await within(round).findByRole("button", { name: /^Mid from Spawn/ });
+    const names = within(round).getAllByRole("button", { name: /^(Mid from Spawn|A Site from Ramp)/ }).map((card) => String(card.props.accessibilityLabel).split(",")[0]);
+    expect(names).toEqual([MID_FROM_SPAWN, A_SITE_FROM_RAMP]);
+  });
+
+  it("says the filters hide the pins, not that there are none, and Clear filters brings them back", async () => {
+    pinTwo();
+    boardPrefs.write(loadoutKey("cs2", "any"), JSON.stringify(["molotov"]));
+    serve(API);
+    app = await renderApp("/cs2/mirage?round=1");
+    expect(await screen.findByText("None of your 2 pins match the filters")).toBeTruthy();
+    expect(screen.queryByText("No pins yet.")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByRole("button", { name: /^A Site from Ramp/ })).toBeTruthy();
+    expect(screen.queryByText(/None of your/)).toBeNull();
+  });
+
+  it("leaves round mode, not the board, when Android's Back is pressed", async () => {
+    pinTwo();
+    const handlers: BackHandlerCallback[] = [];
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+      handlers.push(handler);
+      return { remove: () => undefined };
+    });
+    serve(API);
+    app = await renderApp("/cs2/mirage?round=1");
+    await screen.findByTestId("round-mode");
+    let handled: boolean | null | undefined = false;
+    await act(async () => {
+      handled = handlers[handlers.length - 1]({} as Parameters<BackHandlerCallback>[0]);
+    });
+    expect(handled).toBe(true);
+    await waitFor(() => expect(app.getSearchParams().round).toBeUndefined());
+    expect(await screen.findByTestId("map-board")).toBeTruthy();
+  });
+
   it("shows a skeleton while the lineups load, and a retry when they can't", async () => {
     pinTwo();
     serve({ ...API, "GET /lineups": () => new Promise(() => undefined) });
@@ -201,6 +247,26 @@ describe("the loadout", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Clear loadout" }));
     expect(await screen.findByRole("button", { name: /^A Site from Palace/ })).toBeTruthy();
     expect(screen.queryByText("Nothing in your loadout matches")).toBeNull();
+  });
+
+  it("names what the loadout asks for when the map has none of it, and clears just the loadout from there", async () => {
+    boardPrefs.write(loadoutKey("cs2", "any"), JSON.stringify(["molotov"]));
+    serve(API);
+    app = await renderApp("/cs2/mirage");
+    expect(await screen.findByText("No molotov lineups on this map.")).toBeTruthy();
+    expect(screen.queryByText(/lineups on Mirage yet/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear loadout" }));
+    expect(await screen.findByRole("button", { name: /^A Site from Palace/ })).toBeTruthy();
+    expect(boardPrefs.read(loadoutKey("cs2", "any"))).toBeNull();
+  });
+
+  it("doesn't leave the minimap counting forever when the loadout and the chips share nothing", async () => {
+    boardPrefs.write(loadoutKey("cs2", "any"), JSON.stringify(["smoke"]));
+    serve(API);
+    app = await renderApp("/cs2/mirage?util=flash");
+    await fireEvent.press(await screen.findByRole("imagebutton", { name: "Mirage minimap" }));
+    expect(await screen.findByText("Tap an area to show only its lineups.")).toBeTruthy();
+    expect(screen.queryByText("Loading how many lineups each area has…")).toBeNull();
   });
 
   it("is kept for each side apart, and Clear filters clears the side shown and the one it moves to", async () => {
@@ -285,12 +351,34 @@ describe("Pin all on a package", () => {
   });
 });
 
+describe("the skeletons", () => {
+  it("hold a place for the round mode button on the board, and for a pin on each lineup row", async () => {
+    serve({ ...API, "GET /games/cs2/maps/mirage": () => new Promise(() => undefined) });
+    app = await renderApp("/cs2/mirage");
+    expect(await screen.findByTestId("map-board-skeleton-round-button", HIDDEN)).toHaveStyle({ height: MIN_TOUCH_TARGET });
+    expect(screen.getAllByTestId("lineup-skeleton-pin", HIDDEN).length).toBeGreaterThan(0);
+    for (const pin of screen.getAllByTestId("lineup-skeleton-pin", HIDDEN)) expect(pin).toHaveStyle({ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET });
+  });
+
+  it("hold a place for Pin all on a package", async () => {
+    serve({ ...API, [`GET /lineup-packages/${PACKAGE_IDS[0]}`]: () => new Promise(() => undefined) });
+    app = await renderApp(`/packages/${PACKAGE_IDS[0]}`);
+    expect(await screen.findByTestId("package-skeleton-pin-all", HIDDEN)).toHaveStyle({ height: MIN_TOUCH_TARGET });
+  });
+});
+
 describe("the Games tab", () => {
   it("says when the server has no games, and still offers WoW Forever", async () => {
     serve({ ...API, "GET /games": ok([]) });
     app = await renderApp("/");
     expect(await screen.findByText("No games loaded yet.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /World of Warcraft: Forever/ })).toBeTruthy();
+  });
+
+  it("says so too when the only games the server lists have no maps", async () => {
+    serve({ ...API, "GET /games": ok(GAMES.map((game) => ({ ...game, kind: "companion" }))) });
+    app = await renderApp("/");
+    expect(await screen.findByText("No games loaded yet.")).toBeTruthy();
   });
 });
 
@@ -303,8 +391,9 @@ describe("when a pin can't be saved", () => {
     app = await renderApp("/cs2/mirage");
     await fireEvent.press(await pinButton(A_SITE_FROM_RAMP));
     expect((await pinButton(A_SITE_FROM_RAMP, true)).props.accessibilityState.selected).toBe(true);
-    expect(await screen.findByText("Pins won't persist (storage unavailable)")).toBeTruthy();
+    expect(await screen.findByText("Pins and loadout won't persist (storage unavailable)")).toBeTruthy();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "board_prefs_write_failed" }));
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText("Pins won't persist (storage unavailable)")).toBeNull();
+    expect(screen.queryByText("Pins and loadout won't persist (storage unavailable)")).toBeNull();
   });
 });

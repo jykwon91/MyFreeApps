@@ -12,13 +12,14 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
 import FiltersButton from "../../components/filters/FiltersButton";
-import { NO_LINEUPS } from "../../constants/noLineups";
+import { NO_DENSITY, NO_LINEUPS } from "../../constants/noLineups";
 import { LOADOUT_MESSAGES, PIN_MESSAGES, ROUND_MODE_MESSAGES } from "../../constants/boardPins";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
 import { useLoadout } from "../../hooks/useLoadout";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import { useMapBoardView } from "../../hooks/useMapBoardView";
 import { usePins } from "../../hooks/usePins";
+import { useExitRoundModeOnBack } from "../../hooks/useExitRoundModeOnBack";
 import { useScrollToFocusedLineup } from "../../hooks/useScrollToFocusedLineup";
 import { useBoardPrefsUnwritable } from "../../lib/boardPrefs";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
@@ -28,6 +29,7 @@ import type { SideSegment } from "../../types/SideSegment";
 import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
 import { noLineupsMessage } from "../../utils/lineupLabels";
+import { pinnedLineupsInOrder } from "../../utils/pinnedLineupsInOrder";
 import { effectiveUtilities, isLoadoutExcludingAll } from "../../utils/loadout";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
 import { WOW_GAME_NAME } from "../../constants/wowMenu";
@@ -73,6 +75,7 @@ export default function MapDetailScreen() {
   const utilities = effectiveUtilities(loadout.loadout, filters.utilities);
   const isLoadoutEmpty = isLoadoutExcludingAll(loadout.loadout, filters.utilities);
   const utilitiesParam = utilities.length ? utilities.join(",") : undefined;
+  useExitRoundModeOnBack(isRoundMode, () => setRoundMode(false));
   const lineupsQuery = useGetLineupsQuery(
     isCompanion || isLoadoutEmpty
       ? skipToken
@@ -111,7 +114,8 @@ export default function MapDetailScreen() {
   const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
   const filterCount = activeFilterCount(filters) + loadout.loadout.length;
   let densityStatus: MinimapPinsView["densityStatus"] = "loading";
-  if (densityQuery.currentData) densityStatus = "ready";
+  // A board the loadout and chips leave empty asks for no counts: every area has none.
+  if (densityQuery.currentData || isLoadoutEmpty) densityStatus = "ready";
   else if (densityQuery.isError) densityStatus = "failed";
   const header = (
     <Stack.Screen
@@ -164,7 +168,7 @@ export default function MapDetailScreen() {
   const zoneName = filters.zone ? zoneNameOf(detail, filters.zone) : null;
   const minimapPins: MinimapPinsView = {
     zones: detail.zones,
-    density: densityQuery.currentData,
+    density: isLoadoutEmpty ? NO_DENSITY : densityQuery.currentData,
     densityStatus,
     lineups: lineups ?? [],
     pinMode,
@@ -186,6 +190,13 @@ export default function MapDetailScreen() {
     loadout.clear("any");
   }
 
+  /** One tap to the way out: just the loadout when it is all that narrows the board, else everything off. */
+  function emptyBoardAction() {
+    if (hasActiveFilter(filters)) return { label: MAP_BOARD_MESSAGES.clearFilters, onPress: clearFilters };
+    if (loadout.loadout.length > 0) return { label: LOADOUT_MESSAGES.clearLoadout, onPress: () => loadout.clear() };
+    return undefined;
+  }
+
   function renderEmpty() {
     if (!lineups) {
       if (lineupsQuery.error) {
@@ -200,8 +211,8 @@ export default function MapDetailScreen() {
     }
     return (
       <EmptyState
-        action={hasActiveFilter(filters) || loadout.loadout.length > 0 ? { label: MAP_BOARD_MESSAGES.clearFilters, onPress: clearFilters } : undefined}
-        body={noLineupsMessage(detail?.name ?? "", filters, options?.utilities ?? [], game, zoneName)}
+        action={emptyBoardAction()}
+        body={noLineupsMessage(detail?.name ?? "", { ...filters, utilities }, [...(options?.utilities ?? []), ...(options?.loadout ?? [])], game, zoneName)}
         heading={MAP_BOARD_MESSAGES.noLineupsHeading}
       />
     );
@@ -214,11 +225,13 @@ export default function MapDetailScreen() {
         <RoundModeBoard
           game={game}
           hasFailed={Boolean(lineupsQuery.error)}
-          lineups={lineups?.filter((lineup) => pins.isPinned(lineup.id))}
+          lineups={lineups && pinnedLineupsInOrder(lineups, pins.pinnedIds)}
+          onClearFilters={clearFilters}
           onExit={() => setRoundMode(false)}
           onOpenLineup={openLineup}
           onRetry={() => void lineupsQuery.refetch()}
           onUnpin={pins.unpin}
+          pinnedCount={pins.pinnedIds.length}
           status={ROUND_MODE_MESSAGES.statusLabel(game?.name ?? gameSlug, detail.name, sideLabel(filters.side, game))}
         />
       </>

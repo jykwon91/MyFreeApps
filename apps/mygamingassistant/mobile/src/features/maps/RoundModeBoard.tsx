@@ -18,13 +18,25 @@ interface RoundModeBoardProps {
   onExit: () => void;
   onOpenLineup: (lineupId: string) => void;
   onUnpin: (lineupId: string) => void;
+  /** How many lineups are pinned for this map and side, shown or not: more than `lineups` holds when the filters hide some. */
+  pinnedCount: number;
+  onClearFilters: () => void;
 }
 
 /** Round mode: the lineups pinned for this map and side, one big card each, under a strip saying where you are and how to leave. */
-export default function RoundModeBoard({ game, status, lineups, hasFailed, onRetry, onExit, onOpenLineup, onUnpin }: RoundModeBoardProps) {
+export default function RoundModeBoard({ game, status, lineups, hasFailed, onRetry, onExit, onOpenLineup, onUnpin, pinnedCount, onClearFilters }: RoundModeBoardProps) {
   const { colors, spacing, fontSize } = useTheme();
 
   function renderEmpty() {
+    if (lineups && pinnedCount > 0) {
+      return (
+        <EmptyState
+          action={{ label: MAP_BOARD_MESSAGES.clearFilters, onPress: onClearFilters }}
+          body={ROUND_MODE_MESSAGES.noneMatchBody}
+          heading={ROUND_MODE_MESSAGES.noneMatchHeading(pinnedCount)}
+        />
+      );
+    }
     if (lineups) {
       return <EmptyState action={{ label: ROUND_MODE_MESSAGES.backToLineups, onPress: onExit }} body={ROUND_MODE_MESSAGES.noPinsBody} heading={ROUND_MODE_MESSAGES.noPinsHeading} />;
     }

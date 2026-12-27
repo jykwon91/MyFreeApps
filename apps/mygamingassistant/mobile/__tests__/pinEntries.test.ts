@@ -42,6 +42,14 @@ describe("withPins", () => {
   });
 });
 
+describe("withPins after a gap", () => {
+  it("numbers a new pin past the highest order kept, so it can't sort ahead of a later pin", () => {
+    const next = withPins([{ lineup_id: "a", sort_order: 0 }, { lineup_id: "c", sort_order: 5 }], ["d"]);
+    expect(pinnedIdsOf(next)).toEqual(["a", "c", "d"]);
+    expect(next[2].sort_order).toBe(6);
+  });
+});
+
 describe("withoutPin", () => {
   it("takes one out and renumbers the rest", () => {
     const next = withoutPin(

@@ -40,7 +40,7 @@ export default function GamesScreen() {
       ListEmptyComponent={renderEmpty()}
       ListFooterComponent={
         <View style={{ marginTop: games && listed.length === 0 ? 0 : spacing.md }}>
-          {games?.length === 0 ? <Text style={{ marginBottom: spacing.md, fontSize: fontSize.md, color: colors.mutedForeground }}>{GAMES_MESSAGES.noGames}</Text> : null}
+          {games && listed.length === 0 ? <Text style={{ marginBottom: spacing.md, fontSize: fontSize.md, color: colors.mutedForeground }}>{GAMES_MESSAGES.noGames}</Text> : null}
           <WowForeverCard />
         </View>
       }
