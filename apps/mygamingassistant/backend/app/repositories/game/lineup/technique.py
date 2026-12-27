@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
+from app.repositories.game.lineup.column_write import commit_lineup_columns
 
 
 async def list_accepted_lineups_needing_technique(
@@ -66,11 +67,8 @@ async def set_technique(
     Transaction ownership lives here in the repo per PR #687/#695 — the
     ingestion orchestrator and the backfill CLI never call db.commit().
     """
-    lineup.technique = technique
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        technique=technique,
+    )
