@@ -17,7 +17,7 @@ import { useState } from "react";
 import { Keyboard, useWindowDimensions, View } from "react-native";
 import { WEB_BASE_URL } from "../../../constants/api";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENT_WIDE_MIN_WIDTH, TALENTS_TEST_IDS } from "../../../constants/wowTalents";
-import { useTalentUndoToast } from "../../../hooks/useTalentUndoToast";
+import { useUndoToast } from "../../../hooks/useUndoToast";
 import { talentBarPick } from "../../../utils/talentBarPick";
 import { readTreeParam, writeTreeParam } from "../../../utils/talentTreeParam";
 import WowFormScroll from "../shared/WowFormScroll";
@@ -37,7 +37,7 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
   const { spacing } = useTheme();
   const { width } = useWindowDimensions();
   const { build, level, minLevel, brokenLink, order, add, remove, setLevel, reset, restore } = useTalentBuild(trees);
-  const showUndo = useTalentUndoToast();
+  const showUndo = useUndoToast();
   const [params, setParams] = useWowSearchParams();
   // A `?talent=` link opens on that talent; read once, so later picks are the player's own. A tree the tabs were left on comes first.
   const [linked] = useState(() => findTalentPosition(trees, params.get(TALENT_PICK_PARAM)));
@@ -69,7 +69,10 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
         onPress: () => {
           reset();
           setPicked(null);
-          showUndo(TALENTS_COPY.resetDone(className), () => restore(before));
+          showUndo(TALENTS_COPY.resetDone(className), () => {
+            // Points spent since the Reset are the player's: only an untouched reset is undone.
+            if (restore(before)) say(TALENT_MESSAGES.buildRestored);
+          });
         },
       },
     ]);

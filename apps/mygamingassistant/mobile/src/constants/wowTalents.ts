@@ -31,8 +31,9 @@ export const TALENT_MESSAGES = {
   copyLinkFailed: "Couldn't copy the link.",
   reset: "Reset",
   resetTitle: (className: string) => `Reset your ${className} build?`,
-  resetBody: (spent: number) => `This takes back all ${spent} ${spent === 1 ? "point" : "points"}. You can undo it right after.`,
+  resetBody: (spent: number) => `This takes back ${spent === 1 ? "your point" : `all ${spent} points`}. You can undo it right after.`,
   keepBuild: "Keep build",
+  buildRestored: "Build restored.",
   undo: "Undo",
   undoHint: "Puts the build, level and spend order back",
   orderSummary: (count: number) => `${count} ${count === 1 ? "point" : "points"}`,
@@ -69,10 +70,9 @@ export const TALENTS_TEST_IDS = {
 } as const;
 
 /** The phone-only `?tree=` (0 to 2): the tree the tabs are on, so a process restart reopens it. */
+export const TALENT_TREE_PARAM = "tree";
 /** A spend-order row's icon. */
 export const TALENT_ORDER_ICON_SIZE = 24;
-
-export const TALENT_TREE_PARAM = "tree";
 /** From this window width (tablets, landscape) the three trees sit side by side, which leaves no tabs. */
 export const TALENT_WIDE_MIN_WIDTH = 848;
 /** What a point's announcement waits for: ten taps in a row say the last one. */

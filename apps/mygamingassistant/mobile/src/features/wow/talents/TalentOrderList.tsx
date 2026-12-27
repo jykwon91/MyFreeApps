@@ -41,7 +41,7 @@ export default function TalentOrderList({ order, trees, onRemoveLast }: TalentOr
           style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: MIN_TOUCH_TARGET }}
           testID={TALENTS_TEST_IDS.orderRow}
         >
-          <Text style={{ minWidth: spacing.xxl * 2, fontSize: fontSize.sm, color: colors.mutedForeground }}>{TALENT_MESSAGES.levelPrefix(row.level)}</Text>
+          <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ minWidth: spacing.xxl * 2, fontSize: fontSize.sm, color: colors.mutedForeground }}>{TALENT_MESSAGES.levelPrefix(row.level)}</Text>
           <GameIcon icon={fileIcon(row.icon)} size={TALENT_ORDER_ICON_SIZE} />
           <Text accessibilityLabel={TALENT_MESSAGES.orderRow(row.level, row.treeName, row.talentName)} style={{ flex: 1, fontSize: fontSize.md, color: colors.foreground }}>
             <Text style={{ color: colors.mutedForeground }}>{row.treeName}</Text>

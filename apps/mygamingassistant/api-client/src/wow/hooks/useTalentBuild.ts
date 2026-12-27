@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { MAX_TALENT_LEVEL } from "../data/talents/talentConfig";
+import { isResetState } from "../lib/talents/isResetState";
 import { removeFromOrder, settleOrder } from "../lib/talents/talentOrderCode";
 import { readTalentBuild, writeTalentBuild } from "../lib/talents/talentBuildParams";
 import { addBlock, addPoint, emptyBuild, minimumLevel, pointsForLevel, removeBlock, removePoint, totalPoints } from "../lib/talents/talentRules";
@@ -111,7 +112,18 @@ export function useTalentBuild(trees: readonly TalentTree[]): TalentBuildState {
     [change, trees],
   );
 
-  const restore = useCallback((snapshot: TalentBuildSnapshot) => change(() => snapshot), [change]);
+  const restore = useCallback(
+    (snapshot: TalentBuildSnapshot): boolean => {
+      const outcome = { restored: false };
+      // Only while the calculator still stands where Reset left it: points spent since belong to the player, and an old build must not overwrite them.
+      change((read) => {
+        outcome.restored = isResetState(read, snapshot.level);
+        return outcome.restored ? snapshot : null;
+      });
+      return outcome.restored;
+    },
+    [change],
+  );
 
   return { build, level, minLevel: minimumLevel(build), brokenLink: broken, order, add, remove, setLevel, reset, restore };
 }

@@ -372,6 +372,8 @@ describe("the trees", () => {
   });
 });
 
+const HIDDEN = { includeHiddenElements: true } as const;
+
 /** Presses the button of the confirmation the screen asked, as the player would. */
 function answer(buttonText: string) {
   const [, , buttons] = alert.mock.calls.at(-1) ?? [];
@@ -436,6 +438,11 @@ describe("resetting the build", () => {
     expect(screen.queryByText(TALENTS_COPY.resetDone("Mage"))).toBeNull();
   });
 
+  it("words one point as 'your point' rather than 'all 1 point'", () => {
+    expect(TALENT_MESSAGES.resetBody(1)).toBe("This takes back your point. You can undo it right after.");
+    expect(TALENT_MESSAGES.resetBody(3)).toBe("This takes back all 3 points. You can undo it right after.");
+  });
+
   it("takes every point back when confirmed, and says so with an Undo that puts back the build, level and spend order", async () => {
     await open(`${MAGE}?lvl=40`);
     await fireEvent.press(cell(talent.name));
@@ -455,7 +462,7 @@ describe("resetting the build", () => {
     expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(2);
   });
 
-  it("does nothing when its Undo is pressed from another screen the player went on to", async () => {
+  it("closes its Undo toast when the player goes on to another screen, so no dead button is left", async () => {
     await open();
     await fireEvent.press(cell(talent.name));
     await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
@@ -463,10 +470,36 @@ describe("resetting the build", () => {
     await screen.findByText(TALENTS_COPY.resetDone("Mage"));
     await act(async () => router.push("/wow-forever/talents"));
     await screen.findByTestId(TALENTS_TEST_IDS.classes);
+    expect(screen.queryByText(TALENTS_COPY.resetDone("Mage"))).toBeNull();
+    expect(screen.queryByRole("button", { name: TALENT_MESSAGES.undo })).toBeNull();
+  });
+
+  it("keeps the points spent after the Reset when its Undo is pressed, and says nothing was restored", async () => {
+    const [first, second] = mage.trees[0].talents;
+    await open();
+    await fireEvent.press(cell(first.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    await screen.findByText(TALENTS_COPY.resetDone("Mage"));
+    await fireEvent.press(cell(second.name));
+    announce.mockClear();
     await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
-    expect(screen).toHavePathname("/wow-forever/talents");
-    await act(async () => router.back());
-    expect(rankOf(talent.name)).toBe(`rank 0 of ${talent.ranks.length}`);
+    await settle();
+    expect(rankOf(second.name)).toBe(`rank 1 of ${second.ranks.length}`);
+    expect(rankOf(first.name)).toBe(`rank 0 of ${first.ranks.length}`);
+    expect(said()).not.toContain(TALENT_MESSAGES.buildRestored);
+  });
+
+  it("says the build is back, once, after an Undo that restored it", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    await screen.findByText(TALENTS_COPY.resetDone("Mage"));
+    announce.mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
+    await settle();
+    expect(said()).toEqual([TALENT_MESSAGES.buildRestored]);
   });
 
   it("closes its Undo when the screen is left, so a late Undo can't write a build onto the page the player moved to", async () => {
@@ -498,8 +531,10 @@ describe("the spend order", () => {
     await fireEvent.press(cell(talent.name));
     const rows = screen.getAllByTestId(TALENTS_TEST_IDS.orderRow);
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByText("Level 10")).toBeTruthy();
-    expect(within(rows[1]).getByText("Level 11")).toBeTruthy();
+    expect(within(rows[0]).getByText("Level 10", HIDDEN)).toBeTruthy();
+    expect(within(rows[1]).getByText("Level 11", HIDDEN)).toBeTruthy();
+    // The row's own label says the level once; the visible "Level N" is left out of what a screen reader reads.
+    expect(within(rows[0]).getByText("Level 10", HIDDEN).props.importantForAccessibility).toBe("no-hide-descendants");
     expect(within(rows[1]).getByText(talent.name)).toBeTruthy();
     expect(within(rows[0]).queryByTestId(TALENTS_TEST_IDS.orderUndo)).toBeNull();
     expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderUndo)).toHaveLength(1);
