@@ -310,3 +310,53 @@ def test_the_backend_template_matches_the_canonical_app() -> None:
     rel = Path("app/api/mobile_auth.py")
     template = _REPO_ROOT / "infra" / "templates" / "scaffold-mobile-backend" / rel
     assert template.read_text("utf-8") == (_REPO_ROOT / "apps" / "mybookkeeper" / "backend" / rel).read_text("utf-8")
+
+
+class TestTheThrowawayScaffoldCheck:
+    """`_mobile-checks.yml` generates a phone app for a slug with no CI, Dependabot or backend entries (`scaffold-check`)."""
+
+    _SLUG = "scaffold-check"
+
+    def _bare_repo(self, tmp_path: Path) -> Path:
+        shutil.copytree(_REPO_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+        for rel in (".github/workflows/ci.yml", ".github/scripts/ci_changes.py", ".github/dependabot.yml"):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(_REPO_ROOT / rel, tmp_path / rel)
+        app_dir = tmp_path / "apps" / self._SLUG
+        (app_dir / "frontend" / "src").mkdir(parents=True)
+        (app_dir / "app.yaml").write_text(f"app_slug: {self._SLUG}\napp_display_name: Scaffold Check\n", "utf-8")
+        (app_dir / "frontend" / "src" / "routes.tsx").write_text(
+            'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/register" }];\n', "utf-8"
+        )
+        return tmp_path
+
+    def _repo_files(self, repo: Path) -> dict[Path, bytes]:
+        return {p: p.read_bytes() for p in (repo / ".github").rglob("*") if p.is_file()}
+
+    def test_the_ci_step_generates_it_without_wiring_and_edits_no_repo_file(self, tmp_path: Path) -> None:
+        repo = self._bare_repo(tmp_path)
+        before = self._repo_files(repo)
+
+        scaffold_mobile(slug=self._SLUG, repo_root=repo, skip_render=True, skip_npm=True, skip_wiring=True)
+
+        assert (repo / "apps" / self._SLUG / "mobile" / "app" / "register.tsx").is_file()
+        assert self._repo_files(repo) == before
+        assert not (repo / "apps" / self._SLUG / "backend").exists()
+
+    def test_without_the_flag_a_real_app_with_no_rules_fails_instead_of_skipping_silently(self, tmp_path: Path) -> None:
+        repo = self._bare_repo(tmp_path)
+        before = self._repo_files(repo)
+
+        with pytest.raises(ScaffoldError, match="no web rule"):
+            scaffold_mobile(slug=self._SLUG, repo_root=repo, skip_render=True, skip_npm=True)
+
+        assert self._repo_files(repo) == before
+        assert not (repo / "apps" / self._SLUG / "mobile").exists()
+
+    def test_the_workflow_runs_exactly_that(self) -> None:
+        steps = yaml.safe_load((_REPO_ROOT / ".github" / "workflows" / "_mobile-checks.yml").read_text("utf-8"))["jobs"]["checks"]["steps"]
+        [run] = [step["run"] for step in steps if step.get("name") == "Generate a throwaway app from the scaffold"]
+        [command] = [line for line in run.splitlines() if "platform_shared.infra.new_mobile" in line]
+
+        assert "--skip-wiring" in command
+        assert '{ path: "/register" }' in run, "without /register the check would test the single-user shape instead of the template"
