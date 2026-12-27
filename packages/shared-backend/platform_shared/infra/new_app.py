@@ -43,6 +43,7 @@ from pathlib import Path
 import yaml
 
 from platform_shared.infra import render as _render
+from platform_shared.infra.theme_bootstrap import theme_bootstrap_csp_source
 from platform_shared.infra import used_ports as _used_ports
 
 # Tokens substituted in template content. ORDER MATTERS -- longer keys first
@@ -223,7 +224,7 @@ def _write_app_yaml(repo_root: Path, slug: str, *,
         ),
         "csp": (
             "default-src 'self'; "
-            "script-src 'self' 'sha256-pRmp+e9Kbp/gMfqkTunUSwQiXg5fOIUXX1ZIdhOiwW8=' https://challenges.cloudflare.com; "
+            f"script-src 'self' {theme_bootstrap_csp_source(repo_root)} https://challenges.cloudflare.com; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: blob:; "
             "font-src 'self'; "

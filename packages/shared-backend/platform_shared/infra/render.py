@@ -9,7 +9,7 @@ vs checked-in to surface drift.
 CLI:
     python -m platform_shared.infra.render --app <slug>           # render + write
     python -m platform_shared.infra.render --app <slug> --check   # diff vs disk
-    python -m platform_shared.infra.render --all                  # render every app
+    python -m platform_shared.infra.render --all                  # render every app + the scaffold's index.html
     python -m platform_shared.infra.render --all --check          # check every app
 
 The renderer never runs inside a request handler — only from CI, tests, or the
@@ -121,6 +121,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from platform_shared.core.client_error_constants import CLIENT_ERROR_BODY_MAX_SIZE
 from platform_shared.core.tracked_task_constants import API_STOP_GRACE_PERIOD_SECONDS
+from platform_shared.infra.theme_bootstrap import render_index_html
 from platform_shared.infra.worker_healthcheck import normalize_worker_healthcheck
 from platform_shared.infra.worker_stop_grace_period import validate_worker_stop_grace_period
 
@@ -251,6 +252,9 @@ MOBILE_TEMPLATE_MAP: list[tuple[str, str]] = [
 ]
 
 
+SCAFFOLD_INDEX_HTML = "infra/templates/scaffold/frontend/index.html"
+
+
 def _repo_root() -> Path:
     """Return the monorepo root (the dir containing `infra/`, `apps/`, `.github/`)."""
     here = Path(__file__).resolve()
@@ -366,6 +370,9 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(rendered, encoding="utf-8", newline="\n")
         results[dest_rel] = (rendered, current)
+    # The app's own index.html carries the theme-bootstrap script from its single source.
+    index_rel = f"apps/{app_slug}/frontend/index.html"
+    results[index_rel] = render_index_html(repo_root / index_rel, repo_root, write=write)
     return results
 
 
@@ -402,9 +409,16 @@ def _cli() -> int:
 
     repo_root = _repo_root()
     slugs = _list_apps(repo_root) if args.all else [args.app]
+    # The scaffold's index.html is the template new apps start from, so `--all` keeps it in step too.
+    scaffold_index = repo_root / SCAFFOLD_INDEX_HTML if args.all else None
 
     if args.check:
         any_drift = False
+        if scaffold_index is not None:
+            rendered, current = render_index_html(scaffold_index, repo_root, write=False)
+            if rendered != current:
+                any_drift = True
+                print(f"DRIFT in {SCAFFOLD_INDEX_HTML} -- run render --all.", file=sys.stderr)
         for slug in slugs:
             diffs = diff_app(repo_root, slug)
             if diffs:
@@ -415,6 +429,8 @@ def _cli() -> int:
                     print(file=sys.stderr)
         return 1 if any_drift else 0
 
+    if scaffold_index is not None:
+        render_index_html(scaffold_index, repo_root, write=True)
     for slug in slugs:
         render_app(repo_root, slug, write=True)
         print(f"Rendered: {slug}")
