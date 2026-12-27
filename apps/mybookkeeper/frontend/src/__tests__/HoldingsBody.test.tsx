@@ -84,6 +84,36 @@ describe("HoldingsBody", () => {
     expect(screen.getByTestId("holdings-allocation-list")).toHaveTextContent("84.0%");
   });
 
+  it("says nothing about coverage when every holding has a value", () => {
+    renderBody();
+    expect(screen.queryByTestId("holdings-value-coverage")).not.toBeInTheDocument();
+  });
+
+  it("keeps the partial total and says how many holdings it leaves out", () => {
+    const unpriced = holding({
+      id: "h3", ticker_symbol: "XYZ", price: null, price_as_of: null, value_cents: null,
+      cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({ data: { ...LOADED, holdings: [...LOADED.holdings, unpriced] } });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("$3,125.00");
+    expect(screen.getByTestId("holdings-value-coverage")).toHaveTextContent("1 holding has no value and isn't counted.");
+  });
+
+  it("never shows $0.00 when no holding has a value", () => {
+    const unpriced = (id: string) => holding({
+      id, price: null, price_as_of: null, value_cents: null, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({
+      data: {
+        ...LOADED, holdings: [unpriced("h1"), unpriced("h2")], allocation: [],
+        totals: { value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
+      },
+    });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("Not available");
+    expect(screen.getByTestId("holdings-total-value")).not.toHaveTextContent("$0.00");
+    expect(screen.getByTestId("holdings-value-coverage")).toHaveTextContent("2 holdings have no value and aren't counted.");
+  });
+
   it("lists each holding with its value, gain and loss, and names the account across all accounts", () => {
     renderBody();
     const row = within(screen.getByTestId("holding-row-h1"));

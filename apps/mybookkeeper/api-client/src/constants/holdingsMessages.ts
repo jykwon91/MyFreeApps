@@ -15,6 +15,8 @@ export const HOLDINGS_MESSAGES = {
   noHoldingsSynced: "No holdings yet. They arrive with the next bank sync.",
   addFirst: "Add your first holding",
   totalValue: "Value",
+  totalValueNotAvailable: "Not available",
+  valueMissingCoverage: (count: number) => `${count} ${count === 1 ? "holding has" : "holdings have"} no value and ${count === 1 ? "isn't" : "aren't"} counted.`,
   totalCostBasis: "Cost basis",
   totalGainLoss: "Gain / loss",
   gainLossCoverage: "Only holdings with a cost basis count.",
