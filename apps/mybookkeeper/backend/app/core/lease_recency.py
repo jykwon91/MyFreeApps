@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from app.core.lease_enums import LEASE_EXECUTED_STATUSES, LEASE_RUNNING_STATUSES
+from app.core.lease_term_end import effective_end
 
 if TYPE_CHECKING:
     from app.models.leases.signed_lease import SignedLease
@@ -32,3 +33,19 @@ def latest_lease_is_open_ended(leases: Sequence["SignedLease"]) -> bool:
         return False
     latest = max(executed, key=lease_recency_key)
     return latest.ends_on is None and latest.status in LEASE_RUNNING_STATUSES
+
+
+def tenancy_end(leases: Sequence["SignedLease"]) -> _dt.date | None:
+    """When the tenancy ends: the latest end among the tenant's executed leases, or None.
+
+    Only a signed lease counts: a draft, generated or sent renewal the host never got signed
+    says nothing about how long the tenant stays. A lease's end is ``effective_end`` (``ends_on``,
+    or the day the host ended or terminated it, so a month-to-month lease that was ended has an end).
+    None when there is no executed lease, none has an end, or the latest is still running with no
+    ``ends_on`` (month-to-month).
+    """
+    executed = [lease for lease in leases if lease.status in LEASE_EXECUTED_STATUSES]
+    if latest_lease_is_open_ended(executed):
+        return None
+    ends = [end for lease in executed if (end := effective_end(lease)) is not None]
+    return max(ends, default=None)

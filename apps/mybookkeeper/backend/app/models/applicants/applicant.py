@@ -41,7 +41,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.applicant_enums import APPLICANT_STAGES_SQL
 from app.core.encrypted_string_type import EncryptedString
-from app.core.lease_recency import latest_lease_is_open_ended
+from app.core.lease_recency import tenancy_end
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -178,31 +178,23 @@ class Applicant(Base):
 
     @property
     def contract_end(self) -> _dt.date | None:
-        """Latest non-deleted signed lease's ``ends_on`` for this applicant.
+        """When this applicant's tenancy ends, from their non-deleted executed leases (``tenancy_end``).
 
         Returns ``None`` when:
-        - no signed lease exists yet (pre-signature),
-        - no signed lease has an ``ends_on`` populated, OR
+        - no executed lease exists yet (pre-signature; a draft, generated or sent lease
+          does not count),
+        - no executed lease has an end (``ends_on``, or the day it was ended), or the latest
+          running one has no ``ends_on`` (month-to-month), OR
         - the ``signed_leases`` relationship has not been eager-loaded —
           we deliberately do NOT trigger a lazy-load here because the
           ORM is wired to an async session and a sync lazy-load raises
           ``MissingGreenlet``. Callers must ``selectinload`` to get a
           non-None result.
-
-        The relationship is ordered ``ends_on DESC NULLS LAST`` so the
-        head row is the latest. A latest running lease with no ``ends_on``
-        (see ``lease_recency``; a move to month-to-month) is open-ended, so
-        the tenant has no end date even if an older fixed-term lease has one.
         """
         state = sa_inspect(self)
-        if "signed_leases" not in state.dict or not self.signed_leases:
+        if "signed_leases" not in state.dict:
             return None
-        if latest_lease_is_open_ended(self.signed_leases):
-            return None
-        for lease in self.signed_leases:
-            if lease.ends_on is not None:
-                return lease.ends_on
-        return None
+        return tenancy_end(self.signed_leases)
 
     __table_args__ = (
         CheckConstraint(

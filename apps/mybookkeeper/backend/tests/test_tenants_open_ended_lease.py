@@ -260,3 +260,100 @@ async def test_a_signed_month_to_month_lease_is_open_ended(session, owner) -> No
     listed, _ = await _listed_and_counted(session, owner)
 
     assert listed == [tenant.id]
+
+
+async def _end_lease_on(session: AsyncSession, tenant: Applicant, status: str, day: D) -> None:
+    """Stamp ``ended_at`` on the tenant's lease of this status, as ending or terminating one does."""
+    await session.refresh(tenant, ["signed_leases"])
+    lease = next(lease for lease in tenant.signed_leases if lease.status == status)
+    lease.ended_at = _dt.datetime(day.year, day.month, day.day, 12, tzinfo=_dt.timezone.utc)
+    await session.flush()
+
+
+@pytest.mark.parametrize("status", ["draft", "generated", "sent"])
+async def test_an_unsigned_renewal_with_a_future_end_does_not_keep_an_expired_tenant_listed(
+    session, owner, status: str,
+) -> None:
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), D(2027, 1, 1), 10, status),
+    )
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2025, 1, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_a_signed_renewal_with_a_future_end_still_keeps_the_tenant_listed(session, owner) -> None:
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0), (D(2025, 1, 1), D(2027, 1, 1), 10, "signed"),
+    )
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2027, 1, 1)
+
+
+@pytest.mark.parametrize("status", ["terminated", "ended"])
+async def test_a_lone_ended_month_to_month_lease_ends_the_tenancy_on_the_day_it_was_ended(
+    session, owner, status: str,
+) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0, status))
+    await _end_lease_on(session, tenant, status, D(2025, 3, 1))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2025, 3, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_a_lone_month_to_month_lease_ended_in_the_future_is_still_in_force(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0, "terminated"))
+    await _end_lease_on(session, tenant, "terminated", D(2026, 9, 1))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([tenant.id], 1)
+
+
+async def test_an_ended_lease_with_no_end_day_at_all_is_not_guessed_ended(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0, "terminated"))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert (await _with_leases_loaded(session, tenant)).contract_end is None
+
+
+async def test_a_lease_terminated_early_ends_the_tenancy_when_it_was_terminated(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), D(2027, 1, 1), 0, "terminated"))
+    await _end_lease_on(session, tenant, "terminated", D(2025, 6, 1))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([], 0)
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2025, 6, 1)
+
+
+async def test_a_lease_marked_ended_after_it_expired_keeps_its_own_end_date(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0, "ended"))
+    await _end_lease_on(session, tenant, "ended", D(2026, 1, 1))
+
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2025, 1, 1)
+
+
+async def test_a_terminated_month_to_month_then_a_signed_fixed_lease_follows_the_fixed_lease(session, owner) -> None:
+    tenant = await _tenant(
+        session, owner, (D(2024, 1, 1), None, 0, "terminated"), (D(2025, 4, 1), D(2027, 1, 1), 10, "active"),
+    )
+    await _end_lease_on(session, tenant, "terminated", D(2025, 3, 1))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2027, 1, 1)
