@@ -3,7 +3,7 @@ import {
   RENTAL_ROI_TARGET_DEBOUNCE_MS,
 } from "@mybookkeeper/api-client/constants/rentalRoi";
 import { parseTypedTargetReturnPct } from "@mybookkeeper/api-client/utils/rentalRoi";
-import { deviceDecimalSeparator, FIELD_PRESETS, FieldLabel, LoadingRegion, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
+import { deviceDecimalSeparator, FIELD_PRESETS, FieldError, FieldLabel, LoadingRegion, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { RENTAL_ROI_MESSAGES as MESSAGES, RENTAL_ROI_TARGET_INPUT_MIN_WIDTH } from "../../constants/rentalRoi";
@@ -61,6 +61,7 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
         <FieldLabel label={MESSAGES.targetLabel} size="sm" />
         <TextInput
           {...FIELD_PRESETS.decimal}
+          accessibilityHint={problem}
           accessibilityLabel={MESSAGES.targetLabel}
           accessibilityValue={{ text: draft, min: 0, max: 100, now: parseTypedTargetReturnPct(draft, decimalSeparator) ?? value }}
           editable
@@ -90,11 +91,7 @@ export default function RentalRoiTargetInput({ value, onChange, isUpdating }: Re
           </LoadingRegion>
         )}
       </View>
-      {problem ? (
-        <Text style={{ fontSize: fontSize.xs, color: colors.destructiveText }} testID="rental-roi-target-error">
-          {problem}
-        </Text>
-      ) : null}
+      <FieldError message={problem} name={MESSAGES.targetLabel} />
       <Text style={{ fontSize: fontSize.xs, color: colors.mutedForeground }}>{MESSAGES.basedOn}</Text>
     </View>
   );

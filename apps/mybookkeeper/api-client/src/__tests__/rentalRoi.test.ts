@@ -79,9 +79,36 @@ describe("parseTypedTargetReturnPct", () => {
     expect(parseTypedTargetReturnPct("7.5", separator)).toBe(7.5);
   });
 
-  it("clamps to 0-100", () => {
-    expect(parseTypedTargetReturnPct("250", ".")).toBe(100);
+  it("keeps 0 and 100 and refuses anything above 100 instead of clamping it", () => {
     expect(parseTypedTargetReturnPct("0", ",")).toBe(0);
+    expect(parseTypedTargetReturnPct("100", ".")).toBe(100);
+    expect(parseTypedTargetReturnPct("101", ".")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("100.5", ".")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("250", ",")).toBeUndefined();
+  });
+
+  it("reads a separator typed so far, as the old parse did", () => {
+    expect(parseTypedTargetReturnPct("5.", ".")).toBe(5);
+    expect(parseTypedTargetReturnPct("5,", ",")).toBe(5);
+    expect(parseTypedTargetReturnPct("5.", ",")).toBe(5);
+    expect(parseTypedTargetReturnPct(".5", ".")).toBe(0.5);
+  });
+
+  it("accepts a trailing percent sign", () => {
+    expect(parseTypedTargetReturnPct("7%", ".")).toBe(7);
+    expect(parseTypedTargetReturnPct("7,5 %", ",")).toBe(7.5);
+    expect(parseTypedTargetReturnPct("%", ".")).toBeUndefined();
+  });
+
+  it("rounds extra decimals to two places on the keypad's own mark", () => {
+    expect(parseTypedTargetReturnPct("7.555", ".")).toBe(7.56);
+    expect(parseTypedTargetReturnPct("7,555", ",")).toBe(7.56);
+    expect(parseTypedTargetReturnPct("7.5555", ",")).toBe(7.56);
+  });
+
+  it("refuses the other mark with three digits after it, which can only group thousands", () => {
+    expect(parseTypedTargetReturnPct("7.555", ",")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("7,555", ".")).toBeUndefined();
   });
 
   it("uses the default for a blank field", () => {
@@ -92,5 +119,7 @@ describe("parseTypedTargetReturnPct", () => {
     expect(parseTypedTargetReturnPct("abc", ".")).toBeUndefined();
     expect(parseTypedTargetReturnPct("7,5,5", ",")).toBeUndefined();
     expect(parseTypedTargetReturnPct("-5", ".")).toBeUndefined();
+    expect(parseTypedTargetReturnPct(".", ".")).toBeUndefined();
+    expect(parseTypedTargetReturnPct("1,000.5", ".")).toBeUndefined();
   });
 });

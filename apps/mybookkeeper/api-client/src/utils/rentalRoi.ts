@@ -6,12 +6,13 @@ import {
   RENTAL_ROI_DEFAULT_TARGET_PCT,
   RENTAL_ROI_MAX_TARGET_PCT,
   RENTAL_ROI_MIN_TARGET_PCT,
+  RENTAL_ROI_THOUSANDS_DIGITS,
+  RENTAL_ROI_TYPED_TARGET,
 } from "../constants/rentalRoi";
 import { RENTAL_ROI_FULL_WINDOW_MONTHS } from "../constants/rentalRoiWindow";
 import type { RentalRoiHeadline } from "../types/analytics/rental-roi-headline";
 import type { RentalRoiSummary } from "../types/analytics/rental-roi-summary";
 import { formatMoneyCents } from "./mortgageFormat";
-import { normalizeMoneyText } from "./normalizeMoneyText";
 
 /**
  * The target return from a URL param or input: clamped to 0–100, and anything
@@ -25,15 +26,24 @@ export function parseTargetReturnPct(raw: string | null): number {
 }
 
 /**
- * A target return typed on a keypad, clamped to 0–100: "7,5" and "7.5" both read as 7.5 whichever
- * mark the keypad types. Blank is the default; anything that isn't a number is undefined, so the
- * input can say so instead of quietly using the default.
+ * A target return typed on a keypad: "7,5" and "7.5" both read as 7.5 whichever mark the keypad
+ * types; "5." (typed so far), "7%" and extra decimals (rounded to two places) are read too. Blank is
+ * the default. Anything else is undefined, so the input can say so instead of quietly using the
+ * default or clamping: not a number, or above 100, which includes "7.555" on a "," keypad (the "."
+ * can only group thousands there, so it is 7555).
  */
 export function parseTypedTargetReturnPct(text: string, decimalSeparator: DecimalSeparator): number | undefined {
-  const normalized = normalizeMoneyText(text, decimalSeparator);
-  if (normalized === undefined) return undefined;
-  if (normalized === "") return RENTAL_ROI_DEFAULT_TARGET_PCT;
-  return Math.min(RENTAL_ROI_MAX_TARGET_PCT, Math.max(RENTAL_ROI_MIN_TARGET_PCT, Number(normalized)));
+  const trimmed = text.trim();
+  const body = trimmed.replace(/\s*%$/, "").trim();
+  if (body === "") return trimmed === "" ? RENTAL_ROI_DEFAULT_TARGET_PCT : undefined;
+  const match = RENTAL_ROI_TYPED_TARGET.exec(body);
+  if (match === null) return undefined;
+  const [, whole, mark, fraction = ""] = match;
+  if (whole === "" && fraction === "") return undefined;
+  const isThousands = mark !== undefined && mark !== decimalSeparator && fraction.length === RENTAL_ROI_THOUSANDS_DIGITS;
+  const value = isThousands ? Number(`${whole}${fraction}`) : Number(`${whole || "0"}.${fraction || "0"}`);
+  const rounded = Math.round(value * 100) / 100;
+  return rounded > RENTAL_ROI_MAX_TARGET_PCT || rounded < RENTAL_ROI_MIN_TARGET_PCT ? undefined : rounded;
 }
 
 /** Cents → "+$300" / "-$420" / "$0" (whole dollars). */
