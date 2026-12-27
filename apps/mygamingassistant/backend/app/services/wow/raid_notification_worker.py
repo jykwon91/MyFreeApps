@@ -223,14 +223,22 @@ async def process_due_notifications(
                     break
                 stats.claimed += 1
                 outcome = await _dispatch_safely(client, scope, claim, clock)
-                await _record(scope, claim, outcome, clock())
+                gave_up = await _record(scope, claim, outcome, clock())
                 stats.count(outcome)
+                if gave_up:
+                    stats.given_up += 1
                 if isinstance(outcome, Failed) and outcome.global_limit:
                     logger.warning("raid_notifications: global rate limit, ending the run")
                     break
     except Exception:
         logger.exception("raid_notifications: run aborted")
 
+    if stats.given_up or stats.delivery_unknown:
+        # One alert per run, however many rows a Discord outage closed: the rows each log a WARNING.
+        logger.error(
+            "raid_notifications: %d notification(s) given up, %d closed as delivery unknown this run",
+            stats.given_up, stats.delivery_unknown,
+        )
     if stats.busy:
         logger.info("raid_notifications: run done %s", stats.summary())
     return stats
@@ -431,7 +439,8 @@ async def _send_dm(
 # ---------------------------------------------------------------------------
 
 
-async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: datetime) -> None:
+async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: datetime) -> bool:
+    """Write the outcome to the row. True when it used up the row's last attempt."""
     try:
         async with scope() as db:
             row = await wow_raid_notification_delivery_repo.get_for_update(db, claim.id)
@@ -440,17 +449,20 @@ async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: dat
                     "raid_notifications: row gone before bookkeeping (raid cancelled?) id=%s kind=%s event=%s",
                     *claim.log_fields(),
                 )
-                return
-            await _apply(db, row, outcome, now)
+                return False
+            gave_up = await _apply(db, row, outcome, now)
         _log_outcome(claim, outcome)
+        return gave_up
     except Exception:
         # The claim stays stamped; claim_due reclaims it after the stale window.
         logger.exception("raid_notifications: bookkeeping failed id=%s kind=%s event=%s", *claim.log_fields())
+        return False
 
 
-async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, now: datetime) -> None:
+async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, now: datetime) -> bool:
+    """Apply the outcome to the row. True when a failure used up its last attempt."""
     if row.sent_at is not None:  # another run closed it mid-send (same nonce, one message)
-        return
+        return False
     if isinstance(outcome, Sent):
         await wow_raid_notification_delivery_repo.mark_sent(db, row, delivered=outcome.delivered)
     elif isinstance(outcome, Skipped):
@@ -466,10 +478,12 @@ async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, n
             db, row, error=outcome.error, now=now, in_doubt=outcome.in_doubt, retry_after=outcome.retry_after
         )
         if row.attempts >= MAX_ATTEMPTS:
-            logger.error(
+            logger.warning(
                 "raid_notifications: giving up id=%s kind=%s event=%s attempts=%d last_error=%s",
                 row.id, row.kind, row.event_id, row.attempts, outcome.error,
             )
+            return True
+    return False
 
 
 def _log_outcome(claim: _Claim, outcome: Outcome) -> None:

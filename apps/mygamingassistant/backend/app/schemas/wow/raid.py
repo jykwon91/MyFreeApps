@@ -261,23 +261,3 @@ class MemberPrefRead(BaseModel):
     dm_opt_out: bool
     created_at: datetime
     updated_at: datetime
-
-
-# ---------------------------------------------------------------------------
-# WowRaidNotification
-# ---------------------------------------------------------------------------
-
-
-class NotificationRead(BaseModel):
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
-
-    id: uuid.UUID
-    event_id: uuid.UUID
-    kind: str
-    target_user_id: Optional[str]
-    due_at: datetime
-    sent_at: Optional[datetime]
-    attempts: int
-    last_error: Optional[str]
-    claimed_at: Optional[datetime]
-    created_at: datetime

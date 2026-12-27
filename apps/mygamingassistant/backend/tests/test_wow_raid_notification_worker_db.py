@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -833,6 +834,29 @@ async def test_giving_up_while_in_doubt_closes_as_delivery_unknown(
     await db.refresh(row)
     assert row.sent_at is not None and row.send_started_at is None
     assert row.last_error == f"delivery_unknown: gave up after {MAX_ATTEMPTS} attempts, last transport ReadTimeout"
+
+
+async def test_an_outage_that_closes_many_rows_raises_one_error_not_one_per_row(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, caplog: pytest.LogCaptureFixture
+) -> None:
+    db = bound_unit_of_work
+    events = [await _raid(db, starts_at=_NOW + timedelta(hours=40 + hours)) for hours in (0, 1)]
+    rows = [await _row(db, event, "signup_nudge", _NOW - timedelta(minutes=1)) for event in events]
+    for row in rows:
+        row.attempts = MAX_ATTEMPTS - 1
+    await db.flush()
+    fake_discord.always[("POST", f"/channels/{CHANNEL}/messages")] = (503, {"message": "upstream"})
+
+    with caplog.at_level(logging.WARNING, logger=raid_notification_worker.logger.name):
+        stats = await process_due_notifications(now=_NOW)
+
+    assert stats.given_up == len(rows)
+    errors = [record for record in caplog.records if record.levelno >= logging.ERROR]
+    giving_up = [record for record in caplog.records if "giving up" in record.getMessage()]
+    assert len(giving_up) == len(rows) and all(record.levelno == logging.WARNING for record in giving_up)
+    assert [record.getMessage() for record in errors] == [
+        f"raid_notifications: {len(rows)} notification(s) given up, 0 closed as delivery unknown this run"
+    ]
 
 
 async def test_a_chunk_another_worker_recorded_keeps_its_next_send_marker(

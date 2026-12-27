@@ -59,6 +59,7 @@ class RunStats:
     failed: int = 0
     undeliverable: int = 0
     delivery_unknown: int = 0
+    given_up: int = 0
     deferred: int = 0
     completed_events: int = 0
     repeats_posted: int = 0

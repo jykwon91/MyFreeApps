@@ -118,7 +118,7 @@ def _next_chunk(row: WowRaidNotification | None, now: datetime, chunks: int) -> 
         return Sent(detail=f"{chunks} message(s)")
     started = row.send_started_at
     if started is not None and now - started > NONCE_DEDUPE_WINDOW:
-        logger.error(
+        logger.warning(
             "raid_notifications: delivery unknown, not re-sending id=%s kind=%s event=%s chunk=%d attempted_at=%s",
             row.id, row.kind, row.event_id, index, started.isoformat(),
         )
