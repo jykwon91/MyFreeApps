@@ -10,6 +10,7 @@ import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/w
 import SectionCard from "../shared/SectionCard";
 import CityTrainerCards from "./CityTrainerCards";
 import CraftingRoute from "./CraftingRoute";
+import DisenchantOrSellSection from "./DisenchantOrSellSection";
 import ForeverChanges from "./ForeverChanges";
 import HowToSteps from "./HowToSteps";
 import ProfessionRouteSkeleton from "./ProfessionRouteSkeleton";
@@ -47,6 +48,7 @@ export default function CraftingGuide({ profession, faction, zoneId, level, posi
           ) : null}
         </View>
       </SectionCard>
+      {guide.lootRules ? <DisenchantOrSellSection rules={guide.lootRules} /> : null}
       {state.status === "loading" ? <ProfessionRouteSkeleton /> : null}
       {state.status === "error" ? (
         <View testID={PROFESSIONS_TEST_IDS.error}>

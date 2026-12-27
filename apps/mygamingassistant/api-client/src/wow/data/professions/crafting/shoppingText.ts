@@ -1,6 +1,7 @@
 /** The shopping list's fixed words, shared by the website and the phone. */
 export const SHOPPING_TEXT = {
   title: "Shopping list",
+  intro: "Everything the route needs, so you can gather or buy it in one go.",
   scopeLegend: "Shopping list for",
   fromSkill: (skill: number) => `From skill ${skill}`,
   wholeRoute: "Whole route",
