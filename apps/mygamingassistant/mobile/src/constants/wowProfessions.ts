@@ -19,6 +19,15 @@ export const PROFESSIONS_TEST_IDS = {
   skill: "wow-professions-skill",
   status: "wow-professions-status",
   cost: "wow-professions-cost",
+  modes: "wow-professions-modes",
+  profit: "wow-professions-profit",
+  profitNet: "wow-professions-profit-net",
+  prices: "wow-professions-prices",
+  pricesSkeleton: "wow-professions-prices-skeleton",
+  priceField: "wow-professions-price-field",
+  priceReset: "wow-professions-price-reset",
+  formulas: "wow-professions-formulas",
+  slots: "wow-professions-slots",
   specs: "wow-professions-specs",
   row: "wow-professions-row",
   current: "wow-professions-current",
@@ -30,6 +39,8 @@ export const PROFESSIONS_TEST_IDS = {
 } as const;
 
 export const PROFESSION_ICON_SIZE = 24;
+/** The longest a price can be typed ("99999g 99s 99c" is 14): a count of "used / max" shows under each field. */
+export const PRICE_FIELD_MAX_LENGTH = 16;
 export const PROFESSION_CHIP_ICON_SIZE = 16;
 /** Rows the route's loading outline draws. */
 export const PROFESSIONS_SKELETON_ROWS = 4;
@@ -41,6 +52,11 @@ export const PROFESSIONS_MESSAGES = {
   routeFailed: (label: string) => `The ${label} leveling route didn't load.`,
   retry: "Retry",
   pickerLabel: (group: string, profession: string) => `${group === MINE_GROUP_LABEL ? "Your" : group} professions: ${profession}`,
+  routeChoice: "Route",
+  priceUndoHint: "Puts your own prices back",
+  makes: (count: number) => `Makes ${count}`,
+  priceCounter: (used: number) => `${used} / ${PRICE_FIELD_MAX_LENGTH}`,
+  pricesActionLabel: (summary: string) => `Prices, ${summary}`,
   expectedCost: (text: string) => `Expected cost: ${text}`,
   worksWith: (name: string) => `Works well with ${name}. `,
   retrying: "Retrying…",
