@@ -598,6 +598,7 @@ it("names an unreadable move-in date by its label, marks that field, and doesn't
 
   await fireEvent.changeText(screen.getByLabelText(/^Move-in/), "May 1, 2026");
   await waitFor(() => expect(screen.queryByText(PLACEHOLDER_PROBLEM_MESSAGES.unreadable_date, SHOWN)).toBeNull());
+  expect(screen.queryByText("I couldn't read the date in Move-in. Use a form like 2026-05-01 or May 1, 2026.")).toBeNull();
 });
 
 it("pulls the fields again when a template changed after they loaded", async () => {
