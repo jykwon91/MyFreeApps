@@ -1,5 +1,5 @@
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { RENT_MANAGE_MESSAGES } from "../../constants/rentManage";
 import { REMINDER_SETUP_MESSAGES } from "../../constants/rentReminderSetup";
@@ -14,7 +14,7 @@ function commonFailure(error: unknown): string | null {
   if (writeOutcome(error) === "unknown") return RENT_MANAGE_MESSAGES.unsure;
   switch (httpStatus(error)) {
     case 403:
-      return isDemoRefusal(error) ? RENT_MANAGE_MESSAGES.demo : RENT_MANAGE_MESSAGES.viewOnly;
+      return forbiddenMessage(error, { demo: RENT_MANAGE_MESSAGES.demo, viewOnly: RENT_MANAGE_MESSAGES.viewOnly });
     case 404:
       return RENT_MANAGE_MESSAGES.gone;
     default:

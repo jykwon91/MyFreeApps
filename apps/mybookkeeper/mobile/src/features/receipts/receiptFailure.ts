@@ -1,7 +1,7 @@
 import { DEMO_EMAIL_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
 import { RECEIPT_SEND_ERROR_MESSAGES } from "@mybookkeeper/api-client/constants/receiptSendErrorMessages";
 import { RECEIPT_SEND_FINISHED_CODES } from "@mybookkeeper/api-client/constants/receiptSendFinishedCodes";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { receiptSendErrorCode } from "@mybookkeeper/api-client/utils/receiptSendErrorCode";
 import { receiptSendErrorMessage } from "@mybookkeeper/api-client/utils/receiptSendErrorMessage";
 import { RECONNECT_IN_INTEGRATIONS, RECEIPTS_MESSAGES as MESSAGES } from "../../constants/receipts";
@@ -27,7 +27,7 @@ export function sendFailure(error: unknown): ReceiptSendFailure {
   if (status >= 500 && typeof serverDetail(error) !== "string") return { kind: "unsure" };
   switch (status) {
     case 403:
-      return { kind: "message", message: isDemoRefusal(error) ? DEMO_EMAIL_REFUSED : MESSAGES.viewerRefused };
+      return { kind: "message", message: forbiddenMessage(error, { demo: DEMO_EMAIL_REFUSED, viewOnly: MESSAGES.viewerRefused }) };
     case 404:
       return { kind: "finished", message: MESSAGES.gone };
     case 422:

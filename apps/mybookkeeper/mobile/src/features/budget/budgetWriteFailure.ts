@@ -1,6 +1,6 @@
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { BUDGET_WRITE_MESSAGES as MESSAGES } from "../../constants/budget";
@@ -10,7 +10,7 @@ export function budgetWriteFailure(error: unknown): string {
   if (writeOutcome(error) === "unknown") return MESSAGES.unsure;
   switch (httpStatus(error)) {
     case 403:
-      return isDemoRefusal(error) ? MESSAGES.demo : MESSAGES.viewOnly;
+      return forbiddenMessage(error, { demo: MESSAGES.demo, viewOnly: MESSAGES.viewOnly });
     case 404:
       return MESSAGES.gone;
     case 409:

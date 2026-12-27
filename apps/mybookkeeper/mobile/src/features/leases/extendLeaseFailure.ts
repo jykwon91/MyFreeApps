@@ -1,6 +1,6 @@
 import { DEMO_EXTEND_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
 import { leaseExtendEmailTooMany } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { leaseEmailRateLimit } from "@mybookkeeper/api-client/utils/leaseEmailRateLimit";
 import { LEASE_MESSAGES } from "../../constants/leases";
 import { UPLOAD_MESSAGES } from "../../constants/uploads";
@@ -17,7 +17,7 @@ export function extendLeaseFailure(error: unknown): string | null {
   if (limit) return leaseExtendEmailTooMany(limit.retryAfterSeconds);
   switch (httpStatus(error)) {
     case 403:
-      return isDemoRefusal(error) ? DEMO_EXTEND_REFUSED : UPLOAD_MESSAGES.notAllowed;
+      return forbiddenMessage(error, { demo: DEMO_EXTEND_REFUSED, viewOnly: UPLOAD_MESSAGES.notAllowed });
     case 404:
       return LEASE_MESSAGES.goneWhileChanging;
     case 409:
