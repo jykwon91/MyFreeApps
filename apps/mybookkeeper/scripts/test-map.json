@@ -2626,7 +2626,7 @@
         "api-client/src/utils/plaidItemFormat.ts",
         "api-client/src/utils/suggestPlaidAccountMatch.ts",
         "backend/app/mappers/plaid_holding_mapper.py",
-        "frontend/src/shared/lib/plaidInvestmentsNote.ts",
+        "api-client/src/utils/plaidInvestmentsNote.ts",
         "mobile/src/features/financialAccounts/",
         "mobile/src/constants/bankConnections.ts",
         "mobile/src/types/PlaidLinkFlow.ts",

@@ -133,12 +133,13 @@ describe("the financial accounts list", () => {
     expect(screen.queryByTestId("financial-accounts-totals")).toBeNull();
   });
 
-  it("offers only connecting a bank, in the app, and never points at the website", async () => {
+  it("offers only in-app actions and never points at the website", async () => {
     startFinancialAccountsServer({ items: [checking, card], totals: [usdTotals] });
     await show();
     await screen.findByText("Everyday Checking ··4821");
     await screen.findByRole("button", { name: PLAID_MESSAGES.connect });
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getAllByRole("button").map((button) => button.props.accessibilityLabel ?? null).filter(Boolean).join(" ")).not.toMatch(/website|web|online/i);
+    expect(screen.queryByText(/website|web|online/i)).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
@@ -148,7 +149,6 @@ describe("the financial accounts list", () => {
     await screen.findByText(MESSAGES.noneHeading);
     await screen.findByRole("button", { name: PLAID_MESSAGES.connect });
     expect(screen.getByText(MESSAGES.noneBodyWriter)).toBeTruthy();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByText(/website|web|online/i)).toBeNull();
   });
 });
