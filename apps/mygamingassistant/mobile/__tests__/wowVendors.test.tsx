@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { PVP_RANK_REWARDS, PVP_REWARDS_SOURCE, PVP_REWARDS_TEXT } from "@mygamingassistant/api-client/wow/data/vendors/pvpRankRewards";
 import { VENDOR_ITEMS_CHECK } from "@mygamingassistant/api-client/wow/data/vendors/vendorItemsCheck";
@@ -117,9 +118,9 @@ describe("opening the vendors", () => {
     const spots = vendors.flatMap((v) => v.places.filter((p) => p.kind === "spot").map((place) => ({ vendor: v, place })));
     expect(spots.length).toBeGreaterThan(0);
     const [{ vendor, place }] = spots;
-    const hallLinks = within(screen.getByTestId(VENDORS_TEST_IDS.pvp)).getAllByRole("link", { name: /^Directions: / });
-    expect(screen.getAllByRole("link", { name: /^Directions: / })).toHaveLength(spots.length + hallLinks.length);
-    const [link] = screen.getAllByRole("link", { name: `Directions: ${vendor.name}` });
+    const hallLinks = within(screen.getByTestId(VENDORS_TEST_IDS.pvp)).getAllByRole("link", { name: /^Directions to / });
+    expect(screen.getAllByRole("link", { name: /^Directions to / })).toHaveLength(spots.length + hallLinks.length);
+    const [link] = screen.getAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(vendor.name) });
     await fireEvent.press(link);
     expect(screen).toHavePathname("/wow-forever/map");
     expect(screen).toHaveSearchParams(directionsParams(place));
@@ -129,7 +130,7 @@ describe("opening the vendors", () => {
     setPlayer({});
     await open();
     const hall = within(screen.getAllByTestId(VENDORS_TEST_IDS.hall)[0]);
-    expect(hall.getByRole("link", { name: /^Directions: / })).toBeTruthy();
+    expect(hall.getByRole("link", { name: /^Directions to / })).toBeTruthy();
   });
 
   it("follows the saved class and level", async () => {

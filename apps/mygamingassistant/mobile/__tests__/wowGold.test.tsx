@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
@@ -318,10 +319,10 @@ describe("gold from herbs", () => {
     await open();
     const row = within((await screen.findAllByTestId(GOLD_TEST_IDS.herbRow))[withOthers]);
     const best = rows[withOthers];
-    expect(row.getByRole("link", { name: `Directions: ${best.name} in ${best.spot.zoneName}` })).toBeTruthy();
+    expect(row.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${best.spot.zoneName}`) })).toBeTruthy();
     const others = within(row.getByTestId(GOLD_TEST_IDS.herbOthers));
-    for (const other of best.others) expect(others.getByRole("link", { name: `Directions: ${best.name} in ${other.spot.zoneName}` })).toBeTruthy();
-    await fireEvent.press(others.getByRole("link", { name: `Directions: ${best.name} in ${best.others[0].spot.zoneName}` }));
+    for (const other of best.others) expect(others.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${other.spot.zoneName}`) })).toBeTruthy();
+    await fireEvent.press(others.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${best.others[0].spot.zoneName}`) }));
     expect(screen).toHavePathname("/wow-forever/map");
     expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
   });

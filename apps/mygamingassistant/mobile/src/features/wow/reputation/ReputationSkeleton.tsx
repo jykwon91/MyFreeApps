@@ -2,6 +2,7 @@ import { REPUTATION_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/dat
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { REPUTATION_MESSAGES, REPUTATION_ROWS_PER_SKELETON_CARD, REPUTATION_TEST_IDS } from "../../../constants/wowReputation";
+import DirectionsLinkSkeleton from "../shared/DirectionsLinkSkeleton";
 
 /** Stands in for the page below the About row: the filters card, a count, then faction cards (name, how to earn it, reward rows). */
 export default function ReputationSkeleton() {
@@ -29,9 +30,7 @@ export default function ReputationSkeleton() {
               <Skeleton height={MIN_TOUCH_TARGET} width="65%" />
               <Skeleton height={fontSize.sm} width="40%" />
               <Skeleton height={fontSize.sm} width="70%" />
-              <View testID={REPUTATION_TEST_IDS.directionsSkeleton}>
-                <Skeleton height={MIN_TOUCH_TARGET} width="40%" />
-              </View>
+              <DirectionsLinkSkeleton testID={REPUTATION_TEST_IDS.directionsSkeleton} />
             </View>
           ))}
         </View>

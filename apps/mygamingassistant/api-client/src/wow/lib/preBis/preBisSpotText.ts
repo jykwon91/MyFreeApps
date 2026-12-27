@@ -6,7 +6,7 @@ export function spotText(spot: PreBisSpot): string {
   return `${spot.subzone ? `${spot.subzone}, ` : ""}${spot.zoneName} (${spot.x}, ${spot.y})`;
 }
 
-/** The World Map on a place, with no directions (the phone's pre-BiS spots; the website opens directions). */
+/** The World Map on a place, with no directions. */
 export function spotPlainMapHref(spot: PreBisSpot): string {
   const to = formatEndpoint({ kind: ENDPOINT_KIND.point, zoneId: spot.zoneId, x: spot.x, y: spot.y });
   return `/wow-forever/map?to=${encodeURIComponent(to)}`;

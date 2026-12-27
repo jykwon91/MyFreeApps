@@ -18,6 +18,7 @@ export const FARM_TEST_IDS = {
   notFound: "wow-farm-not-found",
   skeleton: "wow-farm-skeleton",
   skeletonChip: "wow-farm-skeleton-chip",
+  skeletonDirections: "wow-farm-skeleton-directions",
   skeletonMaterial: "wow-farm-skeleton-material",
   recipeLink: "wow-recipes-farm-link",
 } as const;

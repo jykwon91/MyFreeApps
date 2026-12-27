@@ -25,6 +25,8 @@ describe("the farm page while it loads", () => {
     expect(await screen.findByTestId(FARM_TEST_IDS.skeleton, HIDDEN)).toBeTruthy();
     expect(screen.getAllByTestId(FARM_TEST_IDS.skeletonChip, HIDDEN)).toHaveLength(FARM_SKELETON.chips);
     expect(screen.getAllByTestId(FARM_TEST_IDS.skeletonMaterial, HIDDEN)).toHaveLength(FARM_SKELETON.sections);
+    // Each material card's rows end in the Directions link.
+    expect(screen.getAllByTestId(FARM_TEST_IDS.skeletonDirections, HIDDEN)).toHaveLength(FARM_SKELETON.sections * FARM_SKELETON.rows);
     expect(screen.getAllByLabelText(FARM_MESSAGES.loading, HIDDEN)).toHaveLength(1);
     expect(screen.queryByTestId(FARM_TEST_IDS.notFound, HIDDEN)).toBeNull();
   });

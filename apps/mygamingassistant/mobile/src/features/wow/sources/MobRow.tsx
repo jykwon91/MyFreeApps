@@ -2,6 +2,7 @@ import { describeMob } from "@mygamingassistant/api-client/wow/food/recipeSource
 import type { DropMob } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
+import DirectionsLink from "../shared/DirectionsLink";
 import SourceRowFrame from "./SourceRowFrame";
 import SpotLine from "./SpotLine";
 
@@ -13,7 +14,7 @@ interface MobRowProps {
   note?: string;
 }
 
-/** "Goretusk (level 14–15) · 39.2%", and where its biggest pack is. */
+/** "Goretusk (level 14–15) · 39.2%", where its biggest pack is, and Directions there. */
 export default function MobRow({ mob, warning = "", note = "" }: MobRowProps) {
   const { colors, fontSize } = useTheme();
   return (
@@ -23,6 +24,7 @@ export default function MobRow({ mob, warning = "", note = "" }: MobRowProps) {
         {note ? <Text style={{ color: colors.mutedForeground }}> · {note}</Text> : null}
       </Text>
       {mob.spot ? <SpotLine spot={mob.spot} warning={warning} /> : null}
+      {mob.spot ? <DirectionsLink name={mob.name} spot={mob.spot} /> : null}
     </SourceRowFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { VENDORS_FIRST, VENDORS_MAX } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 import { INSTANCE_MOB_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceMobKind";
@@ -68,7 +69,7 @@ describe("the vendors of an item", () => {
 
   it("gives each vendor a Directions link that opens the map's route to where they stand", async () => {
     await render(<VendorList faction={FACTION.alliance} vendors={[vendor(1, FACTION.alliance, { zoneId: 1519, x: 77.5, y: 52.7 })]} zoneId={null} />);
-    await fireEvent.press(screen.getByRole("link", { name: "Directions: Vendor 1" }));
+    await fireEvent.press(screen.getByRole("link", { name: DIRECTIONS_COPY.directionsTo("Vendor 1") }));
     expect(mockPush).toHaveBeenCalledWith(directionsHref({ zoneId: 1519, x: 77.5, y: 52.7 }));
   });
 

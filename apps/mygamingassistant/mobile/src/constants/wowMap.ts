@@ -129,7 +129,7 @@ export const MAP_SCROLL_THROTTLE_MS = 100;
 /** A change to the search results is read out once the typing stops for this long. */
 export const MAP_ANNOUNCE_DELAY_MS = 600;
 
-const MAP_MESSAGES_SHOW_ON_MAP_AFTER = "show on map";
+const MAP_MESSAGES_DIRECTIONS_AFTER = "directions";
 
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
@@ -178,9 +178,9 @@ export const MAP_MESSAGES = {
   directions: "Directions",
   /** Starts with what the button or link says, so voice control can name it. */
   showOnMapLabel: (name: string, label: string = WORLD_MAP_COPY.showOnMap) => `${label}: ${name}`,
-  /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), show on map". */
-  showOnMapAfter: MAP_MESSAGES_SHOW_ON_MAP_AFTER,
-  placeOnMapLabel: (place: string) => `${place}, ${MAP_MESSAGES_SHOW_ON_MAP_AFTER}`,
+  /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), directions". */
+  directionsAfter: MAP_MESSAGES_DIRECTIONS_AFTER,
+  placeDirectionsLabel: (place: string) => `${place}, ${MAP_MESSAGES_DIRECTIONS_AFTER}`,
   mapLabel: (name: string, count: number) => `Map: ${name}, ${count === 1 ? "1 place" : `${count} places`}`,
   mapTitle: (name: string) => `Map: ${name}`,
   mapHint: "Pinch or double-tap to zoom, drag to move, tap a pin to pick it, hold to say you're there",

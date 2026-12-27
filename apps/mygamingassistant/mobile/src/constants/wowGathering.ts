@@ -19,6 +19,8 @@ export const GATHERING_SKELETON_ZONES = 3;
 export const GATHERING_TEST_IDS = {
   guide: "wow-gathering",
   skeleton: "wow-gathering-skeleton",
+  zoneSkeleton: "wow-gathering-zone-skeleton",
+  directionsSkeleton: "wow-gathering-directions-skeleton",
   now: "wow-gathering-now",
   skinNow: "wow-gathering-skin-now",
   capped: "wow-gathering-capped",

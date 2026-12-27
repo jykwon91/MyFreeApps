@@ -41,6 +41,7 @@ export const ITEM_COUNT_ANNOUNCE_DELAY_MS = 800;
 /** Lines the item page's tooltip skeleton draws. */
 export const ITEM_TOOLTIP_SKELETON_LINES = 8;
 export const ITEM_SOURCE_SKELETON_BLOCKS = 2;
+export const ITEM_SKELETON_DIRECTIONS_TEST_ID = "wow-item-skeleton-directions";
 
 /**
  * The Items list's windowing: ten thousand rows in one FlatList, so a short window of mounted rows (the default keeps 21 screens

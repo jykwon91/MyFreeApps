@@ -26,6 +26,7 @@ export const FOOD_TEST_IDS = {
   recipe: "wow-food-recipe",
   prices: "wow-food-prices",
   reagents: "wow-food-reagents",
+  directionsSkeleton: "wow-food-directions-skeleton",
   reagent: "wow-food-reagent",
   cookAt: "wow-food-cook-at",
   notFound: "wow-food-not-found",

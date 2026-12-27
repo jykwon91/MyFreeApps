@@ -328,6 +328,8 @@ describe("while the food loads", () => {
       expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     }
     expect(screen.getAllByTestId(FOOD_TEST_IDS.reagent, HIDDEN)).toHaveLength(FOOD_SKELETON.reagents);
+    // Each ingredient shows where to get it, with a Directions link a touch target tall.
+    expect(screen.getAllByTestId(FOOD_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(FOOD_SKELETON.reagents);
   });
 
   it("says it couldn't load the picker and tries again in place", async () => {

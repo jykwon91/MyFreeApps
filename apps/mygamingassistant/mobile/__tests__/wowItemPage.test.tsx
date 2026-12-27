@@ -7,7 +7,7 @@ import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages
 import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
+import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_SKELETON_DIRECTIONS_TEST_ID, ITEM_SOURCE_SKELETON_BLOCKS, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import { propValues } from "../test-support/renderedProps";
 import { renderApp } from "../test-support/renderApp";
 import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
@@ -199,6 +199,8 @@ describe("while an item loads, and when it fails", () => {
     await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
     const skeleton = await screen.findByTestId(ITEM_TEST_ID);
     for (const id of [ITEM_TEST_IDS.header, ITEM_TEST_IDS.tooltip, ITEM_TEST_IDS.howToGet]) expect(within(skeleton).getAllByTestId(id)).toHaveLength(1);
+    // Each source block ends in its Directions link.
+    expect(within(skeleton).getAllByTestId(ITEM_SKELETON_DIRECTIONS_TEST_ID)).toHaveLength(ITEM_SOURCE_SKELETON_BLOCKS);
     // The About row's place, so nothing jumps when the page arrives.
     expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: MIN_TOUCH_TARGET });
   });

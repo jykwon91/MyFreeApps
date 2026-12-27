@@ -6,9 +6,10 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { FOOD_MESSAGES } from "../../../constants/wowFood";
+import DirectionsLink from "../shared/DirectionsLink";
 import SourceRowFrame from "../sources/SourceRowFrame";
 
-/** "“Westfall Stew”", "level 11 quest", and who gives it and where. */
+/** "“Westfall Stew”", "level 11 quest", who gives it and where, and Directions there. */
 export default function FoodQuestRow({ quest, faction }: { quest: QuestSource; faction: PlayerFaction }) {
   const { colors, fontSize } = useTheme();
   const giver = npcFor(quest.givers, faction);
@@ -17,6 +18,7 @@ export default function FoodQuestRow({ quest, faction }: { quest: QuestSource; f
       <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{ITEM_SOURCES_COPY.questTitle(quest.title)}</Text>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{FOOD_MESSAGES.questLevel(quest.level)}</Text>
       {giver ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{ITEM_SOURCES_COPY.questFrom(giver.name, placeLabel(giver))}</Text> : null}
+      {giver ? <DirectionsLink name={giver.name} spot={giver} /> : null}
     </SourceRowFrame>
   );
 }

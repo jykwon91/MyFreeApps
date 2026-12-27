@@ -6,7 +6,7 @@ import type { NodeGatheringGuide } from "@mygamingassistant/api-client/wow/types
 import { GATHERING_PROFESSION } from "@mygamingassistant/api-client/wow/types/gathering/gatheringProfession";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
-import { GATHERING_MESSAGES, GATHERING_TEST_IDS } from "../src/constants/wowGathering";
+import { GATHERING_MESSAGES, GATHERING_SKELETON_ZONES, GATHERING_TEST_IDS } from "../src/constants/wowGathering";
 import RootLayout from "../app/_layout";
 import GatheringGuide from "../src/features/wow/gathering/GatheringGuide";
 import "../src/lib/store";
@@ -38,7 +38,10 @@ describe("the Mining guide", () => {
     expect(await screen.findByText(GATHERING_MESSAGES.nowTitle("mine"))).toBeTruthy();
     const now = await screen.findByTestId(GATHERING_TEST_IDS.now, HIDDEN);
     expect(within(now).getByText("Copper Vein", HIDDEN)).toBeTruthy();
-    expect(screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN).length).toBeGreaterThan(0);
+    const zones = screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN);
+    expect(zones.length).toBeGreaterThan(0);
+    // Every zone ends in the Directions link to its busiest spot, outside the zone's one spoken group.
+    for (const zone of zones) expect(within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN })).toHaveLength(1);
     expect(screen.getAllByTestId(GATHERING_TEST_IDS.band, HIDDEN).length).toBeGreaterThan(0);
     expect(screen.getByText(GATHERING_MESSAGES.routeTitle)).toBeTruthy();
   });
@@ -93,7 +96,9 @@ describe("the Skinning guide", () => {
   it("shows the beast levels for your skill and level, the zones, and leather by level when opened", async () => {
     await open(GATHERING_PROFESSION.skinning, 115);
     expect(await screen.findByTestId(GATHERING_TEST_IDS.skinNow, HIDDEN)).toBeTruthy();
-    expect(screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN).length).toBeGreaterThan(0);
+    const zones = screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN);
+    expect(zones.length).toBeGreaterThan(0);
+    for (const zone of zones) expect(within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN }).length).toBeGreaterThan(0);
     const leather = screen.getByTestId(GATHERING_TEST_IDS.leather, HIDDEN);
     await fireEvent.press(within(leather).getByRole("button", HIDDEN));
     expect((await screen.findAllByText(GATHERING_MESSAGES.yourRange, { ...HIDDEN, exact: false })).length).toBeGreaterThan(0);
@@ -107,6 +112,9 @@ describe("while the data loads, and when it fails", () => {
     await open(GATHERING_PROFESSION.mining, 40);
     expect(await screen.findByTestId(GATHERING_TEST_IDS.skeleton, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId(GATHERING_TEST_IDS.now, HIDDEN)).toBeNull();
+    // Each zone is its lines, then its Directions link.
+    expect(screen.getAllByTestId(GATHERING_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(GATHERING_SKELETON_ZONES);
+    expect(screen.getAllByTestId(GATHERING_TEST_IDS.zoneSkeleton, HIDDEN)).toHaveLength(GATHERING_SKELETON_ZONES);
     arrive(await realNodes(GATHERING_GUIDES.mining as NodeGatheringGuide));
     expect(await screen.findByTestId(GATHERING_TEST_IDS.now, HIDDEN)).toBeTruthy();
     expect(screen.queryByTestId(GATHERING_TEST_IDS.skeleton, HIDDEN)).toBeNull();

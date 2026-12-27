@@ -395,21 +395,20 @@ describe("the parts of the plan", () => {
     expect(screen.queryByText(PRE_BIS_COPY.ritual, HIDDEN)).toBeNull();
   });
 
-  it("opens the World Map on a place, and keeps each source badge", async () => {
+  it("opens the World Map's directions to a place, and keeps each source badge", async () => {
     saveGear();
     await open();
     await section(PRE_BIS_TAB_LABELS.route);
     const [leg] = screen.getAllByTestId(T.leg, HIDDEN);
     // Its spoken name starts with what it says (the place), then what it does.
-    const place = within(leg).getAllByRole("link", { name: new RegExp(`^.+ \\(\\d+(\\.\\d+)?, \\d+(\\.\\d+)?\\), ${MAP_MESSAGES.showOnMapAfter}$`), ...HIDDEN })[0];
+    const place = within(leg).getAllByRole("link", { name: new RegExp(`^.+ \\(\\d+(\\.\\d+)?, \\d+(\\.\\d+)?\\), ${MAP_MESSAGES.directionsAfter}$`), ...HIDDEN })[0];
     expect(String(place.props.accessibilityLabel).startsWith(within(place).getByText(/\(\d/, HIDDEN).props.children)).toBe(true);
     expect(within(leg).getAllByRole("button", { name: /^Classic data/, ...HIDDEN }).length).toBeGreaterThan(0);
     const [, x, y] = /\((\d+(?:\.\d+)?), (\d+(?:\.\d+)?)\)/.exec(String(place.props.accessibilityLabel)) ?? [];
     await fireEvent.press(place);
     expect(screen).toHavePathname("/wow-forever/map");
-    // A plain map link (no Directions); the map adds its view to the link's own params.
-    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(new RegExp(`^pt:\\d+,${x},${y}$`)) }));
-    expect(screen).toHaveSearchParams(expect.not.objectContaining({ dir: expect.anything() }));
+    // The website's link: the map with the way there open; the map adds its view to the link's own params.
+    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(new RegExp(`^pt:\\d+,${x},${y}$`)), dir: "1" }));
     expect(await screen.findByTestId(MAP_TEST_IDS.screen, HIDDEN)).toBeTruthy();
   });
 
