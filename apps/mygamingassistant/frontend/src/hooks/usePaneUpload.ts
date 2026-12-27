@@ -121,7 +121,8 @@ export function usePaneUpload() {
         xhr.addEventListener("error", () => reject(new Error("Upload network error")));
         xhr.addEventListener("timeout", () => reject(new Error("Upload timed out")));
         xhr.addEventListener("abort", () => reject(new Error("Upload aborted")));
-        xhr.open("PUT", urlResp.upload_url);
+        // Explicit async: see lib/storage.ts (Discord SDK's patched open() is sync without it).
+        xhr.open("PUT", urlResp.upload_url, true);
         xhr.setRequestHeader("Content-Type", file.type);
         xhr.send(file);
       });
