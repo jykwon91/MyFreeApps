@@ -131,7 +131,8 @@ async def call_claude_with_meta(
 
     Returns a dict with keys:
         - ``parsed``: dict — the parsed JSON response.
-        - ``input_tokens``: int — usage.input_tokens (0 if unavailable).
+        - ``input_tokens``: int — usage.input_tokens (0 if unavailable); excludes cache tokens,
+          which ``cost_usd`` includes, so summed tokens-in and cost differ by design.
         - ``output_tokens``: int — usage.output_tokens (0 if unavailable).
         - ``cost_usd``: Decimal — computed via the same pricing used by
           ``_record_log``.
