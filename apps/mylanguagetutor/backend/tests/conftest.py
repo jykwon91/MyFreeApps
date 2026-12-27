@@ -67,11 +67,12 @@ def _reset_rate_limiters():
         password_reset_submit_limiter,
         health_limiter,
         register_limiter,
+        report_limiter,
         totp_limiter,
         turn_limiter,
     )
 
-    limiters = (login_limiter, register_limiter, totp_limiter, turn_limiter, password_reset_limiter, password_reset_submit_limiter, health_limiter, email_verify_limiter)
+    limiters = (login_limiter, register_limiter, totp_limiter, turn_limiter, report_limiter, password_reset_limiter, password_reset_submit_limiter, health_limiter, email_verify_limiter)
     for limiter in limiters:
         limiter.reset()
     yield

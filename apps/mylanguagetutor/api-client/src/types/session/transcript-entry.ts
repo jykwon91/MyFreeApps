@@ -4,6 +4,8 @@ import type { CorrectionItem } from "../tutor/correction-item";
 export interface TranscriptEntry {
   /** Client-side key (stable before the server assigns a turn id). */
   key: string;
+  /** The server's id for the turn, once ``turn.started`` arrives; what a correction report names. */
+  turnId: string | null;
   learnerText: string;
   replyText: string;
   translation: string | null;

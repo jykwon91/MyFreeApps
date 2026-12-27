@@ -27,7 +27,7 @@ function TranscriptItem({ entry, languageName, showRetryPrompt, busy, canReplay,
       {entry.correctionsMissing ? (
         <Text style={{ paddingHorizontal: spacing.xs, color: colors.mutedForeground, fontSize: fontSize.xs }}>{PRACTICE_COPY.correctionsMissing}</Text>
       ) : null}
-      <CorrectionList corrections={entry.corrections} languageName={languageName} />
+      <CorrectionList corrections={entry.corrections} languageName={languageName} turnId={entry.turnId} />
       {showRetryPrompt && entry.retryPrompt ? (
         <RetryPrompt disabled={busy} onSkip={() => onSkipRetry(entry.key)} onTry={onTryRetry} prompt={entry.retryPrompt} />
       ) : null}
