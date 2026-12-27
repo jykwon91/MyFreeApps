@@ -41,6 +41,10 @@ describe.each([
 ] as const)("a read statement on a %s keypad", (separator, shownAmount) => {
   const read: MortgageDraft = { ...EMPTY_DRAFT, current_balance_cents: 25_050, monthly_escrow_cents: 0, original_principal_cents: 1 };
 
+  it("fills the rate with the keypad's own decimal separator", () => {
+    expect(applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, { ...read, interest_rate: "2.990" }, separator).interestRate).toBe(`2${separator}990`);
+  });
+
   it("fills every amount with the keypad's own decimal separator", () => {
     const values = applyMortgageDraftToForm(EMPTY_MORTGAGE_FORM, read, separator);
     expect(values.balanceDollars).toBe(shownAmount);

@@ -4,6 +4,7 @@ import type { MortgageRateType } from "../types/mortgage/mortgage-rate-type";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import { MORTGAGE_RATE_MAX_DECIMALS } from "../constants/mortgageFieldLimits";
 import { centsToMoneyText } from "./centsToMoneyText";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
 import { normalizeDecimalText } from "@platform/core/utils/normalizeDecimalText";
 
@@ -83,7 +84,7 @@ export function mortgageToFormValues(mortgage: Mortgage, decimalSeparator: Decim
     lender: mortgage.lender ?? "",
     accountNumber: mortgage.account_number ?? "",
     rateType: mortgage.rate_type,
-    interestRate: mortgage.interest_rate ?? "",
+    interestRate: decimalTextForKeypad(mortgage.interest_rate, decimalSeparator),
     fixedUntil: mortgage.fixed_until ?? "",
     balanceDollars: centsToMoneyText(mortgage.current_balance_cents, decimalSeparator),
     statementDate: mortgage.statement_date ?? "",

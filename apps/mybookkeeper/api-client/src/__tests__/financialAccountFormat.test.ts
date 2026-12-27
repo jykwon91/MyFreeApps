@@ -9,6 +9,10 @@ describe("financial account formatting", () => {
   });
 
   it("reads a date-only value without shifting it", () => {
-    expect(formatAccountDate("2026-11-01")).toBe("Nov 1, 2026");
+    expect(formatAccountDate("2026-11-01", "en-US")).toBe("Nov 1, 2026");
+  });
+
+  it("writes the date in the given language", () => {
+    expect(formatAccountDate("2026-11-01", "de-DE")).toBe("1. Nov. 2026");
   });
 });

@@ -37,6 +37,6 @@ describe("month and day labels", () => {
     ["2026-12-31", "Dec 31, 2026"],
     ["2027-01-01", "Jan 1, 2027"],
   ])("writes the day %s as %s, never a day either side", (day, written) => {
-    expect(formatAccountDate(day)).toBe(written);
+    expect(formatAccountDate(day, "en-US")).toBe(written);
   });
 });
