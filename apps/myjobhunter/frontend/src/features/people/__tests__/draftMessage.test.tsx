@@ -5,7 +5,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { personChangedRefusal } from "@myjobhunter/api-client/__tests__/support/personChangedRefusal";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
 import type { OutreachDraft } from "@myjobhunter/api-client/types/person/outreach-draft";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
@@ -56,22 +58,33 @@ const SAM: Person = {
 };
 
 const onClose = vi.fn();
+/** The person as the server holds them: what the dialog was opened on, and every save since. */
+let stored: Person = SAM;
 
 function open(person: Partial<Person> = {}) {
+  stored = { ...SAM, ...person };
   const user = userEvent.setup();
   // userEvent installs its own clipboard, so the spies go on after it.
   const writeText = vi.spyOn(navigator.clipboard, "writeText");
   const openTab = vi.spyOn(window, "open").mockReturnValue(null);
-  render(<PersonDraftDialog person={{ ...SAM, ...person }} onClose={onClose} />);
+  render(<PersonDraftDialog person={stored} onClose={onClose} />);
   return { user, writeText, openTab };
 }
 
 const note = () => screen.getByRole("textbox", { name: MESSAGES.noteLabel });
+const followUp = () => screen.getByRole("textbox", { name: MESSAGES.followUpLabel });
+/** A connection note the server wrote and saved, answered with the person as it saved them. */
+const drafted = (text: string, saved: Partial<Person> = {}): OutreachDraft => ({
+  text,
+  length: text.length,
+  limit: 200,
+  person: { ...SAM, connection_note: text, ...saved, updated_at: "2026-11-02T00:00:00.000001Z" },
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
   aiEnabled = true;
-  update.mockResolvedValue(SAM);
+  update.mockImplementation(async ({ patch }) => (stored = { ...stored, ...patch }));
 });
 
 afterEach(() => {
@@ -89,7 +102,7 @@ describe("PersonDraftDialog", () => {
   });
 
   it("shows the count before anything is written, then drafts for the person's application", async () => {
-    draft.mockResolvedValue({ text: "Hi Sam", length: 6, limit: 200 });
+    draft.mockResolvedValue(drafted("Hi Sam"));
     const { user } = open();
     expect(screen.getByText("0 / 200")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: MESSAGES.copy })).toBeDisabled();
@@ -126,7 +139,7 @@ describe("PersonDraftDialog", () => {
     await user.type(note(), "Hello");
     await user.click(screen.getByRole("button", { name: MESSAGES.close }));
     expect(onClose).toHaveBeenCalled();
-    await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "p1", patch: { connection_note: "Hello" } }));
+    await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { connection_note: "Hello" } }));
     expect(update).toHaveBeenCalledTimes(1);
   });
 
@@ -158,8 +171,92 @@ describe("PersonDraftDialog", () => {
     expect(openTab).toHaveBeenCalledWith(SAM.linkedin_url, "_blank", "noopener,noreferrer");
     expect(writeText.mock.invocationCallOrder[0]).toBeLessThan(openTab.mock.invocationCallOrder[0]);
     await user.click(await screen.findByRole("button", { name: MESSAGES.markRequested }));
-    expect(update).toHaveBeenCalledWith({ id: "p1", patch: { status: "requested" } });
+    expect(update).toHaveBeenCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { status: "requested" } });
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("saves after a draft on the version the draft returned", async () => {
+    const { user } = open();
+    draft.mockResolvedValue(drafted("Hi Sam"));
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByDisplayValue("Hi Sam");
+    await user.type(note(), "!");
+    await user.tab();
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-02T00:00:00.000001Z", patch: { connection_note: "Hi Sam!" } }),
+    );
+  });
+
+  it("marks it sent on the version its own save just made", async () => {
+    update.mockImplementationOnce(async ({ patch }) => (stored = { ...stored, ...patch, updated_at: "2026-11-03T00:00:00.000001Z" }));
+    const { user } = open({ connection_note: "Hi Sam" });
+    await user.type(note(), "!");
+    await user.click(screen.getByRole("button", { name: MESSAGES.copy }));
+    await user.click(await screen.findByRole("button", { name: MESSAGES.markRequested }));
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-03T00:00:00.000001Z", patch: { status: "requested" } }),
+    );
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the messages as they are now when a save is refused because they changed elsewhere", async () => {
+    update.mockRejectedValueOnce(personChangedRefusal({ ...SAM, connection_note: "From the phone", updated_at: "2026-11-02T00:00:00.000001Z" }));
+    const { user } = open({ connection_note: "Hi Sam" });
+    await user.type(note(), "!");
+    await user.tab();
+
+    await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere));
+    expect(note()).toHaveValue("From the phone");
+
+    await user.type(note(), "!");
+    await user.tab();
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-02T00:00:00.000001Z", patch: { connection_note: "From the phone!" } }),
+    );
+  });
+
+  it("says so, and stays open, when marking sent is refused because they changed elsewhere", async () => {
+    update.mockRejectedValueOnce(personChangedRefusal({ ...SAM, status: "requested", updated_at: "2026-11-02T00:00:00.000001Z" }));
+    const { user } = open({ connection_note: "Hi Sam" });
+    await user.click(screen.getByRole("button", { name: MESSAGES.copy }));
+    await user.click(await screen.findByRole("button", { name: MESSAGES.markRequested }));
+
+    await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("shows a message changed elsewhere that the draft's answer carries, and saves it on the draft's version, not over it", async () => {
+    draft.mockResolvedValue(drafted("Hi Sam", { follow_up_message: "From the website" }));
+    const { user } = open({ follow_up_message: "Old follow-up" });
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByDisplayValue("Hi Sam");
+
+    await user.click(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    expect(followUp()).toHaveValue("From the website");
+    await user.type(followUp(), "!");
+    await user.tab();
+
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-02T00:00:00.000001Z", patch: { follow_up_message: "From the website!" } }),
+    );
+  });
+
+  it("holds a save made while a draft is being written until its answer, then sends it on the draft's version", async () => {
+    let answer: (value: OutreachDraft) => void = () => undefined;
+    draft.mockReturnValue(new Promise<OutreachDraft>((resolve) => { answer = resolve; }));
+    const { user } = open({ status: "connected" });
+    await user.click(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+    await user.click(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await user.type(followUp(), "Thanks");
+    await user.tab();
+    expect(update).not.toHaveBeenCalled();
+
+    answer(drafted("Hi Sam"));
+
+    await vi.waitFor(() =>
+      expect(update).toHaveBeenCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-02T00:00:00.000001Z", patch: { follow_up_message: "Thanks" } }),
+    );
   });
 
   it("has no profile button without a profile link", () => {

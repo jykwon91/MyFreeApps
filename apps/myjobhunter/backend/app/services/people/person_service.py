@@ -27,6 +27,7 @@ from app.schemas.people.person_update_request import PersonUpdateRequest
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
 from app.services.people.first_degree import first_degree_person_ids
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
+from app.services.people.person_changed_error import PersonChangedError
 from app.services.people.user_today import today_for_user
 
 _IDENTIFYING_FIELDS = ("name", "email", "linkedin_url")
@@ -60,7 +61,12 @@ async def get_person(db: AsyncSession, user_id: uuid.UUID, person_id: uuid.UUID)
     person = await person_repository.get_by_id(db, person_id, user_id)
     if person is None:
         return None
-    return await _to_response(db, person, await today_for_user(db, user_id))
+    return await to_response(db, person)
+
+
+async def to_response(db: AsyncSession, person: Person) -> PersonResponse:
+    """A loaded person (company included) as the API returns them, on the user's own today."""
+    return await _to_response(db, person, await today_for_user(db, person.user_id))
 
 
 async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> PersonResponse:
@@ -86,14 +92,25 @@ async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> Per
 async def update_person(
     user_id: uuid.UUID, person_id: uuid.UUID, request: PersonUpdateRequest,
 ) -> PersonResponse | None:
-    """Apply a PATCH. ``None`` when the person isn't the caller's."""
+    """Apply a PATCH. ``None`` when the person isn't the caller's.
+
+    Raises:
+        PersonChangedError: ``expected_updated_at`` is not the person's version and the
+            update would change something (see ``_is_already_applied``).
+    """
     slug: str | None = None
+    updates = request.model_dump(exclude_unset=True)
+    expected = updates.pop("expected_updated_at", None)
     try:
         async with unit_of_work() as db:
-            person = await person_repository.get_by_id(db, person_id, user_id)
+            person = await person_repository.get_by_id(db, person_id, user_id, for_update=True)
             if person is None:
                 return None
-            updates = request.model_dump(exclude_unset=True)
+            if expected is not None and expected != person.updated_at:
+                current = await _to_response(db, person, await today_for_user(db, user_id))
+                if _is_already_applied(person, updates):
+                    return current
+                raise PersonChangedError(current)
             if "linkedin_url" in updates:
                 slug = await _apply_linkedin_change(db, person, updates)
             application_id = updates.get("application_id")
@@ -123,6 +140,23 @@ async def delete_person(user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
 async def _to_response(db: AsyncSession, person: Person, today: date) -> PersonResponse:
     first_degree = await first_degree_person_ids(db, person.user_id, [person])
     return to_person_response(person, today, is_first_degree=person.id in first_degree)
+
+
+def _is_already_applied(person: Person, updates: dict[str, object]) -> bool:
+    """Every field the update sends already holds its value: a retry of an update whose
+    answer was lost, or the same change made elsewhere. Writing it would change nothing."""
+    return all(_holds(person, key, value) for key, value in updates.items())
+
+
+def _holds(person: Person, key: str, value: object) -> bool:
+    """Whether the person already holds ``value`` as the update would store it (a profile link is normalised)."""
+    stored = getattr(person, key)
+    if key != "linkedin_url" or value is None:
+        return value == stored
+    if str(value).strip() == (stored or "").strip():
+        return True
+    profile = parse_linkedin_profile(str(value))
+    return profile is not None and profile.url == stored
 
 
 def _apply_status_change(person: Person, updates: dict[str, object], today: date) -> None:

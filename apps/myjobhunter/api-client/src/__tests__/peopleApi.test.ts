@@ -6,7 +6,7 @@ import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { configureStore } from "@reduxjs/toolkit";
-import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
+import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import "../store/applicationsApi";
 import { peopleApi } from "../store/peopleApi";
@@ -14,6 +14,12 @@ import { peopleApi } from "../store/peopleApi";
 const sent: InternalAxiosRequestConfig[] = [];
 let failReads = false;
 let patchReply: unknown = {};
+/** The person as the server saves them with a draft: a note changed on another device is on them too. */
+function draftAnswer(body: string, text: string) {
+  const field = (JSON.parse(body) as { kind: string }).kind === "follow_up" ? "follow_up_message" : "connection_note";
+  return { text, person: { id: "p-1", company_id: "c-1", follow_up_due: true, notes: "Changed elsewhere", [field]: text, updated_at: "v-draft" } };
+}
+
 /** What each draft request is answered with, in the order they are sent. */
 let draftTexts: string[] = [];
 /** Holds the answer to the draft request sent in the same position until the test opens its gate. */
@@ -47,7 +53,7 @@ beforeAll(() => {
     sent.push(config);
     if (config.method === "get" && failReads) return Promise.reject(new Error("offline"));
     const status = config.method === "delete" ? 204 : config.method === "post" ? 201 : 200;
-    const data = config.method === "get" ? { items: [{ id: "p-1" }, { id: "p-2" }], total: 2 } : config.method === "patch" ? patchReply : config.method === "post" && config.url?.endsWith("/draft") ? { text: draftTexts.shift() ?? "" } : {};
+    const data = config.method === "get" ? { items: [{ id: "p-1" }, { id: "p-2" }], total: 2 } : config.method === "patch" ? patchReply : config.method === "post" && config.url?.endsWith("/draft") ? draftAnswer(String(config.data), draftTexts.shift() ?? "") : {};
     const reply = { data, status, statusText: "", headers: {}, config };
     const gate = config.method === "post" && config.url?.endsWith("/draft") ? draftGates.shift() : undefined;
     return gate ? gate.then(() => reply) : Promise.resolve(reply);
@@ -62,6 +68,12 @@ beforeEach(() => {
   draftTexts = [];
   draftGates = [];
 });
+
+/** An axios 409 rejection carrying `detail`, as the API sends one. */
+function conflict(config: InternalAxiosRequestConfig, detail: unknown): AxiosError {
+  const response = { data: { detail }, status: 409, statusText: "Conflict", headers: {}, config };
+  return new AxiosError("Request failed with status code 409", "ERR_BAD_REQUEST", config, null, response);
+}
 
 async function primed(): Promise<Store> {
   const store = makeStore();
@@ -92,11 +104,11 @@ describe("peopleApi", () => {
 
   it("patches a person, then refetches the list", async () => {
     const store = await primed();
-    await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { title: null } }));
+    await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { title: null } }));
     await settle(store);
     const patch = sent.find((config) => config.method === "patch");
     expect(patch?.url).toBe("/people/p-1");
-    expect(JSON.parse(String(patch?.data))).toEqual({ title: null });
+    expect(JSON.parse(String(patch?.data))).toEqual({ title: null, expected_updated_at: "v1" });
     expect(listReads()).toHaveLength(1);
   });
 
@@ -145,7 +157,7 @@ describe("peopleApi", () => {
       await settle(store);
     }
 
-    it("puts the text on the person in the full list, the due list and their own entry, even when the reload fails", async () => {
+    it("puts the person as saved in the full list, the due list and their own entry, even when the reload fails", async () => {
       const store = makeStore();
       await primedLists(store);
       draftTexts = ["Hello"];
@@ -154,9 +166,9 @@ describe("peopleApi", () => {
       await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
       await settle(store);
 
-      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Hello" });
-      expect(peopleApi.endpoints.listDuePeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Hello" });
-      expect(peopleApi.endpoints.getPerson.select("p-1")(state(store)).data).toMatchObject({ connection_note: "Hello" });
+      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", company_id: "c-1", follow_up_due: true, notes: "Changed elsewhere", connection_note: "Hello", updated_at: "v-draft" });
+      expect(peopleApi.endpoints.listDuePeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", company_id: "c-1", follow_up_due: true, notes: "Changed elsewhere", connection_note: "Hello", updated_at: "v-draft" });
+      expect(peopleApi.endpoints.getPerson.select("p-1")(state(store)).data).toEqual({ id: "p-1", company_id: "c-1", follow_up_due: true, notes: "Changed elsewhere", connection_note: "Hello", updated_at: "v-draft" });
       expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[1]).toEqual({ id: "p-2" });
     });
 
@@ -187,7 +199,7 @@ describe("peopleApi", () => {
       expect(peopleApi.endpoints.getPerson.select("p-1")(state(store)).data?.connection_note).toBeUndefined();
     });
 
-    it("puts the text on the person in every company's list that is cached", async () => {
+    it("puts the person as saved in their own company's list, and no other", async () => {
       const store = makeStore();
       for (const companyId of ["c-1", "c-2"]) store.dispatch(peopleApi.endpoints.listCompanyPeople.initiate(companyId));
       await settle(store);
@@ -197,9 +209,8 @@ describe("peopleApi", () => {
       await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request }));
       await settle(store);
 
-      for (const companyId of ["c-1", "c-2"]) {
-        expect(peopleApi.endpoints.listCompanyPeople.select(companyId)(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Hello" });
-      }
+      expect(peopleApi.endpoints.listCompanyPeople.select("c-1")(state(store)).data?.items[0]).toEqual({ id: "p-1", company_id: "c-1", follow_up_due: true, notes: "Changed elsewhere", connection_note: "Hello", updated_at: "v-draft" });
+      expect(peopleApi.endpoints.listCompanyPeople.select("c-2")(state(store)).data?.items[0]).toEqual({ id: "p-1" });
     });
 
     it("puts a follow-up where the follow-up goes", async () => {
@@ -211,7 +222,7 @@ describe("peopleApi", () => {
       await store.dispatch(peopleApi.endpoints.draftPersonMessage.initiate({ id: "p-1", request: { kind: "follow_up" } }));
       await settle(store);
 
-      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", follow_up_message: "Thanks" });
+      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toMatchObject({ follow_up_message: "Thanks", updated_at: "v-draft" });
     });
 
     it("drops the answer to a request that arrives after a newer one has started", async () => {
@@ -228,7 +239,7 @@ describe("peopleApi", () => {
       await first;
       await settle(store);
 
-      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toEqual({ id: "p-1", connection_note: "Second" });
+      expect(peopleApi.endpoints.listPeople.select()(state(store)).data?.items[0]).toMatchObject({ connection_note: "Second" });
     });
   });
 
@@ -242,7 +253,7 @@ describe("peopleApi", () => {
     expect(listReads().map((config) => config.params)).toEqual([params]);
     sent.length = 0;
 
-    await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "requested" } }));
+    await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { status: "requested" } }));
     await settle(store);
 
     expect(listReads()).toHaveLength(1);
@@ -254,7 +265,7 @@ describe("peopleApi", () => {
     async function changeWithReloadsFailing(store: Store) {
       patchReply = saved;
       failReads = true;
-      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "messaged" } }));
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { status: "messaged" } }));
       await settle(store);
     }
 
@@ -283,9 +294,51 @@ describe("peopleApi", () => {
       kept.dispatch(peopleApi.endpoints.listDuePeople.initiate());
       await settle(kept);
       failReads = true;
-      await kept.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { next_follow_up_on: "2026-01-01" } }));
+      await kept.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { next_follow_up_on: "2026-01-01" } }));
       await settle(kept);
       expect(peopleApi.endpoints.listDuePeople.select()(kept.getState() as never).data?.items[0]).toEqual({ ...saved, follow_up_due: true });
+    });
+
+    it("puts the person as they are now in every list when the change is refused because they changed elsewhere", async () => {
+      const store = await primed();
+      store.dispatch(peopleApi.endpoints.listPeople.initiate());
+      store.dispatch(peopleApi.endpoints.getPerson.initiate("p-1"));
+      await settle(store);
+      const current = { id: "p-1", company_id: "c-1", status: "requested", updated_at: "v2" };
+      const adapter = api.defaults.adapter;
+      api.defaults.adapter = (config) =>
+        config.method === "patch"
+          ? Promise.reject(conflict(config, { code: "PERSON_CHANGED", message: "Changed on another device. Review it and try again.", current }))
+          : (adapter as AxiosAdapter)(config);
+      failReads = true;
+      let refusal: unknown;
+      try {
+        await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { status: "messaged" } })).unwrap();
+      } catch (error) {
+        refusal = error;
+      } finally {
+        await settle(store);
+        api.defaults.adapter = adapter;
+      }
+      expect(refusal).toMatchObject({ status: 409 });
+      expect(cached(store)).toEqual({ items: [current, { id: "p-2" }], total: 2 });
+      expect(peopleApi.endpoints.listPeople.select()(store.getState() as never).data?.items[0]).toEqual(current);
+      expect(peopleApi.endpoints.getPerson.select("p-1")(store.getState() as never).data).toEqual(current);
+    });
+
+    it("leaves the lists alone on any other conflict", async () => {
+      const store = await primed();
+      const adapter = api.defaults.adapter;
+      api.defaults.adapter = (config) =>
+        config.method === "patch" ? Promise.reject(conflict(config, { code: "PERSON_ALREADY_SAVED", message: "", existing_id: "p-9" })) : (adapter as AxiosAdapter)(config);
+      failReads = true;
+      try {
+        await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { linkedin_url: "x" } }));
+        await settle(store);
+      } finally {
+        api.defaults.adapter = adapter;
+      }
+      expect(cached(store)).toEqual({ items: [{ id: "p-1" }, { id: "p-2" }], total: 2 });
     });
 
     it("leaves the lists alone when the change is refused", async () => {
@@ -293,7 +346,7 @@ describe("peopleApi", () => {
       const adapter = api.defaults.adapter;
       api.defaults.adapter = (config) => (config.method === "patch" ? Promise.reject(new Error("refused")) : (adapter as AxiosAdapter)(config));
       try {
-        await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "messaged" } }));
+        await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", expectedUpdatedAt: "v1", patch: { status: "messaged" } }));
         await settle(store);
       } finally {
         api.defaults.adapter = adapter;

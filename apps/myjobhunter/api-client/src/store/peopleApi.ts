@@ -1,3 +1,4 @@
+import type { ThunkAction, UnknownAction } from "@reduxjs/toolkit";
 import { MODEL_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { baseApi } from "@platform/core/store/baseApi";
 import { PEOPLE_LIST_ID, PEOPLE_TAG } from "../constants/peopleTag";
@@ -6,12 +7,11 @@ import type { OutreachDraftRequest } from "../types/person/outreach-draft-reques
 import type { Person } from "../types/person/person";
 import type { PersonCreateRequest } from "../types/person/person-create-request";
 import type { PersonListResponse } from "../types/person/person-list-response";
-import type { PersonUpdateRequest } from "../types/person/person-update-request";
+import type { PersonUpdateArgs } from "../types/person/person-update-args";
 import type { PeopleState } from "../types/people-state";
 import { dueListWithPerson } from "../utils/dueListWithPerson";
 import { listWithPerson } from "../utils/listWithPerson";
-import { listWithPersonPatch } from "../utils/listWithPersonPatch";
-import { outreachDraftPatch } from "../utils/outreachDraftPatch";
+import { personChangedCurrent } from "../utils/personChangedCurrent";
 import { draftKind, noteDraft } from "../utils/personDrafts";
 import { noteWrite } from "../utils/personWrites";
 import { removalIsDone } from "../utils/removalIsDone";
@@ -48,8 +48,16 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       invalidatesTags: [{ type: PEOPLE_TAG, id: PEOPLE_LIST_ID }],
     }),
 
-    updatePerson: build.mutation<Person, { id: string; patch: PersonUpdateRequest }>({
-      query: ({ id, patch }) => ({ url: `/people/${id}`, method: "PATCH", data: patch }),
+    /**
+     * PATCH /people/{id}, sent with the version the change was decided on. A person changed since (on another device or
+     * screen) is a 409 whose `current` is put in place of the cached one, so the screen shows them as they are now.
+     */
+    updatePerson: build.mutation<Person, PersonUpdateArgs>({
+      query: ({ id, patch, expectedUpdatedAt }) => ({
+        url: `/people/${id}`,
+        method: "PATCH",
+        data: { ...patch, expected_updated_at: expectedUpdatedAt },
+      }),
       invalidatesTags: (_result, _err, { id }) => [
         { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
         { type: PEOPLE_TAG, id },
@@ -58,16 +66,12 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
       // shows the old status between the save and the reload, or after a reload that fails.
       async onQueryStarted({ id }, { dispatch, queryFulfilled, requestId }) {
         noteWrite(id, requestId);
-        let saved: Person;
         try {
-          saved = (await queryFulfilled).data;
-        } catch {
-          return;
+          dispatch(cachedPerson((await queryFulfilled).data));
+        } catch (rejection) {
+          const current = typeof rejection === "object" && rejection !== null && "error" in rejection ? personChangedCurrent(rejection.error) : null;
+          if (current !== null) dispatch(cachedPerson(current));
         }
-        dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => listWithPerson(list, saved)));
-        dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => dueListWithPerson(list, saved)));
-        dispatch(peopleApi.util.updateQueryData("listCompanyPeople", saved.company_id, (list) => listWithPerson(list, saved)));
-        dispatch(peopleApi.util.updateQueryData("getPerson", id, () => saved));
       },
     }),
 
@@ -78,9 +82,9 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
         { type: PEOPLE_TAG, id: PEOPLE_LIST_ID },
         { type: PEOPLE_TAG, id },
       ],
-      // The answer lands on the person in the cached lists as it arrives, as the server has saved it, so a screen opened
-      // before the reload reads the new message, not the one before it. Not when a newer request has started since: its answer is the one that stays.
-      async onQueryStarted({ id, request }, { dispatch, getState, queryFulfilled, requestId }) {
+      // The person as saved with the draft replaces the cached one as the answer arrives, so a screen opened before the
+      // reload reads the new message, not the one before it. Not when a newer request has started since: its answer is the one that stays.
+      async onQueryStarted({ id, request }, { dispatch, queryFulfilled, requestId }) {
         noteDraft(id, requestId, request.kind);
         let answer: OutreachDraft;
         try {
@@ -89,14 +93,7 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
           return;
         }
         if (draftKind(id, requestId) === null) return;
-        const patch = outreachDraftPatch(request.kind, answer.text);
-        dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => listWithPersonPatch(list, id, patch)));
-        dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => listWithPersonPatch(list, id, patch)));
-        // Every company's list that is cached, since the answer doesn't say which company the person is at, and a sheet opened from one reads it.
-        for (const companyId of peopleApi.util.selectCachedArgsForQuery(getState() as PeopleState, "listCompanyPeople")) {
-          dispatch(peopleApi.util.updateQueryData("listCompanyPeople", companyId, (list) => listWithPersonPatch(list, id, patch)));
-        }
-        dispatch(peopleApi.util.updateQueryData("getPerson", id, (person) => ({ ...person, ...patch })));
+        dispatch(cachedPerson(answer.person));
       },
     }),
 
@@ -114,6 +111,16 @@ const peopleApi = baseApi.enhanceEndpoints({ addTagTypes: [PEOPLE_TAG] }).inject
     }),
   }),
 });
+
+/** The person as the server has them, in place of the cached one in every list that holds them. */
+function cachedPerson(person: Person): ThunkAction<void, PeopleState, unknown, UnknownAction> {
+  return (dispatch) => {
+    dispatch(peopleApi.util.updateQueryData("listPeople", undefined, (list) => listWithPerson(list, person)));
+    dispatch(peopleApi.util.updateQueryData("listDuePeople", undefined, (list) => dueListWithPerson(list, person)));
+    dispatch(peopleApi.util.updateQueryData("listCompanyPeople", person.company_id, (list) => listWithPerson(list, person)));
+    dispatch(peopleApi.util.updateQueryData("getPerson", person.id, () => person));
+  };
+}
 
 export const {
   useListCompanyPeopleQuery,

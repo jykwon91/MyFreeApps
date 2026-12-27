@@ -2,9 +2,12 @@ import { useId, useState, type FormEvent } from "react";
 import { CalendarDays } from "lucide-react";
 import { extractErrorMessage, LoadingButton, showError, showSuccess } from "@platform/ui";
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import { formatCalendarDate } from "@myjobhunter/api-client/utils/formatCalendarDate";
+import { personChangedCurrent } from "@myjobhunter/api-client/utils/personChangedCurrent";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
 import type { PersonOutreachProps } from "@/types/people/person-outreach-props";
 
 /** When to follow up: the day, "Due" in red once it arrives, and a date field to change or clear it. */
@@ -13,22 +16,33 @@ export default function PersonFollowUp({ person }: PersonOutreachProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState<"save" | "clear">("save");
+  // The person as the open editor started from them: a change made elsewhere since is refused, not saved over.
+  const [base, setBase] = useState<Pick<Person, "updated_at" | "next_follow_up_on">>(person);
   const inputId = useId();
   const day = person.next_follow_up_on;
   const shown = day === null ? MESSAGES.setFollowUp : MESSAGES.followUpOn(formatCalendarDate(day));
 
   function open(): void {
     setDraft(day ?? "");
+    setBase(person);
     setIsEditing(true);
   }
 
   async function save(next: string | null): Promise<void> {
     setSending(next === null ? "clear" : "save");
     try {
-      await updatePerson({ id: person.id, patch: { next_follow_up_on: next } }).unwrap();
+      await updatePerson({ id: person.id, patch: { next_follow_up_on: next }, expectedUpdatedAt: base.updated_at }).unwrap();
       showSuccess(next === null ? MESSAGES.dateCleared : MESSAGES.dateSaved);
       setIsEditing(false);
     } catch (err) {
+      const current = personChangedCurrent(err);
+      if (current !== null) {
+        // A date changed elsewhere shows as it is now, to review; otherwise the one picked stays. Saved again on this version.
+        if (current.next_follow_up_on !== base.next_follow_up_on) setDraft(current.next_follow_up_on ?? "");
+        setBase(current);
+        showError(PERSON_MESSAGES.changedElsewhere);
+        return;
+      }
       showError(`${MESSAGES.dateFailed}: ${extractErrorMessage(err)}`);
     }
   }

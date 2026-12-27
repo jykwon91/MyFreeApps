@@ -1,6 +1,7 @@
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
 import { useDraftPersonMessageMutation, useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import type { OutreachDraftKind } from "@myjobhunter/api-client/types/person/outreach-draft-kind";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { defaultOutreachDraftKind } from "@myjobhunter/api-client/utils/defaultOutreachDraftKind";
 import { isAiEnabled } from "@myjobhunter/api-client/utils/isAiEnabled";
 import { isOutreachDraftTooLong } from "@myjobhunter/api-client/utils/isOutreachDraftTooLong";
@@ -8,6 +9,8 @@ import { outreachDraftPatch } from "@myjobhunter/api-client/utils/outreachDraftP
 import { outreachDraftTexts } from "@myjobhunter/api-client/utils/outreachDraftTexts";
 import { draftCacheKey, draftKind, isFailureUnshown, markFailureShown } from "@myjobhunter/api-client/utils/personDrafts";
 import { outreachSentStatus } from "@myjobhunter/api-client/utils/outreachSentStatus";
+import { personChangedCurrent } from "@myjobhunter/api-client/utils/personChangedCurrent";
+import { rebasedEdits } from "@myjobhunter/api-client/utils/rebasedEdits";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
 import { useGetCurrentUserQuery } from "@platform/core/store/userApi";
@@ -19,7 +22,7 @@ import { OUTREACH_DRAFT_KINDS } from "../../constants/outreachDraftKinds";
 import { PHONE_DRAFT_MESSAGES, REPLACE_EDIT_COPY } from "../../constants/outreachDraft";
 import { PHONE_PEOPLE_MESSAGES } from "../../constants/people";
 import { draftFailure } from "../../lib/draftFailure";
-import { writeFailure } from "../../lib/writeFailure";
+import { personWriteFailure } from "../../lib/personWriteFailure";
 import type { DraftSheetProps } from "../../types/DraftSheetProps";
 import type { OutreachDraftControls } from "../../types/OutreachDraftControls";
 import type { OutreachNotice } from "../../types/OutreachNotice";
@@ -35,6 +38,10 @@ import { useIsLatestWrite } from "./useIsLatestWrite";
  * opening it again, for them or for someone else, never shows another person's answer, and a second draft can't
  * start while one is being written. The answer fills this sheet only if it was watching that request.
  * Edits are saved on Copy and on close, and one never saves over a message being written.
+ *
+ * Every save goes on the version of the person the texts on screen are based on. Every answer (a save's, a draft's,
+ * mark-sent's, Undo's and a refusal's) is the person as the server has them: a message changed elsewhere shows as it is
+ * now, to review, so the version moves on only with the texts it holds.
  */
 export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSent }: DraftSheetProps): OutreachDraftControls {
   // The person as the list behind the screen that opened this sheet has them now, not as they were at the tap.
@@ -48,6 +55,9 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   // Seeded from the cached list, which is ahead of the card this sheet was opened from while a reload is running.
   const [texts, setTexts] = useState(() => outreachDraftTexts(person));
   const [saved, setSaved] = useState(texts);
+  // The saved texts as of the last answer, for a save that follows another before the screen has drawn it.
+  const savedRef = useRef(saved);
+  const [version, setVersion] = useState(person.updated_at);
   // Opened while a message is still being written, it starts on that one.
   const [kind, setKind] = useState<OutreachDraftKind>(() => pendingKind ?? defaultOutreachDraftKind(person.status));
   const [copied, setCopied] = useState<OutreachDraftKind | null>(null);
@@ -85,8 +95,26 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   }, []);
 
   useEffect(() => {
+    savedRef.current = saved;
+  }, [saved]);
+
+  useEffect(() => {
     if (draft.isError) markFailureShown(person.id, draft.requestId);
   }, [draft.isError, draft.requestId, person.id]);
+
+  /**
+   * Takes the person as the server has them over `base`, the texts as this sheet last had them saved plus what it just
+   * sent: a message that differs from `base` was changed elsewhere and shows as it is now; an edit of any other is kept.
+   */
+  function adopt(server: Person, base: Record<OutreachDraftKind, string>): Record<OutreachDraftKind, string> {
+    const theirs = outreachDraftTexts(server);
+    setTexts((typed) => rebasedEdits(typed, base, theirs));
+    setSaved(theirs);
+    setVersion(server.updated_at);
+    // A message on screen that changed elsewhere has to be copied again before it is marked sent.
+    if (theirs[kind] !== base[kind]) setCopied(null);
+    return theirs;
+  }
 
   function say(message: string): void {
     setNotice((current) => ({ id: (current?.id ?? 0) + 1, text: message }));
@@ -97,8 +125,8 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     setWatched(null);
     const written = draftKind(person.id, watched);
     if (draft.isSuccess && written !== null) {
+      adopt(draft.data.person, saved);
       setTexts((current) => ({ ...current, [written]: draft.data.text }));
-      setSaved((current) => ({ ...current, [written]: draft.data.text }));
       say(MESSAGES.drafted);
     } else if (draft.isError) {
       setFailure(draftFailure(draft.error));
@@ -126,21 +154,26 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     else confirmDiscard(startWriting, REPLACE_EDIT_COPY);
   }
 
-  /** Saves one message's edit; false, with the reason shown, when it couldn't be. */
-  async function save(which: OutreachDraftKind): Promise<boolean> {
+  /**
+   * Saves one message's edit on version `base`; the version it leaves them on (`base` when there was nothing to save), or
+   * null, with the reason shown, when it couldn't be.
+   */
+  async function save(which: OutreachDraftKind, base: string): Promise<string | null> {
     const edited = texts[which];
-    if (edited === saved[which]) return true;
+    if (edited === saved[which]) return base;
     setIsSaving(true);
     setFailure(null);
     try {
-      await updatePerson({ id: person.id, patch: outreachDraftPatch(which, edited) }).unwrap();
-      if (isMounted.current) setSaved((current) => ({ ...current, [which]: edited }));
-      return true;
+      const result = await updatePerson({ id: person.id, patch: outreachDraftPatch(which, edited), expectedUpdatedAt: base }).unwrap();
+      if (isMounted.current) savedRef.current = adopt(result, { ...savedRef.current, [which]: edited });
+      return result.updated_at;
     } catch (error) {
-      const message = writeFailure(error, PHONE_DRAFT_MESSAGES.couldntSave, PHONE_PEOPLE_MESSAGES.gonePerson);
+      const message = personWriteFailure(error, PHONE_DRAFT_MESSAGES.couldntSave);
+      const current = personChangedCurrent(error);
+      if (isMounted.current && current !== null) savedRef.current = adopt(current, savedRef.current);
       if (isMounted.current && isNotFound(error)) setRefusedAsGone(true);
       if (isMounted.current && message) setFailure(message);
-      return false;
+      return null;
     } finally {
       if (isMounted.current) setIsSaving(false);
     }
@@ -160,33 +193,41 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     say(MESSAGES.copied);
     // What was copied is what is kept, so the saved message and the one that was sent can't differ.
-    if (!(await save(kind))) return;
+    if ((await save(kind, version)) === null) return;
     setCopied(kind);
     // A toast would show behind this sheet, so a link that won't open is said here.
     if (openProfile && profileUrl && isMounted.current && !(await openLink(profileUrl, false)) && isMounted.current) setFailure(LINK_MESSAGES.couldntOpen);
   }
 
   /**
-   * Saves every edited message but the one being written, and says which are left unsaved because they are over the
-   * limit (the others are saved first), or "failed" when a save didn't go through, with its reason shown.
+   * Saves every edited message but the one being written, one after the other, each on the version the last left them on.
+   * Says which are left unsaved because they are over the limit (the others are saved first) and the version they are on
+   * now, or "failed" when a save didn't go through, with its reason shown.
    */
-  async function keepEdits(): Promise<OutreachDraftKind[] | "failed"> {
+  async function keepEdits(): Promise<{ tooLong: OutreachDraftKind[]; version: string } | "failed"> {
     const tooLong: OutreachDraftKind[] = [];
+    let base = version;
     for (const which of OUTREACH_DRAFT_KINDS) {
       // A message being written is replaced by the answer; an edit of it would only be saved over that.
       if (which === writing || texts[which] === saved[which]) continue;
-      if (isOutreachDraftTooLong(which, texts[which])) tooLong.push(which);
-      else if (!(await save(which))) return "failed";
+      if (isOutreachDraftTooLong(which, texts[which])) {
+        tooLong.push(which);
+        continue;
+      }
+      const next = await save(which, base);
+      if (next === null) return "failed";
+      base = next;
     }
-    return tooLong;
+    return { tooLong, version: base };
   }
 
   async function markSent(): Promise<void> {
     const status = copied === kind ? outreachSentStatus(kind, person.status) : null;
     if (isBusy || status === null) return;
     // Edits are kept before the message is marked sent, so closing afterwards loses nothing.
-    const left = await keepEdits();
-    if (!isMounted.current || left === "failed") return;
+    const kept = await keepEdits();
+    if (!isMounted.current || kept === "failed") return;
+    const left = kept.tooLong;
     // Only the message being sent has to be within its limit; another's over-long edit stays on screen, unsaved.
     if (left.includes(kind)) {
       setFailure(MESSAGES.noteTooLong);
@@ -194,15 +235,19 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     }
     setIsMarking(true);
     setFailure(null);
-    const result = await onMarkSent(person, status);
+    // On the version the edits just left them on; Undo then puts back what they were before it.
+    const result = await onMarkSent({ ...person, updated_at: kept.version }, status);
     if (!isMounted.current) return;
     setIsMarking(false);
     if (!result.saved) {
+      // Changed elsewhere: the sheet moves onto them as they are now, so the send can be reviewed and tried again.
+      if (result.current !== null) savedRef.current = adopt(result.current, savedRef.current);
       // Gone: nothing more can be saved for them, and Close just closes.
       if (result.gone) setRefusedAsGone(true);
       setFailure(result.failure);
       return;
     }
+    savedRef.current = adopt(result.person, savedRef.current);
     if (left.length === 0) {
       onClose();
       return;
@@ -221,10 +266,12 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     if (!isMounted.current) return;
     setIsUndoing(false);
     if (result.undone) {
+      savedRef.current = adopt(result.person, savedRef.current);
       setUndoMark(null);
       say(PHONE_PEOPLE_MESSAGES.undone);
       return;
     }
+    if (result.current !== null) savedRef.current = adopt(result.current, savedRef.current);
     if (result.gone) setRefusedAsGone(true);
     setFailure(result.failure);
   }
@@ -236,9 +283,9 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
       onClose();
       return;
     }
-    const left = await keepEdits();
-    if (!isMounted.current || left === "failed") return;
-    if (left.length > 0) confirmDiscard(onClose);
+    const kept = await keepEdits();
+    if (!isMounted.current || kept === "failed") return;
+    if (kept.tooLong.length > 0) confirmDiscard(onClose);
     else onClose();
   }
 

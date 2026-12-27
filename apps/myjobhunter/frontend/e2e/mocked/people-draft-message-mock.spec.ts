@@ -3,6 +3,8 @@
  * the profile, then mark it requested. The app itself sends nothing to linkedin.com.
  */
 import { test, expect } from "@platform/ui/test-support/crashGuard";
+import type { Page } from "@playwright/test";
+import { applyPersonPatch, nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
@@ -36,6 +38,43 @@ const SAM: Person = {
   updated_at: "2026-12-01T00:00:00+00:00",
 };
 
+interface DraftStub {
+  /** What each PATCH changed, without the version it was sent on. */
+  patched: unknown[];
+  drafted: unknown[];
+  /** Requests that left the app for linkedin.com. It must make none. */
+  linkedIn: string[];
+  /** A change made on another device: the server holds it, on a new version, and the page doesn't know yet. */
+  set: (change: Partial<Person>) => void;
+}
+
+/** Holds Sam in memory as the API would: a draft is saved on them, and a PATCH on an old version is refused. */
+async function stubPeople(page: Page): Promise<DraftStub> {
+  let sam = SAM;
+  const stub: DraftStub = { patched: [], drafted: [], linkedIn: [], set: (change) => (sam = { ...sam, ...change, updated_at: nextPersonVersion() }) };
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname.endsWith("linkedin.com")) stub.linkedIn.push(request.url());
+  });
+  await stubSignedInShell(page);
+  await page.route(/\/api\/people(\/[^?]*)?(\?|$)/, async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      stub.drafted.push(request.postDataJSON());
+      sam = { ...sam, connection_note: DRAFT, updated_at: nextPersonVersion() };
+      return route.fulfill(json({ text: DRAFT, length: DRAFT.length, limit: 200, person: sam }));
+    }
+    if (request.method() === "PATCH") {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      stub.patched.push(patchFields(body));
+      const { reply, saved } = applyPersonPatch(sam, body);
+      if (saved !== null) sam = saved;
+      return route.fulfill(json(reply.data, reply.status));
+    }
+    return route.fulfill(json({ items: [sam], total: 1 }));
+  });
+  return stub;
+}
+
 test("draft, edit, copy and open the profile, then mark it requested", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   // Record the new tab instead of opening LinkedIn.
@@ -45,29 +84,7 @@ test("draft, edit, copy and open the profile, then mark it requested", async ({ 
       return null;
     };
   });
-  let sam = SAM;
-  const patched: unknown[] = [];
-  const drafted: unknown[] = [];
-  const linkedIn: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).hostname.endsWith("linkedin.com")) linkedIn.push(request.url());
-  });
-  await stubSignedInShell(page);
-  await page.route(/\/api\/people(\/[^?]*)?(\?|$)/, async (route) => {
-    const request = route.request();
-    if (request.method() === "POST") {
-      drafted.push(request.postDataJSON());
-      sam = { ...sam, connection_note: DRAFT };
-      return route.fulfill(json({ text: DRAFT, length: DRAFT.length, limit: 200 }));
-    }
-    if (request.method() === "PATCH") {
-      const patch = request.postDataJSON() as Partial<Person>;
-      patched.push(patch);
-      sam = { ...sam, ...patch };
-      return route.fulfill(json(sam));
-    }
-    return route.fulfill(json({ items: [sam], total: 1 }));
-  });
+  const { patched, drafted, linkedIn } = await stubPeople(page);
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/people");
@@ -98,4 +115,24 @@ test("draft, edit, copy and open the profile, then mark it requested", async ({ 
   await page.getByRole("button", { name: "Draft a message to Sam Lee" }).click();
   await expect(page.getByRole("textbox", { name: "Connection note" })).toHaveValue(EDITED);
   expect(linkedIn).toEqual([]);
+});
+
+test("a follow-up changed on another device shows in the dialog once a draft comes back, and is saved on, not over", async ({ page }) => {
+  const stub = await stubPeople(page);
+  await page.goto("/people");
+  await page.getByRole("button", { name: "Draft a message to Sam Lee" }).click();
+  const dialog = page.getByRole("dialog", { name: "Message to Sam Lee" });
+  stub.set({ follow_up_message: "Written on the phone" });
+
+  await dialog.getByRole("button", { name: "Write draft" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Connection note" })).toHaveValue(DRAFT);
+  await dialog.getByRole("tab", { name: "Follow-up" }).click();
+  const followUp = dialog.getByRole("textbox", { name: "Follow-up message" });
+  await expect(followUp).toHaveValue("Written on the phone");
+  await followUp.fill("Written on the phone, then here");
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => stub.patched).toEqual([{ follow_up_message: "Written on the phone, then here" }]);
+  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toHaveCount(0);
 });

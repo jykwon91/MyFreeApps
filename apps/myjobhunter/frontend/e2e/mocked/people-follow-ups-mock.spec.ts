@@ -4,6 +4,8 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
+import { personChangedRefusal } from "@myjobhunter/api-client/__tests__/support/personChangedRefusal";
+import { nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
@@ -35,19 +37,31 @@ const SAM: Person = {
   updated_at: "2026-12-07T12:00:00+00:00",
 };
 
-/** Holds one person in memory, so what the pages show after a write is what GET /people then returned. */
-async function stubPages(page: Page): Promise<{ patched: unknown[] }> {
+interface FollowUpsStub {
+  /** What each PATCH changed, without the version it was sent on. */
+  patched: unknown[];
+  /** A change made on another device: the server holds it, on a new version, and the page doesn't know yet. */
+  set: (change: Partial<Person>) => void;
+}
+
+/**
+ * Holds one person in memory, so what the pages show after a write is what GET /people then returned. A PATCH sent on
+ * a version other than the one held is refused with the person as they are, as the API does.
+ */
+async function stubPages(page: Page): Promise<FollowUpsStub> {
   let sam = SAM;
-  const stub: { patched: unknown[] } = { patched: [] };
+  const stub: FollowUpsStub = { patched: [], set: (change) => (sam = { ...sam, ...change, updated_at: nextPersonVersion() }) };
   await stubSignedInShell(page);
   await page.route(/\/api\/applications(\/kanban)?(\?|$)/, (route) => route.fulfill(json({ items: [], total: 0 })));
   await page.route(/\/api\/people(\/[^?]*)?(\?|$)/, async (route) => {
     const request = route.request();
     if (request.method() === "PATCH") {
-      const patch = request.postDataJSON() as Partial<Person>;
+      const body = request.postDataJSON() as Record<string, unknown>;
+      const patch = patchFields(body) as Partial<Person>;
       stub.patched.push(patch);
+      if (body.expected_updated_at !== sam.updated_at) return route.fulfill(json(personChangedRefusal(sam).data, 409));
       const next = patch.status === "messaged" ? "2026-12-19" : (patch.next_follow_up_on ?? sam.next_follow_up_on);
-      sam = { ...sam, ...patch, next_follow_up_on: next, follow_up_due: next !== null && next <= TODAY };
+      sam = { ...sam, ...patch, next_follow_up_on: next, follow_up_due: next !== null && next <= TODAY, updated_at: nextPersonVersion() };
       return route.fulfill(json(sam));
     }
     const dueOnly = new URL(request.url()).searchParams.has("due");
@@ -82,6 +96,21 @@ test("from the Dashboard strip to a new status and follow-up date", async ({ pag
   await page.getByRole("link", { name: "Dashboard" }).first().click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("link", { name: /follow-ups? due today/ })).toHaveCount(0);
+});
+
+test("a status change refused because it changed on another device says so and shows that change", async ({ page }) => {
+  const stub = await stubPages(page);
+  await page.goto("/people");
+  const row = page.getByTestId("people-row-p-1");
+  await expect(row.getByRole("button", { name: /Status of Sam Lee/ })).toBeVisible();
+  stub.set({ status: "connected", next_follow_up_on: null, follow_up_due: false });
+
+  await row.getByRole("button", { name: /Status of Sam Lee/ }).click();
+  await page.getByRole("menuitemradio", { name: "Messaged" }).click();
+
+  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connected (1)" })).toBeVisible();
+  expect(stub.patched).toEqual([{ status: "messaged" }]);
 });
 
 test("the People page fits a phone, with full-size controls", async ({ page }) => {

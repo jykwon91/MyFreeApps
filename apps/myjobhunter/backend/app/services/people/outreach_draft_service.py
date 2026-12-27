@@ -33,6 +33,7 @@ from app.services.people.outreach_draft_content import (
     draft_limit,
     read_draft,
 )
+from app.services.people import person_service
 from app.services.people.outreach_draft_error import OutreachDraftError
 
 logger = logging.getLogger(__name__)
@@ -69,11 +70,13 @@ async def draft_message(
     text = await _ask_claude(user_id, person_id, request.kind, user_content)
 
     async with unit_of_work() as db:
-        person = await person_repository.get_by_id(db, person_id, user_id)
+        # Locked like a PATCH, so the person returned is exactly what this write left.
+        person = await person_repository.get_by_id(db, person_id, user_id, for_update=True)
         if person is None:
             return None
-        await person_repository.update(db, person, {_COLUMN_BY_KIND[request.kind]: text})
-    return OutreachDraftResponse(text=text, length=len(text), limit=draft_limit(request.kind))
+        person = await person_repository.update(db, person, {_COLUMN_BY_KIND[request.kind]: text})
+        saved = await person_service.to_response(db, person)
+    return OutreachDraftResponse(text=text, length=len(text), limit=draft_limit(request.kind), person=saved)
 
 
 async def _ask_claude(user_id: uuid.UUID, person_id: uuid.UUID, kind: str, user_content: str) -> str:
