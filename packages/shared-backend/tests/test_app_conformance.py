@@ -230,15 +230,8 @@ class TestLockCheckComesFromShared:
         assert main.index("Depends(check_login_rate_limit)") < main.index("Depends(check_account_not_locked)")
 
 
-# Apps whose main.py does not install the JSON surrogate middleware yet. mygamingassistant builds
-# its FastAPI app inside a function (apps/mygamingassistant/backend/app/main.py), so its wiring needs
-# its own change. It also has to settle one thing first: its Discord interactions route verifies an
-# Ed25519 signature over the raw body, and the middleware hands that route the rewritten body of a
-# request that carried a lone surrogate (a 401, as for any tampered body). Remove it here once that lands;
-# its own body_size_cap.py buffering then becomes the shared read_request_body (a pending extraction).
-_SURROGATE_MIDDLEWARE_PENDING = {"mygamingassistant"}
 _SURROGATE_MIDDLEWARE_MAINS = [
-    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS if app not in _SURROGATE_MIDDLEWARE_PENDING),
+    *((app, ("apps", app, "backend", "app", "main.py")) for app in _ALL_APPS),
     ("scaffold", ("infra", "templates", "scaffold", "backend", "app", "main.py")),
 ]
 

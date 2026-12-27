@@ -7,18 +7,14 @@ given path — answering 413 with a fixed code as soon as ``Content-Length`` or
 the bytes received say it's too big — then replays the buffered body to the
 app. Other paths pass straight through.
 """
-from collections.abc import Awaitable, Callable, MutableMapping
-from typing import Any
-
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-Scope = MutableMapping[str, Any]
-Message = MutableMapping[str, Any]
-Receive = Callable[[], Awaitable[Message]]
-Send = Callable[[Message], Awaitable[None]]
-ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
-
-_CONTENT_LENGTH = b"content-length"
+from platform_shared.core.client_disconnected_early import ClientDisconnectedEarly
+from platform_shared.core.declared_content_length import declared_content_length
+from platform_shared.core.read_request_body import read_request_body
+from platform_shared.core.replayed_receive import replayed_receive
+from platform_shared.core.request_body_too_large import RequestBodyTooLarge
 
 
 def _path_without_root(scope: Scope) -> str:
@@ -27,16 +23,6 @@ def _path_without_root(scope: Scope) -> str:
     if root_path and path.startswith(root_path):
         return path[len(root_path) :]
     return path
-
-
-def _declared_length(scope: Scope) -> int | None:
-    for name, value in scope.get("headers", []):
-        if name.lower() == _CONTENT_LENGTH:
-            try:
-                return int(value)
-            except ValueError:
-                return None
-    return None
 
 
 class BodySizeCapMiddleware:
@@ -53,40 +39,17 @@ class BodySizeCapMiddleware:
         if scope.get("type") != "http" or _path_without_root(scope) != self.path:
             await self.app(scope, receive, send)
             return
-        declared = _declared_length(scope)
+        declared = declared_content_length(scope)
         if declared is not None and declared > self.max_bytes:
             await self._too_large(scope, receive, send)
             return
-        chunks: list[bytes] = []
-        received = 0
-        more_body = True
-        while more_body:
-            message = await receive()
-            if message.get("type") != "http.request":
-                # Client went away; let the app see the disconnect.
-                await self.app(scope, _replay([], message, receive), send)
-                return
-            chunk = message.get("body", b"")
-            received += len(chunk)
-            if received > self.max_bytes:
-                await self._too_large(scope, receive, send)
-                return
-            chunks.append(chunk)
-            more_body = bool(message.get("more_body", False))
-        await self.app(scope, _replay(chunks, None, receive), send)
-
-
-def _replay(chunks: list[bytes], pending: Message | None, receive: Receive) -> Receive:
-    """A ``receive`` that hands the buffered body over once, then defers to the real one."""
-    sent = False
-
-    async def replay() -> Message:
-        nonlocal sent
-        if not sent:
-            sent = True
-            if pending is not None:
-                return pending
-            return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
-        return await receive()
-
-    return replay
+        try:
+            body = await read_request_body(receive, max_bytes=self.max_bytes)
+        except RequestBodyTooLarge:
+            await self._too_large(scope, receive, send)
+            return
+        except ClientDisconnectedEarly as gone:
+            # Client went away; let the app see the disconnect.
+            await self.app(scope, replayed_receive(gone.messages, receive), send)
+            return
+        await self.app(scope, replayed_receive([{"type": "http.request", "body": body, "more_body": False}], receive), send)
