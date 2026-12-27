@@ -7,6 +7,7 @@ and share the same lease row.
 from __future__ import annotations
 
 import datetime as _dt
+import logging
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,8 @@ from app.services.leases.lease_selection import lease_holding_date, leases_for_d
 from app.services.leases.listing_resolution import leases_at_house
 from app.services.leases.receipt_formatting import clamp_period_to_term, default_period
 from app.services.rent.rent_period_math import paid_cycle_bounds
+
+logger = logging.getLogger(__name__)
 
 
 def _lease_id(lease: SignedLease | None) -> uuid.UUID | None:
@@ -69,14 +72,16 @@ async def resolve_lease_and_period(
     clipped to the lease term so a move-in or move-out month reports the
     days actually under lease rather than the whole month.
     """
-    leases = await leases_at_house(
-        db,
-        await signed_lease_repo.list_for_applicant(
-            db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
-        ),
-        organization_id,
-        property_id,
+    all_leases = await signed_lease_repo.list_for_applicant(
+        db, user_id=user_id, organization_id=organization_id, applicant_id=applicant_id,
     )
+    leases = await leases_at_house(db, all_leases, organization_id, property_id)
+    if all_leases and not leases:
+        # The receipt keeps no lease, and a send refuses it (no_lease) until the host fixes the house or adds the lease.
+        logger.warning(
+            "Receipt for a payment placed at a house the tenant has no lease at: applicant=%s property=%s organization=%s",
+            applicant_id, property_id, organization_id,
+        )
     # The lease ``lease_selection`` picks for the date: the one the payment is
     # filed under (property, receipt address), else the nearest, else the earliest.
     lease = next(iter(leases_for_date(leases, txn_date)), None)

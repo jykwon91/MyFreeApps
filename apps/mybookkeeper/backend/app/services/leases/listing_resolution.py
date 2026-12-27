@@ -84,18 +84,18 @@ async def leases_at_house(
     organization_id: uuid.UUID,
     property_id: uuid.UUID | None,
 ) -> list[SignedLease]:
-    """The leases at ``property_id``; every lease when none names it or no house is given.
+    """The leases at ``property_id``; every lease when no house is given.
 
     A payment the host placed under a house takes its receipt from that house's
-    lease, not from the best lease overall.
+    lease, not from the best lease overall. When the tenant has no lease at that
+    house the answer is empty: another house's lease never stands in for it.
     """
     if property_id is None:
         return list(leases)
-    here = [
+    return [
         lease for lease in leases
         if await _lease_property_id(db, lease, organization_id) == property_id
     ]
-    return here or list(leases)
 
 
 async def lease_house_ids(
