@@ -122,10 +122,10 @@ routes:
   # Ready-made macros by class, hover-cast macros and the tag macro.
   /wow-forever/macros:
     screen: (app)/wow-forever/macros
-  # Find a place and see it on the map: where you are, search, the map and its list. Directions, marks and sharing a view are still on the web.
+  # Find a place and see it on the map: where you are, search, directions between two places, the map and its list. Marks and sharing a view are still on the web.
   /wow-forever/map:
     screen: (app)/wow-forever/map
-  # The best pre-raid item and enchant per slot, every way to get each, the dungeon runs and the route, one part at a time. Adding a bags file is still on the web.
+  # The best pre-raid item and enchant per slot, every way to get each, the dungeon runs and the route, one part at a time. A bags file is added in the Advisor, which this screen links to.
   /wow-forever/pre-bis:
     screen: (app)/wow-forever/pre-bis
   # What to do before each raid, stage by stage: Barrow Deeps, Hyjal Summit and Onyxia's Lair (attunement quests, resistance gear).

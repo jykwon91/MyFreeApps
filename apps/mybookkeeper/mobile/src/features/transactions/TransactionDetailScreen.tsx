@@ -2,7 +2,7 @@ import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/tran
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { useDeleteTransactionMutation, useGetTransactionQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast, askChoice } from "@platform/mobile";
+import { askChoice, Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useAfterSheetCloses, useRefresh, useTheme, useToast } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -13,7 +13,6 @@ import { APPROVAL_PROPERTY_MESSAGES } from "../../constants/transactionApproval"
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import { useDuplicateTransactionIds } from "../duplicates/useDuplicateTransactionIds";
 import SheetEmptyAction from "../shell/SheetEmptyAction";
-import { useAfterSheetCloses } from "../shell/useAfterSheetCloses";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { selectableProperties } from "./transactionEditValues";
 import { categoryLabel, displayAmount, isMoneyIn, isReviewable, spokenDate, transactionPropertyLabel, spokenAmount, spokenKind, statusLabel, transactionName } from "./transactionDisplay";

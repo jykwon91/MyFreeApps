@@ -1,6 +1,6 @@
 import type { MapZone } from "@mygamingassistant/api-client/types/game";
-import { Banner, SectionError, SheetHeader, SheetModal, useTheme } from "@platform/mobile";
-import { useRef, useState } from "react";
+import { Banner, SectionError, SheetHeader, SheetModal, useAfterSheetCloses, useTheme } from "@platform/mobile";
+import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { MINIMAP_MESSAGES } from "../../constants/minimap";
@@ -41,7 +41,8 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [openCluster, setOpenCluster] = useState<readonly MinimapPin[] | null>(null);
-  const lineupAfterClose = useRef<string | null>(null);
+  // A lineup opened while the viewer is still up would open underneath it on iOS, so it waits for the viewer to go.
+  const { closeThen, handleClosed } = useAfterSheetCloses(onClose);
   const hasFailed = failedUrl === url;
   const activeZone = pins.zones.find((zone) => zone.slug === pins.activeZoneSlug);
 
@@ -52,15 +53,8 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
   }
 
   function openLineup(lineupId: string) {
-    lineupAfterClose.current = lineupId;
     setOpenCluster(null);
-    onClose();
-  }
-
-  function closed() {
-    const lineupId = lineupAfterClose.current;
-    lineupAfterClose.current = null;
-    if (lineupId) onOpenLineup(lineupId);
+    closeThen(() => onOpenLineup(lineupId));
   }
 
   function changeMode(mode: MinimapPinMode | null) {
@@ -73,7 +67,7 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
   else if (pins.densityStatus === "loading") caption = MINIMAP_MESSAGES.countsLoading;
 
   return (
-    <SheetModal isOpen={isOpen} onClosed={closed} onRequestClose={onClose}>
+    <SheetModal isOpen={isOpen} onClosed={handleClosed} onRequestClose={onClose}>
       <SheetHeader actions={[{ label: SHEET_DONE_LABEL, accessibilityLabel: MAP_BOARD_MESSAGES.closeMap, onPress: onClose }]} title={mapName} />
       {hasFailed ? (
         <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}>
