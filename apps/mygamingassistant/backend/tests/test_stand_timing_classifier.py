@@ -15,6 +15,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 from app.services.classification.stand_timing_classifier import (
     classify_stand_timing_from_frames,
@@ -23,7 +24,7 @@ from app.services.classification.stand_timing_classifier import (
 _FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 _PATCH_SETTINGS = "app.services.classification.stand_timing_classifier.settings"
-_PATCH_ANTHROPIC = "app.services.classification.stand_timing_classifier.anthropic.Anthropic"
+_PATCH_ANTHROPIC = CLASSIFIER_CALL_PATCH
 
 
 def _resp(payload: dict) -> MagicMock:
@@ -46,7 +47,7 @@ async def _call(payload_or_exc, *, frames=None, timestamps=None, **kwargs):
     ):
         mock_settings.anthropic_api_key = "sk-test"
         mock_settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-        mock_client = MagicMock()
+        mock_client = async_anthropic_client()
         mock_cls.return_value = mock_client
         if isinstance(payload_or_exc, BaseException):
             mock_client.messages.create.side_effect = payload_or_exc

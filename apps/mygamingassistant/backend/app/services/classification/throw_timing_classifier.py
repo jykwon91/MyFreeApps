@@ -24,6 +24,7 @@ from typing import Any, Optional
 import anthropic
 
 from app.core.config import settings
+from app.services.classification.classifier_call import create_classifier_message
 from app.services.classification.classification_result import ThrowTimingResult
 from app.services.classification.prompts import GAME_VISUAL_CUES
 from app.services.classification.response_parsing import (
@@ -147,18 +148,12 @@ async def classify_throw_timing_from_frames(
         user_content.append({"type": "text", "text": "\n".join(context_parts)})
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        response = client.messages.create(
+        response = await create_classifier_message(
+            api_key=settings.anthropic_api_key,
             model=settings.claude_classifier_model,
             max_tokens=600,
-            system=[
-                {
-                    "type": "text",
-                    "text": system_prompt,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
-            messages=[{"role": "user", "content": user_content}],
+            system_prompt=system_prompt,
+            user_content=user_content,
         )
     except anthropic.RateLimitError as exc:
         error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"

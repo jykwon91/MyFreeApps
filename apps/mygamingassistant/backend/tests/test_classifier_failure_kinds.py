@@ -17,6 +17,8 @@ from app.services.classification.classifier_failure_kind import ClassifierFailur
 from app.services.classification.classifier_failure_kinds import failure_kind_for
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
 
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
+
 _REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
 _FRAMES = [b"\x89PNG\r\n\x1a\n"] * 3
 # Bound at import, before conftest's autouse fixture stubs the module attribute.
@@ -65,11 +67,11 @@ def test_each_api_error_maps_to_its_kind(exc: anthropic.APIError, kind: Classifi
 async def _classify(db: AsyncSession, *, api_key: str = "sk-test", raises: Exception | None = None, text: str = ""):
     with (
         patch("app.services.classification.grid_classifier.settings") as settings,
-        patch("app.services.classification.grid_classifier.anthropic.Anthropic") as client_cls,
+        patch(CLASSIFIER_CALL_PATCH) as client_cls,
     ):
         settings.anthropic_api_key = api_key
         settings.claude_classifier_model = "claude-haiku-4-5-20251001"
-        client = MagicMock()
+        client = async_anthropic_client()
         client_cls.return_value = client
         if raises is not None:
             client.messages.create.side_effect = raises
