@@ -27,6 +27,7 @@ from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api import (
     account,
@@ -74,6 +75,7 @@ from app.core.rate_limit import (
 )
 from app.core.body_size_cap import BodySizeCapMiddleware
 from app.core.wow_chat_limits import CHAT_TURN_PATH, DETAIL_BODY_TOO_LARGE, MAX_BODY_BYTES
+from app.db.session import unit_of_work
 from app.schemas.user.user_base import UserRead, UserUpdate
 from app.services.discord.startup import start_discord
 from app.services.storage.bucket_initializer import ensure_bucket
@@ -374,6 +376,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         anthropic_required=settings.enable_classifier,
         on_startup=_on_startup,
         prune_client_errors=client_errors.prune_on_startup,
+        prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     )
 
     app = FastAPI(
