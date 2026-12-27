@@ -2,6 +2,8 @@ import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
+import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
 import { Provider } from "react-redux";
 import { LEASE_START_MESSAGES as START } from "../src/constants/leaseStart";
 import LeaseDetailScreen from "../src/features/leases/LeaseDetailScreen";
@@ -10,6 +12,7 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aLease } from "../test-support/aLease";
 import { holdAndCountWrites } from "../test-support/holdAndCountWrites";
+import { pressAlertButton } from "../test-support/pressAlertButton";
 import { lastRequest, roleKnown, startLeaseWritesServer } from "../test-support/leaseWritesServer";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn(), dismissTo: jest.fn() } }));
@@ -28,6 +31,13 @@ jest.mock("react-native/Libraries/Modal/Modal", () => ({
 
 const originalAdapter = api.defaults.adapter;
 const SAVE = { name: START.save };
+const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+
+/** Save asks to confirm first, naming the date; this answers yes. */
+async function saveAndConfirm(): Promise<void> {
+  await fireEvent.press(screen.getByRole("button", SAVE));
+  await pressAlertButton(alert, START.confirmSet);
+}
 
 const renderScreen = () =>
   render(
@@ -50,6 +60,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  alert.mockClear();
   api.defaults.adapter = originalAdapter;
 });
 
@@ -71,8 +82,21 @@ describe("the start date of a lease that has none", () => {
     await chooseStart();
     await fireEvent.press(screen.getByRole("button", SAVE));
 
+    // Nothing is sent until the date, which can't be changed afterwards, is confirmed.
+    expect(lastRequest(server, "patch", "/signed-leases/l1")).toBeUndefined();
+    const [title, body] = alert.mock.calls.at(-1) ?? [];
+    expect(title).toBe(START.confirmTitle);
+    expect(body).toMatch(/can't be changed afterwards/);
+    await pressAlertButton(alert, START.confirmCancel);
+    expect(lastRequest(server, "patch", "/signed-leases/l1")).toBeUndefined();
+    expect(screen.getByText(START.missingWarning)).toBeTruthy();
+
+    await saveAndConfirm();
+
     expect(await screen.findByText(START.saved)).toBeTruthy();
-    expect(JSON.parse(String(lastRequest(server, "patch", "/signed-leases/l1")?.data))).toEqual({ starts_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    const sent = JSON.parse(String(lastRequest(server, "patch", "/signed-leases/l1")?.data)) as { starts_on: string };
+    expect(sent).toEqual({ starts_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(body).toBe(START.confirmBody(formatLongDate(sent.starts_on)));
     await waitFor(() => expect(screen.queryByText(START.missingWarning)).toBeNull());
   });
 
@@ -81,7 +105,7 @@ describe("the start date of a lease that has none", () => {
     await renderScreen();
     await chooseStart();
     const held = holdAndCountWrites();
-    await fireEvent.press(screen.getByRole("button", SAVE));
+    await saveAndConfirm();
     const saving = await screen.findByRole("button", { name: START.saving });
     await fireEvent.press(saving);
     await fireEvent.press(saving);
@@ -96,14 +120,22 @@ describe("the start date of a lease that has none", () => {
     server.failures.patch = { status: 422 };
     await renderScreen();
     await chooseStart();
-    await fireEvent.press(screen.getByRole("button", SAVE));
+    await saveAndConfirm();
 
     expect(await screen.findByText(/That start date didn't go through/)).toBeTruthy();
     expect(screen.getByText(START.missingWarning)).toBeTruthy();
 
     delete server.failures.patch;
-    await fireEvent.press(screen.getByRole("button", SAVE));
+    await saveAndConfirm();
     expect(await screen.findByText(START.saved)).toBeTruthy();
+  });
+
+  it("offers no start date on a draft, whose dates come from its values", async () => {
+    startLeaseWritesServer({ lease: aLease({ starts_on: null, status: "draft" }) });
+    await renderScreen();
+    await screen.findByText("Dana Reed");
+    expect(screen.queryByText(START.missingWarning)).toBeNull();
+    expect(screen.queryByRole("button", SAVE)).toBeNull();
   });
 
   it("tells someone who can only read, and offers no way to set it", async () => {

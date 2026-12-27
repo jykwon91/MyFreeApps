@@ -92,7 +92,7 @@ export default function LeaseDetailScreen({ id }: { id: string }) {
   
         {canWrite && leaseNeedsFiles(lease) ? <MakeLeaseFilesButton lease={lease} /> : null}
 
-        {lease.starts_on === null ? <LeaseStartCard canWrite={canWrite} key={`start-${lease.id}`} leaseId={lease.id} /> : null}
+        {lease.starts_on === null && lease.status !== "draft" ? <LeaseStartCard canWrite={canWrite} key={`start-${lease.id}`} leaseId={lease.id} /> : null}
 
         <LeaseHouseCard canWrite={canWrite} key={lease.id} leaseId={lease.id} propertyId={lease.property_id} />
 

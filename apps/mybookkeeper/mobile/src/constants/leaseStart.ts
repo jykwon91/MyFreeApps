@@ -9,6 +9,10 @@ export const LEASE_START_MESSAGES = {
   save: "Save start date",
   saving: "Saving…",
   saved: "Start date saved.",
+  confirmTitle: "Set the start date?",
+  confirmBody: (date: string) => `This lease will start on ${date}. It can't be changed afterwards, so check it.`,
+  confirmCancel: "Go back",
+  confirmSet: "Set start date",
 } as const;
 
 export const LEASE_START_FAILURE = actionFailureCopy("save the start date", "safe", {
