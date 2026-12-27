@@ -17,13 +17,15 @@ from types import ModuleType
 
 import pytest
 import yaml
+from platform_shared.infra import render as _render
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOWS = _REPO_ROOT / ".github" / "workflows"
 _SCRIPT = _REPO_ROOT / ".github" / "scripts" / "ci_changes.py"
 _GATED_APPS = ["mybookkeeper", "myjobhunter"]
-_PATH_FILTERED_APPS = ["mylanguagetutor", "myrecipes", "mypizzatracker", "myquicklist"]
-_WEB_APPS = [*_GATED_APPS, "mygamingassistant", *_PATH_FILTERED_APPS]
+_WEB_APPS = _render._list_apps(_REPO_ROOT)
+# Every other app: its web CI runs only when its own paths change (`_web_app_rules` in ci_changes.py).
+_PATH_FILTERED_APPS = [app for app in _WEB_APPS if app not in (*_GATED_APPS, "mygamingassistant")]
 
 
 def _load() -> ModuleType:

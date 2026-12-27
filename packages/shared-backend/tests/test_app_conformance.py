@@ -59,30 +59,6 @@ from tests.two_tier_limiter_checks import checked_two_tier_limiters
 
 # Repo root, relative to this test file: tests/ -> shared-backend/ -> packages/ -> repo/
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_APPS = [
-    "mybookkeeper",
-    "myjobhunter",
-    # mygamingassistant is a single-user app — no /register route. The
-    # VITE_TURNSTILE_SITE_KEY build-arg chain is still required for
-    # structural parity (forgot-password Turnstile widget) even though
-    # registration is seeded from env vars at boot time rather than via
-    # a public registration page.
-    "mygamingassistant",
-    # mypizzatracker is single-user, same shape as mygamingassistant.
-    # Scaffolded via `python -m platform_shared.infra.new_app` (PR #623).
-    "mypizzatracker",
-    # myrecipes is a MULTI-USER app (public registration + per-user recipe data),
-    # mirroring the canonical app MyBookkeeper. Scaffolded via
-    # `python -m platform_shared.infra.new_app`, then the auth shell was switched
-    # from the scaffold's single-user seed to the multi-user register router
-    # (see apps/myrecipes/backend/app/main.py).
-    "myrecipes",
-    # mylanguagetutor is MULTI-USER (public registration + per-user tutor
-    # sessions), converted from the scaffold the same way as myrecipes.
-    "mylanguagetutor",
-    # myquicklist is single-user, scaffolded the same way as mypizzatracker.
-    "myquicklist",
-]
 
 # Apps that have intentionally opted OUT of Sentry error monitoring.
 # Sentry is the one observability primitive made optional per-app — it
@@ -172,7 +148,7 @@ def _mobile_react_native_versions() -> set[str]:
     return versions
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestSettingsInheritsBaseAppSettings:
     """Each app's Settings class must inherit from BaseAppSettings.
 
@@ -194,7 +170,7 @@ class TestSettingsInheritsBaseAppSettings:
         )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestNoLocalBootGuards:
     """Each app's main.py must NOT define its own _check_*_configured.
 
@@ -227,9 +203,9 @@ class TestNoLocalBootGuards:
 
 @pytest.mark.parametrize(
     "parts",
-    [("apps", app, "backend", "app", "core", "rate_limit.py") for app in _APPS]
+    [("apps", app, "backend", "app", "core", "rate_limit.py") for app in _ALL_APPS]
     + [("infra", "templates", "scaffold", "backend", "app", "core", "rate_limit.py")],
-    ids=[*_APPS, "scaffold"],
+    ids=[*_ALL_APPS, "scaffold"],
 )
 class TestLockCheckComesFromShared:
     """A copied lock check is how every app stopped recording refused sign-ins."""
@@ -316,7 +292,7 @@ def test_the_json_body_cap_fits_inside_the_edges_body_cap(app: str) -> None:
     assert JSON_BODY_MAX_BYTES <= int(match.group(1)) * _CADDY_UNIT_BYTES[match.group(2)]
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestLifespanUsesSharedFactory:
     """Each app's lifespan must be built via the shared
     ``create_app_lifespan`` factory rather than a hand-rolled
@@ -410,7 +386,7 @@ class TestLifespanUsesSharedFactory:
         )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestObservabilityWrapperShape:
     """Each app's app/core/observability.py must be a thin wrapper around
     platform_shared.core.observability.init_sentry — not a re-implementation."""
@@ -466,7 +442,7 @@ class TestObservabilityWrapperShape:
             )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestTurnstileBundleWiring:
     """The 2026-05-05 silent-registration-broken bug: VITE_TURNSTILE_SITE_KEY
     was missing from the docker-compose build-arg → caddy.Dockerfile ARG path,
@@ -667,7 +643,7 @@ class TestServeOnlyBundleWiring:
         )
 
     @pytest.mark.parametrize(
-        "app", sorted(set(_APPS) - _SERVE_ONLY_BUNDLE_APPS)
+        "app", sorted(set(_ALL_APPS) - _SERVE_ONLY_BUNDLE_APPS)
     )
     def test_serve_only_chain_absent_for_non_serve_only_apps(self, app: str) -> None:
         """Inverse guard: fully auth-gated apps must NOT render the
@@ -729,7 +705,7 @@ class TestEdgeHardeningDirectives:
     directives explicitly.
     """
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_caddy_has_body_size_cap(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         assert "request_body {" in caddy and _CADDY_MAX_SIZE.search(caddy), (
@@ -759,7 +735,7 @@ class TestEdgeHardeningDirectives:
             f"bytes) and no more. Set `request_body_max_size` in apps/{app}/app.yaml and re-render."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_caddy_has_slowloris_timeouts(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         assert all(d in caddy for d in ("read_header", "read_body", "idle")), (
@@ -767,7 +743,7 @@ class TestEdgeHardeningDirectives:
             f"(read_header/read_body/idle). Restore them in the template and re-render."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_caddy_overwrites_forwarded_for(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         assert "header_up X-Forwarded-For {client_ip}" in caddy, (
@@ -777,7 +753,7 @@ class TestEdgeHardeningDirectives:
             f"Restore it in the template and re-render."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_uvicorn_sheds_load(self, app: str) -> None:
         dockerfile = _read("apps", app, "docker", "backend.Dockerfile")
         assert "--limit-concurrency" in dockerfile, (
@@ -786,7 +762,7 @@ class TestEdgeHardeningDirectives:
             f"unboundedly into OOM."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_caddy_compresses_responses(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         assert "encode zstd gzip" in caddy, (
@@ -817,7 +793,7 @@ def _strip_caddy_comments(block: str) -> str:
     return "\n".join(line.split("#", 1)[0] for line in block.splitlines())
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestStaleAssetHandling:
     """Missing build assets must 404 — never fall back to the SPA index.html.
 
@@ -883,7 +859,7 @@ class TestStaleAssetHandling:
 _LINK_PREVIEW_FALLBACK = "try_files {path} {path}/index.html /index.html"
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestLinkPreviewRouteFiles:
     """Per-route `dist/<route>/index.html` files (packages/shared-frontend
     `linkPreviewPlugin`) must be served at `/<route>`, never cached.
@@ -966,7 +942,7 @@ class TestStaleChunkRecoveryWired:
     failed lazy-chunk load after a deploy instead of showing a raw error page.
     """
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_main_installs_stale_chunk_recovery(self, app: str) -> None:
         main = _read("apps", app, "frontend", "src", "main.tsx")
         assert "installStaleChunkRecovery()" in main, (
@@ -975,7 +951,7 @@ class TestStaleChunkRecoveryWired:
             f"reloads onto a new deploy when a lazy chunk fails."
         )
 
-    @pytest.mark.parametrize("app", [a for a in _APPS if a != "mybookkeeper"])
+    @pytest.mark.parametrize("app", [a for a in _ALL_APPS if a != "mybookkeeper"])
     def test_data_router_uses_shared_error_element(self, app: str) -> None:
         app_tsx = _read("apps", app, "frontend", "src", "App.tsx")
         assert "createBrowserRouter(withRouteErrorBoundary(routes))" in app_tsx, (
@@ -1034,7 +1010,7 @@ class TestWebRefetchListenersActivated:
     focus, so changes made on the phone or by background workers stay invisible.
     """
 
-    @pytest.mark.parametrize("app", [a for a in _APPS if a not in _FOCUS_LISTENERS_PENDING])
+    @pytest.mark.parametrize("app", [a for a in _ALL_APPS if a not in _FOCUS_LISTENERS_PENDING])
     def test_main_activates_listeners(self, app: str) -> None:
         main = _read("apps", app, "frontend", "src", "main.tsx")
         assert "setupListeners(store.dispatch)" in main, (
@@ -1060,7 +1036,7 @@ class TestContainerResourceLimits:
     infra/templates/docker-compose.yml.j2 and re-render on failure.
     """
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_compose_sets_all_three_limit_kinds(self, app: str) -> None:
         compose = _read("apps", app, "docker-compose.yml")
         for key in ("mem_limit:", "cpus:", "pids_limit:"):
@@ -1071,7 +1047,7 @@ class TestContainerResourceLimits:
                 f"Restore in infra/templates/docker-compose.yml.j2 and re-render."
             )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_api_and_caddy_keep_expected_mem_caps(self, app: str) -> None:
         compose = _read("apps", app, "docker-compose.yml")
         assert "mem_limit: 1024m" in compose, (
@@ -1124,7 +1100,7 @@ class TestPostDeployCommands:
             f"`alembic upgrade head` (import resolves against migrated tables)."
         )
 
-    @pytest.mark.parametrize("app", sorted(set(_APPS) - _POST_DEPLOY_APPS))
+    @pytest.mark.parametrize("app", sorted(set(_ALL_APPS) - _POST_DEPLOY_APPS))
     def test_no_post_deploy_block_for_other_apps(self, app: str) -> None:
         wf = _read(".github", "workflows", f"deploy-{app}.yml")
         assert "Run post-deploy commands" not in wf, (
@@ -1139,7 +1115,7 @@ class TestPostDeployCommands:
 
 def _workers_with_healthcheck() -> list[tuple[str, dict]]:
     pairs: list[tuple[str, dict]] = []
-    for app in _APPS:
+    for app in _ALL_APPS:
         config = yaml.safe_load(_read("apps", app, "app.yaml"))
         pairs.extend(
             (app, w) for w in config.get("workers", []) if "healthcheck" in w
@@ -1241,7 +1217,7 @@ class TestReactVersionAlignment:
 
     @pytest.mark.parametrize(
         "manifest",
-        [("apps", app, "frontend", "package.json") for app in _APPS]
+        [("apps", app, "frontend", "package.json") for app in _ALL_APPS]
         + [
             ("infra", "templates", "scaffold", "frontend", "package.json"),
             ("packages", "shared-frontend", "package.json"),
@@ -1858,7 +1834,7 @@ class TestDisplayNameValidation:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS if app != "mybookkeeper"]
+        [("apps", app, "backend") for app in _ALL_APPS if app != "mybookkeeper"]
         + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
@@ -1876,7 +1852,7 @@ class TestSessionInvalidation:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_user_model_has_the_session_cutoff(self, backend: tuple[str, ...]) -> None:
@@ -1885,7 +1861,7 @@ class TestSessionInvalidation:
             "User must inherit SessionInvalidationMixin, or every token check fails."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_a_migration_adds_the_session_cutoff(self, app: str) -> None:
         versions = _REPO_ROOT / "apps" / app / "backend" / "alembic" / "versions"
         assert any("auth_valid_after" in path.read_text(encoding="utf-8") for path in versions.glob("*.py"))
@@ -1898,7 +1874,7 @@ class TestProfileUpdateCantChangeCredentials:
         "schema_file",
         [
             ("apps", app, "backend", "app", "schemas", "user", "user.py" if app == "mybookkeeper" else "user_base.py")
-            for app in _APPS
+            for app in _ALL_APPS
         ]
         + [("infra", "templates", "scaffold", "backend", "app", "schemas", "user", "user_base.py")],
         ids="/".join,
@@ -2018,7 +1994,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_app_uses_the_shared_router_with_every_login_check(self, backend: tuple[str, ...]) -> None:
@@ -2030,7 +2006,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_app_binds_the_shared_two_factor_service(self, backend: tuple[str, ...]) -> None:
@@ -2040,7 +2016,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_user_model_has_the_replay_marker(self, backend: tuple[str, ...]) -> None:
@@ -2049,7 +2025,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_user_delete_is_behind_the_strict_gate(self, backend: tuple[str, ...]) -> None:
@@ -2060,7 +2036,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_admin_delete_prepares_like_self_delete(self, backend: tuple[str, ...]) -> None:
@@ -2074,7 +2050,7 @@ class TestTotpRoutesAreShared:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _APPS] + [("infra", "templates", "scaffold", "backend")],
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
         ids="/".join,
     )
     def test_refresh_sessions_are_registered_and_never_audited(self, backend: tuple[str, ...]) -> None:
@@ -2104,12 +2080,12 @@ class TestTotpRoutesAreShared:
         wiring = ("backend", "app", "api", "mobile_auth.py")
         assert _read("apps", app, *wiring) == _read("apps", "mybookkeeper", *wiring)
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_a_migration_creates_refresh_sessions(self, app: str) -> None:
         versions = _REPO_ROOT / "apps" / app / "backend" / "alembic" / "versions"
         assert any('"refresh_sessions"' in path.read_text(encoding="utf-8") for path in versions.glob("*.py"))
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_a_migration_adds_the_replay_marker(self, app: str) -> None:
         versions = _REPO_ROOT / "apps" / app / "backend" / "alembic" / "versions"
         assert any("totp_last_used_step" in path.read_text(encoding="utf-8") for path in versions.glob("*.py"))
@@ -2344,7 +2320,7 @@ class TestClientErrorReportingIsShared:
                 unique=bool(index.unique),
             ), index.name
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_the_edge_caps_error_report_bodies(self, app: str) -> None:
         caddy = _read("apps", app, "docker", "Caddyfile.docker")
         block = f"    request_body /api/errors {{\n        max_size {_client_errors.CLIENT_ERROR_BODY_MAX_SIZE}\n    }}\n"
@@ -2727,11 +2703,11 @@ def _workflow(name: str) -> dict:
     return data
 
 
-_AUTO_DEPLOY_APPS = sorted(set(_APPS) - _NO_AUTO_DEPLOY)
+_AUTO_DEPLOY_APPS = sorted(set(_ALL_APPS) - _NO_AUTO_DEPLOY)
 # Every production deploy that runs on its own: each auto-deploy app plus the
 # static landing page. Maps the deploy workflow to the CI workflow it waits on.
 _AUTO_DEPLOYS = {f"deploy-{app}": f"ci-{app}" for app in _AUTO_DEPLOY_APPS} | {"deploy-landing": "ci-landing"}
-_ALL_DEPLOYS = sorted({f"deploy-{app}" for app in _APPS} | {"deploy-landing"})
+_ALL_DEPLOYS = sorted({f"deploy-{app}" for app in _ALL_APPS} | {"deploy-landing"})
 # A manual run deploys only from main: the VPS fetches main, so another branch's commit would fail
 # there only AFTER its images (and :latest) were pushed.
 _MANUAL_FROM_MAIN = "github.ref == 'refs/heads/main'"
@@ -2790,7 +2766,7 @@ class TestDeployRunsOnlyAfterMainCiPasses:
             "cancel-in-progress": False,
         }, f"{deploy}.yml's deploy job must hold the `{deploy}` concurrency group without cancelling."
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_everything_builds_and_ships_the_chosen_commit(self, app: str) -> None:
         """Under workflow_run, github.sha is main's current head, which may be newer
         and untested. Every step must use the one commit the gate chose."""
@@ -2905,7 +2881,7 @@ class TestServerUsesOnlyItsOwnCommit:
             f"{workflow}.yml must never `git pull` on the box: main's head may not have passed CI."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_app_deploy_reads_its_compose_file_from_deploy_sha(self, app: str) -> None:
         script = _server_script(f"deploy-{app}")
         fetch = "git fetch origin main"
@@ -2917,7 +2893,7 @@ class TestServerUsesOnlyItsOwnCommit:
             f"deploy-{app}.yml must not move the shared checkout; only deploy-landing.yml does."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_every_compose_call_uses_the_deploy_sha_file(self, app: str) -> None:
         """One wrapper runs compose with the DEPLOY_SHA file, keeping the app's
         checkout directory as the project directory (project name, .env and
@@ -3299,33 +3275,27 @@ class TestScaffolderProducesBootableApp:
 
 _TRANSPARENCY_PRIMARY_APP = "mybookkeeper"
 
-# Per-app routing file (MBK uses an inline <Routes> in App.tsx; the data-router
-# apps use a routes.tsx) and the public auth surface (the Login page) that
-# renders the shared @platform/ui <AuthPageFooter> — the logged-out link to the
-# /support-myfreeapps page. All four apps link via the Login footer now; MBK's
-# LegalFooter dropped its /support link when the footer was extracted into the
-# shared component (#835).
+# Per-app routing file (MBK uses an inline <Routes> in App.tsx; the data-router apps use a
+# routes.tsx) and the public auth surface (the Login page) that renders the shared @platform/ui
+# <AuthPageFooter>, the logged-out link to the /support-myfreeapps page. Found on disk, so a new
+# app needs no entry; one with neither file fails `test_every_app_has_a_support_routing_and_login_file`.
+def _first_existing(app: str, *candidates: tuple[str, ...]) -> tuple[str, ...]:
+    for candidate in candidates:
+        if _REPO_ROOT.joinpath("apps", app, *candidate).exists():
+            return candidate
+    return candidates[0]
+
+
 _SUPPORT_ROUTING_FILE = {
-    "mybookkeeper": ("frontend", "src", "App.tsx"),
-    "myjobhunter": ("frontend", "src", "routes.tsx"),
-    "mygamingassistant": ("frontend", "src", "routes.tsx"),
-    "mypizzatracker": ("frontend", "src", "routes.tsx"),
-    "myquicklist": ("frontend", "src", "routes.tsx"),
-    "myrecipes": ("frontend", "src", "routes.tsx"),
-    "mylanguagetutor": ("frontend", "src", "routes.tsx"),
+    app: _first_existing(app, ("frontend", "src", "routes.tsx"), ("frontend", "src", "App.tsx")) for app in _ALL_APPS
 }
 _SUPPORT_LINK_FILE = {
-    "mybookkeeper": ("frontend", "src", "app", "pages", "Login.tsx"),
-    "myjobhunter": ("frontend", "src", "pages", "Login.tsx"),
-    "mygamingassistant": ("frontend", "src", "pages", "Login.tsx"),
-    "mypizzatracker": ("frontend", "src", "pages", "Login.tsx"),
-    "myquicklist": ("frontend", "src", "pages", "Login.tsx"),
-    "myrecipes": ("frontend", "src", "pages", "Login.tsx"),
-    "mylanguagetutor": ("frontend", "src", "pages", "Login.tsx"),
+    app: _first_existing(app, ("frontend", "src", "pages", "Login.tsx"), ("frontend", "src", "app", "pages", "Login.tsx"))
+    for app in _ALL_APPS
 }
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestTransparencyRouterMounted:
     """Every app must mount the shared public transparency router so the
     /support page's cost widget (GET /transparency) and the Ko-fi webhook
@@ -3352,7 +3322,7 @@ class TestTransparencyRouterMounted:
         )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestTransparencyPrimaryWiring:
     """Exactly ONE app (mybookkeeper) runs the daily cost sync, and it runs it
     from its single-replica scheduler worker — never from the API lifespan,
@@ -3392,7 +3362,7 @@ class TestTransparencyPrimaryWiring:
             )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestSupportPageWired:
     """Each app exposes a public /support route and links to it from a public
     surface. MGA additionally opts out of the cost widget — it serves from
@@ -3429,7 +3399,7 @@ class TestSupportPageWired:
         )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestComposeEnvFileFormatRaw:
     """Every compose env_file reference to backend/.env.docker must use the
     long syntax with ``format: raw`` (Compose >= 2.30).
@@ -3465,7 +3435,7 @@ class TestComposeEnvFileFormatRaw:
         )
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestDocsDisabledInProduction:
     """Every app must gate its FastAPI docs/schema exposure through the shared
     ``docs_kwargs(settings.environment)`` helper.
@@ -3501,7 +3471,7 @@ class TestDocsDisabledInProduction:
 _SHARED_DEV_ONLY_IMPORTS = ("anthropic",)
 
 
-@pytest.mark.parametrize("app", _APPS)
+@pytest.mark.parametrize("app", _ALL_APPS)
 class TestAppDeclaresItsThirdPartyImports:
     def test_dev_only_shared_deps_are_declared_by_importing_app(self, app: str) -> None:
         app_dir = _REPO_ROOT / "apps" / app / "backend" / "app"
@@ -3540,7 +3510,7 @@ class TestCaddyBuildCopiesSharedPackages:
 
     @pytest.mark.parametrize(
         "dockerfile",
-        [("apps", app, "docker", "caddy.Dockerfile") for app in _APPS]
+        [("apps", app, "docker", "caddy.Dockerfile") for app in _ALL_APPS]
         + [("infra", "templates", "docker", "caddy.Dockerfile.j2")],
         ids="/".join,
     )
@@ -3760,14 +3730,14 @@ _PASSWORD_RESET_HOOK_EXEMPT = {"mygamingassistant"}
 class TestPasswordResetUsesTheSharedHook:
     """A missing send_password_reset_email would only fail when someone resets a password."""
 
-    @pytest.mark.parametrize("app", [a for a in _APPS if a not in _PASSWORD_RESET_HOOK_EXEMPT])
+    @pytest.mark.parametrize("app", [a for a in _ALL_APPS if a not in _PASSWORD_RESET_HOOK_EXEMPT])
     def test_app_implements_the_sender(self, app: str) -> None:
         source = _read("apps", app, "backend", "app", "core", "auth.py")
         assert "async def send_password_reset_email(self, email: str, token: str)" in source, (
             f"apps/{app}/backend/app/core/auth.py must override send_password_reset_email"
         )
 
-    @pytest.mark.parametrize("app", [a for a in _APPS if a not in _PASSWORD_RESET_HOOK_EXEMPT])
+    @pytest.mark.parametrize("app", [a for a in _ALL_APPS if a not in _PASSWORD_RESET_HOOK_EXEMPT])
     def test_app_does_not_bypass_the_shared_flow(self, app: str) -> None:
         source = _read("apps", app, "backend", "app", "core", "auth.py")
         assert "def on_after_forgot_password" not in source, (
@@ -3873,7 +3843,7 @@ class TestEncryptedColumnsMaskedInAuditLog:
     this catches it in CI.
     """
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_every_encrypted_column_is_masked(self, app: str) -> None:
         masked = _audit_registry(app, "_SENSITIVE_FIELDS") | _audit_registry(app, "_SKIP_FIELDS")
         skipped_tables = _audit_registry(app, "_SKIP_TABLES")
@@ -3910,7 +3880,7 @@ class TestAuditConfigPassedToLifespan:
     encrypted PII into audit_logs in cleartext.
     """
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_main_passes_audit_config(self, app: str) -> None:
         main_src = _read("apps", app, "backend", "app", "main.py")
         if app in _LEGACY_AUDIT_REGISTRY_APPS:
@@ -3925,7 +3895,7 @@ class TestAuditConfigPassedToLifespan:
             "(from app.core.audit) to create_app_lifespan."
         )
 
-    @pytest.mark.parametrize("app", [a for a in _APPS if a not in _LEGACY_AUDIT_REGISTRY_APPS])
+    @pytest.mark.parametrize("app", [a for a in _ALL_APPS if a not in _LEGACY_AUDIT_REGISTRY_APPS])
     def test_audit_module_builds_config_without_side_effects(self, app: str) -> None:
         src = _read("apps", app, "backend", "app", "core", "audit.py")
         assert "AUDIT_CONFIG = AuditConfig(" in src
@@ -3944,7 +3914,7 @@ class TestAuditConfigPassedToLifespan:
 
 # mygamingassistant logs in with the real argon2 helper and never installs the
 # fast one, so it is the one app whose conftest must NOT be held to this.
-_FAST_HASHER_APPS = [app for app in _APPS if app != "mygamingassistant"]
+_FAST_HASHER_APPS = [app for app in _ALL_APPS if app != "mygamingassistant"]
 
 
 class TestFastPasswordHelperInstalledFirst:
@@ -3998,7 +3968,7 @@ class TestSentryDisabledInTests:
             f"{where} must blank SENTRY_DSN before its first app import."
         )
 
-    @pytest.mark.parametrize("app", _APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_app_conftest_blanks_dsn_before_app_imports(self, app: str) -> None:
         self._assert_blanks_dsn_before_app_imports(
             _read("apps", app, "backend", "tests", "conftest.py"), f"apps/{app}/backend/tests/conftest.py",
