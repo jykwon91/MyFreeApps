@@ -74,6 +74,7 @@ def classifier_suggestion_fields(result: ClassificationResult) -> dict[str, obje
         "suggested_utility_type_id": result.suggested_utility_type_id,
         "classification_confidence": result.confidence,
         "classification_reasoning": result.reasoning,
+        "classification_error_codes": list(result.error_codes),
     }
 
 

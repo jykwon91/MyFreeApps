@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.agent import Agent
@@ -265,6 +266,15 @@ async def test_unscoped_source_offers_every_game(db, two_games):
     prompt = json.dumps(kwargs["messages"])
     assert f"val-zone-{_SFX}" in prompt and f"cs2-zone-{_SFX}" in prompt
     assert result.suggested_target_zone_id == two_games["val_zone"].id
+
+
+async def test_reclassify_stores_the_codes_on_the_lineup(db, two_games):
+    payload = _payload(f"cs2-{_SFX}", f"cs2-map-{_SFX}", "made-up-zone", f"cs2-smoke-{_SFX}")
+    result = await _classify_single(db, payload, game_hint=f"cs2-{_SFX}")
+    lineup = (await db.execute(select(Lineup))).scalars().one()
+
+    assert any(c.startswith("unresolved_slug:target_zone:made-up-zone") for c in result.error_codes)
+    assert lineup.classification_error_codes == result.error_codes
 
 
 async def test_unresolved_slug_on_unknown_slug_is_surfaced(db, two_games, caplog):

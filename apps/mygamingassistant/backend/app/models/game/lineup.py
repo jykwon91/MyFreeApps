@@ -28,8 +28,9 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.ingestion_ledger_constants import YOUTUBE_VIDEO_ID_MAX_LENGTH
@@ -260,6 +261,12 @@ class Lineup(Base):
     )
     classification_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     classification_reasoning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Stable code tokens the classifier reported with its answer
+    # (``unresolved_slug:target_zone:x``, ``game_hint_override`` ...); the review
+    # queue shows them so a blank suggestion has a reason. Empty = no flags.
+    classification_error_codes: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
 
     # Attribution
     source_id: Mapped[uuid.UUID | None] = mapped_column(

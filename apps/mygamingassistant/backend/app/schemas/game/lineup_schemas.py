@@ -169,6 +169,7 @@ class LineupRead(BaseModel):
     suggested_utility_type_id: Optional[uuid.UUID] = None
     classification_confidence: Optional[float] = None
     classification_reasoning: Optional[str] = None
+    classification_error_codes: list[str] = Field(default_factory=list)
 
     # Expanded relations (populated when available)
     target_zone: Optional[ZoneRead] = None
