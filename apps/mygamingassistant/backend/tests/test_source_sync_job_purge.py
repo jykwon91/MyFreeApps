@@ -88,3 +88,23 @@ async def test_an_old_job_that_is_still_active_is_not_purged(
 
     assert await source_sync_job_service.purge_old(now=_NOW) == 0
     assert await _remaining(db, source) == {stuck, newest}
+
+
+@pytest.mark.asyncio
+async def test_the_cutoff_is_exact_and_only_a_job_older_than_it_that_is_not_the_newest_goes(
+    bound_unit_of_work: AsyncSession, sources: tuple[Source, Source]
+) -> None:
+    db = bound_unit_of_work
+    source, _ = sources
+    at_cutoff = await _job(db, source, status=STATUS_SUCCEEDED, ended=_NOW - JOB_RETENTION, created=_NOW - JOB_RETENTION)
+    recent = await _job(db, source, status=STATUS_FAILED, ended=_RECENT, created=_RECENT)
+    newest = await _job(db, source, status=STATUS_SUCCEEDED, ended=_NOW, created=_NOW)
+
+    assert await source_sync_job_service.purge_old(now=_NOW) == 0
+    assert await _remaining(db, source) == {at_cutoff, recent, newest}
+
+    older = await _job(
+        db, source, status=STATUS_SUCCEEDED, ended=_OLD, created=_OLD - timedelta(days=1)
+    )
+    assert await source_sync_job_service.purge_old(now=_NOW) == 1
+    assert older not in await _remaining(db, source)
