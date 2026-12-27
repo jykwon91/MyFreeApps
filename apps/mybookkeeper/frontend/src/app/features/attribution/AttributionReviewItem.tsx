@@ -4,6 +4,7 @@ import { LoadingButton, extractErrorMessage, showError, showSuccess } from "@pla
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatLocaleDate } from "@/shared/utils/date";
+import { lapsedTenancyLine } from "@mybookkeeper/api-client/constants/attributionLabels";
 import type { AttributionReviewItem as ReviewItemType } from "@mybookkeeper/api-client/types/attribution/attribution-review-item";
 import {
   useAttributeTransactionManuallyMutation,
@@ -198,6 +199,11 @@ export default function AttributionReviewItem({ item }: AttributionReviewItemPro
               )}
             </span>
           </div>
+        )}
+        {isFuzzyApplicant && item.lapsed_tenancy_ended_on && (
+          <p className="text-sm text-muted-foreground">
+            {lapsedTenancyLine(proposedApplicant?.legal_name ?? "This tenant", formatLocaleDate(item.lapsed_tenancy_ended_on))}
+          </p>
         )}
         {needsHouse && (
           <AttributionHousePicker

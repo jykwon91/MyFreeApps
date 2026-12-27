@@ -159,3 +159,15 @@ async def test_houses_with_the_same_name_sort_by_id(db: AsyncSession, ids) -> No
 
     assert [h.name for h in item.house_choices] == ["Maple", "Maple"]
     assert [h.id for h in item.house_choices] == sorted(h.id for h in item.house_choices)
+
+
+async def test_a_lapsed_tenancy_says_when_the_lease_ended(db: AsyncSession, ids) -> None:
+    """PAID is 2025-07-01: a lease that ended 2025-01-31 ran out more than the grace period before it."""
+    [lapsed], _ = await _queued(db, ids, [("Only", D(2024, 2, 1), D(2025, 1, 31), "active")])
+    assert lapsed.lapsed_tenancy_ended_on == D(2025, 1, 31)
+
+
+async def test_a_lease_that_ended_within_the_grace_or_is_still_running_gives_no_reason(db: AsyncSession, ids) -> None:
+    [recent], _ = await _queued(db, ids, [("Only", D(2024, 2, 1), D(2025, 6, 30), "active")])
+    [running], _ = await _queued(db, (uuid.uuid4(), uuid.uuid4()), [("Only", D(2024, 2, 1), None, "active")])
+    assert (recent.lapsed_tenancy_ended_on, running.lapsed_tenancy_ended_on) == (None, None)

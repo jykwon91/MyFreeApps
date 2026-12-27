@@ -16,4 +16,6 @@ export interface AttributionReviewItem {
   proposed_property: AttributionPropertySummary | null;
   /** The houses to choose between when the tenant has leases at two houses on the payment's date; else empty. */
   house_choices: AttributionPropertySummary[];
+  /** The day the proposed tenant's lease ran out, when that was long before this payment and the tenancy was never ended; else null. */
+  lapsed_tenancy_ended_on?: string | null;
 }

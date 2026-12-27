@@ -46,8 +46,7 @@ async def create(
     """Persist an Applicant. PII args are plaintext — encryption is automatic.
 
     ``contract_end`` is intentionally absent: it is derived from the
-    latest signed lease's ``ends_on`` (see ``Applicant.contract_end``
-    property). Callers that want the post-signature end date should
+    tenant's leases (see ``Applicant.contract_end`` and ``lease_recency.tenancy_end``). Callers that want the post-signature end date should
     look at the lease, not write to the applicant.
     """
     applicant = Applicant(
@@ -374,8 +373,8 @@ def is_ended(applicant: Applicant, today: _dt.date) -> bool:
 
     True if:
     - ``tenant_ended_at`` is set (manual end by host), OR
-    - the latest signed lease's ``ends_on`` is set and is before today
-      (contract expired). Reads ``applicant.contract_end`` — caller MUST
+    - the tenancy's end (``Applicant.contract_end``: the latest end among the
+      executed leases, a host-ended lease ending when it was ended) is before today. Reads ``applicant.contract_end`` — caller MUST
       eager-load ``signed_leases`` or this returns ``False`` regardless
       of the actual lease state.
     """

@@ -18,7 +18,7 @@ def effective_end(lease: SignedLease) -> _dt.date | None:
     ended early stops holding dates then, while one marked ended after it had already
     expired keeps its ``ends_on``.
     """
-    ended_on = lease.ended_at.date() if lease.ended_at is not None else None
+    ended_on = lease.ended_at.astimezone(_dt.timezone.utc).date() if lease.ended_at is not None else None
     if ended_on is None or lease.status not in LEASE_ENDED_STATUSES:
         return lease.ends_on
     return ended_on if lease.ends_on is None else min(lease.ends_on, ended_on)

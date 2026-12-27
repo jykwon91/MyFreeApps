@@ -11,8 +11,10 @@ auto-attributed. The host ending the tenancy disqualifies after the same grace p
 import datetime as _dt
 from collections.abc import Sequence
 
+from app.core.lease_recency import tenancy_end
 from app.core.tenancy_window_constants import POST_END_GRACE, PRE_START_GRACE
 from app.models.applicants.applicant import Applicant
+from app.models.leases.signed_lease import SignedLease
 from app.services.leases.lease_selection import lease_covers
 
 
@@ -35,14 +37,22 @@ def is_tenant_on(applicant: Applicant, on: _dt.date) -> bool:
     return ended_at is None or on <= ended_at.date() + POST_END_GRACE
 
 
-def is_lapsed_on(applicant: Applicant, on: _dt.date) -> bool:
-    """True when the lease ran out more than the grace period before ``on`` and the host never ended the tenancy.
+def lapsed_end_on(
+    applicant: Applicant, on: _dt.date, leases: Sequence[SignedLease] | None = None,
+) -> _dt.date | None:
+    """The day the tenancy's lease ran out when that was more than the grace period before ``on`` and the host never ended it.
 
-    Such a tenant may still be paying (a holdover), so the payment is proposed to the host,
-    not attributed on its own. Needs ``signed_leases`` loaded, as the roster loads it.
+    Such a tenant may still be paying (a holdover), so the payment is proposed to the host, not
+    attributed on its own. Reads ``leases`` when given, else ``signed_leases`` (loaded, as the roster loads it).
     """
-    end = applicant.contract_end
-    return applicant.tenant_ended_at is None and end is not None and on > end + POST_END_GRACE
+    end = tenancy_end(leases) if leases is not None else applicant.contract_end
+    if applicant.tenant_ended_at is None and end is not None and on > end + POST_END_GRACE:
+        return end
+    return None
+
+
+def is_lapsed_on(applicant: Applicant, on: _dt.date) -> bool:
+    return lapsed_end_on(applicant, on) is not None
 
 
 def tenants_on(applicants: Sequence[Applicant], on: _dt.date) -> list[Applicant]:

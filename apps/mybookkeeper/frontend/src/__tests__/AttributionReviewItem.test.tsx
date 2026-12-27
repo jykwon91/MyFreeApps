@@ -435,6 +435,18 @@ describe("AttributionReviewItem", () => {
     }
   });
 
+  describe("tenant whose lease ran out and tenancy was never ended", () => {
+    it("says why the payment asks instead of matching on its own", () => {
+      renderItem({ ...rentFuzzy(), lapsed_tenancy_ended_on: "2025-06-30" });
+      expect(screen.getByText(/Alice Johnson's lease ended .* and the tenancy is still open: confirm, or record a renewal or end the tenancy to stop these\./)).toBeInTheDocument();
+    });
+
+    it("says nothing when the lease has not lapsed", () => {
+      renderItem({ ...rentFuzzy(), lapsed_tenancy_ended_on: null });
+      expect(screen.queryByText(/tenancy is still open/)).not.toBeInTheDocument();
+    });
+  });
+
   describe("tenant with leases at two houses", () => {
     const twoHouses = (): ReviewItemType => ({
       ...rentFuzzy(),

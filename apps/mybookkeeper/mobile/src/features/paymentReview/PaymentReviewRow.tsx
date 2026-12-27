@@ -22,6 +22,7 @@ import {
   proposedTarget,
   rowLabel,
   skipActionLabel,
+  lapsedLine,
   suggestionLine,
 } from "./paymentReviewDisplay";
 import PaymentReviewHouseChoice from "./PaymentReviewHouseChoice";
@@ -92,6 +93,7 @@ export default function PaymentReviewRow({ item, canWrite }: PaymentReviewRowPro
           </ClampedText>
         ) : null}
         <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{suggestionLine(item)}</Text>
+        {lapsedLine(item) ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{lapsedLine(item)}</Text> : null}
       </View>
       {canWrite ? (
         <View style={{ gap: spacing.sm }}>

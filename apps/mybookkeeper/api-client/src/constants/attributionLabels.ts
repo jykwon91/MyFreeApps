@@ -10,6 +10,11 @@ export function attributionPayoutLabel(channel: string): string {
   return PAYOUT_LABELS[channel] ?? `${channel} payout`;
 }
 
+/** Why a payment from a tenant whose lease ran out still asks the host, instead of matching on its own. */
+export function lapsedTenancyLine(tenantName: string, endedOn: string): string {
+  return `${tenantName}'s lease ended ${endedOn} and the tenancy is still open: confirm, or record a renewal or end the tenancy to stop these.`;
+}
+
 type AttributionSource = NonNullable<Transaction["attribution_source"]>;
 
 const SOURCE_LABELS: Readonly<Record<AttributionSource, string>> = {

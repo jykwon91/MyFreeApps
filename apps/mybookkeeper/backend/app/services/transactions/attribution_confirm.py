@@ -71,7 +71,9 @@ async def confirm_applicant_review(
         organization_id=organization_id,
     )
     # Remember this payer -> tenant so future payments from the same payer
-    # auto-attribute (Pass 0 in maybe_attribute_payment). The handle (when the
+    # auto-attribute (Pass 0 in maybe_attribute_payment), except once the tenant's lease
+    # ran out and the host never ended the tenancy: those are proposed again until the
+    # host records a renewal or ends the tenancy. The handle (when the
     # original notification carried one) disambiguates this tenant from a
     # different person who shares the payer's name.
     if txn.payer_name:

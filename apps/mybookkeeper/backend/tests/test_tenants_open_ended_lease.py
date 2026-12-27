@@ -16,6 +16,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.core.tenancy_window_constants import POST_END_GRACE_DAYS
@@ -377,3 +378,42 @@ async def test_the_roster_a_batch_attribution_loads_knows_which_tenants_have_lap
         lapsed.id: True, kept.id: False, open_ended.id: False,
     }
     assert not is_lapsed_on(by_id[lapsed.id], on)
+
+
+@pytest.mark.parametrize("status", ["draft", "generated", "sent"])
+async def test_a_tenant_whose_only_lease_is_unsigned_is_dated_by_it(session, owner, status: str) -> None:
+    """A host can move a tenant to lease_signed by hand while the lease stays unsigned: it still ends."""
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), D(2025, 1, 1), 0, status))
+
+    listed, count = await _listed_and_counted(session, owner)
+    reloaded = await _with_leases_loaded(session, tenant)
+
+    assert (listed, count) == ([], 0)
+    assert reloaded.contract_end == D(2025, 1, 1)
+    assert applicant_repo.is_ended(reloaded, TODAY)
+
+
+async def test_an_unsigned_lease_with_a_future_end_keeps_a_tenant_with_no_signed_lease_listed(session, owner) -> None:
+    tenant = await _tenant(session, owner, (D(2026, 1, 1), D(2027, 1, 1), 0, "sent"))
+
+    listed, count = await _listed_and_counted(session, owner)
+
+    assert (listed, count) == ([tenant.id], 1)
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2027, 1, 1)
+
+
+async def test_the_end_day_of_an_ended_lease_is_its_utc_day_under_any_session_time_zone(session, owner) -> None:
+    """``ended_at`` 03:00 UTC on 03-01 is still 02-28 in Chicago: the list must read the UTC day, as ``contract_end`` does."""
+    if session.bind.dialect.name != "postgresql":
+        pytest.skip("the session time zone only exists on Postgres")
+    await session.execute(text("SET LOCAL TIME ZONE 'America/Chicago'"))
+    tenant = await _tenant(session, owner, (D(2024, 1, 1), None, 0, "terminated"))
+    await session.refresh(tenant, ["signed_leases"])
+    tenant.signed_leases[0].ended_at = _dt.datetime(2025, 3, 1, 3, tzinfo=_dt.timezone.utc)
+    await session.flush()
+    org_id, user_id = owner
+
+    rows = await applicant_repo.list_tenants(session, organization_id=org_id, user_id=user_id, today=D(2025, 3, 1))
+
+    assert (await _with_leases_loaded(session, tenant)).contract_end == D(2025, 3, 1)
+    assert [row.id for row in rows] == [tenant.id]

@@ -2,8 +2,9 @@
 
 A bank sync pulls years of history and a final payment can arrive after
 move-out, so "was a tenant on the transaction date" decides who may receive a
-payment. A lease's end never disqualifies (holdover); the host ending the
-tenancy does, after a grace period; a deposit may precede the lease start.
+payment. A lease's end alone never disqualifies, but past the grace period a tenant the host
+never ended is only proposed for review; the host ending the tenancy disqualifies after the
+grace period; a deposit may precede the lease start.
 """
 from __future__ import annotations
 
@@ -140,6 +141,16 @@ async def test_a_learned_alias_is_proposed_not_auto_attributed_past_the_grace(db
     past = await _attribute(db, org, user, D(2027, 3, 1), "Tushar Kapoor")
     assert past.applicant_id is None and past.attribution_source is None
     assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, past)] == [(tenant.id, "fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_a_host_ended_tenancy_attributes_inside_its_own_grace_though_past_the_lease_grace(db: AsyncSession, ids: Ids):
+    """The lease ended 06-30 (grace to 08-14) but the host ended the tenancy 08-15: its grace runs to 09-29."""
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE, ended_on=D(2026, 8, 15))
+    inside = D(2026, 8, 15) + _dt.timedelta(days=POST_END_GRACE_DAYS)
+    assert (await _attribute(db, org, user, inside)).applicant_id == tenant.id
+    assert (await _attribute(db, org, user, inside + _dt.timedelta(days=1))).applicant_id is None
 
 
 @pytest.mark.asyncio

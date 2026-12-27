@@ -38,14 +38,17 @@ def latest_lease_is_open_ended(leases: Sequence["SignedLease"]) -> bool:
 def tenancy_end(leases: Sequence["SignedLease"]) -> _dt.date | None:
     """When the tenancy ends: the latest end among the tenant's executed leases, or None.
 
-    Only a signed lease counts: a draft, generated or sent renewal the host never got signed
-    says nothing about how long the tenant stays. A lease's end is ``effective_end`` (``ends_on``,
+    Only a signed lease counts while the tenant has one: a draft, generated or sent renewal the
+    host never got signed says nothing about how long the tenant stays. A tenant with no executed
+    lease at all (a host moved the stage by hand, or the person is still in the pipeline) is
+    dated by the leases they have. A lease's end is ``effective_end`` (``ends_on``,
     or the day the host ended or terminated it, so a month-to-month lease that was ended has an end).
-    None when there is no executed lease, none has an end, or the latest is still running with no
+    None when no lease has an end, or the latest is still running with no
     ``ends_on`` (month-to-month).
     """
     executed = [lease for lease in leases if lease.status in LEASE_EXECUTED_STATUSES]
-    if latest_lease_is_open_ended(executed):
+    counted = executed or list(leases)
+    if latest_lease_is_open_ended(counted):
         return None
-    ends = [end for lease in executed if (end := effective_end(lease)) is not None]
+    ends = [end for lease in counted if (end := effective_end(lease)) is not None]
     return max(ends, default=None)

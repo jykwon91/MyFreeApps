@@ -104,10 +104,9 @@ class Applicant(Base):
     )
 
     contract_start: Mapped[_dt.date | None] = mapped_column(Date, nullable=True)
-    # ``contract_end`` is no longer stored — it's derived from the latest
-    # non-deleted signed lease's ``ends_on`` via the ``contract_end``
-    # property below. Pre-signature there is no lease, so the value is
-    # ``None`` (the host enters the end date when creating the lease).
+    # ``contract_end`` is no longer stored — it's derived from the tenant's
+    # non-deleted leases via the ``contract_end`` property below. With no
+    # lease the value is ``None`` (the host enters the end date when creating one).
     # The frontend continues to display ``contract_end`` as a read-only
     # field surfaced through the response schemas.
 
@@ -155,9 +154,10 @@ class Applicant(Base):
         server_default=func.now(),
     )
 
-    # All signed leases for this applicant. Ordered descending by
-    # ``ends_on`` so ``signed_leases[0]`` is the latest term — the
-    # source of the derived ``contract_end`` below. Read paths that
+    # All live leases for this applicant, ordered descending by ``ends_on``.
+    # The derived ``contract_end`` below is ``lease_recency.tenancy_end`` over
+    # them: executed leases decide, and the order here does not matter.
+    # Read paths that
     # surface ``contract_end`` MUST eager-load this relationship
     # (``selectinload(Applicant.signed_leases)``) — without the load
     # the property silently returns ``None``.
