@@ -200,7 +200,11 @@ def scaffold_mobile(
         _set_mobile_flag(app_yaml)
         if not skip_wiring:
             wired = _wiring.wire_repo(
-                root, slug, phone_sign_in=_render.has_phone_sign_in(_render._load_app_config(root, slug)), saved=saved
+                root,
+                slug,
+                phone_sign_in=_render.has_phone_sign_in(_render._load_app_config(root, slug)),
+                single_user=_single_user.is_single_user(routes),
+                saved=saved,
             )
         if not skip_render:
             # A dry run first: it finds what's missing from app.yaml before anything's written.
@@ -225,6 +229,7 @@ def scaffold_mobile(
         "files_written": file_count + 1,
         "rendered": rendered,
         "wired": wired,
+        "single_user": _single_user.is_single_user(routes),
         "lockfile_updated": lockfile_ok,
     }
 
@@ -260,14 +265,17 @@ def _cli() -> int:
     print(f"Wired into:           {', '.join(summary['wired']) or 'nothing (--skip-wiring)'}")
     print(f"Next: fill in apps/{args.slug}/mobile/screen-map.yaml as screens get built.")
     print(
-        "The phone app reports errors to POST /errors, so the backend must mount the shared client-errors "
-        f"router (apps/{args.slug}/backend/app/api/client_errors.py, as the scaffold has); "
-        "test_app_conformance.py fails an app without it."
+        "The phone app reports errors to POST /errors, so the backend needs the shared client-error wiring the "
+        "scaffold has; test_app_conformance.py::TestClientErrorReportingIsShared checks each part: the "
+        "ClientErrorReport model (registered in app/models/__init__.py), its migration with the indexes, "
+        "app/api/client_errors.py mounted in main.py with prune_client_errors=client_errors.prune_on_startup, "
+        "tests/test_client_errors_auth.py, and the edge body cap in the Caddyfile."
     )
+    reasons = "password reset" if summary["single_user"] else "phone sign-up and password reset"
     print(
         f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
-        "0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): phone sign-up and password "
-        "reset need it, and test_app_conformance.py fails until it's set."
+        f"0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): {reasons} need it, "
+        "and test_app_conformance.py fails until it's set."
     )
     print(
         "Before the first TestFlight build: add a 1024x1024 assets/icon.png with no "

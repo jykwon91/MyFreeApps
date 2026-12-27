@@ -1,6 +1,7 @@
 """new_mobile wires a new phone app into CI, Dependabot and the backend, and drops sign-up for a single-user app."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import shutil
 from pathlib import Path
@@ -9,7 +10,7 @@ from types import ModuleType
 import pytest
 import yaml
 
-from platform_shared.infra import new_mobile_single_user, new_mobile_wiring, render
+from platform_shared.infra import new_mobile, new_mobile_single_user, new_mobile_wiring, render
 from platform_shared.infra.new_app import ScaffoldError
 from platform_shared.infra.new_mobile import scaffold_mobile
 
@@ -17,6 +18,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SLUG = "fakeapp"
 _REAL_SLUG = "mypizzatracker"  # its real main.py and CI rule are the shapes the generator must handle
 _SINGLE_USER_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/orders" }];'
+_PYTEST_FIXTURES = {"monkeypatch", "tmp_path", "capsys", "caplog"}
+_TEMPLATE_TESTS = _REPO_ROOT / "infra" / "templates" / "scaffold-mobile-backend" / "tests"
 _OPEN_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/register" }];'
 
 
@@ -58,6 +61,28 @@ def single_user_repo(tmp_path: Path) -> Path:
 
 def _generate(repo: Path) -> dict[str, object]:
     return scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=True)
+
+
+def _fixture_names(tree: ast.Module) -> set[str]:
+    return {
+        node.name
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        and any("fixture" in ast.unparse(decorator) for decorator in node.decorator_list)
+    }
+
+
+def _unresolved_fixtures(test_file: Path, conftest: Path) -> set[str]:
+    """Fixtures a test function asks for that neither the file, its conftest nor pytest provides."""
+    test_tree = ast.parse(test_file.read_text("utf-8"))
+    provided = _fixture_names(test_tree) | _fixture_names(ast.parse(conftest.read_text("utf-8"))) | _PYTEST_FIXTURES
+    asked = {
+        argument.arg
+        for node in test_tree.body
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name.startswith("test_")
+        for argument in node.args.args
+    }
+    return asked - provided
 
 
 def _ci_changes(repo: Path) -> ModuleType:
@@ -136,7 +161,7 @@ class TestRepoWiring:
         assert (backend / "app" / "api" / "mobile_auth.py").read_text("utf-8") == (
             _REPO_ROOT / "apps" / "mybookkeeper" / "backend" / "app" / "api" / "mobile_auth.py"
         ).read_text("utf-8")
-        assert (backend / "tests" / "test_mobile_auth.py").is_file()
+        assert (backend / "tests" / "test_mobile_auth.py").read_text("utf-8") == (_TEMPLATE_TESTS / "single_user" / "test_mobile_auth.py").read_text("utf-8")
         assert "from app.api import account, admin, client_errors, health, mobile_auth, totp" in main
         assert main.count("app.include_router(mobile_auth.router)") == 1
         assert f"apps/{_SLUG}/backend/app/main.py" in summary["wired"]
@@ -152,7 +177,7 @@ class TestRepoWiring:
         _generate(single_user_repo)
         saved: dict[Path, str | None] = {}
 
-        assert new_mobile_wiring.wire_repo(single_user_repo, _SLUG, phone_sign_in=True, saved=saved) == []
+        assert new_mobile_wiring.wire_repo(single_user_repo, _SLUG, phone_sign_in=True, single_user=True, saved=saved) == []
         assert saved == {}
 
     @pytest.mark.parametrize(
@@ -174,6 +199,36 @@ class TestRepoWiring:
             _generate(single_user_repo)
 
         assert {p: p.read_bytes() for p in single_user_repo.rglob("*") if p.is_file()} == before
+
+
+class TestBackendTestVariant:
+    def test_an_open_sign_up_app_gets_the_user_factory_variant(self, tmp_path: Path) -> None:
+        repo = _build_repo(tmp_path, _OPEN_ROUTES)
+        _generate(repo)
+        copied = (repo / "apps" / _SLUG / "backend" / "tests" / "test_mobile_auth.py").read_text("utf-8")
+
+        assert copied == (_TEMPLATE_TESTS / "test_mobile_auth.py").read_text("utf-8")
+        assert "user_factory" in copied
+
+    def test_a_single_user_app_gets_the_variant_that_builds_its_own_operator(self, single_user_repo: Path) -> None:
+        _generate(single_user_repo)
+        copied = (single_user_repo / "apps" / _SLUG / "backend" / "tests" / "test_mobile_auth.py").read_text("utf-8")
+
+        assert copied == (_TEMPLATE_TESTS / "single_user" / "test_mobile_auth.py").read_text("utf-8")
+        assert "user_factory" not in copied
+
+    def test_every_fixture_the_copied_test_uses_exists_in_the_generated_backend(self, single_user_repo: Path) -> None:
+        _generate(single_user_repo)
+        backend_tests = single_user_repo / "apps" / _SLUG / "backend" / "tests"
+        assert _unresolved_fixtures(backend_tests / "test_mobile_auth.py", backend_tests / "conftest.py") == set()
+
+    def test_the_check_catches_the_open_variant_in_a_backend_without_user_factory(self, single_user_repo: Path) -> None:
+        conftest = single_user_repo / "apps" / _SLUG / "backend" / "tests" / "conftest.py"
+        assert _unresolved_fixtures(_TEMPLATE_TESTS / "test_mobile_auth.py", conftest) == {"user_factory"}
+
+    def test_the_templates_are_pinned_to_the_apps_that_share_them(self) -> None:
+        single_user = (_TEMPLATE_TESTS / "single_user" / "test_mobile_auth.py").read_text("utf-8")
+        assert single_user == (_REPO_ROOT / "apps" / "myquicklist" / "backend" / "tests" / "test_mobile_auth.py").read_text("utf-8")
 
 
 class TestRenderedCi:
@@ -206,6 +261,31 @@ class TestMainImport:
     def test_no_import_fails_loudly(self) -> None:
         with pytest.raises(ScaffoldError, match="no `from app.api import"):
             new_mobile_wiring._wire_main("app.include_router(totp.router)\n", Path("m.py"))
+
+
+def test_dependabot_copy_is_one_entry_with_one_blank_line_around_it() -> None:
+    text = (_REPO_ROOT / ".github" / "dependabot.yml").read_text("utf-8")
+    wired = new_mobile_wiring._wire_dependabot(text, _SLUG)
+
+    assert "\n\n\n" not in wired
+    assert wired.count('directory: "/apps/fakeapp/mobile"') == 1
+
+
+@pytest.mark.parametrize(("routes", "mentions_sign_up"), [(_SINGLE_USER_ROUTES, False), (_OPEN_ROUTES, True)])
+def test_the_next_steps_fit_the_app(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], routes: str, mentions_sign_up: bool
+) -> None:
+    repo = _build_repo(tmp_path, routes)
+    monkeypatch.setattr(new_mobile._new_app, "_repo_root", lambda: repo)
+    monkeypatch.setattr("sys.argv", ["new_mobile", _SLUG, "--skip-render", "--skip-npm"])
+
+    assert new_mobile._cli() == 0
+    out = capsys.readouterr().out
+
+    assert ("phone sign-up and password reset need it" in out) is mentions_sign_up
+    assert "password reset need it" in out
+    assert "TestClientErrorReportingIsShared" in out
+    assert "migration with the indexes" in out
 
 
 def test_dependabot_copy_leaves_the_next_entrys_comment_alone() -> None:

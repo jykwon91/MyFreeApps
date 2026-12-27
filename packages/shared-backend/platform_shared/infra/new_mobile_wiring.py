@@ -18,7 +18,12 @@ _CI_WORKFLOW = Path(".github/workflows/ci.yml")
 _CI_CHANGES = Path(".github/scripts/ci_changes.py")
 _DEPENDABOT = Path(".github/dependabot.yml")
 _BACKEND_TEMPLATE = Path("infra/templates/scaffold-mobile-backend")
-_BACKEND_FILES = (Path("app/api/mobile_auth.py"), Path("tests/test_mobile_auth.py"))
+# Where the generated backend's files are, and the template each is copied from. The test differs by how the
+# app's one account is made: an open-sign-up app registers users through a `user_factory` fixture, a single-user
+# app (no /register, no such fixture) builds its operator itself.
+_BACKEND_FILE = Path("app/api/mobile_auth.py")
+_BACKEND_TEST = Path("tests/test_mobile_auth.py")
+_BACKEND_TEST_TEMPLATES = {False: _BACKEND_TEST, True: Path("tests/single_user/test_mobile_auth.py")}
 _TEMPLATE_DEPENDABOT_DIRECTORY = "/infra/templates/scaffold-mobile"
 
 
@@ -78,7 +83,7 @@ def _wire_dependabot(text: str, slug: str) -> str:
     end = text.find("\n  - package-ecosystem", start + 1)
     entry = text[start:] if end < 0 else text[start : end + 1]
     # The next entry's leading comment lines (`# GitHub Actions versions`) belong to it, not to this one.
-    entry = re.sub(r"(?:\n[ ]*#[^\n]*)+\n+\Z", "\n", entry)
+    entry = re.sub(r"(?:\n[ ]*#[^\n]*)+\n*\Z", "", entry)
     copied = entry.replace(_TEMPLATE_DEPENDABOT_DIRECTORY, directory).replace('"shared"', f'"{slug}"')
     return _insert_before(text, entry, copied + "\n", _DEPENDABOT)
 
@@ -121,7 +126,9 @@ def _edit(root: Path, rel: Path, edit: Callable[..., str], saved: dict[Path, str
     return after != before
 
 
-def wire_repo(root: Path, slug: str, *, phone_sign_in: bool, saved: dict[Path, str | None]) -> list[str]:
+def wire_repo(
+    root: Path, slug: str, *, phone_sign_in: bool, single_user: bool, saved: dict[Path, str | None]
+) -> list[str]:
     """Wire ``slug``'s new phone app into CI, Dependabot and (with sign-in) its backend. Returns the files changed.
 
     Every file is recorded in ``saved`` before it is written, for ``new_mobile`` to put back on failure.
@@ -132,11 +139,14 @@ def wire_repo(root: Path, slug: str, *, phone_sign_in: bool, saved: dict[Path, s
             changed.append(str(rel))
     if phone_sign_in:
         backend = Path("apps") / slug / "backend"
-        for rel in _BACKEND_FILES:
+        for rel, template_rel in (
+            (_BACKEND_FILE, _BACKEND_FILE),
+            (_BACKEND_TEST, _BACKEND_TEST_TEMPLATES[single_user]),
+        ):
             target = root / backend / rel
-            template = root / _BACKEND_TEMPLATE / rel
+            template = root / _BACKEND_TEMPLATE / template_rel
             if not template.is_file():
-                raise ScaffoldError(f"{_BACKEND_TEMPLATE / rel} is missing.")
+                raise ScaffoldError(f"{_BACKEND_TEMPLATE / template_rel} is missing.")
             if not target.exists():
                 if not target.parent.is_dir():
                     raise ScaffoldError(f"{backend / rel.parent} is missing: the backend isn't the scaffold's shape.")
