@@ -265,6 +265,20 @@ export default function MapPage() {
 
   const planModeHref = exitRoundHref;
 
+  // Pins exist but the chips/loadout hide them all: say so instead of "No pins yet".
+  const hiddenPins =
+    pins.pinnedIds.length > 0 && (effectiveUtils.length > 0 || loadoutExcludesAll)
+      ? {
+          pinCount: pins.pinnedIds.length,
+          loadout,
+          onClearLoadout: () => clearLoadout(),
+          onClearFilters: () => {
+            updateParam("util", null);
+            clearLoadout();
+          },
+        }
+      : null;
+
   // ---------------------------------------------------------------------------
   // Loading / error states
   // ---------------------------------------------------------------------------
@@ -309,6 +323,7 @@ export default function MapPage() {
           exitHref={exitRoundHref}
           pins={pins}
           planModeHref={planModeHref}
+          hiddenPins={hiddenPins}
         />
       </>
     );
@@ -425,35 +440,34 @@ export default function MapPage() {
               </div>
             )}
 
-            {loadoutExcludesAll ? (
-              <LoadoutNoneMatch onClearLoadout={() => clearLoadout()} />
-            ) : (
-            <MapBoardBody
-              lineups={visibleLineups}
-              isFetching={allMapFetching}
-              mapName={mapDetail.name}
-              filteredUtils={effectiveUtils}
-              side={side}
-              sideA={sideA}
-              sideB={sideB}
-              activeZoneName={activeZone?.name ?? null}
-              hasActiveFilter={
-                effectiveUtils.length > 0 || side !== "any" || !!zoneFilter || !!selectedAgent
-              }
-              viewMode={viewMode}
-              game={game}
-              knobs={knobs}
-              showOperatorOverlays={isSuperuser}
-              onLineupHover={setHoveredLineupId}
-              editingLineupId={isSuperuser ? editingLineupId : null}
-              onClearFilters={() => {
-                handleSideChange("any");
-                updateParam("util", null);
-                clearLoadout("any");
-                updateParam("zone", null);
-                onAgentChange("");
-              }}
-            />
+            {loadoutExcludesAll && <LoadoutNoneMatch onClearLoadout={() => clearLoadout()} />}
+            {!loadoutExcludesAll && (
+              <MapBoardBody
+                lineups={visibleLineups}
+                isFetching={allMapFetching}
+                mapName={mapDetail.name}
+                filteredUtils={effectiveUtils}
+                side={side}
+                sideA={sideA}
+                sideB={sideB}
+                activeZoneName={activeZone?.name ?? null}
+                hasActiveFilter={
+                  effectiveUtils.length > 0 || side !== "any" || !!zoneFilter || !!selectedAgent
+                }
+                viewMode={viewMode}
+                game={game}
+                knobs={knobs}
+                showOperatorOverlays={isSuperuser}
+                onLineupHover={setHoveredLineupId}
+                editingLineupId={isSuperuser ? editingLineupId : null}
+                onClearFilters={() => {
+                  handleSideChange("any");
+                  updateParam("util", null);
+                  clearLoadout("any");
+                  updateParam("zone", null);
+                  onAgentChange("");
+                }}
+              />
             )}
 
             {/* Add lineup CTA at bottom if completely empty (no lineups AND

@@ -25,7 +25,8 @@ vi.mock("@mygamingassistant/api-client/store/gamesApi", () => ({
 vi.mock("@mygamingassistant/api-client/store/lineupsApi", () => ({
   useGetLineupsQuery: (args: unknown, options: { skip?: boolean }) => {
     lineupQueries.push({ args, options });
-    return { data: LINEUPS, isFetching: false };
+    // A skipped RTK Query has no data, as here.
+    return { data: options.skip ? undefined : LINEUPS, isFetching: false };
   },
   useGetZoneDensityQuery: () => ({ data: {} }),
 }));
@@ -36,8 +37,8 @@ vi.mock("@/components/lineup/DesignKnobsPanel", () => ({ default: () => null }))
 vi.mock("@/components/lineup/MapBoardBody", () => ({
   default: (p: { lineups: Lineup[] }) => <div data-testid="board">{p.lineups.map((l) => l.id).join(",")}</div>,
 }));
-vi.mock("@/pages/RoundMode", () => ({
-  default: (p: { pinnedLineups: Lineup[] }) => <div data-testid="round">{p.pinnedLineups.map((l) => l.id).join(",")}</div>,
+vi.mock("@/components/roundMode/RoundModeCards", () => ({
+  default: (p: { lineups: Lineup[] }) => <div data-testid="round">{p.lineups.map((l) => l.id).join(",")}</div>,
 }));
 
 function renderMapPage(query: string): void {
@@ -91,5 +92,36 @@ describe("round mode order", () => {
     );
     renderMapPage("?round=1");
     expect(screen.getByTestId("round")).toHaveTextContent("c,a");
+  });
+});
+
+describe("round mode when the filters hide the pins", () => {
+  beforeEach(() => {
+    localStorage.setItem("mga.loadout.cs2.any", JSON.stringify(["smoke"]));
+    localStorage.setItem("mga.pins.cs2.mirage.any", JSON.stringify([{ lineup_id: "a", sort_order: 0 }, { lineup_id: "b", sort_order: 1 }]));
+  });
+
+  it("says the loadout and chips hide the pins, naming the loadout, and Clear loadout brings them back", async () => {
+    renderMapPage("?round=1&util=flash");
+    expect(screen.getByText("None of your 2 pins match your filters.")).toBeInTheDocument();
+    expect(screen.getByText("Your loadout (smoke) narrows what shows.")).toBeInTheDocument();
+    expect(screen.queryByText("No pins yet.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear loadout" }));
+    expect(await screen.findByTestId("round")).toHaveTextContent("a,b");
+  });
+
+  it("Clear filters drops the utility chips as well as the loadout", async () => {
+    renderMapPage("?round=1&util=flash");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByTestId("round")).toHaveTextContent("a,b");
+    const asked = lineupQueries.filter((q) => !q.options.skip);
+    expect((asked[asked.length - 1]!.args as { utility_type_slugs?: string }).utility_type_slugs).toBeUndefined();
+  });
+
+  it("still says there are no pins when none are pinned", () => {
+    localStorage.removeItem("mga.pins.cs2.mirage.any");
+    renderMapPage("?round=1&util=flash");
+    expect(screen.getByText("No pins yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/None of your/)).not.toBeInTheDocument();
   });
 });
