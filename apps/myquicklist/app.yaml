@@ -32,3 +32,4 @@ csp: 'default-src ''self''; script-src ''self'' ''sha256-pRmp+e9Kbp/gMfqkTunUSwQ
 drain_on_shutdown: true
 workers: []
 post_deploy_commands: []
+mobile: true

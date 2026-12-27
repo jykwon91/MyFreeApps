@@ -25,7 +25,7 @@ from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 
-from app.api import account, admin, client_errors, health, totp
+from app.api import account, admin, client_errors, health, mobile_auth, totp
 from app.core.version import GIT_COMMIT
 from app.core.audit import AUDIT_CONFIG, current_user_id
 from app.core.auth import auth_backend, fastapi_users
@@ -236,8 +236,9 @@ app.include_router(build_transparency_router(settings))
 
 # TOTP routes -- /auth/totp/login gets the per-IP throttle.
 app.include_router(totp.router)
+app.include_router(mobile_auth.router)
 
-# Errors the website (and a phone app, once there is one) reports, signed in or not.
+# Errors the phone app and the website report, signed in or not.
 app.include_router(client_errors.router)
 
 

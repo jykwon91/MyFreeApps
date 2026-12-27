@@ -45,7 +45,7 @@ class TestPhoneOnlyChanges:
     """Phone code has its own workflows (ci-mobile-<app>.yml): a PR that only changes it must not
     run the website/backend CI of the apps whose gates carve it out."""
 
-    @pytest.mark.parametrize("app", [*_GATED_APPS, "mygamingassistant", "mylanguagetutor", "myrecipes"])
+    @pytest.mark.parametrize("app", [*_GATED_APPS, "mygamingassistant", "mylanguagetutor", "myrecipes", "myquicklist"])
     def test_phone_only_change_is_not_relevant(self, app: str) -> None:
         flags = _flags(f"apps/{app}/mobile/src/App.tsx", "packages/shared-mobile/src/theme.ts")
         assert flags[app] == "false"
