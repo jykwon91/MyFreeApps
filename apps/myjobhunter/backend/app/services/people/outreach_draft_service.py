@@ -26,6 +26,7 @@ from app.schemas.people.outreach_draft_response import OutreachDraftResponse
 from app.services.extraction import claude_service
 from app.services.extraction.prompts.outreach_draft_prompt import OUTREACH_DRAFT_PROMPT
 from app.services.job_analysis.profile_snapshot import select_skills, select_work_history
+from app.services.people import person_service
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
 from app.services.people.outreach_draft_content import (
     JOB_DESCRIPTION_MAX_CHARS,
@@ -33,7 +34,6 @@ from app.services.people.outreach_draft_content import (
     draft_limit,
     read_draft,
 )
-from app.services.people import person_service
 from app.services.people.outreach_draft_error import OutreachDraftError
 
 logger = logging.getLogger(__name__)

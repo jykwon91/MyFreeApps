@@ -1,9 +1,11 @@
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { useDraftPersonMessageMutation, useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import type { OutreachDraftKind } from "@myjobhunter/api-client/types/person/outreach-draft-kind";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { defaultOutreachDraftKind } from "@myjobhunter/api-client/utils/defaultOutreachDraftKind";
 import { isAiEnabled } from "@myjobhunter/api-client/utils/isAiEnabled";
+import { isEditReplaced } from "@myjobhunter/api-client/utils/isEditReplaced";
 import { isOutreachDraftTooLong } from "@myjobhunter/api-client/utils/isOutreachDraftTooLong";
 import { outreachDraftPatch } from "@myjobhunter/api-client/utils/outreachDraftPatch";
 import { outreachDraftTexts } from "@myjobhunter/api-client/utils/outreachDraftTexts";
@@ -104,10 +106,12 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
 
   /**
    * Takes the person as the server has them over `base`, the texts as this sheet last had them saved plus what it just
-   * sent: a message that differs from `base` was changed elsewhere and shows as it is now; an edit of any other is kept.
+   * sent: a message that differs from `base` was changed elsewhere and shows as it is now, said so when it replaces an
+   * edit; an edit of any other is kept.
    */
   function adopt(server: Person, base: Record<OutreachDraftKind, string>): Record<OutreachDraftKind, string> {
     const theirs = outreachDraftTexts(server);
+    if (isEditReplaced(texts, base, theirs)) setFailure(PERSON_MESSAGES.changedElsewhere);
     setTexts((typed) => rebasedEdits(typed, base, theirs));
     setSaved(theirs);
     setVersion(server.updated_at);
@@ -155,18 +159,19 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   }
 
   /**
-   * Saves one message's edit on version `base`; the version it leaves them on (`base` when there was nothing to save), or
-   * null, with the reason shown, when it couldn't be.
+   * Saves one message's edit on version `base`: the version it leaves them on and their messages as saved (as they were
+   * when there was nothing to save), or null, with the reason shown, when it couldn't be.
    */
-  async function save(which: OutreachDraftKind, base: string): Promise<string | null> {
+  async function save(which: OutreachDraftKind, base: string): Promise<{ version: string; saved: Record<OutreachDraftKind, string> } | null> {
     const edited = texts[which];
-    if (edited === saved[which]) return base;
+    if (edited === saved[which]) return { version: base, saved: savedRef.current };
     setIsSaving(true);
     setFailure(null);
     try {
       const result = await updatePerson({ id: person.id, patch: outreachDraftPatch(which, edited), expectedUpdatedAt: base }).unwrap();
-      if (isMounted.current) savedRef.current = adopt(result, { ...savedRef.current, [which]: edited });
-      return result.updated_at;
+      const theirs = isMounted.current ? adopt(result, { ...savedRef.current, [which]: edited }) : outreachDraftTexts(result);
+      savedRef.current = theirs;
+      return { version: result.updated_at, saved: theirs };
     } catch (error) {
       const message = personWriteFailure(error, PHONE_DRAFT_MESSAGES.couldntSave);
       const current = personChangedCurrent(error);
@@ -202,10 +207,12 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   /**
    * Saves every edited message but the one being written, one after the other, each on the version the last left them on.
    * Says which are left unsaved because they are over the limit (the others are saved first) and the version they are on
-   * now, or "failed" when a save didn't go through, with its reason shown.
+   * now, or "failed" when a save didn't go through, with its reason shown. An answer that brings a change made elsewhere
+   * to a message not saved here also stops it, said so: that message is on screen to review, not to be saved over or sent.
    */
   async function keepEdits(): Promise<{ tooLong: OutreachDraftKind[]; version: string } | "failed"> {
     const tooLong: OutreachDraftKind[] = [];
+    const savedHere: OutreachDraftKind[] = [];
     let base = version;
     for (const which of OUTREACH_DRAFT_KINDS) {
       // A message being written is replaced by the answer; an edit of it would only be saved over that.
@@ -216,7 +223,13 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
       }
       const next = await save(which, base);
       if (next === null) return "failed";
-      base = next;
+      savedHere.push(which);
+      base = next.version;
+      // The message being written changes with its own draft, which is no change made elsewhere.
+      if (OUTREACH_DRAFT_KINDS.some((other) => other !== writing && !savedHere.includes(other) && next.saved[other] !== saved[other])) {
+        if (isMounted.current) setFailure(PERSON_MESSAGES.changedElsewhere);
+        return "failed";
+      }
     }
     return { tooLong, version: base };
   }

@@ -259,6 +259,75 @@ describe("PersonDraftDialog", () => {
     );
   });
 
+  it("saves nothing over a follow-up changed elsewhere that a draft brings while a follow-up save waits, and says so", async () => {
+    let answer: (value: OutreachDraft) => void = () => undefined;
+    draft.mockReturnValue(new Promise<OutreachDraft>((resolve) => { answer = resolve; }));
+    const { user } = open({ status: "connected" });
+    await user.click(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await user.click(screen.getByRole("button", { name: MESSAGES.write }));
+    await user.click(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await user.type(followUp(), "Thanks");
+    await user.tab();
+
+    answer(drafted("Hi Sam", { follow_up_message: "From the website" }));
+
+    await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere));
+    expect(followUp()).toHaveValue("From the website");
+    await user.click(screen.getByRole("button", { name: MESSAGES.close }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("says so when a save's answer brings a follow-up changed elsewhere over one being typed, and saves nothing over it", async () => {
+    let answer: (value: Person) => void = () => undefined;
+    update.mockImplementationOnce(() => new Promise<Person>((resolve) => { answer = resolve; }));
+    const { user } = open({ status: "connected" });
+    await user.click(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await user.type(note(), "Hi");
+    await user.click(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await user.type(followUp(), "Thanks");
+    await user.tab();
+
+    answer({ ...SAM, status: "connected", connection_note: "Hi", follow_up_message: "From the website", updated_at: "2026-11-02T00:00:00.000001Z" });
+
+    await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere));
+    expect(followUp()).toHaveValue("From the website");
+    await user.click(screen.getByRole("button", { name: MESSAGES.close }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts a draft over an unsaved note being typed without blaming another device", async () => {
+    draft.mockResolvedValue(drafted("Hi Sam"));
+    const { user } = open({ connection_note: "x".repeat(200) });
+    // Over the cap, so it stays on screen unsaved when the draft is asked for.
+    await user.type(note(), "y");
+
+    await user.click(screen.getByRole("button", { name: MESSAGES.regenerate }));
+
+    expect(await screen.findByDisplayValue("Hi Sam")).toBeInTheDocument();
+    expect(showError).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing over the draft when the message being written loses focus", async () => {
+    let answer: (value: OutreachDraft) => void = () => undefined;
+    draft.mockReturnValue(new Promise<OutreachDraft>((resolve) => { answer = resolve; }));
+    const { user } = open({ connection_note: "Old note" });
+    await user.click(screen.getByRole("button", { name: MESSAGES.regenerate }));
+    await user.click(note());
+    await user.click(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+
+    answer(drafted("Hi Sam"));
+
+    await user.click(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    expect(await screen.findByDisplayValue("Hi Sam")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: MESSAGES.close }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(update).not.toHaveBeenCalled();
+    expect(showError).not.toHaveBeenCalled();
+  });
+
   it("has no profile button without a profile link", () => {
     open({ linkedin_url: null });
     expect(screen.queryByRole("button", { name: MESSAGES.copyAndOpen })).not.toBeInTheDocument();

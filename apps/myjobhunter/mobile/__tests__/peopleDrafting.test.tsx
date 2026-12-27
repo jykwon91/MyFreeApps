@@ -713,6 +713,44 @@ describe("marking it sent", () => {
     expect(screen.queryByText(PERSON_MESSAGES.changedElsewhere)).toBeNull();
   });
 
+  it("says so when a draft's answer brings the other message changed elsewhere over one being typed", async () => {
+    const { sent, set, drafted } = servePeople([ONE], { "POST /people/p-1/draft": () => drafted(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    const followUp = () => screen.getByPlaceholderText(MESSAGES.followUpPlaceholder);
+    await fireEvent.changeText(followUp(), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    set("p-1", { follow_up_message: "Written on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+
+    await screen.findByDisplayValue(NOTE);
+    expect(screen.getByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    expect(followUp().props.value).toBe("Written on the website");
+    expect(patches(sent)).toEqual([]);
+  });
+
+  it("stops keeping edits when an answer brings the other message changed elsewhere, and saves nothing over it", async () => {
+    const { sent, set } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    const followUp = () => screen.getByPlaceholderText(MESSAGES.followUpPlaceholder);
+    await fireEvent.changeText(followUp(), FOLLOW_UP);
+    // On another device: the same note (so saving it here changes nothing), and a different follow-up.
+    set("p-1", { connection_note: NOTE, follow_up_message: "Written on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(followUp().props.value).toBe("Written on the website");
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }]);
+  });
+
   it("moves onto the person as they are now when marking sent is refused, so sending again goes through", async () => {
     const { sent, set } = await copied();
     set("p-1", { notes: "Added on the website" });
