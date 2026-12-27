@@ -10,6 +10,7 @@ import { GATHERING_MESSAGES, GATHERING_SKELETON_ZONES, GATHERING_TEST_IDS } from
 import RootLayout from "../app/_layout";
 import GatheringGuide from "../src/features/wow/gathering/GatheringGuide";
 import "../src/lib/store";
+import { accessibleAncestors } from "../test-support/accessibleAncestors";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -41,7 +42,11 @@ describe("the Mining guide", () => {
     const zones = screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN);
     expect(zones.length).toBeGreaterThan(0);
     // Every zone ends in the Directions link to its busiest spot, outside the zone's one spoken group.
-    for (const zone of zones) expect(within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN })).toHaveLength(1);
+    for (const zone of zones) {
+      const links = within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN });
+      expect(links).toHaveLength(1);
+      expect(accessibleAncestors(links[0])).toBe(0);
+    }
     expect(screen.getAllByTestId(GATHERING_TEST_IDS.band, HIDDEN).length).toBeGreaterThan(0);
     expect(screen.getByText(GATHERING_MESSAGES.routeTitle)).toBeTruthy();
   });
@@ -98,7 +103,11 @@ describe("the Skinning guide", () => {
     expect(await screen.findByTestId(GATHERING_TEST_IDS.skinNow, HIDDEN)).toBeTruthy();
     const zones = screen.getAllByTestId(GATHERING_TEST_IDS.zone, HIDDEN);
     expect(zones.length).toBeGreaterThan(0);
-    for (const zone of zones) expect(within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN }).length).toBeGreaterThan(0);
+    for (const zone of zones) {
+      const links = within(zone).getAllByRole("link", { name: /^Directions to /, ...HIDDEN });
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) expect(accessibleAncestors(link)).toBe(0);
+    }
     const leather = screen.getByTestId(GATHERING_TEST_IDS.leather, HIDDEN);
     await fireEvent.press(within(leather).getByRole("button", HIDDEN));
     expect((await screen.findAllByText(GATHERING_MESSAGES.yourRange, { ...HIDDEN, exact: false })).length).toBeGreaterThan(0);

@@ -10,12 +10,16 @@ import type { ItemQuest } from "@mygamingassistant/api-client/wow/types/itemPage
 import { ITEM_QUEST_START_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/itemQuestStartKind";
 import type { MobSpot, ObjectSpot, QuestGiver } from "@mygamingassistant/api-client/wow/types/recipeSources";
 import { FACTION, TERRITORY } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import FoodQuestRow from "../src/features/wow/food/FoodQuestRow";
 import InstanceDropRow from "../src/features/wow/sources/InstanceDropRow";
 import MobRow from "../src/features/wow/sources/MobRow";
 import ObjectSpotRow from "../src/features/wow/sources/ObjectSpotRow";
 import QuestRow from "../src/features/wow/sources/QuestRow";
+import DirectionsLinkSkeleton from "../src/features/wow/shared/DirectionsLinkSkeleton";
+import { accessibleAncestors } from "../test-support/accessibleAncestors";
 import DirectionsLink from "../src/features/wow/shared/DirectionsLink";
 import GatheringZoneRow from "../src/features/wow/gathering/GatheringZoneRow";
 import SkinningZoneRow from "../src/features/wow/gathering/SkinningZoneRow";
@@ -143,6 +147,9 @@ describe("a zone to gather or skin in", () => {
     await render(<GatheringZoneRow zone={zone} />);
     await fireEvent.press(link("Westfall"));
     expect(mockPush).toHaveBeenCalledWith(directionsHref(zone.spot));
+    // The zone's words are one spoken group; the link sits outside it, so a screen reader can reach it.
+    expect(accessibleAncestors(link("Westfall"))).toBe(0);
+    for (const text of screen.getAllByText("Westfall", { exact: false })) expect(accessibleAncestors(text)).toBe(1);
   });
 
   it("links each beast to its pack", async () => {
@@ -154,5 +161,14 @@ describe("a zone to gather or skin in", () => {
     await fireEvent.press(link("Test Wolf"));
     expect(mockPush).toHaveBeenCalledWith(directionsHref(mobs[1].spot));
     expect(screen.getAllByRole("link", { name: /^Directions to / })).toHaveLength(mobs.length);
+  });
+});
+
+describe("the Directions link's loading placeholder", () => {
+  it("is a full touch target tall, where the link will be", async () => {
+    await render(<DirectionsLinkSkeleton testID="placeholder" />);
+    const tree = screen.toJSON() as unknown as { children: { props: { style: StyleProp<ViewStyle> } }[] };
+    const [bar] = tree.children;
+    expect(StyleSheet.flatten(bar?.props.style)?.height).toBe(MIN_TOUCH_TARGET);
   });
 });

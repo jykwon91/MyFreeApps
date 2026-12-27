@@ -14,6 +14,6 @@ interface DirectionsLinkProps {
 
 /** "Directions": the World Map with the way to this spot from where you are, as the website's link opens it. A screen reader hears "Directions to <name>", as on the website. */
 export default function DirectionsLink({ spot, name, label }: DirectionsLinkProps) {
-  const spokenLabel = label === undefined ? DIRECTIONS_COPY.directionsTo(name) : undefined;
+  const spokenLabel = label ? undefined : DIRECTIONS_COPY.directionsTo(name);
   return <MapLink href={directionsHref(spot)} label={label ?? MAP_MESSAGES.directions} name={name} spokenLabel={spokenLabel} />;
 }
