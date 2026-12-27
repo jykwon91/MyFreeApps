@@ -6,6 +6,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { unsureRepeatableMessage } from "@platform/core/utils/unsureRepeatableMessage";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { screen } from "expo-router/testing-library";
+import { INVALID_LINK_MESSAGES } from "../src/constants/invalidLink";
 import { DISCOVERED_JOB_MESSAGES as JOB } from "../src/constants/discoveredJob";
 import { store } from "../src/lib/store";
 import { companyRecord } from "../test-support/companyRecord";
@@ -139,5 +140,15 @@ describe("the You know badge", () => {
     await screen.findByTestId("discovered-job-j1");
 
     expect(screen.queryByText(/You know/)).toBeNull();
+  });
+});
+
+describe("the people screen's link", () => {
+  it("says it can't find the company for an id that isn't a company id, without asking the API", async () => {
+    const sent = serveDiscover();
+    await renderApp("/discover-people/abc");
+
+    expect(await screen.findByRole("header", { name: INVALID_LINK_MESSAGES.heading })).toBeTruthy();
+    expect(sent.filter(({ route }) => route.startsWith("GET /people"))).toEqual([]);
   });
 });
