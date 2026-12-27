@@ -15,14 +15,15 @@ from __future__ import annotations
 import anthropic
 
 from app.core.config import settings
+from app.services.tutor.tutor_claude_client import TutorClaudeClient
 
 _TIMEOUT_SECONDS = 45.0
 _MAX_RETRIES = 1
 
-_client: anthropic.AsyncAnthropic | None = None
+_client: TutorClaudeClient | None = None
 
 
-def get_client() -> anthropic.AsyncAnthropic:
+def get_client() -> TutorClaudeClient:
     global _client
     if _client is None:
         _client = anthropic.AsyncAnthropic(
@@ -33,7 +34,7 @@ def get_client() -> anthropic.AsyncAnthropic:
     return _client
 
 
-def install_client(client: object) -> None:
+def install_client(client: TutorClaudeClient) -> None:
     """Serve ``client`` for every turn from now on (the fake the browser tests boot with)."""
     global _client
-    _client = client  # type: ignore[assignment]
+    _client = client

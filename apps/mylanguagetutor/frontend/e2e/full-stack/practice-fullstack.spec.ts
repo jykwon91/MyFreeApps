@@ -34,9 +34,10 @@ async function finishOnboardingIfAsked(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/scenarios$/);
 }
 
-/** Deletes every conversation the run left behind, through the same API the website uses. */
+/** Deletes every conversation the run left behind, through the same API the website uses. Nothing to delete before sign-in. */
 async function deleteConversations(page: Page, request: APIRequestContext): Promise<void> {
   const token = await page.evaluate(() => window.localStorage.getItem("token"));
+  if (token === null) return;
   const headers = { Authorization: `Bearer ${token}` };
   const listed = await request.get("/api/sessions?limit=100", { headers });
   expect(listed.ok()).toBe(true);
@@ -52,7 +53,12 @@ test.beforeEach(async ({ page, request }) => {
   await installSpeechFakes(page, { recognition: false });
 });
 
-test("a learner signs in, answers in the cafe, and sees the streamed reply with the backend's correction", async ({ page, request }) => {
+// After every test, pass or fail, so a failed run doesn't leave conversations in the database.
+test.afterEach(async ({ page, request }) => {
+  await deleteConversations(page, request);
+});
+
+test("a learner signs in, answers in the cafe, and sees the streamed reply with the backend's correction", async ({ page }) => {
   await signIn(page);
   await finishOnboardingIfAsked(page);
   await openPractice(page, CAFE_TITLE);
@@ -64,6 +70,4 @@ test("a learner signs in, answers in the cafe, and sees the streamed reply with 
   await expect(suggestions).toContainText(`"${FAKE_ERROR_SPAN}"`);
   await expect(suggestions).toContainText(`"${FAKE_CORRECTED_SPAN}"`);
   await expect(suggestions).toContainText(FAKE_EXPLANATION);
-
-  await deleteConversations(page, request);
 });

@@ -3,7 +3,8 @@
 Tests patch ``get_client`` with one (tests/conftest.py ``fake_claude``), and the
 full-stack browser tests boot the real backend serving one
 (``APP_FAKE_CLAUDE=1``, see app/main.py), so neither makes a paid call. Nothing
-here is imported by production code unless that flag is on.
+here is installed unless that flag is on: ``app/main.py`` imports this module on every
+boot (the file has no side effects) but only calls ``install_client`` when it is set.
 """
 from __future__ import annotations
 

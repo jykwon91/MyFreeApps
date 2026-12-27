@@ -13,6 +13,12 @@ import {
  * stubs would both still pass. Needs a Postgres reachable through DATABASE_URL / DATABASE_URL_SYNC
  * with the migrations applied (`alembic upgrade head`), plus SECRET_KEY and ENCRYPTION_KEY.
  */
+for (const name of ["DATABASE_URL", "DATABASE_URL_SYNC"]) {
+  // Without these the backend falls back to backend/.env, the developer's own database, and this suite
+  // would leave its committed-password admin account in it.
+  if (!process.env[name]) throw new Error(`${name} must be set to a throwaway database before running the full-stack suite.`);
+}
+
 const frontendURL = `http://127.0.0.1:${FRONTEND_PORT}`;
 const backendURL = `http://127.0.0.1:${BACKEND_PORT}`;
 
