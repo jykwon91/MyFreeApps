@@ -11,6 +11,7 @@ import { View } from "react-native";
 import { COMPANY_RESEARCH_MESSAGES as MESSAGES } from "../../constants/companyResearch";
 import { researchFailureMessage } from "../../lib/researchFailureMessage";
 import type { CompanyResearchSectionProps } from "../../types/CompanyResearchSectionProps";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import SectionHeading from "../applicationDetail/SectionHeading";
 import ResearchBody from "./ResearchBody";
 import ResearchSkeleton from "./ResearchSkeleton";
@@ -20,6 +21,7 @@ import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 export default function CompanyResearchSection({ companyId, companyName }: CompanyResearchSectionProps) {
   const { spacing } = useTheme();
   const { showToast } = useToast();
+  const canRun = useAiEnabled();
   const query = useGetCompanyResearchQuery(companyId);
   // The run's state lives in the store, so going back and reopening the company mid-run still shows it running.
   const [triggerResearch, run] = useCompanyResearchRun(companyId);
@@ -63,6 +65,7 @@ export default function CompanyResearchSection({ companyId, companyName }: Compa
         />
       ) : (
         <ResearchBody
+          canRun={canRun}
           companyName={companyName}
           failure={run.error ? researchRunFailure(run.error) : null}
           isRunning={run.isLoading}

@@ -9,5 +9,7 @@ export interface ResearchBodyProps {
   isRunning: boolean;
   /** Why the last run failed, until one succeeds. */
   failure: ResearchRunFailure | null;
+  /** False for a user outside private testing: the run buttons give way to a notice. */
+  canRun: boolean;
   onRun: () => Promise<void>;
 }

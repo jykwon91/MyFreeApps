@@ -1,4 +1,3 @@
-import { AI_REFUSAL_MESSAGES } from "@myjobhunter/api-client/constants/aiRefusalMessages";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
 import { outreachDraftLimit } from "@myjobhunter/api-client/utils/outreachDraftLimit";
 import { textLength } from "@platform/core/utils/textLength";
@@ -6,6 +5,7 @@ import { FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { Text, useWindowDimensions, View } from "react-native";
 import { COPY_BLOCK_HINTS, DRAFT_LINE_HEIGHT_RATIO, DRAFT_MAX_SCREEN_SHARE, FOLLOW_UP_VISIBLE_LINES, NOTE_VISIBLE_LINES, PHONE_DRAFT_MESSAGES } from "../../constants/outreachDraft";
 import type { DraftControlsProps } from "../../types/DraftControlsProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
 import DraftWait from "./DraftWait";
 
 /** One message: how to write it, the text with how much of its length is used, and the ways to get it out of the app. */
@@ -30,7 +30,7 @@ export default function DraftEditor({ controls }: DraftControlsProps) {
           {text === "" ? MESSAGES.write : MESSAGES.regenerate}
         </LoadingButton>
       ) : (
-        <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{AI_REFUSAL_MESSAGES.ai_not_enabled}</Text>
+        <AiNotEnabledNotice />
       )}
       {writing === null ? (
         <FormField

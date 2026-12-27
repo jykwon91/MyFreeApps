@@ -3,10 +3,13 @@ import { characterCounter } from "@platform/core/utils/characterCounter";
 import { FormField, LoadingButton } from "@platform/mobile";
 import { ADD_APPLICATION_MESSAGES as MESSAGES, MULTILINE_MIN_HEIGHT } from "../../constants/addApplication";
 import type { TextSourceFieldsProps } from "../../types/TextSourceFieldsProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ReadingHint from "./ReadingHint";
 
 /** A pasted job description, for postings a link can't be read from. */
 export default function TextSourceFields({ value, error, onChange, onRead, isReading, isLongRunning }: TextSourceFieldsProps) {
+  const isAiEnabled = useAiEnabled();
   return (
     <>
       <FormField
@@ -21,7 +24,8 @@ export default function TextSourceFields({ value, error, onChange, onRead, isRea
         placeholder={MESSAGES.textPlaceholder}
         value={value}
       />
-      <LoadingButton disabled={isReading || value.trim() === "" || error !== null} isLoading={isReading} loadingText={MESSAGES.readingText} onPress={onRead}>
+      {isAiEnabled ? null : <AiNotEnabledNotice />}
+      <LoadingButton disabled={!isAiEnabled || isReading || value.trim() === "" || error !== null} isLoading={isReading} loadingText={MESSAGES.readingText} onPress={onRead}>
         {MESSAGES.autoFillFromText}
       </LoadingButton>
       {isReading ? <ReadingHint isLongRunning={isLongRunning} /> : null}

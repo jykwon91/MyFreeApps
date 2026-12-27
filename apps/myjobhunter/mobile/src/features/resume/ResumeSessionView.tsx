@@ -12,6 +12,8 @@ import { RESUME_HIGHLIGHT_SCROLL_MARGIN } from "../../constants/resumeScroll";
 import { refinementFailure } from "../../lib/refinementFailure";
 import type { ResumePane } from "../../types/ResumePane";
 import type { ResumeSessionViewProps } from "../../types/ResumeSessionViewProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ResumeCompleteCard from "./ResumeCompleteCard";
 import ResumeDraft from "./ResumeDraft";
 import ResumePreparingCard from "./ResumePreparingCard";
@@ -28,6 +30,8 @@ import { useShareResumeExport } from "./useShareResumeExport";
 export default function ResumeSessionView({ session, onStartNew, isStale, renewSession }: ResumeSessionViewProps) {
   const { isAnimated } = useMotion();
   const { showToast } = useToast();
+  // A session that pre-dates the deploy can still be open for a user the server now refuses.
+  const isAiEnabled = useAiEnabled();
   const [pane, setPane] = useState<ResumePane>("review");
   const [customFailure, setCustomFailure] = useState<string | null>(null);
   const scroll = useRef<KeyboardAwareScrollRef>(null);
@@ -79,7 +83,8 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
       {pane === "review" ? (
         <>
           {isPreparing ? <ResumePreparingCard session={session} /> : null}
-          {session.status === "active" ? (
+          {session.status === "active" && !isAiEnabled ? <AiNotEnabledNotice /> : null}
+          {session.status === "active" && isAiEnabled ? (
             <ResumeSuggestionCard
               customFailure={customFailure}
               proposal={{
@@ -98,7 +103,7 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
         </>
       ) : (
         <ResumeDraft
-          canPick={session.status === "active"}
+          canPick={session.status === "active" && isAiEnabled}
           highlightText={picker.highlightText}
           isPickDisabled={picker.isPicking}
           onHighlightLayout={(y) => scroll.current?.scrollTo({ y: Math.max(0, draftTop.current + y - RESUME_HIGHLIGHT_SCROLL_MARGIN), animated: isAnimated })}

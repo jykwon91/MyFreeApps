@@ -4,7 +4,6 @@ import { useDraftPersonMessageMutation, useUpdatePersonMutation } from "@myjobhu
 import type { OutreachDraftKind } from "@myjobhunter/api-client/types/person/outreach-draft-kind";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { defaultOutreachDraftKind } from "@myjobhunter/api-client/utils/defaultOutreachDraftKind";
-import { isAiEnabled } from "@myjobhunter/api-client/utils/isAiEnabled";
 import { isEditReplaced } from "@myjobhunter/api-client/utils/isEditReplaced";
 import { isOutreachDraftTooLong } from "@myjobhunter/api-client/utils/isOutreachDraftTooLong";
 import { outreachDraftPatch } from "@myjobhunter/api-client/utils/outreachDraftPatch";
@@ -15,7 +14,6 @@ import { personChangedCurrent } from "@myjobhunter/api-client/utils/personChange
 import { rebasedEdits } from "@myjobhunter/api-client/utils/rebasedEdits";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { personProfileUrl } from "@myjobhunter/api-client/utils/personLinkUrls";
-import { useGetCurrentUserQuery } from "@platform/core/store/userApi";
 import { isNotFound } from "@platform/core/utils/isNotFound";
 import { confirmDiscard, copyText, LINK_MESSAGES, useOpenLink } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
@@ -29,6 +27,7 @@ import type { DraftSheetProps } from "../../types/DraftSheetProps";
 import type { OutreachDraftControls } from "../../types/OutreachDraftControls";
 import type { OutreachNotice } from "../../types/OutreachNotice";
 import type { UndoHandle } from "../../types/UndoHandle";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import { useCachedPerson } from "./useCachedPerson";
 import { useIsLatestWrite } from "./useIsLatestWrite";
 
@@ -50,7 +49,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
   const { person, isRemoved } = useCachedPerson(opened, companyId);
   const [updatePerson] = useUpdatePersonMutation();
   const [draftMessage, draft] = useDraftPersonMessageMutation({ fixedCacheKey: draftCacheKey(person.id) });
-  const { data: user } = useGetCurrentUserQuery();
+  const canWrite = useAiEnabled();
   // The message being written, by this sheet or an earlier one for the same person.
   const pendingKind = draft.isLoading ? draftKind(person.id, draft.requestId) : null;
   const openLink = useOpenLink();
@@ -315,7 +314,7 @@ export function useOutreachDraft({ person: opened, companyId, onClose, onMarkSen
     isMarking,
     isUndoing,
     isBusy,
-    canWrite: isAiEnabled(user),
+    canWrite,
     isTooLong,
     copyBlock,
     profileUrl,
