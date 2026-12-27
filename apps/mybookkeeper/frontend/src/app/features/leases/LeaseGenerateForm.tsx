@@ -23,6 +23,9 @@ import LeaseHouseField from "@/app/features/leases/LeaseHouseField";
 import { LEASE_PROPERTY_MESSAGES } from "@/shared/lib/lease-property-messages";
 import { isListingPropertyMismatchFailure } from "@mybookkeeper/api-client/utils/isListingPropertyMismatchFailure";
 import { isLeasePropertyNotFoundFailure } from "@mybookkeeper/api-client/utils/isLeasePropertyNotFoundFailure";
+import { unreadableLeaseDateKeys } from "@mybookkeeper/api-client/utils/unreadableLeaseDateKeys";
+import { unreadableLeaseDateMessage } from "@mybookkeeper/api-client/utils/unreadableLeaseDateMessage";
+import { UNREADABLE_DATE_FIELD_ERROR } from "@/shared/lib/lease-date-messages";
 
 export interface LeaseGenerateFormProps {
   /** Single-template legacy mode. Mutually exclusive with `templateIds`. */
@@ -69,6 +72,8 @@ export default function LeaseGenerateForm({
   const [createLease, { isLoading: isCreating }] = useCreateSignedLeaseMutation();
 
   const [edits, setEdits] = useState<PlaceholderEdits>({});
+  // Keys of the date fields the server couldn't read, until each is edited.
+  const [unreadableKeys, setUnreadableKeys] = useState<string[]>([]);
   const [pickedPropertyId, setPickedPropertyId] = useState<string | null>(null);
   const propertyId = pickedPropertyId ?? defaultPropertyId ?? "";
   const needsProperty = !isResolvingProperty && propertyId === "";
@@ -126,6 +131,7 @@ export default function LeaseGenerateForm({
 
   function handleFieldChange(key: string, next: string): void {
     setEdits((prev) => ({ ...prev, [key]: next }));
+    setUnreadableKeys((prev) => prev.filter((unreadable) => unreadable !== key));
   }
 
   function handlePullFromSource(): void {
@@ -184,7 +190,11 @@ export default function LeaseGenerateForm({
         detail && typeof detail === "object"
           ? (detail as { code?: unknown }).code
           : undefined;
-      if (isListingPropertyMismatchFailure(e)) {
+      const unreadableMessage = unreadableLeaseDateMessage(e, editableFields.map((f) => f.placeholder));
+      if (unreadableMessage) {
+        setUnreadableKeys(unreadableLeaseDateKeys(e) ?? []);
+        showError(unreadableMessage);
+      } else if (isListingPropertyMismatchFailure(e)) {
         showError(LEASE_PROPERTY_MESSAGES.listingMismatch);
       } else if (isLeasePropertyNotFoundFailure(e)) {
         showError(LEASE_PROPERTY_MESSAGES.propertyNotFound);
@@ -283,6 +293,7 @@ export default function LeaseGenerateForm({
                 value={placeholderValue(f, edits)}
                 provenance={placeholderProvenance(f, edits)}
                 onChange={(v) => handleFieldChange(f.placeholder.key, v)}
+                error={unreadableKeys.includes(f.placeholder.key) ? UNREADABLE_DATE_FIELD_ERROR : undefined}
               />
               {usedByLabels.length > 0 ? (
                 <p

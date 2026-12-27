@@ -34,6 +34,7 @@ from app.services.leases._lease_helpers import (
     MissingRequiredValuesError,
     SignedLeaseNotFoundError,
     _build_summary,
+    _check_dates_readable,
     _denormalise_dates,
     _resolve_latest_extension,
     _resolve_successor_lease_id,
@@ -120,6 +121,7 @@ async def create_lease(
                 f"Missing required values: {', '.join(missing)}"
             )
 
+        _check_dates_readable(values)
         starts, ends = _denormalise_dates(values)
 
         references = await resolve_lease_references(
@@ -326,6 +328,7 @@ async def update_lease(
                 raise CannotEditValuesError(
                     "Values can only be edited while the lease is a draft whose documents are not locked",
                 )
+            _check_dates_readable(values)
             fields["values"] = values
             starts, ends = _denormalise_dates(values)
             fields["starts_on"] = starts

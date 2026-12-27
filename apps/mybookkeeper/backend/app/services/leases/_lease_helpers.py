@@ -37,6 +37,7 @@ from app.schemas.leases.signed_lease_attachment_response import (
 from app.schemas.leases.signed_lease_response import SignedLeaseResponse
 from app.schemas.leases.signed_lease_summary import SignedLeaseSummary
 from app.schemas.leases.signed_lease_template_link import SignedLeaseTemplateLink
+from app.services.leases.lease_date_text import parse_lease_date
 from app.services.leases.lease_documents_lock import is_lease_documents_locked, is_record_file_locked
 from app.services.leases.attachment_response_builder import (
     attach_presigned_urls_to_attachments,
@@ -61,6 +62,14 @@ class AttachmentBacksExtensionError(ValueError):
 
 class MissingRequiredValuesError(ValueError):
     pass
+
+
+class UnreadableLeaseDateError(ValueError):
+    """A move-in or move-out date was entered that names no single day. ``keys`` are the placeholders holding one."""
+
+    def __init__(self, keys: list[str]) -> None:
+        super().__init__(f"Couldn't read {', '.join(keys)} as a date. Use a form like 2026-05-01 or May 1, 2026.")
+        self.keys = keys
 
 
 class InvalidStatusTransitionError(ValueError):
@@ -322,25 +331,33 @@ async def _resolve_template_links(
     return links
 
 
+_START_DATE_KEYS = ("MOVE-IN DATE", "MOVE_IN_DATE", "MOVE IN DATE")
+_END_DATE_KEYS = ("MOVE-OUT DATE", "MOVE_OUT_DATE", "MOVE OUT DATE")
+
+
 def _denormalise_dates(values: dict[str, Any]) -> tuple[_dt.date | None, _dt.date | None]:
     """Pull ``starts_on`` and ``ends_on`` from a values dict if present."""
-    def _coerce(v: Any) -> _dt.date | None:
-        if v is None:
-            return None
-        if isinstance(v, _dt.date) and not isinstance(v, _dt.datetime):
-            return v
-        if isinstance(v, str):
-            try:
-                return _dt.date.fromisoformat(v)
-            except ValueError:
-                return None
-        return None
-
-    candidates_start = ("MOVE-IN DATE", "MOVE_IN_DATE", "MOVE IN DATE")
-    candidates_end = ("MOVE-OUT DATE", "MOVE_OUT_DATE", "MOVE OUT DATE")
-    starts = next((_coerce(values[k]) for k in candidates_start if k in values), None)
-    ends = next((_coerce(values[k]) for k in candidates_end if k in values), None)
+    starts = next((parse_lease_date(values[k]) for k in _START_DATE_KEYS if k in values), None)
+    ends = next((parse_lease_date(values[k]) for k in _END_DATE_KEYS if k in values), None)
     return starts, ends
+
+
+def _is_blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and value.strip() == "")
+
+
+def _check_dates_readable(values: dict[str, Any]) -> None:
+    """Refuse a move-in or move-out date that is filled in but names no single day.
+
+    Leaving it blank is the host's call (a month-to-month lease has no move-out). Filling in
+    something unreadable would store the lease with no start, which then ranks oldest and holds every date.
+    """
+    unreadable = [
+        key for key in (*_START_DATE_KEYS, *_END_DATE_KEYS)
+        if not _is_blank(values.get(key)) and parse_lease_date(values[key]) is None
+    ]
+    if unreadable:
+        raise UnreadableLeaseDateError(unreadable)
 
 
 async def _validate_parent_lease(

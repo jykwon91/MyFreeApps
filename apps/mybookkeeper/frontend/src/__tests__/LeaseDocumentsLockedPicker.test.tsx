@@ -331,6 +331,28 @@ describe("LeaseAddTemplateModal on a locked lease", () => {
     await waitFor(() => expect(screen.getByTestId("addendum-input-NEW LEASE END DATE")).toHaveAttribute("readonly"));
   });
 
+  it("names an unreadable date by its label when adding a document is refused, and keeps the form", async () => {
+    mockLease = buildLease({ status: "generated" });
+    prefillMock.mockReturnValueOnce({
+      unwrap: () => Promise.resolve({
+        items: [{
+          key: "NEW LEASE END DATE", display_label: "New lease end date", input_type: "text", required: true,
+          value: "05/31/2026", provenance: null, is_from_existing_values: false, is_read_only: false,
+        }],
+      }),
+    });
+    addTemplatesMock.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 422, data: { detail: { code: "UNREADABLE_LEASE_DATE", message: "server words", keys: ["NEW LEASE END DATE"] } } }),
+    });
+    renderDetail();
+    await reachValuesStep();
+    fireEvent.click(screen.getByTestId("lease-add-template-confirm"));
+
+    await waitFor(() => expect(showErrorMock).toHaveBeenCalledWith("I couldn't read the date in New lease end date. Use a form like 2026-05-01 or May 1, 2026."));
+    expect(showErrorMock).not.toHaveBeenCalledWith(expect.stringContaining("Want to try again"));
+    expect(screen.getByTestId("addendum-input-NEW LEASE END DATE")).toBeInTheDocument();
+  });
+
   it("drops a now-blocked pick when the lease becomes locked", async () => {
     mockLease = buildLease({ status: "generated" });
     const view = renderDetail();

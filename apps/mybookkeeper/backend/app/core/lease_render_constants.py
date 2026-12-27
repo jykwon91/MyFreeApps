@@ -18,6 +18,11 @@ LEASE_ATTACHMENT_LOCKED_MESSAGE = (
     "can't be deleted or relabelled."
 )
 
+UNREADABLE_LEASE_DATE_CODE = "UNREADABLE_LEASE_DATE"
+UNREADABLE_LEASE_DATE_MESSAGE = (
+    "A move-in or move-out date isn't one I can read. Use a form like 2026-05-01 or May 1, 2026."
+)
+
 LEASE_VALUE_LOCKED_CODE = "LEASE_VALUE_LOCKED"
 LEASE_VALUE_LOCKED_MESSAGE = (
     "Some of those values are already on a sent, emailed or signed lease and "

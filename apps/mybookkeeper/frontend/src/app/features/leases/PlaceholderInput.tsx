@@ -8,6 +8,8 @@ export interface PlaceholderInputProps {
   value: string;
   provenance: PlaceholderProvenance;
   onChange: (next: string) => void;
+  /** Why the value was refused, shown under the field. */
+  error?: string;
 }
 
 /**
@@ -23,6 +25,7 @@ export default function PlaceholderInput({
   value,
   provenance,
   onChange,
+  error,
 }: PlaceholderInputProps) {
   const inputId = useId();
   const inputType = (() => {
@@ -52,8 +55,15 @@ export default function PlaceholderInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full px-3 py-2 text-sm border rounded-md"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${inputId}-error` : undefined}
         placeholder={placeholder.default_source ?? ""}
       />
+      {error ? (
+        <p id={`${inputId}-error`} role="alert" className="mt-1 text-xs text-destructive" data-testid={`generate-field-error-${placeholder.key}`}>
+          {error}
+        </p>
+      ) : null}
       <div className="flex items-center gap-2 mt-0.5">
         <p className="text-xs text-muted-foreground font-mono">
           [{placeholder.key}]

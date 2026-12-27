@@ -382,6 +382,16 @@ describe("filling in what the documents need", () => {
     expect(screen.queryByText(MESSAGES.refused)).toBeNull();
   });
 
+  it("names a date the server couldn't read by its label, not as a generic refusal", async () => {
+    const server = startLeaseWritesServer({ prefill: [aPrefillItem("NEW LEASE END DATE", { display_label: "New lease end date", value: "05/31/2026" })] });
+    server.failures.addTemplates = { status: 422, detail: { code: "UNREADABLE_LEASE_DATE", message: "server words", keys: ["NEW LEASE END DATE"] } };
+    await openValues();
+    await make();
+    expect(await screen.findByText("I couldn't read the date in New lease end date. Use a form like 2026-05-01 or May 1, 2026.")).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.refused)).toBeNull();
+    expect(screen.queryByText("server words")).toBeNull();
+  });
+
   it("says a value is already on the lease, then asks again so it turns read-only and keeps what I typed", async () => {
     const server = startLeaseWritesServer({ prefill: items });
     server.failures.addTemplates = { status: 422, detail: { code: LEASE_VALUE_LOCKED_CODE, message: "server words", keys: ["Rent"] } };
