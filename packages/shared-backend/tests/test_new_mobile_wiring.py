@@ -9,7 +9,7 @@ from types import ModuleType
 import pytest
 import yaml
 
-from platform_shared.infra import new_mobile_single_user, new_mobile_wiring
+from platform_shared.infra import new_mobile_single_user, new_mobile_wiring, render
 from platform_shared.infra.new_app import ScaffoldError
 from platform_shared.infra.new_mobile import scaffold_mobile
 
@@ -174,6 +174,18 @@ class TestRepoWiring:
             _generate(single_user_repo)
 
         assert {p: p.read_bytes() for p in single_user_repo.rglob("*") if p.is_file()} == before
+
+
+class TestRenderedCi:
+    def test_the_apps_ci_workflow_gets_its_phone_carve_out_from_the_template_not_by_editing_it(self, single_user_repo: Path) -> None:
+        assert (_REPO_ROOT / "apps" / _REAL_SLUG / "app.yaml").read_text("utf-8").count("rendered_ci: true") == 1
+        scaffold_mobile(slug=_SLUG, repo_root=single_user_repo, skip_render=False, skip_npm=True)
+        workflow = (single_user_repo / ".github" / "workflows" / f"ci-{_SLUG}.yml").read_text("utf-8")
+
+        assert workflow.startswith("# GENERATED FROM infra/templates/.github/workflows/ci.yml.j2")
+        assert f"      - '!apps/{_SLUG}/mobile/**'\n" in workflow
+        assert "      - '!packages/shared-mobile/**'\n" in workflow
+        assert render.diff_app(single_user_repo, _SLUG) == []
 
 
 class TestMainImport:
