@@ -47,8 +47,10 @@ from app.models.user.user import User
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
 from app.services.storage.bucket_initializer import ensure_bucket
 from app.services.system.admin_user_service_factory import shared_admin_user_service
+from app.services.tutor.claude_client import install_client
 from app.services.tutor.retention_loop import start_retention_loop, stop_retention_loop
 from app.services.user import account_deletion_service
+from app.test_helpers.fake_claude import build_e2e_fake_claude
 
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
@@ -223,6 +225,16 @@ check_test_mode_off(
 if settings.app_enable_test_helpers:
     from app.test_helpers.router import router as _test_helpers_router
     app.include_router(_test_helpers_router)
+
+# A scripted fake instead of Claude, for the full-stack browser tests. Same guard, same rule.
+check_test_mode_off(
+    flag_name="APP_FAKE_CLAUDE",
+    flag_is_on=settings.app_fake_claude,
+    environment=settings.environment,
+    environment_is_explicit=settings.environment_is_explicit,
+)
+if settings.app_fake_claude:
+    install_client(build_e2e_fake_claude())
 
 # Deploy verification -- exposes the git commit + boot timestamp so the
 # deploy workflow can confirm which commit is live without parsing logs.

@@ -30,6 +30,9 @@ class Settings(BaseAppSettings):
     # When true, /api/_test/* endpoints are mounted (rate-limit reset).
     # ------------------------------------------------------------------
     app_enable_test_helpers: bool = False
+    # Serves a scripted fake in place of Claude, so a browser test can run the real
+    # backend with no paid call (app/test_helpers/fake_claude.py). Never set in production.
+    app_fake_claude: bool = False
 
     # ------------------------------------------------------------------
     # Per-IP login throttle

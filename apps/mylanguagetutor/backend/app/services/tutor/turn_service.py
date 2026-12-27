@@ -71,6 +71,7 @@ from app.services.tutor.corrections_mapper import (
     scenario_state_for,
 )
 from app.services.tutor.prepared_turn import PreparedTurn
+from app.services.tutor.tutor_claude_client import TutorClaudeClient
 from app.services.tutor.prompt_builder import (
     build_corrections_request,
     build_reply_request,
@@ -140,7 +141,7 @@ class _Outcome:
 
 
 async def _finish_delivered_turn(
-    client: anthropic.AsyncAnthropic,
+    client: TutorClaudeClient,
     prepared: PreparedTurn,
     reply_text: str,
     reply_usage: CallUsage,

@@ -20,6 +20,7 @@ from app.services.tutor.corrections_mapper import (
     parse_model_json,
 )
 from app.services.tutor.prepared_turn import PreparedTurn
+from app.services.tutor.tutor_claude_client import TutorClaudeClient
 from app.services.tutor.prompt_builder import build_translation_request
 from app.services.tutor.usage_units import CallUsage, units_for
 
@@ -34,7 +35,7 @@ def _first_text(message: Any) -> str:
 
 
 async def run_corrections(
-    client: anthropic.AsyncAnthropic, prepared: PreparedTurn,
+    client: TutorClaudeClient, prepared: PreparedTurn,
 ) -> tuple[CorrectionsResult | None, CallUsage]:
     """The corrections call. Never raises: it is off the critical path, so a
     failure degrades to "no correction card" (logged, with its error.type)."""
@@ -62,7 +63,7 @@ async def run_corrections(
 
 
 async def run_translation(
-    client: anthropic.AsyncAnthropic, prepared: PreparedTurn, reply_text: str,
+    client: TutorClaudeClient, prepared: PreparedTurn, reply_text: str,
 ) -> tuple[str | None, CallUsage]:
     """English translation of the finished reply. Never raises (degrades to None)."""
     request = build_translation_request(prepared.prompt.session.language, reply_text)
