@@ -147,6 +147,10 @@ async def test_another_users_people_are_invisible_and_untouchable(
             assert (await authed.get(f"/people{query}")).json()["items"] == []
         assert (await authed.get(person_url)).status_code == 404
         assert (await authed.patch(person_url, json={"name": "Taken"})).status_code == 404
+        # A stale version is no way in either: not found, with nothing of theirs in the answer (no 409 "current").
+        stale = await authed.patch(person_url, json={"name": "Taken", "expected_updated_at": saved.json()["updated_at"]})
+        assert stale.status_code == 404
+        assert "Ada" not in stale.text and "current" not in stale.text
         assert (await authed.delete(person_url)).status_code == 404
         # Neither the owner's company nor their application can be attached to.
         foreign = {"company_id": str(company.id), "name": "X"}

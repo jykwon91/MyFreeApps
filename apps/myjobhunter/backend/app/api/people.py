@@ -4,6 +4,7 @@ Every operation is scoped to the caller, so another user's person is a 404.
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Annotated
 
@@ -29,6 +30,9 @@ from app.services.people import outreach_draft_service, person_service
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
 from app.services.people.outreach_draft_error import OutreachDraftError
+from app.services.people.person_changed_error import PersonChangedError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -47,6 +51,29 @@ def _duplicate(exc: DuplicateLinkedInProfileError) -> HTTPException:
             "existing_id": str(exc.existing_id),
         },
     )
+
+
+def _changed(exc: PersonChangedError) -> HTTPException:
+    return HTTPException(
+        status_code=409,
+        detail={
+            "code": "PERSON_CHANGED",
+            "message": "Changed on another device. Review it and try again.",
+            "current": exc.current.model_dump(mode="json"),
+        },
+    )
+
+
+# Set once an update without expected_updated_at is logged: older clients send none until they update.
+_unversioned_update_logged = False
+
+
+def _note_unversioned_update() -> None:
+    global _unversioned_update_logged
+    if _unversioned_update_logged:
+        return
+    _unversioned_update_logged = True
+    logger.info("PATCH /people/{id} without expected_updated_at: applied unconditionally (an older client)")
 
 
 def _invalid(exc: InvalidPersonFieldError) -> HTTPException:
@@ -105,8 +132,12 @@ async def update_person(
     payload: PersonUpdateRequest,
     user: User = Depends(current_active_user),
 ) -> PersonResponse:
+    if payload.expected_updated_at is None:
+        _note_unversioned_update()
     try:
         person = await person_service.update_person(user.id, person_id, payload)
+    except PersonChangedError as exc:
+        raise _changed(exc) from exc
     except DuplicateLinkedInProfileError as exc:
         raise _duplicate(exc) from exc
     except InvalidPersonFieldError as exc:

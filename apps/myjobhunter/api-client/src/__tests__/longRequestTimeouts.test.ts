@@ -40,7 +40,9 @@ beforeAll(() => {
   });
   const adapter: AxiosAdapter = (config) => {
     seen.push(config);
-    return Promise.resolve({ data: {}, status: 200, statusText: "", headers: {}, config });
+    // A draft is answered with the person it saved, which its cache update reads.
+    const data = config.url?.endsWith("/draft") ? { text: "", length: 0, limit: 200, person: { id: "p1", company_id: "c1" } } : {};
+    return Promise.resolve({ data, status: 200, statusText: "", headers: {}, config });
   };
   api.defaults.adapter = adapter;
 });

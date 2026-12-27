@@ -7,6 +7,7 @@ import { PERSON_STATUS_ORDER } from "@myjobhunter/api-client/constants/personSta
 import { useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
 import { formatPersonStatus } from "@myjobhunter/api-client/utils/formatPersonStatus";
 import { isPersonStatus } from "@myjobhunter/api-client/utils/isPersonStatus";
+import { personChangedMessage } from "@myjobhunter/api-client/utils/personChangedMessage";
 import { personDisplayName } from "@myjobhunter/api-client/utils/personDisplayName";
 import { personStatusTone } from "@myjobhunter/api-client/utils/personStatusTone";
 import { statusChangedMessage } from "@myjobhunter/api-client/utils/statusChangedMessage";
@@ -22,10 +23,11 @@ export default function PersonStatusMenu({ person }: PersonOutreachProps) {
   async function handleChange(status: string): Promise<void> {
     if (!isPersonStatus(status) || status === person.status) return;
     try {
-      const saved = await updatePerson({ id: person.id, patch: { status } }).unwrap();
+      const saved = await updatePerson({ id: person.id, patch: { status }, expectedUpdatedAt: person.updated_at }).unwrap();
       showSuccess(statusChangedMessage(saved));
     } catch (err) {
-      showError(`${MESSAGES.statusFailed}: ${extractErrorMessage(err)}`);
+      // Changed elsewhere: the menu already shows them as they are now.
+      showError(personChangedMessage(err) ?? `${MESSAGES.statusFailed}: ${extractErrorMessage(err)}`);
     }
   }
 

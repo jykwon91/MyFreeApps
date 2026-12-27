@@ -6,7 +6,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { personChangedRefusal } from "@myjobhunter/api-client/__tests__/support/personChangedRefusal";
 import { FOLLOW_UP_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { formatCalendarDate } from "@myjobhunter/api-client/utils/formatCalendarDate";
 
@@ -100,7 +102,7 @@ describe("PersonOutreach", () => {
     await user.click(screen.getByRole("button", { name: MESSAGES.statusLabel("To contact", "Ada Byron") }));
     await user.click(screen.getByRole("menuitemradio", { name: "Requested" }));
 
-    expect(update).toHaveBeenCalledWith({ id: "p2", patch: { status: "requested" } });
+    expect(update).toHaveBeenCalledWith({ id: "p2", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { status: "requested" } });
     expect(showSuccess).toHaveBeenCalledWith(`Marked requested. Follow up ${formatCalendarDate("2026-12-21")}.`);
   });
 
@@ -116,12 +118,12 @@ describe("PersonOutreach", () => {
     await user.clear(input);
     await user.type(input, "2027-01-05");
     await user.click(screen.getByRole("button", { name: MESSAGES.save }));
-    expect(update).toHaveBeenLastCalledWith({ id: "p1", patch: { next_follow_up_on: "2027-01-05" } });
+    expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { next_follow_up_on: "2027-01-05" } });
     expect(showSuccess).toHaveBeenLastCalledWith(MESSAGES.dateSaved);
 
     await user.click(trigger());
     await user.click(screen.getByRole("button", { name: MESSAGES.clear }));
-    expect(update).toHaveBeenLastCalledWith({ id: "p1", patch: { next_follow_up_on: null } });
+    expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { next_follow_up_on: null } });
     expect(showSuccess).toHaveBeenLastCalledWith(MESSAGES.dateCleared);
   });
 
@@ -133,6 +135,38 @@ describe("PersonOutreach", () => {
     await user.click(screen.getByRole("button", { name: MESSAGES.save }));
     expect(showError).toHaveBeenCalledWith(`${MESSAGES.dateFailed}: offline`);
     expect(screen.getByLabelText(MESSAGES.dateLabel)).toHaveValue("2026-12-01");
+  });
+
+  it("says the person changed elsewhere when the status change is refused for that", async () => {
+    const user = userEvent.setup();
+    update.mockRejectedValue(personChangedRefusal({ ...ADA, status: "messaged", updated_at: "2026-12-02T00:00:00.000001Z" }));
+    render(<PersonOutreach person={ADA} />);
+
+    await user.click(screen.getByRole("button", { name: MESSAGES.statusLabel("To contact", "Ada Byron") }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Requested" }));
+
+    expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere);
+    expect(showSuccess).not.toHaveBeenCalled();
+  });
+
+  it("shows the date as it is now when it was changed elsewhere, and saves again on that version", async () => {
+    const user = userEvent.setup();
+    const current = { ...SAM, next_follow_up_on: "2027-02-01", updated_at: "2026-12-02T00:00:00.000001Z" };
+    update.mockRejectedValueOnce(personChangedRefusal(current));
+    render(<PersonOutreach person={SAM} />);
+    await user.click(screen.getByRole("button", { name: /Follow-up date for Sam Lee/ }));
+    const input = screen.getByLabelText(MESSAGES.dateLabel);
+    await user.clear(input);
+    await user.type(input, "2027-01-05");
+    await user.click(screen.getByRole("button", { name: MESSAGES.save }));
+
+    expect(showError).toHaveBeenCalledWith(PERSON_MESSAGES.changedElsewhere);
+    expect(input).toHaveValue("2027-02-01");
+
+    await user.clear(input);
+    await user.type(input, "2027-01-05");
+    await user.click(screen.getByRole("button", { name: MESSAGES.save }));
+    expect(update).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: current.updated_at, patch: { next_follow_up_on: "2027-01-05" } });
   });
 
   it("offers no follow-up date once closed", () => {

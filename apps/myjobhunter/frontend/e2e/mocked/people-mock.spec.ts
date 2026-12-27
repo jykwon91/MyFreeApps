@@ -6,6 +6,7 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
+import { applyPersonPatch, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
@@ -50,15 +51,29 @@ const SAM = person({
 
 interface PeopleStub {
   posted: unknown[];
+  /** What each PATCH changed, without the version it was sent on. */
   patched: unknown[];
+  /** The version each PATCH was sent on. */
+  versions: unknown[];
   deleted: string[];
   /** Requests that left the app for linkedin.com. It must make none. */
   linkedIn: string[];
+  /** A change made on another device: the server holds it, on a new version, and the page doesn't know yet. */
+  set: (id: string, change: Partial<Person>) => void;
 }
 
 async function stubPages(page: Page, initial: Person[]): Promise<PeopleStub> {
   let people = [...initial];
-  const stub: PeopleStub = { posted: [], patched: [], deleted: [], linkedIn: [] };
+  const stub: PeopleStub = {
+    posted: [],
+    patched: [],
+    versions: [],
+    deleted: [],
+    linkedIn: [],
+    set: (id, change) => {
+      people = people.map((entry) => (entry.id === id ? { ...entry, ...change, updated_at: `${entry.updated_at}-elsewhere` } : entry));
+    },
+  };
   page.on("request", (request) => {
     if (new URL(request.url()).hostname.endsWith("linkedin.com")) stub.linkedIn.push(request.url());
   });
@@ -91,10 +106,12 @@ async function stubPages(page: Page, initial: Person[]): Promise<PeopleStub> {
       return route.fulfill(json(created, 201));
     }
     if (request.method() === "PATCH") {
-      const patch = request.postDataJSON() as Partial<Person>;
-      stub.patched.push(patch);
-      people = people.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry));
-      return route.fulfill(json(people.find((entry) => entry.id === id)));
+      const body = request.postDataJSON() as Record<string, unknown>;
+      stub.patched.push(patchFields(body));
+      stub.versions.push(body.expected_updated_at);
+      const { reply, saved } = applyPersonPatch(people.find((entry) => entry.id === id) as Person, body);
+      if (saved !== null) people = people.map((entry) => (entry.id === id ? saved : entry));
+      return route.fulfill(json(reply.data, reply.status));
     }
     stub.deleted.push(id ?? "");
     people = people.filter((entry) => entry.id !== id);
@@ -102,6 +119,25 @@ async function stubPages(page: Page, initial: Person[]): Promise<PeopleStub> {
   });
   return stub;
 }
+
+test("on a company: an edit refused because the person changed on another device shows that change and keeps the edit", async ({ page }) => {
+  const stub = await stubPages(page, [SAM]);
+  await page.goto(`/companies/${COMPANY.id}`);
+  await page.getByRole("button", { name: "Edit Sam Lee" }).click();
+  const editing = page.getByRole("dialog", { name: "Edit person" });
+  stub.set(SAM.id, { title: "Set on the phone" });
+  await editing.getByLabel("Why this person").fill("Met at a meetup");
+
+  await editing.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toBeVisible();
+  await expect(editing.getByLabel("Title")).toHaveValue("Set on the phone");
+  await expect(editing.getByLabel("Why this person")).toHaveValue("Met at a meetup");
+  await editing.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Changes saved", { exact: true })).toBeVisible();
+  expect(stub.patched).toEqual([{ notes: "Met at a meetup" }, { notes: "Met at a meetup" }]);
+  expect(stub.versions).toEqual([TIMESTAMP, `${TIMESTAMP}-elsewhere`]);
+});
 
 test("on a company: add, edit and remove a person", async ({ page }) => {
   const stub = await stubPages(page, []);
@@ -139,6 +175,7 @@ test("on a company: add, edit and remove a person", async ({ page }) => {
   await expect(page.getByText("Changes saved", { exact: true })).toBeVisible();
   await expect(row.getByText("Principal Engineer")).toBeVisible();
   expect(stub.patched).toEqual([{ title: "Principal Engineer" }]);
+  expect(stub.versions).toEqual([TIMESTAMP]);
 
   await row.getByRole("button", { name: "Remove Grace Hopper" }).click();
   await page.getByRole("dialog", { name: "Remove this person?" }).getByRole("button", { name: "Remove" }).click();

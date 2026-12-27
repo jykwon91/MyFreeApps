@@ -27,6 +27,7 @@ from app.schemas.people.person_update_request import PersonUpdateRequest
 from app.services.people.duplicate_linkedin_profile_error import DuplicateLinkedInProfileError
 from app.services.people.first_degree import first_degree_person_ids
 from app.services.people.invalid_person_field_error import InvalidPersonFieldError
+from app.services.people.person_changed_error import PersonChangedError
 from app.services.people.user_today import today_for_user
 
 _IDENTIFYING_FIELDS = ("name", "email", "linkedin_url")
@@ -60,7 +61,12 @@ async def get_person(db: AsyncSession, user_id: uuid.UUID, person_id: uuid.UUID)
     person = await person_repository.get_by_id(db, person_id, user_id)
     if person is None:
         return None
-    return await _to_response(db, person, await today_for_user(db, user_id))
+    return await to_response(db, person)
+
+
+async def to_response(db: AsyncSession, person: Person) -> PersonResponse:
+    """A loaded person (company included) as the API returns them, on the user's own today."""
+    return await _to_response(db, person, await today_for_user(db, person.user_id))
 
 
 async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> PersonResponse:
@@ -86,14 +92,21 @@ async def create_person(user_id: uuid.UUID, request: PersonCreateRequest) -> Per
 async def update_person(
     user_id: uuid.UUID, person_id: uuid.UUID, request: PersonUpdateRequest,
 ) -> PersonResponse | None:
-    """Apply a PATCH. ``None`` when the person isn't the caller's."""
+    """Apply a PATCH. ``None`` when the person isn't the caller's.
+
+    Raises:
+        PersonChangedError: ``expected_updated_at`` is not the person's version.
+    """
     slug: str | None = None
+    updates = request.model_dump(exclude_unset=True)
+    expected = updates.pop("expected_updated_at", None)
     try:
         async with unit_of_work() as db:
-            person = await person_repository.get_by_id(db, person_id, user_id)
+            person = await person_repository.get_by_id(db, person_id, user_id, for_update=True)
             if person is None:
                 return None
-            updates = request.model_dump(exclude_unset=True)
+            if expected is not None and expected != person.updated_at:
+                raise PersonChangedError(await _to_response(db, person, await today_for_user(db, user_id)))
             if "linkedin_url" in updates:
                 slug = await _apply_linkedin_change(db, person, updates)
             application_id = updates.get("application_id")

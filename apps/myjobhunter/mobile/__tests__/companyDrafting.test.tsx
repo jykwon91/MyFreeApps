@@ -44,7 +44,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
 });
 
-const ANSWER = (text: string) => ({ status: 200, data: { text, length: text.length, limit: CONNECTION_NOTE_MAX_LENGTH } });
+const ANSWER = (text: string) => ({ status: 200, data: { text, length: text.length, limit: CONNECTION_NOTE_MAX_LENGTH, person: { ...SAM, connection_note: text, updated_at: "2026-11-02T00:00:00.000001Z" } } });
 
 /** The company's people as the server holds them now; `set` is a change made elsewhere, such as on the website. */
 function servePeople(writes: Record<string, ReturnType<typeof heldReplies>["route"]> = {}) {

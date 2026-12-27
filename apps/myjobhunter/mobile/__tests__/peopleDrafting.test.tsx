@@ -3,6 +3,7 @@ import { FOLLOW_UP_MESSAGES } from "@myjobhunter/api-client/constants/followUpMe
 import { AI_REFUSAL_MESSAGES } from "@myjobhunter/api-client/constants/aiRefusalMessages";
 import { CONNECTION_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/outreachDraftLimits";
 import { PEOPLE_LIST_ID, PEOPLE_TAG } from "@myjobhunter/api-client/constants/peopleTag";
+import { PERSON_MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { peopleApi } from "@myjobhunter/api-client/store/peopleApi";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
 import { RATE_LIMITED_MESSAGES } from "@myjobhunter/api-client/constants/rateLimitedMessages";
@@ -23,6 +24,7 @@ import { PHONE_PEOPLE_MESSAGES as PHONE } from "../src/constants/people";
 import { store } from "../src/lib/store";
 import { EMPTY_BOARD } from "../test-support/emptyBoard";
 import { heldReplies } from "../test-support/heldReplies";
+import { applyPersonPatch, nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import { personRecord } from "../test-support/personRecord";
 import { renderApp } from "../test-support/renderApp";
 
@@ -59,7 +61,6 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
 });
 
-const ANSWER = (text: string) => ({ status: 200, data: { text, length: text.length, limit: CONNECTION_NOTE_MAX_LENGTH } });
 
 /** People held in memory, so what a reload returns is what the writes left. */
 function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) {
@@ -76,7 +77,8 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
         `PATCH /people/${person.id}`,
         (body: Record<string, unknown>, params): ReturnType<FakeRoute> => {
           if (refusal) return refusal(body, params);
-          const next = { ...people.find((candidate) => candidate.id === person.id), ...body } as Person;
+          const { reply, saved: next } = applyPersonPatch(people.find((candidate) => candidate.id === person.id) as Person, body);
+          if (next === null) return reply;
           // Each step sets its own date, so an Undo that puts back the wrong step shows.
           if (body.status !== undefined) next.next_follow_up_on = body.status === "messaged" ? "2099-01-12" : "2099-01-05";
           people = people.map((candidate) => (candidate.id === next.id ? next : candidate));
@@ -96,15 +98,24 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
     remove: (id: string) => {
       people = people.filter((person) => person.id !== id);
     },
-    /** What the server now holds for a person. */
+    /** What the server now holds for a person, changed elsewhere (so on a new version). */
     set: (id: string, change: Partial<Person>) => {
-      people = people.map((person) => (person.id === id ? { ...person, ...change } : person));
+      people = people.map((person) => (person.id === id ? { ...person, ...change, updated_at: nextPersonVersion() } : person));
+    },
+    /** A draft the server has just written and saved on the person, as the answer to the draft request. */
+    drafted: (text: string, field: "connection_note" | "follow_up_message" = "connection_note", id = "p-1") => {
+      people = people.map((person) => (person.id === id ? { ...person, [field]: text, updated_at: nextPersonVersion() } : person));
+      return { status: 200, data: { text, length: text.length, limit: CONNECTION_NOTE_MAX_LENGTH, person: people.find((person) => person.id === id) } };
     },
   };
 }
 
 const drafts = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route.startsWith("POST /people/") && route.endsWith("/draft"));
-const patches = (sent: ReturnType<typeof serve>, id = "p-1") => sent.filter(({ route }) => route === `PATCH /people/${id}`).map(({ body }) => body);
+const patches = (sent: ReturnType<typeof serve>, id = "p-1") => sent.filter(({ route }) => route === `PATCH /people/${id}`).map(({ body }) => patchFields(body));
+/** The version of the person the People list holds now, as another screen would send it. */
+const cachedVersion = (id = "p-1") => peopleApi.endpoints.listPeople.select()(store.getState() as never).data?.items.find((person) => person.id === id)?.updated_at ?? "";
+/** The version each save to a person was sent on. */
+const versions = (sent: ReturnType<typeof serve>, id = "p-1") => sent.filter(({ route }) => route === `PATCH /people/${id}`).map(({ body }) => body.expected_updated_at);
 
 async function openDrafting(name: string) {
   await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName(MESSAGES.open, name) }));
@@ -120,7 +131,7 @@ const noteField = () => screen.getByPlaceholderText(MESSAGES.notePlaceholder);
 describe("writing a draft", () => {
   it("opens from the person, shows the wait while the draft is written, then the draft with its length", async () => {
     const held = heldReplies();
-    const { sent, set } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
+    const { sent, drafted } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
     await renderApp("/people");
     await openDrafting("Test Person 1");
     expect(counter()).toBe("0 / 200");
@@ -130,8 +141,7 @@ describe("writing a draft", () => {
     expect(await screen.findByTestId("draft-wait")).toBeTruthy();
     expect(screen.getByRole("button", { name: MESSAGES.writing }).props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     expect(screen.getByRole("tab", { name: MESSAGES.followUpTab }).props.accessibilityState).toMatchObject({ disabled: true });
-    set("p-1", { connection_note: NOTE });
-    await held.answer(0, ANSWER(NOTE));
+    await held.answer(0, drafted(NOTE));
 
     expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
     expect(screen.queryByTestId("draft-wait")).toBeNull();
@@ -167,8 +177,8 @@ describe("writing a draft", () => {
 
   it("shows the failure in the sheet, keeps what was there, and writes again on retry", async () => {
     let failing = true;
-    const { sent } = servePeople([{ ...ONE, connection_note: "Old note" }], {
-      "POST /people/p-1/draft": () => (failing ? { status: 500, data: { detail: "model failed" } } : ANSWER(NOTE)),
+    const { sent, drafted } = servePeople([{ ...ONE, connection_note: "Old note" }], {
+      "POST /people/p-1/draft": () => (failing ? { status: 500, data: { detail: "model failed" } } : drafted(NOTE)),
     });
     await renderApp("/people");
     await openDrafting("Test Person 1");
@@ -212,7 +222,7 @@ describe("writing a draft", () => {
   });
 
   it("asks before a new draft replaces an edit, and leaves the edit when told to keep it", async () => {
-    const { sent } = servePeople([{ ...ONE, connection_note: "Saved note" }], { "POST /people/p-1/draft": () => ANSWER(NOTE) });
+    const { sent, drafted } = servePeople([{ ...ONE, connection_note: "Saved note" }], { "POST /people/p-1/draft": () => drafted(NOTE) });
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.changeText(screen.getByDisplayValue("Saved note"), "Saved note, edited");
@@ -234,7 +244,7 @@ describe("writing a draft", () => {
 describe("a draft that outlives the sheet", () => {
   it("doesn't turn up in another person's sheet", async () => {
     const held = heldReplies();
-    const { sent, set } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
+    const { sent, drafted } = servePeople([ONE, TWO], { "POST /people/p-1/draft": held.route });
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
@@ -243,9 +253,8 @@ describe("a draft that outlives the sheet", () => {
     await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
 
     await openDrafting("Test Person 2");
-    set("p-1", { connection_note: NOTE });
     const before = sent.filter(({ route }) => route === "GET /people").length;
-    await held.answer(0, ANSWER(NOTE));
+    await held.answer(0, drafted(NOTE));
     // The answer reloads the list, so nothing is left to arrive for the sheet that is open.
     await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(before));
 
@@ -257,7 +266,7 @@ describe("a draft that outlives the sheet", () => {
 
   it("shows the wait again when the sheet is opened for the same person meanwhile, then the draft, and starts no second one", async () => {
     const held = heldReplies();
-    const { sent, set } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    const { sent, drafted } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
@@ -269,8 +278,7 @@ describe("a draft that outlives the sheet", () => {
 
     expect(await screen.findByTestId("draft-wait")).toBeTruthy();
     expect(screen.getByRole("button", { name: MESSAGES.writing }).props.accessibilityState).toMatchObject({ disabled: true });
-    set("p-1", { connection_note: NOTE });
-    await held.answer(0, ANSWER(NOTE));
+    await held.answer(0, drafted(NOTE));
 
     expect(await screen.findByDisplayValue(NOTE)).toBeTruthy();
     expect(screen.getByText(MESSAGES.drafted)).toBeTruthy();
@@ -278,7 +286,7 @@ describe("a draft that outlives the sheet", () => {
   });
 
   it("does not show an old draft's answer again when the sheet is opened later", async () => {
-    const { sent } = servePeople([ONE], { "POST /people/p-1/draft": () => ANSWER(NOTE) });
+    const { sent, drafted } = servePeople([ONE], { "POST /people/p-1/draft": () => drafted(NOTE) });
     await renderApp("/people");
     await openDrafting("Test Person 1");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
@@ -306,13 +314,13 @@ describe("a draft that outlives the sheet", () => {
     const reload = heldReplies();
     let isHolding = false;
     // The list reload that follows the answer is still on its way when the sheet is opened again.
-    const { sent } = servePeople([ONE], {
+    const { sent, drafted } = servePeople([ONE], {
       "POST /people/p-1/draft": held.route,
       "GET /people": (...args) => (isHolding ? reload.route(...args) : { status: 200, data: { items: [ONE], total: 1 } }),
     });
     await closedMidWrite();
     isHolding = true;
-    await held.answer(0, ANSWER(NOTE));
+    await held.answer(0, drafted(NOTE));
 
     await openDrafting("Test Person 1");
 
@@ -325,10 +333,9 @@ describe("a draft that outlives the sheet", () => {
 
   it("keeps what was changed on the website afterwards, not the answer that landed while closed", async () => {
     const held = heldReplies();
-    const { sent, set } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
+    const { sent, set, drafted } = servePeople([ONE], { "POST /people/p-1/draft": held.route });
     await closedMidWrite();
-    set("p-1", { connection_note: NOTE });
-    await held.answer(0, ANSWER(NOTE));
+    await held.answer(0, drafted(NOTE));
     await waitFor(() => expect(sent.filter(({ route }) => route === "GET /people").length).toBeGreaterThan(1));
     const reloads = sent.filter(({ route }) => route === "GET /people").length;
 
@@ -637,6 +644,187 @@ describe("marking it sent", () => {
     expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null });
   });
 
+  it("sends each save on the version the one before it returned, so its own saves never look like a change elsewhere", async () => {
+    const { sent } = await copied();
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    const sentOn = versions(sent);
+    expect(sentOn).toHaveLength(3);
+    expect(sentOn[0]).toBe(ONE.updated_at);
+    expect(new Set(sentOn).size).toBe(3);
+    expect(screen.queryByText(PERSON_MESSAGES.changedElsewhere)).toBeNull();
+  });
+
+  it("saves an edit after a draft on the version the draft returned", async () => {
+    const { sent, drafted } = servePeople([ONE], { "POST /people/p-1/draft": () => drafted(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByDisplayValue(NOTE);
+    await fireEvent.changeText(noteField(), `${NOTE}!`);
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    await screen.findByText(MESSAGES.sentQuestion);
+    expect(versions(sent)).toHaveLength(1);
+    expect(versions(sent)[0]).not.toBe(ONE.updated_at);
+    expect(screen.queryByText(PERSON_MESSAGES.changedElsewhere)).toBeNull();
+  });
+
+  it("shows a message changed elsewhere as it is now, keeps the other edit, and says so", async () => {
+    const { set } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    await fireEvent.changeText(noteField(), NOTE);
+    set("p-1", { connection_note: "Written on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(noteField().props.value).toBe("Written on the website");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    expect(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder).props.value).toBe(FOLLOW_UP);
+  });
+
+  it("shows a message changed elsewhere that a draft's answer carries, and saves on it rather than over it", async () => {
+    const { sent, set, drafted } = servePeople([ONE], { "POST /people/p-1/draft": () => drafted(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    set("p-1", { follow_up_message: "Written on the website" });
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+    await screen.findByDisplayValue(NOTE);
+
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    const followUp = () => screen.getByPlaceholderText(MESSAGES.followUpPlaceholder);
+    expect(followUp().props.value).toBe("Written on the website");
+    await fireEvent.changeText(followUp(), "Written on the website, and here");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+
+    await screen.findByText(MESSAGES.sentQuestion);
+    expect(patches(sent)).toEqual([{ follow_up_message: "Written on the website, and here" }]);
+    expect(screen.queryByText(PERSON_MESSAGES.changedElsewhere)).toBeNull();
+  });
+
+  it("says so when a draft's answer brings the other message changed elsewhere over one being typed", async () => {
+    const { sent, set, drafted } = servePeople([ONE], { "POST /people/p-1/draft": () => drafted(NOTE) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    const followUp = () => screen.getByPlaceholderText(MESSAGES.followUpPlaceholder);
+    await fireEvent.changeText(followUp(), FOLLOW_UP);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
+    set("p-1", { follow_up_message: "Written on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.write }));
+
+    await screen.findByDisplayValue(NOTE);
+    expect(screen.getByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    expect(followUp().props.value).toBe("Written on the website");
+    expect(patches(sent)).toEqual([]);
+  });
+
+  it("stops keeping edits when an answer brings the other message changed elsewhere, and saves nothing over it", async () => {
+    const { sent, set } = servePeople([ONE]);
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    const followUp = () => screen.getByPlaceholderText(MESSAGES.followUpPlaceholder);
+    await fireEvent.changeText(followUp(), FOLLOW_UP);
+    // On another device: the same note (so saving it here changes nothing), and a different follow-up.
+    set("p-1", { connection_note: NOTE, follow_up_message: "Written on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.close }));
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(followUp().props.value).toBe("Written on the website");
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }]);
+  });
+
+  it("moves onto the person as they are now when marking sent is refused, so sending again goes through", async () => {
+    const { sent, set } = await copied();
+    set("p-1", { notes: "Added on the website" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    expect(patches(sent).at(-1)).toEqual({ status: "requested" });
+  });
+
+  it("refuses marking sent a status already set on another device, offers no Undo, and leaves that device's status and date", async () => {
+    const { sent, set } = await copied();
+    // The website marks them requested and sets a follow-up day; the sheet is still on its own last save.
+    set("p-1", { status: "requested" });
+    set("p-1", { next_follow_up_on: "2031-05-05" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.title("Test Person 1"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PHONE.undo })).toBeNull();
+    // Already requested, so there is nothing left to mark.
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).toBeNull();
+    expect(patches(sent)).toEqual([{ connection_note: NOTE }, { status: "requested" }]);
+    const stored = peopleApi.endpoints.listPeople.select()(store.getState() as never).data?.items.find((person) => person.id === "p-1");
+    expect(stored).toMatchObject({ status: "requested", next_follow_up_on: "2031-05-05" });
+  });
+
+  it("puts back the values of the version it marked sent on, not a reload of the list that landed after its save", async () => {
+    // A reload read before the note was saved answers after it: the list behind the sheet goes back a version, with a
+    // follow-up day the person no longer has.
+    let isReloadStale = false;
+    const { sent } = servePeople([ONE, TWO], {
+      "GET /people": () => {
+        const items = isReloadStale ? [{ ...ONE, next_follow_up_on: "2000-01-01" }, TWO] : [ONE, TWO];
+        return { status: 200, data: { items, total: items.length } };
+      },
+    });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    isReloadStale = true;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    await waitFor(() => expect(cachedVersion()).toBe(ONE.updated_at));
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+    await waitFor(() => expect(screen.queryByText(MESSAGES.title("Test Person 1"))).toBeNull());
+    await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+    await waitFor(() => expect(patches(sent).at(-1)).toEqual({ status: "to_contact", next_follow_up_on: null }));
+  });
+
+  it("offers the send for the status its last answer holds, not a stale reload of the list, so it can't be marked over a change elsewhere", async () => {
+    // Every reload of the list answers with a read from before any write: after the refusal the list shows them still
+    // to contact, while the sheet's last answer has them connected.
+    const { sent, set } = servePeople([ONE, TWO], { "GET /people": () => ({ status: 200, data: { items: [ONE, TWO], total: 2 } }) });
+    await renderApp("/people");
+    await openDrafting("Test Person 1");
+    await fireEvent.changeText(noteField(), NOTE);
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    await screen.findByText(MESSAGES.sentQuestion);
+    set("p-1", { status: "connected" });
+
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.markRequested }));
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    await waitFor(() => expect(cachedVersion()).toBe(ONE.updated_at));
+
+    expect(screen.queryByRole("button", { name: MESSAGES.markRequested })).toBeNull();
+    expect(patches(sent).filter((patch) => patch.status !== undefined)).toEqual([{ status: "requested" }]);
+  });
+
   it("keeps an edit of the other message when this one is marked sent", async () => {
     const { sent } = await copied();
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
@@ -733,7 +921,7 @@ describe("marking it sent", () => {
     await markedBesideLongNote();
 
     await act(async () => {
-      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { role: "recruiter" } })).unwrap();
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { role: "recruiter" }, expectedUpdatedAt: cachedVersion() })).unwrap();
     });
 
     expect(sheetUndo()).toBeNull();
@@ -802,15 +990,31 @@ describe("marking it sent", () => {
     expect(patches(sent)).toHaveLength(before);
   });
 
+  it("no longer offers Undo once it is refused because they changed elsewhere", async () => {
+    const { set } = await markedBesideLongNote();
+    set("p-1", { status: "replied" });
+
+    await fireEvent.press(sheetUndo() as never);
+
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+    expect(sheetUndo()).toBeNull();
+  });
+
   it("puts back the status as it was before the last send, not as it was when the sheet opened", async () => {
     const { sent } = await markedBesideLongNote();
     // Moved on elsewhere meanwhile, and the note is now short enough to keep.
     await act(async () => {
-      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "connected" } })).unwrap();
+      await store.dispatch(peopleApi.endpoints.updatePerson.initiate({ id: "p-1", patch: { status: "connected" }, expectedUpdatedAt: cachedVersion() })).unwrap();
     });
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.noteTab }));
     await fireEvent.changeText(noteField(), NOTE);
     await fireEvent.press(screen.getByRole("tab", { name: MESSAGES.followUpTab }));
+    await fireEvent.changeText(screen.getByPlaceholderText(MESSAGES.followUpPlaceholder), `${FOLLOW_UP}!`);
+
+    // The sheet's edits were based on the version before that change: the first save is refused, says so, and moves
+    // the sheet onto them as they are now (connected), keeping the edit.
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
+    expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copy }));
     await screen.findByText(MESSAGES.sentQuestion);
 

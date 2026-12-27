@@ -6,6 +6,7 @@ import type { PersonFormValues } from "@myjobhunter/api-client/types/person/pers
 import type { PersonServerErrors } from "@myjobhunter/api-client/types/person/person-server-errors";
 import { alreadySavedPersonId } from "@myjobhunter/api-client/utils/alreadySavedPersonId";
 import { hasPersonFormErrors } from "@myjobhunter/api-client/utils/hasPersonFormErrors";
+import { personChangedCurrent } from "@myjobhunter/api-client/utils/personChangedCurrent";
 import { personCreateRequest } from "@myjobhunter/api-client/utils/personCreateRequest";
 import { personFieldMessage } from "@myjobhunter/api-client/utils/personFieldMessage";
 import { personFormCounters } from "@myjobhunter/api-client/utils/personFormCounters";
@@ -14,6 +15,7 @@ import { personFormErrors } from "@myjobhunter/api-client/utils/personFormErrors
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
 import { personUpdateRequest } from "@myjobhunter/api-client/utils/personUpdateRequest";
+import { rebasedEdits } from "@myjobhunter/api-client/utils/rebasedEdits";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { ChoiceGroup, FIELD_PRESETS, FormField, FormSheet, LoadingButton, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
@@ -66,7 +68,7 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
       if (editing) {
         const patch = personUpdateRequest(values, personFormValues(editing));
         if (Object.keys(patch).length > 0) {
-          await updatePerson({ id: editing.id, patch }).unwrap();
+          await updatePerson({ id: editing.id, patch, expectedUpdatedAt: editing.updated_at }).unwrap();
           showToast(MESSAGES.updated);
         }
       } else {
@@ -75,6 +77,16 @@ export default function PersonSheet({ companyId, applicationId, person, onClose 
       }
       onClose();
     } catch (error) {
+      const current = personChangedCurrent(error);
+      if (current !== null && editing) {
+        // What changed elsewhere shows as it is now, to review; the rest keeps what was typed. The next save goes on this version.
+        setValues(rebasedEdits(values, personFormValues(editing), personFormValues(current)));
+        setEditing(current);
+        setHasTried(false);
+        setServerErrors({});
+        setFailure(PERSON_MESSAGES.changedElsewhere);
+        return;
+      }
       const duplicateId = alreadySavedPersonId(error);
       if (duplicateId !== null) {
         setExistingId(duplicateId);

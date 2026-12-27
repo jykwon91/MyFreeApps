@@ -23,6 +23,7 @@ import { store } from "../src/lib/store";
 import { EMPTY_BOARD } from "../test-support/emptyBoard";
 import { heldReplies } from "../test-support/heldReplies";
 import { pickerHeldOpen } from "../test-support/pickerHeldOpen";
+import { patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import { personRecord } from "../test-support/personRecord";
 import { renderApp } from "../test-support/renderApp";
 
@@ -64,7 +65,7 @@ function serveConnections(held: Server["held"], routes: Record<string, FakeRoute
     "POST /auth/mobile/refresh": () => ({ status: 200, data: tokens(1) }),
     ...EMPTY_BOARD,
     "GET /people": () => ({ status: 200, data: { items: people(), total: 2 } }),
-    "PATCH /people/p-1": (body) => ({ status: 200, data: { ...ADA, ...body, follow_up_due: false } }),
+    "PATCH /people/p-1": (body) => ({ status: 200, data: { ...ADA, ...patchFields(body), follow_up_due: false } }),
     "GET /linkedin-connections/summary": () => ({ status: 200, data: { count: held.count, imported_at: held.count > 0 ? IMPORTED_AT : null } }),
     "POST /linkedin-connections/import": () => {
       held.count = 2;
@@ -536,7 +537,7 @@ describe("the people list around an import", () => {
     expect(await screen.findByText(MESSAGES.imported(2, 1))).toBeTruthy();
     expect(await screen.findByText(MESSAGES.firstDegree)).toBeTruthy();
     expect(screen.getByRole("button", { name: PHONE_PEOPLE_MESSAGES.spokenName("Requested", "Test Person 1") })).toBeTruthy();
-    const patches = server.sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => body);
+    const patches = server.sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => patchFields(body));
     expect(patches).toEqual([{ status: "messaged" }, { status: "requested", next_follow_up_on: "2026-12-01" }]);
   });
 });

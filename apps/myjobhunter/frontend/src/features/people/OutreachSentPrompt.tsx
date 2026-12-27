@@ -1,21 +1,25 @@
+import { useState } from "react";
 import { extractErrorMessage, LoadingButton, showError, showSuccess } from "@platform/ui";
 import { FOLLOW_UP_MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
 import { OUTREACH_DRAFT_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/outreachDraftMessages";
-import { useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
+import { personChangedMessage } from "@myjobhunter/api-client/utils/personChangedMessage";
 import { statusChangedMessage } from "@myjobhunter/api-client/utils/statusChangedMessage";
 import type { OutreachSentPromptProps } from "@/types/people/outreach-sent-prompt-props";
 
 /** Shown after copying. The app can't know whether it was sent, so the user says so. */
-export default function OutreachSentPrompt({ personId, status, onMarked }: OutreachSentPromptProps) {
-  const [updatePerson, { isLoading }] = useUpdatePersonMutation();
+export default function OutreachSentPrompt({ status, onMark, onMarked }: OutreachSentPromptProps) {
+  const [isLoading, setIsLoading] = useState(false);
 
   async function mark(): Promise<void> {
+    setIsLoading(true);
     try {
-      const person = await updatePerson({ id: personId, patch: { status } }).unwrap();
+      const person = await onMark(status);
       showSuccess(statusChangedMessage(person));
       onMarked();
     } catch (err) {
-      showError(`${FOLLOW_UP_MESSAGES.statusFailed}: ${extractErrorMessage(err)}`);
+      showError(personChangedMessage(err) ?? `${FOLLOW_UP_MESSAGES.statusFailed}: ${extractErrorMessage(err)}`);
+    } finally {
+      setIsLoading(false);
     }
   }
 

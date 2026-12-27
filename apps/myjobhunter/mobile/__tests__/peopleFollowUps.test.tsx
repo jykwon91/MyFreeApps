@@ -23,6 +23,7 @@ import { heldReplies } from "../test-support/heldReplies";
 import { companyDetailRoutes } from "../test-support/companyDetailRoutes";
 import { companyRecord } from "../test-support/companyRecord";
 import { EMPTY_BOARD } from "../test-support/emptyBoard";
+import { applyPersonPatch, nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import { personRecord } from "../test-support/personRecord";
 import { renderApp } from "../test-support/renderApp";
 import { renderCompanyDetail } from "../test-support/renderCompanyDetail";
@@ -66,7 +67,8 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
       return { status: 200, data: { items, total: items.length } };
     },
     "PATCH /people/p-1": (body) => {
-      const next = { ...people[0], ...body } as Person;
+      const { reply, saved: next } = applyPersonPatch(people[0], body);
+      if (next === null) return reply;
       // As the server does: messaging schedules a follow-up, and a later day isn't due.
       if (body.status === "messaged") next.next_follow_up_on = "2099-01-05";
       next.follow_up_due = next.next_follow_up_on !== null && next.next_follow_up_on <= "2026-12-14";
@@ -79,7 +81,7 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
 
 const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 afterAll(() => alert.mockRestore());
-const patches = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => body);
+const patches = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => patchFields(body));
 const row = (id: string) => within(screen.getByTestId(`people-row-${id}`));
 
 it("counts who is due on the Dashboard and opens them", async () => {
@@ -577,4 +579,91 @@ it("turns the status and date buttons off on a person's card while the person is
   expect(status.props.accessibilityState).toMatchObject({ disabled: true });
   expect(screen.getByRole("button", { name: PHONE.spokenName(`${MESSAGES.due} ${MESSAGES.followUpOn(formatCalendarDate("2026-12-01"))}`, "Test Person 1") }).props.accessibilityState).toMatchObject({ disabled: true });
   await held.answer(0, { status: 204 });
+});
+
+/** A PATCH /people/p-1 the test can change behind the app's back, as another device would. */
+function storedPerson(initial: Person) {
+  let stored = initial;
+  return {
+    route: ((body) => {
+      const { reply, saved } = applyPersonPatch(stored, body);
+      if (saved !== null) stored = saved;
+      return reply;
+    }) as FakeRoute,
+    changeElsewhere: (change: Partial<Person>) => {
+      stored = { ...stored, ...change, updated_at: nextPersonVersion() };
+      return stored;
+    },
+    now: () => stored,
+  };
+}
+
+const sentOn = (sent: ReturnType<typeof serve>) => sent.filter(({ route }) => route === "PATCH /people/p-1").map(({ body }) => body.expected_updated_at);
+
+it("sends a status change on the card's version, and its Undo on the version the change returned", async () => {
+  const person = storedPerson(SAM);
+  const sent = servePeople([SAM], { "PATCH /people/p-1": person.route });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await screen.findByRole("button", { name: PHONE.undo });
+  const changed = person.now().updated_at;
+
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PHONE.undone))).toBeTruthy();
+  expect(sentOn(sent)).toEqual([SAM.updated_at, changed]);
+  expect(person.now().status).toBe("requested");
+});
+
+it("refuses an Undo once the person was changed on another device, says so, and leaves that change", async () => {
+  const person = storedPerson(SAM);
+  servePeople([SAM], { "PATCH /people/p-1": person.route });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+  await screen.findByRole("button", { name: PHONE.undo });
+  person.changeElsewhere({ status: "connected" });
+
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.undo }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PERSON_MESSAGES.changedElsewhere))).toBeTruthy();
+  expect(person.now().status).toBe("connected");
+});
+
+it("refuses a status already set on another device, offers no Undo, and leaves that device's status and date", async () => {
+  const person = storedPerson(SAM);
+  const sent = servePeople([SAM], { "PATCH /people/p-1": person.route });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: PHONE.spokenName("Requested", "Test Person 1") }));
+  // The website moves them on and sets a follow-up day; this card still shows them as they were.
+  person.changeElsewhere({ status: "messaged" });
+  person.changeElsewhere({ next_follow_up_on: "2031-05-05" });
+
+  // The same status the website set: nothing to save on the card's version, so nothing to undo.
+  await fireEvent.press(screen.getByRole("radio", { name: "Messaged" }));
+
+  expect(await screen.findByText(PHONE.named("Test Person 1", PERSON_MESSAGES.changedElsewhere))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: PHONE.undo })).toBeNull();
+  expect(sentOn(sent)).toEqual([SAM.updated_at]);
+  expect(person.now()).toMatchObject({ status: "messaged", next_follow_up_on: "2031-05-05" });
+});
+
+it("says a follow-up date changed elsewhere, shows that date, and saves again on its version", async () => {
+  const person = storedPerson(SAM);
+  const sent = servePeople([SAM], { "PATCH /people/p-1": person.route });
+  await renderApp("/people");
+  await fireEvent.press(await screen.findByRole("button", { name: new RegExp(`^Due Follow up .*, Test Person 1$`) }));
+  const elsewhere = person.changeElsewhere({ next_follow_up_on: "2099-03-01" });
+  await fireEvent.press(screen.getByRole("button", { name: "Clear follow-up date" }));
+  await fireEvent.press(screen.getByRole("button", { name: MESSAGES.save }));
+
+  expect(await screen.findByText(PERSON_MESSAGES.changedElsewhere)).toBeTruthy();
+  expect(screen.getByText(new RegExp(formatCalendarDate("2099-03-01")))).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Clear follow-up date" }));
+  await fireEvent.press(screen.getByRole("button", { name: MESSAGES.save }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: MESSAGES.save })).toBeNull());
+  expect(sentOn(sent)).toEqual([SAM.updated_at, elsewhere.updated_at]);
+  expect(person.now().next_follow_up_on).toBeNull();
 });

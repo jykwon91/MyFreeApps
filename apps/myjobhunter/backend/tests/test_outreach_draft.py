@@ -83,7 +83,8 @@ async def test_drafts_and_saves_on_the_person(
             read = await authed.get(f"/people/{person.id}")
 
     assert resp.status_code == 200, resp.text
-    assert resp.json() == {"text": "Hi Ada, hello.", "length": 14, "limit": limit}
+    answer = resp.json()
+    assert {key: answer[key] for key in ("text", "length", "limit")} == {"text": "Hi Ada, hello.", "length": 14, "limit": limit}
     assert read.json()[column] == "Hi Ada, hello."
     sent = _sent(claude)
     assert sent["kind"] == kind
@@ -215,6 +216,26 @@ async def test_edits_are_saved_and_the_note_is_capped(
     assert over.status_code == 422
     assert cleared.json()["connection_note"] is None
     assert cleared.json()["follow_up_message"] == "y" * 800
+
+
+async def test_the_draft_returns_the_person_it_saved(
+    db: AsyncSession, user_factory: UserFactory, as_user: AsUser,
+) -> None:
+    """The draft returns the person as saved: the next PATCH on its version is accepted, the one from before is not."""
+    user = await user_factory()
+    person = await _saved_person(db, uuid.UUID(user["id"]))
+
+    with patch(_CLAUDE, new=AsyncMock(return_value={"text": "Hi Ada"})):
+        async with await as_user(user) as authed:
+            before = (await authed.get(f"/people/{person.id}")).json()["updated_at"]
+            drafted = (await authed.post(f"/people/{person.id}/draft", json={"kind": "connection_note"})).json()
+            stale = await authed.patch(f"/people/{person.id}", json={"notes": "Old", "expected_updated_at": before})
+            current = await authed.patch(f"/people/{person.id}", json={"notes": "New", "expected_updated_at": drafted["person"]["updated_at"]})
+
+    assert drafted["person"]["updated_at"] != before
+    assert drafted["person"]["connection_note"] == "Hi Ada"
+    assert stale.status_code == 409, stale.text
+    assert current.status_code == 200, current.text
 
 
 def test_the_web_clients_limits_match() -> None:
