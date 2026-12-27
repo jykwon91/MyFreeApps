@@ -10,6 +10,7 @@ export const HOLDINGS_MESSAGES = {
   allAccounts: "All accounts",
   noAccounts: "No investment accounts yet. Add a brokerage, retirement or HSA account, or connect the bank that holds it.",
   noAccountsAction: "Go to Financial Accounts",
+  noAccountsViewer: "No investment accounts yet. The owner or an editor can add them.",
   noHoldings: "No holdings yet.",
   noHoldingsManual: "No holdings yet. Add what this account holds to see its value and how it's doing.",
   noHoldingsSynced: "No holdings yet. They arrive with the next bank sync.",

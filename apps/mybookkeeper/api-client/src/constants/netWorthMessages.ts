@@ -7,6 +7,7 @@ export const NET_WORTH_MESSAGES = {
   loadFailed: "Couldn't load your net worth.",
   empty: "Nothing to add up yet. Add your bank, card and loan accounts, or a property, to see your net worth.",
   emptyAction: "Add an account",
+  emptyViewer: "Nothing to add up yet. The owner or an editor can add accounts and properties.",
   net: "Net worth",
   assets: "What you have",
   liabilities: "What you owe",

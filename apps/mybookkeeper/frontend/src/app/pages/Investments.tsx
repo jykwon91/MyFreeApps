@@ -52,7 +52,11 @@ export default function Investments() {
     if (accounts.length === 0) {
       return (
         <div className="border rounded-lg" data-testid="holdings-no-accounts">
-          <EmptyState message={MSG.noAccounts} action={{ label: MSG.noAccountsAction, onClick: () => navigate(ACCOUNTS_PATH) }} />
+          {canWrite ? (
+            <EmptyState message={MSG.noAccounts} action={{ label: MSG.noAccountsAction, onClick: () => navigate(ACCOUNTS_PATH) }} />
+          ) : (
+            <EmptyState message={MSG.noAccountsViewer} />
+          )}
         </div>
       );
     }

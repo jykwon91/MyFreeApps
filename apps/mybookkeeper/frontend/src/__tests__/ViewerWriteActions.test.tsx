@@ -23,14 +23,24 @@ import SpendingCategoryRow from "@/app/features/spending-categories/SpendingCate
 import FinancialAccounts from "@/app/pages/FinancialAccounts";
 import Investments from "@/app/pages/Investments";
 import Mortgages from "@/app/pages/Mortgages";
+import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
+import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-worth";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
+import type { SavingsOverview } from "@mybookkeeper/api-client/types/savings/savings-overview";
 import type { SpendingCategory } from "@mybookkeeper/api-client/types/spending-category/SpendingCategory";
 import { aFinancialAccount } from "@/test/financial-account-fixture";
 import { NO_FINANCIAL_ACCOUNTS } from "@/test/empty-financial-accounts";
+import { BUDGET_MESSAGES } from "@mybookkeeper/api-client/constants/budgetMessages";
+import { HOLDINGS_MESSAGES } from "@mybookkeeper/api-client/constants/holdingsMessages";
+import { NET_WORTH_MESSAGES } from "@mybookkeeper/api-client/constants/netWorthMessages";
+import { SAVINGS_MESSAGES } from "@/shared/lib/savings-messages";
+import BudgetBody from "@/app/features/budget/BudgetBody";
+import NetWorthBody from "@/app/features/net-worth/NetWorthBody";
+import SavingsBody from "@/app/features/savings/SavingsBody";
 import { restoreApi, stubApi } from "@/test/api-stub";
 import { renderWithStore } from "@/test/render-with-store";
 
@@ -69,6 +79,13 @@ const MORTGAGE: Mortgage = {
   fixed_until: null, maturity_date: null, term_months: null, monthly_principal_cents: null,
   monthly_interest_cents: null, monthly_escrow_cents: null, notes: null,
   created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z",
+};
+
+const NO_GROUPS: NetWorth = { currency: "USD", as_of: "2026-11-01", assets_cents: 0, liabilities_cents: 0, net_cents: 0, groups: [] };
+
+const NO_LINES: BudgetMonth = {
+  month: "2026-11", currency: "USD", lines: [], uncategorized_spent_cents: 0,
+  totals: { budgeted_cents: null, spent_cents: 0, remaining_cents: null, percent_used: null, is_over_budget: false },
 };
 
 const CATEGORY: SpendingCategory = {
@@ -246,6 +263,41 @@ describe("an empty list says nothing about adding, to a viewer", () => {
     );
     expect(screen.getByText("No accounts yet.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /add your first account/i })).not.toBeInTheDocument();
+  });
+
+  it("net worth tells a viewer who can add, with no Add button", () => {
+    render(<NetWorthBody data={NO_GROUPS} isLoading={false} isError={false} isRetrying={false} onRetry={vi.fn()} onAddAccount={vi.fn()} />);
+    expect(screen.getByText(NET_WORTH_MESSAGES.emptyViewer)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: NET_WORTH_MESSAGES.emptyAction })).not.toBeInTheDocument();
+  });
+
+  it("budget tells a viewer who can add, with no Add button", () => {
+    render(<BudgetBody data={NO_LINES} isLoading={false} isError={false} isRetrying={false} onRetry={vi.fn()} onAddCategory={vi.fn()} />);
+    expect(screen.getByText(BUDGET_MESSAGES.emptyViewer)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: BUDGET_MESSAGES.emptyAction })).not.toBeInTheDocument();
+  });
+
+  it("investments with no accounts sends a viewer nowhere", async () => {
+    stubApi((path) => (path === "/financial-accounts" ? { items: [], totals: [] } : []));
+    renderWithStore(<Investments />, "/investments");
+    expect(await screen.findByText(HOLDINGS_MESSAGES.noAccountsViewer)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: HOLDINGS_MESSAGES.noAccountsAction })).not.toBeInTheDocument();
+  });
+
+  it("savings off, and a first run with no ideas, don't name a button the viewer lacks", () => {
+    const overview: SavingsOverview = {
+      research_enabled: false, total_savings_low_cents: 0, total_savings_high_cents: 0, last_researched_at: null,
+      next_research_due_at: null, run_in_progress: false, latest_run: null, manual_runs_left: 3, manual_run_limit: 3,
+      next_manual_run_at: null, ideas: [],
+    };
+    const props = { isLoading: false, isError: false, isRetrying: false, onRetry: vi.fn(), category: null, onCategoryChange: vi.fn() };
+    renderWithStore(<SavingsBody {...props} data={overview} />, "/savings");
+    expect(screen.getByTestId("savings-off")).toHaveTextContent(SAVINGS_MESSAGES.offBodyViewer);
+    expect(screen.queryByTestId("savings-turn-on")).not.toBeInTheDocument();
+    expect(screen.queryByText(SAVINGS_MESSAGES.offTitle)).not.toBeInTheDocument();
+    cleanup();
+    renderWithStore(<SavingsBody {...props} data={{ ...overview, research_enabled: true }} />, "/savings");
+    expect(screen.getByText(SAVINGS_MESSAGES.emptyFirstRunViewer)).toBeInTheDocument();
   });
 
   it("mortgages", () => {

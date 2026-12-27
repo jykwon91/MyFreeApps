@@ -67,40 +67,40 @@ export default function ConnectedBankRow({ item, onReconnect, onAddInvestments, 
         <p className="text-xs text-muted-foreground mt-0.5" data-testid="connected-bank-investments">{investmentsNote}</p>
       ) : null}
       {canWrite ? (
-      <div className="flex flex-wrap gap-2 mt-2">
-        {isActive ? (
-          <LoadingButton
+        <div className="flex flex-wrap gap-2 mt-2">
+          {isActive ? (
+            <LoadingButton
+              type="button" variant="secondary" size="sm" className="min-h-[44px]"
+              isLoading={isSyncing} loadingText={MSG.syncing}
+              onClick={() => void handleSync()} data-testid="connected-bank-sync"
+            >
+              {MSG.syncNow}
+            </LoadingButton>
+          ) : (
+            <LoadingButton
+              type="button" variant="primary" size="sm" className="min-h-[44px]"
+              isLoading={isReconnecting} loadingText={MSG.connecting}
+              onClick={() => onReconnect(item.id)} data-testid="connected-bank-reconnect"
+            >
+              {MSG.reconnect}
+            </LoadingButton>
+          )}
+          {canAddInvestments ? (
+            <LoadingButton
+              type="button" variant="primary" size="sm" className="min-h-[44px]"
+              isLoading={isReconnecting} loadingText={MSG.connecting}
+              onClick={() => onAddInvestments(item.id)} data-testid="connected-bank-add-investments"
+            >
+              {MSG.addInvestments}
+            </LoadingButton>
+          ) : null}
+          <Button
             type="button" variant="secondary" size="sm" className="min-h-[44px]"
-            isLoading={isSyncing} loadingText={MSG.syncing}
-            onClick={() => void handleSync()} data-testid="connected-bank-sync"
+            onClick={() => setConfirming(true)} data-testid="connected-bank-disconnect"
           >
-            {MSG.syncNow}
-          </LoadingButton>
-        ) : (
-          <LoadingButton
-            type="button" variant="primary" size="sm" className="min-h-[44px]"
-            isLoading={isReconnecting} loadingText={MSG.connecting}
-            onClick={() => onReconnect(item.id)} data-testid="connected-bank-reconnect"
-          >
-            {MSG.reconnect}
-          </LoadingButton>
-        )}
-        {canAddInvestments ? (
-          <LoadingButton
-            type="button" variant="primary" size="sm" className="min-h-[44px]"
-            isLoading={isReconnecting} loadingText={MSG.connecting}
-            onClick={() => onAddInvestments(item.id)} data-testid="connected-bank-add-investments"
-          >
-            {MSG.addInvestments}
-          </LoadingButton>
-        ) : null}
-        <Button
-          type="button" variant="secondary" size="sm" className="min-h-[44px]"
-          onClick={() => setConfirming(true)} data-testid="connected-bank-disconnect"
-        >
-          {MSG.disconnect}
-        </Button>
-      </div>
+            {MSG.disconnect}
+          </Button>
+        </div>
       ) : null}
       <ConfirmDialog
         open={confirming}

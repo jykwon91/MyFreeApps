@@ -1,6 +1,7 @@
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import BudgetCategoryRow from "./BudgetCategoryRow";
 import BudgetSkeleton from "./BudgetSkeleton";
@@ -17,10 +18,11 @@ export interface BudgetBodyProps {
 }
 
 export default function BudgetBody({ data, isLoading, isError, isRetrying, onRetry, onAddCategory }: BudgetBodyProps) {
+  const canWrite = useCanWrite();
   if (isLoading) return <BudgetSkeleton />;
   if (isError || !data) return <LoadErrorAlert message={MSG.loadFailed} isRetrying={isRetrying} onRetry={onRetry} />;
   if (data.lines.length === 0 && data.uncategorized_spent_cents === 0) {
-    return <EmptyState message={MSG.empty} action={{ label: MSG.emptyAction, onClick: onAddCategory }} />;
+    return canWrite ? <EmptyState message={MSG.empty} action={{ label: MSG.emptyAction, onClick: onAddCategory }} /> : <EmptyState message={MSG.emptyViewer} />;
   }
 
   return (

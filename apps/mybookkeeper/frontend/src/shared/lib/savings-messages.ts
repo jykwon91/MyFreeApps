@@ -26,6 +26,8 @@ export const SAVINGS_MESSAGES = {
   loadFailed: "Couldn't load your savings ideas.",
 
   offTitle: "Turn on daily savings research",
+  offTitleViewer: "Daily savings research is off",
+  offBodyViewer: "Nobody has turned on daily savings research for this workspace. The owner or an editor can turn it on.",
   offBody:
     "Once a day, a summary of your spending — totals by category, recurring charges by merchant name, your accounts' names and types, " +
     "your mortgage rate, insurance premiums, utility plans and your properties' city and ZIP — is sent to Anthropic's Claude, which searches " +
@@ -54,6 +56,7 @@ export const SAVINGS_MESSAGES = {
   lastRunFailed: "The last research run didn't finish. Your earlier ideas are still listed; try again later.",
   notConfigured: "Savings research isn't set up on this server yet.",
 
+  emptyFirstRunViewer: "No ideas yet. The first research run will fill this in.",
   emptyFirstRun: "No ideas yet. Your first research run is on its way, or press Research now.",
   emptyAll: "No open ideas right now. The next research run will look again.",
   emptyCategory: "No open ideas in this category.",

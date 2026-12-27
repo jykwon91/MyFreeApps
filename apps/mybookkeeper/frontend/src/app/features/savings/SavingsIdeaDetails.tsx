@@ -62,7 +62,7 @@ export default function SavingsIdeaDetails({ idea, id }: SavingsIdeaDetailsProps
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SavingsIdeaActions ideaId={idea.id} />
-        <p className="text-xs text-muted-foreground">{MSG.lastChecked(formatSavingsTime(idea.last_confirmed_at))}</p>
+        <p className="ml-auto text-xs text-muted-foreground">{MSG.lastChecked(formatSavingsTime(idea.last_confirmed_at))}</p>
       </div>
     </div>
   );
