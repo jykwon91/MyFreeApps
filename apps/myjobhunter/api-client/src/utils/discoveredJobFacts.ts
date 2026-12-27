@@ -1,5 +1,5 @@
 import { formatSalaryRange } from "@platform/core/utils/salaryRange";
-import { DEFAULT_SALARY_CURRENCY, DISCOVERED_REMOTE_LABELS } from "../constants/discoveredJobLabels";
+import { DISCOVERED_REMOTE_LABELS } from "../constants/discoveredJobLabels";
 import type { DiscoveredJob } from "../types/discovery/discovered-job";
 import type { DiscoveredJobFacts } from "../types/discovery/discovered-job-facts";
 import type { DiscoverySource } from "../types/discovery/discovery-source";
@@ -14,10 +14,11 @@ import { toneForVerdict } from "./toneForVerdict";
  * already loaded, so there is no extra request; legacy rows have none.
  */
 export function discoveredJobFacts(job: DiscoveredJob, profileUpdatedAt: string | null, sources: readonly DiscoverySource[]): DiscoveredJobFacts {
+  // An unknown currency stays unknown: formatSalaryRange prints the plain number, never a made-up "$".
   const salary = formatSalaryRange(
     job.salary_min !== null ? String(job.salary_min) : null,
     job.salary_max !== null ? String(job.salary_max) : null,
-    job.salary_currency ?? DEFAULT_SALARY_CURRENCY,
+    job.salary_currency ?? "",
     job.salary_period,
   );
   const isUnscored = job.verdict === null && job.score === null;

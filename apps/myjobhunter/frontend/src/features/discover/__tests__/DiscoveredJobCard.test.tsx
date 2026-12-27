@@ -451,3 +451,16 @@ describe("DiscoveredJobCard — people", () => {
     expect(onShowPeople).not.toHaveBeenCalled();
   });
 });
+
+describe("DiscoveredJobCard — salary currency", () => {
+  it("shows a dollar sign for USD", () => {
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ salary_min: 50000, salary_currency: "USD", salary_period: "annual" })} />);
+    expect(screen.getByText("$50,000+ / year")).toBeInTheDocument();
+  });
+
+  it("shows the plain number, not a dollar amount, when the currency is unknown", () => {
+    renderInRouter(<DiscoveredJobCard onShowPeople={onShowPeople} job={makeJob({ salary_min: 50000, salary_currency: null, salary_period: "annual" })} />);
+    expect(screen.getByText("50,000+ / year")).toBeInTheDocument();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+});
