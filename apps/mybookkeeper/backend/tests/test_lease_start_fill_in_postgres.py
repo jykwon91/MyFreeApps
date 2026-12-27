@@ -14,7 +14,7 @@ from sqlalchemy import select, text
 
 from app.core.audit import AUDIT_CONFIG
 from app.core.context import RequestContext
-from app.core.permissions import current_org_member, require_write_access
+from app.core.permissions import current_org_member
 from app.main import app
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
