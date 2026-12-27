@@ -19,7 +19,7 @@ export default function DiscoverPeopleButton({ job }: DiscoverPeopleButtonProps)
   async function openPeople(): Promise<void> {
     try {
       const company = await linkCompany(job.id).unwrap();
-      router.push({ pathname: "/discover-people/[companyId]", params: { companyId: company.id, companyName: company.name, roleTitle: job.title } });
+      router.push({ pathname: "/discover-people/[companyId]", params: { companyId: company.id, roleTitle: job.title } });
     } catch (error) {
       const message = repeatableWriteFailure(error, (refusal) => discoverFailureMessage(refusal, MESSAGES.failed));
       if (message) showToast(message, "error");

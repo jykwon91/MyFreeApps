@@ -1,6 +1,6 @@
 import { AI_REFUSAL_MESSAGES } from "@myjobhunter/api-client/constants/aiRefusalMessages";
 import { baseApi } from "@platform/core/store/baseApi";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { ANALYZE_MESSAGES } from "../src/constants/analyze";
 import { ADD_APPLICATION_MESSAGES as ADD } from "../src/constants/addApplication";
 import { RESUME_MESSAGES } from "../src/constants/resume";
@@ -30,6 +30,19 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
 });
 
+describe("while the user is still loading", () => {
+  it("leaves the AI actions enabled and says nothing, since only an explicit refusal disables them", async () => {
+    let answer: (reply: FakeReply) => void = () => undefined;
+    serve(analyzeRoutes({ "GET /users/me": () => new Promise<FakeReply>((resolve) => (answer = resolve)) }));
+    await renderApp("/analyze");
+    await screen.findByTestId("analyze");
+
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(screen.getByRole("button", { name: ANALYZE_MESSAGES.pasteLink })).toBeEnabled();
+    await act(async () => answer({ status: 200, data: { id: "u1", email: "test.person1@example.com", ai_enabled: true } }));
+  });
+});
+
 describe("for a user outside private testing", () => {
   it("disables Analyze, Paste link and Analyze text, and says why, sending nothing", async () => {
     const sent = serve(analyzeRoutes(NOT_ENABLED));
@@ -39,6 +52,8 @@ describe("for a user outside private testing", () => {
     expect(await screen.findByText(NOTICE)).toBeTruthy();
     expect(screen.getByRole("button", { name: ANALYZE_MESSAGES.pasteLink })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText(new RegExp(ANALYZE_MESSAGES.linkLabel)), "https://jobs.example.com/posting/1");
+    // The keyboard's Go key analyzes too, so it is refused as well.
+    await fireEvent(screen.getByLabelText(new RegExp(ANALYZE_MESSAGES.linkLabel)), "submitEditing");
     expect(screen.getByRole("button", { name: ANALYZE_MESSAGES.analyze })).toBeDisabled();
     await fireEvent.press(screen.getByRole("tab", { name: "Paste text" }));
     await fireEvent.changeText(screen.getByLabelText(new RegExp(ANALYZE_MESSAGES.textLabel)), "A job description");

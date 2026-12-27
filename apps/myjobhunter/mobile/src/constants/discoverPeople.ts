@@ -2,6 +2,9 @@
 export const PHONE_DISCOVER_PEOPLE_MESSAGES = {
   backTitle: "Discover",
   hint: "Opens the people at this company",
-  // The name arrives in the link: a missing one reads as this.
+  /** The header until the company has loaded. */
   fallbackTitle: "People",
+  loading: "Loading the people at this company",
+  cantFind: "I couldn't find that company.",
+  back: "Back to Discover",
 } as const;

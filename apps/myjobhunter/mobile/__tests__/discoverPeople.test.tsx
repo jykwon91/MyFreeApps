@@ -6,6 +6,8 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { unsureRepeatableMessage } from "@platform/core/utils/unsureRepeatableMessage";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { screen } from "expo-router/testing-library";
+import { COMPANY_DETAIL_MESSAGES } from "../src/constants/companyDetail";
+import { PHONE_DISCOVER_PEOPLE_MESSAGES as PHONE } from "../src/constants/discoverPeople";
 import { INVALID_LINK_MESSAGES } from "../src/constants/invalidLink";
 import { DISCOVERED_JOB_MESSAGES as JOB } from "../src/constants/discoveredJob";
 import { store } from "../src/lib/store";
@@ -37,6 +39,7 @@ function serveDiscover(jobs = [POSTING], overrides: Record<string, FakeRoute> = 
   return serve({
     ...discoverRoutes([SOURCE], jobs),
     "POST /discover/jobs/j1/company": () => ({ status: 200, data: COMPANY }),
+    [`GET /companies/${COMPANY_ID}`]: () => ({ status: 200, data: COMPANY }),
     "GET /people": () => ({ status: 200, data: { items: [personRecord({ id: "p1", company_id: COMPANY_ID, name: "Test Person 1" })], total: 1 } }),
     "GET /education": () => ({ status: 200, data: { items: [], total: 0 } }),
     "GET /linkedin-connections/summary": () => ({ status: 200, data: { count: 0, imported_at: null } }),
@@ -63,7 +66,7 @@ describe("a posting's People button", () => {
 
     expect(await screen.findByTestId("discover-people")).toBeTruthy();
     expect(screen).toHavePathname(`/discover-people/${COMPANY_ID}`);
-    expect(screen).toHaveSearchParams({ companyId: COMPANY_ID, companyName: "Test Company 1", roleTitle: "Staff Engineer" });
+    expect(screen).toHaveSearchParams({ companyId: COMPANY_ID, roleTitle: "Staff Engineer" });
     expect(sent.filter(({ route }) => route === "POST /discover/jobs/j1/company")).toHaveLength(1);
     expect(await screen.findByText("Test Person 1")).toBeTruthy();
     expect(screen.getByText(PERSON_MESSAGES.heading)).toBeTruthy();
@@ -150,5 +153,49 @@ describe("the people screen's link", () => {
 
     expect(await screen.findByRole("header", { name: INVALID_LINK_MESSAGES.heading })).toBeTruthy();
     expect(sent.filter(({ route }) => route.startsWith("GET /people"))).toEqual([]);
+  });
+});
+
+describe("the people screen's company", () => {
+  it("names the company from the company itself, not from the link", async () => {
+    serveDiscover();
+    await renderApp(`/discover-people/${COMPANY_ID}?roleTitle=Staff%20Engineer&companyName=Crafted%20Name`);
+
+    expect(await screen.findByTestId("discover-people")).toBeTruthy();
+    expect(screen.getByLabelText(SEARCH.everyone).props.value).toContain("Test Company 1");
+    expect(screen.queryByDisplayValue(/Crafted Name/)).toBeNull();
+  });
+
+  it("says it can't find a company the user does not have, with no People list and no searches", async () => {
+    const sent = serveDiscover([POSTING], { [`GET /companies/${COMPANY_ID}`]: () => ({ status: 404, data: { detail: "Company not found" } }) });
+    await renderApp(`/discover-people/${COMPANY_ID}`);
+
+    expect(await screen.findByText(PHONE.cantFind)).toBeTruthy();
+    expect(screen.queryByTestId("discover-people")).toBeNull();
+    expect(screen.queryByLabelText(SEARCH.everyone)).toBeNull();
+    expect(screen.queryByRole("button", { name: PERSON_MESSAGES.add })).toBeNull();
+    expect(sent.filter(({ route }) => route === "POST /people")).toEqual([]);
+  });
+
+  it("draws the screen's skeleton while the company loads", async () => {
+    const held = heldReplies();
+    serveDiscover([POSTING], { [`GET /companies/${COMPANY_ID}`]: held.route });
+    await renderApp(`/discover-people/${COMPANY_ID}`);
+
+    expect(await screen.findByTestId("discover-people-skeleton", SHOWN)).toBeTruthy();
+    expect(screen.getByTestId("skeleton-find-on-linkedin", SHOWN)).toBeTruthy();
+    await held.answer(0, { status: 200, data: COMPANY });
+    expect(await screen.findByTestId("discover-people")).toBeTruthy();
+  });
+
+  it("offers a retry when the company cannot be read, and opens the people once it can", async () => {
+    let fails = true;
+    serveDiscover([POSTING], { [`GET /companies/${COMPANY_ID}`]: () => (fails ? { status: 500 } : { status: 200, data: COMPANY }) });
+    await renderApp(`/discover-people/${COMPANY_ID}`);
+
+    const retry = await screen.findByRole("button", { name: COMPANY_DETAIL_MESSAGES.tryAgain });
+    fails = false;
+    await fireEvent.press(retry);
+    expect(await screen.findByTestId("discover-people")).toBeTruthy();
   });
 });

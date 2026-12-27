@@ -64,6 +64,22 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
   const isPreparing = session.status === "preparing" || session.status === "failed";
   const showWorkSurface = session.status === "active" || session.status === "completed";
 
+  const suggestion = isAiEnabled ? (
+    <ResumeSuggestionCard
+      customFailure={customFailure}
+      proposal={{
+        ...proposal,
+        openCustom: () => {
+          setCustomFailure(null);
+          proposal.openCustom();
+        },
+      }}
+      session={session}
+    />
+  ) : (
+    <AiNotEnabledNotice />
+  );
+
   function show(next: ResumePane): void {
     setPane(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -83,20 +99,7 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
       {pane === "review" ? (
         <>
           {isPreparing ? <ResumePreparingCard session={session} /> : null}
-          {session.status === "active" && !isAiEnabled ? <AiNotEnabledNotice /> : null}
-          {session.status === "active" && isAiEnabled ? (
-            <ResumeSuggestionCard
-              customFailure={customFailure}
-              proposal={{
-                ...proposal,
-                openCustom: () => {
-                  setCustomFailure(null);
-                  proposal.openCustom();
-                },
-              }}
-              session={session}
-            />
-          ) : null}
+          {session.status === "active" ? suggestion : null}
           {/* Not while preparing: with no targets yet, it would offer to finish before the review ran. */}
           {showWorkSurface ? <ResumeCompleteCard exports={exports} session={session} /> : null}
           <ResumeTranscript pendingEcho={proposal.pendingEcho} turns={session.turns} />
