@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.classification.classification_rule import ClassificationRule
@@ -56,8 +56,13 @@ async def test_the_refresh_reads_leases_as_the_receipts_user_not_the_edited_paym
         await db.flush()
         await refresh_open_receipt(db, txn=txn, organization_id=ws.org_id)
 
-    receipt = await _receipt(seeded)
-    assert (receipt.user_id, receipt.signed_lease_id) == (ws.user_id, seeded.later_lease)
+    try:
+        receipt = await _receipt(seeded)
+        assert (receipt.user_id, receipt.signed_lease_id) == (ws.user_id, seeded.later_lease)
+    finally:
+        async with ws.sessions() as db, db.begin():
+            await db.execute(update(Transaction).where(Transaction.id == seeded.transaction_id).values(user_id=ws.user_id))
+            await db.execute(delete(User).where(User.id == owner))
 
 
 @pytest.mark.asyncio
