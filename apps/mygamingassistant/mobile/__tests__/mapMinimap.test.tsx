@@ -113,7 +113,7 @@ describe("the full-screen minimap's pins", () => {
     expect(pin(BOTH_ENDS.id, "stand")).toBeNull();
     await tapAt(at(0.2, 0.8));
     expect(await screen.findByText("2 lineups at this spot")).toBeTruthy();
-    await fireEvent.press(within(screen.getByTestId(MINIMAP_TEST_IDS.clusterList)).getAllByRole("button", { name: "A Site from Ramp" })[0]);
+    await fireEvent.press(within(screen.getByTestId(MINIMAP_TEST_IDS.clusterList)).getAllByRole("button", { name: "A Site from Ramp, Smoke" })[0]);
     await waitFor(() => expect(app.getPathname()).toMatch(/^\/lineups\//));
   });
 

@@ -2,6 +2,7 @@ import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import type { MinimapCluster } from "../types/MinimapCluster";
 import type { MinimapPin } from "../types/MinimapPin";
 import type { MinimapPinMode } from "../types/MinimapPinMode";
+import { lineupExtraTitle, utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { lineupHeading } from "./lineupLabels";
 
 /** A spot as 0..1 across and down the picture; null when the lineup has none for that end. */
@@ -14,10 +15,12 @@ export function buildPins(lineups: readonly Lineup[], mode: MinimapPinMode): Min
   const pins: MinimapPin[] = [];
   for (const lineup of lineups) {
     const title = lineupHeading(lineup);
+    const detail = [utilityLabel(lineup.utility_type), lineupExtraTitle(lineup)].filter(Boolean).join(" · ");
     const stand = spot(lineup.effective_stand_x, lineup.effective_stand_y);
     const target = spot(lineup.effective_target_x, lineup.effective_target_y);
-    if (stand && mode !== "target") pins.push({ key: `${lineup.id}:stand`, lineupId: lineup.id, kind: "stand", ...stand, title, isGuess: lineup.stand_anchor_x == null });
-    if (target && mode !== "stand") pins.push({ key: `${lineup.id}:target`, lineupId: lineup.id, kind: "target", ...target, title, isGuess: lineup.target_anchor_x == null });
+    if (stand && mode !== "target") pins.push({ key: `${lineup.id}:stand`, lineupId: lineup.id, kind: "stand", ...stand, title, detail, isGuess: lineup.stand_anchor_x == null });
+    if (target && mode !== "stand")
+      pins.push({ key: `${lineup.id}:target`, lineupId: lineup.id, kind: "target", ...target, title, detail, isGuess: lineup.target_anchor_x == null });
   }
   return pins;
 }

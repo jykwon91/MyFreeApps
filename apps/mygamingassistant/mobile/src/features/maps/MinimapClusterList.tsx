@@ -49,7 +49,7 @@ export default function MinimapClusterList({ pins, onOpenLineup, onClose }: Mini
         {lineups.map((pin) => (
           <Pressable
             key={pin.lineupId}
-            accessibilityLabel={pin.title}
+            accessibilityLabel={`${pin.title}, ${pin.detail}`}
             accessibilityRole="button"
             onPress={() => onOpenLineup(pin.lineupId)}
             style={({ pressed }) => ({
@@ -65,7 +65,10 @@ export default function MinimapClusterList({ pins, onOpenLineup, onClose }: Mini
               importantForAccessibility="no-hide-descendants"
               style={{ width: spacing.sm, height: spacing.sm, borderRadius: radius.full, backgroundColor: MINIMAP_COLORS[pin.kind] }}
             />
-            <Text style={{ flex: 1, fontSize: fontSize.md, color: colors.foreground }}>{pin.title}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{pin.title}</Text>
+              <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{pin.detail}</Text>
+            </View>
           </Pressable>
         ))}
       </ScrollView>

@@ -22,8 +22,9 @@ describe("the pins of some lineups", () => {
     expect(pins.find((pin) => pin.key === `${STAND_ONLY.id}:stand`)?.isGuess).toBe(true);
   });
 
-  it("are named as the list names the lineup", () => {
-    expect(buildPins([BOTH_ENDS], "stand")[0].title).toBe("A Site from Ramp");
+  it("are named as the list names the lineup, with what tells it from the others", () => {
+    expect(buildPins([BOTH_ENDS], "stand")[0]).toMatchObject({ title: "A Site from Ramp", detail: "Smoke" });
+    expect(buildPins([{ ...BOTH_ENDS, title: "Pop it early" }], "stand")[0].detail).toBe("Smoke · Pop it early");
   });
 });
 

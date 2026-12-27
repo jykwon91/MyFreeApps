@@ -79,6 +79,4 @@ export const MINIMAP_MESSAGES = {
   clusterTitle: (count: number) => `${count} ${count === 1 ? "lineup" : "lineups"} at this spot`,
   clusterClose: "Close the list",
   zonesHeading: "Areas",
-  pickedZone: (name: string) => `Showing only ${name}`,
-  clearedZone: "Showing every area",
 } as const;

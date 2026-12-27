@@ -6,8 +6,9 @@ export interface MinimapPin {
   kind: "stand" | "target";
   x: number;
   y: number;
-  /** What the lineup is called in the list. */
+  /** What the lineup is called in the list, and what tells it from the others at the same spot (its utility and own title). */
   title: string;
+  detail: string;
   /** The spot is the middle of the zone, not a place somebody marked. */
   isGuess: boolean;
 }
