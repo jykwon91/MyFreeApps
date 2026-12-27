@@ -139,6 +139,18 @@ async def test_bad_signature_returns_401(discord_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_signed_body_with_a_lone_surrogate_is_401_not_500(discord_client: AsyncClient) -> None:
+    """The shared surrogate middleware rewrites the body, so the signature over the original no longer holds."""
+    body = b'{"type": 1, "note": "\\ud800"}'
+    resp = await discord_client.post(
+        "/discord/interactions",
+        content=body,
+        headers=_discord_headers(body),
+    )
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_missing_signature_headers_returns_401(discord_client: AsyncClient) -> None:
     """Requests missing the signature headers entirely must be rejected with 401."""
     body = _discord_payload(type=1)
