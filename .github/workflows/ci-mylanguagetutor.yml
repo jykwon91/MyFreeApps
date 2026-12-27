@@ -173,7 +173,7 @@ jobs:
     # Mocked specs in e2e/mocked/ answer every API call via page.route(); no
     # backend is started. They exercise real user flows (sign-in, onboarding,
     # typed practice, refusals, account settings) against stubbed responses.
-    # MyLanguageTutor has no full-stack e2e suite.
+    # The full-stack suite (real backend) is the frontend-fullstack-e2e job below.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,6 +217,90 @@ jobs:
           path: |
             apps/mylanguagetutor/frontend/e2e/test-results-mocked/
             apps/mylanguagetutor/frontend/e2e/test-results-mocked-turnstile/
+          retention-days: 7
+
+  frontend-fullstack-e2e:
+    name: frontend-fullstack-e2e / mylanguagetutor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The real website against the real backend and Postgres, with only Claude replaced by the
+    # backend's scripted fake (APP_FAKE_CLAUDE, set by playwright.fullstack.config.ts). Catches a
+    # one-sided contract change that the mocked specs' hand-written stubs would both accept.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test
+      DATABASE_URL_SYNC: postgresql://postgres:postgres@localhost:5432/test
+      SECRET_KEY: "ci-placeholder-secret-key-not-real-32chars" # gitleaks:allow
+      ENCRYPTION_KEY: "ci-placeholder-encryption-key-not-real-32" # gitleaks:allow
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/mylanguagetutor/backend/uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Sync backend dependencies
+        working-directory: apps/mylanguagetutor/backend
+        run: uv sync --frozen
+
+      - name: Run alembic migrations
+        working-directory: apps/mylanguagetutor/backend
+        run: PYTHONPATH=. uv run alembic upgrade head
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: apps/mylanguagetutor/frontend
+        timeout-minutes: 4
+        run: npx playwright install chromium
+
+      - name: Run full-stack E2E tests
+        working-directory: apps/mylanguagetutor/frontend
+        run: npm run test:fullstack
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-fullstack-report
+          path: apps/mylanguagetutor/frontend/e2e/test-results/full-stack/
           retention-days: 7
 
   caddy-image:

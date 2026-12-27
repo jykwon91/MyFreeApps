@@ -159,98 +159,9 @@ async def as_user(db: AsyncSession) -> Callable:
 # Tutor turn fixtures: a scripted fake Anthropic client + quota-row cleanup.
 # ---------------------------------------------------------------------------
 
-from dataclasses import dataclass, field as _field  # noqa: E402
-from types import SimpleNamespace  # noqa: E402
-
 from sqlalchemy import text as _sql_text  # noqa: E402
 
-
-def _usage(input_tokens: int, output_tokens: int) -> SimpleNamespace:
-    return SimpleNamespace(
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        cache_read_input_tokens=0,
-        cache_creation_input_tokens=0,
-    )
-
-
-def _message(text_value: str, usage: SimpleNamespace) -> SimpleNamespace:
-    return SimpleNamespace(
-        content=[SimpleNamespace(type="text", text=text_value)], usage=usage,
-    )
-
-
-@dataclass
-class FakeClaude:
-    """Stands in for ``anthropic.AsyncAnthropic`` in turn tests.
-
-    ``reply_chunks`` stream as text deltas. ``reply_error`` raises either on
-    stream open (``reply_error_after is None`` -- before any token, like a
-    real 429/529) or after that many chunks (mid-stream failure).
-    ``create_gate``, when set, holds the corrections and translation calls until
-    it is set, like a slow Sonnet call. ``reply_gate``, when set, holds the
-    reply stream before its first token, like a slow time-to-first-token.
-    """
-
-    reply_chunks: list[str] = _field(default_factory=lambda: ["¡Hola! ", "¿Qué quieres tomar?"])
-    reply_error: Exception | None = None
-    reply_error_after: int | None = None
-    corrections_json: str = '{"corrections": [], "retry_prompt": null, "goals_met_this_turn": []}'
-    translation_text: str = "Hi! What would you like to drink?"
-    reply_usage: SimpleNamespace = _field(default_factory=lambda: _usage(100, 20))
-    corrections_usage: SimpleNamespace = _field(default_factory=lambda: _usage(200, 50))
-    translation_usage: SimpleNamespace = _field(default_factory=lambda: _usage(50, 10))
-    stream_calls: list[dict[str, Any]] = _field(default_factory=list)
-    create_calls: list[dict[str, Any]] = _field(default_factory=list)
-    create_gate: asyncio.Event | None = None
-    reply_gate: asyncio.Event | None = None
-
-    @property
-    def messages(self) -> "FakeClaude":
-        return self
-
-    @property
-    def calls(self) -> int:
-        return len(self.stream_calls) + len(self.create_calls)
-
-    def stream(self, **kwargs: Any) -> "_FakeStream":
-        self.stream_calls.append(kwargs)
-        return _FakeStream(self)
-
-    async def create(self, **kwargs: Any) -> SimpleNamespace:
-        self.create_calls.append(kwargs)
-        if self.create_gate is not None:
-            await self.create_gate.wait()
-        if "output_config" in kwargs:
-            return _message(self.corrections_json, self.corrections_usage)
-        return _message(self.translation_text, self.translation_usage)
-
-
-class _FakeStream:
-    def __init__(self, fake: FakeClaude) -> None:
-        self._fake = fake
-
-    async def __aenter__(self) -> "_FakeStream":
-        if self._fake.reply_error is not None and self._fake.reply_error_after is None:
-            raise self._fake.reply_error
-        return self
-
-    async def __aexit__(self, *exc: object) -> bool:
-        return False
-
-    @property
-    def text_stream(self):
-        async def _gen():
-            if self._fake.reply_gate is not None:
-                await self._fake.reply_gate.wait()
-            for i, chunk in enumerate(self._fake.reply_chunks):
-                if self._fake.reply_error is not None and self._fake.reply_error_after == i:
-                    raise self._fake.reply_error
-                yield chunk
-        return _gen()
-
-    async def get_final_message(self) -> SimpleNamespace:
-        return SimpleNamespace(content=[], usage=self._fake.reply_usage)
+from app.test_helpers.fake_claude import FakeClaude  # noqa: E402
 
 
 async def _purge_tutor_quota_rows() -> None:

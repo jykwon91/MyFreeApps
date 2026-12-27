@@ -60,6 +60,13 @@ every attempt, so it resets after each). It returns `canStart`; Send and the mic
 fake widget (plus one smoke test on Cloudflare's always-pass TEST site key) through `playwright.turnstile.config.ts` (its own dev
 server, so the mocked suite never sees the check).
 
+**Full-stack E2E.** `frontend/e2e/full-stack/` (`npm run test:fullstack`, `playwright.fullstack.config.ts`) boots the real
+backend and the dev server against a migrated Postgres: sign-in is the boot-seeded admin, and Claude is replaced by a
+scripted fake (`APP_FAKE_CLAUDE=1`, `app/test_helpers/fake_claude.py`, the same class the pytest `fake_claude` fixture uses).
+The flag is behind the same boot guard as `APP_ENABLE_TEST_HELPERS`: it refuses to boot outside an explicit
+development/test `ENVIRONMENT`. CI runs it as `frontend-fullstack-e2e / mylanguagetutor`; the mocked specs stay for
+states a real backend can't be put in on demand.
+
 API (router prefixes are resource names, never `/api`; all require a verified
 user at the router level): `GET /languages`, `GET /scenarios?language=es`,
 `POST /sessions`, `GET /sessions` (paginated, newest first),
