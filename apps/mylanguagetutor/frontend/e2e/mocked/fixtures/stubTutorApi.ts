@@ -32,6 +32,7 @@ import { completeTurn, sseBody } from "./turnEvents";
 import { PLENTY_LEFT, profileOf, sessionOf } from "./tutorFixtures";
 
 const API_PREFIX = "/api";
+const SESSION_PATH = /^\/sessions\/([^/]+)$/;
 const TURN_PATH = /^\/sessions\/([^/]+)\/turns$/;
 /** GET /scenarios without its required ?language= (FastAPI reports a missing query with input null). */
 const MISSING_LANGUAGE_QUERY: ValidationErrorBody = {
@@ -40,11 +41,12 @@ const MISSING_LANGUAGE_QUERY: ValidationErrorBody = {
 
 export async function stubTutorApi(
   page: Page,
-  { profile: initialProfile = profileOf(), usage: initialUsage = PLENTY_LEFT, languages = [SPANISH], scenarios = SCENARIOS, turns = [], holdTurns, failWith = [] }: TutorApiStubOptions = {},
+  { profile: initialProfile = profileOf(), usage: initialUsage = PLENTY_LEFT, languages = [SPANISH], scenarios = SCENARIOS, turns = [], holdTurns, history = [], failWith = [] }: TutorApiStubOptions = {},
 ): Promise<TutorApi> {
   let profile: Profile | null = initialProfile;
   let usage = initialUsage;
   const sessions = new Map<string, TutorSession>();
+  const saved = new Map(history.map((detail) => [detail.id, detail]));
   const failing = new Set(failWith);
   const scripts: TurnScript[] = [...turns];
   let turnsSent = 0;
@@ -130,7 +132,21 @@ export async function stubTutorApi(
       sessions.set(session.id, session);
       return route.fulfill(json(session, 201));
     }
-    // Session history, end and delete are not used by the web app, so they stay unstubbed (404) rather than faked.
+    if (method === "GET" && path === "/sessions") {
+      const items = [...saved.values()].map(({ turns: _turns, ...summary }) => summary);
+      return route.fulfill(json({ items, total: items.length, limit: Number(url.searchParams.get("limit") ?? 20), offset: 0 }));
+    }
+    const savedId = SESSION_PATH.exec(path)?.[1];
+    if (savedId && (method === "GET" || method === "DELETE")) {
+      const detail = saved.get(savedId);
+      if (!detail) return route.fulfill(json({ detail: SESSION_NOT_FOUND }, 404));
+      if (method === "DELETE") {
+        saved.delete(savedId);
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill(json(detail));
+    }
+    // Ending a session is not used by the web app, so it stays unstubbed (404) rather than faked.
     return route.fulfill(json({ detail: "Not Found" }, 404));
   });
 

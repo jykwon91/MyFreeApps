@@ -5,6 +5,8 @@ import RootLayout from "@/RootLayout";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
 import {
+  History,
+  HistorySession,
   Practice,
   ForgotPassword,
   Login,
@@ -39,6 +41,8 @@ export const routes: RouteObject[] = [
       { path: "/onboarding/level", element: inShell(<OnboardingLevel />) },
       { path: "/scenarios", element: inShell(<Scenarios />) },
       { path: "/practice", element: inShell(<Practice />) },
+      { path: "/history", element: inShell(<History />) },
+      { path: "/history/:sessionId", element: inShell(<HistorySession />) },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/security", element: inShell(<Security />) },
     ],

@@ -8,4 +8,10 @@ describe("buildNav", () => {
       expect.objectContaining({ path: "/support-myfreeapps", label: "Support MyFreeApps" }),
     );
   });
+
+  it("lists History between Practice and Settings", () => {
+    const labels = buildNav({}).map((item) => item.label);
+    expect(labels.indexOf("History")).toBe(labels.indexOf("Practice") + 1);
+    expect(labels.indexOf("Settings")).toBe(labels.indexOf("History") + 1);
+  });
 });

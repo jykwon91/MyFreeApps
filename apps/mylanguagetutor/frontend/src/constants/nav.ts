@@ -14,6 +14,7 @@ interface NavDescriptor {
 
 const NAV_DESCRIPTORS: NavDescriptor[] = [
   { path: "/scenarios", label: "Practice", iconName: "MessageCircle" },
+  { path: "/history", label: "History", iconName: "History" },
   { path: "/settings", label: "Settings", iconName: "Settings" },
   { path: "/security", label: "Security", iconName: "Shield" },
   { path: "/support-myfreeapps", label: "Support MyFreeApps", iconName: "Heart" },
