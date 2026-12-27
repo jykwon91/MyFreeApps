@@ -8,7 +8,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from platform_shared.testing.factories import hash_test_password
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.db.session import unit_of_work
 from app.main import app
@@ -27,7 +27,7 @@ async def http() -> AsyncIterator[AsyncClient]:
 
 @pytest_asyncio.fixture()
 async def operator() -> AsyncIterator[User]:
-    """The signed-in account; deleted at the end, and its phone sessions with it (ON DELETE CASCADE)."""
+    """The signed-in account; deleted at the end, with its phone sessions (ON DELETE CASCADE) and audit events."""
     user = User(
         id=uuid.uuid4(),
         email=f"phone-{uuid.uuid4().hex[:12]}@example.com",
@@ -42,6 +42,8 @@ async def operator() -> AsyncIterator[User]:
         yield user
     finally:
         async with unit_of_work() as db:
+            # auth_events.user_id is not a foreign key, so deleting the user would leave these behind.
+            await db.execute(text("DELETE FROM auth_events WHERE user_id = :uid"), {"uid": user.id})
             await db.execute(delete(User).where(User.id == user.id))
 
 
