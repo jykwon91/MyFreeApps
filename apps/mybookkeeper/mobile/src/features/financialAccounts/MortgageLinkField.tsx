@@ -5,9 +5,10 @@ import { useMortgageChoices } from "./useMortgageChoices";
 
 /** Which recorded mortgage this account belongs to, if any. Shown only for a mortgage account, so mortgages load only when the choice exists. */
 export default function MortgageLinkField({ value, onChange, disabled }: MortgageLinkFieldProps) {
+  const choices = useMortgageChoices();
   return (
     <PagedChoiceField
-      choices={useMortgageChoices()}
+      choices={choices}
       disabled={disabled}
       failedMessage={MESSAGES.mortgagesFailed}
       label={MESSAGES.mortgage}

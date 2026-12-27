@@ -38,7 +38,7 @@ export const FINANCIAL_ACCOUNT_FORM_MESSAGES = {
   deleting: "Deleting...",
   restoring: "Restoring...",
   restored: "Account restored.",
-  restoreMortgageTaken: "I couldn't restore that account: its mortgage is now linked to another account.",
+  restoreMortgageUnavailable: "I couldn't restore that account because its mortgage is no longer available to link.",
   cancel: "Cancel",
   deleteConfirm: "Delete",
   addAccountHint: "Add an account by hand",

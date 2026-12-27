@@ -381,7 +381,7 @@ describe("deleting an account", () => {
     await screen.findByText(FORM_TEXT.deleted);
     server.failNextWrite = { status: 409, detail: "mortgage linked" };
     await fireEvent.press(screen.getByRole("button", { name: FORM_TEXT.undo }));
-    expect(await screen.findByText(MESSAGES.restoreMortgageTaken)).toBeTruthy();
+    expect(await screen.findByText(MESSAGES.restoreMortgageUnavailable)).toBeTruthy();
   });
 
   it("says when Undo didn't bring it back", async () => {

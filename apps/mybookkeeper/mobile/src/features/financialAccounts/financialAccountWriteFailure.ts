@@ -5,11 +5,17 @@ import { FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/fin
 import { actionFailureCopy, deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
 import type { WriteFailureCopy } from "../../types/WriteFailureCopy";
 
+/** The server never answers a create or change with a clash (a mortgage problem is a 422 with its own reason), so a 409 gets the general retry copy. */
+function saveCopy(isNew: boolean): WriteFailureCopy {
+  const copy = saveFailureCopy("account", "accounts", isNew);
+  return { ...copy, conflict: copy.other };
+}
+
 const COPY: Record<FinancialAccountWrite, WriteFailureCopy> = {
-  create: saveFailureCopy("account", "accounts", true),
-  update: saveFailureCopy("account", "accounts", false),
+  create: saveCopy(true),
+  update: saveCopy(false),
   delete: deleteFailureCopy("account"),
-  restore: { ...actionFailureCopy("restore that account", "safe"), conflict: MESSAGES.restoreMortgageTaken, invalid: MESSAGES.restoreFailed, other: MESSAGES.restoreFailed },
+  restore: { ...actionFailureCopy("restore that account", "safe"), conflict: MESSAGES.restoreMortgageUnavailable, invalid: MESSAGES.restoreFailed, other: MESSAGES.restoreFailed },
 };
 
 /**

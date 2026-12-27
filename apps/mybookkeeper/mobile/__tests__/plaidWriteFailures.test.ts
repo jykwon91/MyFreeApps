@@ -72,10 +72,18 @@ describe("financialAccountWriteFailure", () => {
     expect(financialAccountWriteFailure(httpError(422, reason), "update")).toBe(reason);
   });
 
-  it("says a restore was refused because its mortgage is now linked to another account", () => {
-    const message = financialAccountWriteFailure(httpError(409, "x"), "restore");
-    expect(message).toContain("mortgage is now linked to another account");
+  it.each([
+    ["its mortgage is linked to another account", "That mortgage is already linked to another account."],
+    ["its mortgage was deleted", "mortgage_id does not name a mortgage"],
+  ])("says a restore was refused for a mortgage it can't link when %s, without claiming either cause", (_cause, detail) => {
+    const message = financialAccountWriteFailure(httpError(409, detail), "restore");
+    expect(message).toContain("its mortgage is no longer available to link");
     expect(message).not.toContain("in progress");
+  });
+
+  it("gives a clash on create or change no clash wording, since the server never sends one", () => {
+    expect(financialAccountWriteFailure(httpError(409, "x"), "create")).not.toContain("clashes");
+    expect(financialAccountWriteFailure(httpError(409, "x"), "update")).toBe("I couldn't save that. Want to try again?");
   });
 
   it("says a delete of an account already deleted is already done", () => {

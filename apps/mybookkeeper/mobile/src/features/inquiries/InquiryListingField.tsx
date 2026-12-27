@@ -7,9 +7,10 @@ import { useListingChoices } from "../listings/useListingChoices";
 
 /** Which listing they asked about, if any. Linking is optional, so a failure to load doesn't block adding. */
 export default function InquiryListingField({ value, onChange, disabled }: InquiryListingFieldProps) {
+  const choices = useListingChoices();
   return (
     <PagedChoiceField
-      choices={useListingChoices()}
+      choices={choices}
       disabled={disabled}
       failedMessage={MESSAGES.listingsFailed}
       label={LABELS.listing}
