@@ -76,6 +76,7 @@ export default function CraftingRoute({ profession, faction, zoneId, level, posi
           onFormula={priced.setFormula}
           onPrice={priced.overrides.setPrice}
           onReplaceAll={priced.overrides.replaceAll}
+          onRestore={priced.overrides.restoreMissing}
           overrides={priced.overrides.prices}
           place={place}
           selfMadeNote={guide.pricedFromMaterials ?? ""}

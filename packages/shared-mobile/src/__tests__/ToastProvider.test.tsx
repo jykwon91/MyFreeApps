@@ -15,6 +15,23 @@ function Sender() {
   );
 }
 
+function Dismisser({ message }: { message: string }) {
+  const { showToast, dismissToast } = useToast();
+  return (
+    <>
+      <Pressable onPress={() => showToast("Deleted.")}>
+        <Text>Send</Text>
+      </Pressable>
+      <Pressable onPress={() => showToast("Another thing.")}>
+        <Text>Send other</Text>
+      </Pressable>
+      <Pressable onPress={() => dismissToast(message)}>
+        <Text>Dismiss</Text>
+      </Pressable>
+    </>
+  );
+}
+
 function VisualSender() {
   const { showVisualToast } = useToast();
   return (
@@ -32,6 +49,23 @@ function ScreenThatLeaves() {
 describe("ToastProvider", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
+
+  it("dismisses a toast that is still showing the message, and leaves one that replaced it", async () => {
+    await render(
+      <ToastProvider bottomOffset={80}>
+        <Dismisser message="Deleted." />
+      </ToastProvider>,
+    );
+    await fireEvent.press(screen.getByText("Send"));
+    expect(screen.getByText("Deleted.")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Dismiss"));
+    expect(screen.queryByText("Deleted.")).toBeNull();
+
+    await fireEvent.press(screen.getByText("Send"));
+    await fireEvent.press(screen.getByText("Send other"));
+    await fireEvent.press(screen.getByText("Dismiss"));
+    expect(screen.getByText("Another thing.")).toBeTruthy();
+  });
 
   it("shows a visual toast without announcing it or offering it to a screen reader", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");

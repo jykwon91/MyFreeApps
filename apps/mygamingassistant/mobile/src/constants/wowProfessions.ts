@@ -55,7 +55,6 @@ export const PROFESSIONS_MESSAGES = {
   routeChoice: "Route",
   priceUndoHint: "Puts your own prices back",
   makes: (count: number) => `Makes ${count}`,
-  sellsNothing: "nothing",
   priceCounter: (used: number) => `${used} / ${PRICE_FIELD_MAX_LENGTH}`,
   pricesActionLabel: (summary: string) => `Prices, ${summary}`,
   expectedCost: (text: string) => `Expected cost: ${text}`,

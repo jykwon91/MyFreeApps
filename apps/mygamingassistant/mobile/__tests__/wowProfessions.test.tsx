@@ -86,6 +86,10 @@ describe("a crafting guide", () => {
     expect(screen.getByText(PROFESSIONS_MESSAGES.youAreHere)).toBeTruthy();
     const firstUntil = /until (\d+)\.$/.exec(screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children as string)?.[1];
     expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.current, HIDDEN)).getByText(new RegExp(`–${firstUntil}$`))).toBeTruthy();
+    // The marked row is the one skill 30 is on: it starts at or below 30 and runs past it.
+    const range = /^(\d+)–(\d+)$/.exec(within(screen.getByTestId(PROFESSIONS_TEST_IDS.current, HIDDEN)).getByText(/^\d+–\d+$/).props.children as string);
+    expect(Number(range?.[1])).toBeLessThanOrEqual(30);
+    expect(Number(range?.[2])).toBeGreaterThan(30);
 
     const before = screen.getByTestId(PROFESSIONS_TEST_IDS.status, HIDDEN).props.children as string;
     await fireEvent.changeText(screen.getByLabelText(PROFESSIONS_MESSAGES.skillLabel), "55");

@@ -84,6 +84,32 @@ describe("the route choice", () => {
     expect(screen.getByText(/A product counts only when 5 or more are on sale/, HIDDEN)).toBeTruthy();
   });
 
+  it("shows a net that is a profit with a plus, and one that is a cost without, for the same recipes", async () => {
+    const data = await realLoad("tailoring");
+    const ids = (price: number) => {
+      const rows = new Map<number, [number, number, string]>();
+      for (const recipe of data.file.recipes) for (const reagent of recipe.reagents) rows.set(reagent.id, [reagent.id, 100, reagent.name]);
+      for (const recipe of data.file.recipes) if (recipe.creates && !recipe.enchant) rows.set(recipe.creates.id, [recipe.creates.id, price, recipe.creates.name]);
+      return [...rows.values()];
+    };
+    await open(`${PAGE}?p=tailoring`, ok(priceList(ids(5_000_000))));
+    await fireEvent.press(within(await screen.findByTestId(PROFESSIONS_TEST_IDS.modes, HIDDEN)).getByRole("radio", { name: "Most profit" }));
+    const nets = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.profitNet, HIDDEN);
+    expect(nets[0]).toHaveTextContent(/^\+.* profit$/);
+  });
+
+  it("shows a net that is a cost, not a profit, when the products sell for less than the materials cost", async () => {
+    const data = await realLoad("tailoring");
+    const rows = new Map<number, [number, number, string]>();
+    for (const recipe of data.file.recipes) for (const reagent of recipe.reagents) rows.set(reagent.id, [reagent.id, 5_000, reagent.name]);
+    for (const recipe of data.file.recipes) if (recipe.creates && !recipe.enchant) rows.set(recipe.creates.id, [recipe.creates.id, 1, recipe.creates.name]);
+    await open(`${PAGE}?p=tailoring`, ok(priceList([...rows.values()])));
+    await fireEvent.press(within(await screen.findByTestId(PROFESSIONS_TEST_IDS.modes, HIDDEN)).getByRole("radio", { name: "Most profit" }));
+    const nets = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.profitNet, HIDDEN);
+    expect(nets[0]).toHaveTextContent(/ cost$/);
+    expect(nets[0]).not.toHaveTextContent(/profit/);
+  });
+
   it("shows no route choice, and the default route, while there are no prices", async () => {
     await open(`${PAGE}?p=tailoring`, ok(priceList([])));
     await waitFor(() => expect(within(screen.getByTestId(PROFESSIONS_TEST_IDS.cost, HIDDEN)).getByText("Default route")).toBeTruthy());
@@ -164,6 +190,43 @@ describe("the prices panel", () => {
     expect(await screen.findByText("Back to auction prices.", HIDDEN)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(stored(PRICE_OVERRIDES_STORAGE_KEY)).toMatchObject({ "2589": 50_000 }));
+  });
+
+  it("brings back only the prices the reset cleared on Undo, keeping a price typed since for the same material", async () => {
+    await open(`${PAGE}?p=tailoring`);
+    await openPrices();
+    for (const [name, price] of [["Linen Cloth", "5g"], ["Coarse Thread", "6g"]]) {
+      await fireEvent.changeText(screen.getAllByLabelText(name, HIDDEN)[0], price);
+      await fireEvent(screen.getAllByLabelText(name, HIDDEN)[0], "blur");
+    }
+    await fireEvent.press(screen.getByRole("button", { name: "Use auction prices for all" }));
+    expect(await screen.findByText("Back to auction prices.", HIDDEN)).toBeTruthy();
+    // A price typed after the reset, while the Undo is still on offer.
+    await fireEvent.changeText(screen.getAllByLabelText("Linen Cloth", HIDDEN)[0], "9g");
+    await fireEvent(screen.getAllByLabelText("Linen Cloth", HIDDEN)[0], "blur");
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(stored(PRICE_OVERRIDES_STORAGE_KEY)).toMatchObject({ "2589": 90_000, "2320": 60_000 });
+  });
+
+  it("takes the Undo away when the guide is left, so it can't write into another guide's prices", async () => {
+    await open(`${PAGE}?p=tailoring`);
+    await openPrices();
+    await fireEvent.changeText(screen.getAllByLabelText("Linen Cloth", HIDDEN)[0], "5g");
+    await fireEvent(screen.getAllByLabelText("Linen Cloth", HIDDEN)[0], "blur");
+    await fireEvent.press(screen.getByRole("button", { name: "Use auction prices for all" }));
+    expect(await screen.findByText("Back to auction prices.", HIDDEN)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("radio", { name: "Crafting professions: Enchanting" }));
+    await waitFor(() => expect(screen.queryByText("Back to auction prices.", HIDDEN)).toBeNull());
+  });
+
+  it("saves a price typed just before the panel is folded", async () => {
+    await open(`${PAGE}?p=tailoring`);
+    await openPrices();
+    await fireEvent.changeText(screen.getAllByLabelText("Linen Cloth", HIDDEN)[0], "3g");
+    // Folding does not blur the field first, and the pause after typing has not run out.
+    await fireEvent.press(screen.getByRole("button", { name: /^Prices, / }));
+    expect(screen.queryAllByTestId(PROFESSIONS_TEST_IDS.priceField, HIDDEN)).toHaveLength(0);
+    expect(stored(PRICE_OVERRIDES_STORAGE_KEY)).toMatchObject({ "2589": 30_000 });
   });
 
   it("has Use auction prices for all disabled while none of the prices is yours", async () => {

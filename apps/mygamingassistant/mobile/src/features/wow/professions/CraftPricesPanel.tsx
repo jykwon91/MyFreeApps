@@ -9,6 +9,7 @@ import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPric
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
 import { LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/wowProfessions";
 import Disclosure from "../shared/Disclosure";
@@ -27,6 +28,8 @@ interface CraftPricesPanelProps {
   autoPrices: ReadonlyMap<number, AutoPrice>;
   onPrice: (itemId: number, copper: number | null) => void;
   onReplaceAll: (prices: EnteredPrices) => void;
+  /** Undo: puts back the prices the reset cleared, leaving any typed since. */
+  onRestore: (prices: EnteredPrices) => void;
   /** "Bolts ... are priced from the cloth they're made of." */
   selfMadeNote: string;
   formulas: readonly CraftRecipe[];
@@ -42,9 +45,17 @@ interface CraftPricesPanelProps {
  * "Prices": every material at its auction price, with an optional price of your own (say, for what you farm yourself). It also holds the
  * formulas you own and, for Enchanting, the gear you can enchant: everything the cheapest route needs to know. Folded to one summary line until opened.
  */
-export default function CraftPricesPanel({ items, overrides, auction, autoPrices, onPrice, onReplaceAll, selfMadeNote, formulas, knownFormulas, assumedFormulas, onFormula, slots, place }: CraftPricesPanelProps) {
+export default function CraftPricesPanel({ items, overrides, auction, autoPrices, onPrice, onReplaceAll, onRestore, selfMadeNote, formulas, knownFormulas, assumedFormulas, onFormula, slots, place }: CraftPricesPanelProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const { showToast } = useToast();
+  const { showToast, dismissToast } = useToast();
+  // The Undo toast outlives this panel, but its Undo belongs to these prices: it goes when the panel does.
+  const offered = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (offered.current) dismissToast(offered.current);
+    },
+    [dismissToast],
+  );
   const all = [...items.main, ...items.more];
   const names = new Map(all.map((item) => [item.id, item.name]));
   const anyOwn = all.some((item) => isOverridden(overrides, item));
@@ -53,9 +64,15 @@ export default function CraftPricesPanel({ items, overrides, auction, autoPrices
   function resetPrices(): void {
     // Only this guide's materials. The other profession's prices stay.
     const next: Record<string, number> = { ...overrides };
-    for (const item of all) delete next[String(item.id)];
+    const cleared: Record<string, number> = {};
+    for (const item of all) {
+      const key = String(item.id);
+      if (key in next) cleared[key] = next[key];
+      delete next[key];
+    }
     onReplaceAll(next);
-    showToast(CRAFT_PRICES_COPY.backToAuction, "success", { label: CRAFT_PRICES_COPY.undo, accessibilityHint: PROFESSIONS_MESSAGES.priceUndoHint, onPress: () => onReplaceAll(overrides) });
+    offered.current = CRAFT_PRICES_COPY.backToAuction;
+    showToast(CRAFT_PRICES_COPY.backToAuction, "success", { label: CRAFT_PRICES_COPY.undo, accessibilityHint: PROFESSIONS_MESSAGES.priceUndoHint, onPress: () => onRestore(cleared) });
   }
 
   function field(item: PriceItem) {

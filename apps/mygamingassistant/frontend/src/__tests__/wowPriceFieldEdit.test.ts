@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { NOT_SOLD_YET } from "@mygamingassistant/api-client/wow/crafting/autoPriceText";
 import { priceFieldHelper, priceFieldText } from "@mygamingassistant/api-client/wow/crafting/priceFieldText";
-import { usePriceFieldEdit } from "@mygamingassistant/api-client/wow/hooks/usePriceFieldEdit";
+import { PRICE_DEBOUNCE_MS, usePriceFieldEdit } from "@mygamingassistant/api-client/wow/hooks/usePriceFieldEdit";
 import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPrice";
 
 const AUTO = { copper: 500, source: "auction" } as unknown as AutoPrice;
@@ -59,5 +59,35 @@ describe("usePriceFieldEdit", () => {
     const { result, rerender } = renderHook(({ value }) => usePriceFieldEdit({ itemId: 7, value, auto: AUTO, onCommit }), { initialProps: { value: 9_000 as number | undefined } });
     rerender({ value: undefined });
     expect(result.current.text).toBe("5s");
+  });
+  it("saves a price still waiting out its pause when the field goes away, once", async () => {
+    const onCommit = vi.fn();
+    const { result, unmount } = renderHook(() => usePriceFieldEdit({ itemId: 7, value: undefined, auto: AUTO, onCommit }));
+    act(() => result.current.change("3g"));
+    expect(onCommit).not.toHaveBeenCalled();
+    unmount();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith(7, 30_000);
+    await new Promise((resolve) => setTimeout(resolve, PRICE_DEBOUNCE_MS * 2));
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves nothing on unmount when nothing is waiting", () => {
+    const onCommit = vi.fn();
+    const { result, unmount } = renderHook(() => usePriceFieldEdit({ itemId: 7, value: undefined, auto: AUTO, onCommit }));
+    act(() => result.current.change("3g"));
+    act(() => result.current.settle("3g", true));
+    onCommit.mockClear();
+    unmount();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("says a price once when Done is pressed and the field is then left", () => {
+    const onCommit = vi.fn();
+    const { result } = renderHook(() => usePriceFieldEdit({ itemId: 7, value: undefined, auto: AUTO, onCommit }));
+    act(() => result.current.change("3g"));
+    act(() => result.current.settle("3g", false));
+    act(() => result.current.settle("3g", true));
+    expect(onCommit).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,6 +18,7 @@ export default function ToastProvider({ children, bottomOffset }: ToastProviderP
     () => ({
       showToast: (message: string, variant: ToastVariant = "success", action?: ToastAction) =>
         setToast((current) => ({ id: (current?.id ?? 0) + 1, message, variant, action })),
+      dismissToast: (message: string) => setToast((current) => (current?.message === message ? null : current)),
       showVisualToast: (message: string, variant: ToastVariant = "success") =>
         setToast((current) => ({ id: (current?.id ?? 0) + 1, message, variant, isVisualOnly: true })),
     }),

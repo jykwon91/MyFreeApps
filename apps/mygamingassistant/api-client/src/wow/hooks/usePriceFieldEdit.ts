@@ -27,13 +27,17 @@ interface PriceFieldEdit {
 
 /**
  * One material's price field: its text follows the shown price, and what you type is committed after a pause, on blur or on Enter.
- * Emptying the field, or typing the automatic price, means "use the automatic price".
+ * Emptying the field, or typing the automatic price, means "use the automatic price". A price still waiting out its pause when the
+ * field goes away (the panel folds, the screen changes) is saved then, not lost.
  */
 export function usePriceFieldEdit({ itemId, value, auto, onCommit }: PriceFieldEditInput): PriceFieldEdit {
   const shown = value ?? auto?.copper;
   const [text, setText] = useState(priceFieldText(shown));
   const [lastShown, setLastShown] = useState(shown);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The text typed and not yet committed, and the last text committed (Done then blur says the same thing twice).
+  const pending = useRef<string | null>(null);
+  const committed = useRef<string | null>(null);
 
   // Follow outside changes (new prices, Use auction prices for all, Undo) without fighting what's being typed.
   if (shown !== lastShown) {
@@ -42,36 +46,51 @@ export function usePriceFieldEdit({ itemId, value, auto, onCommit }: PriceFieldE
     if (typed !== shown) setText(priceFieldText(shown));
   }
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
   const cancelPending = useCallback((): void => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    pending.current = null;
   }, []);
 
   const commit = useCallback(
     (next: string): void => {
       cancelPending();
+      if (next === committed.current) return;
       if (next.trim() === "" || parsePrice(next) === auto?.copper) {
-        if (value !== undefined) onCommit(itemId, null);
+        if (value !== undefined) {
+          committed.current = next;
+          onCommit(itemId, null);
+        }
         return;
       }
       const copper = parsePrice(next);
       if (copper === null || copper === value) return;
+      committed.current = next;
       onCommit(itemId, copper);
     },
     [auto?.copper, cancelPending, itemId, onCommit, value],
   );
 
+  // What a field going away has to save, with the props it last saw.
+  const latestCommit = useRef(commit);
+  useEffect(() => {
+    latestCommit.current = commit;
+  });
+  useEffect(
+    () => () => {
+      const waiting = pending.current;
+      if (timer.current) clearTimeout(timer.current);
+      if (waiting !== null) latestCommit.current(waiting);
+    },
+    [],
+  );
+
   const change = useCallback(
     (next: string): void => {
       setText(next);
+      committed.current = null;
       cancelPending();
+      pending.current = next;
       timer.current = setTimeout(() => commit(next), PRICE_DEBOUNCE_MS);
     },
     [cancelPending, commit],
@@ -87,6 +106,7 @@ export function usePriceFieldEdit({ itemId, value, auto, onCommit }: PriceFieldE
 
   const reset = useCallback((): void => {
     cancelPending();
+    committed.current = null;
     setText(priceFieldText(auto?.copper));
     onCommit(itemId, null);
   }, [auto?.copper, cancelPending, itemId, onCommit]);

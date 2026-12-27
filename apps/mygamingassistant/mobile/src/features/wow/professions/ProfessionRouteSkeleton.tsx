@@ -13,7 +13,7 @@ export default function ProfessionRouteSkeleton() {
         <Skeleton height={MIN_TOUCH_TARGET} />
         <Skeleton height={fontSize.sm} width="60%" />
         <View style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }} testID={PROFESSIONS_TEST_IDS.pricesSkeleton}>
-          <Skeleton height={fontSize.md} width="30%" />
+          <Skeleton height={MIN_TOUCH_TARGET} width="30%" />
           <Skeleton height={fontSize.sm} width="70%" />
         </View>
         <Skeleton height={fontSize.sm} width="50%" />

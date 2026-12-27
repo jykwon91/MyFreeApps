@@ -3,6 +3,7 @@ import { priceFieldHelper } from "@mygamingassistant/api-client/wow/crafting/pri
 import { usePriceFieldEdit } from "@mygamingassistant/api-client/wow/hooks/usePriceFieldEdit";
 import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPrice";
 import { limitTypedText } from "@platform/core/utils/limitTypedText";
+import { textLength } from "@platform/core/utils/textLength";
 import { FIELD_PRESETS, FormField, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { PRICE_FIELD_MAX_LENGTH, PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/wowProfessions";
@@ -36,9 +37,9 @@ export default function CraftPriceField({ itemId, name, value, auto, autoSource,
     <View style={{ gap: spacing.xs }} testID={PROFESSIONS_TEST_IDS.priceField}>
       <FormField
         {...FIELD_PRESETS.code}
-        counter={PROFESSIONS_MESSAGES.priceCounter(text.length)}
+        counter={PROFESSIONS_MESSAGES.priceCounter(textLength(text))}
         error={helper.invalid ? helper.message : undefined}
-        hint={helper.invalid ? undefined : [helper.message, hint].filter(Boolean).join("\n")}
+        hint={[helper.invalid ? undefined : helper.message, hint].filter(Boolean).join("\n")}
         label={name}
         maxLength={PRICE_FIELD_MAX_LENGTH}
         onBlur={() => settle(text, true)}
