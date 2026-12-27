@@ -62,7 +62,6 @@ from app.api import (
 from app.core.audit import current_user_id
 from app.core.auth import auth_backend, fastapi_users
 from app.core.config import Settings, settings
-from app.db.session import unit_of_work
 from app.core.media_public_base_url_guard import check_media_public_base_url_resolvable
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.rate_limit import (
@@ -76,6 +75,7 @@ from app.core.rate_limit import (
 )
 from app.core.body_size_cap import BodySizeCapMiddleware
 from app.core.wow_chat_limits import CHAT_TURN_PATH, DETAIL_BODY_TOO_LARGE, MAX_BODY_BYTES
+from app.db.session import unit_of_work
 from app.schemas.user.user_base import UserRead, UserUpdate
 from app.services.discord.startup import start_discord
 from app.services.storage.bucket_initializer import ensure_bucket

@@ -12,7 +12,7 @@ own ``app.models`` package and provisions the table in its own Alembic
 migration (same ownership shape as ``auth_events`` / ``audit_logs``).
 
 Rows are tiny (one per bucket per day) and never updated after their day ends;
-nothing reads a past day, so old days are dead weight: an app passes
+nothing reads a day before yesterday, so old days are dead weight: an app passes
 ``daily_usage_prune_service.build_daily_usage_prune_hook`` to ``create_app_lifespan``
 (``prune_daily_usage``) to delete them at startup. A bucket
 that embeds a user id (``app:user:<id>``) is removed with

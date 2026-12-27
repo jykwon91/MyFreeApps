@@ -16,7 +16,7 @@ from platform_shared.repositories.daily_quota_repo import try_consume_daily_quot
 from platform_shared.services import daily_usage_prune_service
 from tests.postgres_test_url import postgres_test_url
 
-_TODAY = date(2026, 12, 27)
+_TODAY = date(2020, 6, 15)
 
 
 @pytest_asyncio.fixture()

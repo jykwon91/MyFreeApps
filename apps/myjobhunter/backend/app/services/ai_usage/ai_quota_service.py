@@ -13,7 +13,8 @@ back with ``refund``, which refuses a charge once the request has made a Claude 
 Background discovery scoring reserves each posting the same way (``reserve_discovery_posting``):
 a per-user discovery bucket and the same global bucket, so the ceiling and the kill switch cover it.
 
-daily_usage_counters rows are never pruned: one row per bucket per day.
+daily_usage_counters holds one row per bucket per day; the lifespan prunes days past
+``DAILY_USAGE_RETENTION_DAYS`` at startup (``daily_usage_prune_service``).
 """
 from __future__ import annotations
 
