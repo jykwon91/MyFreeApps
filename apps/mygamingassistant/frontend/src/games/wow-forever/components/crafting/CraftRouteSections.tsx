@@ -13,6 +13,7 @@ import CraftTransmuteList from "@/games/wow-forever/components/crafting/CraftTra
 import PriceStatus from "@/games/wow-forever/components/prices/PriceStatus";
 import RecipeVendorsSection from "@/games/wow-forever/components/recipeVendors/RecipeVendorsSection";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
+import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
 import { craftVendorRecipes, routeTeachingItems, withRoute } from "@mygamingassistant/api-client/wow/lib/recipeVendors/collectVendorRecipes";
 import { useVendorPlace } from "@mygamingassistant/api-client/wow/hooks/useVendorPlace";
 import { currentEntryIndex, totalCrafts } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
@@ -127,7 +128,7 @@ export default function CraftRouteSections({ profession, faction, zoneId, level,
         ) : null}
       </GuideSection>
       <RecipeVendorsSection recipes={vendorRecipes} place={vendors} />
-      <GuideSection id="shopping" title="Shopping list" intro="Everything the route needs, so you can gather or buy it in one go.">
+      <GuideSection id="shopping" title={SHOPPING_TEXT.title} intro={SHOPPING_TEXT.intro}>
         <CraftShoppingList
           entries={entries}
           skill={skill}

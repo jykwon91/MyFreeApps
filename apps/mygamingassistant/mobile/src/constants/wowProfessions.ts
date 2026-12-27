@@ -1,3 +1,4 @@
+import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
 import { GET_STARTED_TITLE, MAKE_ABOUT_NOTE, SECONDARY_INTRO } from "@mygamingassistant/api-client/wow/data/professions/professionCopy";
 import { PROFESSIONS_DATA_STATUS } from "@mygamingassistant/api-client/wow/data/professions/professionsStatus";
 import { MINE_GROUP_LABEL } from "@mygamingassistant/api-client/wow/lib/professions/pickerGroups";
@@ -34,6 +35,15 @@ export const PROFESSIONS_TEST_IDS = {
   rank: "wow-professions-rank",
   options: "wow-professions-options",
   forever: "wow-professions-forever",
+  shopping: "wow-professions-shopping",
+  shoppingScope: "wow-professions-shopping-scope",
+  shoppingCopy: "wow-professions-shopping-copy",
+  shoppingTotal: "wow-professions-shopping-total",
+  shoppingSkeleton: "wow-professions-shopping-skeleton",
+  material: "wow-professions-material",
+  materialSources: "wow-professions-material-sources",
+  loot: "wow-professions-loot",
+  lootRule: "wow-professions-loot-rule",
   skeleton: "wow-professions-skeleton",
   error: "wow-professions-error",
 } as const;
@@ -87,6 +97,12 @@ export const PROFESSIONS_MESSAGES = {
   milestone: "Milestone",
   stuck: "Stuck? ",
   headsUp: "Heads up: ",
+  shoppingActionLabel: (summary: string) => `${SHOPPING_TEXT.title}, ${summary}`,
+  shoppingCopied: "Shopping list copied.",
+  shoppingCopyFailed: "Couldn't copy the shopping list.",
+  copying: "Copying…",
+  materialActionLabel: (line: string, summary: string) => `${line}, ${summary}`,
+  whereToGet: (name: string) => `Where to get ${name}`,
   levelLabel: "Your character's level",
   levelHint: (cap: number) => `Your character's level, 1 to ${cap}: not your skill. It ranks the mobs you can farm first.`,
 } as const;

@@ -25,6 +25,7 @@ import CraftCostHeader from "./CraftCostHeader";
 import CraftPricesPanel from "./CraftPricesPanel";
 import CraftRouteList from "./CraftRouteList";
 import CraftSpecPicker from "./CraftSpecPicker";
+import ShoppingSection from "./ShoppingSection";
 
 interface CraftingRouteProps {
   profession: CraftingProfession;
@@ -52,52 +53,55 @@ export default function CraftingRoute({ profession, faction, zoneId, level, posi
   const place: CraftPlace = { sources: data.sources, faction, zoneId, level, file: data.file, vendors };
   const slots = features.enchantSlots ? { excluded: priced.excludedSlots, onToggle: priced.setSlot } : null;
   return (
-    <SectionCard title={PROFESSIONS_MESSAGES.route}>
-      <View style={{ gap: spacing.md }} testID={PROFESSIONS_TEST_IDS.route}>
-        <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{routeIntroText(guide.routeIntro, totalCrafts(entries))}</Text>
-        <SkillInputCard
-          characterDefault={characterDefault}
-          hint={PROFESSIONS_MESSAGES.skillHint}
-          label={PROFESSIONS_MESSAGES.skillLabel}
-          onChange={setSkill}
-          skill={skill}
-          status={routeStatusLine(entries, current) ?? PROFESSIONS_MESSAGES.skillEmpty}
-          statusTestID={PROFESSIONS_TEST_IDS.status}
-          testID={PROFESSIONS_TEST_IDS.skill}
-        />
-        <PriceStatusLine withoutPrices={PROFESSIONS_MESSAGES.withoutPrices} />
-        <CraftPricesPanel
-          assumedFormulas={priced.assumedFormulas}
-          auction={priced.auction}
-          autoPrices={priced.autoPrices}
-          formulas={priced.formulas}
-          items={priced.items}
-          knownFormulas={priced.knownFormulas}
-          onFormula={priced.setFormula}
-          onPrice={priced.overrides.setPrice}
-          onReplaceAll={priced.overrides.replaceAll}
-          onRestore={priced.overrides.restoreMissing}
-          overrides={priced.overrides.prices}
-          place={place}
-          selfMadeNote={guide.pricedFromMaterials ?? ""}
-          slots={slots}
-        />
-        <CraftCostHeader mode={priced.mode} onMode={priced.setMode} route={priced} />
-        {specs ? <CraftSpecPicker onChange={setSpec} professionLabel={guide.label} specs={specs} value={spec} /> : null}
-        <CraftRouteList
-          current={current}
-          entries={entries}
-          faction={faction}
-          file={data.file}
-          priceBook={priced.priceBook}
-          profession={profession}
-          professionLabel={guide.label}
-          ranks={CRAFTING_RANKS[profession]}
-          showEffects={features.effects}
-          trainerSkills={data.trainerSkills}
-          zoneId={zoneId}
-        />
-      </View>
-    </SectionCard>
+    <>
+      <SectionCard title={PROFESSIONS_MESSAGES.route}>
+        <View style={{ gap: spacing.md }} testID={PROFESSIONS_TEST_IDS.route}>
+          <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{routeIntroText(guide.routeIntro, totalCrafts(entries))}</Text>
+          <SkillInputCard
+            characterDefault={characterDefault}
+            hint={PROFESSIONS_MESSAGES.skillHint}
+            label={PROFESSIONS_MESSAGES.skillLabel}
+            onChange={setSkill}
+            skill={skill}
+            status={routeStatusLine(entries, current) ?? PROFESSIONS_MESSAGES.skillEmpty}
+            statusTestID={PROFESSIONS_TEST_IDS.status}
+            testID={PROFESSIONS_TEST_IDS.skill}
+          />
+          <PriceStatusLine withoutPrices={PROFESSIONS_MESSAGES.withoutPrices} />
+          <CraftPricesPanel
+            assumedFormulas={priced.assumedFormulas}
+            auction={priced.auction}
+            autoPrices={priced.autoPrices}
+            formulas={priced.formulas}
+            items={priced.items}
+            knownFormulas={priced.knownFormulas}
+            onFormula={priced.setFormula}
+            onPrice={priced.overrides.setPrice}
+            onReplaceAll={priced.overrides.replaceAll}
+            onRestore={priced.overrides.restoreMissing}
+            overrides={priced.overrides.prices}
+            place={place}
+            selfMadeNote={guide.pricedFromMaterials ?? ""}
+            slots={slots}
+          />
+          <CraftCostHeader mode={priced.mode} onMode={priced.setMode} route={priced} />
+          {specs ? <CraftSpecPicker onChange={setSpec} professionLabel={guide.label} specs={specs} value={spec} /> : null}
+          <CraftRouteList
+            current={current}
+            entries={entries}
+            faction={faction}
+            place={place}
+            priceBook={priced.priceBook}
+            profession={profession}
+            professionLabel={guide.label}
+            ranks={CRAFTING_RANKS[profession]}
+            showEffects={features.effects}
+            trainerSkills={data.trainerSkills}
+            zoneId={zoneId}
+          />
+        </View>
+      </SectionCard>
+      <ShoppingSection entries={entries} note={guide.shoppingNote} place={place} priceBook={priced.priceBook} professionLabel={guide.label} skill={skill} />
+    </>
   );
 }

@@ -21,7 +21,9 @@ import {
   unknownSource,
 } from "../food/recipeSources";
 import type { DisenchantFrom, DisenchantSource, DropSource, ItemSources, SkinningSource } from "../types/recipeSources";
+import type { CraftPlace } from "../types/craftPlace";
 import type { PlayerFaction } from "../types/worldMap";
+import { MAT_SOURCE_TEXT } from "../data/professions/crafting/matSourceText";
 
 /** Sold by this many of your vendors = "sold in most towns" rather than one vendor's name. */
 export const SOLD_IN_MOST_TOWNS = 5;
@@ -175,4 +177,13 @@ export function matSummary(info: MatInfo, place: MatPlace, maxParts = SUMMARY_PA
 /** What the open panel says when nothing at all is known. */
 export function unknownMat(itemId: number): string {
   return unknownSource(itemId, "it");
+}
+
+/** The one line under a material in a route: your own craft says so, anything else is how to get it. */
+export function matLineSummary(itemId: number, place: CraftPlace, professionLabel: string, parts: number = SUMMARY_PARTS): string {
+  const sources = place.sources.reagent(itemId);
+  const madeBy = place.file.madeBy[String(itemId)] ?? null;
+  if (madeBy !== professionLabel) return matSummary({ sources, madeBy }, place, parts);
+  if (!isGathered(sources)) return MAT_SOURCE_TEXT.youMakeSummary(professionLabel);
+  return matSummary({ sources, madeBy: null }, place, parts);
 }

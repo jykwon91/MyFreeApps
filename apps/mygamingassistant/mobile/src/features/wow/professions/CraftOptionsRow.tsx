@@ -4,7 +4,8 @@ import { learnAt, skillColors, sourceUnknown } from "@mygamingassistant/api-clie
 import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
-import type { CraftingFile, CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
+import type { CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSIONS_TEST_IDS, type RowState } from "../../../constants/wowProfessions";
@@ -23,7 +24,7 @@ interface CraftOptionsRowProps {
   state: RowState;
   profession: CraftingProfession;
   professionLabel: string;
-  file: Pick<CraftingFile, "recipes">;
+  place: CraftPlace;
   /** Specialization spell -> its name, for the chip on an option only one specialization can learn. */
   specNames: ReadonlyMap<number, string>;
   /** Say what each item does (Engineering). */
@@ -32,7 +33,7 @@ interface CraftOptionsRowProps {
 }
 
 /** The end of the route, where several recipes could work: each with its skill range, materials and where to learn it. */
-export default function CraftOptionsRow({ step, recipes, trainerSkills, state, profession, professionLabel, file, specNames, showEffect, priceBook }: CraftOptionsRowProps) {
+export default function CraftOptionsRow({ step, recipes, trainerSkills, state, profession, professionLabel, place, specNames, showEffect, priceBook }: CraftOptionsRowProps) {
   const icons = useWowIconFileContext();
   const { colors, spacing, radius, fontSize } = useTheme();
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
@@ -43,7 +44,7 @@ export default function CraftOptionsRow({ step, recipes, trainerSkills, state, p
       </RouteRowHeading>
       <Text style={small}>{step.intro}</Text>
       {recipes.map((recipe, index) => {
-        const effect = showEffect ? effectText(recipe, file, professionLabel) : null;
+        const effect = showEffect ? effectText(recipe, place.file, professionLabel) : null;
         return (
           <View key={recipe.spell} style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }}>
             <RecipeNameLink icon={icons ? recipeIcon(recipe, icons) : null} name={recipe.name} profession={profession} />
@@ -51,7 +52,7 @@ export default function CraftOptionsRow({ step, recipes, trainerSkills, state, p
             {effect ? <Text style={small}>{effect}</Text> : null}
             <Text style={small}>{step.options[index].detail}</Text>
             <SkillColorsLine levels={skillColors(recipe)} />
-            <CraftReagentLines priceBook={priceBook} reagents={recipe.reagents} />
+            <CraftReagentLines place={place} priceBook={priceBook} professionLabel={professionLabel} reagents={recipe.reagents} />
             <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{learnText(learnAt(recipe, trainerSkills), professionLabel)}</Text>
           </View>
         );
