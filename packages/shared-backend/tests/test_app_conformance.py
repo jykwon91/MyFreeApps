@@ -79,6 +79,8 @@ _APPS = [
     # mylanguagetutor is MULTI-USER (public registration + per-user tutor
     # sessions), converted from the scaffold the same way as myrecipes.
     "mylanguagetutor",
+    # myquicklist is single-user, scaffolded the same way as mypizzatracker.
+    "myquicklist",
 ]
 
 # Apps that have intentionally opted OUT of Sentry error monitoring.
@@ -1227,7 +1229,8 @@ class TestWorkerHealthchecksGateDeploy:
 # keep its push trigger.
 #
 # - mypizzatracker: paused until it is converted to a mobile app.
-_NO_AUTO_DEPLOY = {"mypizzatracker"}
+# - myquicklist: not on the server yet (env not seeded, key and Turnstile variable unset).
+_NO_AUTO_DEPLOY = {"mypizzatracker", "myquicklist"}
 
 
 class TestReactVersionAlignment:
@@ -3294,6 +3297,7 @@ _SUPPORT_ROUTING_FILE = {
     "myjobhunter": ("frontend", "src", "routes.tsx"),
     "mygamingassistant": ("frontend", "src", "routes.tsx"),
     "mypizzatracker": ("frontend", "src", "routes.tsx"),
+    "myquicklist": ("frontend", "src", "routes.tsx"),
     "myrecipes": ("frontend", "src", "routes.tsx"),
     "mylanguagetutor": ("frontend", "src", "routes.tsx"),
 }
@@ -3302,6 +3306,7 @@ _SUPPORT_LINK_FILE = {
     "myjobhunter": ("frontend", "src", "pages", "Login.tsx"),
     "mygamingassistant": ("frontend", "src", "pages", "Login.tsx"),
     "mypizzatracker": ("frontend", "src", "pages", "Login.tsx"),
+    "myquicklist": ("frontend", "src", "pages", "Login.tsx"),
     "myrecipes": ("frontend", "src", "pages", "Login.tsx"),
     "mylanguagetutor": ("frontend", "src", "pages", "Login.tsx"),
 }

@@ -57,4 +57,5 @@ jobs:
             apps/mylanguagetutor/backend \
             apps/myrecipes/backend \
             apps/mypizzatracker/backend \
+            apps/myquicklist/backend \
             infra/templates

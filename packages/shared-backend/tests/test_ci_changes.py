@@ -22,7 +22,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _WORKFLOWS = _REPO_ROOT / ".github" / "workflows"
 _SCRIPT = _REPO_ROOT / ".github" / "scripts" / "ci_changes.py"
 _GATED_APPS = ["mybookkeeper", "myjobhunter"]
-_PATH_FILTERED_APPS = ["mylanguagetutor", "myrecipes", "mypizzatracker"]
+_PATH_FILTERED_APPS = ["mylanguagetutor", "myrecipes", "mypizzatracker", "myquicklist"]
 _WEB_APPS = [*_GATED_APPS, "mygamingassistant", *_PATH_FILTERED_APPS]
 
 
