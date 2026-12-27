@@ -1,4 +1,8 @@
 import { formatPrice } from "../../crafting/matPrices";
+import { FACTION_NAME } from "../../data/factionNames";
+import { placeLabel } from "../../food/recipeSources";
+import type { VendorSpot } from "../../types/recipeSources";
+import { FACTION, type PlayerFaction } from "../../types/worldMap";
 import { RECIPE_VENDOR_TEXT } from "../../data/recipeVendors/recipeVendorText";
 import { formatYards } from "../../worldMap/geometry";
 import type { VendorGroup } from "../../types/recipeVendors/vendorGroup";
@@ -20,4 +24,20 @@ export function offerSummary(group: Pick<VendorGroup, "offers" | "onRoute">): st
   const count = group.offers.length;
   const recipes = `${count} ${count === 1 ? "recipe" : "recipes"}`;
   return group.onRoute > 0 ? `${recipes} · ${group.onRoute} on your route` : recipes;
+}
+
+/** "Neutral, both factions" or the faction's name. */
+export function vendorFactionLabel(faction: PlayerFaction | typeof FACTION.neutral): string {
+  return faction === FACTION.neutral ? RECIPE_VENDOR_TEXT.neutral : FACTION_NAME[faction];
+}
+
+/** The faction you can't buy from. */
+export function otherFactionName(faction: PlayerFaction): string {
+  return FACTION_NAME[faction === FACTION.alliance ? FACTION.horde : FACTION.alliance];
+}
+
+/** "Alexandra Bolero — Stormwind City · 53.1, 81.8 · 1g · ~350 yd away": what follows "Buy <recipe> from <vendor>" on a route row. */
+export function buyLineDetail(vendor: Pick<VendorSpot, "subzone" | "zoneName" | "x" | "y">, price: number | null, yards: number | null): string {
+  const parts = [`${placeLabel(vendor)} · ${vendor.x.toFixed(1)}, ${vendor.y.toFixed(1)}`, priceText(price), distanceText(yards)];
+  return `— ${parts.filter(Boolean).join(" · ")}`;
 }

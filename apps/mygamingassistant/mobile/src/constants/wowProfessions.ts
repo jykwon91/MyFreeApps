@@ -43,12 +43,25 @@ export const PROFESSIONS_TEST_IDS = {
   material: "wow-professions-material",
   materialSources: "wow-professions-material-sources",
   loot: "wow-professions-loot",
+  vendors: "wow-professions-vendors",
+  transmutes: "wow-professions-transmutes",
+  camp: "wow-professions-camp",
+  campObject: "wow-professions-camp-object",
+  specDecision: "wow-professions-spec-decision",
+  specChoice: "wow-professions-spec",
+  vendorGroup: "wow-professions-vendor-group",
+  vendorOffer: "wow-professions-vendor-offer",
+  vendorsSkeleton: "wow-professions-vendors-skeleton",
+  buyLine: "wow-professions-buy-line",
+  learnLine: "wow-professions-learn-line",
   lootRule: "wow-professions-loot-rule",
   skeleton: "wow-professions-skeleton",
   error: "wow-professions-error",
 } as const;
 
 export const PROFESSION_ICON_SIZE = 24;
+/** Vendor cards the route's loading outline draws. */
+export const VENDORS_SKELETON_CARDS = 3;
 /** The longest a price can be typed ("99999g 99s 99c" is 14): a count of "used / max" shows under each field. */
 export const PRICE_FIELD_MAX_LENGTH = 16;
 export const PROFESSION_CHIP_ICON_SIZE = 16;
@@ -87,6 +100,7 @@ export const PROFESSIONS_MESSAGES = {
   learn: "Learn",
   mostOfRoute: "Most of this route:",
   makeAboutNote: MAKE_ABOUT_NOTE,
+  vendorsSourceNote: "Vendors, spots and prices:",
   materialsSourceNote: "Tap a material to see where to buy or farm it. Its places are Classic data:",
   sourceUnknown: "Source unknown",
   makeAbout: "Make about",

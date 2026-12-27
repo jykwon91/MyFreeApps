@@ -7,6 +7,7 @@ import CraftReagents from "@/games/wow-forever/components/crafting/CraftReagents
 import SourceUnknownChip from "@/games/wow-forever/components/crafting/SourceUnknownChip";
 import { learnAt, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
+import { TRANSMUTES_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/transmutesText";
 import { transmutes } from "@mygamingassistant/api-client/wow/crafting/transmutes";
 import type { CraftingProfession, CraftRecipe, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 
@@ -26,9 +27,9 @@ export default function CraftTransmuteList({ recipes, trainerSkills, profession,
   return (
     <section className="space-y-2" aria-labelledby="transmutes-heading" data-testid="transmutes">
       <h3 id="transmutes-heading" className="font-semibold">
-        Transmutes
+        {TRANSMUTES_TEXT.title}
       </h3>
-      <p className="text-sm text-muted-foreground">Transmutes turn one material into another. They aren't on the route.</p>
+      <p className="text-sm text-muted-foreground">{TRANSMUTES_TEXT.intro}</p>
       <ul className="grid gap-3 sm:grid-cols-2">
         {list.map((recipe) => (
           <li key={recipe.spell} className="rounded-lg border bg-card p-3 space-y-1.5">

@@ -3,7 +3,8 @@ import clsx from "clsx";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
-import { placeLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
+import { SPEC_ROW_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/specRowText";
+import { specQuestsFor, specQuestText } from "@mygamingassistant/api-client/wow/crafting/specQuests";
 import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import type { CraftSpecRecord } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -21,31 +22,22 @@ interface CraftSpecChoiceItemProps {
 
 /** One specialization at the fork: what it's for and how Classic teaches it — the quest for your faction, with directions. */
 export default function CraftSpecChoiceItem({ choice, record, sources, faction, chosen }: CraftSpecChoiceItemProps) {
-  const quests = (record?.quests ?? []).flatMap((q) => {
-    const quest = sources.quest(q.id);
-    return quest && (quest.side === "N" || quest.side === faction) ? [{ ...q, quest }] : [];
-  });
+  const quests = specQuestsFor(record, sources, faction);
   return (
     <li className={clsx("rounded-lg border bg-card p-3 space-y-1.5", chosen && "border-primary")} data-testid={`spec-${choice.id}`}>
       <p className="font-medium">
         {record ? <GameIcon icon={spellIcon(record.spell)} size={24} alt="" className="mr-2" /> : null}
         {record?.name ?? choice.label}
-        {chosen ? <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">Your choice</span> : null}
+        {chosen ? <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">{SPEC_ROW_TEXT.yourChoice}</span> : null}
       </p>
       <p className="text-sm text-muted-foreground">{choice.summary}</p>
       {choice.howTo.kind === "quests"
-        ? quests.map(({ id, skill, level, items, quest }) => {
-            const giver = npcFor(quest.givers, faction);
+        ? quests.map((q) => {
+            const giver = npcFor(q.quest.givers, faction);
             return (
-              <div key={id} className="space-y-0.5 text-sm">
-                <p>
-                  Classic quest <span className="font-medium">“{quest.title}”</span>{" "}
-                  <span className="text-muted-foreground">
-                    (skill {skill}, level {level})
-                  </span>
-                  {giver ? ` from ${giver.name}, ${placeLabel(giver)}` : ""}.
-                </p>
-                <p className="text-xs text-muted-foreground">Hand in: <ItemCountList items={items} />.</p>
+              <div key={q.id} className="space-y-0.5 text-sm">
+                <p>{specQuestText(q, faction)}</p>
+                <p className="text-xs text-muted-foreground">{SPEC_ROW_TEXT.handIn} <ItemCountList items={q.items} />.</p>
                 {giver ? <FoodDirectionsLink spot={giver} name={giver.name} /> : null}
               </div>
             );

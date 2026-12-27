@@ -1,6 +1,5 @@
 import { skillColors, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
-import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
@@ -8,6 +7,7 @@ import type { CraftingProfession, ResolvedCraftStep } from "@mygamingassistant/a
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSIONS_MESSAGES, type RowState } from "../../../constants/wowProfessions";
+import CraftLearnLine from "./CraftLearnLine";
 import CraftReagentLines from "./CraftReagentLines";
 import CraftRowMoney from "./CraftRowMoney";
 import RecipeNameLink from "./RecipeNameLink";
@@ -57,7 +57,7 @@ export default function CraftRouteRow({ entry, state, makesTool, showEffect, pro
       </View>
       <View>
         <Text style={label}>{PROFESSIONS_MESSAGES.learn}</Text>
-        <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{learnText(learn, professionLabel)}</Text>
+        <CraftLearnLine learn={learn} place={place} professionLabel={professionLabel} />
       </View>
       {state === "done" ? null : <CraftRowMoney entry={entry} />}
       {makesTool ? <Text style={{ ...small, color: colors.foreground, fontWeight: "600" }}>{PROFESSIONS_MESSAGES.toolMake}</Text> : null}
