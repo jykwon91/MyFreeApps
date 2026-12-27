@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
 from app.models.transactions.transaction import Transaction
 from app.repositories.leases import pending_rent_receipt_repo
+from app.repositories import transaction_repo
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
 
 
@@ -37,6 +38,14 @@ async def refresh_open_receipt(
         db, receipt_id=receipt.id, organization_id=organization_id, applicant_id=txn.applicant_id,
         signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
     )
+
+
+async def refresh_open_receipts_of(
+    db: AsyncSession, *, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> None:
+    """``refresh_open_receipt`` for payments a bulk write re-placed; the rows are locked first, as an edit locks its row."""
+    for txn in await transaction_repo.lock_live_transactions(db, transaction_ids, organization_id):
+        await refresh_open_receipt(db, txn=txn, user_id=txn.user_id, organization_id=organization_id)
 
 
 async def realign_claimed_receipt(

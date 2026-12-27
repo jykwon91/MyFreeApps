@@ -13,6 +13,7 @@ from app.core.db_admin_query_error import DbAdminQueryError
 from app.core.db_admin_query_messages import UNREADABLE_RESULT_MESSAGE
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.repositories import db_admin_repo
+from app.services.leases.receipt_refresh import refresh_open_receipts_of
 from app.schemas.system.db_admin import (
     BulkPropertyReassignRequest,
     BulkSoftDeleteRequest,
@@ -46,6 +47,7 @@ async def reassign_property(body: BulkPropertyReassignRequest) -> BulkUpdateResp
             db, str(body.organization_id),
             body.vendor, body.filename_pattern, str(body.target_property_id),
         )
+        await refresh_open_receipts_of(db, transaction_ids=counts.updated_ids, organization_id=body.organization_id)
     logger.info(
         "ADMIN_DB reassign_property org=%s target=%s count=%d skipped_split=%d skipped_personal=%d",
         body.organization_id, body.target_property_id,

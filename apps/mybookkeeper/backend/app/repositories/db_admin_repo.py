@@ -83,6 +83,7 @@ async def bulk_update_property(
             )
             SELECT
                 (SELECT count(*) FROM updated) AS updated,
+                ARRAY(SELECT id FROM updated) AS updated_ids,
                 (SELECT count(*) FROM matched WHERE is_split) AS skipped_split,
                 (SELECT count(*) FROM matched
                  WHERE NOT is_split AND transaction_scope = 'personal') AS skipped_personal

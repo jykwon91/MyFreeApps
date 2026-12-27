@@ -17,6 +17,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.classification import classification_rule_repo
 from app.repositories.tax import tax_return_repo
+from app.services.leases.receipt_refresh import refresh_open_receipt
 from app.services.system.event_service import record_event
 from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 
@@ -291,6 +292,7 @@ async def _retroactive_property_fix(
         if _is_filed_under_another_property(txn, normalized_vendor, normalized_addr, new_property_id):
             totals_moved = totals_moved or tax_total_inputs(txn) is not None
             txn.property_id = new_property_id
+            await refresh_open_receipt(db, txn=txn, user_id=txn.user_id, organization_id=organization_id)
             updated += 1
 
     if totals_moved:
