@@ -10,6 +10,7 @@ import {
   useIsAuthenticated,
 } from "@platform/ui";
 import ResendVerificationAction from "@/components/ResendVerificationAction";
+import { RESEND_STATUS } from "@/constants/resendStatus";
 import { requestVerifyToken, signIn } from "@/lib/auth";
 
 interface LocationState {
@@ -37,7 +38,7 @@ export default function Login() {
 
   const [needsVerification, setNeedsVerification] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const [resendStatus, setResendStatus] = useState<ResendStatus>("idle");
+  const [resendStatus, setResendStatus] = useState<ResendStatus>(RESEND_STATUS.IDLE);
 
   const [pendingCredentials, setPendingCredentials] = useState<
     { email: string; password: string } | null
@@ -79,7 +80,7 @@ export default function Login() {
       if (isUnverifiedLoginError(err)) {
         setPendingEmail(email);
         setNeedsVerification(true);
-        setResendStatus("idle");
+        setResendStatus(RESEND_STATUS.IDLE);
       } else {
         setError(describeAuthError(err));
       }
@@ -90,12 +91,12 @@ export default function Login() {
 
   async function onResendVerification() {
     if (!pendingEmail) return;
-    setResendStatus("sending");
+    setResendStatus(RESEND_STATUS.SENDING);
     try {
       await requestVerifyToken(pendingEmail);
-      setResendStatus("sent");
+      setResendStatus(RESEND_STATUS.SENT);
     } catch {
-      setResendStatus("error");
+      setResendStatus(RESEND_STATUS.ERROR);
     }
   }
 
