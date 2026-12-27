@@ -6,6 +6,7 @@ import {
 } from "@mybookkeeper/api-client/utils/mortgageFormat";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
 import type { ListLoadMode } from "@/shared/types/list-load-mode";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface MortgagesListBodyProps {
   mode: ListLoadMode;
@@ -26,6 +27,7 @@ export default function MortgagesListBody({
   mortgages,
   onEdit,
 }: MortgagesListBodyProps) {
+  const canWrite = useCanWrite();
   switch (mode) {
     case "error":
       // The page's LoadErrorAlert says the list couldn't load.
@@ -49,8 +51,9 @@ export default function MortgagesListBody({
     case "empty":
       return (
         <p className="text-sm text-muted-foreground" data-testid="mortgages-empty">
-          No mortgages yet. Add one — a photo of your latest statement is enough
-          — and this page will tell you whether it&apos;s worth refinancing.
+          {canWrite
+            ? "No mortgages yet. Add one — a photo of your latest statement is enough — and this page will tell you whether it's worth refinancing."
+            : "No mortgages yet."}
         </p>
       );
 
@@ -61,14 +64,20 @@ export default function MortgagesListBody({
             <li key={mortgage.id} className="border rounded-lg px-4 py-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(mortgage)}
-                    className="font-medium text-primary hover:underline block truncate text-left min-h-[44px] sm:min-h-0"
-                    data-testid={`mortgage-item-${mortgage.id}`}
-                  >
-                    {mortgage.property_name ?? "Unassigned property"}
-                  </button>
+                  {canWrite ? (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(mortgage)}
+                      className="font-medium text-primary hover:underline block truncate text-left min-h-[44px] sm:min-h-0"
+                      data-testid={`mortgage-item-${mortgage.id}`}
+                    >
+                      {mortgage.property_name ?? "Unassigned property"}
+                    </button>
+                  ) : (
+                    <p className="font-medium truncate" data-testid={`mortgage-item-${mortgage.id}`}>
+                      {mortgage.property_name ?? "Unassigned property"}
+                    </p>
+                  )}
                   {mortgage.lender ? (
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {mortgage.lender}

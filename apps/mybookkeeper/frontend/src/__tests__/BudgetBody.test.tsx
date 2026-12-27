@@ -5,6 +5,7 @@ import BudgetBody, { type BudgetBodyProps } from "@/app/features/budget/BudgetBo
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 vi.mock("@mybookkeeper/api-client/store/budgetApi", () => ({
   useSetCategoryBudgetMutation: () => [vi.fn(), { isLoading: false }],

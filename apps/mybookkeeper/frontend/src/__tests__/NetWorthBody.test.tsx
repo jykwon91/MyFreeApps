@@ -7,6 +7,7 @@ import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-wort
 import type { NetWorthHistory } from "@mybookkeeper/api-client/types/net-worth/net-worth-history";
 import type { NetWorthLine } from "@mybookkeeper/api-client/types/net-worth/net-worth-line";
 import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const history = vi.fn();
 vi.mock("@mybookkeeper/api-client/store/netWorthApi", () => ({

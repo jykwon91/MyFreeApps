@@ -17,6 +17,8 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 const mockUnwrap = vi.fn(() => Promise.resolve({}));
 const mockUpdateProperty = vi.fn(() => ({ unwrap: mockUnwrap }));
 let mockProperties: Property[] = [];
+const role = vi.hoisted(() => ({ canWrite: true }));
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => role.canWrite }));
 
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
   useGetPropertiesQuery: vi.fn(() => ({ data: mockProperties })),
@@ -51,7 +53,14 @@ function renderFixer(propertyId = "property-1") {
 describe("PropertyOccupancyFixer — when it renders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    role.canWrite = true;
     mockProperties = [PROPERTY];
+  });
+
+  it("offers nothing to a viewer, whose save would be refused", () => {
+    role.canWrite = false;
+    renderFixer();
+    expect(screen.queryByTestId("property-occupancy-fixer")).not.toBeInTheDocument();
   });
 
   it("offers the choice on an unclassified property", () => {

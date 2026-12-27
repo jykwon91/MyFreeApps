@@ -9,6 +9,7 @@ import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidM
 import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { plaidInvestmentsNote } from "@mybookkeeper/api-client/utils/plaidInvestmentsNote";
 import { plaidItemStatusNote } from "@mybookkeeper/api-client/utils/plaidItemStatusNote";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 const CONFLICT = 409;
 
@@ -28,6 +29,7 @@ export default function ConnectedBankRow({ item, onReconnect, onAddInvestments, 
   const [syncItem, { isLoading: isSyncing }] = useSyncPlaidItemMutation();
   const [disconnectItem, { isLoading: isDisconnecting }] = useDisconnectPlaidItemMutation();
   const [confirming, setConfirming] = useState(false);
+  const canWrite = useCanWrite();
   const isActive = item.status === PLAID_ITEM_STATUS_ACTIVE;
   const canAddInvestments = isActive && item.investments_status === PLAID_INVESTMENTS_STATUS_CONSENT_REQUIRED;
   const investmentsNote = plaidInvestmentsNote(item);
@@ -64,40 +66,42 @@ export default function ConnectedBankRow({ item, onReconnect, onAddInvestments, 
       {investmentsNote ? (
         <p className="text-xs text-muted-foreground mt-0.5" data-testid="connected-bank-investments">{investmentsNote}</p>
       ) : null}
-      <div className="flex flex-wrap gap-2 mt-2">
-        {isActive ? (
-          <LoadingButton
+      {canWrite ? (
+        <div className="flex flex-wrap gap-2 mt-2">
+          {isActive ? (
+            <LoadingButton
+              type="button" variant="secondary" size="sm" className="min-h-[44px]"
+              isLoading={isSyncing} loadingText={MSG.syncing}
+              onClick={() => void handleSync()} data-testid="connected-bank-sync"
+            >
+              {MSG.syncNow}
+            </LoadingButton>
+          ) : (
+            <LoadingButton
+              type="button" variant="primary" size="sm" className="min-h-[44px]"
+              isLoading={isReconnecting} loadingText={MSG.connecting}
+              onClick={() => onReconnect(item.id)} data-testid="connected-bank-reconnect"
+            >
+              {MSG.reconnect}
+            </LoadingButton>
+          )}
+          {canAddInvestments ? (
+            <LoadingButton
+              type="button" variant="primary" size="sm" className="min-h-[44px]"
+              isLoading={isReconnecting} loadingText={MSG.connecting}
+              onClick={() => onAddInvestments(item.id)} data-testid="connected-bank-add-investments"
+            >
+              {MSG.addInvestments}
+            </LoadingButton>
+          ) : null}
+          <Button
             type="button" variant="secondary" size="sm" className="min-h-[44px]"
-            isLoading={isSyncing} loadingText={MSG.syncing}
-            onClick={() => void handleSync()} data-testid="connected-bank-sync"
+            onClick={() => setConfirming(true)} data-testid="connected-bank-disconnect"
           >
-            {MSG.syncNow}
-          </LoadingButton>
-        ) : (
-          <LoadingButton
-            type="button" variant="primary" size="sm" className="min-h-[44px]"
-            isLoading={isReconnecting} loadingText={MSG.connecting}
-            onClick={() => onReconnect(item.id)} data-testid="connected-bank-reconnect"
-          >
-            {MSG.reconnect}
-          </LoadingButton>
-        )}
-        {canAddInvestments ? (
-          <LoadingButton
-            type="button" variant="primary" size="sm" className="min-h-[44px]"
-            isLoading={isReconnecting} loadingText={MSG.connecting}
-            onClick={() => onAddInvestments(item.id)} data-testid="connected-bank-add-investments"
-          >
-            {MSG.addInvestments}
-          </LoadingButton>
-        ) : null}
-        <Button
-          type="button" variant="secondary" size="sm" className="min-h-[44px]"
-          onClick={() => setConfirming(true)} data-testid="connected-bank-disconnect"
-        >
-          {MSG.disconnect}
-        </Button>
-      </div>
+            {MSG.disconnect}
+          </Button>
+        </div>
+      ) : null}
       <ConfirmDialog
         open={confirming}
         title={MSG.disconnectTitle}

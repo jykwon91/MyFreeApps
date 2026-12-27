@@ -5,6 +5,7 @@ export const BUDGET_MESSAGES = {
   loadFailed: "Couldn't load your budget.",
   empty: "You don't have any personal spending categories yet. Add some to start a budget.",
   emptyAction: "Add a category",
+  emptyViewer: "No personal spending categories yet. The owner or an editor can add them.",
   monthLabel: "Budget month",
   previousMonth: "Previous month",
   nextMonth: "Next month",
