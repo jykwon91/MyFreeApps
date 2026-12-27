@@ -14,6 +14,13 @@ export const AUCTION_TEST_IDS = {
   row: "wow-auction-house-row",
   priceBlock: "wow-auction-house-price-block",
   goldFields: "wow-auction-house-gold-fields",
+  gearFor: "wow-auction-house-gear-for",
+  levelFields: "wow-auction-house-level-fields",
+  categoryGroup: "wow-auction-house-category-group",
+  categorySkeleton: "wow-auction-house-category-skeleton",
+  gearGroup: "wow-auction-house-gear-group",
+  gearSkeleton: "wow-auction-house-gear-skeleton",
+  bisBadge: "wow-auction-house-bis-badge",
 } as const;
 
 /** The list keeps the Items list's short window of mounted rows: a house has about 9,100 items. */

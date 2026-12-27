@@ -8,7 +8,7 @@ import AuctionResultsNote from "@/games/wow-forever/components/auctionHouse/Auct
 import AuctionResultsSkeleton from "@/games/wow-forever/components/auctionHouse/AuctionResultsSkeleton";
 import AuctionStaleBanner from "@/games/wow-forever/components/auctionHouse/AuctionStaleBanner";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
-import { categoryFilterActive, gearFilterActive } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { auctionDataFailure } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionDataFailure";
 import { auctionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionEmptyMessage";
 import { priceHouseLabel } from "@mygamingassistant/api-client/wow/prices/priceHouseLabel";
 import type { AuctionPricesState } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
@@ -43,30 +43,26 @@ interface AuctionLookupListProps {
    * Null when no character is set or data is still loading.
    */
   upgradeMap: ReadonlyMap<number, AuctionUpgrade> | null;
+  /** A filter that is on is still waiting for its data. */
+  isPending: boolean;
 }
 
 /**
  * What sits under the filters: the prices' error or skeleton, the list (50 at a
  * time) or why it is empty. Changing a filter only swaps the rows; it never shows a spinner.
  */
-export default function AuctionLookupList({ priceState, gear, categories, bis, filters, active, lookup, resultsKey, professionLabel, onClear, onColSort, upgradeMap }: AuctionLookupListProps) {
+export default function AuctionLookupList({ priceState, gear, categories, bis, filters, active, lookup, resultsKey, professionLabel, onClear, onColSort, upgradeMap, isPending }: AuctionLookupListProps) {
   const { status, prices, retry } = priceState;
   if (status === LOAD_STATUS.error) return <LoadErrorRetry message={AUCTION_LOAD_COPY.pricesError} onRetry={retry} />;
   if (!prices) return <AuctionResultsSkeleton />;
   if (prices.byId.size === 0) return <EmptyStateNote message={`No ${priceHouseLabel(prices)} auction prices yet.`} />;
 
-  const needsGear = gearFilterActive(filters);
-  const needsCategories = categoryFilterActive(filters);
-  const needsBis = filters.bis !== null;
+  const failure = auctionDataFailure(filters, { gear, bis, categories });
   const narrowed = filters.query.trim() !== "" || active.length > 0;
   let body: ReactNode;
-  if (needsGear && gear.status === LOAD_STATUS.error) {
-    body = <LoadErrorRetry message={AUCTION_LOAD_COPY.gearError} onRetry={gear.retry} retrying={gear.retrying} />;
-  } else if (needsBis && bis.status === LOAD_STATUS.error) {
-    body = <LoadErrorRetry message={AUCTION_LOAD_COPY.gearError} onRetry={bis.retry} retrying={bis.retrying} />;
-  } else if (needsCategories && categories.status === LOAD_STATUS.error) {
-    body = <LoadErrorRetry message={AUCTION_LOAD_COPY.categoryError} onRetry={categories.retry} retrying={categories.retrying} />;
-  } else if (!lookup || (needsGear && gear.status !== LOAD_STATUS.ready) || (needsBis && bis.status !== LOAD_STATUS.ready) || (needsCategories && categories.status !== LOAD_STATUS.ready)) {
+  if (failure) {
+    body = <LoadErrorRetry message={failure.message} onRetry={failure.retry} retrying={failure.retrying} />;
+  } else if (!lookup || isPending) {
     body = <AuctionResultsSkeleton />;
   } else if (lookup.items.length === 0) {
     const message = auctionEmptyMessage({ query: filters.query, active, professionLabel });
@@ -76,7 +72,7 @@ export default function AuctionLookupList({ priceState, gear, categories, bis, f
       <AuctionResults
         items={lookup.items}
         resultsKey={resultsKey}
-        bisPicks={needsBis && bis.status === LOAD_STATUS.ready ? bis.picks : null}
+        bisPicks={filters.bis !== null && bis.status === LOAD_STATUS.ready ? bis.picks : null}
         note={(shown) => (
           <AuctionResultsNote total={lookup.items.length} shown={shown} narrowed={narrowed} professionLabel={professionLabel} notOnSale={lookup.notOnSale} />
         )}

@@ -2,6 +2,8 @@ import { auctionEmptyMessage } from "@mygamingassistant/api-client/wow/lib/aucti
 import { lookupAuctionItems } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup";
 import { auctionResultsCountText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionResultsCountText";
 import { AUCTION_LIST_COPY, noPricesText } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
+import { useAuctionGearData } from "@mygamingassistant/api-client/wow/hooks/useAuctionGearData";
+import { auctionDataFailure } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionDataFailure";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
 import { itemQuality } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
@@ -59,6 +61,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   const priceState = useAuctionPrices(house);
   const { prices, server } = priceState;
   const icons = useWowIconFile();
+  const [isGearOpen, setIsGearOpen] = useState(false);
   const [openSheet, setOpenSheet] = useState<"filters" | "sort" | null>(null);
   const [opened, setOpened] = useState<{ item: AuctionPrice; isOpen: boolean } | null>(null);
   // The count and the house are read out for what the reader changed, not when the screen opens.
@@ -68,16 +71,19 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   const searched = useDeferredValue(text);
   const deferred = useDeferredValue(filters);
   const applied = useMemo(() => phoneAuctionFilters({ ...deferred, query: searched }), [deferred, searched]);
+  // What the filters in the route say, as the phone has them: the gear, category and top-pick loads start once something asks for them.
+  const data = useAuctionGearData(phoneAuctionFilters(filters), isGearOpen);
+  const dataFailure = auctionDataFailure(phoneAuctionFilters(filters), data);
   const needsIcons = applied.qualities.length > 0 || applied.sort === "quality";
-  const status = auctionListStatus({ prices: priceState.status, hasPrices: (prices?.byId.size ?? 0) > 0, needsIcons, icons: icons.status });
+  const status = auctionListStatus({ prices: priceState.status, hasPrices: (prices?.byId.size ?? 0) > 0, needsIcons, icons: icons.status, hasDataFailure: dataFailure !== null, isDataPending: data.isPending });
   const iconFile = icons.status === "ready" ? icons.data : null;
-  const context = useMemo(() => phoneAuctionContext(iconFile ? (id) => itemQuality(id, iconFile) : NO_QUALITY), [iconFile]);
+  const context = useMemo(() => phoneAuctionContext(iconFile ? (id) => itemQuality(id, iconFile) : NO_QUALITY, data), [iconFile, data]);
   const items = useMemo(
     () => (status === "ready" && prices ? lookupAuctionItems(prices.byId, null, applied, context).items : NO_ITEMS),
     [status, prices, applied, context],
   );
 
-  const chips = auctionFilterChips(filters);
+  const chips = auctionFilterChips(data.active);
   const hasQuery = text.trim() !== "";
   function retryIcons() {
     if (icons.status === "error") icons.retry();
@@ -145,6 +151,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
             onRetryIcons={retryIcons}
             onRetryPrices={priceState.retry}
             retryingIcons={icons.status === "error" && icons.retrying}
+            dataFailure={dataFailure}
             status={status === "ready" ? "empty" : status}
           />
         }
@@ -181,17 +188,20 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => String(item.itemId)}
         refreshControl={refreshControl}
-        renderItem={({ item }) => <AuctionRow icons={iconFile} item={item} onPress={openItem} />}
+        renderItem={({ item }) => <AuctionRow bisPick={data.bisPicks?.get(item.itemId) ?? null} icons={iconFile} item={item} onPress={openItem} />}
         style={{ backgroundColor: colors.background }}
         testID={AUCTION_TEST_ID}
       />
       <AuctionFiltersSheet
         activeCount={chips.length}
+        data={data}
         filters={filters}
+        isGearOpen={isGearOpen}
         isOpen={openSheet === "filters"}
         onChange={changeFilters}
         onClear={clearFilters}
         onClose={() => setOpenSheet(null)}
+        onToggleGear={() => setIsGearOpen((isOpen) => !isOpen)}
       />
       <AuctionSortSheet current={filters.sort} isOpen={openSheet === "sort"} onClose={() => setOpenSheet(null)} onSelect={(sort) => changeFilters({ sort })} />
       {opened && prices ? (

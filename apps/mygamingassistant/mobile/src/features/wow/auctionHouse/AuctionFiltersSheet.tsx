@@ -3,12 +3,16 @@ import { LISTINGS_CHIPS, QUALITY_CHIPS, QUANTITY_CHIPS } from "@mygamingassistan
 import { choiceMinimum, pickedChoice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/minChoice";
 import { isAuctionQualityFilter } from "@mygamingassistant/api-client/wow/lib/auctionHouse/isAuctionQualityFilter";
 import { toggleQuality } from "@mygamingassistant/api-client/wow/lib/auctionHouse/toggleQuality";
+import type { AuctionGearData } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionGearData";
 import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 import { KeyboardAwareScroll, SheetHeader, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import FilterChipRow from "../../../components/filters/FilterChipRow";
 import { FILTER_MESSAGES } from "../../../constants/filters";
 import { auctionChipOptions } from "../../../utils/auctionChipOptions";
+import AuctionCategoryFilters from "./AuctionCategoryFilters";
+import AuctionGearForFilters from "./AuctionGearForFilters";
+import AuctionGearGroup from "./AuctionGearGroup";
 import GoldRangeFields from "./GoldRangeFields";
 
 const QUALITY_OPTIONS = auctionChipOptions(QUALITY_CHIPS);
@@ -23,10 +27,14 @@ interface AuctionFiltersSheetProps {
   activeCount: number;
   onChange: (patch: Partial<AuctionFilters>) => void;
   onClear: () => void;
+  /** The gear, category and top-pick data the groups read, and the loads behind them. */
+  data: AuctionGearData;
+  isGearOpen: boolean;
+  onToggleGear: () => void;
 }
 
-/** Quality, the price range in gold, units on sale and auctions listing it. They apply as they are set; the gold boxes when they are left. */
-export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCount, onChange, onClear }: AuctionFiltersSheetProps) {
+/** Who the gear is for with its top picks, the category, quality, the price range in gold, units on sale, auctions listing it, and the gear group. They apply as they are set; the gold boxes when they are left. */
+export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCount, onChange, onClear, data, isGearOpen, onToggleGear }: AuctionFiltersSheetProps) {
   const { spacing } = useTheme();
   // Text a gold box refused never became a filter, so Clear tells the fields to drop it.
   const [timesCleared, setTimesCleared] = useState(0);
@@ -39,6 +47,16 @@ export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCo
     <SheetModal isOpen={isOpen} onRequestClose={onClose}>
       <SheetHeader actions={[...(activeCount > 0 ? [clear] : []), { label: FILTER_MESSAGES.done, onPress: onClose }]} title={FILTER_MESSAGES.filters} />
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.xl, padding: spacing.lg }} keyboardDismissMode="on-drag">
+        <AuctionGearForFilters
+          bisLevel={data.bisLevel}
+          classLabel={data.classLabel}
+          clearToken={timesCleared}
+          filters={filters}
+          onChange={onChange}
+          playerClass={data.playerClass}
+          playerLevel={data.playerLevel}
+        />
+        <AuctionCategoryFilters categories={data.categories} filters={filters} onChange={onChange} />
         <FilterChipRow
           label={FILTER_PANEL_COPY.quality}
           onToggle={(value) => {
@@ -60,6 +78,7 @@ export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCo
           options={LISTINGS_OPTIONS}
           selected={[pickedChoice(filters.minListings)]}
         />
+        <AuctionGearGroup clearToken={timesCleared} filters={filters} gear={data.gear} isOpen={isGearOpen} onChange={onChange} onToggle={onToggleGear} />
       </KeyboardAwareScroll>
     </SheetModal>
   );
