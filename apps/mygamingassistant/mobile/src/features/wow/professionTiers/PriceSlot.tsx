@@ -1,9 +1,8 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { Skeleton, scaledTextHeight, useTheme } from "@platform/mobile";
 import type { ReactNode } from "react";
 import type { DimensionValue } from "react-native";
 import { useWindowDimensions, View } from "react-native";
 import { PROFESSION_TEST_IDS } from "../../../constants/wowProfessionTiers";
-import { scaledTextHeight } from "../../../utils/scaledTextHeight";
 
 interface PriceSlotProps {
   /** True while the prices are on their way: a bar the size of the text stands in, so the card doesn't jump when they arrive. */

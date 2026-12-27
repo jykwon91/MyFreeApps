@@ -106,6 +106,8 @@ export { useLargeText } from "./hooks/useLargeText";
 export { useLeaveWhenSaved } from "./hooks/useLeaveWhenSaved";
 export { useRefresh } from "./hooks/useRefresh";
 export { useScaledFieldHeight } from "./hooks/useScaledFieldHeight";
+export { useScaledTextHeight } from "./hooks/useScaledTextHeight";
+export { scaledTextHeight } from "./utils/scaledTextHeight";
 export { goBackOr } from "./utils/goBackOr";
 export { filePart } from "./utils/filePart";
 export { reencodePhoto } from "./utils/reencodePhoto";
