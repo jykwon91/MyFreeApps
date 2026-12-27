@@ -62,14 +62,17 @@ jobs:
         if: ${{ inputs.scaffold-slug != '' }}
         env:
           SLUG: ${{ inputs.scaffold-slug }}
-        # A bare app.yaml is all new_mobile reads. --skip-render because that isn't
-        # enough to render from, and the app is gone when the job ends. mobile_lock fails
-        # if the generated package.json differs from the entries it copies.
+        # An app.yaml and a route table are all new_mobile reads. The routes include /register, so the
+        # open-sign-up template is what gets checked (an app without one is single-user and has no
+        # sign-up screen). --skip-render because that isn't enough to render from, --skip-wiring because
+        # the app has no CI, Dependabot or backend entries to add to and is gone when the job ends.
+        # mobile_lock fails if the generated package.json differs from the entries it copies.
         run: |
           python -m pip install jinja2 pyyaml
-          mkdir -p "apps/$SLUG"
+          mkdir -p "apps/$SLUG/frontend/src"
           printf 'app_slug: %s\napp_display_name: Scaffold Check\n' "$SLUG" > "apps/$SLUG/app.yaml"
-          (cd packages/shared-backend && python -m platform_shared.infra.new_mobile "$SLUG" --skip-render --skip-npm)
+          printf 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/register" }];\n' > "apps/$SLUG/frontend/src/routes.tsx"
+          (cd packages/shared-backend && python -m platform_shared.infra.new_mobile "$SLUG" --skip-render --skip-npm --skip-wiring)
           (cd packages/shared-backend && python -m platform_shared.infra.mobile_lock "$SLUG")
           npm ci --no-audit --no-fund
 
