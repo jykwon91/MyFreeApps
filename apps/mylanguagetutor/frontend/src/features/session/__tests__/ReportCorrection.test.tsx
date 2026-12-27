@@ -73,6 +73,24 @@ describe("ReportCorrection on a correction card", () => {
     expect(document.activeElement).toBe(screen.getByRole("status"));
   });
 
+  it("leaves focus where the learner has moved it when the report lands later", () => {
+    const { rerender } = render(
+      <>
+        <input aria-label="answer" />
+        {card("turn-9")}
+      </>,
+    );
+    screen.getByRole("textbox", { name: "answer" }).focus();
+    state = "reported";
+    rerender(
+      <>
+        <input aria-label="answer" />
+        {card("turn-9")}
+      </>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "answer" }));
+  });
+
   it("disables the button while sending, and says when it failed", () => {
     state = "sending";
     const { unmount } = renderCard("turn-9");

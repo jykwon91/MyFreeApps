@@ -12,15 +12,16 @@ const REPORT_BUTTON =
 
 /**
  * A quiet "Not right?" under a correction: one tap sends it, and it stays "Thanks, noted." once sent. The status
- * line is always in the page, so a screen reader hears the text arrive, and it takes focus from the button that
- * disappears so keyboard users aren't dropped at the top of the page.
+ * line is always in the page, so a screen reader hears the text arrive, and it takes focus when the button that
+ * disappears leaves it nowhere, so keyboard users aren't dropped at the top of the page.
  */
 export default function ReportCorrection({ turnId, correctionIndex }: ReportCorrectionProps) {
   const { status, report } = useCorrectionReport(turnId, correctionIndex);
   const confirmation = useRef<HTMLParagraphElement>(null);
   const reported = status === "reported";
   useEffect(() => {
-    if (reported) confirmation.current?.focus();
+    // Only when focus was lost with the button; never pull it from a field the learner has moved on to.
+    if (reported && (!document.activeElement || document.activeElement === document.body)) confirmation.current?.focus();
   }, [reported]);
   return (
     <div>
