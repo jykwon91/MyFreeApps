@@ -8,7 +8,6 @@ import type { WriteAccess } from "../../types/WriteAccess";
 import HomeCard from "../home/HomeCard";
 import HoldingRow from "./HoldingRow";
 import InvestmentsAllocation from "./InvestmentsAllocation";
-import { hasNoKnownValue, hasPartialValue } from "./valueCoverage";
 import InvestmentsTotals from "./InvestmentsTotals";
 import StalePriceNote from "./StalePriceNote";
 import { emptyHoldingsBody } from "./emptyHoldingsBody";
@@ -39,7 +38,7 @@ export default function InvestmentsBody({ holdings, access, canAddManually, onAd
   const showAccount = holdings.financial_account_id === null;
   return (
     <View style={{ gap: spacing.lg }} testID="investments-body">
-      <InvestmentsTotals currency={holdings.currency} isValuePartial={hasPartialValue(holdings.holdings)} isValueUnknown={hasNoKnownValue(holdings.holdings)} totals={holdings.totals} />
+      <InvestmentsTotals currency={holdings.currency} totals={holdings.totals} />
       {holdings.holdings.some((holding) => holding.is_price_stale) ? <StalePriceNote /> : null}
       {holdings.allocation.length > 0 ? <InvestmentsAllocation allocation={holdings.allocation} currency={holdings.currency} /> : null}
       <HomeCard testID="investments-holdings" title={MSG.holdingsTitle}>

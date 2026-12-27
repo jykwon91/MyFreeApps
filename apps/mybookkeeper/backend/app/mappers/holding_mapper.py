@@ -83,16 +83,21 @@ def to_response(
 
 def _totals(lines: Sequence[HoldingResponse]) -> HoldingTotalsResponse:
     value = sum(line.value_cents or 0 for line in lines)
+    unpriced = sum(1 for line in lines if line.value_cents is None)
+    known_value = None if lines and unpriced == len(lines) else value
     known_costs = [line.cost_basis_cents for line in lines if line.cost_basis_cents is not None]
     compared = [line for line in lines if line.gain_loss_cents is not None]
     if not compared:
         return HoldingTotalsResponse(
-            value_cents=value, cost_basis_cents=sum(known_costs) if known_costs else None,
+            value_cents=value, known_value_cents=known_value, unpriced_count=unpriced,
+            cost_basis_cents=sum(known_costs) if known_costs else None,
         )
     gain = sum(line.gain_loss_cents or 0 for line in compared)
     compared_cost = sum(line.cost_basis_cents or 0 for line in compared)
     return HoldingTotalsResponse(
         value_cents=value,
+        known_value_cents=known_value,
+        unpriced_count=unpriced,
         cost_basis_cents=sum(known_costs),
         gain_loss_cents=gain,
         gain_loss_percent=_percent(gain, compared_cost),

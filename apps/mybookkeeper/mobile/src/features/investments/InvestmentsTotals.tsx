@@ -1,5 +1,6 @@
 import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import type { HoldingTotals } from "@mybookkeeper/api-client/types/investments/holding-totals";
+import { hasNoKnownValue } from "@mybookkeeper/api-client/utils/holdingValueCoverage";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { INVESTMENTS_SCREEN_MESSAGES as MESSAGES } from "../../constants/investments";
@@ -11,24 +12,20 @@ import { totalsGainHint } from "./holdingWords";
 interface InvestmentsTotalsProps {
   totals: HoldingTotals;
   currency: string;
-  /** No holding has a value (see hasNoKnownValue), so the total's zero is not a value. */
-  isValueUnknown: boolean;
-  /** Some holdings have no value (see hasPartialValue), so the total counts only the others. */
-  isValuePartial: boolean;
 }
 
 /** What the holdings shown are worth, what they cost and how they've done, all as the server worked them out; a figure it can't work out is said so, not shown as zero. */
-export default function InvestmentsTotals({ totals, currency, isValueUnknown, isValuePartial }: InvestmentsTotalsProps) {
+export default function InvestmentsTotals({ totals, currency }: InvestmentsTotalsProps) {
   const { colors, fontSize } = useTheme();
   const gainHint = totalsGainHint(totals.gain_loss_cents, totals.gain_loss_percent);
   return (
     <HomeCard testID="investments-totals" title={MESSAGES.totalsTitle}>
-      {isValueUnknown ? (
-        <InvestmentsMissingRow label={MSG.totalValue} testID="investments-total-value" value={MESSAGES.totalValueNotAvailable} />
+      {hasNoKnownValue(totals) ? (
+        <InvestmentsMissingRow label={MSG.totalValue} testID="investments-total-value" value={MSG.totalValueNotAvailable} />
       ) : (
         <MoneyRow cents={totals.value_cents} currency={currency} isEmphasised label={MSG.totalValue} testID="investments-total-value" />
       )}
-      {isValuePartial ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MESSAGES.valuePartialCoverage}</Text> : null}
+      {totals.unpriced_count > 0 ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MSG.valueMissingCoverage(totals.unpriced_count)}</Text> : null}
       {totals.cost_basis_cents === null ? (
         <InvestmentsMissingRow label={MSG.totalCostBasis} testID="investments-total-cost-basis" value={MESSAGES.notEntered} />
       ) : (

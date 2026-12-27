@@ -40,7 +40,7 @@ const LOADED: HoldingList = {
       gain_loss_cents: -10_000, gain_loss_percent: -16.67,
     }),
   ],
-  totals: { value_cents: 312_500, cost_basis_cents: 260_000, gain_loss_cents: 52_500, gain_loss_percent: 20.19 },
+  totals: { value_cents: 312_500, known_value_cents: 312_500, unpriced_count: 0, cost_basis_cents: 260_000, gain_loss_cents: 52_500, gain_loss_percent: 20.19 },
   allocation: [
     { security_type: "etf", value_cents: 262_500, percent: 84 },
     { security_type: "fixed_income", value_cents: 50_000, percent: 16 },
@@ -95,7 +95,7 @@ describe("HoldingsBody", () => {
       id: "h3", ticker_symbol: "XYZ", price: null, price_as_of: null, value_cents: null,
       cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
     });
-    renderBody({ data: { ...LOADED, holdings: [...LOADED.holdings, unpriced] } });
+    renderBody({ data: { ...LOADED, holdings: [...LOADED.holdings, unpriced], totals: { ...LOADED.totals, unpriced_count: 1 } } });
     expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("$3,125.00");
     expect(screen.getByTestId("holdings-value-coverage")).toHaveTextContent("1 holding has no value and isn't counted.");
   });
@@ -107,7 +107,7 @@ describe("HoldingsBody", () => {
     renderBody({
       data: {
         ...LOADED, holdings: [unpriced("h1"), unpriced("h2")], allocation: [],
-        totals: { value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
+        totals: { value_cents: 0, known_value_cents: null, unpriced_count: 2, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
       },
     });
     expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("Not available");

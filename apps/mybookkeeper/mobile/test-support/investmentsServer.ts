@@ -65,7 +65,7 @@ export function aHoldingList(overrides: Partial<HoldingList> = {}): HoldingList 
       aHolding(3, { ticker_symbol: null, security_type: "mutual_fund", quantity: "2.5000000000", price: "20.00000000", price_as_of: "2026-11-01", is_price_stale: true, value_cents: 5_000 }),
       aHolding(4, { financial_account_id: "a2", account_name: "Test Account 2", is_manual: false, quantity: null, price: null, price_as_of: null, value_cents: null }),
     ],
-    totals: { value_cents: 307_500, cost_basis_cents: 260_000, gain_loss_cents: 42_500, gain_loss_percent: 16.32 },
+    totals: { value_cents: 307_500, known_value_cents: 307_500, unpriced_count: 1, cost_basis_cents: 260_000, gain_loss_cents: 42_500, gain_loss_percent: 16.32 },
     allocation: [
       { security_type: "etf", value_cents: 262_500, percent: 85.37 },
       { security_type: "equity", value_cents: 40_000, percent: 13.01 },

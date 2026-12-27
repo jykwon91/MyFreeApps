@@ -9,8 +9,6 @@ export const INVESTMENTS_SCREEN_MESSAGES = {
   noHoldingsHeading: "Nothing here yet.",
   totalsTitle: "Totals",
   valueNotAvailable: "Value not available",
-  totalValueNotAvailable: "Not available",
-  valuePartialCoverage: "Holdings without a value aren't counted.",
   priceNotAvailable: "Price not available",
   sharesNotAvailable: "Shares not available",
   costBasisMissing: "Cost basis not entered",
