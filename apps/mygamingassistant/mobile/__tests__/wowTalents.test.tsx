@@ -444,12 +444,29 @@ describe("resetting the build", () => {
     await answer(TALENT_MESSAGES.reset);
     expect(rankOf(talent.name)).toBe(`rank 0 of ${talent.ranks.length}`);
     expect(screen.getByText(TALENT_MESSAGES.pointsSpent(0, 31))).toBeTruthy();
+    // The bar was about the talent that was picked; with the points gone it is back to its hint.
+    expect(bar().getByText(TALENT_MESSAGES.barHint)).toBeTruthy();
+    expect(bar().queryByText(talent.name)).toBeNull();
     expect(await screen.findByText(TALENTS_COPY.resetDone("Mage"))).toBeTruthy();
     expect(screen.queryAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(0);
     await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
     expect(rankOf(talent.name)).toBe(`rank 2 of ${talent.ranks.length}`);
     expect(screen.getByText(TALENT_MESSAGES.pointsSpent(2, 31))).toBeTruthy();
     expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(2);
+  });
+
+  it("does nothing when its Undo is pressed from another screen the player went on to", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    await screen.findByText(TALENTS_COPY.resetDone("Mage"));
+    await act(async () => router.push("/wow-forever/talents"));
+    await screen.findByTestId(TALENTS_TEST_IDS.classes);
+    await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
+    expect(screen).toHavePathname("/wow-forever/talents");
+    await act(async () => router.back());
+    expect(rankOf(talent.name)).toBe(`rank 0 of ${talent.ranks.length}`);
   });
 
   it("closes its Undo when the screen is left, so a late Undo can't write a build onto the page the player moved to", async () => {
@@ -489,12 +506,14 @@ describe("the spend order", () => {
     expect(screen.getByRole("button", { name: TALENTS_COPY.undoLast(talent.name) })).toBeTruthy();
   });
 
-  it("takes the newest point out when its undo is pressed", async () => {
+  it("takes the newest point out when its undo is pressed, whichever talent that was", async () => {
+    const [first, second] = mage.trees[0].talents;
     await open();
-    await fireEvent.press(cell(talent.name));
-    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(first.name));
+    await fireEvent.press(cell(second.name));
     await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.orderUndo));
-    expect(rankOf(talent.name)).toBe(`rank 1 of ${talent.ranks.length}`);
+    expect(rankOf(second.name)).toBe(`rank 0 of ${second.ranks.length}`);
+    expect(rankOf(first.name)).toBe(`rank 1 of ${first.ranks.length}`);
     expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(1);
   });
 
