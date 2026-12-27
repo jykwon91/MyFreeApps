@@ -33,6 +33,8 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/myjobhunter/mobile/src/features/dashboard/BoardCardSkeleton.tsx": "Card; rendered only inside DashboardSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/applications/ApplicationSkeletonRow.tsx": "Row; rendered only inside ApplicationsSkeleton's and ApplicationsListFooter's LoadingRegions.",
   "apps/myjobhunter/mobile/src/features/analyze/AnalysisSkeletonFlags.tsx": "Part of AnalysisSkeleton; rendered only there.",
+  "apps/myjobhunter/mobile/src/features/linkedin/LinkedInSearchRowsSkeleton.tsx": "The search rows' stand-in, rendered only inside LinkedInSearchesSkeleton's LoadingRegion and the whole-screen skeletons' LoadingRegions.",
+  "apps/myjobhunter/mobile/src/features/linkedin/FindOnLinkedInScreenSkeleton.tsx": "The Find on LinkedIn section's stand-in, rendered only inside ApplicationDetailSkeleton's and CompanyDetailSkeleton's LoadingRegions.",
   "apps/myjobhunter/mobile/src/features/analyze/AnalysisSkeleton.tsx": "Hidden on purpose: rendered only by AnalyzeProgress, which announces what the AI is doing and labels its spinner.",
   "apps/myjobhunter/mobile/src/features/documents/DocumentSkeletonCard.tsx": "Card; rendered only inside DocumentsSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/companies/CompanySkeletonRow.tsx": "Row; rendered only inside CompaniesSkeleton's LoadingRegion.",
