@@ -16,6 +16,7 @@ import PlaceholderField from "./PlaceholderField";
 import type { PlaceholderEdits } from "@mybookkeeper/api-client/types/lease/placeholder-edits";
 import { hasChanges, leaseValues, missingRequired, placeholderDisplayValue, placeholderProvenance, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
 import { useLeaveNewLeaseFlow } from "./useLeaveNewLeaseFlow";
+import { unreadableLeaseDateMessage } from "@mybookkeeper/api-client/utils/unreadableLeaseDateMessage";
 import { unreadableLeaseDateKeys } from "@mybookkeeper/api-client/utils/unreadableLeaseDateKeys";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -118,13 +119,13 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
       setLeaveTo(created.id);
     } catch (error) {
       if (isCancelledRequest(error)) return;
+      const unreadableDateMessage = unreadableLeaseDateMessage(error, fields.map((field) => field.placeholder));
       if (flow.parentLeaseId && leaseConflictCode(error) === "SUCCESSOR_ALREADY_EXISTS") {
         await openNewerLease(flow.parentLeaseId);
-      } else if (unreadableLeaseDateKeys(error)) {
-        const keys = unreadableLeaseDateKeys(error) ?? [];
-        setUnreadableDates(keys);
+      } else if (unreadableDateMessage) {
+        setUnreadableDates(unreadableLeaseDateKeys(error) ?? []);
         setShowMissing(true);
-        setFailure(MESSAGES.unreadableDates(keys.map((key) => fields.find((field) => field.placeholder.key === key)?.placeholder.display_label ?? key)));
+        setFailure(unreadableDateMessage);
       } else if (isOutOfDateForm(error)) {
         setShowMissing(true);
         setFailure(MESSAGES.changedSince);

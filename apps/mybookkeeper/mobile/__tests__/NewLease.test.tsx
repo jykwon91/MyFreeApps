@@ -589,12 +589,15 @@ it("names an unreadable move-in date by its label, marks that field, and doesn't
   await openDetails();
   await screen.findByDisplayValue("Dana Reed");
   await pressCreate();
-  expect(await screen.findByText(MESSAGES.unreadableDates(["Move-in"]))).toBeTruthy();
+  expect(await screen.findByText("I couldn't read the date in Move-in. Use a form like 2026-05-01 or May 1, 2026.")).toBeTruthy();
   expect(await screen.findByText(PLACEHOLDER_PROBLEM_MESSAGES.unreadable_date, SHOWN)).toBeTruthy();
   expect(screen.queryByText(MESSAGES.changedSince)).toBeNull();
   expect(screen.queryByText("dev words", SHOWN)).toBeNull();
   expect(screen.queryByText("MOVE-IN DATE", SHOWN)).toBeNull();
   expect(server.defaultsReads).toHaveLength(1);
+
+  await fireEvent.changeText(screen.getByLabelText(/^Move-in/), "May 1, 2026");
+  await waitFor(() => expect(screen.queryByText(PLACEHOLDER_PROBLEM_MESSAGES.unreadable_date, SHOWN)).toBeNull());
 });
 
 it("pulls the fields again when a template changed after they loaded", async () => {

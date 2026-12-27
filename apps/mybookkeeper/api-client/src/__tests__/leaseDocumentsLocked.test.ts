@@ -5,6 +5,7 @@ import { inferKindFromFilename, inferKindsForFiles } from "../utils/inferAttachm
 import { isLeaseAttachmentLockedFailure } from "../utils/isLeaseAttachmentLockedFailure";
 import { isLeaseDocumentsLockedFailure } from "../utils/isLeaseDocumentsLockedFailure";
 import { isLeaseValueLockedFailure } from "../utils/isLeaseValueLockedFailure";
+import { unreadableLeaseDateMessage } from "../utils/unreadableLeaseDateMessage";
 import { unreadableLeaseDateKeys } from "../utils/unreadableLeaseDateKeys";
 
 describe("the refusal codes", () => {
@@ -45,6 +46,27 @@ describe("a date the server couldn't read", () => {
     expect(unreadableLeaseDateKeys({ status: 422, data: { detail: { code: LEASE_VALUE_LOCKED_CODE, keys: ["RENT"] } } })).toBeNull();
     expect(unreadableLeaseDateKeys({ status: 409, data: { detail: { code: UNREADABLE_LEASE_DATE_CODE, keys: ["X"] } } })).toBeNull();
     expect(unreadableLeaseDateKeys(undefined)).toBeNull();
+  });
+});
+
+describe("telling a person which date couldn't be read", () => {
+  const failure = { status: 422, data: { detail: { code: UNREADABLE_LEASE_DATE_CODE, keys: ["MOVE-IN DATE", "MOVE-OUT DATE"] } } };
+
+  it("names the fields by their labels, never their keys", () => {
+    const message = unreadableLeaseDateMessage(failure, [
+      { key: "MOVE-IN DATE", display_label: "Move-in" },
+      { key: "MOVE-OUT DATE", display_label: "Move-out" },
+    ]);
+    expect(message).toBe("I couldn't read the date in Move-in, Move-out. Use a form like 2026-05-01 or May 1, 2026.");
+  });
+
+  it("falls back to the key for a blank label or a field it doesn't know", () => {
+    const message = unreadableLeaseDateMessage(failure, [{ key: "MOVE-IN DATE", display_label: "  " }]);
+    expect(message).toContain("in MOVE-IN DATE, MOVE-OUT DATE.");
+  });
+
+  it("is null for any other failure", () => {
+    expect(unreadableLeaseDateMessage({ status: 422, data: { detail: "x" } }, [])).toBeNull();
   });
 });
 

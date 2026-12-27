@@ -24,7 +24,8 @@ import { LEASE_PROPERTY_MESSAGES } from "@/shared/lib/lease-property-messages";
 import { isListingPropertyMismatchFailure } from "@mybookkeeper/api-client/utils/isListingPropertyMismatchFailure";
 import { isLeasePropertyNotFoundFailure } from "@mybookkeeper/api-client/utils/isLeasePropertyNotFoundFailure";
 import { unreadableLeaseDateKeys } from "@mybookkeeper/api-client/utils/unreadableLeaseDateKeys";
-import { UNREADABLE_DATE_FIELD_ERROR, unreadableDatesMessage } from "@/shared/lib/lease-date-messages";
+import { unreadableLeaseDateMessage } from "@mybookkeeper/api-client/utils/unreadableLeaseDateMessage";
+import { UNREADABLE_DATE_FIELD_ERROR } from "@/shared/lib/lease-date-messages";
 
 export interface LeaseGenerateFormProps {
   /** Single-template legacy mode. Mutually exclusive with `templateIds`. */
@@ -189,11 +190,10 @@ export default function LeaseGenerateForm({
         detail && typeof detail === "object"
           ? (detail as { code?: unknown }).code
           : undefined;
-      const unreadable = unreadableLeaseDateKeys(e);
-      if (unreadable) {
-        setUnreadableKeys(unreadable);
-        const labels = unreadable.map((key) => editableFields.find((f) => f.placeholder.key === key)?.placeholder.display_label ?? key);
-        showError(unreadableDatesMessage(labels));
+      const unreadableMessage = unreadableLeaseDateMessage(e, editableFields.map((f) => f.placeholder));
+      if (unreadableMessage) {
+        setUnreadableKeys(unreadableLeaseDateKeys(e) ?? []);
+        showError(unreadableMessage);
       } else if (isListingPropertyMismatchFailure(e)) {
         showError(LEASE_PROPERTY_MESSAGES.listingMismatch);
       } else if (isLeasePropertyNotFoundFailure(e)) {

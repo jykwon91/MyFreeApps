@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import datetime as _dt
+import calendar
 import importlib
-import locale
 
 import pytest
 
@@ -69,19 +69,20 @@ def test_denormalise_reads_a_spelled_out_move_in_date() -> None:
     assert (starts, ends) == (_MAY_1, _dt.date(2026, 12, 31))
 
 
-def test_the_months_do_not_follow_the_server_locale() -> None:
-    before = locale.setlocale(locale.LC_TIME)
+_GERMAN_MONTHS = ["", "Januar", "Februar", "Marz", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+
+
+def test_the_months_do_not_follow_the_server_locale(monkeypatch: pytest.MonkeyPatch) -> None:
+    # What ``calendar`` returns under LC_TIME=de_DE, without needing that locale installed.
+    monkeypatch.setattr(calendar, "month_name", _GERMAN_MONTHS)
+    monkeypatch.setattr(calendar, "month_abbr", [m[:3] for m in _GERMAN_MONTHS])
     try:
-        try:
-            locale.setlocale(locale.LC_TIME, "de_DE.UTF-8")
-        except locale.Error:
-            pytest.skip("no German locale installed here")
-        # The month names are built when the module loads, so load it under the locale.
+        # The month names are built when the module loads, so load it again under the German names.
         reloaded = importlib.reload(lease_date_text)
         assert reloaded.parse_lease_date("May 1, 2026") == _MAY_1
         assert reloaded.parse_lease_date("Mai 1, 2026") is None
     finally:
-        locale.setlocale(locale.LC_TIME, before)
+        monkeypatch.undo()
         importlib.reload(lease_date_text)
 
 

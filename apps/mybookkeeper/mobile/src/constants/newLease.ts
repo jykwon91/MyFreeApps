@@ -60,7 +60,6 @@ export const NEW_LEASE_MESSAGES = {
   notFound: "I couldn't find one of those templates.",
   unsure: "I didn't hear back, so I'm not sure the draft was made. Check their leases before trying again.",
   refused: "That didn't go through, so I didn't make the draft. Want to try again?",
-  unreadableDates: (labels: string[]) => `I couldn't read the date in ${labels.join(", ")}. Use a form like 2026-05-01 or May 1, 2026.`,
   changedSince: "Something changed on the website since I loaded this. I've pulled it again, so check what I need.",
   makeFiles: "Make the lease files",
   remakeFiles: "Make the lease files again",

@@ -14,7 +14,7 @@ import LeaseGenerateForm from "@/app/features/leases/LeaseGenerateForm";
 import { queryData } from "@/test/rtk-query-data";
 import { queryStatus } from "@/test/rtk-query-status";
 import { LEASE_PROPERTY_MESSAGES } from "@/shared/lib/lease-property-messages";
-import { UNREADABLE_DATE_FIELD_ERROR, unreadableDatesMessage } from "@/shared/lib/lease-date-messages";
+import { UNREADABLE_DATE_FIELD_ERROR } from "@/shared/lib/lease-date-messages";
 import type { LeaseTemplateDetail } from "@mybookkeeper/api-client/types/lease/lease-template-detail";
 
 // ---------------------------------------------------------------------------
@@ -584,7 +584,7 @@ describe("LeaseGenerateForm", () => {
 
       fireEvent.submit(screen.getByTestId("lease-generate-form"));
 
-      await vi.waitFor(() => expect(showError).toHaveBeenCalledWith(unreadableDatesMessage(["Move-in date"])));
+      await vi.waitFor(() => expect(showError).toHaveBeenCalledWith("I couldn't read the date in Move-in date. Use a form like 2026-05-01 or May 1, 2026."));
       expect(showError).not.toHaveBeenCalledWith(expect.stringContaining("MOVE-IN DATE"));
       expect(screen.getByTestId("generate-field-error-MOVE-IN DATE")).toHaveTextContent(UNREADABLE_DATE_FIELD_ERROR);
       expect(screen.queryByTestId("generate-field-error-TENANT EMAIL")).not.toBeInTheDocument();
