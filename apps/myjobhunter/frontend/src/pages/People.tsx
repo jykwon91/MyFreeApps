@@ -23,16 +23,22 @@ export default function People() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const askedForDue = searchParams.has("due");
-  const { data, isError, isFetching, refetch } = useListPeopleQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data, isError, isFetching, startedTimeStamp, refetch } = useListPeopleQuery(undefined, { refetchOnMountOrArgChange: true });
   const [filter, setFilter] = useState<PeopleFilter | null>(askedForDue ? "due" : null);
+  const [openedAt] = useState(() => Date.now());
+  // A reload already running when the page opens is this visit's: the query doesn't start a second one beside it.
+  const [wasLoadingAtOpen] = useState(isFetching);
+  // A list cached from the last visit is old: the first render comes before this visit's reload starts, with
+  // isFetching still false. So the list is settled once a reload started since the page opened (or was already
+  // running then) has ended; after a failed one the cached list is all there is.
+  const isListSettled = data !== undefined && !isFetching && startedTimeStamp !== undefined && (startedTimeStamp >= openedAt || wasLoadingAtOpen);
 
   // Settled once on a fresh list, so changing someone's status doesn't switch filters under the user.
-  if (filter === null && data && !isFetching) setFilter(defaultPeopleFilter(data.items));
+  if (filter === null && isListSettled) setFilter(defaultPeopleFilter(data.items));
 
   function body() {
-    // The cached list is from the last visit: until the refetch lands, don't pick a default from it.
-    const waitingForFreshDefault = filter === null && isFetching;
-    if (!data || waitingForFreshDefault) {
+    // Until a filter is chosen from this visit's list, the cached one is not drawn under a default it would pick.
+    if (!data || (filter === null && !isListSettled)) {
       if (isError && !data) return <ListLoadError message={MESSAGES.loadFailed} retryLabel={MESSAGES.retry} onRetry={async () => refetch()} />;
       return <PeoplePageSkeleton />;
     }

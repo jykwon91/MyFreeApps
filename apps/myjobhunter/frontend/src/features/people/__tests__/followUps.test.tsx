@@ -21,7 +21,8 @@ const due = vi.fn<() => Read>();
 const update = vi.fn<(arg: { id: string; patch: Partial<Person> }) => Promise<Person>>();
 
 vi.mock("@myjobhunter/api-client/store/peopleApi", () => ({
-  useListPeopleQuery: () => ({ refetch: vi.fn(), ...list() }),
+  // A reload that started after the page opened and has ended, as the real query reports one.
+  useListPeopleQuery: () => ({ refetch: vi.fn(), startedTimeStamp: Number.MAX_SAFE_INTEGER, ...list() }),
   useListDuePeopleQuery: () => ({ refetch: vi.fn(), ...due() }),
   useUpdatePersonMutation: () => [
     (arg: { id: string; patch: Partial<Person> }) => ({ unwrap: () => update(arg) }),
