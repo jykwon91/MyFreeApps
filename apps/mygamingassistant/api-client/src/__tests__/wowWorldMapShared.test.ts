@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { FIT_FILL, FOCUS_SCALE, MAP_H, MAP_W } from "../wow/data/worldMap/mapViewer";
 import { mapArtPath, mapHighlightPath } from "../wow/lib/worldMap/mapArtPath";
-import { npcMapHref } from "../wow/lib/worldMap/npcMapHref";
+import { npcDirectionsHref, npcMapHref } from "../wow/lib/worldMap/npcMapHref";
 import { poiSideBadge } from "../wow/lib/worldMap/poiSideBadge";
 import { WORLD_MAP_COPY } from "../wow/data/worldMap/worldMapCopy";
 import { percentToArtPixel, worldToArtPixel } from "../wow/worldMap/artPixel";
+import { parseEndpoint } from "../wow/worldMap/trip";
 import { worldToMap } from "../wow/worldMap/mapGeometry";
 import { findLinkedPoi } from "../wow/worldMap/search";
 import { FACTION, MAP_KIND, POI_KIND, type MapPoi, type WorldMapData } from "../wow/types/worldMap";
@@ -164,6 +165,16 @@ describe("a dungeon's level line", () => {
     expect(instanceLevelLine(deadmines, 5).text).toMatch(/ — too low to enter yet$/);
     expect(instanceLevelLine(deadmines, 17).band).not.toBeNull();
     expect(instanceLevelLine({ ...deadmines, levelMin: undefined }, 20)).toEqual({ text: "Level not known yet", band: null });
+  });
+});
+
+describe("npcDirectionsHref", () => {
+  it("opens the World Map's directions to the NPC, and the trip reads its destination back", () => {
+    const href = npcDirectionsHref(5482);
+    expect(href).toBe("/wow-forever/map?to=npc:5482&dir=1");
+    const params = new URLSearchParams(href.split("?")[1]);
+    expect(parseEndpoint(params.get("to"))).toEqual({ kind: "npc", poiId: "5482" });
+    expect(params.get("dir")).toBe("1");
   });
 });
 
