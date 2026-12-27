@@ -93,11 +93,15 @@ def _ctx() -> RequestContext:
     return RequestContext(organization_id=uuid.uuid4(), user_id=uuid.uuid4(), org_role=OrgRole.OWNER)
 
 
+# Fixed, not random: pytest-xdist workers must collect identical test ids.
+_LEASE_ID = "5b07bb9a-5a8f-436c-9433-7d0a91a68fde"
+
+
 @pytest.mark.parametrize(("method", "path", "target", "body"), [
     ("post", "/signed-leases", "create_lease", {
         "template_ids": [str(uuid.uuid4())], "applicant_id": str(uuid.uuid4()), "values": {"MOVE-IN DATE": "x"},
     }),
-    ("patch", f"/signed-leases/{uuid.uuid4()}", "update_lease", {"values": {"MOVE-IN DATE": "x"}}),
+    ("patch", f"/signed-leases/{_LEASE_ID}", "update_lease", {"values": {"MOVE-IN DATE": "x"}}),
 ])
 def test_the_routes_answer_422_with_the_reason(method: str, path: str, target: str, body: dict) -> None:
     app.dependency_overrides[require_write_access] = _ctx
