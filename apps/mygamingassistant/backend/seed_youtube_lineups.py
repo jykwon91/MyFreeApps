@@ -25,6 +25,7 @@ from app.models.game.map_zone import MapZone
 from app.models.game.source import Source
 from app.models.game.utility_type import UtilityType
 from app.models.game.lineup import Lineup
+from app.repositories.game import source_repo
 
 
 MIRAGE_ZONE_KEYWORDS = {
@@ -109,23 +110,19 @@ async def main(youtube_url: str) -> None:
         }
 
         # 3. Upsert a Source row for this video
-        existing = (
-            await session.execute(
-                select(Source).where(Source.config_json["video_id"].astext == video_id)
+        source_id = await source_repo.get_active_id_by_url(session, youtube_url)
+        if source_id is None:
+            source_id = uuid.uuid4()
+            session.add(
+                Source(
+                    id=source_id,
+                    kind="manual",
+                    config_json={"video_id": video_id, "url": youtube_url, "channel": channel, "imported_via": "seed_youtube_lineups"},
+                    last_synced_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(timezone.utc),
+                )
             )
-        ).scalar_one_or_none()
-        if existing is None:
-            source = Source(
-                id=uuid.uuid4(),
-                kind="manual",
-                config_json={"video_id": video_id, "url": youtube_url, "channel": channel, "imported_via": "seed_youtube_lineups"},
-                last_synced_at=datetime.now(timezone.utc),
-                created_at=datetime.now(timezone.utc),
-            )
-            session.add(source)
             await session.flush()
-        else:
-            source = existing
 
         # 4. Insert lineups
         inserted = 0
@@ -159,7 +156,7 @@ async def main(youtube_url: str) -> None:
                     chapter_start_seconds=start,
                     chapter_title=ch_title,
                     youtube_video_id=video_id,
-                    source_id=source.id,
+                    source_id=source_id,
                     attribution_url=f"https://youtu.be/{video_id}?t={start}",
                     attribution_author=channel,
                     status="accepted",
