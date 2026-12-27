@@ -1,7 +1,6 @@
 import { SPEC_NAME_FALLBACK } from "@mygamingassistant/api-client/wow/crafting/specNameMap";
 import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
 import { learnAt, skillColors, sourceUnknown } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
-import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
@@ -9,6 +8,7 @@ import type { CraftingProfession, CraftRecipe, CraftRouteOptions, TrainerSkills 
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSIONS_TEST_IDS, type RowState } from "../../../constants/wowProfessions";
+import CraftLearnLine from "./CraftLearnLine";
 import CraftReagentLines from "./CraftReagentLines";
 import RecipeNameLink from "./RecipeNameLink";
 import RouteRowFrame from "./RouteRowFrame";
@@ -53,7 +53,7 @@ export default function CraftOptionsRow({ step, recipes, trainerSkills, state, p
             <Text style={small}>{step.options[index].detail}</Text>
             <SkillColorsLine levels={skillColors(recipe)} />
             <CraftReagentLines place={place} priceBook={priceBook} professionLabel={professionLabel} reagents={recipe.reagents} />
-            <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{learnText(learnAt(recipe, trainerSkills), professionLabel)}</Text>
+            <CraftLearnLine learn={learnAt(recipe, trainerSkills)} place={place} professionLabel={professionLabel} />
           </View>
         );
       })}
