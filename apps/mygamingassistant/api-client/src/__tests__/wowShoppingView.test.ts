@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import sourcesJson from "../wow/data/professions/crafting/classic/sources.json";
+import enchantingJson from "../wow/data/professions/crafting/enchanting.json";
 import tailoringJson from "../wow/data/professions/crafting/tailoring.json";
 import trainerSkillsJson from "../wow/data/professions/crafting/classic/trainerSkills.json";
 import { resolveRoute } from "../wow/crafting/craftRoute";
 import { createPriceBook } from "../wow/crafting/matPrices";
 import { matSourcePlan } from "../wow/crafting/matSourcePlan";
-import { matLineSummary } from "../wow/crafting/matSources";
+import { matLineSummary, soldToYou } from "../wow/crafting/matSources";
 import { shoppingLineSource, shoppingTotal, shoppingTotalText, shoppingView } from "../wow/crafting/shoppingView";
 import { CRAFTING_GUIDES } from "../wow/data/professions/crafting/craftingGuide";
 import { CRAFTING_ROUTES } from "../wow/data/professions/crafting/craftingRoutes";
@@ -116,5 +117,13 @@ describe("matSourcePlan", () => {
     const other = Object.entries(FILE.madeBy).find(([id, by]) => by !== LABEL && matSourcePlan(Number(id), PLACE, LABEL).askMaker);
     expect(other).toBeDefined();
     expect(matSourcePlan(Number(other![0]), PLACE, LABEL).madeBy).toBe(other![1]);
+  });
+
+  it("does not send you to a player for what a vendor of yours sells (a Copper Rod)", () => {
+    const enchanting = enchantingJson as unknown as CraftingFile;
+    const place: CraftPlace = { ...PLACE, file: enchanting };
+    const vendorSold = Object.entries(enchanting.madeBy).find(([id, by]) => by !== "Enchanting" && soldToYou(place.sources.reagent(Number(id)), place.faction));
+    expect(vendorSold).toBeDefined();
+    expect(matSourcePlan(Number(vendorSold![0]), place, "Enchanting").askMaker).toBe(false);
   });
 });

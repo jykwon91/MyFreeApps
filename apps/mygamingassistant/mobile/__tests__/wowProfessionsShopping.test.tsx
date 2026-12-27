@@ -212,7 +212,7 @@ describe("where a material comes from", () => {
     const leather = view.list.buy.find((l) => matSourcePlan(l.id, place, "Leatherworking").alsoMake)!;
     await open(`${PAGE}?p=leatherworking`);
     const panel = await openMaterial(leather.id, leather.name);
-    expect(within(panel).getByText(new RegExp(`^${MAT_SOURCE_TEXT.alsoMake}`), HIDDEN)).toBeTruthy();
+    expect(within(panel).getByText(new RegExp(`^${MAT_SOURCE_TEXT.alsoMake} with .+: \\d+ .+ each\\.$`), HIDDEN)).toBeTruthy();
   });
 });
 
