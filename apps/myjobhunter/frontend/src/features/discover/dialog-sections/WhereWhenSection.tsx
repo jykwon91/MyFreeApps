@@ -1,10 +1,8 @@
-import { FormField } from "@platform/ui";
+import { DIALOG_SELECT_CLASS } from "@/features/discover/dialog-sections/select-class";
+import { FormField, Select } from "@platform/ui";
 import { COUNTRY_OPTIONS, DATE_POSTED_OPTIONS } from "@myjobhunter/api-client/constants/jsearchFilterOptions";
 import type { Country } from "@myjobhunter/api-client/types/discovery/country";
 import type { DatePosted } from "@myjobhunter/api-client/types/discovery/date-posted";
-
-const INPUT_CLASS =
-  "w-full px-3 py-2 border border-input rounded-md bg-background text-foreground";
 
 interface WhereWhenSectionProps {
   country: Country;
@@ -28,10 +26,10 @@ export default function WhereWhenSection({
     <div className="grid grid-cols-2 gap-4">
       <FormField label="Country">
         {(field) => (
-          <select
+          <Select
             value={country}
             onChange={(e) => onCountryChange(e.target.value as Country)}
-            className={INPUT_CLASS}
+            className={DIALOG_SELECT_CLASS}
             {...field}
           >
             {COUNTRY_OPTIONS.map((option) => (
@@ -39,16 +37,16 @@ export default function WhereWhenSection({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </FormField>
 
       <FormField label="Posted">
         {(field) => (
-          <select
+          <Select
             value={datePosted}
             onChange={(e) => onDatePostedChange(e.target.value as DatePosted)}
-            className={INPUT_CLASS}
+            className={DIALOG_SELECT_CLASS}
             {...field}
           >
             {DATE_POSTED_OPTIONS.map((option) => (
@@ -56,7 +54,7 @@ export default function WhereWhenSection({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </FormField>
     </div>
