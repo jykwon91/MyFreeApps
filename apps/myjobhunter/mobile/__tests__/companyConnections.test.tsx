@@ -33,6 +33,7 @@ const COMPANY = companyRecord({ id: COMPANY_ID, name: "Test Company 1" });
 const APPLICATION = applicationDetailRecord({ id: "app-1", company_id: COMPANY_ID });
 const ADA = linkedInConnectionRecord({ id: "k-1", first_name: "Test", last_name: "Person 1", position: "Recruiter", profile_url: "https://www.linkedin.com/in/test-person-1" });
 const BEN = linkedInConnectionRecord({ id: "k-2", first_name: "Test", last_name: "Person 2", position: "Designer", person_id: "p-2" });
+const UNSAFE = linkedInConnectionRecord({ id: "k-3", last_name: "Person 3", profile_url: "javascript:void(0)" });
 const TITLE = MESSAGES.atCompany("Test Company 1");
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
@@ -79,7 +80,7 @@ describe("connections at the company, on the company screen", () => {
 
     expect(await screen.findByTestId("connections-at-company-skeleton", SHOWN)).toBeTruthy();
     expect(screen.getByText(TITLE)).toBeTruthy();
-    await held.answer(0, { status: 200, data: { items: [ADA, BEN], total: 2 } });
+    await held.answer(0, { status: 200, data: { items: [ADA, BEN, UNSAFE], total: 3 } });
 
     expect(await screen.findByText("Test Person 1")).toBeTruthy();
     expect(screen.getByText("Recruiter")).toBeTruthy();
@@ -87,8 +88,9 @@ describe("connections at the company, on the company screen", () => {
 
     await fireEvent.press(screen.getByRole("link", { name: MESSAGES.openProfileLabel("Test Person 1") }));
     await waitFor(() => expect(openURL).toHaveBeenCalledWith("https://www.linkedin.com/in/test-person-1"));
-    // No profile address, no link.
+    // No profile address, or one that is not http(s), gives no link.
     expect(screen.queryByRole("link", { name: MESSAGES.openProfileLabel("Test Person 2") })).toBeNull();
+    expect(screen.queryByRole("link", { name: MESSAGES.openProfileLabel("Test Person 3") })).toBeNull();
   });
 
   it("marks the connections already saved as Tracked, with no Track button", async () => {

@@ -124,6 +124,29 @@ describe("Find on LinkedIn on the company screen", () => {
   });
 });
 
+describe("Find on LinkedIn in the screens' own skeletons", () => {
+  it("is drawn in the company screen's skeleton while the company loads", async () => {
+    const held = heldReplies();
+    serve({ ...companyDetailRoutes(COMPANY), [`GET /companies/${COMPANY_ID}`]: held.route });
+    await renderCompanyDetail(COMPANY_ID);
+
+    expect(await screen.findByTestId("company-detail-skeleton", SHOWN)).toBeTruthy();
+    expect(screen.getByTestId("skeleton-find-on-linkedin", SHOWN)).toBeTruthy();
+    expect(screen.getAllByTestId("linkedin-search-skeleton-row", SHOWN).length).toBeGreaterThan(0);
+    await held.answerAll({ status: 200, data: COMPANY });
+  });
+
+  it("is drawn in the application screen's skeleton while the application loads", async () => {
+    const held = heldReplies();
+    serve({ ...applicationDetailRoutes(APPLICATION), [`GET /applications/${APPLICATION.id}`]: held.route });
+    await renderApplicationDetail(APPLICATION.id);
+
+    expect(await screen.findByTestId("application-detail-skeleton", SHOWN)).toBeTruthy();
+    expect(screen.getByTestId("skeleton-find-on-linkedin", SHOWN)).toBeTruthy();
+    await held.answerAll({ status: 200, data: APPLICATION });
+  });
+});
+
 describe("Find on LinkedIn on the application screen", () => {
   it("adds the search for the role, from the application's title", async () => {
     serve({ ...applicationDetailRoutes(APPLICATION), [`GET /companies/${COMPANY_ID}`]: () => ({ status: 200, data: COMPANY }), ...schools() });
