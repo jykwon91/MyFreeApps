@@ -27,7 +27,7 @@ export default function PastTurn({ turn, languageName }: PastTurnProps) {
           onReplaySlow={NO_REPLAY}
         />
       )}
-      {!cutOff && <CorrectionList corrections={turn.corrections ?? []} languageName={languageName} />}
+      {!cutOff && <CorrectionList corrections={turn.corrections?.items ?? []} languageName={languageName} />}
     </li>
   );
 }

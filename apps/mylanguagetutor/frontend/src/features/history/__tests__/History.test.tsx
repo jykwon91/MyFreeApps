@@ -52,9 +52,11 @@ const DETAIL: TutorSessionDetail = {
       status: "complete",
       learner_text: "Yo quiero un café",
       reply_text: "¡Claro!",
-      corrections: [
-        { error_span: "Yo quiero", corrected_span: "Quisiera", full_corrected_sentence: "Quisiera un café", error_type: "lexical", severity: "minor", feedback_move: "recast", explanation: "Softer when ordering." },
-      ],
+      corrections: {
+        items: [{ error_span: "Yo quiero", corrected_span: "Quisiera", full_corrected_sentence: "Quisiera un café", error_type: "lexical", severity: "minor", feedback_move: "recast", explanation: "Softer when ordering." }],
+        retry_prompt: null,
+        scenario_state: { goals_met: [0], complete: false },
+      },
       translation_text: "Sure!",
       created_at: "2026-12-20T15:31:00Z",
     },

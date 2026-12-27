@@ -33,7 +33,7 @@ const CAFE: TutorSessionDetail = {
       status: "complete",
       learner_text: "Quiero un café",
       reply_text: "¡Claro! ¿Algo más?",
-      corrections: [correctionOf()],
+      corrections: { items: [correctionOf()], retry_prompt: null, scenario_state: { goals_met: [0], complete: false } },
       translation_text: "Sure! Anything else?",
       created_at: NOW,
     },
