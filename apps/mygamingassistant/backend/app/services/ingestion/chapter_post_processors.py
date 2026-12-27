@@ -30,11 +30,9 @@ import logging
 from collections.abc import Sequence
 from typing import Optional
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.game.game import Game
-from app.models.game.utility_type import UtilityType
+from app.repositories.game import game_repo
 from app.services.classification.classification_result import ClassificationResult
 from app.services.ingestion.chapter_post_process_context import (
     ChapterPostProcessContext,
@@ -75,13 +73,9 @@ async def _resolve_utility_hint(
         or result.confidence <= _HINT_MIN_CONFIDENCE
     ):
         return None
-    return (
-        await db.execute(
-            select(UtilityType.slug).where(
-                UtilityType.id == result.suggested_utility_type_id
-            )
-        )
-    ).scalar_one_or_none()
+    return await game_repo.get_utility_type_slug_by_id(
+        db, result.suggested_utility_type_id
+    )
 
 
 async def _resolve_game_hint(
@@ -102,11 +96,7 @@ async def _resolve_game_hint(
         or result.confidence <= _HINT_MIN_CONFIDENCE
     ):
         return None
-    return (
-        await db.execute(
-            select(Game.slug).where(Game.id == result.suggested_game_id)
-        )
-    ).scalar_one_or_none()
+    return await game_repo.get_game_slug_by_id(db, result.suggested_game_id)
 
 
 def _log_ids(ctx: ChapterPostProcessContext) -> tuple[object, str, int, object]:
