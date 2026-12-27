@@ -14,7 +14,7 @@ import { useLeaseHouseChoice } from "../leases/useLeaseHouseChoice";
 import { isOutOfDateForm, newLeaseFailure } from "./newLeaseFailure";
 import PlaceholderField from "./PlaceholderField";
 import type { PlaceholderEdits } from "@mybookkeeper/api-client/types/lease/placeholder-edits";
-import { hasChanges, leaseValues, missingRequired, placeholderProvenance, placeholderValue, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
+import { hasChanges, leaseValues, missingRequired, placeholderDisplayValue, placeholderProvenance, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
 import { useLeaveNewLeaseFlow } from "./useLeaveNewLeaseFlow";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -210,7 +210,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, inquiry
               inputType={field.placeholder.input_type}
               label={field.placeholder.display_label}
               required={field.placeholder.required}
-              value={placeholderValue(field, edits)}
+              value={placeholderDisplayValue(field, edits, decimalSeparator)}
             />
           </View>
         );

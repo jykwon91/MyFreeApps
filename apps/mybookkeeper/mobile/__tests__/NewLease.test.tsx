@@ -479,6 +479,17 @@ describe("what goes in the lease", () => {
     expect(sent(server.creates[0]).values).toEqual({ Rent: "1500.00", Deposit: "1.000,50" });
   });
 
+  it("shows a pulled number with the keypad's own decimal mark, so a digit typed after it is read as another decimal", async () => {
+    mockDecimalSeparator = ",";
+    const server = startServer({ fields: [aField("Rent", { type: "number", value: "1200.00" })] });
+    await openDetails();
+    const rent = await screen.findByLabelText(fieldLabel("Rent"));
+    expect(rent.props.value).toBe("1200,00");
+    await fireEvent.changeText(rent, "1200,005");
+    await pressCreate();
+    expect(sent(server.creates[0]).values).toEqual({ Rent: "1200,005" });
+  });
+
   it("doesn't ask for what is worked out when the files are made, and says so", async () => {
     const server = startServer({ fields: [aField("Rent", { type: "number", value: "1500" }), aField("Total", { type: "computed" }), aField("Landlord signature", { type: "signature" })] });
     await openDetails();
