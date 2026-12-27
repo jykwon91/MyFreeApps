@@ -90,6 +90,15 @@ describe("HoldingsBody", () => {
     expect(screen.queryByTestId("holdings-value-coverage")).not.toBeInTheDocument();
   });
 
+  it("shows $0.00, not 'Not available', and no coverage note for a holding that is genuinely worth nothing", () => {
+    const worthless = holding({
+      id: "h4", price: "0.00000000", value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({ data: { ...LOADED, holdings: [worthless], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } } });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("$0.00");
+    expect(screen.queryByTestId("holdings-value-coverage")).not.toBeInTheDocument();
+  });
+
   it("keeps the partial total and says how many holdings it leaves out", () => {
     const unpriced = holding({
       id: "h3", ticker_symbol: "XYZ", price: null, price_as_of: null, value_cents: null,
@@ -160,14 +169,14 @@ describe("HoldingsBody", () => {
   });
 
   it("an empty manual account offers to add the first holding", async () => {
-    const props = renderBody({ data: { ...LOADED, holdings: [], allocation: [] } });
+    const props = renderBody({ data: { ...LOADED, holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } } });
     expect(screen.getByText(MSG.noHoldingsManual)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: MSG.addFirst }));
     expect(props.onAdd).toHaveBeenCalled();
   });
 
   it("an empty synced account says they come with the next sync", () => {
-    renderBody({ data: { ...LOADED, holdings: [], allocation: [] }, canAddManually: false });
+    renderBody({ data: { ...LOADED, holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }, canAddManually: false });
     expect(screen.getByText(MSG.noHoldingsSynced)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: MSG.addFirst })).not.toBeInTheDocument();
   });

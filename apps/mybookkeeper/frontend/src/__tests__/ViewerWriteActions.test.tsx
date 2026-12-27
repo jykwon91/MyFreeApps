@@ -246,7 +246,7 @@ describe("an empty list says nothing about adding, to a viewer", () => {
   it("holdings", () => {
     render(
       <HoldingsBody
-        data={{ financial_account_id: null, currency: "USD", holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: null, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }}
+        data={{ financial_account_id: null, currency: "USD", holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }}
         isLoading={false} isError={false} isRetrying={false} onRetry={vi.fn()} canAddManually onAdd={vi.fn()} onEdit={vi.fn()} onRemove={vi.fn()}
       />,
     );

@@ -218,6 +218,20 @@ describe("the investments screen", () => {
     expect(screen.queryByText(MSG.valueMissingCoverage(1), SHOWN)).toBeNull();
   });
 
+  it("shows $0.00 with no 'Not available' and no coverage line for a holding that is genuinely worth nothing", async () => {
+    const worthless = aHolding(1, { value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null });
+    startInvestmentsServer({
+      all: aHoldingList({
+        holdings: [worthless],
+        totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
+      }),
+    });
+    await loaded();
+    expect(shown("investments-total-value-amount")).toBe("$0.00");
+    expect(within(screen.getByTestId("investments-total-value")).queryByText(MSG.totalValueNotAvailable, SHOWN)).toBeNull();
+    expect(screen.queryByText(MSG.valueMissingCoverage(1), SHOWN)).toBeNull();
+  });
+
   it("says the value isn't available, with no total of zero and no empty By type card, when no holding has a value", async () => {
     const unknown = (n: number) => aHolding(n, { value_cents: null, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null });
     startInvestmentsServer({
@@ -379,7 +393,7 @@ describe("the investments screen", () => {
   });
 
   describe("an account with no holdings", () => {
-    const EMPTY = aHoldingList({ holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: null, unpriced_count: 2, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
+    const EMPTY = aHoldingList({ holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
 
     it("invites an owner to add the first one when the account is kept by hand, and opens the form", async () => {
       startInvestmentsServer({ all: EMPTY }, [TEST_ACCOUNT_1]);
@@ -489,7 +503,7 @@ describe("the investments screen", () => {
 
     it("says nothing when it opens, then once per change what the account now holds, or that it couldn't load", async () => {
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
-      const empty = aHoldingList({ holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: null, unpriced_count: 2, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
+      const empty = aHoldingList({ holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } });
       const server = startInvestmentsServer({ a2: empty }, TWO);
       await loaded();
       expect(announce).not.toHaveBeenCalled();

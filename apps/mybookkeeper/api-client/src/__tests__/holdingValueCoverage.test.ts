@@ -14,11 +14,13 @@ describe("holding value coverage", () => {
     expect(hasNoKnownValue(totals(null, 2))).toBe(true);
     expect(hasNoKnownValue(totals(100, 1))).toBe(false);
     expect(hasNoKnownValue(totals(0, 0))).toBe(false);
+    expect(hasNoKnownValue(totals(0, 1))).toBe(false);
   });
 
   it("is partial only when some holdings are unpriced and some are priced", () => {
     expect(hasPartialValue(totals(100, 1))).toBe(true);
     expect(hasPartialValue(totals(100, 0))).toBe(false);
     expect(hasPartialValue(totals(null, 2))).toBe(false);
+    expect(hasPartialValue(totals(0, 0))).toBe(false);
   });
 });

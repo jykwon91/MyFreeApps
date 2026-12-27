@@ -162,6 +162,8 @@ def _totals_for(*values: int | None):
         ((100, None), 100, 100, 1),
         ((None, None), 0, None, 2),
         ((), 0, 0, 0),
+        ((0,), 0, 0, 0),
+        ((0, None), 0, 0, 1),
     ],
 )
 def test_totals_say_how_many_holdings_have_no_value_and_a_null_total_when_none_do(
