@@ -199,6 +199,7 @@ async def _load_context(
             tenant_email=tenant_email,
             property_address=property_address,
             property_id=txn.property_id,
+            applicant_id=applicant.id,
             lease_id=lease_id,
             integration=integration,
             landlord_name=resolve_landlord_name(host_user),
@@ -267,10 +268,11 @@ async def send_receipt(
         txn = await transaction_repo.get_by_id(db, transaction_id, organization_id)
         if txn is None:
             raise LookupError(f"Transaction {transaction_id} disappeared")
-        if txn.property_id != ctx.property_id:
-            # Re-filed since the address was read: raising rolls the claim back, so the receipt
-            # stays pending and the next send names the new house.
-            raise ReceiptRefiledError("The payment was moved to another house, so the receipt's lease and period were updated. Check the period and send again.")
+        if (txn.property_id, txn.applicant_id) != (ctx.property_id, ctx.applicant_id):
+            # Re-filed (another house) or re-attributed (another tenant) since the address and
+            # email were read: raising rolls the claim back, manual or automatic, so the receipt
+            # stays pending and the next send names the new house or tenant.
+            raise ReceiptRefiledError("The payment was moved to another house or tenant, so the receipt was updated. Check it and send again.")
         lease_moved = await realign_claimed_receipt(
             db, txn=txn, claimed=claimed, user_id=user_id, organization_id=organization_id,
         )

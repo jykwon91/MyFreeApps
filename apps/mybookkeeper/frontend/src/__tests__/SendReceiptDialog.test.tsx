@@ -220,7 +220,7 @@ describe("SendReceiptDialog", () => {
   });
 
   it("shows the server's sentence for a request it can't act on", async () => {
-    const detail = "This tenant has no signed lease to file the receipt under. Add the lease, then send.";
+    const detail = "This tenant has no lease to file the receipt under. Add their lease (for the house the payment is filed under, if it has one), or move the payment to the right house, then send.";
     mockSendReceipt.mockReturnValue({
       unwrap: () => Promise.reject({ data: { detail } }),
     });

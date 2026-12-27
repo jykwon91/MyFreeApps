@@ -421,7 +421,7 @@ async def _send_until_the_pdf(db: AsyncSession, ids, s: Setup, ctx_house, *, aut
     """Run send_receipt to the point it builds the PDF; returns what the PDF was built with."""
     receipt = await pending_rent_receipt_repo.get_by_transaction_id(db, s.txn.id, ids[0])
     ctx = SimpleNamespace(
-        receipt=receipt, property_id=ctx_house, integration=SimpleNamespace(), lease_id=s.earlier.id,
+        receipt=receipt, property_id=ctx_house, applicant_id=s.txn.applicant_id, integration=SimpleNamespace(), lease_id=s.earlier.id,
         tenant_name="Sam", tenant_email="sam@example.com", property_address="1 First Street",
         landlord_name="Host",
     )
@@ -467,7 +467,7 @@ async def test_a_send_prepared_for_another_house_is_not_claimed(db: AsyncSession
     receipt = await _receipt(db, ids, s.txn)
     pdf = MagicMock()
     ctx = SimpleNamespace(
-        receipt=receipt, property_id=s.second.id, integration=SimpleNamespace(), lease_id=s.later.id,
+        receipt=receipt, property_id=s.second.id, applicant_id=s.txn.applicant_id, integration=SimpleNamespace(), lease_id=s.later.id,
     )
 
     with patch.object(receipt_send_service, "_load_context", AsyncMock(return_value=ctx)), \

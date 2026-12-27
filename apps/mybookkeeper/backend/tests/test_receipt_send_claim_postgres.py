@@ -55,7 +55,7 @@ def _services_use_the_test_database(seeded: Seeded) -> Iterator[None]:
 
 async def _send(seeded: Seeded, house, pdf: MagicMock, *, automatic: bool) -> None:
     ctx = SimpleNamespace(
-        receipt=await receipt_of(seeded), property_id=house, integration=SimpleNamespace(), lease_id=seeded.later_lease,
+        receipt=await receipt_of(seeded), property_id=house, applicant_id=(await receipt_of(seeded)).applicant_id, integration=SimpleNamespace(), lease_id=seeded.later_lease,
         tenant_name="Sam", tenant_email="sam@example.com", property_address="NEW HOUSE ADDRESS", landlord_name="Host",
     )
     with patch.object(receipt_send_service, "_load_context", AsyncMock(return_value=ctx)), \
