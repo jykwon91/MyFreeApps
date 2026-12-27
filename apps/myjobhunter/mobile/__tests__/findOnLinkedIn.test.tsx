@@ -191,11 +191,10 @@ describe("the Find on LinkedIn skeleton at a large text size", () => {
     const heights = async (scale: number) => {
       setFontScale(scale);
       const { unmount } = await render(<FindOnLinkedInScreenSkeleton />);
-      const rows = screen.getAllByTestId("linkedin-search-skeleton-row", SHOWN);
-      const label = StyleSheet.flatten(rows[0].children[0] && (rows[0].children[0] as { props: { style: object } }).props.style).height as number;
-      const section = StyleSheet.flatten((screen.getByTestId("skeleton-find-on-linkedin", SHOWN).children[0] as { children: { props: { style: object } }[] }).children[1].props.style).height as number;
+      const height = (testID: string): number => Number(StyleSheet.flatten(screen.getAllByTestId(testID, SHOWN)[0].props.style).height);
+      const sizes = { label: height("linkedin-search-label-skeleton"), hint: height("linkedin-hint-skeleton") };
       unmount();
-      return { label, hint: section };
+      return sizes;
     };
     const normal = await heights(1);
     const large = await heights(2);

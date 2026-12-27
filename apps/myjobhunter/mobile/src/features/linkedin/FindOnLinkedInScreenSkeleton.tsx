@@ -12,7 +12,7 @@ export default function FindOnLinkedInScreenSkeleton() {
     <View style={{ gap: spacing.md }} testID="skeleton-find-on-linkedin">
       <View style={{ gap: spacing.xs }}>
         <Skeleton height={22} width="40%" />
-        <Skeleton height={hintHeight} width="90%" />
+        <Skeleton height={hintHeight} testID="linkedin-hint-skeleton" width="90%" />
       </View>
       <LinkedInSearchRowsSkeleton />
     </View>

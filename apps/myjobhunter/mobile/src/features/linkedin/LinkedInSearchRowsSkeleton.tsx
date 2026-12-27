@@ -13,7 +13,7 @@ export default function LinkedInSearchRowsSkeleton() {
     <View style={{ gap: spacing.md }}>
       {ROWS.map((row) => (
         <View key={row} style={{ gap: spacing.xs }} testID="linkedin-search-skeleton-row">
-          <Skeleton height={labelHeight} width="40%" />
+          <Skeleton height={labelHeight} testID="linkedin-search-label-skeleton" width="40%" />
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             <Skeleton borderRadius={radius.md} height={MIN_TOUCH_TARGET} style={{ flex: 1 }} />
             <Skeleton borderRadius={radius.md} height={MIN_TOUCH_TARGET} width={PHONE.searchButtonMinWidth} />
