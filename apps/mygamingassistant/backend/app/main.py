@@ -27,6 +27,7 @@ from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api import (
     account,
@@ -61,6 +62,7 @@ from app.api import (
 from app.core.audit import current_user_id
 from app.core.auth import auth_backend, fastapi_users
 from app.core.config import Settings, settings
+from app.db.session import unit_of_work
 from app.core.media_public_base_url_guard import check_media_public_base_url_resolvable
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.rate_limit import (
@@ -374,6 +376,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         anthropic_required=settings.enable_classifier,
         on_startup=_on_startup,
         prune_client_errors=client_errors.prune_on_startup,
+        prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     )
 
     app = FastAPI(

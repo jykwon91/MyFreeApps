@@ -27,6 +27,7 @@ from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.services.seed_admin_service import build_seed_admin_hook
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api import account, admin, catalog, client_errors, health, data_retention, mobile_auth, profile, sessions, totp, turns, usage
 from app.core.audit import AUDIT_CONFIG
@@ -67,6 +68,7 @@ lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
     prune_client_errors=client_errors.prune_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     bucket_init=ensure_bucket,
     # The whole app is the tutor: booting without a key is a broken deploy,
     # not a degraded mode. (LTUTOR_GLOBAL_DAILY_UNITS=0 is the deliberate off switch.)
