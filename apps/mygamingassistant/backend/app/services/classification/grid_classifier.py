@@ -253,7 +253,9 @@ async def classify_frames_for_lineup_decision(
             user_content=user_content,
         )
     except anthropic.APIError as exc:
-        failure = classifier_api_failure(exc, log_prefix="classify_frames", logger=logger)
+        failure = classifier_api_failure(
+            exc, log_prefix="classify_frames", logger=logger, item="chapter", item_id=chapter_title
+        )
         return ClassificationResult(
             success=False,
             error_codes=failure.error_codes,

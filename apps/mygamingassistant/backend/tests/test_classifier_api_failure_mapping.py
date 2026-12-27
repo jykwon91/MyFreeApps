@@ -6,6 +6,8 @@ type and status, never from message text.
 """
 from __future__ import annotations
 
+import logging
+import re
 from collections.abc import Awaitable, Callable
 from unittest.mock import patch
 
@@ -132,3 +134,31 @@ async def test_the_error_code_never_comes_from_the_message_text(db: AsyncSession
 
     assert result.error_codes == ["invalid_request_error"]
     assert result.failure_kind is ClassifierFailureKind.CHAPTER
+
+
+_ITEM = {
+    "grid": r"chapter='A'",
+    "single_image": r"lineup_id=UUID\('[0-9a-f-]{36}'\)",
+    "throw_timing": r"chapter='A'",
+    "stand_timing": r"chapter='A'",
+    "aim_timing": r"chapter='A'",
+    "throw_technique": r"chapter='A'",
+}
+
+
+@pytest.mark.asyncio
+@_ALL
+async def test_the_failure_log_names_the_chapter_or_lineup_but_not_the_message(
+    db: AsyncSession, name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    exc = _status_error(anthropic.RateLimitError, 429, "rate_limit_error")
+    exc.message = "secret message text"
+
+    with caplog.at_level(logging.WARNING, logger=f"{_PREFIX}.{_CLASSIFIERS[name][0]}"):
+        await _fail_with(db, name, exc)
+
+    [record] = [r for r in caplog.records if "classifier call failed" in r.getMessage()]
+    assert record.name == f"{_PREFIX}.{_CLASSIFIERS[name][0]}"
+    assert re.search(_ITEM[name], record.getMessage())
+    assert "error_type=rate_limit_error status=429" in record.getMessage()
+    assert "secret message text" not in caplog.text

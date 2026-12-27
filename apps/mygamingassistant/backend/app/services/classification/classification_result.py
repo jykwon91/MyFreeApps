@@ -1,9 +1,9 @@
 """ClassificationResult — structured output from the Claude lineup classifier.
 
 Callers inspect success first; on failure they route on ``failure_kind``
-(retry, count against the chapter, or stop), set from the exception class.
-``error_codes`` carries the Claude API error type(s) for logs and the operator,
-not for routing.
+(retry, count against the chapter, or stop), which ``classifier_api_failure`` sets from
+the shared Anthropic error mapping (the error's class, HTTP status and ``error.type``).
+``error_codes`` carries the failure's code(s) for logs and the operator, not for routing.
 
 Per rules/check-third-party-error-codes.md: never return bare bool; always
 surface error types so callers and Sentry dashboards can diagnose failures.
@@ -25,8 +25,9 @@ class ClassificationResult(ClassifierCallFailureFields):
 
     On failure:
       success=False, suggested_* fields None, error_codes contains the
-      Anthropic API error type string(s) (e.g. 'rate_limit_error',
-      'api_error', 'invalid_request_error').
+      failure's code(s): Anthropic's own ``error.type`` (e.g. 'rate_limit_error',
+      'invalid_request_error'), ``http_<status>`` when the error body has no
+      type, or ``connection_error`` for a transport failure.
     """
 
     success: bool
@@ -57,9 +58,10 @@ class ClassificationResult(ClassifierCallFailureFields):
     # Human-readable reasoning from the model; includes slug-resolution failures.
     reasoning: str = ""
 
-    # Anthropic API error types on failure (empty list on success).
-    # Populated from anthropic.APIError / APIStatusError.type field.
-    # Used by callers to distinguish rate limits from config errors.
+    # Failure codes (empty list on success): on an Anthropic API failure,
+    # ``error.type`` (``http_<status>`` when the body has none,
+    # ``connection_error`` for a transport failure), set by
+    # ``classifier_api_failure``. Routing uses ``failure_kind``, not these strings.
     error_codes: list[str] = field(default_factory=list)
 
     # Structured, machine-readable classification failures (per

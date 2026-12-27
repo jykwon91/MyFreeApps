@@ -250,7 +250,9 @@ async def classify_throw_technique_from_frames(
             user_content=user_content,
         )
     except anthropic.APIError as exc:
-        failure = classifier_api_failure(exc, log_prefix="throw_technique", logger=logger)
+        failure = classifier_api_failure(
+            exc, log_prefix="throw_technique", logger=logger, item="chapter", item_id=chapter_title
+        )
         return ThrowTechniqueResult(
             success=False,
             error_codes=failure.error_codes,

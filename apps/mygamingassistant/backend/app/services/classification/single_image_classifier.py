@@ -208,7 +208,9 @@ async def classify_lineup(
             user_content=user_content,
         )
     except anthropic.APIError as exc:
-        failure = classifier_api_failure(exc, log_prefix="classify_lineup", logger=logger)
+        failure = classifier_api_failure(
+            exc, log_prefix="classify_lineup", logger=logger, item="lineup_id", item_id=lineup_id
+        )
         return ClassificationResult(
             success=False,
             error_codes=failure.error_codes,
