@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "MyQuickList",
+    "slug": "myquicklist",
+    "scheme": "myquicklist",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "config": { "usesNonExemptEncryption": false },
+      "bundleIdentifier": "org.myfreeapps.myquicklist"
+    },
+    "android": {
+      "allowBackup": false,
+      "package": "org.myfreeapps.myquicklist"
+    },
+    "plugins": ["expo-router", "@platform/mobile"]
+  }
+}

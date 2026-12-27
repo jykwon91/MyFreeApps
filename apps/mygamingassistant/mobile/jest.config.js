@@ -24,6 +24,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",
     "<rootDir>/../../../packages/shared-mobile/jest/keyboardController.js",
     "<rootDir>/../../../packages/shared-mobile/jest/netinfo.js",
+    "<rootDir>/../../../packages/shared-mobile/jest/safeAreaInsets.js",
     "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
     // The World Map's gestures, driven in tests with fireGestureHandler.
@@ -36,6 +37,7 @@ module.exports = {
     "<rootDir>/test-support/failOnUnmockedFetch.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetStoresAfterAll.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetMockKeyboardBeforeEach.ts",
+    "<rootDir>/../../../packages/shared-mobile/test-support/resetFontScaleBeforeEach.ts",
   ],
   // The preset turns this on, which would pass a project whose tests all went missing.
   passWithNoTests: false,

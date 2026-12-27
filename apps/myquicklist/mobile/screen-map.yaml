@@ -1,0 +1,17 @@
+routes:
+  /:
+    not_on_mobile: Not built yet.
+  /forgot-password:
+    screen: forgot-password
+  /login:
+    screen: sign-in
+  /reset-password:
+    not_on_mobile: Not built yet.
+  /security:
+    not_on_mobile: Not built yet.
+  /settings:
+    not_on_mobile: Not built yet.
+  /support-myfreeapps:
+    not_on_mobile: Not built yet.
+  /verify-email:
+    not_on_mobile: Not built yet.

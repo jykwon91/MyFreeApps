@@ -75,8 +75,7 @@ PATH_RULES: dict[str, list[str]] = {
     "myrecipes": _web_app_rules("myrecipes"),
     # No mobile app yet, so only the shared phone package is carved out.
     "mypizzatracker": [*_web_app_rules("mypizzatracker", phone_excluded=False), "!packages/shared-mobile/**"],
-    # No mobile app yet, so only the shared phone package is carved out.
-    "myquicklist": [*_web_app_rules("myquicklist", phone_excluded=False), "!packages/shared-mobile/**"],
+    "myquicklist": _web_app_rules("myquicklist"),
     # Landing CI also tests the log search stack.
     "landing": [
         "sites/landing/**",
@@ -116,6 +115,12 @@ PATH_RULES: dict[str, list[str]] = {
         "apps/myrecipes/api-client/**",
         *_MOBILE_PATHS,
         ".github/workflows/ci-mobile-myrecipes.yml",
+    ],
+    "mobile_myquicklist": [
+        "apps/myquicklist/mobile/**",
+        "apps/myquicklist/api-client/**",
+        *_MOBILE_PATHS,
+        ".github/workflows/ci-mobile-myquicklist.yml",
     ],
     "mobile_foundation": [
         "packages/shared-core/**",

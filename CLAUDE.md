@@ -108,7 +108,7 @@ it's imported, so the app dies at its root layout. Install one once per device w
 and rebuild it after adding a native dependency. Then `npm start` (`expo start`) serves JavaScript to it;
 expo-dev-client makes that the default target.
 
-Before the first `eas build` in MyJobHunter, MyLanguageTutor or MyRecipes, run `npx eas-cli init` once in
+Before the first `eas build` in MyJobHunter, MyLanguageTutor, MyRecipes or MyQuickList, run `npx eas-cli init` once in
 its `mobile/` directory, interactively, as owner `jykwon91`. It links the EAS project and writes its id
 into `app.json`: commit that change. MyBookkeeper is already linked. An internal iOS build for a device
 installs only on registered devices, so run `npx eas-cli device:create` and register the iPhone first;

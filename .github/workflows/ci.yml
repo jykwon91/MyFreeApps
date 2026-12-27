@@ -66,6 +66,7 @@ jobs:
       mobile_mygamingassistant: ${{ steps.filter.outputs.mobile_mygamingassistant }}
       mobile_mylanguagetutor: ${{ steps.filter.outputs.mobile_mylanguagetutor }}
       mobile_myrecipes: ${{ steps.filter.outputs.mobile_myrecipes }}
+      mobile_myquicklist: ${{ steps.filter.outputs.mobile_myquicklist }}
       mobile_foundation: ${{ steps.filter.outputs.mobile_foundation }}
       shared_frontend: ${{ steps.filter.outputs.shared_frontend }}
       shared_backend: ${{ steps.filter.outputs.shared_backend }}
@@ -271,6 +272,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mobile_myrecipes != 'false' }}
     uses: ./.github/workflows/ci-mobile-myrecipes.yml
 
+  mobile-myquicklist:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.mobile_myquicklist != 'false' }}
+    uses: ./.github/workflows/ci-mobile-myquicklist.yml
+
   # The one required status check (see the header). Skipped, hence passing, when none of
   # the three areas it covers is relevant; otherwise each relevant one must have passed.
   ci-gate:
@@ -303,6 +309,7 @@ jobs:
       - mobile-mygamingassistant
       - mobile-mylanguagetutor
       - mobile-myrecipes
+      - mobile-myquicklist
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
