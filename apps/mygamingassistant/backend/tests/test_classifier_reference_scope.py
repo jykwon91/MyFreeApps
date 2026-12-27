@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.game.agent import Agent
 from app.models.game.game import Game
 from app.models.game.lineup import Lineup
 from app.models.game.map import Map
@@ -26,7 +27,7 @@ from app.repositories.game.reference_repo import (
     load_reference_data,
 )
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
-from app.services.classification.reference_scope import load_scoped_reference
+from app.services.classification.reference_scope import load_scoped_reference, validate_source_hints
 from app.services.classification.scope_guards import CROSS_GAME_CONFIDENCE_PENALTY
 from app.services.classification.single_image_classifier import classify_lineup
 
@@ -181,6 +182,22 @@ async def test_unknown_hint_is_loud_not_all_games(db, two_games, hints, scope):
     with pytest.raises(ReferenceScopeError) as exc_info:
         await load_scoped_reference(db, **hints)
     assert exc_info.value.code == f"reference_scope_error:{scope}"
+
+
+async def test_validate_source_hints_rejects_unknown_agent_beside_valid_map(db, two_games):
+    with pytest.raises(ReferenceScopeError) as exc_info:
+        await validate_source_hints(
+            db, map_hint=f"val-map-{_SFX}", game_hint=f"val-{_SFX}", agent_hint="nope-agent"
+        )
+    assert exc_info.value.code == "reference_scope_error:agent_hint"
+
+
+async def test_validate_source_hints_accepts_known_agent_beside_valid_map(db, two_games):
+    db.add(Agent(game_id=two_games["val"].id, slug=f"sova-{_SFX}", name="Sova"))
+    await db.flush()
+    await validate_source_hints(
+        db, map_hint=f"val-map-{_SFX}", agent_hint=f"sova-{_SFX}"
+    )
 
 
 @pytest.mark.parametrize("classify", _CLASSIFIERS)
