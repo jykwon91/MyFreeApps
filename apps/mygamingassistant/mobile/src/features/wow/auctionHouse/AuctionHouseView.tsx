@@ -3,6 +3,7 @@ import { lookupAuctionItems } from "@mygamingassistant/api-client/wow/lib/auctio
 import { auctionResultsCountText } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionResultsCountText";
 import { AUCTION_LIST_COPY, noPricesText } from "@mygamingassistant/api-client/wow/data/auctionHouse/auctionFilterLabels";
 import { useAuctionGearData } from "@mygamingassistant/api-client/wow/hooks/useAuctionGearData";
+import { gearFilterActive } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
 import { auctionDataFailure } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionDataFailure";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
 import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIconFile";
@@ -61,7 +62,7 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   const priceState = useAuctionPrices(house);
   const { prices, server } = priceState;
   const icons = useWowIconFile();
-  const [isGearOpen, setIsGearOpen] = useState(false);
+  const [isGearOpen, setIsGearOpen] = useState(() => gearFilterActive(phoneAuctionFilters(filters)));
   const [openSheet, setOpenSheet] = useState<"filters" | "sort" | null>(null);
   const [opened, setOpened] = useState<{ item: AuctionPrice; isOpen: boolean } | null>(null);
   // The count and the house are read out for what the reader changed, not when the screen opens.
@@ -72,12 +73,18 @@ export default function AuctionHouseView({ house, onHouseChange, filters, onFilt
   const deferred = useDeferredValue(filters);
   const applied = useMemo(() => phoneAuctionFilters({ ...deferred, query: searched }), [deferred, searched]);
   // What the filters in the route say, as the phone has them: the gear, category and top-pick loads start once something asks for them.
-  const data = useAuctionGearData(phoneAuctionFilters(filters), isGearOpen);
-  const dataFailure = auctionDataFailure(phoneAuctionFilters(filters), data);
+  const phoneFilters = phoneAuctionFilters(filters);
+  const data = useAuctionGearData(phoneFilters, isGearOpen);
+  const dataFailure = auctionDataFailure(phoneFilters, data);
+  const { gearById, categoriesIndex, bisPicks, gearClass } = data;
   const needsIcons = applied.qualities.length > 0 || applied.sort === "quality";
   const status = auctionListStatus({ prices: priceState.status, hasPrices: (prices?.byId.size ?? 0) > 0, needsIcons, icons: icons.status, hasDataFailure: dataFailure !== null, isDataPending: data.isPending });
   const iconFile = icons.status === "ready" ? icons.data : null;
-  const context = useMemo(() => phoneAuctionContext(iconFile ? (id) => itemQuality(id, iconFile) : NO_QUALITY, data), [iconFile, data]);
+  // Depends on the loaded data itself, not the hook's result (a new object each render): a search keystroke or an open sheet must not look every item up again.
+  const context = useMemo(
+    () => phoneAuctionContext(iconFile ? (id) => itemQuality(id, iconFile) : NO_QUALITY, { gearById, categoriesIndex, bisPicks, gearClass }),
+    [iconFile, gearById, categoriesIndex, bisPicks, gearClass],
+  );
   const items = useMemo(
     () => (status === "ready" && prices ? lookupAuctionItems(prices.byId, null, applied, context).items : NO_ITEMS),
     [status, prices, applied, context],

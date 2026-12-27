@@ -50,8 +50,10 @@ export default function AuctionFiltersSheet({ isOpen, onClose, filters, activeCo
         <AuctionGearForFilters
           bisLevel={data.bisLevel}
           classLabel={data.classLabel}
+          bis={data.bis}
           clearToken={timesCleared}
           filters={filters}
+          gear={data.gear}
           onChange={onChange}
           playerClass={data.playerClass}
           playerLevel={data.playerLevel}
