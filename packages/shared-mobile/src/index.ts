@@ -106,6 +106,7 @@ export { useLargeText } from "./hooks/useLargeText";
 export { useLeaveWhenSaved } from "./hooks/useLeaveWhenSaved";
 export { useRefresh } from "./hooks/useRefresh";
 export { useScaledFieldHeight } from "./hooks/useScaledFieldHeight";
+export { SKELETON_LINE_HEIGHT_RATIO } from "./constants/skeleton";
 export { useScaledTextHeight } from "./hooks/useScaledTextHeight";
 export { scaledTextHeight } from "./utils/scaledTextHeight";
 export { goBackOr } from "./utils/goBackOr";

@@ -12,20 +12,20 @@ describe("FactSkeleton", () => {
   it("draws a label bar over a value bar as tall as the fact's two lines of text", async () => {
     await render(<FactSkeleton />);
 
-    expect(barHeights()).toEqual([14, 16]);
+    expect(barHeights()).toEqual([18, 20]);
   });
 
   it("grows both bars with the phone's text size", async () => {
     setFontScale(2);
     await render(<FactSkeleton />);
 
-    expect(barHeights()).toEqual([28, 32]);
+    expect(barHeights()).toEqual([35, 40]);
   });
 
   it("stands in for each fact on a detail page, which then grows with large text too", async () => {
     setFontScale(2);
     await render(<PropertyDetailSkeleton />);
 
-    expect(barHeights()).toEqual([28, 32]);
+    expect(barHeights()).toEqual([35, 40]);
   });
 });
