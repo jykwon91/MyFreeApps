@@ -2,6 +2,7 @@ import type { MapZone } from "@mygamingassistant/api-client/types/game";
 import { Banner, SectionError, SheetHeader, SheetModal, SheetScrollView, useAfterSheetCloses, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { MINIMAP_MESSAGES } from "../../constants/minimap";
 import { SHEET_DONE_LABEL } from "../../constants/sheet";
@@ -37,6 +38,7 @@ interface MinimapViewerProps {
  */
 export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPicture, pins, onPinModeChange, onToggleZone, onRetryCounts, onOpenLineup }: MinimapViewerProps) {
   const { colors, spacing, fontSize } = useTheme();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   // The address that failed, so a fresh one (after the map is asked for again) gets a fresh try.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -66,8 +68,8 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
   if (activeZone) caption = MINIMAP_MESSAGES.zoneActive(activeZone.name);
   else if (pins.densityStatus === "loading") caption = MINIMAP_MESSAGES.countsLoading;
 
-  // Read when it changes (a zone picked or let go), on both platforms; a live region would be Android's only.
-  useAnnouncement(caption, "polite", { onChangeOnly: true });
+  // Read on opening and when it changes (a zone picked or let go), on both platforms; a live region would be Android's only. The viewer stays mounted while closed, and then says nothing.
+  useAnnouncement(isOpen ? caption : undefined, "polite");
 
   return (
     <SheetModal isOpen={isOpen} onClosed={handleClosed} onRequestClose={onClose}>
@@ -78,7 +80,7 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
           <MinimapZoneList activeZoneSlug={pins.activeZoneSlug} density={pins.density} onToggleZone={onToggleZone} zones={pins.zones} />
         </SheetScrollView>
       ) : (
-        <View style={{ flex: 1, gap: spacing.sm, padding: spacing.lg }}>
+        <View style={{ flex: 1, gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.lg + bottomInset }}>
           <MinimapPinModeBar mode={pins.pinMode} onChange={changeMode} />
           {pins.densityStatus === "failed" ? <Banner actions={[{ label: MAP_BOARD_MESSAGES.retry, onPress: onRetryCounts }]} message={MINIMAP_MESSAGES.countsFailed} /> : null}
           <View style={{ flex: 1 }}>

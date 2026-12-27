@@ -53,6 +53,30 @@ describe("a tap on the minimap", () => {
     expect(minimapTapResult(clusters, zones, frame, FULL_VIEW, onScreen(0.7, 0.2)).kind).toBe("pin");
   });
 
+  it("lands on the zone drawn on top where two overlap, which is the last one listed", () => {
+    const overlapping = { ...B_SITE, polygon_points: A_SITE.polygon_points };
+    expect(minimapTapResult([], [A_SITE, overlapping], frame, FULL_VIEW, onScreen(0.75, 0.25))).toEqual({ kind: "zone", zone: overlapping });
+    expect(minimapTapResult([], [overlapping, A_SITE], frame, FULL_VIEW, onScreen(0.75, 0.25))).toEqual({ kind: "zone", zone: A_SITE });
+  });
+
+  it("lands on the zone beneath where a concave outline on top has its notch", () => {
+    const below = { ...B_SITE, polygon_points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] };
+    const notched = {
+      ...A_SITE,
+      polygon_points: [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.1 }, { x: 0.9, y: 0.9 }, { x: 0.6, y: 0.9 }, { x: 0.6, y: 0.4 }, { x: 0.4, y: 0.4 }, { x: 0.4, y: 0.9 }, { x: 0.1, y: 0.9 }],
+    };
+    expect(minimapTapResult([], [below, notched], frame, FULL_VIEW, onScreen(0.2, 0.5))).toEqual({ kind: "zone", zone: notched });
+    expect(minimapTapResult([], [below, notched], frame, FULL_VIEW, onScreen(0.5, 0.7))).toEqual({ kind: "zone", zone: below });
+  });
+
+  it("opens the lineup, not a badge, where its stand and target pins share one spot", () => {
+    const sameSpot = { ...STAND_ONLY, effective_target_x: STAND_ONLY.effective_stand_x, effective_target_y: STAND_ONLY.effective_stand_y };
+    const clusters = clustersFor([sameSpot]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].pins).toHaveLength(2);
+    expect(minimapTapResult(clusters, zones, frame, FULL_VIEW, onScreen(0.5, 0.5))).toEqual({ kind: "pin", lineupId: sameSpot.id });
+  });
+
   it("lands on nothing on bare ground, or beside the picture", () => {
     expect(minimapTapResult([], zones, frame, FULL_VIEW, onScreen(0.5, 0.5)).kind).toBe("none");
     expect(minimapTapResult([], zones, frame, FULL_VIEW, { x: 5, y: 5 }).kind).toBe("none");

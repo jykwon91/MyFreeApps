@@ -6,7 +6,7 @@ import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanion
 import { filterByAgent, filterByZone } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
 import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
-import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -56,7 +56,7 @@ export default function MapDetailScreen() {
   // Only a game with agents (Valorant) has the agent filter.
   const isValorant = (detail?.agents.length ?? 0) > 0;
   const { filters, setFilters } = useMapBoardFilters(detail);
-  const { pinMode, setPinMode, focusedLineupId } = useMapBoardView();
+  const { pinMode, setPinMode, focusedLineupId, clearFocusedLineup } = useMapBoardView();
   const lineupsQuery = useGetLineupsQuery(
     isCompanion
       ? skipToken
@@ -89,7 +89,7 @@ export default function MapDetailScreen() {
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const { listRef, onContentSizeChange, onScrollToIndexFailed } = useScrollToFocusedLineup(sections, focusedLineupId);
+  const { listRef, onContentSizeChange, onScrollToIndexFailed, isFocusedLineupMissing } = useScrollToFocusedLineup(sections, focusedLineupId, lineups !== undefined);
 
   const companionName = game?.name ?? (gameSlug === WOW_FOREVER_SLUG ? WOW_GAME_NAME : MAPS_MESSAGES.fallbackTitle);
   const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
@@ -198,6 +198,9 @@ export default function MapDetailScreen() {
         ListEmptyComponent={renderEmpty()}
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
+            {isFocusedLineupMissing ? (
+              <Banner actions={[{ label: MAP_BOARD_MESSAGES.dismiss, onPress: clearFocusedLineup }]} message={MAP_BOARD_MESSAGES.focusedLineupMissing} tone="info" />
+            ) : null}
             <StaleDataBanner isShown={Boolean(detailQuery.error || lineupsQuery.error) && Boolean(lineups)} />
             <MapBoardHeader
               activeChips={activeFilterChips(filters, options, zoneName)}

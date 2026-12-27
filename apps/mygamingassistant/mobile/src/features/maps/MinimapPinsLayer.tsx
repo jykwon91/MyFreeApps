@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Circle, Text as SvgText } from "react-native-svg";
 import { MINIMAP_COLORS, MINIMAP_PIN, MINIMAP_VIEW_BOX } from "../../constants/minimap";
 import type { MinimapCluster } from "../../types/MinimapCluster";
-import { clusterKind } from "../../utils/minimapPins";
+import { clusterKind, clusterLineups } from "../../utils/minimapPins";
 
 interface MinimapPinsLayerProps {
   clusters: readonly MinimapCluster[];
@@ -19,7 +19,8 @@ export default function MinimapPinsLayer({ clusters, focusedLineupId, unitsPerPo
     const cx = cluster.x * MINIMAP_VIEW_BOX;
     const cy = cluster.y * MINIMAP_VIEW_BOX;
     const isFocused = cluster.pins.some((pin) => pin.lineupId === focusedLineupId);
-    const isSingle = cluster.pins.length === 1;
+    const lineupCount = clusterLineups(cluster.pins).length;
+    const isSingle = lineupCount === 1;
     const kind = clusterKind(cluster.pins);
     const fill = kind ? MINIMAP_COLORS[kind] : MINIMAP_COLORS.mixed;
     const radius = isSingle ? MINIMAP_PIN.pinRadius : MINIMAP_PIN.clusterRadius;
@@ -56,7 +57,7 @@ export default function MinimapPinsLayer({ clusters, focusedLineupId, unitsPerPo
             x={cx}
             y={cy + unit(MINIMAP_PIN.clusterCountDrop)}
           >
-            {cluster.pins.length}
+            {lineupCount}
           </SvgText>
         )}
       </Fragment>

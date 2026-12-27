@@ -1,9 +1,11 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Platform, processColor, SectionList } from "react-native";
+import { router } from "expo-router";
+import { AccessibilityInfo, Platform, processColor, SectionList, StyleSheet } from "react-native";
+import * as SafeAreaContext from "react-native-safe-area-context";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
-import { FOCUSED_ROW_VIEW_POSITION } from "../src/constants/mapBoardLayout";
+import { FOCUSED_ROW_VIEW_POSITION, MAX_SCROLL_TRIES } from "../src/constants/mapBoardLayout";
 import { MINIMAP_COLORS, MINIMAP_GESTURE_IDS, MINIMAP_TEST_IDS } from "../src/constants/minimap";
 import { store } from "../src/lib/store";
 import { minimapFrame } from "../src/utils/minimapFrame";
@@ -54,6 +56,14 @@ afterEach(() => {
 });
 
 describe("the full-screen minimap's pins", () => {
+  it("draw one pin, not a badge, for a lineup whose stand and target are at the same spot", async () => {
+    const sameSpot = { ...STAND_ONLY, effective_target_x: STAND_ONLY.effective_stand_x, effective_target_y: STAND_ONLY.effective_stand_y };
+    serve({ ...API, "GET /lineups": ok([sameSpot]) });
+    await openMinimap();
+    await waitFor(() => expect(pin(sameSpot.id, "stand")).toBeTruthy());
+    expect(screen.queryByTestId(`minimap-cluster-${sameSpot.id}:stand`)).toBeNull();
+  });
+
   it("show both ends of each lineup, as the website does by default", async () => {
     serve(API);
     await openMinimap();
@@ -208,6 +218,39 @@ describe("a lineup's own screen", () => {
   });
 });
 
+describe("the minimap's caption", () => {
+  const ZONE_HINT = "Tap an area to show only its lineups.";
+  const ZONE_ACTIVE = "Showing only A Site. Tap it again to show every area.";
+
+  it("is read when the minimap opens and each time it changes, and never while the minimap is closed", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
+    announce.mockClear();
+    const saidOfCaption = () => announce.mock.calls.map(([message]) => message).filter((message) => message === ZONE_HINT || message === ZONE_ACTIVE);
+    serve(API);
+    app = await renderApp("/cs2/mirage");
+    const open = await screen.findByRole("imagebutton", { name: "Mirage minimap" });
+    await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
+    await act(async () => router.setParams({ zone: A_SITE.slug }));
+    await act(async () => router.setParams({ zone: undefined }));
+    expect(saidOfCaption()).toEqual([]);
+    await fireEvent.press(open);
+    await waitFor(() => expect(saidOfCaption()).toEqual([ZONE_HINT]));
+    await act(async () => router.setParams({ zone: A_SITE.slug }));
+    await waitFor(() => expect(saidOfCaption()).toEqual([ZONE_HINT, ZONE_ACTIVE]));
+  });
+});
+
+describe("the full-screen minimap's bottom edge", () => {
+  it("keeps the caption above the navigation bar or home indicator", async () => {
+    const insets = { top: 0, left: 0, right: 0, bottom: 34 };
+    jest.spyOn(SafeAreaContext, "useSafeAreaInsets").mockReturnValue(insets);
+    serve(API);
+    await openMinimap();
+    const caption = await screen.findByText("Tap an area to show only its lineups.");
+    expect(StyleSheet.flatten(caption.parent?.props.style).paddingBottom).toBe(16 + 34);
+  });
+});
+
 describe("the board opened on a lineup", () => {
   it("scrolls that row into view once the list has its rows, and only once", async () => {
     serve(API);
@@ -230,5 +273,57 @@ describe("the board opened on a lineup", () => {
     await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
     await fireEvent(screen.getByTestId("map-board"), "contentSizeChange", 360, 900);
     expect(scrollToLocation).not.toHaveBeenCalled();
+  });
+
+  it("says so when the lineup isn't on the board, and lets go of it on Dismiss", async () => {
+    serve(API);
+    app = await renderApp("/cs2/mirage?lineup=7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3aff");
+    expect(await screen.findByText("That lineup isn't shown here. It may be filtered out, or no longer on this map.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(app.getSearchParams().lineup).toBeUndefined());
+    expect(screen.queryByText(/That lineup isn't shown here/)).toBeNull();
+  });
+
+  it("says nothing when the lineup is on the board", async () => {
+    serve(API);
+    app = await renderApp(`/cs2/mirage?lineup=${STAND_ONLY.id}`);
+    await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
+    expect(screen.queryByText(/That lineup isn't shown here/)).toBeNull();
+  });
+
+  it("says nothing while the lineups are still loading", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serve({ ...API, "GET /lineups": async () => (await held, { status: 200, data: PLACED_LINEUPS }) });
+    app = await renderApp("/cs2/mirage?lineup=7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3aff");
+    await screen.findByRole("imagebutton", { name: "Mirage minimap" });
+    expect(screen.queryByText(/That lineup isn't shown here/)).toBeNull();
+    await act(async () => release());
+    expect(await screen.findByText(/That lineup isn't shown here/)).toBeTruthy();
+  });
+
+  it("tries to bring the row into view four times at most when the list keeps saying it isn't drawn", async () => {
+    serve(API);
+    const scrollToLocation = jest.spyOn(SectionList.prototype, "scrollToLocation").mockImplementation(() => undefined);
+    app = await renderApp(`/cs2/mirage?lineup=${STAND_ONLY.id}`);
+    await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
+    const list = screen.getByTestId("map-board");
+    for (let attempt = 0; attempt < 7; attempt++) {
+      await fireEvent(list, "contentSizeChange", 360, 900 + attempt);
+      await fireEvent(list, "scrollToIndexFailed", { index: 3, averageItemLength: 100, highestMeasuredFrameIndex: 0 });
+    }
+    expect(scrollToLocation).toHaveBeenCalledTimes(MAX_SCROLL_TRIES);
+  });
+
+  it("brings back the board it came from, so Back doesn't return to the lineup", async () => {
+    serve(API);
+    app = await renderApp("/cs2/mirage");
+    await fireEvent.press((await screen.findAllByRole("button", { name: /^A Site from Ramp/ }))[0]);
+    await fireEvent.press(await screen.findByRole("link", { name: "Counter-Strike 2 · Mirage" }));
+    await waitFor(() => expect(app.getPathname()).toBe("/cs2/mirage"));
+    await act(async () => router.back());
+    expect(app.getPathname()).not.toMatch(/^\/lineups\//);
   });
 });

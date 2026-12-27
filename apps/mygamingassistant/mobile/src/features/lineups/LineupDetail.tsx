@@ -24,9 +24,9 @@ export default function LineupDetail({ id }: LineupDetailProps) {
   const { data: maps } = useGetMapsQuery(game?.slug ?? "", { skip: !game });
   const map = maps?.find((each) => each.id === lineup?.map_id);
   const router = useRouter();
-  // The map's board with this lineup in view, as the website's lineup link lands.
+  // The map's board with this lineup in view, as the website's lineup link lands. The board it came from is brought back, not stacked again.
   const onOpenMap =
-    lineup && game && map ? () => router.push({ pathname: "/[gameSlug]/[mapSlug]", params: { gameSlug: game.slug, mapSlug: map.slug, lineup: lineup.id } }) : undefined;
+    lineup && game && map ? () => router.dismissTo({ pathname: "/[gameSlug]/[mapSlug]", params: { gameSlug: game.slug, mapSlug: map.slug, lineup: lineup.id } }) : undefined;
   const { refresh, refreshControl, isRefreshing } = useRefresh(() => lineupQuery.refetch(), lineupQuery.error);
 
   const header = <Stack.Screen options={{ headerShown: true, title: lineup ? lineupHeading(lineup) : LINEUP_DETAIL_MESSAGES.fallbackTitle }} />;

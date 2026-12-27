@@ -31,6 +31,8 @@ export const MAP_BOARD_MESSAGES = {
   loading: "Loading lineups",
   loadFailed: "Couldn't load this map.",
   noLineupsHeading: "No lineups",
+  focusedLineupMissing: "That lineup isn't shown here. It may be filtered out, or no longer on this map.",
+  dismiss: "Dismiss",
   lineupsFailed: "Couldn't load the lineups.",
   ...RETRY_MESSAGES,
   minimapFailed: "Map picture didn't load",
