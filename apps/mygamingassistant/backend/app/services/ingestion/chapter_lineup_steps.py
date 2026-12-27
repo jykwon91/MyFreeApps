@@ -16,7 +16,7 @@ from app.models.game.source import Source
 from app.repositories.game import ingestion_ledger_repo
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
-from app.schemas.game.lineup_schemas import LineupIngestCreate
+from app.schemas.game.lineup_ingest_create import LineupIngestCreate
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.game.ingestion_lineup_mapper import ingestion_lineup_fields

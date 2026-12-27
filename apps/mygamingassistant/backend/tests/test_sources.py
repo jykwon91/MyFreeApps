@@ -465,7 +465,7 @@ def test_lineup_read_serializes_pending_row_with_null_game_map():
     via model_dump, which is when the @computed_field effective_* properties
     run — that output path, not model_validate, is where the review-queue 500
     actually lived. Testing only model_validate left this uncovered."""
-    from app.schemas.game.lineup_schemas import LineupRead
+    from app.schemas.game.lineup_read import LineupRead
 
     model = LineupRead.model_validate(
         {

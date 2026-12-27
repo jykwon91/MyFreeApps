@@ -66,7 +66,7 @@ from app.repositories.game.lineup_repo import (
     set_aim_clip_url,
     set_stand_clip_url,
 )
-from app.schemas.game.lineup_schemas import LineupRead
+from app.schemas.game.lineup_read import LineupRead
 from app.schemas.game.pane_shift_window_schemas import (
     MICRO_CLIP_DURATION_S,
     SHIFTABLE_PANES,
