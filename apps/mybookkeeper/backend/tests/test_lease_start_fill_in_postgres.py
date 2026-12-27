@@ -83,7 +83,7 @@ async def test_fill_in_rules_over_http() -> None:
         assert await _start(ws, has_start) == _dt.date(2026, 1, 1)
 
 
-async def test_viewer_other_member_and_other_org_cannot_fill_in() -> None:
+async def test_viewer_and_other_org_cannot_fill_in() -> None:
     async with open_workspace(POSTGRES_URL) as ws:
         lease_id, _ = await _lease(ws)
         async with _wired(ws, role=OrgRole.VIEWER) as client:
@@ -94,6 +94,17 @@ async def test_viewer_other_member_and_other_org_cannot_fill_in() -> None:
                 r = await client.patch(f"/signed-leases/{lease_id}", json={"starts_on": "2026-05-01"})
                 assert r.status_code == 404, r.text
         assert await _start(ws, lease_id) is None
+
+
+async def test_a_start_sent_with_a_status_change_is_refused_and_nothing_is_written() -> None:
+    async with open_workspace(POSTGRES_URL) as ws:
+        lease_id, _ = await _lease(ws, ends_on=_dt.date(2027, 4, 30))
+        async with _wired(ws) as client:
+            r = await client.patch(f"/signed-leases/{lease_id}", json={"status": "terminated", "starts_on": "2027-07-15"})
+            assert r.status_code == 422 and "same edit" in r.json()["detail"], r.text
+        assert await _start(ws, lease_id) is None
+        async with ws.sessions() as db:
+            assert (await db.execute(select(SignedLease.status).where(SignedLease.id == lease_id))).scalar_one() == "signed"
 
 
 async def test_two_fill_ins_at_once_one_wins() -> None:

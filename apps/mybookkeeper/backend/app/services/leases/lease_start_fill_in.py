@@ -11,6 +11,9 @@ from app.services.leases._lease_helpers import InvalidLeaseStartError
 
 
 def check_start_fill_in(lease: SignedLease, starts_on: _dt.date) -> None:
+    if lease.status == "draft":
+        # A draft's dates come from its values, and the next edit of them would overwrite this one.
+        raise InvalidLeaseStartError("A draft's start date comes from its move-in date, so set it there.")
     if lease.starts_on is not None:
         raise InvalidLeaseStartError("This lease already has a start date, so it can't be changed here.")
     # The day the term stops: an ended or terminated lease stops holding dates when the host acted.

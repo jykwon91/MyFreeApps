@@ -292,6 +292,10 @@ async def update_lease(
 ) -> SignedLeaseResponse:
     """Apply the host's edits. The house can change at any status — it is how
     an existing lease gets filed under the right property."""
+    if starts_on is not None and (values is not None or status is not None):
+        raise InvalidLeaseStartError(
+            "A start date can't be set in the same edit as the lease's values or status. Set it on its own.",
+        )
     async with unit_of_work() as db:
         lease = await signed_lease_repo.get(
             db,
@@ -319,8 +323,6 @@ async def update_lease(
                 fields["ended_at"] = now
 
         if starts_on is not None:
-            if values is not None:
-                raise InvalidLeaseStartError("A start date can't be set in the same edit as the lease's values, which set the dates themselves.")
             check_start_fill_in(lease, starts_on)
             fields["starts_on"] = starts_on
 

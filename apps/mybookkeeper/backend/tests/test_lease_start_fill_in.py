@@ -112,3 +112,24 @@ async def test_a_start_with_values_in_one_edit_is_refused(db: AsyncSession) -> N
             notes=None, status=None, values={"MOVE-IN DATE": "2026-01-01"}, starts_on=_START,
         )
     assert await _stored_start(db, user_id, org_id, lease_id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_start_with_a_status_change_in_one_edit_is_refused(db: AsyncSession) -> None:
+    user_id, org_id = uuid.uuid4(), uuid.uuid4()
+    lease_id = await _lease(db, user_id, org_id, starts_on=None, ends_on=_dt.date(2027, 4, 30), status="active")
+    with patch.object(lease_lifecycle_service, "unit_of_work", _fake_uow_for(db)), pytest.raises(InvalidLeaseStartError, match="same edit"):
+        await lease_lifecycle_service.update_lease(
+            user_id=user_id, organization_id=org_id, lease_id=lease_id,
+            notes=None, status="terminated", values=None, starts_on=_dt.date(2027, 7, 15),
+        )
+    assert await _stored_start(db, user_id, org_id, lease_id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_draft_takes_no_fill_in(db: AsyncSession) -> None:
+    user_id, org_id = uuid.uuid4(), uuid.uuid4()
+    lease_id = await _lease(db, user_id, org_id, starts_on=None, status="draft")
+    with pytest.raises(InvalidLeaseStartError, match="draft"):
+        await _set_start(db, user_id, org_id, lease_id, _START)
+    assert await _stored_start(db, user_id, org_id, lease_id) is None
