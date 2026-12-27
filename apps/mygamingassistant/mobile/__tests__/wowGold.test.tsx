@@ -1,3 +1,4 @@
+import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { GOLD_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/gold/goldConfig";
@@ -27,6 +28,7 @@ import { Linking, StyleSheet } from "react-native";
 import { GOLD_MESSAGES, GOLD_TEST_ID, GOLD_TEST_IDS } from "../src/constants/wowGold";
 import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { store } from "../src/lib/store";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 import { priceList } from "../test-support/wowPriceFixtures";
 import { memoryArchive, refreshState, useArchive as swapArchive } from "../test-support/wowPriceHarness";
@@ -160,7 +162,7 @@ describe("where to farm", () => {
     const card = within(screen.getAllByTestId(GOLD_TEST_IDS.farmCard)[0]);
     await fireEvent.press(card.getByRole("link", { name: `${GOLD_MESSAGES.farmDirections}: ${farm.name}` }));
     expect(screen).toHavePathname("/wow-forever/map");
-    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(farm.zoneId)) }));
+    expect(screen).toHaveSearchParams(directionsParams(farm));
   });
 
   it("sorts by cloth and counts Skinning in, as the website does", async () => {
@@ -210,6 +212,8 @@ describe("where to farm", () => {
     await renderApp(PAGE);
     const skeleton = await screen.findByTestId(GOLD_TEST_IDS.farmSkeleton);
     expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.farmSkeletonCard)).toHaveLength(FARMS_SHOWN);
+    // Each card keeps room for its Directions link, so the cards do not jump when they load.
+    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.directionsSkeleton)).toHaveLength(FARMS_SHOWN);
     expect(screen.queryByTestId(GOLD_TEST_IDS.farmCard)).toBeNull();
     await act(async () => release(farms));
     expect((await screen.findAllByTestId(GOLD_TEST_IDS.farmCard)).length).toBe(farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.gold }).length);
@@ -343,6 +347,15 @@ describe("gold from herbs", () => {
         }
       }
     }
+  });
+
+  it("draws a loading outline of the herb cards, each with room for its Directions link, while where herbs grow loads", async () => {
+    setPlayer({ level: 45 });
+    setSkill(200);
+    loadHerbs.mockReturnValueOnce(new Promise(() => undefined));
+    await renderApp(PAGE);
+    const skeleton = await screen.findByTestId(GOLD_TEST_IDS.herbsSkeleton);
+    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.directionsSkeleton)).toHaveLength(HERBS_SHOWN);
   });
 
   it("retries a failed load of where herbs grow in place", async () => {

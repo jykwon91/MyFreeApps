@@ -21,6 +21,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { REPUTATION_COUNT_ANNOUNCE_DELAY_MS, REPUTATION_MESSAGES, REPUTATION_ROWS_PER_SKELETON_CARD, REPUTATION_TEST_ID, REPUTATION_TEST_IDS } from "../src/constants/wowReputation";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -118,7 +119,7 @@ describe("opening the reputation rewards", () => {
     expect(row.getAllByRole("link", { name: /^Directions: / })).toHaveLength(entry.reward.vendors.filter((v) => v.spot).length);
     await fireEvent.press(links[0]);
     expect(screen).toHavePathname("/wow-forever/map");
-    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(vendor.spot.zoneId)) }));
+    expect(screen).toHaveSearchParams(directionsParams(vendor.spot));
   });
 
   it("gives each creature to farm for a standing a Directions link", async () => {
@@ -224,6 +225,7 @@ describe("while the data loads and when it can't", () => {
     expect(await screen.findAllByTestId(REPUTATION_TEST_IDS.faction, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS);
     expect(screen.getAllByTestId(REPUTATION_TEST_IDS.reward, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS * REPUTATION_ROWS_PER_SKELETON_CARD);
     expect(screen.getAllByTestId(REPUTATION_TEST_IDS.earn, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS);
+    expect(screen.getAllByTestId(REPUTATION_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS * REPUTATION_ROWS_PER_SKELETON_CARD);
     for (const id of [REPUTATION_TEST_IDS.filters, REPUTATION_TEST_IDS.count]) expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     expect(screen.getByLabelText(REPUTATION_MESSAGES.loading, HIDDEN)).toBeTruthy();
   });

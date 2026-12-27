@@ -2,6 +2,7 @@ import { FACTION_LABELS } from "@mygamingassistant/api-client/wow/data/character
 import { GUILD_BANNER_COPY, GUILD_BANNER_FALLBACK, GUILD_BANNER_STYLES } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
 import { guildBannerChips } from "@mygamingassistant/api-client/wow/lib/guild/guildBannerChips";
 import { guildTotals } from "@mygamingassistant/api-client/wow/lib/guild/guildTotals";
+import type { GuildRefresh } from "@mygamingassistant/api-client/wow/types/guild/guildRefresh";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { useTheme } from "@platform/mobile";
 import Mountain from "lucide-react-native/icons/mountain";
@@ -15,11 +16,11 @@ const CHIP_ICONS = { hks: Swords, dungeons: Mountain, cap: Trophy } as const;
 
 interface GuildBannerProps {
   guild: GuildResponse;
-  refetch: () => unknown;
+  guildRefresh: GuildRefresh;
 }
 
 /** The guild's banner in its faction's colour: faction, how many members are shown, the name big and the guild's totals; the roster's freshness and who leads it underneath. */
-export default function GuildBanner({ guild, refetch }: GuildBannerProps) {
+export default function GuildBanner({ guild, guildRefresh }: GuildBannerProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const style = GUILD_BANNER_STYLES[guild.faction] ?? GUILD_BANNER_FALLBACK;
   const chips = guildBannerChips(guildTotals(guild.members));
@@ -47,7 +48,7 @@ export default function GuildBanner({ guild, refetch }: GuildBannerProps) {
           })}
         </View>
       </View>
-      <GuildBannerFooter guild={guild} refetch={refetch} />
+      <GuildBannerFooter guild={guild} guildRefresh={guildRefresh} />
     </View>
   );
 }

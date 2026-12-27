@@ -20,6 +20,7 @@ export const GOLD_TEST_IDS = {
   farmEmpty: "wow-gold-farm-empty",
   farmSkeleton: "wow-gold-farm-skeleton",
   farmSkeletonCard: "wow-gold-farm-skeleton-card",
+  directionsSkeleton: "wow-gold-directions-skeleton",
   class: "wow-gold-class",
   classGroup: "wow-gold-class-group",
   gathering: "wow-gold-gathering",

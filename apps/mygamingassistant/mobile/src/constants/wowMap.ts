@@ -174,9 +174,9 @@ export const MAP_MESSAGES = {
   coordinatesLabel: (x: string, y: string) => `Coordinates ${x}, ${y}`,
   backToList: "Back to list",
   clearSelection: (name: string) => `Clear selection: ${name}`,
-  /** Starts with what the button or link says, so voice control can name it. */
   /** What a link to a spot says: the website's "Directions", which opens the map with the way there. */
   directions: "Directions",
+  /** Starts with what the button or link says, so voice control can name it. */
   showOnMapLabel: (name: string, label: string = WORLD_MAP_COPY.showOnMap) => `${label}: ${name}`,
   /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), show on map". */
   showOnMapAfter: MAP_MESSAGES_SHOW_ON_MAP_AFTER,

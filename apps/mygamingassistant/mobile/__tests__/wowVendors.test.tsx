@@ -21,6 +21,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Linking } from "react-native";
 import { VENDORS_COUNT_ANNOUNCE_DELAY_MS, VENDORS_MESSAGES, VENDORS_SKELETON, VENDORS_TEST_ID, VENDORS_TEST_IDS } from "../src/constants/wowVendors";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -121,7 +122,7 @@ describe("opening the vendors", () => {
     const [link] = screen.getAllByRole("link", { name: `Directions: ${vendor.name}` });
     await fireEvent.press(link);
     expect(screen).toHavePathname("/wow-forever/map");
-    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1", to: expect.stringContaining(String(place.zoneId)) }));
+    expect(screen).toHaveSearchParams(directionsParams(place));
   });
 
   it("has a Directions link on the hall of the PvP quartermaster", async () => {
@@ -214,6 +215,7 @@ describe("while the data loads and when it can't", () => {
     expect(screen.getAllByTestId(VENDORS_TEST_IDS.pick, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards * VENDORS_SKELETON.picks);
     for (const id of [VENDORS_TEST_IDS.comparing, VENDORS_TEST_IDS.count, VENDORS_TEST_IDS.section, VENDORS_TEST_IDS.filters]) expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     expect(screen.getAllByTestId(VENDORS_TEST_IDS.vendor, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards);
+    expect(screen.getAllByTestId(VENDORS_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards);
     expect(screen.getByLabelText(VENDORS_MESSAGES.loading, HIDDEN)).toBeTruthy();
   });
 

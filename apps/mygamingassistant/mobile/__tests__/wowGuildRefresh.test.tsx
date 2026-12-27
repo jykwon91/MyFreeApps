@@ -9,6 +9,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { GUILD_TEST_IDS } from "../src/constants/wowGuild";
 import { store } from "../src/lib/store";
 import { renderApp } from "../test-support/renderApp";
@@ -22,6 +23,9 @@ const ASK = `GET /wow/guilds/${GUILD_SLUG}`;
 const START = `POST /wow/guilds/${GUILD_SLUG}/refresh`;
 const STARTED = { status: 202, data: { status: "started", retry_after_seconds: 600 } };
 const HIDDEN = { includeHiddenElements: true };
+const announceQueued = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+/** What the cooldown note had read aloud: the screen reads other things (a failed games list) that are not under test. */
+const noteReadings = () => announceQueued.mock.calls.filter(([message]) => /you can refresh again in/.test(message));
 const pressRefresh = async () => fireEvent.press(await screen.findByRole("button", { name: GUILD_REFRESH_COPY.button }));
 
 /** The guild as the server holds it: `change` runs when a refresh is started, so the next read shows what the refresh did. */
@@ -37,6 +41,7 @@ function serveGuild(first: GuildResponse, start: FakeRoute, change?: (current: G
 }
 
 beforeEach(() => {
+  announceQueued.mockClear();
   for (const key of [PLAYER_SETTINGS_STORAGE_KEY, PLAYER_OVERRIDES_STORAGE_KEY]) getWowPlatform().storage.remove(key);
   store.dispatch(baseApi.util.resetApiState());
 });
@@ -60,16 +65,22 @@ describe("Refresh now on the guild banner", () => {
 
   it("starts the refresh, shows it running on the button, and says it worked once the roster is newer", async () => {
     let arrive: () => void = () => undefined;
+    let isAsked = false;
     const guild = testGuild({ roster_updated_at: "2026-12-01T10:00:00Z" });
     const sent = serveGuild(
       guild,
-      () => new Promise((resolve) => (arrive = () => resolve(STARTED))),
+      () =>
+        new Promise((resolve) => {
+          arrive = () => resolve(STARTED);
+          isAsked = true;
+        }),
       (current) => ({ ...current, roster_updated_at: "2026-12-02T10:00:00Z" }),
     );
     await renderApp(PAGE);
     await pressRefresh();
     const running = await screen.findByRole("button", { name: GUILD_REFRESH_COPY.loading });
     expect(running).toBeDisabled();
+    await waitFor(() => expect(isAsked).toBe(true));
     arrive();
     expect(await screen.findByRole("alert", { name: GUILD_REFRESH_COPY.success })).toBeTruthy();
     expect(sent.filter((request) => request.route === START)).toHaveLength(1);
@@ -118,5 +129,48 @@ describe("Refresh now on the guild banner", () => {
     expect(await screen.findByText(/Refreshed recently — you can refresh again in \d minutes?\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: GUILD_REFRESH_COPY.button })).toBeDisabled();
     expect(screen.queryByTestId(GUILD_TEST_IDS.refresh, HIDDEN)).toBeTruthy();
+  });
+  it("keeps watching a refresh when another tab is opened, and still says how it went", async () => {
+    let arrive: () => void = () => undefined;
+    let isAsked = false;
+    serveGuild(
+      testGuild({ roster_updated_at: "2026-12-01T10:00:00Z" }),
+      () =>
+        new Promise((resolve) => {
+          arrive = () => resolve(STARTED);
+          isAsked = true;
+        }),
+      (current) => ({ ...current, roster_updated_at: "2026-12-02T10:00:00Z" }),
+    );
+    await renderApp(PAGE);
+    await pressRefresh();
+    await screen.findByRole("button", { name: GUILD_REFRESH_COPY.loading });
+    await fireEvent.press(screen.getByRole("tab", { name: "Roster" }));
+    await waitFor(() => expect(isAsked).toBe(true));
+    arrive();
+    expect(await screen.findByRole("alert", { name: GUILD_REFRESH_COPY.success })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: GUILD_REFRESH_COPY.button })).toBeTruthy());
+  });
+
+  it("reads the cooldown note once, politely, after a press, and not when the screen opens during a cooldown", async () => {
+    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+    serveGuild(testGuild({ refresh_available_at: soon }), () => STARTED);
+    await renderApp(PAGE);
+    await screen.findByTestId(GUILD_TEST_IDS.refreshNote);
+    expect(noteReadings()).toHaveLength(0);
+  });
+
+  it("reads the cooldown note aloud when a press starts one", async () => {
+    const later = new Date(Date.now() + 10 * 60_000).toISOString();
+    serveGuild(
+      testGuild({ roster_updated_at: "2026-12-01T10:00:00Z" }),
+      () => STARTED,
+      (current) => ({ ...current, roster_updated_at: "2026-12-02T10:00:00Z", refresh_available_at: later }),
+    );
+    await renderApp(PAGE);
+    await pressRefresh();
+    await screen.findByTestId(GUILD_TEST_IDS.refreshNote);
+    await waitFor(() => expect(noteReadings()).toHaveLength(1));
+    expect(noteReadings()[0][1]).toEqual({ queue: true });
   });
 });

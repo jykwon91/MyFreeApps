@@ -1,8 +1,8 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { GOLD_MESSAGES, GOLD_SKELETON, GOLD_TEST_IDS } from "../../../constants/wowGold";
 
-/** Stands in for the farm cards: a title, the place, the rate with its basis line, then the lines. */
+/** Stands in for the farm cards: a title, the place, the rate with its basis line, the lines, then the Directions link. */
 export default function GoldFarmsSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   return (
@@ -20,6 +20,9 @@ export default function GoldFarmsSkeleton() {
           {Array.from({ length: GOLD_SKELETON.farmLines }, (_line, line) => (
             <Skeleton height={fontSize.sm} key={line} width="90%" />
           ))}
+          <View testID={GOLD_TEST_IDS.directionsSkeleton}>
+            <Skeleton height={MIN_TOUCH_TARGET} width="45%" />
+          </View>
         </View>
       ))}
     </LoadingRegion>

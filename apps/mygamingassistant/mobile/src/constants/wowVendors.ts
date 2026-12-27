@@ -12,6 +12,7 @@ export const VENDORS_TEST_ID = "wow-vendors";
 export const VENDORS_TEST_IDS = {
   filters: "wow-vendors-filters",
   comparing: "wow-vendors-comparing",
+  directionsSkeleton: "wow-vendors-directions-skeleton",
   count: "wow-vendors-count",
   section: "wow-vendors-section",
   card: "wow-vendors-card",

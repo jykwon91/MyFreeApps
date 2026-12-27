@@ -1,6 +1,7 @@
 import { GUILD_BANNER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildBannerConfig";
 import { guildRosterStatus, unlistedMemberDetails } from "@mygamingassistant/api-client/wow/lib/guild/guildRosterStatus";
 import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatusTime";
+import type { GuildRefresh } from "@mygamingassistant/api-client/wow/types/guild/guildRefresh";
 import type { GuildResponse } from "@mygamingassistant/api-client/wow/types/guild/guildResponse";
 import { useTheme } from "@platform/mobile";
 import Crown from "lucide-react-native/icons/crown";
@@ -12,12 +13,11 @@ import GuildRefreshButton from "./GuildRefreshButton";
 
 interface GuildBannerFooterProps {
   guild: GuildResponse;
-  /** Reads the guild again; "Refresh now" waits on it for the new roster. */
-  refetch: () => unknown;
+  guildRefresh: GuildRefresh;
 }
 
 /** Under the banner on the screen's own colours: the guild master, how fresh the roster is, and who isn't listed. */
-export default function GuildBannerFooter({ guild, refetch }: GuildBannerFooterProps) {
+export default function GuildBannerFooter({ guild, guildRefresh }: GuildBannerFooterProps) {
   const { colors, spacing, fontSize } = useTheme();
   const master = guild.members.find((m) => m.rank === 0);
   const { missing, unlisted, updatedAt, isStale: stale } = guildRosterStatus(guild);
@@ -37,7 +37,7 @@ export default function GuildBannerFooter({ guild, refetch }: GuildBannerFooterP
           {GUILD_BANNER_COPY.rosterUpdated(stale)} {relativeTime(updatedAt)}
         </Text>
       ) : null}
-      {guild.can_refresh ? <GuildRefreshButton guild={guild} refetch={refetch} /> : null}
+      {guild.can_refresh ? <GuildRefreshButton guildRefresh={guildRefresh} /> : null}
       {missing > 0 ? <Text style={note}>{GUILD_BANNER_COPY.missing(missing)}</Text> : null}
       {unlisted.length > 0 ? (
         <Disclosure label={GUILD_BANNER_COPY.unlistedSummary}>
