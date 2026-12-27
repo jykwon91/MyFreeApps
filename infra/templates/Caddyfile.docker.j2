@@ -1,3 +1,16 @@
+{#- Header lines shared by every response. Indented by `pad` (the caller's block depth). -#}
+{%- macro baseline_headers(pad) -%}
+{{ pad }}Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+{{ pad }}X-Content-Type-Options "nosniff"
+{{ pad }}Referrer-Policy "strict-origin-when-cross-origin"
+{{ pad }}Permissions-Policy "{{ permissions_policy }}"
+{{ pad }}-Server
+{%- endmacro -%}
+{#- The pair that stops a response being framed or scripted into. -#}
+{%- macro framing_headers(pad) -%}
+{{ pad }}X-Frame-Options "DENY"
+{{ pad }}Content-Security-Policy "{{ csp }}"
+{%- endmacro -%}
 # GENERATED FROM infra/templates/Caddyfile.docker.j2 — DO NOT EDIT.
 # Edit the template + apps/<app>/app.yaml; re-render via:
 #   python -m platform_shared.infra.render --app {{ app_slug }}
@@ -70,11 +83,7 @@
         # see the per-handler header blocks below for why.
         header {
             defer
-            Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-            X-Content-Type-Options "nosniff"
-            Referrer-Policy "strict-origin-when-cross-origin"
-            Permissions-Policy "{{ permissions_policy }}"
-            -Server
+{{ baseline_headers("            ") }}
         }
 
 {%- if block_api_docs %}
@@ -110,8 +119,7 @@
         handle {
             header {
                 defer
-                X-Frame-Options "DENY"
-                Content-Security-Policy "{{ csp }}"
+{{ framing_headers("                ") }}
             }
 
             # Cache strategy:
@@ -174,6 +182,19 @@
             }
         }
     }
+
+    # Caddy's own error responses (a missing build asset's 404, a 502 while the
+    # API is down) never pass through the `defer`red header blocks above: the
+    # handler that failed is replaced by this one. So they carry the same
+    # headers here, minus the storage subdomain's, which keeps MinIO's CSP-free
+    # responses as they are. The body stays empty.
+    handle_errors {
+        @app_error not host storage.{$DOMAIN}
+        header @app_error {
+{{ baseline_headers("            ") }}
+{{ framing_headers("            ") }}
+        }
+    }
 {%- else %}
     # Security response headers — applied to every response (API + SPA).
     # `defer` lets these headers also override anything the upstream FastAPI
@@ -187,17 +208,10 @@
 {%- endif %}
     header {
         defer
-        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+{{ baseline_headers("        ") }}
 {%- if not discord_activity %}
-        X-Frame-Options "DENY"
+{{ framing_headers("        ") }}
 {%- endif %}
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        Permissions-Policy "{{ permissions_policy }}"
-{%- if not discord_activity %}
-        Content-Security-Policy "{{ csp }}"
-{%- endif %}
-        -Server
     }
 
     # API proxy (strip /api prefix)
@@ -206,8 +220,7 @@
         # JSON is never a framed document — the strict pair stays.
         header {
             defer
-            X-Frame-Options "DENY"
-            Content-Security-Policy "{{ csp }}"
+{{ framing_headers("            ") }}
         }
 {% endif %}
         uri strip_prefix /api
@@ -295,6 +308,18 @@
             header @spa_route Cache-Control "no-cache, no-store, must-revalidate"
             try_files {path} {path}/index.html /index.html
             file_server
+        }
+    }
+
+    # Caddy's own error responses (a missing build asset's 404, a 502 while the
+    # API is down) never pass through the `defer`red header block above: the
+    # handler that failed is replaced by this one. So they carry the same
+    # headers here, with the strict framing pair even in a Discord Activity
+    # (an error page is never the document Discord frames). The body stays empty.
+    handle_errors {
+        header {
+{{ baseline_headers("            ") }}
+{{ framing_headers("            ") }}
         }
     }
 {%- endif %}
