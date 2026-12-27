@@ -1,8 +1,9 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { Platform, processColor } from "react-native";
+import { Platform, processColor, SectionList } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { FOCUSED_ROW_VIEW_POSITION } from "../src/constants/mapBoardLayout";
 import { MINIMAP_COLORS, MINIMAP_GESTURE_IDS, MINIMAP_TEST_IDS } from "../src/constants/minimap";
 import { store } from "../src/lib/store";
 import { minimapFrame } from "../src/utils/minimapFrame";
@@ -202,5 +203,30 @@ describe("a lineup's own screen", () => {
     await waitFor(() => expect(app.getPathname()).toBe("/cs2/mirage"));
     expect(app.getSearchParams().lineup).toBe(BOTH_ENDS.id);
     expect(await screen.findByRole("button", { name: /^A Site from Ramp/, selected: true })).toBeTruthy();
+  });
+});
+
+describe("the board opened on a lineup", () => {
+  it("scrolls that row into view once the list has its rows, and only once", async () => {
+    serve(API);
+    const scrollToLocation = jest.spyOn(SectionList.prototype, "scrollToLocation").mockImplementation(() => undefined);
+    app = await renderApp(`/cs2/mirage?lineup=${STAND_ONLY.id}`);
+    const rows = await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
+    const index = rows.findIndex((row) => row.props.accessibilityState?.selected === true);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const list = screen.getByTestId("map-board");
+    await fireEvent(list, "contentSizeChange", 360, 900);
+    await fireEvent(list, "contentSizeChange", 360, 1200);
+    expect(scrollToLocation).toHaveBeenCalledTimes(1);
+    expect(scrollToLocation).toHaveBeenCalledWith({ sectionIndex: 0, itemIndex: index, viewPosition: FOCUSED_ROW_VIEW_POSITION, animated: false });
+  });
+
+  it("leaves the list where it is when the lineup isn't on the board", async () => {
+    serve(API);
+    const scrollToLocation = jest.spyOn(SectionList.prototype, "scrollToLocation").mockImplementation(() => undefined);
+    app = await renderApp("/cs2/mirage?lineup=7c1f0a52-62f4-4f0c-9c0f-6a1d2f6d3aff");
+    await screen.findAllByRole("button", { name: /^A Site from Ramp/ });
+    await fireEvent(screen.getByTestId("map-board"), "contentSizeChange", 360, 900);
+    expect(scrollToLocation).not.toHaveBeenCalled();
   });
 });

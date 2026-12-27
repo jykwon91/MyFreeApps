@@ -1,6 +1,5 @@
 import { gamesApi, useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery, useGetZoneDensityQuery } from "@mygamingassistant/api-client/store/lineupsApi";
-import type { Lineup } from "@mygamingassistant/api-client/types/game";
 import type { SideFilter } from "@mygamingassistant/api-client/types/sideFilter";
 import { WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
 import { isCompanionSlug } from "@mygamingassistant/api-client/utils/isCompanionSlug";
@@ -10,20 +9,19 @@ import { sideLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
 import { EmptyState, goBackOr, ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
 import FiltersButton from "../../components/filters/FiltersButton";
 import { GAMES_MESSAGES, MAP_BOARD_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
-import { FOCUSED_ROW_VIEW_POSITION, MAX_SCROLL_TRIES } from "../../constants/mapBoardLayout";
 import { useMapBoardFilters } from "../../hooks/useMapBoardFilters";
 import { useMapBoardView } from "../../hooks/useMapBoardView";
+import { useScrollToFocusedLineup } from "../../hooks/useScrollToFocusedLineup";
 import type { ActiveFilterChip } from "../../types/ActiveFilterChip";
 import type { LineupSection } from "../../types/LineupSection";
 import type { MinimapPinsView } from "../../types/MinimapPinsView";
 import type { SideSegment } from "../../types/SideSegment";
 import { isNotFound } from "../../utils/apiErrors";
 import { activeFilterChips, boardChipOptions, zoneNameOf } from "../../utils/chipOptions";
-import { focusedLineupPosition } from "../../utils/focusedLineupPosition";
 import { noLineupsMessage } from "../../utils/lineupLabels";
 import { activeFilterCount, hasActiveFilter, NO_FILTERS, toggleAgent, toggleUtility, toggleZone, withSide } from "../../utils/mapFilters";
 import { WOW_GAME_NAME } from "../../constants/wowMenu";
@@ -91,18 +89,7 @@ export default function MapDetailScreen() {
     [lineups, filters.agent, filters.zone, isValorant],
   );
 
-  const listRef = useRef<SectionList<Lineup, LineupSection>>(null);
-  const focusedPosition = useMemo(() => focusedLineupPosition(sections, focusedLineupId), [sections, focusedLineupId]);
-  // A row that hasn't been drawn can't be scrolled to: the list says so, and goes where it estimates the row to be; each try after that is one render later.
-  const [scrollTries, setScrollTries] = useState(0);
-  useEffect(() => {
-    if (!focusedPosition || scrollTries > MAX_SCROLL_TRIES) return;
-    listRef.current?.scrollToLocation({ ...focusedPosition, viewPosition: FOCUSED_ROW_VIEW_POSITION, animated: false });
-  }, [focusedPosition, scrollTries]);
-  const onScrollToIndexFailed = useCallback((info: { index: number; averageItemLength: number }) => {
-    listRef.current?.getScrollResponder()?.scrollTo({ y: info.index * info.averageItemLength, animated: false });
-    setScrollTries((tries) => tries + 1);
-  }, []);
+  const { listRef, onContentSizeChange, onScrollToIndexFailed } = useScrollToFocusedLineup(sections, focusedLineupId);
 
   const companionName = game?.name ?? (gameSlug === WOW_FOREVER_SLUG ? WOW_GAME_NAME : MAPS_MESSAGES.fallbackTitle);
   const title = isCompanion ? companionName : (detail?.name ?? cachedName ?? MAP_BOARD_MESSAGES.fallbackTitle);
@@ -234,6 +221,7 @@ export default function MapDetailScreen() {
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
         keyExtractor={(lineup) => lineup.id}
         refreshControl={refreshControl}
+        onContentSizeChange={onContentSizeChange}
         onScrollToIndexFailed={onScrollToIndexFailed}
         ref={listRef}
         renderItem={({ item }) => <LineupRow game={game} isFocused={item.id === focusedLineupId} lineup={item} onPress={() => openLineup(item.id)} />}

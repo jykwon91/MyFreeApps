@@ -37,7 +37,7 @@ export default function LineupRow({ lineup, game, isFocused = false, onPress }: 
         alignItems: "center",
         gap: spacing.md,
         paddingVertical: spacing.sm,
-        backgroundColor: pressed || isFocused ? colors.muted : undefined,
+        backgroundColor: pressed ? colors.muted : undefined,
         borderLeftWidth: isFocused ? FOCUSED_ROW_BAR : 0,
         borderLeftColor: colors.primary,
         paddingLeft: isFocused ? spacing.sm : 0,
