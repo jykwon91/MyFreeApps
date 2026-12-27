@@ -20,3 +20,10 @@ export const LINEUP_SKELETON_ROWS = 4;
 
 /** The chip that names a lineup's side, by which side it is. */
 export const SIDE_TONE = { side_a: "warning", side_b: "info" } as const;
+
+/** The row the board was opened on is scrolled to this far down the list's height (0 is the top). */
+export const FOCUSED_ROW_VIEW_POSITION = 0.2;
+/** How many times the board tries again to bring that row into view after the list says it isn't drawn yet. */
+export const MAX_SCROLL_TRIES = 4;
+/** The bar down the left of the row the board was opened on. */
+export const FOCUSED_ROW_BAR = 4;

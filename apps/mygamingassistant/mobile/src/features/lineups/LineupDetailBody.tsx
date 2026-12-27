@@ -19,13 +19,14 @@ interface LineupDetailBodyProps {
   lineup: Lineup;
   game: Game | undefined;
   mapName: string | undefined;
+  onOpenMap: (() => void) | undefined;
   /** Whether the lineup on show is older than the last attempt to refresh it, which failed. */
   isStale: boolean;
   refreshControl: ReactElement;
 }
 
 /** A loaded lineup: what it is and where, its four beats one under the other, then its notes. A clip plays only while its pane is on screen. */
-export default function LineupDetailBody({ lineup, game, mapName, isStale, refreshControl }: LineupDetailBodyProps) {
+export default function LineupDetailBody({ lineup, game, mapName, onOpenMap, isStale, refreshControl }: LineupDetailBodyProps) {
   const { colors, spacing } = useTheme();
   const isFocused = useIsFocused();
   const [visibleKeys, setVisibleKeys] = useState<ReadonlySet<LineupPaneKey>>(new Set());
@@ -41,7 +42,7 @@ export default function LineupDetailBody({ lineup, game, mapName, isStale, refre
       ListHeaderComponent={
         <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
           <StaleDataBanner isShown={isStale} />
-          <LineupSummary game={game} lineup={lineup} mapName={mapName} />
+          <LineupSummary game={game} lineup={lineup} mapName={mapName} onOpenMap={onOpenMap} />
         </View>
       }
       contentContainerStyle={{ padding: spacing.lg }}

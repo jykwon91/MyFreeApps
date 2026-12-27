@@ -1,7 +1,7 @@
 import { useGetGamesQuery, useGetMapsQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import { EmptyState, goBackOr, useRefresh } from "@platform/mobile";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { GAMES_MESSAGES, LINEUP_MESSAGES, MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { LINEUP_DETAIL_MESSAGES } from "../../constants/lineupDetail";
 import { isNotFound } from "../../utils/apiErrors";
@@ -22,7 +22,11 @@ export default function LineupDetail({ id }: LineupDetailProps) {
   const { data: games } = useGetGamesQuery();
   const game = games?.find((each) => each.id === lineup?.game_id);
   const { data: maps } = useGetMapsQuery(game?.slug ?? "", { skip: !game });
-  const mapName = maps?.find((each) => each.id === lineup?.map_id)?.name;
+  const map = maps?.find((each) => each.id === lineup?.map_id);
+  const router = useRouter();
+  // The map's board with this lineup in view, as the website's lineup link lands.
+  const onOpenMap =
+    lineup && game && map ? () => router.push({ pathname: "/[gameSlug]/[mapSlug]", params: { gameSlug: game.slug, mapSlug: map.slug, lineup: lineup.id } }) : undefined;
   const { refresh, refreshControl, isRefreshing } = useRefresh(() => lineupQuery.refetch(), lineupQuery.error);
 
   const header = <Stack.Screen options={{ headerShown: true, title: lineup ? lineupHeading(lineup) : LINEUP_DETAIL_MESSAGES.fallbackTitle }} />;
@@ -62,7 +66,7 @@ export default function LineupDetail({ id }: LineupDetailProps) {
   return (
     <>
       {header}
-      <LineupDetailBody game={game} isStale={Boolean(lineupQuery.error)} lineup={lineup} mapName={mapName} refreshControl={refreshControl} />
+      <LineupDetailBody game={game} isStale={Boolean(lineupQuery.error)} lineup={lineup} mapName={map?.name} onOpenMap={onOpenMap} refreshControl={refreshControl} />
     </>
   );
 }
