@@ -358,6 +358,7 @@ async def classify_lineup(
             "suggested_utility_type_id": utility_type_id,
             "classification_confidence": confidence,
             "classification_reasoning": reasoning,
+            "classification_error_codes": list(structured_codes),
         },
     )
 

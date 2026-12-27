@@ -327,6 +327,31 @@ class TestPersistedOutput:
         assert lineup.classification_confidence == pytest.approx(0.85)
 
     @pytest.mark.asyncio
+    async def test_stores_the_classifier_codes_on_the_lineup(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        codes = ["game_hint_override", "unresolved_slug:target_zone:a-short:game=cs2"]
+        with _ingest_env(
+            tmp_path,
+            verdict=_lineup_verdict(error_codes=list(codes)),
+            generators=_generator_mocks(),
+        ):
+            await _sync(db, source)
+
+        assert (await _only_lineup(db)).classification_error_codes == codes
+
+    @pytest.mark.asyncio
+    async def test_a_clean_verdict_stores_no_codes(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        with _ingest_env(
+            tmp_path, verdict=_lineup_verdict(), generators=_generator_mocks()
+        ):
+            await _sync(db, source)
+
+        assert (await _only_lineup(db)).classification_error_codes == []
+
+    @pytest.mark.asyncio
     async def test_failed_classifier_skips_chapter_and_runs_no_generator(
         self, db: AsyncSession, source: Source, tmp_path: Path
     ):

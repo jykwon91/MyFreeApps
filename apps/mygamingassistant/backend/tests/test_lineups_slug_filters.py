@@ -420,3 +420,16 @@ async def test_pending_without_game_slug_returns_all(auth_client, pending):
 @pytest.mark.asyncio
 async def test_pending_requires_auth(client, pending):
     assert (await client.get("/api/lineups/pending?game_slug=slug-game")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_pending_list_returns_the_classifier_codes(auth_client, db, pending):
+    codes = ["map_hint_override", "unresolved_slug:target_zone:x"]
+    pending["mine"].classification_error_codes = codes
+    await db.flush()
+
+    resp = await auth_client.get("/api/lineups/pending")
+    by_title = {item["title"]: item for item in resp.json()["items"]}
+
+    assert by_title["pending-mine"]["classification_error_codes"] == codes
+    assert by_title["pending-theirs"]["classification_error_codes"] == []
