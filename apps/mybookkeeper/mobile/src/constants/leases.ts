@@ -86,9 +86,13 @@ export const LEASE_MESSAGES = {
   undoNotLatest: "A newer extension was added. Open the lease again to undo the latest one.",
   undoAlreadyDone: "That extension was already undone.",
   undoFailed: "I couldn't undo the extension. Want to try again?",
-  emailLeaseHint: "Sends the lease files to their email on file",
-  emailLeaseBody: "I'll send the lease files to the email on file. An email can't be unsent.",
+  emailCantUnsend: "I'll send them to the email on file. An email can't be unsent.",
   sendEmail: "Send email",
+  emailSheetTitle: "Email to tenant",
+  emailSheetIntro: "Choose the documents to attach.",
+  emailNoneSelected: "Select at least one document to send.",
+  emailFileMissing: "File missing — re-upload it to send it.",
+  emailSheetHint: "Opens a list of the lease's files to choose from",
   emailing: "Sending…",
   emailFailed: "I couldn't send that. Want to try again?",
   emailUnsure: "I can't reach the server, so I'm not sure that went out. Check \"Last email started\" before trying again.",
@@ -197,10 +201,6 @@ export function emailLeaseLabel(name: string | null): string {
   return `Email lease to ${name ?? "the tenant"}`;
 }
 
-export function emailLeaseTitle(name: string | null): string {
-  return `Email the lease to ${name ?? "the tenant"}?`;
-}
-
 export function emailingLease(name: string | null): string {
   return `I'm emailing the lease to ${name ?? "the tenant"} now.`;
 }
@@ -228,3 +228,6 @@ export function noLeaseFor(name: string): string {
 export function extendedLine(endsOn: string, on: string): string {
   return `Extended to ${endsOn} on ${on}`;
 }
+
+/** Side of the box beside each file in the email sheet. */
+export const EMAIL_CHECKBOX_SIZE = 24;

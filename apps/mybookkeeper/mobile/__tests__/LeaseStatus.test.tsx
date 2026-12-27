@@ -12,6 +12,7 @@ import LeaseDetailScreen from "../src/features/leases/LeaseDetailScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -97,7 +98,7 @@ function startServer(status: SignedLeaseStatus, role = "owner"): FakeServer {
     }
     return respond(aLease(server.status));
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 

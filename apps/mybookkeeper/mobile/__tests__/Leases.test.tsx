@@ -19,6 +19,7 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -131,7 +132,7 @@ function startServer(leases: SignedLeaseDetail[] = []): FakeServer {
     const url = server.urlAnswer(detailReads);
     return respond({ ...lease, attachments: lease.attachments.map((file) => ({ ...file, presigned_url: url })) });
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 

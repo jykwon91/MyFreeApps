@@ -11,6 +11,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { Alert, type AlertButton, Text } from "react-native";
 import { Provider } from "react-redux";
+import { LEASE_HOUSE_MESSAGES as HOUSE } from "../src/constants/leaseHouse";
 import { NEW_LEASE_MESSAGES as MESSAGES } from "../src/constants/newLease";
 import ApplicantPickerScreen from "../src/features/newLease/ApplicantPickerScreen";
 import { flowFromParams, nextPath, templatesPath } from "../src/features/newLease/newLeaseFlow";
@@ -25,6 +26,7 @@ import { aLease } from "../test-support/aLease";
 import { holdWrites } from "../test-support/holdWrites";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { fieldLabel } from "@platform/mobile/test-support/fieldLabelPattern";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 let mockDecimalSeparator: "." | "," = ".";
 // deviceDecimalSeparator reads the device locale through this.
@@ -78,6 +80,8 @@ interface FakeServer {
   templatesFailure: Failure | null;
   leaseSentFailure: Failure | null;
   defaultsFailure: Failure | null;
+  /** An applicant's id to the house their inquiry's listing is for. */
+  inquiryHouses: Record<string, string>;
   createFailure: Failure | null;
   parent: ReturnType<typeof aLease> | null;
   creates: AxiosRequestConfig[];
@@ -93,6 +97,7 @@ function startServer(overrides: Partial<FakeServer> = {}): FakeServer {
     templatesFailure: null,
     leaseSentFailure: null,
     defaultsFailure: null,
+    inquiryHouses: {},
     createFailure: null,
     parent: null,
     creates: [],
@@ -128,8 +133,12 @@ function startServer(overrides: Partial<FakeServer> = {}): FakeServer {
     }
     if (config.url?.startsWith("/applicants/")) {
       const applicant = server.applicants.find((row) => config.url === `/applicants/${row.id}`);
-      return applicant ? respond(applicant) : respond({ detail: "no" }, 404);
+      return applicant ? respond({ ...applicant, inquiry_id: applicant.id in server.inquiryHouses ? `inq-${applicant.id}` : null }) : respond({ detail: "no" }, 404);
     }
+    const inquiry = /^\/inquiries\/inq-([^/]+)$/.exec(config.url ?? "");
+    if (inquiry) return respond({ id: `inq-${inquiry[1]}`, listing_id: `house-listing-${inquiry[1]}` });
+    const houseListing = /^\/listings\/house-listing-([^/]+)$/.exec(config.url ?? "");
+    if (houseListing) return respond({ id: `house-listing-${houseListing[1]}`, property_id: server.inquiryHouses[houseListing[1]] });
     if (config.url === "/signed-leases" && config.method === "post") {
       server.creates.push(config);
       if (server.createFailure) return fail(server.createFailure);
@@ -138,7 +147,7 @@ function startServer(overrides: Partial<FakeServer> = {}): FakeServer {
     if (server.parent && config.url === `/signed-leases/${server.parent.id}`) return respond(server.parent);
     return respond({ detail: "Not found" }, 404);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 
@@ -181,7 +190,16 @@ async function openAt(path: string): Promise<void> {
 }
 
 const openDetails = (flow = { templateIds: ["t1"], applicantId: "a1" } as Parameters<typeof nextPath>[0]) => openAt(nextPath(flow));
-const pressCreate = async () => fireEvent.press(await screen.findByRole("button", { name: MESSAGES.createDraft }));
+async function chooseHouse(name: string): Promise<void> {
+  await fireEvent.press(await screen.findByRole("button", { name: /^House,/ }));
+  await fireEvent.press(await screen.findByText(name));
+}
+/** Picks the house first, since a lease can't be made without one. */
+const pressCreate = async () => {
+  await chooseHouse("Test House 1");
+  await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.createDraft }));
+};
+const pressCreateOnly = async () => fireEvent.press(await screen.findByRole("button", { name: MESSAGES.createDraft }));
 const sent = (config: AxiosRequestConfig) => JSON.parse(String(config.data));
 
 const alert = jest.spyOn(Alert, "alert");
@@ -222,7 +240,7 @@ describe("the whole way through", () => {
 
     await pressCreate();
     expect(await screen.findByText("lease-new1")).toBeTruthy();
-    expect(sent(server.creates[0])).toEqual({ template_ids: ["t2", "t1"], applicant_id: "a2", values: { "Tenant name": "Dana Reed", Rent: "" } });
+    expect(sent(server.creates[0])).toEqual({ template_ids: ["t2", "t1"], applicant_id: "a2", property_id: "h1", values: { "Tenant name": "Dana Reed", Rent: "" } });
     expect(screen.getByText("I made the draft with 2 documents.")).toBeTruthy();
 
     await act(async () => {
@@ -441,7 +459,7 @@ describe("what goes in the lease", () => {
     expect(server.creates).toHaveLength(0);
 
     await fireEvent.changeText(screen.getByLabelText(fieldLabel("Deposit")), "$1,000");
-    await pressCreate();
+    await pressCreateOnly();
     await screen.findByText("lease-new1");
     expect(sent(server.creates[0]).values).toEqual({ Rent: "1,500.50", Deposit: "$1,000" });
   });
@@ -456,7 +474,7 @@ describe("what goes in the lease", () => {
     expect(server.creates).toHaveLength(0);
 
     await fireEvent.changeText(screen.getByLabelText(fieldLabel("Deposit")), "1.000,50");
-    await pressCreate();
+    await pressCreateOnly();
     await screen.findByText("lease-new1");
     expect(sent(server.creates[0]).values).toEqual({ Rent: "1500.00", Deposit: "1.000,50" });
   });
@@ -518,6 +536,7 @@ describe("when creating fails", () => {
     const server = startServer();
     await openDetails();
     await screen.findByDisplayValue("Dana Reed");
+    await chooseHouse("Test House 1");
     const button = screen.getByRole("button", { name: MESSAGES.createDraft });
     await act(async () => {
       fireEvent.press(button);
@@ -598,5 +617,80 @@ describe("following an earlier lease", () => {
     await screen.findByDisplayValue("Dana Reed");
     await pressCreate();
     await waitFor(() => expect(screen.getByText(MESSAGES.newerExistsNotFound)).toBeTruthy());
+  });
+});
+
+describe("the house the lease is for", () => {
+  it("won't make a draft without one, says why, and sends nothing", async () => {
+    const server = startServer();
+    await openDetails();
+    await screen.findByDisplayValue("Dana Reed");
+    await pressCreateOnly();
+    expect(await screen.findAllByText(HOUSE.required, SHOWN)).toHaveLength(1);
+    expect(server.creates).toHaveLength(0);
+    await pressCreate();
+    await screen.findByText("lease-new1");
+    expect(sent(server.creates[0]).property_id).toBe("h1");
+  });
+
+  it("starts on the house of the listing they inquired about, says so, and sends it untouched", async () => {
+    const server = startServer({ inquiryHouses: { a1: "h2" } });
+    await openDetails();
+    expect(await screen.findByRole("button", { name: /^House, Test House 2/ })).toBeTruthy();
+    expect(screen.getByText(HOUSE.prefilledHint)).toBeTruthy();
+    await pressCreateOnly();
+    await screen.findByText("lease-new1");
+    expect(sent(server.creates[0]).property_id).toBe("h2");
+  });
+
+  it("sends the house I picked over the one it started on, and stops saying it was filled in", async () => {
+    const server = startServer({ inquiryHouses: { a1: "h2" } });
+    await openDetails();
+    await screen.findByRole("button", { name: /^House, Test House 2/ });
+    await chooseHouse("Test House 1");
+    expect(screen.queryByText(HOUSE.prefilledHint)).toBeNull();
+    await pressCreateOnly();
+    await screen.findByText("lease-new1");
+    expect(sent(server.creates[0]).property_id).toBe("h1");
+  });
+
+  it("counts a picked house as something to keep, and asks before leaving", async () => {
+    startServer();
+    await openDetails();
+    await screen.findByDisplayValue("Dana Reed");
+    await chooseHouse("Test House 2");
+    await act(async () => {
+      router.back();
+    });
+    expect(alert.mock.calls[0]?.[0]).toBe(MESSAGES.discardTitle);
+  });
+
+  it("says every problem at once, house included, and drops the banner once I start fixing one", async () => {
+    const server = startServer({ fields: [aField("Rent", { required: true })] });
+    await openDetails();
+    await screen.findByLabelText(/^Rent/);
+    await pressCreateOnly();
+    expect(await screen.findByText(HOUSE.required, SHOWN)).toBeTruthy();
+    expect(screen.getByText(PLACEHOLDER_PROBLEM_MESSAGES.required, SHOWN)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.needMoreAnswers)).toBeTruthy();
+    expect(server.creates).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByLabelText(/^Rent/), "1500");
+    expect(screen.queryByText(MESSAGES.needMoreAnswers)).toBeNull();
+  });
+
+  it("explains a refusal about the house and keeps what I filled in", async () => {
+    const failure = { status: 404, detail: "Property not found" };
+    const message = HOUSE.propertyNotFound;
+    const server = startServer({ createFailure: failure });
+    await openDetails();
+    await fireEvent.changeText(await screen.findByDisplayValue("Dana Reed"), "Mine");
+    await pressCreate();
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByDisplayValue("Mine")).toBeTruthy();
+    expect(server.creates).toHaveLength(1);
+
+    await chooseHouse("Test House 2");
+    expect(screen.queryByText(message)).toBeNull();
   });
 });
