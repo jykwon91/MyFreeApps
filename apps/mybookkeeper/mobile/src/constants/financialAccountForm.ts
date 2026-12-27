@@ -11,8 +11,6 @@ export const FINANCIAL_ACCOUNT_TYPE_OPTIONS: readonly SheetOption<string>[] = FI
 /** A balance can be below zero, and iOS's decimal pad has no minus key, so the balance gets the keyboard that does. */
 export const FINANCIAL_ACCOUNT_BALANCE_KEYBOARD = "numbers-and-punctuation" as const;
 
-export const FINANCIAL_ACCOUNT_MORTGAGE_SKELETON_HEIGHT = 56;
-
 /** The phone's own words around the account forms; the ones the website says too are `FINANCIAL_ACCOUNT_FORM_TEXT` in the api-client. */
 export const FINANCIAL_ACCOUNT_FORM_MESSAGES = {
   ...FORM_TEXT,
@@ -38,6 +36,9 @@ export const FINANCIAL_ACCOUNT_FORM_MESSAGES = {
   closing: "Closing...",
   reopening: "Reopening...",
   deleting: "Deleting...",
+  restoring: "Restoring...",
+  restored: "Account restored.",
+  restoreMortgageTaken: "I couldn't restore that account: its mortgage is now linked to another account.",
   cancel: "Cancel",
   deleteConfirm: "Delete",
   addAccountHint: "Add an account by hand",

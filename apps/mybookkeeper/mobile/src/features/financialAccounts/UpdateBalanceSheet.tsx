@@ -1,4 +1,3 @@
-import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { FinancialAccountFormValues } from "@mybookkeeper/api-client/types/financial-account/financial-account-form-values";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import { balanceTextToCents, financialAccountFormProblems, financialAccountToFormValues } from "@mybookkeeper/api-client/utils/financialAccountForm";
@@ -8,11 +7,12 @@ import { useState } from "react";
 import { Text } from "react-native";
 import { FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/financialAccountForm";
 import { isoFromDate } from "../../lib/localDate";
+import type { UpdateBalanceSheetProps } from "../../types/UpdateBalanceSheetProps";
 import FinancialAccountBalanceFields from "./FinancialAccountBalanceFields";
 import { useFinancialAccountWrites } from "./useFinancialAccountWrites";
 
 /** The quick path for the most common change: today's balance, dated today unless changed. */
-export default function UpdateBalanceSheet({ account, onClose }: { account: FinancialAccount; onClose: () => void }) {
+export default function UpdateBalanceSheet({ account, onClose }: UpdateBalanceSheetProps) {
   const { colors, fontSize } = useTheme();
   const [decimalSeparator] = useState(deviceDecimalSeparator);
   const [opened] = useState<FinancialAccountFormValues>(() => ({

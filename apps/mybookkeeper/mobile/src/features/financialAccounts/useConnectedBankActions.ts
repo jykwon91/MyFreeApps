@@ -1,12 +1,10 @@
 import { PLAID_ITEM_STATUS_ACTIVE } from "@mybookkeeper/api-client/constants/plaidItemStatuses";
 import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
-import { plaidApi, useDisconnectPlaidItemMutation, useSyncPlaidItemMutation } from "@mybookkeeper/api-client/store/plaidApi";
+import { useDisconnectPlaidItemMutation, useSyncPlaidItemMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import { describeSyncChanges } from "@mybookkeeper/api-client/utils/plaidItemFormat";
 import { useToast } from "@platform/mobile";
-import { useDispatch } from "react-redux";
 import { WRITE_RESULT } from "../../constants/writeResults";
-import type { AppDispatch } from "../../lib/store";
 import { useWrite } from "../../lib/useWrite";
 import type { PlaidWriteFailure } from "../../types/PlaidWriteFailure";
 import { plaidDisconnectFailure } from "../../utils/plaidDisconnectFailure";
@@ -15,15 +13,12 @@ import { plaidSyncFailure } from "../../utils/plaidSyncFailure";
 /** Sync now and Disconnect for one bank connection, each told in a toast, one at a time per button. */
 export function useConnectedBankActions(item: PlaidItem) {
   const { showToast } = useToast();
-  const dispatch = useDispatch<AppDispatch>();
   const [syncItem] = useSyncPlaidItemMutation();
   const [disconnectItem] = useDisconnectPlaidItemMutation();
   const syncing = useWrite();
   const disconnecting = useWrite();
 
   function told(failure: PlaidWriteFailure, variant: "error" | "success"): void {
-    // A connection that is already gone leaves a stale row: reload the list so it drops out.
-    if (failure.isGone) dispatch(plaidApi.util.invalidateTags([{ type: "PlaidItem", id: "LIST" }]));
     showToast(failure.message, variant);
   }
 

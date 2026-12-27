@@ -66,8 +66,16 @@ describe("financialAccountWriteFailure", () => {
     expect(financialAccountWriteFailure(lostAnswer, "update")).toContain("Trying again is safe");
   });
 
-  it("names the account in a name clash with the right article", () => {
-    expect(financialAccountWriteFailure(httpError(409, "x"), "create")).toContain("an account");
+  it("shows the server's reason when a mortgage is already linked to another account", () => {
+    const reason = "That mortgage is already linked to another account.";
+    expect(financialAccountWriteFailure(httpError(422, reason), "create")).toBe(reason);
+    expect(financialAccountWriteFailure(httpError(422, reason), "update")).toBe(reason);
+  });
+
+  it("says a restore was refused because its mortgage is now linked to another account", () => {
+    const message = financialAccountWriteFailure(httpError(409, "x"), "restore");
+    expect(message).toContain("mortgage is now linked to another account");
+    expect(message).not.toContain("in progress");
   });
 
   it("says a delete of an account already deleted is already done", () => {

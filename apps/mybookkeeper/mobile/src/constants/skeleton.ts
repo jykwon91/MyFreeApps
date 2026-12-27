@@ -4,3 +4,7 @@
  * heights (no lineHeight is set) make it about 40 on iOS and about 44 on Android. Large text sizes grow it.
  */
 export const SKELETON_FACT_HEIGHT = 40;
+
+/** The label line and the row of options a paged choice field draws, in points before large text grows them. */
+export const SKELETON_CHOICE_LABEL_HEIGHT = 20;
+export const SKELETON_CHOICE_OPTIONS_HEIGHT = 48;

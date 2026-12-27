@@ -198,6 +198,15 @@ describe("adding an account by hand", () => {
     expect(accountWrites(server, "post").map(bodyOfRequest)).toEqual([expect.objectContaining({ account_type: "mortgage", mortgage_id: "m1" })]);
   });
 
+  it("offers no mortgage link when there are no mortgages to link", async () => {
+    await show({ mortgages: [] });
+    await fireEvent.press(await screen.findByRole("button", { name: FORM_TEXT.add }));
+    await chooseKind("Mortgage");
+    await waitFor(() => expect(screen.queryByLabelText(MESSAGES.mortgagesLoading)).toBeNull());
+    expect(screen.queryByText(MESSAGES.mortgage)).toBeNull();
+    expect(screen.queryByRole("radio", { name: MESSAGES.mortgageNone })).toBeNull();
+  });
+
   it("asks before throwing away what was typed", async () => {
     const alert = jest.spyOn(Alert, "alert");
     await show();
@@ -348,6 +357,31 @@ describe("deleting an account", () => {
     await fireEvent.press(screen.getByRole("button", { name: FORM_TEXT.undo }));
     await waitFor(() => expect(accountWrites(server, "post").map((config) => config.url)).toEqual(["/financial-accounts/a1/restore"]));
     expect(await screen.findByText("Test Account 1 ··1111")).toBeTruthy();
+    expect(await screen.findByText(MESSAGES.restored)).toBeTruthy();
+  });
+
+  it("says it is restoring from the tap on Undo, until the answer comes", async () => {
+    const alert = jest.spyOn(Alert, "alert");
+    await show();
+    await askToDelete(alert);
+    await pressAlertButton(alert, MESSAGES.deleteConfirm);
+    await screen.findByText(FORM_TEXT.deleted);
+    const held = holdAndCountWrites();
+    await fireEvent.press(screen.getByRole("button", { name: FORM_TEXT.undo }));
+    expect(await screen.findByText(MESSAGES.restoring)).toBeTruthy();
+    await act(async () => held.release());
+    expect(await screen.findByText(MESSAGES.restored)).toBeTruthy();
+  });
+
+  it("says its mortgage is linked elsewhere when Undo is refused with a conflict", async () => {
+    const alert = jest.spyOn(Alert, "alert");
+    const server = await show();
+    await askToDelete(alert);
+    await pressAlertButton(alert, MESSAGES.deleteConfirm);
+    await screen.findByText(FORM_TEXT.deleted);
+    server.failNextWrite = { status: 409, detail: "mortgage linked" };
+    await fireEvent.press(screen.getByRole("button", { name: FORM_TEXT.undo }));
+    expect(await screen.findByText(MESSAGES.restoreMortgageTaken)).toBeTruthy();
   });
 
   it("says when Undo didn't bring it back", async () => {

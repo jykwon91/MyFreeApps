@@ -38,7 +38,6 @@ export const BANK_CONNECTION_MESSAGES = {
   alreadyDisconnected: "That bank was already disconnected. I've reloaded the list.",
   syncViewOnly: "You have view-only access, so I can't sync this bank.",
   disconnectViewOnly: "You have view-only access, so I can't disconnect this bank.",
-  disconnectConfirm: "Disconnect",
   disconnectLabel: (bank: string) => `Disconnect ${bank}`,
   syncLabel: (bank: string) => `Sync ${bank} now`,
   addInvestmentsLabel: (bank: string) => `Add the investments at ${bank}`,

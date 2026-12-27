@@ -5,13 +5,11 @@ import { FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/fin
 import { actionFailureCopy, deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
 import type { WriteFailureCopy } from "../../types/WriteFailureCopy";
 
-const CONFLICT = "That clashes with an account you already have. Check the name and try again.";
-
 const COPY: Record<FinancialAccountWrite, WriteFailureCopy> = {
-  create: { ...saveFailureCopy("account", "accounts", true), conflict: CONFLICT },
-  update: { ...saveFailureCopy("account", "accounts", false), conflict: CONFLICT },
+  create: saveFailureCopy("account", "accounts", true),
+  update: saveFailureCopy("account", "accounts", false),
   delete: deleteFailureCopy("account"),
-  restore: { ...actionFailureCopy("restore that account", "safe"), invalid: MESSAGES.restoreFailed, other: MESSAGES.restoreFailed },
+  restore: { ...actionFailureCopy("restore that account", "safe"), conflict: MESSAGES.restoreMortgageTaken, invalid: MESSAGES.restoreFailed, other: MESSAGES.restoreFailed },
 };
 
 /**

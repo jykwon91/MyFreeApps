@@ -139,6 +139,7 @@ describe("the financial accounts list", () => {
     await screen.findByText("Everyday Checking ··4821");
     await screen.findByRole("button", { name: PLAID_MESSAGES.connect });
     expect(screen.getAllByRole("button").map((button) => button.props.accessibilityLabel ?? null).filter(Boolean).join(" ")).not.toMatch(/website|web|online/i);
+    expect(screen.queryByText(/website|web|online/i)).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 

@@ -139,7 +139,7 @@ describe("Disconnect", () => {
     const alert = jest.spyOn(Alert, "alert");
     const server = await show();
     await fireEvent.press(await screen.findByRole("button", { name: disconnectLabel }));
-    await pressAlertButton(alert, MESSAGES.disconnectConfirm);
+    await pressAlertButton(alert, MSG.disconnect);
     expect(await screen.findByText(MSG.disconnected)).toBeTruthy();
     expect(requestsTo(server, "/plaid/items/p1", "delete")).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId("connected-bank-row")).toBeNull());
@@ -150,7 +150,7 @@ describe("Disconnect", () => {
     await show();
     await fireEvent.press(await screen.findByRole("button", { name: disconnectLabel }));
     const held = holdAndCountWrites();
-    await pressAlertButton(alert, MESSAGES.disconnectConfirm);
+    await pressAlertButton(alert, MSG.disconnect);
     expect(await screen.findByRole("button", { name: `${disconnectLabel}, ${MESSAGES.disconnecting}` })).toBeDisabled();
     expect(screen.getByRole("button", { name: syncLabel })).toBeDisabled();
     await act(async () => held.release());
@@ -162,7 +162,7 @@ describe("Disconnect", () => {
     const server = await show();
     server.failNextWrite = { status: 500, detail: "boom" };
     await fireEvent.press(await screen.findByRole("button", { name: disconnectLabel }));
-    await pressAlertButton(alert, MESSAGES.disconnectConfirm);
+    await pressAlertButton(alert, MSG.disconnect);
     expect(await screen.findByText(MSG.disconnectFailed)).toBeTruthy();
     expect(screen.getByRole("button", { name: disconnectLabel })).toBeEnabled();
   });
@@ -173,7 +173,7 @@ describe("Disconnect", () => {
     const loadsBefore = requestsTo(server, "/plaid/items").length;
     server.failNextWrite = { status: 404, detail: "Bank connection not found" };
     await fireEvent.press(await screen.findByRole("button", { name: disconnectLabel }));
-    await pressAlertButton(alert, MESSAGES.disconnectConfirm);
+    await pressAlertButton(alert, MSG.disconnect);
     expect(await screen.findByText(MESSAGES.alreadyDisconnected)).toBeTruthy();
     await waitFor(() => expect(requestsTo(server, "/plaid/items")).not.toHaveLength(loadsBefore));
   });
@@ -200,6 +200,13 @@ describe("Add investments", () => {
     await act(async () => finishLink(aLinkSuccess([])));
     expect(await screen.findByText(MSG.investmentsAdded)).toBeTruthy();
     expect(requestsTo(server, "/plaid/items/p1/reconnected", "post")).toHaveLength(1);
+  });
+
+  it("can't disconnect a bank while Link is open for it", async () => {
+    await show({ items: [aPlaidItem({ id: "p1", institution_name: "Test Bank", status: "login_required" })] });
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.reconnectLabel("Test Bank") }));
+    await waitFor(() => expect(fakePlaidLink.opened).toHaveLength(1));
+    expect(screen.getByRole("button", { name: disconnectLabel })).toBeDisabled();
   });
 
   it("asks for no investments when only reconnecting", async () => {

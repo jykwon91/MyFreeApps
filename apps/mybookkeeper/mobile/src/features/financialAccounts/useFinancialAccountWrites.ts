@@ -27,7 +27,7 @@ export function useFinancialAccountWrites() {
   const [updateAccount] = useUpdateFinancialAccountMutation();
   const [deleteAccount] = useDeleteFinancialAccountMutation();
   const [restoreAccount] = useRestoreFinancialAccountMutation();
-  const { isBusy, failure, submit, clearFailure } = useFormSubmit();
+  const { isBusy, failure, submit } = useFormSubmit();
   const [action, setAction] = useState<FinancialAccountAction | null>(null);
 
   async function run(doing: FinancialAccountAction, write: () => Promise<unknown>, kind: "create" | "update" | "delete", done: string): Promise<boolean> {
@@ -57,9 +57,12 @@ export function useFinancialAccountWrites() {
     );
   }
 
+  /** Undo says it is restoring, then that it is back or why not. */
   async function restore(account: FinancialAccount): Promise<void> {
+    showToast(MESSAGES.restoring);
     try {
       await restoreAccount(account.id).unwrap();
+      showToast(MESSAGES.restored);
     } catch (error) {
       if (!isCancelledRequest(error)) showToast(financialAccountWriteFailure(error, "restore"), "error");
     }
@@ -76,5 +79,5 @@ export function useFinancialAccountWrites() {
     return landed;
   }
 
-  return { add, change, toggleClosed, remove, isBusy, action, failure, clearFailure };
+  return { add, change, toggleClosed, remove, isBusy, action, failure };
 }

@@ -98,11 +98,11 @@ export default function ConnectedBankRow({ item, canManage, isReconnecting, isLi
           ) : null}
           <LoadingButton
             accessibilityLabel={MESSAGES.disconnectLabel(bank)}
-            disabled={isSyncing}
+            disabled={isSyncing || isReconnecting}
             isLoading={isDisconnecting}
             loadingText={MESSAGES.disconnecting}
             onPress={() =>
-              askOnce(asking, MSG.disconnectTitle, MSG.disconnectDescription, { text: MESSAGES.disconnectConfirm, style: "destructive", onPress: () => void disconnect() })
+              askOnce(asking, MSG.disconnectTitle, MSG.disconnectDescription, { text: MSG.disconnect, style: "destructive", onPress: () => void disconnect() })
             }
             style={buttonStyle}
             variant="destructive"
