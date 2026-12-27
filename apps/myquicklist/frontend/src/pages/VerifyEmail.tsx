@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { describeAuthError, isAlreadyVerifiedError } from "@platform/ui";
 import api from "@/lib/api";
-
-type VerifyState = "verifying" | "success" | "error";
+import { VerifyState } from "@/constants/verifyState";
 
 const NO_TOKEN_MESSAGE =
   "No verification token found in the link. Please check your email and try again.";
@@ -12,7 +11,7 @@ export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
-  const [state, setState] = useState<VerifyState>(token ? "verifying" : "error");
+  const [state, setState] = useState<VerifyState>(token ? VerifyState.VERIFYING : VerifyState.ERROR);
   const [errorMessage, setErrorMessage] = useState(token ? "" : NO_TOKEN_MESSAGE);
 
   useEffect(() => {
@@ -20,13 +19,13 @@ export default function VerifyEmail() {
 
     api
       .post("/auth/verify", { token })
-      .then(() => setState("success"))
+      .then(() => setState(VerifyState.SUCCESS))
       .catch((err: unknown) => {
         if (isAlreadyVerifiedError(err)) {
-          setState("success");
+          setState(VerifyState.SUCCESS);
           return;
         }
-        setState("error");
+        setState(VerifyState.ERROR);
         setErrorMessage(describeAuthError(err));
       });
   }, [token]);
@@ -41,7 +40,7 @@ export default function VerifyEmail() {
       </div>
 
       <div className="w-full max-w-sm bg-background border rounded-xl p-8 shadow-xs text-center">
-        {state === "verifying" && (
+        {state === VerifyState.VERIFYING && (
           <>
             <div className="flex justify-center mb-4">
               <div
@@ -54,7 +53,7 @@ export default function VerifyEmail() {
           </>
         )}
 
-        {state === "success" && (
+        {state === VerifyState.SUCCESS && (
           <>
             <h1 className="text-lg font-semibold mb-2">You're verified.</h1>
             <p className="text-sm text-muted-foreground mb-6">
@@ -69,7 +68,7 @@ export default function VerifyEmail() {
           </>
         )}
 
-        {state === "error" && (
+        {state === VerifyState.ERROR && (
           <>
             <h1 className="text-lg font-semibold mb-2">Couldn't verify</h1>
             <p className="text-destructive text-sm mb-6" role="alert">

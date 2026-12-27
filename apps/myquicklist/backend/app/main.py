@@ -18,7 +18,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from jwt.exceptions import PyJWTError as JWTError
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
@@ -27,6 +26,7 @@ from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogat
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 
 from app.api import account, admin, client_errors, health, totp
+from app.core.version import GIT_COMMIT
 from app.core.audit import AUDIT_CONFIG, current_user_id
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
@@ -46,7 +46,6 @@ from app.services.user.seed_user_service import (
     seed_operator_user,
 )
 
-GIT_COMMIT = resolve_git_commit()
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
