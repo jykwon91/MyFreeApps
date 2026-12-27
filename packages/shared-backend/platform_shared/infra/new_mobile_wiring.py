@@ -77,6 +77,8 @@ def _wire_dependabot(text: str, slug: str) -> str:
         raise ScaffoldError(f"{_DEPENDABOT} has no {_TEMPLATE_DEPENDABOT_DIRECTORY} entry for new_mobile to copy.")
     end = text.find("\n  - package-ecosystem", start + 1)
     entry = text[start:] if end < 0 else text[start : end + 1]
+    # The next entry's leading comment lines (`# GitHub Actions versions`) belong to it, not to this one.
+    entry = re.sub(r"(?:\n[ ]*#[^\n]*)+\n+\Z", "\n", entry)
     copied = entry.replace(_TEMPLATE_DEPENDABOT_DIRECTORY, directory).replace('"shared"', f'"{slug}"')
     return _insert_before(text, entry, copied + "\n", _DEPENDABOT)
 
@@ -84,15 +86,22 @@ def _wire_dependabot(text: str, slug: str) -> str:
 def _wire_main(text: str, where: Path) -> str:
     if "app.include_router(mobile_auth.router)" in text:
         return text
-    imports = re.search(r"^from app\.api import ([^\n(]+)$", text, re.MULTILINE)
+    imports = re.search(r"^from app\.api import (\([^)]*\)|[^\n(]+)$", text, re.MULTILINE)
     mount = "app.include_router(totp.router)\n"
     if imports is None or text.count(mount) != 1:
         raise ScaffoldError(
-            f"{where} doesn't have the scaffold's `from app.api import ...` line and `{mount.strip()}` for "
+            f"{where} has no `from app.api import ...` statement and a single `{mount.strip()}` for "
             "new_mobile to wire mobile_auth into; add them by hand (see apps/mybookkeeper/backend/app/main.py)."
         )
-    names = sorted({*(name.strip() for name in imports[1].split(",")), "mobile_auth"})
-    text = text.replace(imports[0], f"from app.api import {', '.join(names)}", 1)
+    wrapped = imports[1].startswith("(")
+    listed = imports[1].strip("()")
+    names = sorted({*(name.strip() for name in listed.split(",") if name.strip()), "mobile_auth"})
+    statement = (
+        "from app.api import (\n" + "".join(f"    {name},\n" for name in names) + ")"
+        if wrapped
+        else f"from app.api import {', '.join(names)}"
+    )
+    text = text.replace(imports[0], statement, 1)
     return text.replace(mount, mount + "app.include_router(mobile_auth.router)\n", 1)
 
 

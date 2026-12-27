@@ -14,7 +14,8 @@ from platform_shared.infra.new_app import ScaffoldError
 from platform_shared.infra.new_mobile import scaffold_mobile
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SLUG = "mypizzatracker"
+_SLUG = "fakeapp"
+_REAL_SLUG = "mypizzatracker"  # its real main.py and CI rule are the shapes the generator must handle
 _SINGLE_USER_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/orders" }];'
 _OPEN_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/register" }];'
 
@@ -24,9 +25,22 @@ def _build_repo(tmp_path: Path, routes: str) -> Path:
     for rel in (".github/workflows/ci.yml", ".github/scripts/ci_changes.py", ".github/dependabot.yml"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(_REPO_ROOT / rel, tmp_path / rel)
+    # A web rule in the shape of an app that has no phone app yet, as MyPizzaTracker's is today.
+    ci_changes = tmp_path / ".github" / "scripts" / "ci_changes.py"
+    ci_changes.write_text(
+        ci_changes.read_text("utf-8").replace(
+            '    "myquicklist": _web_app_rules("myquicklist"),\n',
+            '    "myquicklist": _web_app_rules("myquicklist"),\n'
+            f'    # No mobile app yet, so only the shared phone package is carved out.\n'
+            f'    "{_SLUG}": [*_web_app_rules("{_SLUG}", phone_excluded=False), "!packages/shared-mobile/**"],\n',
+            1,
+        ),
+        "utf-8",
+    )
     app_dir = tmp_path / "apps" / _SLUG
-    config = yaml.safe_load((_REPO_ROOT / "apps" / _SLUG / "app.yaml").read_text("utf-8"))
+    config = yaml.safe_load((_REPO_ROOT / "apps" / _REAL_SLUG / "app.yaml").read_text("utf-8"))
     config.pop("mobile", None)
+    config.update(app_slug=_SLUG, app_display_name="Fake App")
     app_dir.mkdir(parents=True)
     (app_dir / "app.yaml").write_text(yaml.safe_dump(config, sort_keys=False), "utf-8")
     page = app_dir / "frontend" / "src" / "routes.tsx"
@@ -147,7 +161,7 @@ class TestRepoWiring:
             (".github/workflows/ci.yml", "  # The one required status check"),
             (".github/scripts/ci_changes.py", '    "mobile_foundation": ['),
             (".github/dependabot.yml", 'directory: "/infra/templates/scaffold-mobile"'),
-            ("apps/mypizzatracker/backend/app/main.py", "app.include_router(totp.router)"),
+            (f"apps/{_SLUG}/backend/app/main.py", "app.include_router(totp.router)"),
         ],
     )
     def test_a_file_that_moved_fails_and_leaves_nothing_changed(self, single_user_repo: Path, rel: str, anchor: str) -> None:
@@ -160,6 +174,43 @@ class TestRepoWiring:
             _generate(single_user_repo)
 
         assert {p: p.read_bytes() for p in single_user_repo.rglob("*") if p.is_file()} == before
+
+
+class TestMainImport:
+    def test_a_wrapped_import_like_mypizzatrackers_gets_mobile_auth_in_order(self) -> None:
+        real = (_REPO_ROOT / "apps" / _REAL_SLUG / "backend" / "app" / "main.py").read_text("utf-8")
+        assert "from app.api import (\n" in real
+
+        wired = new_mobile_wiring._wire_main(real, Path("main.py"))
+
+        assert "    menu,\n    mobile_auth,\n    public,\n" in wired
+        assert wired.count("app.include_router(mobile_auth.router)") == 1
+        assert new_mobile_wiring._wire_main(wired, Path("main.py")) == wired
+
+    def test_a_single_line_import_stays_on_one_line(self) -> None:
+        text = "from app.api import account, health, totp\napp.include_router(totp.router)\n"
+        assert "from app.api import account, health, mobile_auth, totp\n" in new_mobile_wiring._wire_main(text, Path("m.py"))
+
+    def test_no_import_fails_loudly(self) -> None:
+        with pytest.raises(ScaffoldError, match="no `from app.api import"):
+            new_mobile_wiring._wire_main("app.include_router(totp.router)\n", Path("m.py"))
+
+
+def test_dependabot_copy_leaves_the_next_entrys_comment_alone() -> None:
+    text = (_REPO_ROOT / ".github" / "dependabot.yml").read_text("utf-8")
+    wired = new_mobile_wiring._wire_dependabot(text, _SLUG)
+
+    assert wired.count("# GitHub Actions versions") == text.count("# GitHub Actions versions")
+    entry = wired[wired.index(f'directory: "/apps/{_SLUG}/mobile"') :]
+    assert "# GitHub Actions" not in entry.split("  - package-ecosystem", 1)[0]
+
+
+def test_the_backend_test_template_matches_the_apps_that_share_it() -> None:
+    """MyJobHunter, MyLanguageTutor and MyRecipes carry the same test; MyBookkeeper's covers more of its own."""
+    rel = Path("tests/test_mobile_auth.py")
+    template = (_REPO_ROOT / "infra" / "templates" / "scaffold-mobile-backend" / rel).read_text("utf-8")
+    for app in ("myjobhunter", "mylanguagetutor", "myrecipes"):
+        assert template == (_REPO_ROOT / "apps" / app / "backend" / rel).read_text("utf-8"), app
 
 
 def test_the_backend_template_matches_the_canonical_app() -> None:

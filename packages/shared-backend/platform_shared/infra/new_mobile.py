@@ -260,6 +260,11 @@ def _cli() -> int:
     print(f"Wired into:           {', '.join(summary['wired']) or 'nothing (--skip-wiring)'}")
     print(f"Next: fill in apps/{args.slug}/mobile/screen-map.yaml as screens get built.")
     print(
+        "The phone app reports errors to POST /errors, so the backend must mount the shared client-errors "
+        f"router (apps/{args.slug}/backend/app/api/client_errors.py, as the scaffold has); "
+        "test_app_conformance.py fails an app without it."
+    )
+    print(
         f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
         "0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): phone sign-up and password "
         "reset need it, and test_app_conformance.py fails until it's set."
