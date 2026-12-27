@@ -7,14 +7,21 @@ test_app_conformance.py via the diff_app call).
 """
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 
+from platform_shared.infra import new_app
 from platform_shared.infra.render import (
     _PERMISSIONS_POLICY_FEATURES,
     _build_permissions_policy,
+    _list_apps,
+    _load_app_config,
     has_phone_sign_in,
+    has_rendered_ci,
     render_app,
 )
 
@@ -123,3 +130,90 @@ class TestHasPhoneSignIn:
     def test_means_nothing_without_a_phone_app(self, value: bool) -> None:
         with pytest.raises(ValueError, match="only for an app with mobile: true"):
             has_phone_sign_in({"mobile_sign_in": value})
+
+
+_REAL_ROOT = Path(__file__).resolve().parents[3]
+# Apps whose pull-request CI has jobs of its own, so it stays a hand-written workflow. A new app
+# renders its CI (`rendered_ci: true`, which new_app writes) and never joins this set.
+_HAND_WRITTEN_CI = {
+    "mybookkeeper": "separate frontend-checks and frontend-tests jobs, no caddy-image job",
+    "myjobhunter": "its own backend env and test layout; moves onto the template once they are reconciled",
+    "mygamingassistant": "separate frontend-lint and frontend-test jobs, serve-only bundle",
+    "mylanguagetutor": "a second mocked E2E run (the session-start check) and a separate test step",
+}
+
+
+@pytest.fixture
+def ci_repo(tmp_path: Path) -> Path:
+    shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+    app_dir = tmp_path / "apps" / "myquicklist"
+    app_dir.mkdir(parents=True)
+    shutil.copy(_REAL_ROOT / "apps" / "myquicklist" / "app.yaml", app_dir / "app.yaml")
+    (app_dir / "frontend").mkdir()
+    shutil.copy(_REAL_ROOT / "apps" / "myquicklist" / "frontend" / "index.html", app_dir / "frontend" / "index.html")
+    return tmp_path
+
+
+def _rendered_ci(repo: Path) -> dict[str, Any]:
+    rendered, _current = render_app(repo, "myquicklist", write=False)[".github/workflows/ci-myquicklist.yml"]
+    return {"text": rendered, "yaml": yaml.safe_load(rendered)}
+
+
+class TestRenderedCi:
+    def test_every_app_renders_its_ci_or_is_a_listed_exception(self) -> None:
+        apps = _list_apps(_REAL_ROOT)
+        rendered = {app for app in apps if has_rendered_ci(_load_app_config(_REAL_ROOT, app))}
+        assert set(apps) - rendered == set(_HAND_WRITTEN_CI), (
+            "set `rendered_ci: true` in the app's app.yaml and run render, or list the app in _HAND_WRITTEN_CI with why"
+        )
+
+    def test_the_workflow_runs_every_check_the_apps_share(self, ci_repo: Path) -> None:
+        workflow = _rendered_ci(ci_repo)["yaml"]
+        assert set(workflow["jobs"]) == {
+            "backend-deps-resolve", "backend-tests", "frontend-build", "frontend-layout-e2e", "caddy-image",
+        }
+        assert workflow["name"] == "MyQuickList CI"
+        assert workflow["jobs"]["backend-tests"]["services"]["postgres"]["image"] == "postgres:16"
+
+    def test_a_phone_app_leaves_its_phone_files_out_of_the_website_ci(self, ci_repo: Path) -> None:
+        paths = _rendered_ci(ci_repo)["yaml"][True]["push"]["paths"]
+        assert "!apps/myquicklist/mobile/**" in paths
+        assert "!packages/shared-mobile/**" in paths
+
+    def test_an_app_without_a_phone_app_does_not(self, ci_repo: Path) -> None:
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8").replace("mobile: true\n", ""), "utf-8")
+        paths = _rendered_ci(ci_repo)["yaml"][True]["push"]["paths"]
+        assert not [p for p in paths if p.startswith("!")]
+
+    def test_the_api_client_is_checked_when_the_app_has_one(self, ci_repo: Path) -> None:
+        client = ci_repo / "apps" / "myquicklist" / "api-client"
+        client.mkdir()
+        (client / "package.json").write_text("{}", "utf-8")
+        text = _rendered_ci(ci_repo)["text"]
+        assert "npm test --workspace=@myquicklist/api-client" in text
+        assert "name: Test frontend" not in text
+
+    def test_github_expressions_survive_rendering(self, ci_repo: Path) -> None:
+        text = _rendered_ci(ci_repo)["text"]
+        assert "${{ github.event_name == 'pull_request' && github.ref || github.sha }}" in text
+        assert "${{ hashFiles('package-lock.json') }}" in text
+
+    def test_a_flag_that_isnt_a_bool_fails_the_render(self, ci_repo: Path) -> None:
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8").replace("rendered_ci: true", 'rendered_ci: "yes"'), "utf-8")
+        with pytest.raises(ValueError, match="rendered_ci must be true/false"):
+            render_app(ci_repo, "myquicklist", write=False)
+
+    def test_an_app_without_the_flag_has_no_ci_rendered(self, ci_repo: Path) -> None:
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8").replace("rendered_ci: true\n", ""), "utf-8")
+        assert ".github/workflows/ci-myquicklist.yml" not in render_app(ci_repo, "myquicklist", write=False)
+
+    def test_a_new_app_starts_with_rendered_ci(self, tmp_path: Path) -> None:
+        shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+        new_app.scaffold_app(
+            slug="ciprobe", display_name="CiProbe", api_port=18901, caddy_host_port=18902, frontend_port=15901,
+            repo_root=tmp_path, skip_render=True, skip_uv=True, skip_npm=True,
+        )
+        assert has_rendered_ci(_load_app_config(tmp_path, "ciprobe"))

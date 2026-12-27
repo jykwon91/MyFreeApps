@@ -16,6 +16,7 @@ automated_deploy: false
 # Not on the server yet, so infra/backup/ does not expect backups of it.
 backup: false
 registry_images: true
+rendered_ci: true
 serve_only_build_arg: false
 permissions_policy_self: []
 env_seed_command: seed with 'cd /srv/myfreeapps && PYTHONPATH=packages/shared-backend

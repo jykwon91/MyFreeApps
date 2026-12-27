@@ -50,6 +50,15 @@ Boolean flags (optional, all default false/disabled when absent):
                                  ``DISCORD_ACTIVITY_FRAME_ANCESTORS`` (and no
                                  X-Frame-Options); the API handler keeps XFO DENY + the
                                  app's ``csp``. Apps without the flag render unchanged.
+  rendered_ci             bool   True when the app's pull-request CI workflow
+                                 (ci-<slug>.yml: backend deps and tests, frontend build,
+                                 lint and tests, mocked layout E2E, caddy image) is
+                                 rendered from ci.yml.j2. New apps get it. The apps
+                                 whose CI has jobs of its own (MyBookkeeper, MyJobHunter,
+                                 MyGamingAssistant, MyLanguageTutor) leave it off and keep
+                                 a hand-written workflow. The API-client check follows the
+                                 app's api-client/ directory, and the mobile carve-out from
+                                 ``mobile``.
   mobile                  bool   True when apps/<slug>/mobile exists. Renders the app's
                                  mobile CI workflow and turns on the screen map check
                                  (see platform_shared.infra.screen_map). Set by
@@ -246,6 +255,11 @@ TEMPLATE_MAP: list[tuple[str, str]] = [
     (".github/workflows/deploy.yml.j2", ".github/workflows/deploy-{app_slug}.yml"),
 ]
 
+# Same shape as TEMPLATE_MAP, rendered only for apps with `rendered_ci: true`.
+CI_TEMPLATE_MAP: list[tuple[str, str]] = [
+    (".github/workflows/ci.yml.j2", ".github/workflows/ci-{app_slug}.yml"),
+]
+
 # Same shape as TEMPLATE_MAP, rendered only for apps with `mobile: true`.
 MOBILE_TEMPLATE_MAP: list[tuple[str, str]] = [
     (".github/workflows/ci-mobile.yml.j2", ".github/workflows/ci-mobile-{app_slug}.yml"),
@@ -260,6 +274,14 @@ def _repo_root() -> Path:
     here = Path(__file__).resolve()
     # platform_shared/infra/render.py → up 4 = monorepo root
     return here.parents[4]
+
+
+def has_rendered_ci(config: dict[str, Any]) -> bool:
+    """Read the ``rendered_ci`` flag. Absent means false; anything but a bool is a typo."""
+    enabled = config.get("rendered_ci", False)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"rendered_ci must be true/false, got {enabled!r}")
+    return enabled
 
 
 def is_mobile_app(config: dict[str, Any]) -> bool:
@@ -358,7 +380,11 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
 
     results: dict[str, tuple[str, str]] = {}
     has_phone_sign_in(ctx)  # Validates mobile_sign_in where it's documented.
-    template_map = TEMPLATE_MAP + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
+    template_map = (
+        TEMPLATE_MAP
+        + (CI_TEMPLATE_MAP if has_rendered_ci(ctx) else [])
+        + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
+    )
     for tmpl_rel, dest_pattern in template_map:
         dest_rel = dest_pattern.format(app_slug=app_slug)
         dest = repo_root / dest_rel

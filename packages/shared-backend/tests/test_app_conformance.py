@@ -3177,8 +3177,9 @@ class TestScaffolderProducesBootableApp:
             skip_uv=True,
             skip_npm=True,
         )
-        # Every template, plus the app's index.html (its theme-bootstrap script).
-        assert len(summary["rendered"]) == len(_render.TEMPLATE_MAP) + 1
+        # Every template (a new app renders its CI too), plus the app's index.html (its theme-bootstrap script).
+        assert len(summary["rendered"]) == len(_render.TEMPLATE_MAP) + len(_render.CI_TEMPLATE_MAP) + 1
+        assert ".github/workflows/ci-scaffoldtest.yml" in summary["rendered"]
         assert theme_bootstrap_csp_source(_REPO_ROOT) in (tmp_path / "apps" / "scaffoldtest" / "docker" / "Caddyfile.docker").read_text(
             encoding="utf-8"
         ), "the scaffolded CSP must allow the theme-bootstrap script"

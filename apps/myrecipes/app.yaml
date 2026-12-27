@@ -14,6 +14,7 @@ automated_deploy: true
 # GHCR (needs GHCR_PULL_TOKEN secret + MYRECIPES_VITE_TURNSTILE_SITE_KEY var).
 # See apps/mybookkeeper/app.yaml — mbk is the first app on the registry path.
 registry_images: true
+rendered_ci: true
 serve_only_build_arg: false
 env_seed_command: seed with 'cd /srv/myfreeapps && PYTHONPATH=packages/shared-backend
   python3 -m platform_shared.infra.seed_env --app myrecipes'

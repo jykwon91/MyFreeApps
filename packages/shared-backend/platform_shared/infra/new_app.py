@@ -212,6 +212,8 @@ def _write_app_yaml(repo_root: Path, slug: str, *,
         # Build images in CI and pull from GHCR on the VPS -- the standard
         # deploy path for every app since mbk moved to the registry.
         "registry_images": True,
+        # The app's pull-request CI workflow is rendered from ci.yml.j2.
+        "rendered_ci": True,
         # MGA-only VITE_SERVE_ONLY build arg. Must be present (the Tier 3
         # templates render under StrictUndefined), so default it off.
         "serve_only_build_arg": False,
