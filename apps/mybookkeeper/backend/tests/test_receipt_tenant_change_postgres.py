@@ -18,7 +18,7 @@ from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases import receipt_service
 from app.services.leases.receipt_refresh import refresh_open_receipt
 from tests.receipt_postgres_support import (
-    PAID, Seeded, add_second_tenant, claim as _claim, open_seeded, receipt_of as _receipt,
+    PAID, SETTLED, Seeded, add_second_tenant, claim as _claim, open_seeded, receipt_of as _receipt, settle,
 )
 from tests.transaction_postgres_support import POSTGRES_URL, requires_postgres
 
@@ -51,15 +51,17 @@ async def test_an_unsent_receipt_moves_to_the_new_tenant_and_their_lease(seeded:
 
 
 @pytest.mark.asyncio
-async def test_a_receipt_a_send_claimed_keeps_its_tenant(seeded: Seeded) -> None:
+@pytest.mark.parametrize("state", SETTLED)
+async def test_a_receipt_past_pending_keeps_its_tenant(seeded: Seeded, state: str) -> None:
     other = await add_second_tenant(seeded)
-    original = (await _receipt(seeded)).applicant_id
-    assert await _claim(seeded) is not None
+    before = await _receipt(seeded)
+    await settle(seeded, state)
 
     await _reattribute(seeded, other.applicant_id)
 
     receipt = await _receipt(seeded)
-    assert (receipt.status, receipt.applicant_id, receipt.signed_lease_id) == ("sending", original, seeded.earlier_lease)
+    assert (receipt.status, receipt.applicant_id, receipt.signed_lease_id) == (state, before.applicant_id, seeded.earlier_lease)
+    assert (receipt.period_start_date, receipt.period_end_date) == (before.period_start_date, before.period_end_date)
 
 
 @pytest.mark.asyncio
@@ -80,13 +82,14 @@ async def test_the_conditional_write_names_the_tenant_and_skips_a_claimed_row(se
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("claim_first", [False, True], ids=["pending", "claimed"])
-async def test_attributing_again_moves_only_a_receipt_still_pending(seeded: Seeded, claim_first: bool) -> None:
+@pytest.mark.parametrize("state", [None, *SETTLED])
+async def test_attributing_again_moves_only_a_receipt_still_pending(seeded: Seeded, state: str | None) -> None:
     ws = seeded.ws
     other = await add_second_tenant(seeded)
-    original = (await _receipt(seeded)).applicant_id
-    if claim_first:
-        assert await _claim(seeded) is not None
+    before = await _receipt(seeded)
+    original = before.applicant_id
+    if state is not None:
+        await settle(seeded, state)
 
     async with ws.sessions() as db, db.begin():
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
@@ -97,5 +100,7 @@ async def test_attributing_again_moves_only_a_receipt_still_pending(seeded: Seed
         )
 
     receipt = await _receipt(seeded)
-    expected = (original, seeded.earlier_lease) if claim_first else (other.applicant_id, other.lease_id)
+    expected = (other.applicant_id, other.lease_id) if state is None else (original, seeded.earlier_lease)
     assert (receipt.applicant_id, receipt.signed_lease_id) == expected
+    if state is not None:
+        assert (receipt.period_start_date, receipt.period_end_date) == (before.period_start_date, before.period_end_date)

@@ -17,6 +17,8 @@ from app.repositories.leases import pending_rent_receipt_repo
 from tests.transaction_postgres_support import Workspace, open_workspace
 
 PAID = date(2026, 7, 1)
+# The states past ``pending``: a receipt in one is the record of what a send did, and no re-placement rewrites it.
+SETTLED = ("sending", "sent", "dismissed")
 
 
 @dataclass(frozen=True)
@@ -104,3 +106,22 @@ async def add_second_tenant(seeded: Seeded, *, house: uuid.UUID | None = None, e
             starts_on=date(2026, 3, 1), ends_on=ends,
         ))
     return SecondTenant(applicant_id, lease_id)
+
+
+async def settle(seeded: Seeded, state: str) -> None:
+    """Put the seeded receipt in a state a refresh must leave alone: ``sending``, ``sent`` or ``dismissed``."""
+    if state == "dismissed":
+        async with seeded.ws.sessions() as db, db.begin():
+            assert await pending_rent_receipt_repo.mark_dismissed_if_pending(
+                db, transaction_id=seeded.transaction_id, organization_id=seeded.ws.org_id,
+                dismissed_at=dt.datetime.now(dt.timezone.utc),
+            )
+        return
+    claimed = await claim(seeded)
+    assert claimed is not None
+    if state == "sent":
+        async with seeded.ws.sessions() as db, db.begin():
+            assert await pending_rent_receipt_repo.mark_sent_if_claimed(
+                db, receipt_id=claimed.id, organization_id=seeded.ws.org_id,
+                send_message_id=claimed.send_message_id or "", sent_at=dt.datetime.now(dt.timezone.utc),
+            )

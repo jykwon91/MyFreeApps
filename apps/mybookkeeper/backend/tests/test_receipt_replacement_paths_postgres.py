@@ -7,6 +7,7 @@ the same payee and address, and the admin bulk reassign. A receipt a send alread
 is sending. Needs Postgres: ``MBK_TEST_POSTGRES_URL`` set to an asyncpg URL of a database migrated with
 ``alembic upgrade head``. Skipped otherwise.
 """
+import datetime as dt
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,7 +23,7 @@ from app.models.transactions.transaction import Transaction
 from app.services.classification import rule_actions, rule_learning_service
 from app.services.system import db_admin_service
 from app.schemas.system.db_admin import BulkPropertyReassignRequest
-from tests.receipt_postgres_support import Seeded, claim as _claim, open_seeded, receipt_of as _receipt
+from tests.receipt_postgres_support import PAID, SETTLED, Seeded, open_seeded, receipt_of as _receipt, settle
 from tests.transaction_postgres_support import POSTGRES_URL, requires_postgres
 
 pytestmark = requires_postgres
@@ -54,29 +55,31 @@ def _rule(seeded: Seeded) -> ClassificationRule:
 async def _expect(seeded: Seeded, lease_id: uuid.UUID, status: str = "pending") -> None:
     receipt = await _receipt(seeded)
     assert (receipt.status, receipt.signed_lease_id) == (status, lease_id)
+    if status != "pending":
+        assert (receipt.period_start_date, receipt.period_end_date) == (PAID, dt.date(2026, 7, 15))
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("claim_first", [False, True], ids=["unsent", "claimed"])
-async def test_a_payee_rule_that_files_the_payment_moves_its_receipt(seeded: Seeded, claim_first: bool) -> None:
+@pytest.mark.parametrize("state", [None, *SETTLED])
+async def test_a_payee_rule_that_files_the_payment_moves_its_receipt(seeded: Seeded, state: str | None) -> None:
     ws = seeded.ws
-    if claim_first:
-        assert await _claim(seeded) is not None
+    if state is not None:
+        await settle(seeded, state)
 
     async with ws.sessions() as db, db.begin():
         txn = (await db.execute(select(Transaction).where(Transaction.id == seeded.transaction_id))).scalar_one()
         assert await rule_actions.file_by_rule(db, txn, _rule(seeded))
 
-    if claim_first:
-        await _expect(seeded, seeded.earlier_lease, "sending")
-    else:
+    if state is None:
         await _expect(seeded, seeded.later_lease)
+    else:
+        await _expect(seeded, seeded.earlier_lease, state)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("claim_first", [False, True], ids=["unsent", "claimed"])
+@pytest.mark.parametrize("state", [None, *SETTLED])
 async def test_a_property_correction_that_re_files_past_payments_moves_their_receipts(
-    seeded: Seeded, claim_first: bool,
+    seeded: Seeded, state: str | None,
 ) -> None:
     ws = seeded.ws
     other_id = uuid.uuid4()
@@ -88,28 +91,28 @@ async def test_a_property_correction_that_re_files_past_payments_moves_their_rec
             status="approved", is_manual=False, vendor=_VENDOR, address=_ADDRESS, property_id=ws.new_house,
         )
         db.add(corrected)
-    if claim_first:
-        assert await _claim(seeded) is not None
+    if state is not None:
+        await settle(seeded, state)
 
     async with ws.sessions() as db, db.begin():
         corrected = (await db.execute(select(Transaction).where(Transaction.id == other_id))).scalar_one()
         count = await rule_learning_service.learn_from_property_correction(db, ws.org_id, ws.user_id, corrected)
 
     assert count == 1
-    if claim_first:
-        await _expect(seeded, seeded.earlier_lease, "sending")
-    else:
+    if state is None:
         await _expect(seeded, seeded.later_lease)
+    else:
+        await _expect(seeded, seeded.earlier_lease, state)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("claim_first", [False, True], ids=["unsent", "claimed"])
+@pytest.mark.parametrize("state", [None, *SETTLED])
 async def test_the_admin_bulk_reassign_moves_the_receipts_of_the_rows_it_updates(
-    seeded: Seeded, claim_first: bool,
+    seeded: Seeded, state: str | None,
 ) -> None:
     ws = seeded.ws
-    if claim_first:
-        assert await _claim(seeded) is not None
+    if state is not None:
+        await settle(seeded, state)
     body = BulkPropertyReassignRequest(
         organization_id=ws.org_id, vendor="rivera", filename_pattern="centerpoint-aug", target_property_id=ws.new_house,
     )
@@ -123,7 +126,7 @@ async def test_the_admin_bulk_reassign_moves_the_receipts_of_the_rows_it_updates
         result = await db_admin_service.reassign_property(body)
 
     assert result.updated == 1
-    if claim_first:
-        await _expect(seeded, seeded.earlier_lease, "sending")
-    else:
+    if state is None:
         await _expect(seeded, seeded.later_lease)
+    else:
+        await _expect(seeded, seeded.earlier_lease, state)
