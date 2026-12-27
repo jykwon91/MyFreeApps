@@ -1,7 +1,7 @@
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { Platform, processColor, SectionList } from "react-native";
+import { AccessibilityInfo, Platform, processColor, SectionList } from "react-native";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { FOCUSED_ROW_VIEW_POSITION } from "../src/constants/mapBoardLayout";
 import { MINIMAP_COLORS, MINIMAP_GESTURE_IDS, MINIMAP_TEST_IDS } from "../src/constants/minimap";
@@ -141,12 +141,14 @@ describe("the full-screen minimap's pins", () => {
 
 describe("the full-screen minimap's zones", () => {
   it("narrow the board to the zone tapped, and let go of it when tapped again", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
     serve(API);
     await openMinimap();
     await waitFor(() => expect(screen.getByTestId(`minimap-zone-${A_SITE.slug}`)).toBeTruthy());
     await tapAt(at(0.85, 0.85 - 0.7));
     await waitFor(() => expect(app.getSearchParams().zone).toBe(A_SITE.slug));
     expect(await screen.findByText("Showing only A Site. Tap it again to show every area.")).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith("Showing only A Site. Tap it again to show every area.", { queue: true });
     await tapAt(at(0.85, 0.15));
     await waitFor(() => expect(app.getSearchParams().zone).toBeUndefined());
   });

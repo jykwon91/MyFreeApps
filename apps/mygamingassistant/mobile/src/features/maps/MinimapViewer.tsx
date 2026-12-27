@@ -1,7 +1,7 @@
 import type { MapZone } from "@mygamingassistant/api-client/types/game";
-import { Banner, SectionError, SheetHeader, SheetModal, useAfterSheetCloses, useTheme } from "@platform/mobile";
+import { Banner, SectionError, SheetHeader, SheetModal, SheetScrollView, useAfterSheetCloses, useAnnouncement, useTheme } from "@platform/mobile";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { MAP_BOARD_MESSAGES } from "../../constants/gameBoard";
 import { MINIMAP_MESSAGES } from "../../constants/minimap";
 import { SHEET_DONE_LABEL } from "../../constants/sheet";
@@ -66,14 +66,17 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
   if (activeZone) caption = MINIMAP_MESSAGES.zoneActive(activeZone.name);
   else if (pins.densityStatus === "loading") caption = MINIMAP_MESSAGES.countsLoading;
 
+  // Read when it changes (a zone picked or let go), on both platforms; a live region would be Android's only.
+  useAnnouncement(caption, "polite", { onChangeOnly: true });
+
   return (
     <SheetModal isOpen={isOpen} onClosed={handleClosed} onRequestClose={onClose}>
       <SheetHeader actions={[{ label: SHEET_DONE_LABEL, accessibilityLabel: MAP_BOARD_MESSAGES.closeMap, onPress: onClose }]} title={mapName} />
       {hasFailed ? (
-        <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}>
+        <SheetScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}>
           <SectionError message={MAP_BOARD_MESSAGES.minimapFailed} onRetry={retryPicture} retryLabel={MAP_BOARD_MESSAGES.retry} retryingLabel={MAP_BOARD_MESSAGES.retrying} />
           <MinimapZoneList activeZoneSlug={pins.activeZoneSlug} density={pins.density} onToggleZone={onToggleZone} zones={pins.zones} />
-        </ScrollView>
+        </SheetScrollView>
       ) : (
         <View style={{ flex: 1, gap: spacing.sm, padding: spacing.lg }}>
           <MinimapPinModeBar mode={pins.pinMode} onChange={changeMode} />
@@ -92,7 +95,7 @@ export default function MinimapViewer({ isOpen, onClose, mapName, url, onRetryPi
             />
             {openCluster ? <MinimapClusterList onClose={() => setOpenCluster(null)} onOpenLineup={openLineup} pins={openCluster} /> : null}
           </View>
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
+          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
             {caption}
           </Text>
         </View>
