@@ -27,3 +27,8 @@ export const FOCUSED_ROW_VIEW_POSITION = 0.2;
 export const MAX_SCROLL_TRIES = 4;
 /** The bar down the left of the row the board was opened on. */
 export const FOCUSED_ROW_BAR = 4;
+
+/** The pin button's picture. */
+export const PIN_ICON_SIZE = 22;
+/** A round-mode card's stills: as wide as the card, this much taller than wide is. */
+export const ROUND_CARD_ASPECT_RATIO = 16 / 9;

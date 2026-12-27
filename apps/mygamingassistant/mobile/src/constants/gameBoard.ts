@@ -6,6 +6,7 @@ export const GAMES_MESSAGES = {
   loading: "Loading games",
   loadFailed: "Couldn't load the other games. Check your connection and try again. WoW Forever works offline.",
   checkConnection: "Check your connection and try again.",
+  noGames: "No games loaded yet.",
   ...RETRY_MESSAGES,
 } as const;
 
