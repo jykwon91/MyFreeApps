@@ -142,3 +142,10 @@ def _lost(video_id: str, start: int) -> ChapterOutcome:
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+async def reset_abandoned_chapters(db: AsyncSession, video_id: str, start_seconds: int | None = None) -> int:
+    """Give a video's abandoned chapter (or all of them) a fresh attempt budget; how many were reset."""
+    return await ingestion_ledger_repo.reset_abandoned_chapters(
+        db, video_id, start_seconds=start_seconds, now=datetime.now(timezone.utc)
+    )

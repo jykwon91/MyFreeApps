@@ -80,10 +80,19 @@ async def start_video(db: AsyncSession, video_id: str) -> None:
 
 
 async def complete_video(db: AsyncSession, video_id: str, *, now: datetime) -> None:
-    """Mark the video complete (a no-op when it already is)."""
+    """Mark the video complete (a no-op when it already is, or when a chapter of it is unfinished).
+
+    The unfinished-chapter check is in the same statement, so a reset that commits between a caller's
+    read of the chapters and this write is never undone.
+    """
+    unfinished = (
+        select(IngestionChapter.id)
+        .where(IngestionChapter.youtube_video_id == video_id, IngestionChapter.outcome.not_in(FINISHED_OUTCOMES))
+        .exists()
+    )
     stmt = (
         update(IngestionVideo)
-        .where(IngestionVideo.youtube_video_id == video_id, IngestionVideo.completed_at.is_(None))
+        .where(IngestionVideo.youtube_video_id == video_id, IngestionVideo.completed_at.is_(None), ~unfinished)
         .values(completed_at=now, updated_at=now)
     )
     await _write(db, stmt)
@@ -247,3 +256,36 @@ async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: 
         values = {"outcome": OUTCOME_FAILED, "attempt_count": IngestionChapter.attempt_count - 1}
     stmt = update(IngestionChapter).where(_held(claim)).values(**values).returning(IngestionChapter.outcome)
     return (await _write(db, stmt)).scalar_one_or_none()
+
+
+async def reset_abandoned_chapters(
+    db: AsyncSession, video_id: str, *, start_seconds: int | None, now: datetime
+) -> int:
+    """Hand abandoned chapters of a video back to the next sync, with a fresh attempt budget.
+
+    ``start_seconds`` picks one chapter; None resets all of the video's abandoned
+    ones. When any was reset the video is reopened (``completed_at`` cleared), or
+    no sync would look at it. Both writes commit together. The number of chapters reset.
+    """
+    chapters = update(IngestionChapter).where(
+        IngestionChapter.youtube_video_id == video_id, IngestionChapter.outcome == OUTCOME_ABANDONED
+    )
+    if start_seconds is not None:
+        chapters = chapters.where(IngestionChapter.chapter_start_seconds == start_seconds)
+    try:
+        reset = (
+            await db.execute(
+                chapters.values(outcome=OUTCOME_FAILED, attempt_count=0, updated_at=now).returning(IngestionChapter.id)
+            )
+        ).all()
+        if reset:
+            await db.execute(
+                update(IngestionVideo)
+                .where(IngestionVideo.youtube_video_id == video_id)
+                .values(completed_at=None, updated_at=now)
+            )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+    return len(reset)
