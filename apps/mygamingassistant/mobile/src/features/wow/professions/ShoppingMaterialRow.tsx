@@ -2,11 +2,11 @@ import { matLineSummary } from "@mygamingassistant/api-client/wow/crafting/matSo
 import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
-import { CollapsibleHeader, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { CHARACTER_CHEVRON_SIZE } from "../../../constants/wowCharacter";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS, PROFESSION_CHIP_ICON_SIZE } from "../../../constants/wowProfessions";
 import { shoppingLineDetail, shoppingLineTitle } from "../../../utils/shoppingLineText";
@@ -32,20 +32,25 @@ export default function ShoppingMaterialRow({ line, place, professionLabel, cost
   const Chevron = isOpen ? ChevronUp : ChevronDown;
   return (
     <View testID={`${PROFESSIONS_TEST_IDS.material}-${line.id}`}>
-      <CollapsibleHeader
-        action={<Chevron color={colors.mutedForeground} size={CHARACTER_CHEVRON_SIZE} />}
-        actionLabel={PROFESSIONS_MESSAGES.materialActionLabel([shoppingLineTitle(line), detail].filter(Boolean).join(" "), summary)}
-        below={
-          <View>
-            {detail ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{detail}</Text> : null}
-            <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{summary}</Text>
-          </View>
-        }
-        isOpen={isOpen}
-        leading={<GameIcon icon={icons ? itemIcon(line.id, icons) : null} kind="item" size={PROFESSION_CHIP_ICON_SIZE} />}
-        onToggle={() => setIsOpen(!isOpen)}
-        title={shoppingLineTitle(line)}
-      />
+      <Pressable
+        accessibilityLabel={PROFESSIONS_MESSAGES.materialActionLabel([shoppingLineTitle(line), detail].filter(Boolean).join(" "), summary)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen(!isOpen)}
+        style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs }}
+      >
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <GameIcon icon={icons ? itemIcon(line.id, icons) : null} kind="item" size={PROFESSION_CHIP_ICON_SIZE} />
+        </View>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }}>
+          <Text style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>{shoppingLineTitle(line)}</Text>
+          {detail ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{detail}</Text> : null}
+          <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{summary}</Text>
+        </View>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Chevron color={colors.mutedForeground} size={CHARACTER_CHEVRON_SIZE} />
+        </View>
+      </Pressable>
       {isOpen ? (
         <View style={{ paddingTop: spacing.sm, paddingBottom: spacing.md, paddingLeft: spacing.md }}>
           <MaterialSources itemId={line.id} place={place} professionLabel={professionLabel} />

@@ -28,6 +28,8 @@ export interface LootRule {
 
 export const LOOT_SECTION_ID = "disenchant";
 
+export const LOOT_SECTION_TITLE = "Disenchant or sell?";
+
 export const LOOT_RULES_INTRO = "Go down the list — the first line that fits the item is your answer.";
 
 export const LOOT_RULES_TIP =

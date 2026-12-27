@@ -2,6 +2,7 @@ import { SHOPPING_SUMMARY_ITEMS } from "../data/professions/crafting/shoppingTex
 import { formatCost, type PriceBook } from "./matPrices";
 import { itemsWithNoPrice } from "../prices/missingText";
 import { SHOPPING_SCOPE, type ShoppingScope } from "../types/shopping/shoppingScope";
+import type { ShoppingTotalText } from "../types/shopping/shoppingTotalText";
 import type { ShoppingTotal } from "../types/shopping/shoppingTotal";
 import type { ShoppingView } from "../types/shopping/shoppingView";
 import type { CraftPlace } from "../types/craftPlace";
@@ -59,7 +60,7 @@ export function shoppingTotal(lines: readonly ShoppingLine[], costOf: (line: Sho
 }
 
 /** "~31g 20s, not counting 2 items with no auction price"; null when no line has a price. */
-export function shoppingTotalText(lines: readonly ShoppingLine[], costOf: (line: ShoppingLine) => number | undefined): { cost: string; rest: string } | null {
+export function shoppingTotalText(lines: readonly ShoppingLine[], costOf: (line: ShoppingLine) => number | undefined): ShoppingTotalText | null {
   const { total, unpriced } = shoppingTotal(lines, costOf);
   if (unpriced === lines.length) return null;
   return { cost: formatCost(total), rest: unpriced ? `, not counting ${itemsWithNoPrice(unpriced)}` : "" };

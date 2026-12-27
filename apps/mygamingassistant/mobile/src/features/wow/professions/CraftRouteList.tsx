@@ -4,7 +4,7 @@ import { specNameMap } from "@mygamingassistant/api-client/wow/crafting/specName
 import type { CraftingRank } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import { CLASSIC_ROUTE_TAG } from "@mygamingassistant/api-client/wow/data/provenance/provenanceTags";
 import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
-import type { CraftingFile, CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
+import type { CraftingProfession, ResolvedRouteEntry, TrainerSkills } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useTheme } from "@platform/mobile";
 import { useMemo } from "react";
@@ -25,7 +25,6 @@ interface CraftRouteListProps {
   zoneId: number | null;
   profession: CraftingProfession;
   professionLabel: string;
-  file: Pick<CraftingFile, "recipes" | "specs">;
   /** Where the player is and what the guide knows about where things come from, for each material. */
   place: CraftPlace;
   showEffects: boolean;
@@ -33,9 +32,9 @@ interface CraftRouteListProps {
 }
 
 /** The route, with each rank-up as a banner before the row it is needed in. */
-export default function CraftRouteList({ entries, ranks, current, trainerSkills, faction, zoneId, profession, professionLabel, file, place, showEffects, priceBook }: CraftRouteListProps) {
+export default function CraftRouteList({ entries, ranks, current, trainerSkills, faction, zoneId, profession, professionLabel, place, showEffects, priceBook }: CraftRouteListProps) {
   const { colors, spacing, fontSize } = useTheme();
-  const specNames = useMemo(() => specNameMap(file), [file]);
+  const specNames = useMemo(() => specNameMap(place.file), [place.file]);
   const rows = routeItems(entries, ranks, current).map((item) => {
     if (item.kind === "rank") {
       return <CraftRankRow faction={faction} key={`rank-${item.rank.skill}`} professionLabel={professionLabel} rank={item.rank} zoneId={zoneId} />;

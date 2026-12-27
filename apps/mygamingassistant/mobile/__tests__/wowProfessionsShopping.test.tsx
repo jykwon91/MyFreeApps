@@ -5,6 +5,7 @@ import { shoppingLineSource, shoppingView } from "@mygamingassistant/api-client/
 import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
 import { ENCHANTING_LOOT_RULES, LOOT_CALL_LABEL, LOOT_RULES_TIP } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
+import { makerOf } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
 import { describeDisenchant, matLineSummary } from "@mygamingassistant/api-client/wow/crafting/matSources";
 import { matSourcePlan } from "@mygamingassistant/api-client/wow/crafting/matSourcePlan";
 import { MAT_SOURCE_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/matSourceText";
@@ -98,7 +99,7 @@ describe("the shopping list", () => {
       expect(within(row).getByText(`${line.count} ${line.name}`, HIDDEN)).toBeTruthy();
     }
     const [first] = view.list.buy;
-    expect(within(screen.getByTestId(`${PROFESSIONS_TEST_IDS.material}-${first.id}`, HIDDEN)).getByText(shoppingLineSource(first, place) || /./, { exact: false, ...HIDDEN })).toBeTruthy();
+    expect(within(screen.getByTestId(`${PROFESSIONS_TEST_IDS.material}-${first.id}`, HIDDEN)).getByText(shoppingLineSource(first, place), { exact: false, ...HIDDEN })).toBeTruthy();
   });
 
   it("opens a material to where it comes from, and shuts it again", async () => {
@@ -228,6 +229,29 @@ describe("the materials in a route row", () => {
     expect(within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toBeTruthy();
     await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Linen Cloth") }));
     expect(within(row).queryByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toBeNull();
+  });
+
+  it("says how a material with two ways to get it is best got, in one way only", async () => {
+    const { view, place } = await craftView("tailoring", null, SHOPPING_SCOPE.mine);
+    const hide = view.list.buy.find((l) => matLineSummary(l.id, place, "Tailoring", 1) !== matLineSummary(l.id, place, "Tailoring", 2))!;
+    expect(hide).toBeDefined();
+    await open(`${PAGE}?p=tailoring`);
+    const rows = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.row, HIDDEN);
+    const row = rows.find((each) => within(each).queryByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet(hide.name) }))!;
+    expect(row).toBeDefined();
+    expect(within(row).getByText(matLineSummary(hide.id, place, "Tailoring", 1), HIDDEN)).toBeTruthy();
+    expect(within(row).queryByText(matLineSummary(hide.id, place, "Tailoring", 2), HIDDEN)).toBeNull();
+  });
+
+  it("opens a bolt the route makes to how it is made, from what", async () => {
+    const { place } = await craftView("tailoring", null, SHOPPING_SCOPE.mine);
+    await open(`${PAGE}?p=tailoring`);
+    const rows = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.row, HIDDEN);
+    const row = rows.find((each) => within(each).queryByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Bolt of Linen Cloth") }))!;
+    await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Bolt of Linen Cloth") }));
+    const maker = makerOf(2996, place.file.recipes)!;
+    const sentence = `${MAT_SOURCE_TEXT.youMake} with ${maker.name}: ${maker.reagents.map((r) => `${r.count} ${r.name}`).join(" + ")} each. ${MAT_SOURCE_TEXT.materialsOnList}`;
+    expect(within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toHaveTextContent(sentence);
   });
 });
 

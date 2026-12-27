@@ -90,7 +90,6 @@ export default function CraftingRoute({ profession, faction, zoneId, level, posi
             current={current}
             entries={entries}
             faction={faction}
-            file={data.file}
             place={place}
             priceBook={priced.priceBook}
             profession={profession}
