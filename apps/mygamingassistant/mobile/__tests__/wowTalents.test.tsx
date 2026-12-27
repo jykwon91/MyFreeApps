@@ -1,6 +1,9 @@
+import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { CLASSES_COPY } from "@mygamingassistant/api-client/wow/data/classes/classesCopy";
 import { TALENT_LONG_PRESS_MS, TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
+import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import { loadTalentClass } from "@mygamingassistant/api-client/wow/lib/talents/loadTalentClass";
 import { talentBlockMessage } from "@mygamingassistant/api-client/wow/lib/talents/talentBlockMessage";
 import { talentBuildHref } from "@mygamingassistant/api-client/wow/lib/talents/talentBuildHref";
@@ -12,12 +15,15 @@ import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/ta
 import { act, fireEvent, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { AccessibilityInfo, Alert, Dimensions, Keyboard, StyleSheet } from "react-native";
 import { TREE_CELL_COUNTER_MAX_SCALE } from "../src/constants/wowTreeCellStyles";
 import { TALENT_ANNOUNCE_DELAY_MS, TALENT_MESSAGES, TALENTS_TEST_IDS } from "../src/constants/wowTalents";
+import { WEB_BASE_URL } from "../src/constants/api";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 // The real loader, which a test can hold back or make fail for one call.
@@ -47,6 +53,8 @@ jest.mock("expo-router", () => {
 
 const MAGE = `${TALENTS_PATH}/mage`;
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+const clipboard = jest.mocked(Clipboard.setStringAsync);
 let mage: TalentClassData;
 let talent: Talent;
 const load = jest.mocked(loadTalentClass);
@@ -80,6 +88,9 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   announce.mockClear();
+  alert.mockClear();
+  clipboard.mockReset().mockResolvedValue(true);
+  getWowPlatform().storage.remove(PLAYER_SETTINGS_STORAGE_KEY);
   jest.useFakeTimers();
 });
 afterEach(() => jest.useRealTimers());
@@ -361,12 +372,154 @@ describe("the trees", () => {
   });
 });
 
+/** Presses the button of the confirmation the screen asked, as the player would. */
+function answer(buttonText: string) {
+  const [, , buttons] = alert.mock.calls.at(-1) ?? [];
+  const button = buttons?.find((each) => each.text === buttonText);
+  if (!button) throw new Error(`no ${buttonText} button asked`);
+  return act(async () => button.onPress?.());
+}
+
+describe("copying the link", () => {
+  it("puts the build's address on the clipboard and says so, without any name from the player's own pages", async () => {
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: "alliance", classId: "mage", level: 30, characterSlug: "test-character-1", zoneId: null, position: null });
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.copyLink));
+    const copied = clipboard.mock.calls.at(-1)?.[0] ?? "";
+    expect(copied.startsWith(`${WEB_BASE_URL}${MAGE}?`)).toBe(true);
+    expect(copied).toMatch(/[?&]b=/);
+    expect(copied).toMatch(/[?&]o=/);
+    expect(copied).not.toMatch(/test-character-1|character|name/i);
+    expect(await screen.findByText(TALENTS_COPY.shareCopied)).toBeTruthy();
+  });
+
+  it("is the same address the website builds for that build, level and order", async () => {
+    await open(`${MAGE}?lvl=40`);
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.copyLink));
+    const build = addPoint(mage.trees, emptyBuild(mage.trees), 0, 0, 40);
+    expect(clipboard).toHaveBeenLastCalledWith(`${WEB_BASE_URL}${talentBuildHref("mage", build, 40, [[0, 0]])}`);
+  });
+
+  it("leaves out what the page's own address carries: the tab and a one-shot talent link", async () => {
+    await open(`${MAGE}?tree=1&talent=${encodeURIComponent(talent.name)}`);
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.copyLink));
+    expect(clipboard.mock.calls.at(-1)?.[0]).toBe(`${WEB_BASE_URL}${MAGE}`);
+  });
+
+  it("says it couldn't when the clipboard refuses", async () => {
+    clipboard.mockRejectedValueOnce(new Error("refused"));
+    await open();
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.copyLink));
+    expect(await screen.findByText(TALENT_MESSAGES.copyLinkFailed)).toBeTruthy();
+  });
+});
+
+describe("resetting the build", () => {
+  it("has nothing to reset with no point spent", async () => {
+    await open();
+    expect(screen.getByTestId(TALENTS_TEST_IDS.reset).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("asks first, naming the class and how many points, and keeps the build when it is declined", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    expect(alert).toHaveBeenCalledWith(TALENT_MESSAGES.resetTitle("Mage"), TALENT_MESSAGES.resetBody(2), expect.any(Array), expect.anything());
+    await answer(TALENT_MESSAGES.keepBuild);
+    expect(rankOf(talent.name)).toBe(`rank 2 of ${talent.ranks.length}`);
+    expect(screen.queryByText(TALENTS_COPY.resetDone("Mage"))).toBeNull();
+  });
+
+  it("takes every point back when confirmed, and says so with an Undo that puts back the build, level and spend order", async () => {
+    await open(`${MAGE}?lvl=40`);
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    expect(rankOf(talent.name)).toBe(`rank 0 of ${talent.ranks.length}`);
+    expect(screen.getByText(TALENT_MESSAGES.pointsSpent(0, 31))).toBeTruthy();
+    expect(await screen.findByText(TALENTS_COPY.resetDone("Mage"))).toBeTruthy();
+    expect(screen.queryAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(0);
+    await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
+    expect(rankOf(talent.name)).toBe(`rank 2 of ${talent.ranks.length}`);
+    expect(screen.getByText(TALENT_MESSAGES.pointsSpent(2, 31))).toBeTruthy();
+    expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(2);
+  });
+
+  it("closes its Undo when the screen is left, so a late Undo can't write a build onto the page the player moved to", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    expect(await screen.findByText(TALENTS_COPY.resetDone("Mage"))).toBeTruthy();
+    await act(async () => router.back());
+    await act(async () => jest.advanceTimersByTimeAsync(TALENT_ANNOUNCE_DELAY_MS));
+    expect(screen.queryByText(TALENTS_COPY.resetDone("Mage"))).toBeNull();
+  });
+});
+
+describe("the spend order", () => {
+  it("is not there before the first point, nor after a reset takes them all back", async () => {
+    await open();
+    expect(screen.queryByTestId(TALENTS_TEST_IDS.order)).toBeNull();
+    await fireEvent.press(cell(talent.name));
+    expect(screen.getByTestId(TALENTS_TEST_IDS.order)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    expect(screen.queryByTestId(TALENTS_TEST_IDS.order)).toBeNull();
+  });
+
+  it("lists each point as its level, tree and talent, with an undo only on the newest", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(talent.name));
+    const rows = screen.getAllByTestId(TALENTS_TEST_IDS.orderRow);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("Level 10")).toBeTruthy();
+    expect(within(rows[1]).getByText("Level 11")).toBeTruthy();
+    expect(within(rows[1]).getByText(talent.name)).toBeTruthy();
+    expect(within(rows[0]).queryByTestId(TALENTS_TEST_IDS.orderUndo)).toBeNull();
+    expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderUndo)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: TALENTS_COPY.undoLast(talent.name) })).toBeTruthy();
+  });
+
+  it("takes the newest point out when its undo is pressed", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.orderUndo));
+    expect(rankOf(talent.name)).toBe(`rank 1 of ${talent.ranks.length}`);
+    expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(1);
+  });
+
+  it("is left out of a link that has points but no recorded order", async () => {
+    await open(talentBuildHref("mage", spend(mage.trees, 2), 60, null));
+    expect(screen.queryByTestId(TALENTS_TEST_IDS.order)).toBeNull();
+  });
+
+  it("folds shut to its count and open again", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.orderToggle(1) }));
+    expect(screen.queryByTestId(TALENTS_TEST_IDS.orderRow)).toBeNull();
+    expect(screen.getByText(TALENT_MESSAGES.orderSummary(1), { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.orderToggle(1) }));
+    expect(screen.getAllByTestId(TALENTS_TEST_IDS.orderRow)).toHaveLength(1);
+  });
+});
+
 describe("while loading", () => {
   it("has the loaded screen's blocks, then the trees", async () => {
     let arrive!: () => void;
     load.mockImplementationOnce(() => new Promise((resolve) => (arrive = () => resolve(mage))));
     await renderApp(MAGE);
-    const blocks = [TALENTS_TEST_IDS.level, TALENTS_TEST_IDS.tabs, TALENTS_TEST_IDS.treeHeading, TALENTS_TEST_IDS.tierLine, TALENTS_TEST_IDS.grid, TALENTS_TEST_IDS.about, TALENTS_TEST_IDS.bar];
+    const blocks = [TALENTS_TEST_IDS.level, TALENTS_TEST_IDS.shareBar, TALENTS_TEST_IDS.tabs, TALENTS_TEST_IDS.treeHeading, TALENTS_TEST_IDS.tierLine, TALENTS_TEST_IDS.grid, TALENTS_TEST_IDS.about, TALENTS_TEST_IDS.bar];
     for (const id of blocks) expect(screen.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: TALENT_MESSAGES.loading })).toBeTruthy();
     await act(async () => arrive());

@@ -26,6 +26,19 @@ export const TALENT_MESSAGES = {
   removePointFrom: (name: string) => `Remove a point from ${name}`,
   whatItDoes: "What it does",
   aboutTitle: "Where this comes from",
+  copyLink: "Copy link",
+  copyingLink: "Copying…",
+  copyLinkFailed: "Couldn't copy the link.",
+  reset: "Reset",
+  resetTitle: (className: string) => `Reset your ${className} build?`,
+  resetBody: (spent: number) => `This takes back all ${spent} ${spent === 1 ? "point" : "points"}. You can undo it right after.`,
+  keepBuild: "Keep build",
+  undo: "Undo",
+  undoHint: "Puts the build, level and spend order back",
+  orderSummary: (count: number) => `${count} ${count === 1 ? "point" : "points"}`,
+  orderToggle: (count: number) => `Spend order, ${count} ${count === 1 ? "point" : "points"}`,
+  orderRow: (level: number, tree: string, talent: string) => `Level ${level}, ${tree}, ${talent}`,
+  levelPrefix: (level: number) => `Level ${level}`,
   ...RETRY_MESSAGES,
 } as const;
 
@@ -47,9 +60,18 @@ export const TALENTS_TEST_IDS = {
   barScroll: "talent-bar-scroll",
   about: "talent-about",
   rankSheet: "talent-rank-sheet",
+  shareBar: "talent-share-bar",
+  copyLink: "talent-copy-link",
+  reset: "talent-reset",
+  order: "talent-order-list",
+  orderRow: "talent-order-row",
+  orderUndo: "talent-order-undo",
 } as const;
 
 /** The phone-only `?tree=` (0 to 2): the tree the tabs are on, so a process restart reopens it. */
+/** A spend-order row's icon. */
+export const TALENT_ORDER_ICON_SIZE = 24;
+
 export const TALENT_TREE_PARAM = "tree";
 /** From this window width (tablets, landscape) the three trees sit side by side, which leaves no tabs. */
 export const TALENT_WIDE_MIN_WIDTH = 848;
