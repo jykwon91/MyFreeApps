@@ -17,6 +17,7 @@ const CORRECTION: CorrectionItem = {
 function entry(overrides: Partial<TranscriptEntry> = {}): TranscriptEntry {
   return {
     key: "k",
+    turnId: null,
     learnerText: "Hola",
     replyText: "¡Hola!",
     translation: null,

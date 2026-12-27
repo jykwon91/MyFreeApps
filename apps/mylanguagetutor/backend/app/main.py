@@ -28,7 +28,7 @@ from platform_shared.services.seed_admin_service import build_seed_admin_hook
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
-from app.api import account, admin, catalog, client_errors, health, data_retention, mobile_auth, profile, sessions, totp, turns, usage
+from app.api import account, admin, catalog, client_errors, health, data_retention, mobile_auth, feedback, profile, sessions, totp, turns, usage
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
@@ -182,6 +182,7 @@ app.include_router(catalog.languages_router)
 app.include_router(catalog.scenarios_router)
 app.include_router(sessions.router)
 app.include_router(turns.router)
+app.include_router(feedback.router)
 app.include_router(data_retention.router)
 app.include_router(profile.router)
 app.include_router(usage.router)

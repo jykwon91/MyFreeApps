@@ -561,7 +561,7 @@ describe("usePracticeSession", () => {
 
     act(() => turn.finish());
     await waitFor(() => expect(result.current.requestPhase).toBe("idle"));
-    expect(result.current.entries[0]).toMatchObject({ status: "complete", correctionsMissing: false, retryPrompt: "Try: Quiero un café." });
+    expect(result.current.entries[0]).toMatchObject({ status: "complete", turnId: "t1", correctionsMissing: false, retryPrompt: "Try: Quiero un café." });
     expect(result.current.failure).toBeNull();
     expect(streamTurn).toHaveBeenCalledTimes(1);
   });

@@ -24,6 +24,13 @@ export const PRACTICE_COPY = {
   /** Hedged, because speech recognition may have misheard: "It looked like you said "x" — natural Spanish: "y"". */
   correctionSaid: "It looked like you said",
   correctionNatural: "— natural",
+  /** Under a correction: flags it as wrong, or as misheard. Quiet, never a modal; says nothing about who reads it. */
+  reportCorrection: "Not right?",
+  reportSending: "Sending",
+  reportedCorrection: "Thanks, noted.",
+  reportFailed: "Couldn't send that. Try again.",
+  /** What a screen reader adds to the "Not right?" button. */
+  reportCorrectionHint: "Tells us this suggestion is wrong, or that your words were misheard",
   tryIt: "Try it",
   skip: "Skip",
   scenarioComplete: "Scenario complete",

@@ -48,7 +48,7 @@ export default function TranscriptItem({
       {entry.correctionsMissing && (
         <p className="px-1 text-xs text-muted-foreground">{PRACTICE_COPY.correctionsMissing}</p>
       )}
-      <CorrectionList corrections={entry.corrections} languageName={languageName} />
+      <CorrectionList corrections={entry.corrections} languageName={languageName} turnId={entry.turnId} />
       {showRetryPrompt && entry.retryPrompt && (
         <RetryPrompt
           prompt={entry.retryPrompt}

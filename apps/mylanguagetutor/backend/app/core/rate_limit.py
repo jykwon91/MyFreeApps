@@ -49,6 +49,7 @@ __all__ = [
     "totp_limiter",
     "register_limiter",
     "turn_limiter",
+    "report_limiter",
     "check_login_rate_limit",
     "check_register_rate_limit",
     "check_totp_rate_limit",
@@ -112,6 +113,11 @@ register_limiter = ClientNetworkLimiter(max_attempts=5, window_seconds=3600)
 # and per-worker, so it only smooths bursts -- the durable spend bound is the
 # daily cost-unit quota (app/services/tutor/quota_service.py).
 turn_limiter = RateLimiter(max_attempts=settings.ltutor_turns_per_minute, window_seconds=60)
+
+# Per-USER cap on correction reports (POST /feedback/corrections): a learner flags a few
+# corrections in a sitting, so a generous burst keeps a script from flooding the log.
+REPORTS_PER_MINUTE = 20
+report_limiter = RateLimiter(max_attempts=REPORTS_PER_MINUTE, window_seconds=60)
 
 
 # ---------------------------------------------------------------------------

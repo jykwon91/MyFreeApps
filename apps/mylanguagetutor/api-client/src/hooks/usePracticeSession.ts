@@ -46,6 +46,7 @@ function nextKey(): string {
 function newEntry(key: string, text: string): TranscriptEntry {
   return {
     key,
+    turnId: null,
     learnerText: text,
     replyText: "",
     translation: null,
@@ -295,6 +296,7 @@ export function usePracticeSession(config: PracticeSessionConfig): PracticeSessi
               }));
               break;
             case "turn.started":
+              patchEntry(key, (e) => ({ ...e, turnId: event.turnId }));
               break;
           }
         };

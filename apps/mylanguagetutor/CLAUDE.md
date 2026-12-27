@@ -66,7 +66,9 @@ user at the router level): `GET /languages`, `GET /scenarios?language=es`,
 `GET /sessions/{id}` (turns by seq), `POST /sessions/{id}/end`,
 `DELETE /sessions/{id}`, `GET|PUT /profile` (`null` before onboarding),
 `GET /usage/today[?session_id=]` (caller's remaining fraction only; `cap_reached` sized for that conversation's next turn, or a first turn),
-`POST /sessions/{id}/turns` (SSE).
+`POST /sessions/{id}/turns` (SSE), `POST /feedback/corrections` (204; body `turn_id` + `correction_index`).
+
+Each correction card (website and phone) has a quiet "Not right?" that posts to `/feedback/corrections`. The backend checks the turn is the caller's and the index names a real correction (404 `correction_not_found` otherwise), then logs a WARNING with user, session, turn ids and the index, never any text; it is searchable by turn id and is not stored. A per-user limiter (`report_limiter`, 20/min) bounds it.
 
 The website's `/history` lists the caller's conversations (`GET /sessions`, newest 100) and `/history/:sessionId` shows one read-only with its corrections and a confirmed delete. Rows show the scenario, date and turn count, never a mistake count. The phone has no history screen yet (`not_on_mobile` in `mobile/screen-map.yaml`).
 
