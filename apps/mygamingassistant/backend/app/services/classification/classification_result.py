@@ -68,6 +68,12 @@ class ClassificationResult:
     # and on paths that predate it (treated as CHAPTER).
     failure_kind: Optional[ClassifierFailureKind] = None
 
+    # HTTP status of the Anthropic error behind a failed call; None when the
+    # failure was not an API error (unparseable answer, no frames) or on success.
+    # With ``error_codes[0]`` (Anthropic's error.type) it lets the sync spot the
+    # same rejection repeating across chapters (``ClassifierRejectionStreak``).
+    api_status: Optional[int] = None
+
     # Structured, machine-readable classification failures (per
     # rules/check-third-party-error-codes.md: a wrapper that knows WHY it
     # failed must not collapse to bare prose). Each entry is a stable code

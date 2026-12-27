@@ -35,6 +35,13 @@ FINISHED_OUTCOMES: Final[tuple[str, ...]] = (OUTCOME_LINEUP, OUTCOME_SKIPPED, OU
 # that always fails can't make every sync re-download its video, pay for its
 # classification, and fail the sync when it is the only video left, forever.
 MAX_CHAPTER_ATTEMPTS: Final = 3
+# Chapters in a row, each rejected by Anthropic with the same 4xx error type
+# (a 400 ``invalid_request_error`` from a bad request of ours, low credit
+# balance), after which the sync stops as classifier_unavailable. One chapter's
+# bad image rejects one chapter; the same rejection on this many different
+# chapters is the request or the account, and would otherwise abandon every
+# chapter of every source (MAX_CHAPTER_ATTEMPTS), which is final.
+REPEATED_REJECTION_LIMIT: Final = 3
 # Column width of ``ingestion_chapter.outcome``.
 OUTCOME_MAX_LENGTH: Final = 10
 
