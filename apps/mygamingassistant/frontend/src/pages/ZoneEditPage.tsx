@@ -23,6 +23,7 @@ import { tuplesToObjects, objectsToTuples } from "@/lib/zonePolygon";
 import type { CvZonePolygon } from "@/types/desktop";
 import type { ZonePolygonUpdate } from "@mygamingassistant/api-client/types/game";
 import ZoneEditorCanvas, { type EditorMode } from "@/components/calibrate/zones/ZoneEditorCanvas";
+import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ZoneEditorTopBar from "@/components/zone-editor/ZoneEditorTopBar";
 import ZoneEditorLeftRail from "@/components/zone-editor/ZoneEditorLeftRail";
 import ZoneEditorActionBar, { type ActionBarMode } from "@/components/zone-editor/ZoneEditorActionBar";
@@ -37,6 +38,7 @@ export default function ZoneEditPage() {
     data: mapDetail,
     isLoading: mapLoading,
     isError: mapError,
+    isFetching: mapFetching,
     refetch: refetchMapDetail,
   } = useGetMapDetailQuery(
     { gameSlug: gameSlug ?? "", mapSlug: mapSlug ?? "" },
@@ -290,7 +292,7 @@ export default function ZoneEditPage() {
   if (mapError || !mapDetail) {
     return (
       <div className="p-4 sm:p-6">
-        <p className="text-sm text-destructive">Failed to load map. Please refresh.</p>
+        <LoadErrorRetry message="Couldn't load this map." retrying={mapFetching} onRetry={refetchMapDetail} />
       </div>
     );
   }
