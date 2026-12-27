@@ -20,29 +20,32 @@ from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
-from app.repositories import attribution_repo
-from app.repositories import payer_alias_repo
+from app.repositories import attribution_repo, payer_alias_repo
+from app.repositories import transaction_repo as txn_repo
 from app.repositories.applicants import applicant_repo
 from app.repositories.properties import property_repo
 from app.repositories.tax import tax_return_repo
-from app.repositories import transaction_repo as txn_repo
 from app.schemas.transactions.attribution import AttributionReviewItemRead
 from app.services.leases import receipt_service
+from app.services.transactions import personal_transfer_service, tenancy_window
 from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
+from app.services.transactions.attribution_confirm import confirm_applicant_review
 from app.services.transactions.attribution_helpers import (
-    get_tenant_roster,
     _get_property_id_for_applicant,
+    get_tenant_roster,
     queue_if_houses_conflict,
     require_tenant,
 )
-from app.services.transactions import personal_transfer_service, tenancy_window
-from app.services.transactions.attribution_confirm import confirm_applicant_review
+from app.services.transactions.attribution_matcher import (
+    find_best_match,
+    find_tied_matches,
+    resolve_alias,
+)
 from app.services.transactions.attribution_review_items import to_review_items
-from app.services.transactions.attribution_matcher import find_best_match, find_tied_matches, resolve_alias
 from app.services.transactions.personal_transfer_status import is_personal_transfer
 from app.services.transactions.placement_precedence import is_placed
-from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.transactions.rent_payment_rules import file_as_rent
+from app.services.transactions.row_invariants import enforce_row_invariants
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +150,9 @@ async def _attribute_payment(
         if a.applicant_id in tenant_ids
     ]
     alias_applicant_id, alias_outcome = resolve_alias(aliases, payer_handle)
+    alias_tenant = next((t for t in tenants if t.id == alias_applicant_id), None)
+    # A tenant whose lease ran out long ago and was never ended is proposed, never auto-attributed.
+    alias_lapsed = alias_tenant is not None and tenancy_window.is_lapsed_on(alias_tenant, txn.transaction_date)
 
     if alias_outcome == "ambiguous":
         # The payer name maps to more than one tenant and the handle (if any)
@@ -167,8 +173,8 @@ async def _attribute_payment(
         )
         return
 
-    if alias_outcome == "alias" and alias_applicant_id is not None:
-        applicant = next(t for t in tenants if t.id == alias_applicant_id)
+    if alias_outcome == "alias" and alias_tenant is not None and not alias_lapsed:
+        applicant = alias_tenant
         if await queue_if_houses_conflict(db, txn, applicant, organization_id, user_id):
             return
         property_id = await _get_property_id_for_applicant(
@@ -197,7 +203,10 @@ async def _attribute_payment(
         )
         return
 
-    best, confidence = find_best_match(payer_name, tenants)
+    if alias_outcome == "alias" and alias_lapsed:
+        best, confidence = alias_tenant, "fuzzy"
+    else:
+        best, confidence = find_best_match(payer_name, tenants)
     if confidence == "ambiguous":
         # Same-named (or equally close) tenants whose windows overlap: if exactly
         # one of the TIED candidates holds a lease covering the payment date,
@@ -220,6 +229,9 @@ async def _attribute_payment(
             "auto-attributing.",
             txn.id,
         )
+
+    if confidence == "auto_exact" and best is not None and tenancy_window.is_lapsed_on(best, txn.transaction_date):
+        confidence = "fuzzy"
 
     if confidence == "auto_exact" and best is not None:
         if await queue_if_houses_conflict(db, txn, best, organization_id, user_id):

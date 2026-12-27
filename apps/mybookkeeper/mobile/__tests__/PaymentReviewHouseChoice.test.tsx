@@ -118,6 +118,24 @@ describe("the conflict line counts the houses", () => {
   });
 });
 
+describe("a payment from a tenant whose lease ran out", () => {
+  it("shows the row with the reason on screen", async () => {
+    serve([aRent({ lapsed_tenancy_ended_on: "2025-06-30" })]);
+    await showScreen();
+
+    expect(
+      screen.getByText("Jane Smith's lease ended June 30, 2025 and the tenancy is still open: confirm, or record a renewal or end the tenancy to stop these."),
+    ).toBeTruthy();
+  });
+
+  it("starts the reason with a capital when the tenant has no name", async () => {
+    serve([aRent({ lapsed_tenancy_ended_on: "2025-06-30", proposed_applicant: { id: "a1", legal_name: null } })]);
+    await showScreen();
+
+    expect(screen.getByText(/^This tenant's lease ended June 30, 2025/)).toBeTruthy();
+  });
+});
+
 describe("a tenant with leases at two houses on the payment date", () => {
   it("names the conflict, offers each house with none chosen, and keeps the other actions", async () => {
     serve([aConflict()]);

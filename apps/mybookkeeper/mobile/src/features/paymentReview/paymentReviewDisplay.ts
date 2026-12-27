@@ -1,4 +1,4 @@
-import { attributionPayoutLabel } from "@mybookkeeper/api-client/constants/attributionLabels";
+import { attributionPayoutLabel, lapsedTenancyLine } from "@mybookkeeper/api-client/constants/attributionLabels";
 import { PERSONAL_TRANSFER_LABELS } from "@mybookkeeper/api-client/constants/personalTransferLabels";
 import type { AttributionReviewItem } from "@mybookkeeper/api-client/types/attribution/attribution-review-item";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
@@ -37,6 +37,14 @@ export function suggestionLine(item: AttributionReviewItem): string {
   if (houses.length > 0 && target) return `${target.name} has leases at ${houses.length} houses on this date.`;
   if (isPayout(item)) return target ? `Looks like a payout for ${target.name}.` : MESSAGES.noPropertyGuess;
   return target ? `Looks like ${target.name}.` : MESSAGES.noTenantGuess;
+}
+
+/** Why a tenant whose lease ran out still asks, or null. */
+export function lapsedLine(item: AttributionReviewItem): string | null {
+  const target = proposedTarget(item);
+  return !isPayout(item) && target && item.lapsed_tenancy_ended_on
+    ? lapsedTenancyLine(target.name, spokenDate(item.lapsed_tenancy_ended_on))
+    : null;
 }
 
 export function confirmLabel(item: AttributionReviewItem, target: { name: string }): string {
@@ -94,7 +102,8 @@ export function rowLabel(item: AttributionReviewItem): string {
   ].filter(Boolean);
   const houses = houseChoices(item).map((house) => house.name);
   const choose = houses.length > 0 ? ` Choose between ${houses.join(" and ")}.` : "";
-  return `${facts.join(", ")}. ${suggestionLine(item)}${choose}`;
+  const lapsed = lapsedLine(item);
+  return `${facts.join(", ")}. ${suggestionLine(item)}${choose}${lapsed ? ` ${lapsed}` : ""}`;
 }
 
 export function linkQuestion(tenantName: string): string {
