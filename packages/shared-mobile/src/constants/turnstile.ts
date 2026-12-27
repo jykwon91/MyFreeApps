@@ -19,6 +19,12 @@ export const TURNSTILE_PAGE_CSP = [
 /** Cloudflare's tokens are up to 2048 characters; anything longer isn't one. */
 export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
 
+/**
+ * Cloudflare tokens expire after 300 s. A token older than this is treated as expired, so one the widget never got to report as
+ * expired (iOS suspends the page's JavaScript while the app is in the background) isn't sent and refused.
+ */
+export const TURNSTILE_TOKEN_MAX_AGE_MS = 290_000;
+
 /** The widget's "normal" size is 300 by 65, plus a little room. */
 export const TURNSTILE_FRAME_HEIGHT = 72;
 export const TURNSTILE_FRAME_WIDTH = 300;
