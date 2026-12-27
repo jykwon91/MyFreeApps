@@ -102,6 +102,7 @@ export const PROFESSIONS_MESSAGES = {
   shoppingCopyFailed: "Couldn't copy the shopping list.",
   copying: "Copying…",
   materialActionLabel: (line: string, summary: string) => `${line}, ${summary}`,
+  whereToGet: (name: string) => `Where to get ${name}`,
   lootTitle: "Disenchant or sell?",
   levelLabel: "Your character's level",
   levelHint: (cap: number) => `Your character's level, 1 to ${cap}: not your skill. It ranks the mobs you can farm first.`,

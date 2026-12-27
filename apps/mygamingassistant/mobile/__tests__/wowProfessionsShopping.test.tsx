@@ -5,7 +5,7 @@ import { shoppingLineSource, shoppingView } from "@mygamingassistant/api-client/
 import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
 import { ENCHANTING_LOOT_RULES, LOOT_CALL_LABEL, LOOT_RULES_TIP } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
-import { describeDisenchant } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { describeDisenchant, matLineSummary } from "@mygamingassistant/api-client/wow/crafting/matSources";
 import { matSourcePlan } from "@mygamingassistant/api-client/wow/crafting/matSourcePlan";
 import { MAT_SOURCE_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/matSourceText";
 import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
@@ -213,6 +213,21 @@ describe("where a material comes from", () => {
     await open(`${PAGE}?p=leatherworking`);
     const panel = await openMaterial(leather.id, leather.name);
     expect(within(panel).getByText(new RegExp(`^${MAT_SOURCE_TEXT.alsoMake} with .+: \\d+ .+ each\\.$`), HIDDEN)).toBeTruthy();
+  });
+});
+
+describe("the materials in a route row", () => {
+  it("say how each is best got, and open to where to get it", async () => {
+    const { view, place } = await craftView("tailoring", null, SHOPPING_SCOPE.mine);
+    const linen = view.list.buy.find((l) => l.id === 2589)!;
+    await open(`${PAGE}?p=tailoring`);
+    const [row] = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.row, HIDDEN);
+    expect(within(row).getByText(matLineSummary(linen.id, place, "Tailoring", 1), HIDDEN)).toBeTruthy();
+    expect(within(row).queryByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toBeNull();
+    await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Linen Cloth") }));
+    expect(within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toBeTruthy();
+    await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Linen Cloth") }));
+    expect(within(row).queryByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toBeNull();
   });
 });
 
