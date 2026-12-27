@@ -80,6 +80,8 @@ function listing(holdings: FakeHolding[], accountId: string | null) {
     holdings: lines,
     totals: {
       value_cents: total,
+      known_value_cents: lines.length === 0 ? 0 : total,
+      unpriced_count: 0,
       cost_basis_cents: costed.length ? cost : null,
       gain_loss_cents: costed.length ? costedValue - cost : null,
       gain_loss_percent: cost > 0 ? ((costedValue - cost) / cost) * 100 : null,
