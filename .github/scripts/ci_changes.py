@@ -131,6 +131,8 @@ PATH_RULES: dict[str, list[str]] = {
         "packages/shared-backend/platform_shared/infra/new_app.py",
         "packages/shared-backend/platform_shared/infra/mobile_lock.py",
         "packages/shared-backend/platform_shared/infra/new_mobile.py",
+        "packages/shared-backend/platform_shared/infra/new_mobile_single_user.py",
+        "packages/shared-backend/platform_shared/infra/new_mobile_wiring.py",
         "packages/shared-backend/platform_shared/infra/render.py",
         "packages/shared-backend/platform_shared/infra/route_source.py",
         "packages/shared-backend/platform_shared/infra/screen_map.py",

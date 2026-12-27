@@ -72,7 +72,7 @@ npm run typecheck && npm run lint && npm test
 python -m platform_shared.infra.new_mobile <slug>     # apps/<slug>/mobile, mobile: true, CI workflow
 python -m platform_shared.infra.screen_map --app <slug>
 ```
-Then add a Dependabot entry for `/apps/<slug>/mobile`. `apps/<slug>/mobile/screen-map.yaml`
+It also wires the app into `ci.yml`, `ci_changes.py` and `dependabot.yml`, adds the backend's `mobile_auth.py` and its test with the route mount (when the app signs in on the phone), and, for an app whose website has no `/register` route, leaves out the sign-up screen. `apps/<slug>/mobile/screen-map.yaml`
 gives every web route a `screen:` or a `not_on_mobile:` reason, and CI fails on a web route
 with no entry, a route it can't read, or a frontend with no routes (those last two for every
 app, `mobile` or not). It catches added, renamed and removed pages, not edits to an existing page.
