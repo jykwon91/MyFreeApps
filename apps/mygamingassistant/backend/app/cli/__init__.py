@@ -455,7 +455,7 @@ def main() -> None:
         sys.exit(asyncio.run(_run_backfill_posters()))
     elif command == "widen-source":
         sys.exit(asyncio.run(_run_widen_source()))
-    elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or sys.argv[3].isdigit()):
+    elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or (sys.argv[3].isdecimal() and sys.argv[3].isascii())):
         sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
     elif command == "discord-register-commands":
         sys.exit(_run_discord_register_commands())

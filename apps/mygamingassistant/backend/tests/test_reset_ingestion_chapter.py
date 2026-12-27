@@ -6,10 +6,11 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app import cli
+from app.cli import reset_ingestion_chapter
 from app.core.ingestion_ledger_constants import (
     OUTCOME_ABANDONED,
     OUTCOME_CLAIMED,
@@ -129,7 +130,7 @@ def test_the_command_passes_the_video_and_optional_start(
     assert exit_info.value.code == 0 and seen == [expected]
 
 
-@pytest.mark.parametrize("argv", [[], ["abc", "ninety"], ["abc", "90", "extra"]])
+@pytest.mark.parametrize("argv", [[], ["abc", "ninety"], ["abc", "90", "extra"], ["abc", "\u00b2"], ["abc", "\u0663"]])
 def test_a_malformed_command_is_refused(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> None:
     monkeypatch.setattr(sys, "argv", ["app.cli", "reset-ingestion-chapter", *argv])
 
@@ -137,3 +138,44 @@ def test_a_malformed_command_is_refused(monkeypatch: pytest.MonkeyPatch, argv: l
         cli.main()
 
     assert exit_info.value.code == 1
+
+
+@pytest.mark.asyncio
+async def test_a_video_with_an_unfinished_chapter_is_not_completed(db: AsyncSession) -> None:
+    """The write itself refuses, so a reset that lands after a caller read the chapters as done is not undone."""
+    video_id = _video_id()
+    await _seed(db, video_id, {0: OUTCOME_LINEUP, 90: OUTCOME_FAILED}, complete=False)
+
+    await ingestion_ledger_repo.complete_video(db, video_id, now=_NOW)
+    assert (await _state(db, video_id))[0] is False
+
+    await db.execute(
+        IngestionChapter.__table__.update()
+        .where(IngestionChapter.youtube_video_id == video_id)
+        .values(outcome=OUTCOME_SKIPPED)
+    )
+    await ingestion_ledger_repo.complete_video(db, video_id, now=_NOW)
+    assert (await _state(db, video_id))[0] is True
+
+
+@pytest.mark.asyncio
+async def test_the_command_commits_so_a_second_run_finds_nothing_to_reset(
+    db_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Real sessions on real connections: the per-test SAVEPOINT session cannot tell a flush from a commit."""
+    sessions = async_sessionmaker(db_engine, expire_on_commit=False)
+    video_id = _video_id()
+    async with sessions.begin() as seed:
+        await _seed(seed, video_id, {90: OUTCOME_ABANDONED}, complete=True)
+    monkeypatch.setattr(reset_ingestion_chapter, "AsyncSessionLocal", sessions)
+    try:
+        first = await reset_ingestion_chapter.run_reset_ingestion_chapter(video_id, None)
+        second = await reset_ingestion_chapter.run_reset_ingestion_chapter(video_id, None)
+        async with sessions() as check:
+            state = await _state(check, video_id)
+    finally:
+        async with sessions.begin() as cleanup:
+            await cleanup.execute(delete(IngestionVideo).where(IngestionVideo.youtube_video_id == video_id))
+
+    assert (first, second) == (0, 1)
+    assert state == (False, {90: (OUTCOME_FAILED, 0)})

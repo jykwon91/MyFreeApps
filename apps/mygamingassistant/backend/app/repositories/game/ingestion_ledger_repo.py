@@ -80,10 +80,19 @@ async def start_video(db: AsyncSession, video_id: str) -> None:
 
 
 async def complete_video(db: AsyncSession, video_id: str, *, now: datetime) -> None:
-    """Mark the video complete (a no-op when it already is)."""
+    """Mark the video complete (a no-op when it already is, or when a chapter of it is unfinished).
+
+    The unfinished-chapter check is in the same statement, so a reset that commits between a caller's
+    read of the chapters and this write is never undone.
+    """
+    unfinished = (
+        select(IngestionChapter.id)
+        .where(IngestionChapter.youtube_video_id == video_id, IngestionChapter.outcome.not_in(FINISHED_OUTCOMES))
+        .exists()
+    )
     stmt = (
         update(IngestionVideo)
-        .where(IngestionVideo.youtube_video_id == video_id, IngestionVideo.completed_at.is_(None))
+        .where(IngestionVideo.youtube_video_id == video_id, IngestionVideo.completed_at.is_(None), ~unfinished)
         .values(completed_at=now, updated_at=now)
     )
     await _write(db, stmt)
