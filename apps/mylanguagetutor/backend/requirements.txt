@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.16.0
+anthropic==2.25.0
     # via mylanguagetutor-backend
 anyio==4.16.0
     # via
@@ -64,7 +64,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   mylanguagetutor-backend
     #   pydantic
-fastapi==0.165.0
+fastapi==0.168.4
     # via
     #   fastapi-users
     #   mylanguagetutor-backend
@@ -123,7 +123,7 @@ opentelemetry-api==1.45.3
     #   platform-shared
 packaging==26.4
     # via pytest
-passlib==1.9.5
+passlib==1.9.6
     # via mylanguagetutor-backend
 pillow==13.0.0
     # via qrcode
@@ -146,7 +146,7 @@ pydantic==2.14.4
     #   pydantic-settings
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via
     #   mylanguagetutor-backend
     #   platform-shared
@@ -157,7 +157,7 @@ pyjwt==2.15.1
     #   fastapi-users
     #   mylanguagetutor-backend
     #   platform-shared
-pyotp==2.12.2
+pyotp==2.12.5
     # via
     #   mylanguagetutor-backend
     #   platform-shared
@@ -175,7 +175,7 @@ python-multipart==0.0.34
     # via fastapi-users
 pyyaml==6.0.4
     # via uvicorn
-qrcode==8.2
+qrcode==8.3.1
     # via
     #   mylanguagetutor-backend
     #   platform-shared
@@ -193,6 +193,7 @@ starlette==1.10.0
     # via fastapi
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
+    #   anthropic
     #   httpcore2
     #   httpx2
 typing-extensions==4.16.0
@@ -221,7 +222,7 @@ urllib3==2.8.0
     #   minio
     #   platform-shared
     #   sentry-sdk
-uvicorn==0.55.0
+uvicorn==0.58.0
     # via mylanguagetutor-backend
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
