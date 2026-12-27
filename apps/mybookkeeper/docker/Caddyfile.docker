@@ -168,4 +168,22 @@
             }
         }
     }
+
+    # Caddy's own error responses (a missing build asset's 404, a 502 while the
+    # API is down) never pass through the `defer`red header blocks above: the
+    # handler that failed is replaced by this one. So they carry the same
+    # headers here, minus the storage subdomain's, which keeps MinIO's CSP-free
+    # responses as they are. The body stays empty.
+    handle_errors {
+        @app_error not host storage.{$DOMAIN}
+        header @app_error {
+            Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+            X-Content-Type-Options "nosniff"
+            Referrer-Policy "strict-origin-when-cross-origin"
+            Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()"
+            -Server
+            X-Frame-Options "DENY"
+            Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN} https:; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+        }
+    }
 }
