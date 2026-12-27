@@ -1,6 +1,6 @@
 import AuctionPriceTag from "@/games/wow-forever/components/prices/AuctionPriceTag";
 import CraftMatItem from "@/games/wow-forever/components/crafting/CraftMatItem";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { MatRef } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 
 /** Where a guide's materials come from, and the profession it's for. */

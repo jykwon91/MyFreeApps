@@ -1,16 +1,9 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { formatCost, formatNet } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { CRAFT_PROFIT_COPY } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftRouteModeOptions";
+import { rowSaleNote } from "@mygamingassistant/api-client/wow/lib/professions/rowSaleNote";
 import type { RowSale } from "@mygamingassistant/api-client/wow/types/auctionHouse/rowSale";
 import type { ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
-
-/** Why the sale is short of the product's price, when it is. */
-function gapNote(sale: RowSale, made: number): string | null {
-  if (sale.gap === "none") return CRAFT_PROFIT_COPY.none;
-  if (sale.gap === "thin") return CRAFT_PROFIT_COPY.thin(sale.onSale);
-  if (made > sale.onSale) return CRAFT_PROFIT_COPY.flood(sale.onSale);
-  return null;
-}
 
 /** A Most profit row's money: what the materials cost, what the made items sell for after the house's cut, and the net (profit green, cost plain). */
 export default function CraftRowProfit({ entry, sale }: { entry: Pick<ResolvedCraftStep, "recipe" | "crafts">; sale: RowSale }) {
@@ -18,7 +11,7 @@ export default function CraftRowProfit({ entry, sale }: { entry: Pick<ResolvedCr
   const net = sale.materials - sale.sells;
   const profit = Math.round(net) < 0;
   const made = recipe.creates ? Math.ceil(crafts) * recipe.creates.count : 0;
-  const note = gapNote(sale, made);
+  const note = rowSaleNote(sale, made);
   return (
     <div className="space-y-1 text-sm" data-testid="craft-row-profit">
       {recipe.creates ? (

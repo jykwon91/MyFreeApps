@@ -2,13 +2,13 @@ import { skillColors, sourceUnknown } from "@mygamingassistant/api-client/wow/cr
 import { effectText } from "@mygamingassistant/api-client/wow/crafting/craftEffect";
 import { learnText } from "@mygamingassistant/api-client/wow/crafting/learnText";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
-import { rowCostText } from "@mygamingassistant/api-client/wow/crafting/rowCostText";
 import { recipeIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
 import type { CraftingFile, CraftingProfession, ResolvedCraftStep } from "@mygamingassistant/api-client/wow/types/crafting";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { PROFESSIONS_MESSAGES, type RowState } from "../../../constants/wowProfessions";
 import CraftReagentLines from "./CraftReagentLines";
+import CraftRowMoney from "./CraftRowMoney";
 import RecipeNameLink from "./RecipeNameLink";
 import RouteRowFrame from "./RouteRowFrame";
 import RouteRowHeading from "./RouteRowHeading";
@@ -36,7 +36,6 @@ export default function CraftRouteRow({ entry, state, makesTool, showEffect, pro
   const { step, recipe, crafts, learn } = entry;
   const effect = showEffect ? effectText(recipe, file, professionLabel) : null;
   // Rows below your skill are history: what they cost no longer matters.
-  const cost = state === "done" ? null : rowCostText(entry);
   const small = { fontSize: fontSize.sm, color: colors.mutedForeground };
   const label = { ...small, fontWeight: "600" as const };
   return (
@@ -59,11 +58,7 @@ export default function CraftRouteRow({ entry, state, makesTool, showEffect, pro
         <Text style={label}>{PROFESSIONS_MESSAGES.learn}</Text>
         <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{learnText(learn, professionLabel)}</Text>
       </View>
-      {cost ? (
-        <Text style={{ fontSize: fontSize.sm, fontWeight: cost.kind === "cost" ? "600" : "400", color: cost.kind === "cost" ? colors.foreground : colors.mutedForeground }}>
-          {cost.kind === "cost" ? PROFESSIONS_MESSAGES.expectedCost(cost.text) : cost.text}
-        </Text>
-      ) : null}
+      {state === "done" ? null : <CraftRowMoney entry={entry} />}
       {makesTool ? <Text style={{ ...small, color: colors.foreground, fontWeight: "600" }}>{PROFESSIONS_MESSAGES.toolMake}</Text> : null}
       {recipe.tool ? <Text style={small}>{PROFESSIONS_MESSAGES.needsTool(recipe.tool.name)}</Text> : null}
       {step.note ? <Text style={small}>{step.note}</Text> : null}

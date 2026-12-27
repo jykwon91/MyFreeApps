@@ -1,5 +1,5 @@
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import CraftMakeItText from "@/games/wow-forever/components/crafting/CraftMakeItText";
 import CraftSkinningList from "@/games/wow-forever/components/crafting/CraftSkinningList";
 import { describeDisenchant, isGathered, soldToYou, unknownMat } from "@mygamingassistant/api-client/wow/crafting/matSources";

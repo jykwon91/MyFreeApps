@@ -1,6 +1,6 @@
 import CampObjectLearn from "@/games/wow-forever/components/crafting/CampObjectLearn";
 import CraftReagents from "@/games/wow-forever/components/crafting/CraftReagents";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";

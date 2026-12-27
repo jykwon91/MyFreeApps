@@ -4,7 +4,7 @@ import SegmentedToggle from "@/games/wow-forever/components/shared/SegmentedTogg
 import CraftMakeLines from "@/games/wow-forever/components/crafting/CraftMakeLines";
 import CraftShoppingTotal from "@/games/wow-forever/components/crafting/CraftShoppingTotal";
 import CraftShoppingLines from "@/games/wow-forever/components/crafting/CraftShoppingLines";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { isGathered, matSummary, soldToYou } from "@mygamingassistant/api-client/wow/crafting/matSources";
 import { shoppingList, shoppingListText } from "@mygamingassistant/api-client/wow/crafting/shoppingList";

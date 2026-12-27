@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_SKELETON_ROWS, PROFESSIONS_TEST_IDS, PROFESSION_ICON_SIZE } from "../../../constants/wowProfessions";
 import SectionCard from "../shared/SectionCard";
 
-/** Stands in for the route: its section, the skill field, the cost lines, then route cards (range and recipe, make count, materials, learn). */
+/** Stands in for the route: its section, the skill field, the prices panel, the cost lines with the route choice, then route cards (range and recipe, make count, materials, learn). */
 export default function ProfessionRouteSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   return (
@@ -12,6 +12,14 @@ export default function ProfessionRouteSkeleton() {
         <Skeleton height={fontSize.md} width="80%" />
         <Skeleton height={MIN_TOUCH_TARGET} />
         <Skeleton height={fontSize.sm} width="60%" />
+        <View style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }} testID={PROFESSIONS_TEST_IDS.pricesSkeleton}>
+          <Skeleton height={fontSize.md} width="30%" />
+          <Skeleton height={fontSize.sm} width="70%" />
+        </View>
+        <Skeleton height={fontSize.sm} width="50%" />
+        <Skeleton height={fontSize.sm} width="75%" />
+        <Skeleton height={MIN_TOUCH_TARGET} />
+        <Skeleton height={fontSize.sm} width="65%" />
         {Array.from({ length: PROFESSIONS_SKELETON_ROWS }, (_, index) => (
           <View key={index} style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>

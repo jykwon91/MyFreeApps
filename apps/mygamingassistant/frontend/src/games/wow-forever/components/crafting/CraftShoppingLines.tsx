@@ -1,6 +1,6 @@
 import CraftLineCost from "@/games/wow-forever/components/crafting/CraftLineCost";
 import CraftMatItem from "@/games/wow-forever/components/crafting/CraftMatItem";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftShoppingLinesProps {

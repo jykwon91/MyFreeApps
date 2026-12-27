@@ -1,5 +1,6 @@
 import CraftColorsLine from "@/games/wow-forever/components/crafting/CraftColorsLine";
-import CraftLearnLine, { type CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import CraftLearnLine from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import CraftReagents from "@/games/wow-forever/components/crafting/CraftReagents";
