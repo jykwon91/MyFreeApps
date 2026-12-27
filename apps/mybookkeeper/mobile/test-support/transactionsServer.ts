@@ -5,6 +5,7 @@ import api from "@platform/core/lib/api";
 import type { LoanPayee } from "@mybookkeeper/api-client/types/loan-payee/loan-payee";
 import type { InsurancePremiumComparison } from "@mybookkeeper/api-client/types/insurance/insurance-premium-comparison";
 import type { SpendingCategory } from "@mybookkeeper/api-client/types/spending-category/SpendingCategory";
+import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { SummaryResponse } from "@mybookkeeper/api-client/types/summary/summary";
 import type { DuplicatePair } from "@mybookkeeper/api-client/types/transaction/DuplicatePair";
@@ -45,6 +46,9 @@ export function aTransaction(overrides: Partial<Transaction> = {}): Transaction 
     source_file_name: null,
     transaction_scope: "rental",
     spending_category_id: null,
+    account_id: null,
+    transfer_to_account_id: null,
+    payer_name: null,
     ...overrides,
   } as Transaction;
 }
@@ -60,6 +64,12 @@ export function aSavedVendor(overrides: Partial<VendorSummary> = {}): VendorSumm
 export interface FakeTransactionServer {
   transactions: Transaction[];
   properties: Property[];
+  /** The financial accounts a transaction can be filed under; none until a test adds some. */
+  accounts: FinancialAccount[];
+  /** The status every financial-accounts read fails with, while set. */
+  failAccountsWith: number | null;
+  /** Refuses every personal-transfer mark or un-mark with this status and reason while set. */
+  personalTransferRefusal: { status: number; detail: string } | null;
   /** The saved vendors a transaction can be linked to. */
   vendors: VendorSummary[];
   /** The personal spending categories a personal transaction can be filed under. */
@@ -155,6 +165,9 @@ export function startTransactionServer(transactions: Transaction[], properties: 
   const server: FakeTransactionServer = {
     transactions,
     properties,
+    accounts: [],
+    failAccountsWith: null,
+    personalTransferRefusal: null,
     vendors: [],
     spendingCategories: [],
     failSpendingCategoriesWith: null,
@@ -206,6 +219,9 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role }]);
     server.requests.push(config);
     if (server.offline) return Promise.reject(Object.assign(new Error("Network Error"), { config }));
+    if (config.url === "/financial-accounts") {
+      return server.failAccountsWith === null ? respond({ items: server.accounts, totals: [] }) : respond({ detail: "nope" }, server.failAccountsWith);
+    }
     if (config.url === "/properties") return server.failPropertiesWith === null ? respond(server.properties) : respond({ detail: "nope" }, server.failPropertiesWith);
     if (config.url === "/spending-categories") {
       if (server.failSpendingCategoriesWith !== null) return respond({ detail: "nope" }, server.failSpendingCategoriesWith);
@@ -327,6 +343,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
           (!listParams.unassigned || row.property_id === null) &&
           anyOf("categories", row.category) &&
           anyOf("property_ids", row.property_id) &&
+          (!listParams.account_id || row.account_id === listParams.account_id || row.transfer_to_account_id === listParams.account_id) &&
           (!listParams.status || row.status === listParams.status) &&
           (!listParams.rental_finance || row.transaction_scope !== "personal") &&
           (!listParams.transaction_scope || row.transaction_scope === listParams.transaction_scope) &&
@@ -367,6 +384,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     const index = server.transactions.findIndex((row) => row.id === id);
     if (config.method !== "get" && server.failWritesWith !== null) return respond({ detail: "nope" }, server.failWritesWith);
     if (index === -1) return respond({ detail: "Transaction not found" }, 404);
+    if (config.url?.includes("/personal-transfer")) return answerPersonalTransfer(server, index, config, respond);
     if (config.url?.endsWith("/property-splits")) return answerPropertySplit(server, index, config, respond);
     if (config.method === "delete") {
       server.transactions.splice(index, 1);
@@ -407,3 +425,18 @@ export const lastPatch = (server: FakeTransactionServer): Partial<Transaction> =
   const patch = server.requests.filter((request) => request.method === "patch").at(-1);
   return JSON.parse(String(patch?.data)) as Partial<Transaction>;
 };
+
+/** Marking sets the status; putting it back restores the one it had, which this fake always reads as approved. Rows are replaced, not edited: the store freezes what it was served. */
+function answerPersonalTransfer(
+  server: FakeTransactionServer,
+  index: number,
+  config: AxiosRequestConfig,
+  respond: (data: unknown, status?: number) => ReturnType<AxiosAdapter>,
+): ReturnType<AxiosAdapter> {
+  if (server.personalTransferRefusal) return respond({ detail: server.personalTransferRefusal.detail }, server.personalTransferRefusal.status);
+  const row = server.transactions[index];
+  const isMark = config.method === "put";
+  server.transactions[index] = { ...row, status: isMark ? "personal_transfer" : "approved" } as Transaction;
+  if (isMark) return respond({ transaction_id: row.id, remembered_sender: null, also_cleared: 0 });
+  return respond({ transaction_id: row.id, status: "approved", back_in_review: false, forgotten_senders: 0 });
+}

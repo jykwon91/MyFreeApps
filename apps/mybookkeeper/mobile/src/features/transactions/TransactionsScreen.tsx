@@ -1,8 +1,11 @@
 import DuplicatesLink from "../duplicates/DuplicatesLink";
 import { useDuplicateTransactionIds } from "../duplicates/useDuplicateTransactionIds";
 import PagedListFooter from "../shell/PagedListFooter";
+import { useListFinancialAccountsQuery } from "@mybookkeeper/api-client/store/financialAccountsApi";
+import { financialAccountLabelMap } from "@mybookkeeper/api-client/utils/financialAccountLabelMap";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import { useListTransactionPagesInfiniteQuery } from "@mybookkeeper/api-client/store/transactionsApi";
+import { TRANSACTION_ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import { TRANSACTION_SCOPE_LABELS } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { EmptyState, LoadingButton, OptionSheet, SearchField, SegmentedControl, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
@@ -20,7 +23,7 @@ import { pickerLoadError } from "../../lib/pickerLoadError";
 import { useRefetchCount } from "../../lib/useRefetchCount";
 import { useToday } from "../../lib/useToday";
 import { useCanWrite } from "../workspace/useCanWrite";
-import { categoryLabel, periodSummaryLabel, propertyLabel, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
+import { categoryLabel, periodSummaryLabel, propertyLabel, rowAccountName, rowPropertyName, sortLabel, taxFilterLabel } from "./transactionDisplay";
 import TransactionSelectionBar from "./TransactionSelectionBar";
 import TransactionSelectToggle from "./TransactionSelectToggle";
 import TransactionsEmptyList from "./TransactionsEmptyList";
@@ -72,6 +75,9 @@ export default function TransactionsScreen({
   } = useListTransactionPagesInfiniteQuery(params);
   const { data: loadedProperties, error: propertiesError, refetch: refetchProperties } = useGetPropertiesQuery();
   const properties = useMemo(() => loadedProperties ?? [], [loadedProperties]);
+  const { data: loadedAccounts, error: accountsError, refetch: refetchAccounts } = useListFinancialAccountsQuery();
+  const accounts = useMemo(() => loadedAccounts?.items ?? [], [loadedAccounts]);
+  const accountNames = useMemo(() => (loadedAccounts ? financialAccountLabelMap(accounts) : null), [loadedAccounts, accounts]);
   const { exportTransactions, isExporting } = useShareTransactionExport(() => refetchProperties().unwrap());
   const listKey = JSON.stringify(params);
   const loadMoreFailed = listThatFailedToLoadMore === listKey;
@@ -96,6 +102,7 @@ export default function TransactionsScreen({
   const isNarrowed = filterCount > 0 || filters.vendor.trim() !== "";
   const summary = [
     filters.propertyId === UNASSIGNED_PROPERTY ? "No property" : filters.propertyId ? propertyLabel(filters.propertyId, properties) : null,
+    filters.accountId ? (accountNames?.get(filters.accountId) ?? TRANSACTION_ACCOUNT_MESSAGES.unknown) : null,
     filters.category ? categoryLabel(filters.category) : null,
     filters.type ? TYPE_FILTER_SUMMARY[filters.type] : null,
     periodSummaryLabel(filters),
@@ -156,11 +163,12 @@ export default function TransactionsScreen({
         isSelected={isSelected(item.id)}
         onLongPress={canWrite ? start : undefined}
         onPress={openTransaction}
+        accountName={rowAccountName(item, accountNames)}
         propertyName={rowPropertyName(item, (id) => propertyNames.get(id) ?? null)}
         transaction={item}
       />
     ),
-    [isSelected, canWrite, start, openTransaction, propertyNames, duplicateIds],
+    [isSelected, canWrite, start, openTransaction, propertyNames, accountNames, duplicateIds],
   );
 
   if (isLoading) return <TransactionsSkeleton />;
@@ -298,6 +306,8 @@ export default function TransactionsScreen({
       />
       {isFilterSheetOpen ? (
         <TransactionFilterSheet
+          accounts={accounts}
+          accountsLoadError={pickerLoadError({ hasLoaded: loadedAccounts !== undefined, error: accountsError, refetch: refetchAccounts }, PICKER_LOAD_MESSAGES.accountsFailed)}
           filters={filters}
           onApply={(next) => {
             setIsFilterSheetOpen(false);

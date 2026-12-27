@@ -1,6 +1,6 @@
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 
-export interface TransactionLoanPayeeSectionProps {
+export interface TransactionSectionProps {
   transaction: Transaction;
   canWrite: boolean;
 }

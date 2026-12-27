@@ -30,6 +30,7 @@ export const NO_FILTERS: TransactionFilters = {
   endDate: null,
   type: null,
   propertyId: null,
+  accountId: null,
   category: null,
   vendor: "",
   status: null,
@@ -38,6 +39,10 @@ export const NO_FILTERS: TransactionFilters = {
   sortBy: DEFAULT_TRANSACTION_SORT_FIELD,
   sortDir: DEFAULT_TRANSACTION_SORT_DIRECTION,
 };
+
+export const ACCOUNT_FILTER = {
+  title: "Account",
+} as const;
 
 export const STATUS_FILTER = {
   title: "Status",

@@ -5,10 +5,14 @@ import {
   financialAccountBalanceText,
   financialAccountDetails,
 } from "@mybookkeeper/api-client/utils/financialAccountRowText";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import { ClampedText, LoadingButton, useLargeText, useTheme } from "@platform/mobile";
+import { router } from "expo-router";
 import { Text, View } from "react-native";
 import { FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/financialAccountForm";
+import { NO_FILTERS } from "../../constants/transactionFilters";
 import type { FinancialAccountRowActions } from "../../types/FinancialAccountRowActions";
+import { transactionsLink } from "../transactions/transactionFilters";
 
 interface FinancialAccountRowProps {
   account: FinancialAccount;
@@ -48,6 +52,13 @@ export default function FinancialAccountRow({ account, actions }: FinancialAccou
         </ClampedText>
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{note}</Text>
       </View>
+      <LoadingButton
+        accessibilityLabel={`${ACCOUNT_MESSAGES.viewTransactions}, ${name}`}
+        onPress={() => router.navigate(transactionsLink({ ...NO_FILTERS, accountId: account.id }))}
+        variant="ghost"
+      >
+        {ACCOUNT_MESSAGES.viewTransactions}
+      </LoadingButton>
       {actions ? (
         <View style={{ flexDirection: isLargeText ? "column" : "row", gap: spacing.sm }}>
           {isOpen ? (

@@ -2,11 +2,14 @@ import { TRANSACTION_SCOPE_CHOICES } from "@mybookkeeper/api-client/constants/tr
 import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRelevantOptions";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
+import { TRANSACTION_ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
+import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
+import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import { LoadingButton, MIN_TOUCH_TARGET, OptionRow, PinnedBar, ScrollWithPinnedBar, SectionError, type SectionErrorProps, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { SCOPE_FILTER, STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
+import { ACCOUNT_FILTER, SCOPE_FILTER, STATUS_FILTER, TAX_FILTER, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_TYPES, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
 import { isoFromDate, monthName } from "../../lib/localDate";
 import type { TransactionFilters } from "../../types/TransactionFilters";
 import FilterSheetSection from "../shell/FilterSheetSection";
@@ -32,6 +35,8 @@ export default function TransactionFilterSheet({
   filters,
   properties,
   propertiesLoadError,
+  accounts,
+  accountsLoadError,
   today,
   onApply,
   onClose,
@@ -40,6 +45,10 @@ export default function TransactionFilterSheet({
   properties: readonly Property[];
   /** Set when the properties couldn't load, so the list below isn't mistaken for all of them. */
   propertiesLoadError?: SectionErrorProps;
+  /** Every account, closed ones too: old rows are still filed under them. */
+  accounts: readonly FinancialAccount[];
+  /** Set when the accounts couldn't load, so a missing list isn't mistaken for having none. */
+  accountsLoadError?: SectionErrorProps;
   /** The day the period choices count from. */
   today: Date;
   onApply: (filters: TransactionFilters) => void;
@@ -157,6 +166,20 @@ export default function TransactionFilterSheet({
             onPress={() => update({ propertyId: UNASSIGNED_PROPERTY })}
           />
         </FilterSheetSection>
+        {accounts.length > 0 || accountsLoadError ? (
+          <FilterSheetSection title={ACCOUNT_FILTER.title}>
+            <OptionRow isSelected={draft.accountId === null} label={TRANSACTION_ACCOUNT_MESSAGES.allAccounts} onPress={() => update({ accountId: null })} />
+            {accountsLoadError ? <SectionError {...accountsLoadError} /> : null}
+            {accounts.map((account) => (
+              <OptionRow
+                isSelected={draft.accountId === account.id}
+                key={account.id}
+                label={financialAccountLabel(account)}
+                onPress={() => update({ accountId: account.id })}
+              />
+            ))}
+          </FilterSheetSection>
+        ) : null}
         <FilterSheetSection title="Category">
           <OptionRow isSelected={draft.category === null} label="All categories" onPress={() => update({ category: null })} />
           {categories.map((category) => (

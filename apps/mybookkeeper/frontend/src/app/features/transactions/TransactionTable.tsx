@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { transactionAccountLabel } from "@mybookkeeper/api-client/utils/transactionAccountLabel";
-import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import type { FilterOptions } from "@/shared/types/transaction/filter-options";
 import { PAGE_SIZE_OPTIONS, TAG_COLORS } from "@/shared/lib/constants";
 import EmptyState from "@/shared/components/ui/EmptyState";

@@ -1,4 +1,5 @@
 import api from "@platform/core/lib/api";
+import { router } from "expo-router";
 import { financialAccountsApi } from "@mybookkeeper/api-client/store/financialAccountsApi";
 import { baseApi } from "@platform/core/store/baseApi";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
@@ -18,7 +19,7 @@ import { holdReads } from "../test-support/holdReads";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
+  router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
 }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -176,6 +177,17 @@ describe("loading and failing", () => {
     expect(screen.getByTestId("financial-accounts-skeleton-totals")).toBeTruthy();
     expect(screen.getAllByTestId("financial-accounts-skeleton-section")).toHaveLength(FINANCIAL_ACCOUNT_SKELETON_SECTIONS.length);
     expect(screen.getAllByTestId("financial-accounts-skeleton-row")).toHaveLength(FINANCIAL_ACCOUNT_SKELETON_SECTIONS.flat().length);
+  });
+
+  it("opens the transactions filed under an account, closed ones included", async () => {
+    startFinancialAccountsServer({ items: [checking, old], totals: [usdTotals] });
+    await show();
+    await fireEvent.press(await screen.findByRole("button", { name: "View transactions, Everyday Checking ··4821" }));
+    expect(router.navigate).toHaveBeenLastCalledWith(expect.stringContaining("/money?segment=transactions"));
+    expect(router.navigate).toHaveBeenLastCalledWith(expect.stringContaining("account=a1"));
+
+    await fireEvent.press(screen.getByRole("button", { name: "View transactions, Old Savings" }));
+    expect(router.navigate).toHaveBeenLastCalledWith(expect.stringContaining("account=a5"));
   });
 
   it("drops the skeleton once the accounts load", async () => {

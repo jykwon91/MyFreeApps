@@ -19,6 +19,8 @@ export interface TransactionFilters {
   /** A property's id, or UNASSIGNED_PROPERTY for rows with none. */
   propertyId: string | null;
   category: string | null;
+  /** A financial account's id: rows that moved money through it, on either side of a transfer. */
+  accountId: string | null;
   vendor: string;
   /** Only rows in this status; links from money totals set "approved", the rows those totals count. */
   status: TransactionStatus | null;

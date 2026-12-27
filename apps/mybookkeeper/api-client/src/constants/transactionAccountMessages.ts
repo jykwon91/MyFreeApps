@@ -9,4 +9,5 @@ export const TRANSACTION_ACCOUNT_MESSAGES = {
   loadFailed: "Couldn't load your accounts.",
   importLabel: "Account (optional)",
   unknown: "Deleted account",
+  viewTransactions: "View transactions",
 } as const;

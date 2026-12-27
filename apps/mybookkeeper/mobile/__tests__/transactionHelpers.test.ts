@@ -159,6 +159,23 @@ describe("the edit form", () => {
     expect(changedFields({ ...values, amount: "84.2" }, original, ".")).toEqual({});
   });
 
+  it("opens with the accounts the row has, and sends an account only when it changed", () => {
+    const filed = aTransaction({ account_id: "a1" });
+    const filedValues = toEditValues(filed, ".");
+    expect(filedValues).toMatchObject({ accountId: "a1", transferToAccountId: null });
+    expect(changedFields(filedValues, filed, ".")).toEqual({});
+    expect(changedFields({ ...filedValues, accountId: "a2" }, filed, ".")).toEqual({ account_id: "a2" });
+    expect(changedFields({ ...filedValues, accountId: null }, filed, ".")).toEqual({ account_id: null });
+  });
+
+  it("sends a destination picked for something that isn't a transfer as nothing", () => {
+    expect(changedFields({ ...values, transferToAccountId: "a2" }, original, ".")).toEqual({});
+    const transfer = aTransaction({ transaction_type: "transfer", category: "transfer", account_id: "a1", transfer_to_account_id: "a2" });
+    const transferValues = toEditValues(transfer, ".");
+    expect(changedFields({ ...transferValues, transferToAccountId: "a3" }, transfer, ".")).toEqual({ transfer_to_account_id: "a3" });
+    expect(changedFields({ ...transferValues, type: "expense", category: "maintenance" }, transfer, ".")).toMatchObject({ transfer_to_account_id: null });
+  });
+
   it("sends a changed amount as dollars and cents however it was typed, and a retyped one not at all", () => {
     expect(changedFields({ ...values, amount: "1.200,50" }, original, ",")).toEqual({ amount: "1200.50" });
     expect(changedFields({ ...values, amount: "$1,200" }, original, ".")).toEqual({ amount: "1200" });
@@ -364,6 +381,8 @@ describe("adding by hand", () => {
       transaction_type: "expense",
       category: "maintenance",
       property_id: null,
+      account_id: null,
+      transfer_to_account_id: null,
       tax_relevant: false,
       channel: "airbnb",
       payment_method: null,
@@ -371,6 +390,12 @@ describe("adding by hand", () => {
       transaction_scope: "rental",
       spending_category_id: null,
     });
+  });
+
+  it("sends a transfer's destination only for a transfer", () => {
+    const base = { ...blankCreateValues(new Date(2026, 6, 4)), amount: "5", accountId: "a1", transferToAccountId: "a2" };
+    expect(createPayload({ ...base, type: "transfer", category: "transfer" }, ".")).toMatchObject({ account_id: "a1", transfer_to_account_id: "a2" });
+    expect(createPayload({ ...base, type: "expense" }, ".")).toMatchObject({ account_id: "a1", transfer_to_account_id: null });
   });
 
   it("wants an amount above zero in dollars and cents", () => {

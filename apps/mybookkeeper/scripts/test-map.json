@@ -2534,7 +2534,7 @@
         "frontend/src/app/pages/FinancialAccounts.tsx",
         "frontend/src/app/features/financial-accounts/",
         "frontend/src/shared/lib/financial-account-messages.ts",
-        "frontend/src/shared/lib/transaction-account-messages.ts",
+        "api-client/src/constants/transactionAccountMessages.ts",
         "frontend/src/shared/lib/transaction-type-badge-classes.ts",
         "frontend/src/app/features/transactions/TransactionAccountFields.tsx",
         "frontend/src/app/features/transactions/TransactionAccountSelect.tsx",

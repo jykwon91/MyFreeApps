@@ -2,6 +2,7 @@ import { useImportBankCsvMutation } from "@mybookkeeper/api-client/store/transac
 import { type FileForUpload, filePart } from "@platform/mobile";
 import type { ImportResult } from "@mybookkeeper/api-client/types/transaction/ImportResult";
 import { bankImportFailure } from "@mybookkeeper/api-client/utils/bankImportFailure";
+import type { BankImportChoices } from "../../types/BankImportChoices";
 import { useRef, useState } from "react";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
@@ -13,7 +14,7 @@ export function useImportBankCsv() {
   const [result, setResult] = useState<ImportResult | null>(null);
   const isSending = useRef(false);
 
-  async function submit(file: FileForUpload, propertyId: string | null): Promise<void> {
+  async function submit(file: FileForUpload, { propertyId, accountId }: BankImportChoices): Promise<void> {
     if (isSending.current) return;
     isSending.current = true;
     setIsBusy(true);
@@ -21,7 +22,7 @@ export function useImportBankCsv() {
     const form = new FormData();
     form.append("file", filePart(file));
     try {
-      const imported = await importBankCsv({ form, propertyId: propertyId ?? undefined }).unwrap();
+      const imported = await importBankCsv({ form, propertyId: propertyId ?? undefined, accountId: accountId ?? undefined }).unwrap();
       setResult(imported);
     } catch (error) {
       if (isCancelledRequest(error)) return;

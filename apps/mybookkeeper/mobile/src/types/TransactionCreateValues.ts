@@ -1,7 +1,9 @@
 import type { TransactionScope } from "@mybookkeeper/api-client/types/transaction/TransactionScope";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 
-export interface TransactionCreateValues {
+import type { TransactionAccountValues } from "./TransactionAccountValues";
+
+export interface TransactionCreateValues extends TransactionAccountValues {
   /** "YYYY-MM-DD" */
   date: string;
   type: TransactionType;
