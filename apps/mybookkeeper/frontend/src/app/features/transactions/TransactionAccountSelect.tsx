@@ -6,7 +6,7 @@ import { selectableFinancialAccounts } from "@mybookkeeper/api-client/utils/grou
 import type { TransactionAccountField } from "@/shared/types/transaction/transaction-account-field";
 import type { TransactionFormValues } from "@/shared/types/transaction/transaction-form-values";
 import Select from "@/shared/components/ui/Select";
-import { TRANSACTION_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 
 export interface TransactionAccountSelectProps {
   name: TransactionAccountField;

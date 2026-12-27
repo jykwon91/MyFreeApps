@@ -20,6 +20,7 @@ import PeriodDateRow from "../shell/PeriodDateRow";
 import { categoryLabel, propertyLabel } from "./transactionDisplay";
 import { blankCreateValues, choiceLabel, createAmountError, createPayload, fromChoice } from "./transactionCreateValues";
 import { categoryChoices, selectableProperties } from "./transactionEditValues";
+import TransactionAccountFields from "./TransactionAccountFields";
 import TransactionScopeFields from "./TransactionScopeFields";
 import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { createFailureMessage } from "./transactionMessages";
@@ -150,6 +151,7 @@ export default function NewTransactionForm() {
           {showsProperty(values.scope) ? (
             <PickerField label="Property" onPress={() => setOpenSheet("property")} valueLabel={propertyLabel(values.propertyId, properties)} />
           ) : null}
+          <TransactionAccountFields accountId={values.accountId} isTransfer={values.type === "transfer"} onChange={update} transferToAccountId={values.transferToAccountId} />
           <PickerField label={LABELS.channel} onPress={() => setOpenSheet("channel")} valueLabel={choiceLabel(CHANNEL_OPTIONS, values.channel)} />
           <PickerField label={LABELS.paymentMethod} onPress={() => setOpenSheet("paymentMethod")} valueLabel={choiceLabel(PAYMENT_METHOD_CHOICES, values.paymentMethod)} />
           {showsTaxRelevant(values.type, values.scope) ? (

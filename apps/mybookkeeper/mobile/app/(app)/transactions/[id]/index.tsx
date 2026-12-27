@@ -9,6 +9,7 @@ export default function TransactionRoute() {
     review?: string;
     type?: string;
     property?: string;
+    account?: string;
     category?: string;
     vendor?: string;
     tax?: string;

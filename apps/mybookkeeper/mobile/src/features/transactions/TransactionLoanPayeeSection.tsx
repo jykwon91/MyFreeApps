@@ -3,14 +3,14 @@ import { useGetLoanPayeeQuery } from "@mybookkeeper/api-client/store/loanPayeeAp
 import { canTagLoanPayee } from "@mybookkeeper/api-client/utils/canTagLoanPayee";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
-import type { TransactionLoanPayeeSectionProps } from "../../types/TransactionLoanPayeeSectionProps";
+import type { TransactionSectionProps } from "../../types/TransactionSectionProps";
 import LoanPayeeSkeleton from "./LoanPayeeSkeleton";
 import LoanPayeeTagged from "./LoanPayeeTagged";
 import LoanPayeeUntagged from "./LoanPayeeUntagged";
 import { useLoanPayeeActions } from "./useLoanPayeeActions";
 
 /** On a transaction: count every payment to this payee as a mortgage or a loan, or take that back. Writers only. */
-export default function TransactionLoanPayeeSection({ transaction, canWrite }: TransactionLoanPayeeSectionProps) {
+export default function TransactionLoanPayeeSection({ transaction, canWrite }: TransactionSectionProps) {
   const { colors, fontSize } = useTheme();
   const eligible = canTagLoanPayee(transaction, canWrite);
   // currentData, never data: moving to the next transaction must not show the last one's payee.

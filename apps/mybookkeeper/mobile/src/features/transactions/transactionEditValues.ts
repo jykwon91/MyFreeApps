@@ -24,6 +24,8 @@ export function toEditValues(transaction: Transaction, decimalSeparator: Decimal
     type: transaction.transaction_type,
     category: transaction.category,
     propertyId: transaction.property_id,
+    accountId: transaction.account_id,
+    transferToAccountId: transaction.transfer_to_account_id,
     description: transaction.description ?? "",
     channel: transaction.channel ?? "",
     paymentMethod: transaction.payment_method ?? "",
@@ -81,6 +83,10 @@ export function changedFields(values: TransactionEditValues, original: Transacti
   // A personal row has no property, so one picked before the scope changed is never sent.
   const propertyId = propertyFor(values.scope, values.propertyId);
   if (propertyId !== original.property_id) changes.property_id = propertyId;
+  if (values.accountId !== original.account_id) changes.account_id = values.accountId;
+  // Only a transfer arrives somewhere, so a row moved out of transfer sends its destination cleared.
+  const transferToAccountId = values.type === "transfer" ? values.transferToAccountId : null;
+  if (transferToAccountId !== original.transfer_to_account_id) changes.transfer_to_account_id = transferToAccountId;
   // Empty goes as null, the way the website sends a cleared choice.
   if (values.channel !== (original.channel ?? "")) changes.channel = values.channel || null;
   if (values.paymentMethod !== (original.payment_method ?? "")) changes.payment_method = values.paymentMethod || null;

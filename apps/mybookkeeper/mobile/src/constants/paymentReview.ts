@@ -1,3 +1,6 @@
+import { actionFailureCopy } from "../lib/writeFailureCopy";
+import type { PersonalTransferCopy } from "../types/PersonalTransferCopy";
+
 export const PAYMENT_REVIEW_SKELETON_ROWS = ["a", "b", "c"];
 
 /** What the server says, word for word. `test_payment_review_details_match_phone.py` keeps these true. */
@@ -50,3 +53,18 @@ export const PAYMENT_REVIEW_MESSAGES = {
   undo: "Undo",
   undoHint: "Puts this payment back in Payment Review",
 } as const;
+
+const PERSONAL_TRANSFER_FAILURE = actionFailureCopy("save that", "safe", {
+  noResponse: PAYMENT_REVIEW_MESSAGES.unreachable,
+  viewOnly: PAYMENT_REVIEW_MESSAGES.viewerRefused,
+  gone: PAYMENT_REVIEW_MESSAGES.gone,
+  serverError: PAYMENT_REVIEW_MESSAGES.couldntSave,
+  other: PAYMENT_REVIEW_MESSAGES.couldntSave,
+});
+
+/** Marking a payment a personal transfer takes it out of the queue, so its Undo puts it back there. */
+export const PAYMENT_REVIEW_PERSONAL_TRANSFER_COPY: PersonalTransferCopy = {
+  undoHint: PAYMENT_REVIEW_MESSAGES.undoHint,
+  markFailure: PERSONAL_TRANSFER_FAILURE,
+  unmarkFailure: PERSONAL_TRANSFER_FAILURE,
+};

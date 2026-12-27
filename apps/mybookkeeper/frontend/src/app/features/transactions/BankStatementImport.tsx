@@ -6,7 +6,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import { selectableFinancialAccounts } from "@mybookkeeper/api-client/utils/groupFinancialAccounts";
-import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import type { ImportResult } from "@mybookkeeper/api-client/types/transaction/ImportResult";
 import { bankImportFailure } from "@mybookkeeper/api-client/utils/bankImportFailure";
 import { bankImportSummary } from "@mybookkeeper/api-client/utils/bankImportSummary";

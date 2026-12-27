@@ -32,6 +32,7 @@ import { PROPERTY_SPLIT_LABELS } from "@mybookkeeper/api-client/constants/proper
 import { categoryLabel, isReviewable, keepsSplit, propertyLabel } from "./transactionDisplay";
 import { amountError, categoryChoices, categoryFitsType, changedFields, selectableProperties, taxYearError, toEditValues } from "./transactionEditValues";
 import { othersUpdatedSentence, saveFailureMessage } from "./transactionMessages";
+import TransactionAccountFields from "./TransactionAccountFields";
 import TransactionScopeFields from "./TransactionScopeFields";
 import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
@@ -243,6 +244,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
         {showsProperty(values.scope) ? (
           <PickerField hint={propertyHint} label="Property" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.property)} valueLabel={stillSplit && splitLabel ? splitLabel : propertyLabel(values.propertyId, properties)} />
         ) : null}
+        <TransactionAccountFields accountId={values.accountId} isTransfer={values.type === "transfer"} onChange={update} transferToAccountId={values.transferToAccountId} />
         <FormField
           {...fields.target("description")}
           label="Description"

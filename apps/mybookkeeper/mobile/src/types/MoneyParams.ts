@@ -10,6 +10,7 @@ export interface MoneyParams extends Record<string, string> {
   to: string;
   type: string;
   property: string;
+  account: string;
   category: string;
   vendor: string;
   status: string;
