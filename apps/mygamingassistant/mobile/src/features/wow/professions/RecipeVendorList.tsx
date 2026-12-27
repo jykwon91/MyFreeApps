@@ -1,7 +1,7 @@
 import { PRICE_NOTE, RECIPE_VENDOR_TEXT, FIRST_VENDOR_GROUPS, SET_LOCATION_PROMPT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
 import { SHARED_STOCK_NOTE } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { groupRecipeVendors, otherFactionOnly } from "@mygamingassistant/api-client/wow/lib/recipeVendors/groupRecipeVendors";
-import { otherFactionName } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import { otherFactionName, setLocationText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
 import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 import type { VendorRecipe } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorRecipe";
 import { LoadingButton, useAnnouncement, useTheme } from "@platform/mobile";
@@ -33,11 +33,7 @@ export default function RecipeVendorList({ recipes, place }: RecipeVendorListPro
   return (
     <View style={{ gap: spacing.md }}>
       {place.here === null ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.xs }}>
-          <Text style={note}>{SET_LOCATION_PROMPT.lead}</Text>
-          <WowLink href={SET_LOCATION_PROMPT.href}>{(open) => <TextLink isSmall label={SET_LOCATION_PROMPT.link} onPress={open} />}</WowLink>
-          <Text style={note}>{SET_LOCATION_PROMPT.tail}</Text>
-        </View>
+        <WowLink href={SET_LOCATION_PROMPT.href}>{(open) => <TextLink isSmall label={setLocationText()} onPress={open} />}</WowLink>
       ) : null}
       {shown.map((group) => (
         <VendorGroupCard group={group} key={group.key} />
@@ -53,7 +49,7 @@ export default function RecipeVendorList({ recipes, place }: RecipeVendorListPro
         </LoadingButton>
       ) : null}
       {other.length > 0 && !showOther ? (
-        <LoadingButton onPress={() => setShowOther(true)} variant="secondary">
+        <LoadingButton onPress={() => setShowOther(true)} variant="ghost">
           {RECIPE_VENDOR_TEXT.showOther(other.length, otherName)}
         </LoadingButton>
       ) : null}

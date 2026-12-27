@@ -4,7 +4,7 @@ import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import FoodDirectionsLink from "@/games/wow-forever/components/food/detail/FoodDirectionsLink";
 import { SPEC_ROW_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/specRowText";
-import { specQuestsFor, specQuestText } from "@mygamingassistant/api-client/wow/crafting/specQuests";
+import { specQuestParts, specQuestsFor } from "@mygamingassistant/api-client/wow/crafting/specQuests";
 import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import type { CraftSpecRecord } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -34,9 +34,13 @@ export default function CraftSpecChoiceItem({ choice, record, sources, faction, 
       {choice.howTo.kind === "quests"
         ? quests.map((q) => {
             const giver = npcFor(q.quest.givers, faction);
+            const parts = specQuestParts(q, faction);
             return (
               <div key={q.id} className="space-y-0.5 text-sm">
-                <p>{specQuestText(q, faction)}</p>
+                <p>
+                  {SPEC_ROW_TEXT.questLead} <span className="font-medium">{parts.title}</span> <span className="text-muted-foreground">{parts.detail}</span>
+                  {parts.from}.
+                </p>
                 <p className="text-xs text-muted-foreground">{SPEC_ROW_TEXT.handIn} <ItemCountList items={q.items} />.</p>
                 {giver ? <FoodDirectionsLink spot={giver} name={giver.name} /> : null}
               </div>

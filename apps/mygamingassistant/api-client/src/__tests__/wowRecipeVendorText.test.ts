@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { loadCraftingData } from "../wow/crafting/loadCraftingData";
-import { itemCountsText, specQuestsFor, specQuestText } from "../wow/crafting/specQuests";
+import { itemCountsText, specQuestParts, specQuestsFor, specQuestText } from "../wow/crafting/specQuests";
 import { CRAFTING_SPECS } from "../wow/data/professions/crafting/craftingSpecs";
 import { RECIPE_VENDOR_TEXT } from "../wow/data/recipeVendors/recipeVendorText";
-import { buyLineDetail, otherFactionName, vendorFactionLabel } from "../wow/lib/recipeVendors/vendorText";
+import { buyLineDetail, otherFactionName, setLocationText, vendorFactionLabel } from "../wow/lib/recipeVendors/vendorText";
 import { FACTION } from "../wow/types/worldMap";
 
 const SPOT = { subzone: "Trade District", zoneName: "Stormwind City", x: 53.14, y: 81.77 };
@@ -19,6 +19,12 @@ describe("buyLineDetail", () => {
 
   it("names just the zone when there is no subzone", () => {
     expect(buyLineDetail({ ...SPOT, subzone: "" }, null, null)).toBe("— Stormwind City · 53.1, 81.8");
+  });
+});
+
+describe("the set-location sentence", () => {
+  it("reads as the website's sentence, link included", () => {
+    expect(setLocationText()).toBe("Set your location on the World Map to sort vendors by distance (as the crow flies).");
   });
 });
 
@@ -51,7 +57,10 @@ describe("a specialization's Classic quests", () => {
       const quests = specQuestsFor(record, data.sources, FACTION.alliance);
       for (const quest of quests) {
         expect(["N", FACTION.alliance]).toContain(quest.quest.side);
-        expect(specQuestText(quest, FACTION.alliance)).toContain(`Classic quest “${quest.quest.title}” (skill ${quest.skill}, level ${quest.level})`);
+        const parts = specQuestParts(quest, FACTION.alliance);
+        expect(parts.title).toBe(`“${quest.quest.title}”`);
+        expect(parts.detail).toBe(`(skill ${quest.skill}, level ${quest.level})`);
+        expect(specQuestText(quest, FACTION.alliance)).toBe(`Classic quest ${parts.title} ${parts.detail}${parts.from}.`);
         expect(itemCountsText(quest.items)).toBe(quest.items.map((i) => `${i.count} ${i.name}`).join(", "));
       }
     }

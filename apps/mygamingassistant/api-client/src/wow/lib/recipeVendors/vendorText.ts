@@ -3,7 +3,7 @@ import { FACTION_NAME } from "../../data/factionNames";
 import { placeLabel } from "../../food/recipeSources";
 import type { VendorSpot } from "../../types/recipeSources";
 import { FACTION, type PlayerFaction } from "../../types/worldMap";
-import { RECIPE_VENDOR_TEXT } from "../../data/recipeVendors/recipeVendorText";
+import { RECIPE_VENDOR_TEXT, SET_LOCATION_PROMPT } from "../../data/recipeVendors/recipeVendorText";
 import { formatYards } from "../../worldMap/geometry";
 import type { VendorGroup } from "../../types/recipeVendors/vendorGroup";
 
@@ -31,12 +31,17 @@ export function vendorFactionLabel(faction: PlayerFaction | typeof FACTION.neutr
   return faction === FACTION.neutral ? RECIPE_VENDOR_TEXT.neutral : FACTION_NAME[faction];
 }
 
+/** "Set your location on the World Map to sort vendors by distance (as the crow flies)." */
+export function setLocationText(): string {
+  return `${SET_LOCATION_PROMPT.lead} ${SET_LOCATION_PROMPT.link} ${SET_LOCATION_PROMPT.tail}`;
+}
+
 /** The faction you can't buy from. */
 export function otherFactionName(faction: PlayerFaction): string {
   return FACTION_NAME[faction === FACTION.alliance ? FACTION.horde : FACTION.alliance];
 }
 
-/** "Alexandra Bolero — Stormwind City · 53.1, 81.8 · 1g · ~350 yd away": what follows "Buy <recipe> from <vendor>" on a route row. */
+/** "— Stormwind City · 53.1, 81.8 · 1g · ~350 yd away": what follows "Buy <recipe> from <vendor>" on a route row. */
 export function buyLineDetail(vendor: Pick<VendorSpot, "subzone" | "zoneName" | "x" | "y">, price: number | null, yards: number | null): string {
   const parts = [`${placeLabel(vendor)} · ${vendor.x.toFixed(1)}, ${vendor.y.toFixed(1)}`, priceText(price), distanceText(yards)];
   return `— ${parts.filter(Boolean).join(" · ")}`;

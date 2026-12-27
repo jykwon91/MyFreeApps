@@ -1,28 +1,31 @@
 import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { resolveRoute } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
-import { itemCountsText, specQuestsFor } from "@mygamingassistant/api-client/wow/crafting/specQuests";
+import { itemCountsText, specQuestsFor, specQuestText } from "@mygamingassistant/api-client/wow/crafting/specQuests";
 import { CAMP_BLUEPRINT_DROPS } from "@mygamingassistant/api-client/wow/data/professions/crafting/campBlueprintDrops";
 import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
 import { CRAFTING_SPECS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingSpecs";
 import { SPEC_ROW_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/specRowText";
 import { TRANSMUTES_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/transmutesText";
-import { FIRST_VENDOR_GROUPS, RECIPE_VENDOR_TEXT, RECIPE_VENDORS_SECTION, SET_LOCATION_PROMPT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
+import { FIRST_VENDOR_GROUPS, RECIPE_VENDOR_TEXT, RECIPE_VENDORS_SECTION } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { campRecipes } from "@mygamingassistant/api-client/wow/lib/campObjects/campRecipes";
+import { loadZoneById } from "@mygamingassistant/api-client/wow/gathering/loadZoneById";
+import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { playerPoint } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorDistance";
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import { CRAFT_SKILL_STORAGE_KEY } from "@mygamingassistant/api-client/wow/lib/professions/savedSkill";
 import { craftVendorRecipes, routeTeachingItems, withRoute } from "@mygamingassistant/api-client/wow/lib/recipeVendors/collectVendorRecipes";
 import { groupRecipeVendors, otherFactionOnly } from "@mygamingassistant/api-client/wow/lib/recipeVendors/groupRecipeVendors";
 import { nearestBuys } from "@mygamingassistant/api-client/wow/lib/recipeVendors/nearestBuys";
-import { buyLineDetail, offerSummary, otherFactionName } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
+import { buyLineDetail, distanceText, offerSummary, otherFactionName, setLocationText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
 import type { VendorPlace } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorPlace";
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeRoute } from "@platform/mobile/test-support/types/FakeRoute";
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { SEGMENT_ROLE } from "@platform/mobile";
 import { PROFESSIONS_TEST_IDS } from "../src/constants/wowProfessions";
 import { store } from "../src/lib/store";
@@ -116,12 +119,37 @@ describe("recipe vendors", () => {
     expect(within(section).getAllByText(RECIPE_VENDOR_TEXT.onRoute, HIDDEN).length).toBeGreaterThan(0);
   });
 
-  it("asks for your location when distances cannot be measured", async () => {
+  it("asks for your location, as one link with the whole sentence, when distances cannot be measured", async () => {
     await open(`${PAGE}?p=tailoring`);
     const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.vendors, HIDDEN);
-    expect(within(section).getByText(SET_LOCATION_PROMPT.lead, HIDDEN)).toBeTruthy();
-    expect(within(section).getByText(SET_LOCATION_PROMPT.tail, HIDDEN)).toBeTruthy();
+    expect(within(section).getByRole("link", { name: setLocationText() })).toBeTruthy();
     expect(within(section).getByText(RECIPE_VENDORS_SECTION.intro, HIDDEN)).toBeTruthy();
+  });
+
+  it("sorts by distance from where you are, and says how far each vendor is", async () => {
+    const { groups: unlocated, recipes, entries, data } = await vendorGroups("tailoring");
+    const stand = unlocated.yours[unlocated.yours.length - 1]!.vendor;
+    const zoneById = await loadZoneById();
+    const place: VendorPlace = { faction: FACTION.alliance, here: playerPoint(zoneById, stand.zoneId, { x: stand.x, y: stand.y }), zoneById };
+    const { yours } = groupRecipeVendors(recipes, place);
+    expect(yours.map((g) => g.key)).not.toEqual(unlocated.yours.map((g) => g.key));
+    writeStored(PLAYER_SETTINGS_STORAGE_KEY, { faction: FACTION.alliance, classId: "warlock", level: 60, characterSlug: null, zoneId: stand.zoneId, position: { x: stand.x, y: stand.y } });
+    await open(`${PAGE}?p=tailoring`);
+    const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.vendors, HIDDEN);
+    await waitFor(() => expect(within(section).queryByRole("link", { name: setLocationText() })).toBeNull());
+    const cards = within(section).getAllByTestId(PROFESSIONS_TEST_IDS.vendorGroup, HIDDEN);
+    const shown = yours.slice(0, FIRST_VENDOR_GROUPS);
+    expect(cards).toHaveLength(shown.length);
+    shown.forEach((group, index) => {
+      expect(within(cards[index]!).getByText(group.vendor.name, HIDDEN)).toBeTruthy();
+      expect(within(cards[index]!).getByText(distanceText(group.yards)!, HIDDEN)).toBeTruthy();
+    });
+    const buys = entries.flatMap((entry) =>
+      entry.kind === "craft" && entry.learn.kind === "item" ? [{ itemId: entry.learn.itemId, name: entry.learn.item, sources: data.sources.recipe(entry.learn.itemId) }] : [],
+    );
+    const near = nearestBuys(buys, place).flatMap((line) => (line.kind === "vendor" ? [line] : []));
+    expect(near.length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(buyLineDetail(near[0]!.near.vendor, near[0]!.buy.sources.price, near[0]!.near.yards), HIDDEN)).length).toBeGreaterThan(0);
   });
 
   it("puts the nearest vendor to buy the pattern on the recipe's route row", async () => {
@@ -214,6 +242,7 @@ describe("the specialization fork", () => {
       if (choice.howTo.kind === "quests") {
         expect(quests.length).toBeGreaterThan(0);
         expect(within(card).getAllByText(/^Classic quest /, HIDDEN)).toHaveLength(quests.length);
+        quests.forEach((q) => expect(within(card).getByText(specQuestText(q, FACTION.alliance), HIDDEN)).toBeTruthy());
         quests.forEach((q) => expect(within(card).getByText(`${SPEC_ROW_TEXT.handIn} ${itemCountsText(q.items)}.`, HIDDEN)).toBeTruthy());
       } else {
         expect(within(card).queryByText(/^Classic quest /, HIDDEN)).toBeNull();

@@ -1,4 +1,4 @@
-import { itemCountsText, specQuestsFor, specQuestText } from "@mygamingassistant/api-client/wow/crafting/specQuests";
+import { itemCountsText, specQuestParts, specQuestsFor } from "@mygamingassistant/api-client/wow/crafting/specQuests";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import { SPEC_ROW_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/specRowText";
 import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLookup";
@@ -42,9 +42,15 @@ export default function CraftSpecChoiceItem({ choice, record, sources, faction, 
       {choice.howTo.kind === "quests"
         ? quests.map((q) => {
             const giver = npcFor(q.quest.givers, faction);
+            const parts = specQuestParts(q, faction);
             return (
               <View key={q.id} style={{ gap: spacing.xs }}>
-                <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{specQuestText(q, faction)}</Text>
+                <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>
+                  {`${SPEC_ROW_TEXT.questLead} `}
+                  <Text style={{ fontWeight: "600" }}>{parts.title}</Text>
+                  <Text style={{ color: colors.mutedForeground }}>{` ${parts.detail}`}</Text>
+                  {`${parts.from}.`}
+                </Text>
                 <Text style={small}>{`${SPEC_ROW_TEXT.handIn} ${itemCountsText(q.items)}.`}</Text>
                 {giver ? <DirectionsLink name={giver.name} spot={giver} /> : null}
               </View>

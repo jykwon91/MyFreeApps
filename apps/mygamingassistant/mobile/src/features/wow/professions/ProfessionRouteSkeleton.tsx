@@ -41,6 +41,8 @@ export default function ProfessionRouteSkeleton() {
       <SectionCard title={RECIPE_VENDORS_SECTION.title}>
         <View style={{ gap: spacing.md }}>
           <Skeleton height={fontSize.sm} width="80%" />
+          <Skeleton height={fontSize.sm} width="60%" />
+          <Skeleton height={MIN_TOUCH_TARGET} />
           {Array.from({ length: VENDORS_SKELETON_CARDS }, (_, index) => (
             <View key={index} style={{ gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border }} testID={PROFESSIONS_TEST_IDS.vendorsSkeleton}>
               <Skeleton height={fontSize.md} width="60%" />
