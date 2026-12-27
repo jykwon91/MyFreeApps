@@ -29,6 +29,7 @@ from app.repositories.leases import (
 )
 from app.schemas.leases.signed_lease_list_response import SignedLeaseListResponse
 from app.schemas.leases.signed_lease_response import SignedLeaseResponse
+from app.services.leases.lease_start_fill_in import check_start_fill_in
 from app.services.leases._lease_helpers import (
     CannotEditValuesError,
     MissingRequiredValuesError,
@@ -286,6 +287,7 @@ async def update_lease(
     values: dict[str, Any] | None,
     auto_email_tenant: bool | None = None,
     property_id: uuid.UUID | None = None,
+    starts_on: _dt.date | None = None,
 ) -> SignedLeaseResponse:
     """Apply the host's edits. The house can change at any status — it is how
     an existing lease gets filed under the right property."""
@@ -314,6 +316,10 @@ async def update_lease(
                 fields["signed_at"] = now
             if status in ("ended", "terminated") and lease.ended_at is None:
                 fields["ended_at"] = now
+
+        if starts_on is not None:
+            check_start_fill_in(lease, starts_on)
+            fields["starts_on"] = starts_on
 
         if auto_email_tenant is not None:
             fields["auto_email_tenant"] = auto_email_tenant

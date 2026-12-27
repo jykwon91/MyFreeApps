@@ -112,7 +112,7 @@ async def import_lease(
     applicant_id: uuid.UUID = Form(...),
     listing_id: uuid.UUID | None = Form(None),
     property_id: uuid.UUID | None = Form(None),
-    starts_on: _dt.date | None = Form(None),
+    starts_on: _dt.date = Form(...),
     ends_on: _dt.date | None = Form(None),
     notes: str | None = Form(None),
     status: str = Form("signed"),
@@ -220,6 +220,7 @@ async def update_lease(
                 values=payload.values,
                 auto_email_tenant=payload.auto_email_tenant,
                 property_id=payload.property_id,
+                starts_on=payload.starts_on,
             )
     except signed_lease_service.SignedLeaseNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Lease not found") from exc

@@ -11,7 +11,7 @@ class SignedLeaseImportRequest(BaseModel):
     applicant_id: uuid.UUID
     listing_id: uuid.UUID | None = None
     property_id: uuid.UUID | None = None
-    starts_on: _dt.date | None = None
+    starts_on: _dt.date
     ends_on: _dt.date | None = None
     notes: str | None = Field(default=None, max_length=2000)
     # Default to 'signed' — by definition, imported leases are already signed.

@@ -153,9 +153,10 @@ describe("LeaseImportDialog", () => {
     fireEvent.change(fileInput, {
       target: { files: [makeFile("lease.pdf")] },
     });
+    expect(screen.getByTestId("import-submit")).toBeDisabled();
 
-    const submitBtn = screen.getByTestId("import-submit");
-    expect(submitBtn).not.toBeDisabled();
+    fireEvent.change(screen.getByTestId("import-starts-on"), { target: { value: "2026-06-01" } });
+    expect(screen.getByTestId("import-submit")).not.toBeDisabled();
   });
 
   it("calls importLease mutation on submit with correct payload", async () => {
@@ -194,6 +195,7 @@ describe("LeaseImportDialog", () => {
     const fileInput = screen.getByTestId("import-file-input");
     const file = makeFile("lease.pdf");
     fireEvent.change(fileInput, { target: { files: [file] } });
+    fireEvent.change(screen.getByTestId("import-starts-on"), { target: { value: "2026-06-01" } });
 
     const form = screen.getByTestId("lease-import-form");
     fireEvent.submit(form);
@@ -221,6 +223,7 @@ describe("LeaseImportDialog", () => {
 
     const fileInput = screen.getByTestId("import-file-input");
     fireEvent.change(fileInput, { target: { files: [makeFile("lease.pdf")] } });
+    fireEvent.change(screen.getByTestId("import-starts-on"), { target: { value: "2026-06-01" } });
 
     const form = screen.getByTestId("lease-import-form");
     fireEvent.submit(form);
@@ -306,6 +309,7 @@ describe("LeaseImportDialog", () => {
     function pickApplicantAndFile() {
       fireEvent.change(screen.getByTestId("import-applicant-select"), { target: { value: "app-1" } });
       fireEvent.change(screen.getByTestId("import-file-input"), { target: { files: [makeFile("lease.pdf")] } });
+      fireEvent.change(screen.getByTestId("import-starts-on"), { target: { value: "2026-06-01" } });
     }
 
     it("starts on the inquiry's house and says where it came from", () => {

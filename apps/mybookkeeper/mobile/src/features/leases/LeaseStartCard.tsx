@@ -1,0 +1,44 @@
+import { useUpdateSignedLeaseMutation } from "@mybookkeeper/api-client/store/signedLeasesApi";
+import { Banner, LoadingButton, useToast } from "@platform/mobile";
+import { useState } from "react";
+import { LEASE_START_FAILURE, LEASE_START_MESSAGES as MESSAGES } from "../../constants/leaseStart";
+import { runWrite } from "../../lib/runWrite";
+import { useWrite } from "../../lib/useWrite";
+import InquirySection from "../inquiries/InquirySection";
+import OptionalDateField from "../shell/OptionalDateField";
+
+interface LeaseStartCardProps {
+  leaseId: string;
+  canWrite: boolean;
+}
+
+/**
+ * Shown only for a lease with no start date (an older import): says what that means and lets the owner or an admin
+ * fill it in, once. The server refuses to change a start that is set, so this never edits one. Keyed by the lease.
+ */
+export default function LeaseStartCard({ leaseId, canWrite }: LeaseStartCardProps) {
+  const { showToast } = useToast();
+  const write = useWrite();
+  const [updateLease] = useUpdateSignedLeaseMutation();
+  const [startsOn, setStartsOn] = useState<string | null>(null);
+
+  function save(): Promise<boolean> {
+    return runWrite(write, showToast, LEASE_START_FAILURE, () => updateLease({ leaseId, data: { starts_on: startsOn ?? undefined } }).unwrap(), {
+      success: () => MESSAGES.saved,
+    });
+  }
+
+  return (
+    <InquirySection title={MESSAGES.cardTitle}>
+      <Banner message={canWrite ? MESSAGES.missingWarning : MESSAGES.missingWarningViewer} tone="warning" />
+      {canWrite ? (
+        <>
+          <OptionalDateField disabled={write.isBusy} label={MESSAGES.label} onChange={setStartsOn} required startsAt={new Date()} value={startsOn} />
+          <LoadingButton disabled={startsOn === null} isLoading={write.isBusy} loadingText={MESSAGES.saving} onPress={() => void save()}>
+            {MESSAGES.save}
+          </LoadingButton>
+        </>
+      ) : null}
+    </InquirySection>
+  );
+}

@@ -91,8 +91,9 @@ async function chooseHouse(name: string): Promise<void> {
 }
 
 async function chooseDate(label: string): Promise<void> {
-  await fireEvent.press(screen.getByRole("button", { name: `Choose ${label.toLowerCase()}` }));
-  await fireEvent.press(screen.getByRole("button", { name: `Done choosing ${label.toLowerCase()}` }));
+  // A required field's label ends ", required".
+  await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^Choose ${label.toLowerCase()}`) }));
+  await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^Done choosing ${label.toLowerCase()}`) }));
 }
 
 const importLease = async () => fireEvent.press(await screen.findByRole("button", { name: MESSAGES.submit }));
@@ -152,12 +153,14 @@ describe("importing a signed lease", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
     await screen.findByText("lease-page-imported1");
     const form = lastRequest(server, "post", "/signed-leases/import")?.data;
     expect(formValue(form, "applicant_id")).toBe("a1");
-    for (const field of ["listing_id", "starts_on", "ends_on", "notes"]) expect(formValue(form, field)).toBeUndefined();
+    expect(formValue(form, "starts_on")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const field of ["listing_id", "ends_on", "notes"]) expect(formValue(form, field)).toBeUndefined();
   });
 
   it("points at what's missing on its own field, and sends nothing", async () => {
@@ -165,8 +168,24 @@ describe("importing a signed lease", () => {
     await openImport();
     await importLease();
     expect(await screen.findByText(MESSAGES.needTenant)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.needStart)).toBeTruthy();
     expect(screen.getByText(MESSAGES.needFiles)).toBeTruthy();
     expect(imports(server)).toHaveLength(0);
+  });
+
+  it("won't import without a start date, says why on its field, and sends nothing", async () => {
+    const server = startLeaseWritesServer();
+    await openImport();
+    await chooseApplicant("Dana Reed");
+    await chooseHouse("Test House 1");
+    await addFile("lease.pdf");
+    await importLease();
+    expect(await screen.findByText(MESSAGES.needStart)).toBeTruthy();
+    expect(imports(server)).toHaveLength(0);
+    await chooseDate(MESSAGES.startsOn);
+    await importLease();
+    expect(await screen.findByText("lease-page-imported1")).toBeTruthy();
+    expect(imports(server)).toHaveLength(1);
   });
 
   it("reads what's missing once as a summary, on the controls, with no alert", async () => {
@@ -178,7 +197,7 @@ describe("importing a signed lease", () => {
     await importLease();
 
     await screen.findByText(MESSAGES.needTenant);
-    expect(announce.mock.calls.map(([message]) => message)).toEqual([fieldErrorsSummary([MESSAGES.tenant, HOUSE.label, MESSAGES.files])]);
+    expect(announce.mock.calls.map(([message]) => message)).toEqual([fieldErrorsSummary([MESSAGES.tenant, HOUSE.label, MESSAGES.startsOn, MESSAGES.files])]);
     expect(assertive).not.toHaveBeenCalled();
     expect(screen.queryAllByRole("alert", SHOWN)).toHaveLength(0);
     expect(screen.getByRole("button", { name: `${MESSAGES.tenant}, ${MESSAGES.tenantNone}, required, error: ${MESSAGES.needTenant}` })).toBeTruthy();
@@ -198,10 +217,11 @@ describe("importing a signed lease", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     holdWrites();
     await importLease();
-    for (const name of ["Choose lease starts", "Choose lease ends"]) {
+    for (const name of [/^Change lease starts/, /^Choose lease ends/]) {
       expect(screen.getByRole("button", { name }).props.accessibilityState?.disabled).toBe(true);
     }
   });
@@ -229,6 +249,7 @@ describe("importing a signed lease", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     holdWrites();
     await importLease();
@@ -253,6 +274,7 @@ describe("importing a signed lease", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
     expect(await screen.findByText(message)).toBeTruthy();
@@ -287,6 +309,7 @@ describe("importing a signed lease", () => {
     expect(await screen.findByText(MESSAGES.listingsFailed)).toBeTruthy();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
     expect(await screen.findByText("lease-page-imported1")).toBeTruthy();
@@ -358,6 +381,7 @@ describe("the house a lease is imported for", () => {
     expect(await screen.findByText(HOUSE.required)).toBeTruthy();
     expect(imports(server)).toHaveLength(0);
     await chooseHouse("Test House 2");
+    await chooseDate(MESSAGES.startsOn);
     await importLease();
     expect(await screen.findByText("lease-page-imported1")).toBeTruthy();
     expect(formValue(lastRequest(server, "post", "/signed-leases/import")?.data, "property_id")).toBe("h2");
@@ -369,6 +393,7 @@ describe("the house a lease is imported for", () => {
     await chooseApplicant("Sam Lee");
     expect(await screen.findByRole("button", { name: /^House, Test House 2/ })).toBeTruthy();
     expect(screen.getByText(HOUSE.prefilledHint)).toBeTruthy();
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
     expect(await screen.findByText("lease-page-imported1")).toBeTruthy();
@@ -385,6 +410,7 @@ describe("the house a lease is imported for", () => {
     api.defaults.adapter = (config) => (config.url === "/applicants/a2" ? held.then(() => answer(config)) : answer(config));
     await openImport();
     await chooseApplicant("Sam Lee");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
 
@@ -402,6 +428,7 @@ describe("the house a lease is imported for", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await chooseApplicant("Sam Lee");
     expect(await screen.findByRole("button", { name: /^House, Test House 2/ })).toBeTruthy();
     await addFile("lease.pdf");
@@ -419,6 +446,7 @@ describe("the house a lease is imported for", () => {
     await openImport();
     await chooseApplicant("Dana Reed");
     await chooseHouse("Test House 1");
+    await chooseDate(MESSAGES.startsOn);
     await addFile("lease.pdf");
     await importLease();
     expect(await screen.findByText(message)).toBeTruthy();
