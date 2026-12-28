@@ -13,6 +13,10 @@ back with ``refund``, which refuses a charge once the request has made a Claude 
 Background discovery scoring reserves each posting the same way (``reserve_discovery_posting``):
 a per-user discovery bucket and the same global bucket, so the ceiling and the kill switch cover it.
 
+The top ``AI_SUPERUSER_RESERVED_DAILY_SPEND_USD`` of the global ceiling is kept for superusers:
+anyone else's reservation is refused once it would take the global bucket past the rest. The flag
+is read from the user row inside the reservation transaction, never from the caller.
+
 daily_usage_counters holds one row per bucket per day; the lifespan prunes days past
 ``DAILY_USAGE_RETENTION_DAYS`` at startup (``daily_usage_prune_service``).
 """
@@ -50,6 +54,7 @@ from app.core.ai_quota_messages import (
 )
 from app.core.config import settings
 from app.db.session import unit_of_work
+from app.repositories.user import user_repo
 from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
@@ -77,7 +82,7 @@ class _CapReached(Exception):
 
 
 async def _consume_both(
-    *, user_bucket_name: str, user_cap: int, user_amount: int, global_cap: int, global_amount: int, day: date,
+    *, user_id: uuid.UUID, user_bucket_name: str, user_cap: int, user_amount: int, global_amount: int, day: date,
 ) -> None:
     """Reserve on the user bucket, then the global one, in one transaction; raise ``_CapReached``."""
     async with unit_of_work() as db:
@@ -85,14 +90,17 @@ async def _consume_both(
             db, bucket=user_bucket_name, cap=user_cap, amount=user_amount, day=day,
         ):
             raise _CapReached(global_cap=False)
+        global_cap = _global_cap_micro_usd(superuser=await user_repo.is_superuser(db, user_id))
         if not await try_consume_daily_quota_amount(
             db, bucket=GLOBAL_BUCKET, cap=global_cap, amount=global_amount, day=day,
         ):
             raise _CapReached(global_cap=True)
 
 
-def _global_cap_micro_usd() -> int:
-    return round(settings.ai_global_daily_spend_usd * MICRO_USD_PER_USD)
+def _global_cap_micro_usd(*, superuser: bool) -> int:
+    """The whole ceiling for a superuser; for anyone else, the ceiling less the superusers' reserve."""
+    reserved = 0.0 if superuser else settings.ai_superuser_reserved_daily_spend_usd
+    return round((settings.ai_global_daily_spend_usd - reserved) * MICRO_USD_PER_USD)
 
 
 def _log_switched_off_once() -> None:
@@ -115,8 +123,8 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
 
     try:
         await _consume_both(
-            user_bucket_name=user_bucket(user_id), user_cap=settings.ai_user_daily_units, user_amount=units,
-            global_cap=_global_cap_micro_usd(), global_amount=global_amount, day=day,
+            user_id=user_id, user_bucket_name=user_bucket(user_id), user_cap=settings.ai_user_daily_units,
+            user_amount=units, global_amount=global_amount, day=day,
         )
     except _CapReached as reached:
         if reached.global_cap:
@@ -154,9 +162,8 @@ async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: i
     day = utc_today()
     try:
         await _consume_both(
-            user_bucket_name=discovery_bucket(user_id), user_cap=user_cap_micro_usd,
-            user_amount=DISCOVERY_SCORE_COST_MICRO_USD, global_cap=_global_cap_micro_usd(),
-            global_amount=DISCOVERY_SCORE_COST_MICRO_USD, day=day,
+            user_id=user_id, user_bucket_name=discovery_bucket(user_id), user_cap=user_cap_micro_usd,
+            user_amount=DISCOVERY_SCORE_COST_MICRO_USD, global_amount=DISCOVERY_SCORE_COST_MICRO_USD, day=day,
         )
     except _CapReached as reached:
         logger.info(

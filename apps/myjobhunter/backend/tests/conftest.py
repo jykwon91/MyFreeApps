@@ -106,6 +106,12 @@ def _ai_features_open_to_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_superuser_ai_reserve(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Quota tests size the ceiling for the calls they make; ``test_ai_superuser_reserve.py`` sets the reserve."""
+    monkeypatch.setattr(settings, "ai_superuser_reserved_daily_spend_usd", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "hibp_enabled", False)
     monkeypatch.setattr(settings, "turnstile_secret_key", "")

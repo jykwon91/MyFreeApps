@@ -70,6 +70,10 @@ class Settings(BaseAppSettings):
     # a few users cannot use it all up.
     ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
     ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
+    # The part of the global ceiling only superusers may spend: everyone else, interactive and
+    # discovery alike, stops at ceiling minus this, so users filling the ceiling can't lock the
+    # operator out of AI for the day. Superusers draw on the whole ceiling.
+    ai_superuser_reserved_daily_spend_usd: float = Field(default=5.0, ge=0, le=2000, allow_inf_nan=False)
     ai_estimated_cost_usd_per_unit: float = Field(default=0.05, ge=0.000001, le=10)
 
     # /discover scoring top-N (PR 4b). After the cosine-similarity
@@ -153,6 +157,14 @@ class Settings(BaseAppSettings):
                 f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) is below the estimated cost of "
                 f"the largest single AI call ({largest:.2f}): use 0 to switch interactive AI off, or at least "
                 f"{largest:.2f}.",
+            )
+        shared = self.ai_global_daily_spend_usd - self.ai_superuser_reserved_daily_spend_usd
+        if self.ai_global_daily_spend_usd > 0 and shared < largest:
+            raise ValueError(
+                f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) minus "
+                f"AI_SUPERUSER_RESERVED_DAILY_SPEND_USD ({self.ai_superuser_reserved_daily_spend_usd}) leaves "
+                f"{shared:.2f} for ordinary users, below the largest single AI call ({largest:.2f}): lower the "
+                "reserve or raise the ceiling.",
             )
         return self
 
