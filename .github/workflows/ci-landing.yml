@@ -104,7 +104,7 @@ jobs:
         run: |
           pip install pytest pyyaml
           cd "$RUNNER_TEMP"
-          curl -fsSLO https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
+          curl -fsSLO --retry 3 --retry-all-errors https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
           echo "0e85544340290a16ce4bfb76fe7d65e9de1bf3a6e67f5ccfff30b30d27ea4c73e078077b7bf3e58ae60b6b12e44327705287059c775bca5782e8ee85ea7edd75  caddy_2.11.9_linux_amd64.tar.gz" | sha512sum -c -
           tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
           echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
