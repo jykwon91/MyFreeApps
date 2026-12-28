@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_LEASE_IMPORT_FORM, leaseImportFields, leaseImportProblems } from "../utils/leaseImportForm";
 
-const FILLED = { ...EMPTY_LEASE_IMPORT_FORM, applicantId: "a1", startsOn: "2026-05-01" };
+const FILLED = { ...EMPTY_LEASE_IMPORT_FORM, applicantId: "a1", propertyId: "p1", startsOn: "2026-05-01" };
 
 describe("leaseImportProblems", () => {
   it("needs a tenant and at least one file", () => {
-    expect(leaseImportProblems(EMPTY_LEASE_IMPORT_FORM, 0)).toEqual({ applicantId: "applicant_required", startsOn: "start_required", files: "files_required" });
+    expect(leaseImportProblems(EMPTY_LEASE_IMPORT_FORM, 0)).toEqual({ applicantId: "applicant_required", propertyId: "house_required", startsOn: "start_required", files: "files_required" });
     expect(leaseImportProblems(FILLED, 1)).toEqual({});
+  });
+
+  it("needs a house", () => {
+    expect(leaseImportProblems({ ...FILLED, propertyId: "" }, 1)).toEqual({ propertyId: "house_required" });
   });
 
   it("refuses an end date before the start", () => {
@@ -27,7 +31,7 @@ describe("leaseImportProblems", () => {
 
 describe("leaseImportFields", () => {
   it("always sends the tenant and a signed status", () => {
-    expect(leaseImportFields(FILLED)).toEqual({ applicant_id: "a1", status: "signed", starts_on: "2026-05-01" });
+    expect(leaseImportFields(FILLED)).toEqual({ applicant_id: "a1", status: "signed", property_id: "p1", starts_on: "2026-05-01" });
   });
 
   it("sends what was given and trims the notes", () => {
