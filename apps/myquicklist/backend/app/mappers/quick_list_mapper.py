@@ -11,8 +11,18 @@ from app.schemas.quick_list.list_create_request import ListCreateRequest
 from app.schemas.quick_list.list_response import ListResponse
 
 
-def to_response(row: QuickList) -> ListResponse:
-    return ListResponse.model_validate(row, from_attributes=True)
+def to_response(row: QuickList, open_count: int) -> ListResponse:
+    return ListResponse(
+        id=row.id,
+        name=row.name,
+        kind=ListKind(row.kind),
+        description=row.description,
+        sort_order=row.sort_order,
+        is_system=row.is_system,
+        open_count=open_count,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 def starter_values(user_id: uuid.UUID, starter: StarterList) -> dict[str, Any]:

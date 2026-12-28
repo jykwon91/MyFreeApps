@@ -13,11 +13,11 @@ from app.schemas.quick_list.list_update_request import ListUpdateRequest
 
 
 async def list_lists(user_id: uuid.UUID) -> list[ListResponse]:
-    """The user's lists, seeding Unsorted and the starter lists on first use."""
+    """The user's lists with their open (not done) counts, seeding Unsorted and the starter lists on first use."""
     async with unit_of_work() as db:
         await quick_list_repository.ensure_seeded(db, user_id, quick_list_mapper.starter_rows(user_id))
-        rows = await quick_list_repository.list_for_user(db, user_id)
-        return [quick_list_mapper.to_response(row) for row in rows]
+        rows = await quick_list_repository.list_with_open_counts(db, user_id)
+        return [quick_list_mapper.to_response(row, count) for row, count in rows]
 
 
 async def create_list(user_id: uuid.UUID, request: ListCreateRequest) -> ListResponse:
@@ -30,7 +30,7 @@ async def create_list(user_id: uuid.UUID, request: ListCreateRequest) -> ListRes
         if sort_order is None:
             sort_order = await quick_list_repository.next_sort_order(db, user_id)
         row = await quick_list_repository.save(db, quick_list_mapper.new_list(user_id, request, sort_order))
-        return quick_list_mapper.to_response(row)
+        return quick_list_mapper.to_response(row, 0)
 
 
 async def update_list(
@@ -57,4 +57,5 @@ async def update_list(
         if request.sort_order is not None:
             row.sort_order = request.sort_order
         row = await quick_list_repository.save(db, row)
-        return quick_list_mapper.to_response(row)
+        count = await quick_list_repository.open_count(db, user_id, row.id)
+        return quick_list_mapper.to_response(row, count)

@@ -2,7 +2,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from platform_shared.db.violated_constraint import violated_constraint_name
 
 from app.core.list_name_taken_error import ListNameTakenError
+from app.models.quick_list.entry import Entry
 from app.models.quick_list.quick_list import QuickList
 
 _NAME_INDEX = "uq_quick_list_user_name"
@@ -50,6 +51,29 @@ async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[QuickList]
         .order_by(QuickList.sort_order, func.lower(QuickList.name))
     )
     return list(result.scalars().all())
+
+
+def _open_count() -> ColumnElement[int]:
+    return func.count(Entry.id).filter(Entry.done.is_(False))
+
+
+async def list_with_open_counts(db: AsyncSession, user_id: uuid.UUID) -> list[tuple[QuickList, int]]:
+    """The user's lists in display order, each with how many of its entries aren't done. One query."""
+    result = await db.execute(
+        select(QuickList, _open_count())
+        .outerjoin(Entry, Entry.list_id == QuickList.id)
+        .where(QuickList.user_id == user_id)
+        .group_by(QuickList.id)
+        .order_by(QuickList.sort_order, func.lower(QuickList.name))
+    )
+    return [(row, int(count)) for row, count in result.tuples().all()]
+
+
+async def open_count(db: AsyncSession, user_id: uuid.UUID, list_id: uuid.UUID) -> int:
+    result = await db.execute(
+        select(_open_count()).where(Entry.user_id == user_id, Entry.list_id == list_id)
+    )
+    return int(result.scalar_one())
 
 
 async def get_for_user(db: AsyncSession, user_id: uuid.UUID, list_id: uuid.UUID) -> QuickList | None:

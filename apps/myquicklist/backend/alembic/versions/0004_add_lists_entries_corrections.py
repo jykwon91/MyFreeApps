@@ -16,7 +16,8 @@ what it was when it ran. ``AUTO_RETRY_WHERE`` is a frozen copy of
 the two drift, and changing it later takes a migration that rebuilds the index.
 
 ``(list_id, user_id)`` foreign keys to ``quick_list(id, user_id)`` keep every entry
-and correction on a list of its own user.
+and correction on a list of its own user; ``(suggested_list_id, user_id)`` does the same
+for the list an unsure categorizer leaned towards.
 """
 from collections.abc import Sequence
 
@@ -82,6 +83,7 @@ def upgrade() -> None:
         sa.Column("category_status", sa.String(16), server_default="pending", nullable=False),
         sa.Column("confidence", sa.Float(), nullable=True),
         sa.Column("category_error", sa.String(64), nullable=True),
+        sa.Column("suggested_list_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("category_attempts", sa.SmallInteger(), server_default="0", nullable=False),
         sa.Column("category_attempted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("done", sa.Boolean(), server_default=sa.text("false"), nullable=False),
@@ -102,6 +104,11 @@ def upgrade() -> None:
         # No ON DELETE action: a list with entries can't be deleted out from under them.
         sa.ForeignKeyConstraint(
             ["list_id", "user_id"], ["quick_list.id", "quick_list.user_id"], name="fk_entry_list_user",
+        ),
+        sa.ForeignKeyConstraint(
+            ["suggested_list_id", "user_id"],
+            ["quick_list.id", "quick_list.user_id"],
+            name="fk_entry_suggested_list_user",
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", "client_id", name="uq_entry_user_client_id"),

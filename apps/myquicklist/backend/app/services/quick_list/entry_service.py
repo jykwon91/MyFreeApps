@@ -116,6 +116,7 @@ async def update_entry(
             entry.list_id = target.id
             entry.category_status = CategoryStatus.CORRECTED.value
             entry.category_error = None
+            entry.suggested_list_id = None
             if not on_consume_list:
                 entry.consume_tag = None
         if "consume_tag" in sent and on_consume_list:
@@ -130,6 +131,7 @@ async def update_entry(
                 entry.category_attempted_at = None
             entry.category_status = CategoryStatus.PENDING.value
             entry.category_error = None
+            entry.suggested_list_id = None
             entry.confidence = None
             entry.category_attempts = 0
         entry = await entry_repository.save(db, entry)

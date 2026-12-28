@@ -128,6 +128,25 @@ missing. If either env var is absent in production, the app refuses to start.
 **UUIDs:**
 - `uuid.uuid4()` Python default -- never `uuid-ossp` Postgres extension
 
+## Capture API
+
+Types and endpoints live in `apps/myquicklist/api-client` (`@myquicklist/api-client`), shared by web and phone.
+
+| Route | Does |
+|---|---|
+| `GET /lists` | Every list with `open_count` (entries not done), from one grouped query. The first call seeds Unsorted and the starter lists. |
+| `POST /lists`, `PATCH /lists/{id}` | Add or edit a list. Unsorted can't be renamed or given another kind. |
+| `POST /entries` | Save a note on Unsorted as `pending`: 201, or 200 with the same entry for a `client_id` it already has. The web client keeps one capture's `client_id` (and `captured_at`) across retries until a save succeeds. |
+| `GET /entries` | Newest first; `list_id`, `done`, `q`, `limit`, `cursor` (pass back `next_cursor`). |
+| `PATCH /entries/{id}` | `list_id` is the owner's decision (`corrected`, recorded as a correction). Also `done`, `consume_tag` and `text`. |
+| `DELETE /entries/{id}` | 204. |
+| `POST /entries/{id}/categorize` | Ask the categorizer again now: 202, with the entry back to `pending`. |
+
+When the categorizer is unsure (below `CONFIDENCE_THRESHOLD`), the entry stays put as `failed` +
+`low_confidence`, and its guess is kept in `suggested_list_id` (null if the guess was Unsorted) so the
+screen can offer "Groceries?" as a one-tap confirm. A later sort, move or re-sort clears it.
+Screens never show `confidence`, `category_error`, timestamps or `client_id`.
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

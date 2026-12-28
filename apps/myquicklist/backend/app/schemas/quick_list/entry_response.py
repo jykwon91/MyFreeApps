@@ -18,6 +18,8 @@ class EntryResponse(BaseModel):
     confidence: float | None
     # Why the categorizer left it unsorted (an Anthropic error.type or ours), else null.
     category_error: str | None
+    # The list an unsure categorizer leaned towards (offered as a one-tap confirm), else null.
+    suggested_list_id: uuid.UUID | None
     done: bool
     consume_tag: ConsumeTag | None
     created_at: datetime

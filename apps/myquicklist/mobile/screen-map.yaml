@@ -1,8 +1,10 @@
 routes:
   /:
-    not_on_mobile: Not built yet.
+    not_on_mobile: Phone capture screen ships with the phone capture PR.
   /forgot-password:
     screen: forgot-password
+  /lists:
+    not_on_mobile: Phone lists screen ships with the phone capture PR.
   /login:
     screen: sign-in
   /reset-password:

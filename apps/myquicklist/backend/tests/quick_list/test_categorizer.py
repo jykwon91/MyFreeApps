@@ -110,6 +110,59 @@ async def test_low_confidence_leaves_the_entry_in_unsorted_and_the_sweep_skips_i
     assert len(claude.requests) == 1
 
 
+async def test_an_unsure_pick_is_kept_as_a_suggestion_the_owner_confirms_in_one_tap(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, CONFIDENCE_THRESHOLD - 0.1)
+
+    entry = await _capture_and_wait(http, owner, "maybe more of those crackers")
+    assert entry.suggested_list_id == groceries.id
+    listed = await http.get("/entries", headers=owner.headers)
+    assert listed.json()["items"][0]["suggested_list_id"] == str(groceries.id)
+
+    confirmed = await http.patch(
+        f"/entries/{entry.id}", json={"list_id": str(groceries.id)}, headers=owner.headers,
+    )
+    assert confirmed.status_code == 200
+    assert confirmed.json()["list_id"] == str(groceries.id)
+    assert confirmed.json()["category_status"] == CategoryStatus.CORRECTED
+    assert confirmed.json()["suggested_list_id"] is None
+
+
+async def test_an_unsure_pick_of_unsorted_is_no_suggestion(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    unsorted = await list_named(owner.user.id, UNSORTED_LIST_NAME)
+    claude.reply = lambda _body: choose(unsorted.id, CONFIDENCE_THRESHOLD - 0.1)
+
+    entry = await _capture_and_wait(http, owner, "hmm")
+    assert entry.category_error == CategorizerErrorCode.LOW_CONFIDENCE
+    assert entry.suggested_list_id is None
+
+
+async def test_a_confident_re_sort_clears_the_old_suggestion(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    camping = await list_named(owner.user.id, "Car camping ideas")
+    claude.reply = lambda _body: choose(groceries.id, CONFIDENCE_THRESHOLD - 0.1)
+    entry = await _capture_and_wait(http, owner, "stove")
+
+    claude.reply = lambda _body: choose(camping.id, 0.95)
+    edited = await http.patch(
+        f"/entries/{entry.id}", json={"text": "camp stove fuel canister"}, headers=owner.headers,
+    )
+    assert edited.json()["suggested_list_id"] is None
+    await drain_tracked()
+    resorted = await load_entry(entry.id)
+    assert resorted.list_id == camping.id
+    assert resorted.suggested_list_id is None
+
+
 async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type(
     http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
 ) -> None:

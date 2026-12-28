@@ -14,3 +14,5 @@ class CategorizerOutcome:
     confidence: float | None = None
     consume_tag: ConsumeTag | None = None
     error: str | None = None
+    # The list it leaned towards when too unsure to move the entry there.
+    suggested_list_id: uuid.UUID | None = None

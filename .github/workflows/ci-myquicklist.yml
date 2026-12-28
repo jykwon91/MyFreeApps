@@ -155,8 +155,14 @@ jobs:
         # The build only typechecks src/, and Playwright runs TS unchecked.
         run: npm run typecheck:e2e --workspace=myquicklist-frontend
 
-      - name: Test frontend
-        run: npm test --workspace=myquicklist-frontend
+      - name: Check API client
+        # The frontend's tests include the one that proves its store and the client
+        # share a single baseApi.
+        run: |
+          npm run typecheck --workspace=@myquicklist/api-client
+          npm run lint --workspace=@myquicklist/api-client
+          npm test --workspace=@myquicklist/api-client
+          npm test --workspace=myquicklist-frontend
 
   frontend-layout-e2e:
     name: frontend-layout-e2e / myquicklist

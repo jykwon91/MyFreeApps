@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from quick_list_support import SignedIn
-from sqlalchemy import func, insert, select
+from sqlalchemy import event, func, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -289,3 +289,22 @@ async def test_pages_with_tied_capture_times_order_by_id_and_split_cleanly(owner
                 break
             cursor = EntryListCursor(captured_at=page[-1].captured_at, id=page[-1].id)
     assert paged == [row.id for row in expected]
+
+
+async def test_open_counts_come_back_with_the_lists_in_one_query(owner: SignedIn) -> None:
+    await _insert(owner.user.id, uuid.uuid4(), "open note")
+    statements: list[str] = []
+
+    def record(_conn: object, _cursor: object, statement: str, *_args: object) -> None:
+        statements.append(statement)
+
+    async with unit_of_work() as db:
+        engine = db.get_bind()
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            rows = await quick_list_repository.list_with_open_counts(db, owner.user.id)
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+    assert len(statements) == 1
+    assert [row.name for row, _count in rows] == [starter.name for starter in STARTER_LISTS]
+    assert sum(count for _row, count in rows) == 1

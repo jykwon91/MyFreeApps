@@ -14,5 +14,7 @@ class ListResponse(BaseModel):
     description: str
     sort_order: int
     is_system: bool
+    # How many of its entries aren't done.
+    open_count: int
     created_at: datetime
     updated_at: datetime

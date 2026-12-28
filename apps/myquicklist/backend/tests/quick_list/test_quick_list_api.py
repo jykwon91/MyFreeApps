@@ -67,6 +67,31 @@ async def test_a_list_can_be_added_and_edited(http: AsyncClient, owner: SignedIn
     assert edited.json()["name"] == "Gift ideas"
 
 
+async def test_each_list_counts_its_entries_that_are_not_done(
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, "Groceries")
+    eggs = await capture(http, owner, "eggs")
+    milk = await capture(http, owner, "milk")
+    await capture(http, owner, "stray thought")
+    await capture(http, stranger, "someone else's note")
+    await drain_tracked()
+    for entry in (eggs, milk):
+        await http.patch(f"/entries/{entry['id']}", json={"list_id": str(groceries.id)}, headers=owner.headers)
+    await http.patch(f"/entries/{milk['id']}", json={"done": True}, headers=owner.headers)
+
+    counts = {row["name"]: row["open_count"] for row in (await http.get("/lists", headers=owner.headers)).json()}
+    assert counts["Groceries"] == 1
+    assert counts[UNSORTED_LIST_NAME] == 1
+    assert counts["App ideas"] == 0
+
+    edited = await http.patch(f"/lists/{groceries.id}", json={"description": "Food"}, headers=owner.headers)
+    assert edited.json()["open_count"] == 1
+    created = await http.post("/lists", json={"name": "Books", "kind": "plain"}, headers=owner.headers)
+    assert created.json()["open_count"] == 0
+
+
 async def test_list_names_are_unique_per_user_whatever_their_case(
     http: AsyncClient, owner: SignedIn, stranger: SignedIn,
 ) -> None:

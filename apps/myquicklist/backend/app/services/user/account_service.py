@@ -34,7 +34,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
 
     Never includes hashed_password, TOTP secret, or recovery codes.
     """
-    lists = await quick_list_repository.list_for_user(db, user.id)
+    lists = await quick_list_repository.list_with_open_counts(db, user.id)
     entries = await entry_repository.list_for_user(db, user.id)
     corrections = await category_correction_repository.list_with_entries_for_user(db, user.id)
     return {
@@ -46,7 +46,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
             "is_verified": user.is_verified,
             "totp_enabled": user.totp_enabled,
         },
-        "lists": [quick_list_mapper.to_response(row).model_dump(mode="json") for row in lists],
+        "lists": [quick_list_mapper.to_response(row, count).model_dump(mode="json") for row, count in lists],
         "entries": [entry_mapper.to_response(row).model_dump(mode="json") for row in entries],
         "category_corrections": [
             category_correction_mapper.to_export(correction, entry).model_dump(mode="json")

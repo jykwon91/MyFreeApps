@@ -11,12 +11,19 @@ from app.schemas.quick_list.categorizer_reply import CategorizerReply
 
 
 def decide(reply: CategorizerReply, chosen: CategorizerListOption) -> CategorizerOutcome:
-    """Sort into ``chosen`` when Claude is sure enough; otherwise leave it on its current list."""
+    """Sort into ``chosen`` when Claude is sure enough; otherwise leave it on its current list.
+
+    An unsure pick is kept as the suggestion, unless it was Unsorted itself (nothing to confirm).
+    """
     if reply.confidence < CONFIDENCE_THRESHOLD:
+        suggested_list_id = None
+        if not chosen.is_system:
+            suggested_list_id = chosen.id
         return CategorizerOutcome(
             status=CategoryStatus.FAILED,
             confidence=reply.confidence,
             error=CategorizerErrorCode.LOW_CONFIDENCE.value,
+            suggested_list_id=suggested_list_id,
         )
     consume_tag = reply.consume_tag if chosen.kind == ListKind.CONSUME else None
     return CategorizerOutcome(
@@ -37,6 +44,7 @@ def entry_values(outcome: CategorizerOutcome) -> dict[str, Any]:
         "category_status": outcome.status.value,
         "confidence": outcome.confidence,
         "category_error": outcome.error,
+        "suggested_list_id": outcome.suggested_list_id,
     }
     if outcome.list_id is None:
         return values
