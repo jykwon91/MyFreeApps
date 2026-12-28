@@ -3,10 +3,12 @@
 One unit is the typical Claude cost of one ordinary request-path call: about 10k
 input + 1.5k output tokens on claude-sonnet-4-6 ($3 / $15 per million)
 = $0.03 + $0.0225 = ~$0.05. ``ai_estimated_cost_usd_per_unit`` defaults to that.
-The global ceiling charges ``weight x unit cost`` per call, so it measures
-ESTIMATED spend, not real spend: a call that fills the model's 8192-token output
-limit costs about $0.12 on its own, and an unusually long input costs more, so the
-weights are not upper bounds. The daily reconciliation log line shows the drift.
+The global ceiling charges ``weight x unit cost`` per call up front, an ESTIMATE: a
+call that fills the model's 8192-token output limit costs about $0.12 on its own, and
+an unusually long input costs more, so the weights are not upper bounds. Each reply's
+REAL cost is also counted (``REAL_SPEND_BUCKET``), and a reservation is refused once
+real spend plus its estimate would pass the ceiling. The daily reconciliation log line
+shows the drift.
 """
 from enum import Enum, unique
 
@@ -28,6 +30,8 @@ DISCOVERY_BUCKET_PREFIX = "mjh:ai:discovery:user:"
 DISCOVERY_SCORE_COST_MICRO_USD = 40_000
 # One row per day, taken by whichever process logs that day's reconciliation first.
 RECONCILED_BUCKET = "mjh:ai:reconciled"
+# Today's REAL Claude spend in micro-dollars, from each reply's token usage (real_spend_ledger).
+REAL_SPEND_BUCKET = "mjh:ai:real"
 
 # The global counter holds micro-dollars so a fractional-dollar estimate stays an
 # integer. The shared column is a 32-bit int, so settings keep the ceiling plus one

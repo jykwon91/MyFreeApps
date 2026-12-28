@@ -59,9 +59,9 @@ class Settings(BaseAppSettings):
 
     # Interactive AI daily quota (every user-triggered Claude route). Durable,
     # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
-    # call units (weights in app/core/ai_quota_constants.py); the global ceiling
-    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
-    # measured spend, so keep the unit cost at or above what one unit really costs.
+    # call units (weights in app/core/ai_quota_constants.py); the global ceiling is
+    # charged ESTIMATED spend up front (units x ai_estimated_cost_usd_per_unit) and also
+    # refuses new calls once today's REAL Claude cost plus the estimate would pass it.
     # Global ceiling 0 is the hard stop: it switches off every Claude call, interactive,
     # worker retries, preparation and scheduled discovery scoring (``ai_spend_allowed``).
     # Both it and ``ai_features_mode`` are read once at startup: a change needs the api

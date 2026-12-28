@@ -91,6 +91,7 @@ from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.discovery import discovery_prefilter_repository
 from app.services.ai_usage import ai_access_service, ai_quota_service
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.mappers.posting_facts_mapper import discovered_job_to_posting_facts
@@ -207,6 +208,10 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
                 facts=discovered_job_to_posting_facts(job),
                 budget=allowance,
             )
+        except AiQuotaExceeded:
+            # Real spend reached the ceiling while this pass ran: stop, as for a spent budget.
+            budget_hits = True
+            break
         except JobAnalysisError as exc:
             _emit_sentry_failure(
                 exc=exc,

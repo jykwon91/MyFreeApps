@@ -12,6 +12,8 @@ def ai_capacity_message(reset_in: str) -> str:
 
 AI_NOT_ENABLED_MESSAGE = "AI features are in private testing."
 AI_PARSING_NOT_ENABLED_MESSAGE = "AI parsing is not enabled yet."
+# Stored on a job a mid-job ceiling hit stopped, so it names no relative time.
+AI_CAPACITY_STORED_MESSAGE = "AI features reached today's capacity. Try again after the daily reset (midnight UTC)."
 # Stored on the job, so it names no relative time that would be wrong an hour later.
 AI_PARSING_DEFERRED_MESSAGE = "Today's AI limit is used up. Upload it again after the daily reset (midnight UTC)."
 # The kill switch: nothing resets it, so the message does not tell the user to wait for midnight.

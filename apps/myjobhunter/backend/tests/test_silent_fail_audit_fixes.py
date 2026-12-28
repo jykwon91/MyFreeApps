@@ -49,7 +49,7 @@ def _rate_limit_error(headers: dict[str, str]) -> anthropic.RateLimitError:
 def _reply() -> MagicMock:
     message = MagicMock(spec=anthropic.types.Message)
     message.content = [MagicMock(type="text", text='{"ok": true}')]
-    message.usage = MagicMock(input_tokens=10, output_tokens=20)
+    message.usage = MagicMock(input_tokens=10, output_tokens=20, cache_read_input_tokens=0, cache_creation_input_tokens=0)
     message.model = "claude-sonnet-4-6"
     return message
 

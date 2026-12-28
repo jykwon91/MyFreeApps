@@ -315,6 +315,8 @@ class TestTemperature:
         message.stop_reason = "end_turn"
         message.usage.input_tokens = 1
         message.usage.output_tokens = 1
+        message.usage.cache_read_input_tokens = 0
+        message.usage.cache_creation_input_tokens = 0
         create = AsyncMock(return_value=message)
         with (
             patch.object(claude_service, "create_with_backoff", create),

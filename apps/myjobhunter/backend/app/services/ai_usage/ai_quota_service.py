@@ -13,6 +13,9 @@ back with ``refund``, which refuses a charge once the request has made a Claude 
 Background discovery scoring reserves each posting the same way (``reserve_discovery_posting``):
 a per-user discovery bucket and the same global bucket, so the ceiling and the kill switch cover it.
 
+Real spend counts too: a reservation is refused once today's real Claude cost
+(``real_spend_ledger``) plus the call's estimate would pass the caller's share of the ceiling.
+
 The top ``AI_SUPERUSER_RESERVED_DAILY_SPEND_USD`` of the global ceiling is kept for superusers:
 anyone else's reservation is refused once it would take the global bucket past the rest. The flag
 is read from the user row inside the reservation transaction, never from the caller.
@@ -56,7 +59,8 @@ from app.core.ai_quota_messages import (
 from app.core.config import settings
 from app.db.session import unit_of_work
 from app.repositories.user import user_repo
-from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker
+from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker, real_spend_ledger
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.ai_usage.background_allowance import BackgroundAllowance
@@ -93,6 +97,8 @@ async def _consume_both(
         ):
             raise _CapReached(global_cap=False)
         global_cap = _global_cap_micro_usd(superuser=await user_repo.is_superuser(db, user_id))
+        if await real_spend_ledger.spent_micro_usd(db, day) + global_amount > global_cap:
+            raise _CapReached(global_cap=True)
         if not await try_consume_daily_quota_amount(
             db, bucket=GLOBAL_BUCKET, cap=global_cap, amount=global_amount, day=day,
         ):
@@ -151,6 +157,32 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
     )
 
 
+async def refuse_past_real_ceiling(budget: AiBudget) -> None:
+    """Raise the capacity :class:`AiQuotaExceeded` once today's real spend has reached this user's share.
+
+    ``claude_service`` checks it right before every Claude call, after the budget check, so a job
+    that started under the ceiling (a preparation's many rewrites, a discovery pass) stops at its
+    next call: real spend passes the ceiling by at most the calls already sent. A charge whose own
+    call never ran is handed back first (``refund`` keeps a spent one). The overshoot is bounded
+    by the calls in flight: up to ``_PREFETCH_CONCURRENCY`` (5) for a preparation's prefetch, one
+    for any other job, plus reservations made together (bounded by the estimate bucket).
+    """
+    day = utc_today()
+    async with unit_of_work() as db:
+        superuser = await user_repo.is_superuser(db, budget.user_id)
+        spent = await real_spend_ledger.spent_micro_usd(db, day)
+    if spent < _global_cap_micro_usd(superuser=superuser):
+        return
+    logger.warning("ai quota: real spend reached the daily ceiling; Claude call refused user_id=%s", budget.user_id)
+    if isinstance(budget, AiQuotaCharge):
+        await refund(budget)
+    retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
+    raise AiQuotaExceeded(
+        code=AI_GLOBAL_QUOTA_CODE, message=ai_capacity_message(format_duration(retry_after)),
+        retry_after_seconds=retry_after,
+    )
+
+
 async def reserve_discovery_posting(
     user_id: uuid.UUID, *, user_cap_micro_usd: int,
 ) -> BackgroundAllowance | None:
@@ -198,7 +230,9 @@ async def refund(charge: AiQuotaCharge) -> None:
     once: it is marked before the release, so a repeat can't hand back another reservation's units.
     """
     if charge.refund_state.refunded:
-        logger.warning(
+        # Expected: the pre-call ceiling check refunds a charge, then the route's own handler
+        # refunds it again. Nothing is handed back twice.
+        logger.debug(
             "ai quota: refund refused, already refunded user_id=%s kind=%s", charge.user_id, charge.kind.value,
         )
         return

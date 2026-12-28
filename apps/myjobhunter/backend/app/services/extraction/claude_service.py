@@ -41,7 +41,7 @@ from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
-from app.services.ai_usage import claude_call_tracker
+from app.services.ai_usage import ai_quota_service, claude_call_tracker, real_spend_ledger
 from app.services.ai_usage.ai_budget import AiBudget
 from app.services.ai_usage.ai_budget_check import check_budget
 from app.services.extraction.prompts.resume_prompt import RESUME_EXTRACTION_PROMPT
@@ -153,6 +153,7 @@ async def call_claude_with_meta(
     cost totals on the session row.
     """
     check_budget(budget, user_id=user_id, context_type=context_type)
+    await ai_quota_service.refuse_past_real_ceiling(budget)
     truncated = user_content[:_MAX_TEXT_CHARS]
     sampling = {} if temperature is None else {"temperature": temperature}
     claude_call_tracker.note_claude_call(context_type)
@@ -200,19 +201,30 @@ async def call_claude_with_meta(
             logger.exception(
                 "extraction_logs write failed while recording a %s failure", context_type,
             )
+        try:
+            await _record_real_spend(message)
+        except Exception:
+            logger.exception(
+                "real-spend counter write failed while recording a %s failure", context_type,
+            )
         raise
 
     # Success: the usage-log write is load-bearing for budget enforcement,
-    # so its failure propagates (see ``_record_log``).
-    await _record_log(
-        user_id=user_id,
-        context_id=context_id,
-        context_type=context_type,
-        message=message,
-        duration_ms=int((time.monotonic() - started_at) * 1000),
-        status="success",
-        error_message=None,
-    )
+    # so its failure propagates (see ``_record_log``). The reply is billed
+    # whether or not its log row saves (the user may have been deleted while
+    # Claude worked), so real spend is counted either way.
+    try:
+        await _record_log(
+            user_id=user_id,
+            context_id=context_id,
+            context_type=context_type,
+            message=message,
+            duration_ms=int((time.monotonic() - started_at) * 1000),
+            status="success",
+            error_message=None,
+        )
+    finally:
+        await _record_real_spend(message)
     input_tokens = message.usage.input_tokens if message and message.usage else 0
     output_tokens = message.usage.output_tokens if message and message.usage else 0
     cost_usd = claude_cost_usd(message.usage) if message and message.usage else Decimal(0)
@@ -326,3 +338,9 @@ async def _record_log(
             error_message=error_message,
             created_at=datetime.now(timezone.utc),
         )
+
+
+async def _record_real_spend(message: anthropic.types.Message | None) -> None:
+    """Count a billed reply's cost against today's real spend (``real_spend_ledger``); fails loud."""
+    if message is not None:
+        await real_spend_ledger.record(claude_cost_usd(message.usage))
