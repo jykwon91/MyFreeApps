@@ -41,7 +41,7 @@ from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
-from app.services.ai_usage import claude_call_tracker
+from app.services.ai_usage import claude_call_tracker, real_spend_ledger
 from app.services.ai_usage.ai_budget import AiBudget
 from app.services.ai_usage.ai_budget_check import check_budget
 from app.services.extraction.prompts.resume_prompt import RESUME_EXTRACTION_PROMPT
@@ -307,7 +307,8 @@ async def _record_log(
 
     cache_read_tokens = (message.usage.cache_read_input_tokens or 0) if message else None
     cache_write_tokens = (message.usage.cache_creation_input_tokens or 0) if message else None
-    cost_usd = float(claude_cost_usd(message.usage)) if message else None
+    real_cost = claude_cost_usd(message.usage) if message else None
+    cost_usd = float(real_cost) if real_cost is not None else None
 
     async with AsyncSessionLocal() as db:
         await extraction_log_repository.create(
@@ -326,3 +327,5 @@ async def _record_log(
             error_message=error_message,
             created_at=datetime.now(timezone.utc),
         )
+    if real_cost is not None:
+        await real_spend_ledger.record(real_cost)

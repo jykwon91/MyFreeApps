@@ -13,6 +13,9 @@ back with ``refund``, which refuses a charge once the request has made a Claude 
 Background discovery scoring reserves each posting the same way (``reserve_discovery_posting``):
 a per-user discovery bucket and the same global bucket, so the ceiling and the kill switch cover it.
 
+Real spend counts too: a reservation is refused once today's real Claude cost
+(``real_spend_ledger``) plus the call's estimate would pass the caller's share of the ceiling.
+
 The top ``AI_SUPERUSER_RESERVED_DAILY_SPEND_USD`` of the global ceiling is kept for superusers:
 anyone else's reservation is refused once it would take the global bucket past the rest. The flag
 is read from the user row inside the reservation transaction, never from the caller.
@@ -56,7 +59,7 @@ from app.core.ai_quota_messages import (
 from app.core.config import settings
 from app.db.session import unit_of_work
 from app.repositories.user import user_repo
-from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker
+from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker, real_spend_ledger
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.ai_usage.background_allowance import BackgroundAllowance
@@ -93,6 +96,8 @@ async def _consume_both(
         ):
             raise _CapReached(global_cap=False)
         global_cap = _global_cap_micro_usd(superuser=await user_repo.is_superuser(db, user_id))
+        if await real_spend_ledger.spent_micro_usd(db, day) + global_amount > global_cap:
+            raise _CapReached(global_cap=True)
         if not await try_consume_daily_quota_amount(
             db, bucket=GLOBAL_BUCKET, cap=global_cap, amount=global_amount, day=day,
         ):
