@@ -1,7 +1,7 @@
 import type { InsurancePolicyDetail } from "@mybookkeeper/api-client/types/insurance/insurance-policy-detail";
 import type { ChannelListing } from "@mybookkeeper/api-client/types/listing/channel-listing";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
-import type { Property } from "@mybookkeeper/api-client/types/property/Property";
+import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { VendorResponse } from "@mybookkeeper/api-client/types/vendor/vendor-response";
 
 const WHEN = "2026-01-01T12:00:00Z";
