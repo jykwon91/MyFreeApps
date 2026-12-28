@@ -44,7 +44,7 @@ from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrl
 from app.services.extraction import claude_service
 from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
-from tests.ai_budget_fixtures import allowance_for, charge_for
+from tests.ai_budget_fixtures import charge_for
 from tests.ai_route_cases import ROUTE_BY_ID, REFUND_CASES, RefundCase, post_to_route, stub_route
 
 UserFactory = Callable[[], Awaitable[dict[str, Any]]]
@@ -402,7 +402,7 @@ async def test_two_concurrent_passes_cannot_overshoot_the_users_discovery_budget
     user_id = uuid.uuid4()
     budget_postings = 4
     monkeypatch.setattr(settings, "discovery_daily_budget_usd", budget_postings * DISCOVERY_SCORE_COST_MICRO_USD / MICRO_USD_PER_USD)
-    monkeypatch.setattr(ai_access_service, "background_allowance", AsyncMock(side_effect=allowance_for))
+    monkeypatch.setattr(ai_access_service, "ai_allowed_for_user_id", AsyncMock(return_value=True))
     jobs = [DiscoveredJob(
         user_id=user_id, source="jsearch", source_external_id=str(uuid.uuid4()), title="Engineer",
         company_name="Acme", remote_type="remote",

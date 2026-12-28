@@ -187,13 +187,20 @@ async def refund(charge: AiQuotaCharge) -> None:
     """Give back a charge for a call refused before Claude ran, against the day it was charged.
 
     A charge is spent, and kept, once a call of its kind has run since it was taken, or when it
-    was taken outside a request (no tracker to say). Both are logged.
+    was taken outside a request (no tracker to say). Both are logged. A charge is refunded at most
+    once: it is marked before the release, so a repeat can't hand back another reservation's units.
     """
+    if charge.refund_state.refunded:
+        logger.warning(
+            "ai quota: refund refused, already refunded user_id=%s kind=%s", charge.user_id, charge.kind.value,
+        )
+        return
     if _is_spent(charge):
         logger.info(
             "ai quota: refund refused, the charge is spent user_id=%s kind=%s", charge.user_id, charge.kind.value,
         )
         return
+    charge.refund_state.refunded = True
     async with unit_of_work() as db:
         await release_daily_quota(
             db, bucket=charge.user_bucket, amount=charge.user_units, day=charge.day,

@@ -34,10 +34,9 @@ _ALLOWANCE = allowance_for(uuid.uuid4(), BackgroundAiJob.DISCOVERY_SCORE)
 
 @pytest.fixture(autouse=True)
 def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    """These tests score for user ids with no users row; access rules are tested elsewhere."""
     monkeypatch.setattr(
-        "app.services.ai_usage.ai_access_service.background_allowance",
-        AsyncMock(side_effect=allowance_for),
+        "app.services.ai_usage.ai_access_service.ai_allowed_for_user_id", AsyncMock(return_value=True),
     )
 
 

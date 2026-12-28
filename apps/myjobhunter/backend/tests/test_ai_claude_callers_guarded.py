@@ -58,7 +58,7 @@ BOUNDARIES: dict[str, Guard] = {
         },
     ),
     "app.services.discovery.discovery_score_service": Guard(
-        calls=("background_allowance", "reserve_discovery_posting"),
+        calls=("ai_allowed_for_user_id", "reserve_discovery_posting"),
         required={"score_discovered_job": ("reserve_discovery_posting",)},
     ),
     "app.workers.resume_parser_worker": Guard(calls=("background_allowance",)),

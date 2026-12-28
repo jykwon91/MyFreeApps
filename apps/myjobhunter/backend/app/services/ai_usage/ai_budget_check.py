@@ -25,11 +25,14 @@ def check_budget(budget: AiBudget, *, user_id: uuid.UUID, context_type: str) -> 
     """Raise :class:`AiBudgetRefused` unless ``budget`` pays for a ``context_type`` call for ``user_id``.
 
     The budget must be a charge or an allowance (never ``None`` or a look-alike), taken for this
-    user, for a kind or job that makes calls of this type; and AI must not have been switched off.
+    user, not refunded, for a kind or job that makes calls of this type; and AI must not have been
+    switched off.
     """
     covered = _covered_context_types(budget)
     if covered is None:
         reason = f"no budget ({type(budget).__name__})"
+    elif isinstance(budget, AiQuotaCharge) and budget.refund_state.refunded:
+        reason = "a charge that was refunded"
     elif budget.user_id != user_id:
         reason = "a budget taken for another user"
     elif context_type not in covered:

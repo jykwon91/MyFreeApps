@@ -86,7 +86,7 @@ import uuid
 
 import sentry_sdk
 
-from app.core.ai_quota_constants import MICRO_USD_PER_USD, BackgroundAiJob
+from app.core.ai_quota_constants import MICRO_USD_PER_USD
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.discovery import discovery_prefilter_repository
@@ -132,7 +132,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     returns. No-op when there are no eligible postings, AI is switched off or the budget
     is already spent.
     """
-    if await ai_access_service.background_allowance(user_id, BackgroundAiJob.DISCOVERY_SCORE) is None:
+    if not await ai_access_service.ai_allowed_for_user_id(user_id):
         # Listings stay unscored for a user outside private testing; no Claude call.
         logger.info("Discovery scoring skipped: AI features not enabled for user_id=%s", user_id)
         return
