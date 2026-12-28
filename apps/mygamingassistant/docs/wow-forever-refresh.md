@@ -118,7 +118,15 @@ the item, item page, icon and Best gear generators also read the game's own hotf
 repinning if the file is missing. It also stops if the client is on a build whose
 item layout differs from the pinned one: log into the game once on the new build
 and run it again. The game only caches items it has seen, so playing (opening
-vendors, loot, the auction house) is what fills the item list in. A generator failing stops the run: fix the cause or leave
+vendors, loot, the auction house) is what fills the item list in.
+
+A cache older than the one the committed item list was built from is refused: `apply` (before it
+repins anything) and every generator that reads the cache stop when it holds fewer Item/ItemSparse
+records, or a lower build or newest hotfix push, than the header of `items.json` records. The client
+may reset `DBCache.bin` when it moves to a new build, so a refresh right after a patch can be refused
+until the cache has grown back past the committed count. Log in on the current build and play (bags,
+vendors, the auction house, loot) until it has, or point `--hotfix-cache` at a newer saved copy. There
+is no override: building from the older file would silently drop hotfix items already committed. A generator failing stops the run: fix the cause or leave
 it for a person, and never hand-edit generated JSON.
 
 Recipes get the same treatment from wago.tools alone: every table the Professions build

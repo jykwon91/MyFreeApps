@@ -29,7 +29,9 @@ from pathlib import Path
 
 from scripts.wow_client_paths import default_hotfix_cache
 from scripts.wow_items.dbd import decode_record, layout_for, parse_dbd
-from scripts.wow_items.hotfix_cache import HotfixCache, latest_records, parse_hotfix_cache
+from scripts.wow_items.cache_freshness import CacheState, describe, refuse_stale_cache
+from scripts.wow_items.hotfix_cache import HotfixCache, latest_records, newest_push_id, parse_hotfix_cache
+from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_world_map.sources import CACHE_DIR, WAGO_BRANCH, WAGO_BUILD, wago_table, wowdbdefs_definition
 
 # ItemSparse.Bonding: the item binds to whoever loots it.
@@ -38,6 +40,9 @@ BIND_ON_PICKUP = 1
 ITEM_FLAG_DEPRECATED = 0x10
 
 Row = dict[str, str]
+
+# The committed item list, whose header says which cache it was built from (``cache_freshness``).
+COMMITTED_ITEMS = WOW_DATA_DIR / "items" / "items.json"
 
 HOTFIX_CACHE_ENV = "WOW_FOREVER_HOTFIX_CACHE"
 DEFAULT_HOTFIX_CACHE = default_hotfix_cache()
@@ -111,6 +116,7 @@ class ForeverTables:
     rows: dict[str, dict[int, Row]]
     cache_build: int
     from_cache: int
+    newest_push: int
 
     def table(self, name: str) -> list[Row]:
         return list(self.rows[name].values())
@@ -118,7 +124,7 @@ class ForeverTables:
     def source(self) -> str:
         return (
             f"wago.tools DB2 {WAGO_BRANCH} {WAGO_BUILD} with hotfixes, plus the Forever client hotfix cache "
-            f"(build {self.cache_build}, {self.from_cache:,} records)"
+            f"{describe(CacheState(self.cache_build, self.from_cache, self.newest_push))}"
         )
 
 
@@ -176,16 +182,31 @@ def cache_overlay(cache: HotfixCache, table: str, definition: str) -> dict[int, 
     }
 
 
+def cache_state(cache: HotfixCache) -> CacheState:
+    """What the cache holds, as the committed item list's header records it: Item/ItemSparse records, newest push.
+
+    Worked out without decoding a record, so a stale cache is caught before anything is written.
+    """
+    records = sum(len(latest_records(cache.entries, TABLE_HASHES[table])) for table in ITEM_TABLES)
+    return CacheState(cache.build, records, newest_push_id(cache.entries))
+
+
+def refuse_stale_hotfix_cache(cache_path: Path) -> None:
+    """Stop the run now when the cache at *cache_path* is older than the committed item list's."""
+    refuse_stale_cache(COMMITTED_ITEMS, cache_state(read_hotfix_cache(cache_path)))
+
+
 def load_forever_tables(cache_path: Path, tables: Iterable[str]) -> ForeverTables:
     """``tables`` in three layers: the client file, wago.tools' hotfixes, then the client cache."""
     cache = read_hotfix_cache(cache_path)
+    refuse_stale_cache(COMMITTED_ITEMS, cache_state(cache))
     merged: dict[str, dict[int, Row]] = {}
     from_cache = 0
     for table in tables:
         overlay = cache_overlay(cache, table, wowdbdefs_definition(table, cache.build))
         merged[table] = merge_rows(wago_table(table, hotfixes=True), overlay)
         from_cache += len(overlay)
-    return ForeverTables(merged, cache.build, from_cache)
+    return ForeverTables(merged, cache.build, from_cache, newest_push_id(cache.entries))
 
 
 def load_forever_item_tables(cache_path: Path) -> ForeverItemTables:

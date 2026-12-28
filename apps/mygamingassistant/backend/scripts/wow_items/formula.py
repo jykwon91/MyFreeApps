@@ -15,8 +15,7 @@ pointers into budget tables. The client works the tooltip out like this:
   max = avg × (1 + DmgVariance/2) rounded half up. Caster weapons and
   legendaries don't follow the tables (``client_ids``), so they get none.
 
-Checked against the Classic values of every item the two clients share (see
-``tests/test_wow_items_generator.py``) and against Forever tooltips.
+Checked against the Forever tooltips pinned in ``tests/test_wow_items_generator.py``.
 """
 from __future__ import annotations
 
