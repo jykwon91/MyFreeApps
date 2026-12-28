@@ -256,6 +256,7 @@ export interface Lineup {
   suggested_side: "side_a" | "side_b" | "any" | null;
   suggested_utility_type_id: string | null;
   classification_confidence: number | null;
+  // Operator-only: null / [] on the anonymous reads (list, detail); set on /pending and /{id}/admin.
   classification_reasoning: string | null;
   // Stable classifier code tokens (unresolved_slug:..., game_hint_override:...); [] = no flags.
   classification_error_codes: string[];

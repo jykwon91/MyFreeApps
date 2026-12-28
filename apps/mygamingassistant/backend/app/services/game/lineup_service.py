@@ -133,7 +133,9 @@ def _build_read(lineup: Lineup) -> LineupRead:
     PUBLIC shape — the ``*_url_original`` keys and ``*_trim_*`` offset pair
     are deliberately stripped (left as the schema's default None) so the
     pre-trim source — which may contain frames the operator deliberately
-    trimmed to keep private — never leaks to anonymous viewers. Operator-only
+    trimmed to keep private — never leaks to anonymous viewers. The classifier's
+    ``classification_reasoning`` / ``classification_error_codes`` are blanked the
+    same way (review-queue internals). Operator-only
     paths use :func:`_build_admin_read` to opt in to those fields.
 
     CRITICAL: this never mutates the ORM instance. The previous implementation
@@ -169,6 +171,10 @@ def _build_read(lineup: Lineup) -> LineupRead:
             # the public shape.
             "stand_clip_offset_s": None,
             "aim_clip_offset_s": None,
+            # The classifier's reasoning text and flag codes are review-queue
+            # internals; only the operator's shape carries them.
+            "classification_reasoning": None,
+            "classification_error_codes": [],
         }
     )
 
@@ -241,6 +247,8 @@ def _build_admin_read(lineup: Lineup) -> LineupRead:
             # frontend resolves them against the same URL.
             "stand_clip_offset_s": lineup.stand_clip_offset_s,
             "aim_clip_offset_s": lineup.aim_clip_offset_s,
+            "classification_reasoning": lineup.classification_reasoning,
+            "classification_error_codes": list(lineup.classification_error_codes),
         }
     )
 
