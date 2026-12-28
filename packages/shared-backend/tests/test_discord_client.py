@@ -124,6 +124,18 @@ class TestRateLimitWaitBudget:
                 await client.create_message("ch1", {"content": "hi"})
         assert slept == [pytest.approx(2.0)]  # a second 2 s would pass 3 s
 
+    async def test_a_global_429_that_outlasts_every_attempt_keeps_its_flag(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return _json_response({"retry_after": 1.0, "global": True, "code": 20028, "message": "slow"}, status=429)
+
+        slept: list[float] = []
+        async with self._client(handler, slept, budget=10.0) as client:
+            with pytest.raises(DiscordRateLimitedError) as caught:
+                await client.create_message("ch1", {"content": "hi"})
+        assert caught.value.is_global is True
+        assert caught.value.retry_after == 1.0
+        assert slept == [1.0] * (DiscordRestClient.MAX_RETRIES - 1)
+
     async def test_without_a_budget_a_long_retry_after_is_capped_and_exhausts_as_before(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             return _json_response({"retry_after": 30.0, "global": False}, status=429)

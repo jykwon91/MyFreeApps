@@ -64,6 +64,7 @@ def test_the_other_fields_read_safely() -> None:
     assert parse_rate_limit(_resp(body)) == (1.0, True, 20028, "slow")
     assert parse_rate_limit(_resp(b'{"code": "x", "message": null}'))[2:] == (None, "None")
     assert parse_rate_limit(_resp(b"[]")) == (DEFAULT_RETRY_AFTER_S, False, None, "")
+    assert parse_rate_limit(_resp(b'{"global": "false"}'))[1] is False
 
 
 def _client(

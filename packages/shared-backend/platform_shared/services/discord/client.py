@@ -150,8 +150,9 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
         ``MAX_SLEEP_CAP_S`` per attempt.  After ``MAX_RETRIES`` exhausted,
         returns the last (still-429) response so ``_raise_for_status`` can
         convert it to ``DiscordApiError``.  With ``max_rate_limit_wait_s`` set, a
-        429 whose wait would push the request's total sleeping past it raises
-        :class:`DiscordRateLimitedError` instead.
+        429 whose wait would push the request's total sleeping past it, or that
+        is still refused on the last attempt, raises
+        :class:`DiscordRateLimitedError` instead (keeping ``is_global``).
         """
         client = self._assert_open()
         resp: httpx.Response | None = None
@@ -176,10 +177,11 @@ class DiscordRestClient(ScheduledEventsAndThreads, InteractionFiles, GuildMember
                 code,
                 message,
             )
-            if attempt + 1 < self.MAX_RETRIES:
-                budget = self._max_rate_limit_wait_s
-                if budget is not None and waited + retry_after > budget:
-                    raise DiscordRateLimitedError(code, message, retry_after=requested, is_global=is_global)
+            budget = self._max_rate_limit_wait_s
+            last_attempt = attempt + 1 >= self.MAX_RETRIES
+            if budget is not None and (last_attempt or waited + retry_after > budget):
+                raise DiscordRateLimitedError(code, message, retry_after=requested, is_global=is_global)
+            if not last_attempt:
                 await self._sleep(retry_after)
                 waited += retry_after
         assert resp is not None

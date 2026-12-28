@@ -47,7 +47,7 @@ def parse_rate_limit(resp: httpx.Response) -> tuple[float, bool, int | None, str
     code = body.get("code")
     return (
         retry_after,
-        bool(body.get("global", False)),
+        body.get("global") is True,
         code if isinstance(code, int) and not isinstance(code, bool) else None,
         str(body.get("message", "")),
     )
