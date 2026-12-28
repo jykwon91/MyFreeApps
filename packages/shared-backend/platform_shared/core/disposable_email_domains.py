@@ -1,4 +1,4 @@
-"""Disposable / throwaway email domain blocklist for the public inquiry form.
+"""Disposable / throwaway email domain blocklist for public forms: inquiries and sign-up.
 
 # Source
 Curated subset of `disposable-email-domains/disposable-email-domains` on GitHub
@@ -14,13 +14,18 @@ reviewable.
 
 # Usage
 ```python
-from app.core.disposable_email_domains import is_disposable_email
+from platform_shared.core.disposable_email_domains import is_disposable_email
 if is_disposable_email("user@10minutemail.com"):
     ...
 ```
 The lookup is case-insensitive and tolerant of extra whitespace.
 """
 from __future__ import annotations
+
+# What a sign-up form says when it refuses one (``platform_shared.schemas.registration_email``).
+DISPOSABLE_EMAIL_REJECTED_MESSAGE = (
+    "Use a permanent email address. Sign-ups from temporary inbox services aren't accepted."
+)
 
 # NOTE: keep alphabetical and lowercase. Comments must NOT appear inside the
 # literal — Python parses them, but it makes diffs noisier than they need to be.
@@ -535,4 +540,4 @@ def is_disposable_email(email: str) -> bool:
     return domain in DISPOSABLE_EMAIL_DOMAINS
 
 
-__all__ = ["DISPOSABLE_EMAIL_DOMAINS", "is_disposable_email"]
+__all__ = ["DISPOSABLE_EMAIL_DOMAINS", "DISPOSABLE_EMAIL_REJECTED_MESSAGE", "is_disposable_email"]
