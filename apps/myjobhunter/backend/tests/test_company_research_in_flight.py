@@ -12,6 +12,7 @@ The "other run" here is a real claim taken through the service.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import uuid
 from collections.abc import Iterator
@@ -38,6 +39,8 @@ from app.services.ai_usage import ai_quota_service, claude_call_tracker
 from app.services.company import company_research_service
 from app.services.company.research_already_running_error import ResearchAlreadyRunningError
 from app.services.company.research_run_claim import ResearchRunClaim
+from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
+from tests.ai_budget_fixtures import charge_for
 
 _SERVICE = "app.services.company.company_research_service"
 
@@ -102,6 +105,10 @@ async def _other_run(company_id: str, user: dict) -> ResearchRunClaim:
     )
     assert claim is not None
     return claim
+
+
+def _charge(claim: ResearchRunClaim) -> AiQuotaCharge:
+    return charge_for(claim.user_id, AiCallKind.COMPANY_RESEARCH)
 
 
 async def _claim_started_at(company_id: str) -> datetime | None:
@@ -412,7 +419,7 @@ class TestTheClaimAcrossTheRun:
 
         with _paid_calls() as (_search, claude):
             claude.side_effect = _claude
-            assert await company_research_service.run_claimed_research(claim) is not None
+            assert await company_research_service.run_claimed_research(claim, budget=_charge(claim)) is not None
 
         assert during_claude[0] is not None and during_claude[0] > claim.claimed_at
         assert await _claim_started_at(company_id) is None
@@ -433,7 +440,7 @@ class TestTheClaimAcrossTheRun:
         with _paid_calls() as (search, claude):
             search.side_effect = _search_while_taken_over
             with pytest.raises(ResearchAlreadyRunningError):
-                await company_research_service.run_claimed_research(claim)
+                await company_research_service.run_claimed_research(claim, budget=_charge(claim))
 
         claude.assert_not_awaited()
         assert await _claim_started_at(company_id) == newer[0]
@@ -454,7 +461,7 @@ class TestTheClaimAcrossTheRun:
         with _paid_calls() as (_search, claude):
             claude.side_effect = _claude_while_taken_over
             with pytest.raises(ResearchAlreadyRunningError):
-                await company_research_service.run_claimed_research(claim)
+                await company_research_service.run_claimed_research(claim, budget=_charge(claim))
 
         assert not await _research_row_exists(company_id)
         assert await _claim_started_at(company_id) == newer[0]
@@ -478,14 +485,14 @@ class TestTheClaimAcrossTheRun:
         with _paid_calls() as (_search, claude):
             claude.side_effect = _claude_forever
             if cancel == "task-cancel":
-                task = asyncio.create_task(company_research_service.run_claimed_research(claim))
+                task = asyncio.create_task(company_research_service.run_claimed_research(claim, budget=_charge(claim)))
                 await in_claude.wait()
                 task.cancel()
                 with pytest.raises(asyncio.CancelledError):
                     await task
             else:
                 async with anyio.create_task_group() as group:
-                    group.start_soon(company_research_service.run_claimed_research, claim)
+                    group.start_soon(functools.partial(company_research_service.run_claimed_research, claim, budget=_charge(claim)))
                     await in_claude.wait()
                     group.cancel_scope.cancel()
 
@@ -509,7 +516,7 @@ class TestTheClaimAcrossTheRun:
         ):
             claude.side_effect = ValueError("Claude returned invalid JSON")
             with pytest.raises(ValueError, match="invalid JSON"):
-                await company_research_service.run_claimed_research(claim)
+                await company_research_service.run_claimed_research(claim, budget=_charge(claim))
 
         assert any(
             "Could not release the research claim" in r.getMessage() and r.exc_info

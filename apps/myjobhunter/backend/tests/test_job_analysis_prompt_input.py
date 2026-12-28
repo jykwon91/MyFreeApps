@@ -32,6 +32,8 @@ from app.services.job_analysis.profile_snapshot import (
     _profile_to_dict,
     discovery_preferences,
 )
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 _JSEARCH_POSTING = {
     "job_id": "OPXeD-VFdi4f47z2AAAAAA==",
@@ -318,9 +320,11 @@ class TestTemperature:
             patch.object(claude_service, "create_with_backoff", create),
             patch.object(claude_service, "_record_log", AsyncMock()),
         ):
+            user_id = uuid.uuid4()
             await claude_service.call_claude_with_meta(
-                system_prompt="s", user_content="u", context_type="t",
-                user_id=uuid.uuid4(), retry_policy=MagicMock(max_attempts=1, max_wait_seconds=1.0),
+                system_prompt="s", user_content="u", context_type="job_analysis",
+                user_id=user_id, retry_policy=MagicMock(max_attempts=1, max_wait_seconds=1.0),
+                budget=charge_for(user_id, AiCallKind.ANALYZE),
                 **kwargs,
             )
         return create.call_args.kwargs

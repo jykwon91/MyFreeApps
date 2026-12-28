@@ -43,7 +43,6 @@ re-exported here for backward compatibility so existing callers
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -64,6 +63,8 @@ from app.db.session import unit_of_work
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.repositories.discovery import discovery_repository
 from app.repositories.job_analysis import job_analysis_repository
+from app.services.ai_usage.ai_budget import AiBudget
+from app.services.ai_usage.background_allowance import BackgroundAllowance
 from app.services.extraction import claude_service
 from app.services.extraction.jd_url_extractor import (
     JDAiExtractionError,
@@ -74,6 +75,7 @@ from app.services.extraction.jd_url_extractor import (
 )
 from app.services.extraction.prompts.job_analysis_prompt import JOB_ANALYSIS_PROMPT
 from app.services.job_analysis._job_analysis_utils import _str_or_none
+from app.services.job_analysis.analysis_keys import compute_fingerprint, verdict_to_score
 from app.services.job_analysis.analysis_prompt_input import build_user_content
 from app.services.job_analysis.analysis_reply_fields import (
     flag_list,
@@ -143,7 +145,8 @@ async def analyze(
     *,
     url: str | None,
     jd_text: str | None,
-    before_url_claude: Callable[[], Awaitable[None]],
+    budget: AiBudget,
+    before_url_claude: Callable[[], Awaitable[AiBudget]],
 ) -> JobAnalysis:
     """Run a fit-analysis for ``user_id`` on the given JD.
 
@@ -156,8 +159,9 @@ async def analyze(
     the chrome extension), prefer :func:`score` directly — it skips URL
     resolution and accepts pre-extracted fields as a hint.
 
-    ``before_url_claude`` is required: it is awaited only if reading ``url`` needs the Claude
-    fallback (see ``extract_from_url``), so the caller checks access and charges that second call.
+    ``budget`` is the route's ANALYZE charge. ``before_url_claude`` is required: it is awaited only
+    if reading ``url`` needs the Claude fallback (see ``extract_from_url``), so the caller checks
+    access and charges that second call, and it returns that call's charge.
 
     Returns the :class:`JobAnalysis` row, committed in its own ``unit_of_work``.
 
@@ -216,7 +220,7 @@ async def analyze(
         source_url = None
         resolved_jd_text = jd_text.strip()
 
-    return await score(user_id, jd_text=resolved_jd_text, source_url=source_url, facts=facts)
+    return await score(user_id, jd_text=resolved_jd_text, source_url=source_url, facts=facts, budget=budget)
 
 
 async def score(
@@ -226,6 +230,7 @@ async def score(
     source_url: str | None = None,
     extracted_hint: dict | None = None,
     facts: PostingFacts | None = None,
+    budget: AiBudget,
 ) -> JobAnalysis:
     """Score pre-resolved JD text against ``user_id``'s profile and save the analysis.
 
@@ -248,6 +253,7 @@ async def score(
             Claude's ``extracted`` block for the fields they provide, so we
             don't pay Claude to re-extract what the source API returned.
         facts: Structured posting fields shown ahead of the description (``None``: none known).
+        budget: The charge that pays for the Claude call.
 
     Raises:
         JobAnalysisError: Claude failed, returned malformed JSON, or
@@ -260,6 +266,7 @@ async def score(
         extracted_hint=extracted_hint,
         facts=facts,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        budget=budget,
     )
     async with unit_of_work() as db:
         return await job_analysis_repository.create(db, analysis)
@@ -273,13 +280,15 @@ async def score_discovered_job(
     source_url: str | None,
     extracted_hint: dict | None,
     facts: PostingFacts | None = None,
+    budget: BackgroundAllowance,
 ) -> JobAnalysis | None:
     """Score a discovered posting, saving the analysis and the posting's score in one commit.
 
     The posting is re-read, locked, after Claude answers. ``None`` (nothing
     saved) when it was removed meanwhile or another pass already scored it, so
     a posting never gets two analyses. The Claude call itself is logged against
-    ``discovered_job_id`` in ``extraction_logs`` either way.
+    ``discovered_job_id`` in ``extraction_logs`` either way. ``budget`` is the posting's
+    reservation from ``ai_quota_service.reserve_discovery_posting``.
 
     Raises:
         JobAnalysisError: as :func:`score`.
@@ -293,6 +302,7 @@ async def score_discovered_job(
         retry_policy=WORKER_CLAUDE_RETRY,
         context_id=discovered_job_id,
         context_type="discovery_score",
+        budget=budget,
     )
     async with unit_of_work() as db:
         job = await discovery_repository.get_discovered(
@@ -306,7 +316,7 @@ async def score_discovered_job(
             return None
         saved = await job_analysis_repository.create(db, analysis)
         await discovery_repository.record_score(
-            db, job, score=_verdict_to_score(saved.verdict), score_reason=saved.verdict_summary,
+            db, job, score=verdict_to_score(saved.verdict), score_reason=saved.verdict_summary,
         )
         return saved
 
@@ -319,6 +329,7 @@ async def _build_analysis(
     extracted_hint: dict | None,
     facts: PostingFacts | None,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     context_id: uuid.UUID | None = None,
     context_type: str = "job_analysis",
 ) -> JobAnalysis:
@@ -342,6 +353,7 @@ async def _build_analysis(
             context_type=context_type,
             user_id=user_id,
             retry_policy=retry_policy,
+            budget=budget,
             context_id=context_id,
             temperature=SCORING_TEMPERATURE,
         )
@@ -373,7 +385,7 @@ async def _build_analysis(
         user_id=user_id,
         source_url=source_url,
         jd_text=cleaned_jd,
-        fingerprint=_compute_fingerprint(source_url=source_url, jd_text=cleaned_jd),
+        fingerprint=compute_fingerprint(source_url=source_url, jd_text=cleaned_jd),
         extracted=validated["extracted"],
         verdict=validated["verdict"],
         verdict_summary=validated["verdict_summary"],
@@ -460,38 +472,3 @@ def _validate_response(raw: Any) -> dict:
         "red_flags": red_flags,
         "green_flags": green_flags,
     }
-
-
-
-# ---------------------------------------------------------------------------
-# Tiny utilities
-# ---------------------------------------------------------------------------
-
-
-def _compute_fingerprint(*, source_url: str | None, jd_text: str) -> str:
-    """SHA-256 hex fingerprint for v2 idempotency.
-
-    URL takes precedence — the same URL re-analyzed should produce the
-    same fingerprint regardless of fetch-time HTML changes. JD text
-    falls back to the trimmed first 256 chars.
-    """
-    material = (source_url or "").strip().lower()
-    if not material:
-        material = jd_text[:256].strip()
-    return hashlib.sha256(material.encode("utf-8")).hexdigest()
-
-
-def _verdict_to_score(verdict: str) -> int:
-    """Collapse a job-analysis verdict into a 0–100 integer sort key.
-
-    Used by both the discovery inbox (ordering posted jobs by fit) and
-    ``score()`` when writing back to a DiscoveredJob row in the same
-    transaction. Keeping the mapping here ensures it stays co-located
-    with the verdict enum values it references.
-    """
-    return {
-        "strong_fit": 90,
-        "worth_considering": 70,
-        "stretch": 40,
-        "mismatch": 15,
-    }.get(verdict, 50)

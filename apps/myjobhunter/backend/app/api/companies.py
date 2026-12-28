@@ -280,7 +280,7 @@ async def trigger_company_research(
         if claim is None:
             await refund_ai_quota(charge)
             raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-        research = await company_research_service.run_claimed_research(claim)
+        research = await company_research_service.run_claimed_research(claim, budget=charge)
         if research is None:
             # Deleted while the run waited. Refunded only if Claude had not run: the tracker decides.
             await refund_ai_quota(charge)

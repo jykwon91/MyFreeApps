@@ -95,6 +95,23 @@ AI_KIND_CONTEXT_TYPES: dict[AiCallKind, frozenset[str]] = {
 }
 KNOWN_CONTEXT_TYPES: frozenset[str] = frozenset().union(*AI_KIND_CONTEXT_TYPES.values())
 
+
+@unique
+class BackgroundAiJob(Enum):
+    """A job that calls Claude outside a request, under a ``BackgroundAllowance``."""
+
+    RESUME_PARSE = "resume_parse"
+    REFINEMENT_PREPARE = "refinement_prepare"
+    DISCOVERY_SCORE = "discovery_score"
+
+
+# The extraction_logs context types each background job's allowance pays for.
+BACKGROUND_JOB_CONTEXT_TYPES: dict[BackgroundAiJob, frozenset[str]] = {
+    BackgroundAiJob.RESUME_PARSE: frozenset({"resume_parse"}),
+    BackgroundAiJob.REFINEMENT_PREPARE: frozenset({"resume_critique", "resume_rewrite"}),
+    BackgroundAiJob.DISCOVERY_SCORE: frozenset({"discovery_score"}),
+}
+
 # The smallest per-user cap that still lets one of every action through.
 AI_MAX_CALL_WEIGHT = max(AI_CALL_WEIGHTS.values())
 

@@ -46,8 +46,8 @@ from app.services.resume_refinement.errors import (
 from app.services.resume_refinement.seen_suggestion_check import (
     ensure_seen_suggestion_is_current,
 )
+from app.services.resume_refinement.draft_rewrite import apply_rewrite
 from app.services.resume_refinement.session_helpers import (
-    _apply_rewrite,
     _current_target,
     _load_active,
     _load_usable_cached_entry,
@@ -78,7 +78,7 @@ async def accept_pending(
         )
 
     target = _current_target(session)
-    new_draft = _apply_rewrite(
+    new_draft = apply_rewrite(
         session.current_draft,
         target_current_text=target["current_text"] if target else "",
         new_text=session.pending_proposal,
@@ -134,7 +134,7 @@ async def accept_flagged(
 
     flagged_facts = list(session.pending_guard_flagged or [])
     target = _current_target(session)
-    new_draft = _apply_rewrite(
+    new_draft = apply_rewrite(
         session.current_draft,
         target_current_text=target["current_text"] if target else "",
         new_text=session.pending_flagged_proposal,
@@ -186,7 +186,7 @@ async def accept_custom(
     if target is None:
         raise NoMoreTargets()
 
-    new_draft = _apply_rewrite(
+    new_draft = apply_rewrite(
         session.current_draft,
         target_current_text=target["current_text"],
         new_text=user_text,
@@ -432,7 +432,7 @@ async def create_target_from_line(
     new_target = {
         "section": section.strip() or "Your selection",
         # Raw line text — must remain a verbatim substring of the draft
-        # so _apply_rewrite's replace still matches on accept.
+        # so apply_rewrite's replace still matches on accept.
         "current_text": current_text.strip(),
         "improvement_type": "other",
         "severity": "low",

@@ -27,6 +27,7 @@ from typing import Any
 from platform_shared.db.session import release_connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.core.ai_quota_messages import AI_NOT_ENABLED_MESSAGE
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.models.profile.education import Education
@@ -145,7 +146,8 @@ async def prepare_session(
     Raises on failure — the worker decides transient (release the claim,
     poll retries) vs permanent (status ``failed`` + error_message).
     """
-    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+    allowance = await ai_access_service.background_allowance(user_id, BackgroundAiJob.REFINEMENT_PREPARE)
+    if allowance is None:
         raise PreparationFailed(AI_NOT_ENABLED_MESSAGE)
     claimed_at = session.preparation_started_at
     if session.improvement_targets is None:
@@ -155,6 +157,7 @@ async def prepare_session(
             resume_markdown=session.current_draft,
             user_id=user_id,
             session_id=session.id,
+            budget=allowance,
         )
         session, unchanged = await reload_if_unchanged(db, session, position)
         if not unchanged:
@@ -189,7 +192,7 @@ async def prepare_session(
         # acting, so we pay the Claude cost up front to make navigation
         # instant. Per-target failures are graceful — those targets
         # generate on first visit.
-        session = await _prefetch_all_proposals(db, session, user_id=user_id)
+        session = await _prefetch_all_proposals(db, session, user_id=user_id, allowance=allowance)
 
     session, ours = await lock_if_still_preparing(db, session, claimed_at)
     if not ours:
@@ -213,7 +216,7 @@ async def prepare_session(
         await release_connection(db)
         session = await _generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=WORKER_CLAUDE_RETRY, charge_quota=False,
+            retry_policy=WORKER_CLAUDE_RETRY, prepaid=allowance,
         )
         session, ours = await lock_if_still_preparing(db, session, claimed_at)
         if not ours:

@@ -15,14 +15,18 @@ Claude call or of a block enclosing it, on an earlier line:
 
 1. ``[x =] [await] guard(...)`` for a guard that raises (``enforce_ai_quota`` awaited,
    ``require_ai_features`` sync), whose arguments contain no Claude call;
-2. ``if not await predicate(...):`` whose body ends in ``return`` / ``raise`` / ``break`` /
-   ``continue``, for a guard that answers (``ai_enabled_for_user_id``, ``reserve_discovery_posting``).
+2. ``x = await minter(...)`` directly followed by ``if x is None:`` whose body ends in ``return`` /
+   ``raise`` / ``break`` / ``continue``, for a guard that answers with the budget or None
+   (``background_allowance``, ``reserve_discovery_posting``).
+
+The guard is the early warning; the backstop is the budget ``claude_service`` requires on every call
+(``app.services.ai_usage.ai_budget``), which only these guards hand out.
 
 Loads outside every function body (a decorator or a parameter default such as ``Depends(svc.fn)``,
 ``@router.post(dependencies=[...])``, an annotation, a module-level alias, a class attribute) have no
 statement to dominate them and are flagged outright; so is a call inside an ``except (...)`` type.
 Anything else does not count: a guard in a ``try`` or ``except`` body that swallows its error, an
-un-awaited coroutine guard, a predicate whose answer is ignored, a guard inside a comprehension,
+un-awaited coroutine guard, a minter whose answer is ignored or not checked right away, a guard inside a comprehension,
 ``assert``, ternary, short-circuit or lambda, or one whose argument contains the Claude call. A
 route is not guarded by ``Depends(...)`` or a decorator either: ``enforce_ai_quota`` takes the kind
 and returns the charge, so it can't be a dependency.
@@ -32,6 +36,7 @@ This reads ``app/`` only. That the test runs at all depends on branch protection
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -52,8 +57,8 @@ URL_GATE = "gate_url_fallback"
 # How each guard is written (see the module docstring for the two accepted shapes).
 RAISING_AWAITED = {"enforce_ai_quota"}
 RAISING_SYNC = {"require_ai_features"}
-PREDICATES = {"ai_enabled_for_user_id", "reserve_discovery_posting"}
-ALL_GUARDS = RAISING_AWAITED | RAISING_SYNC | PREDICATES
+MINTERS = {"background_allowance", "reserve_discovery_posting"}
+ALL_GUARDS = RAISING_AWAITED | RAISING_SYNC | MINTERS
 
 
 @dataclass(frozen=True)
@@ -347,7 +352,38 @@ def _sub_blocks(stmt: ast.stmt) -> list[list[ast.stmt]]:
     return []
 
 
-def _guard_statement(stmt: ast.stmt, claude: ClaudeNames, guard: Guard) -> str | None:
+def _minted_name(stmt: ast.stmt | None, clean: Callable[[ast.Call], bool]) -> tuple[str, str] | None:
+    """(variable, minter) for ``variable = await minter(...)`` with clean arguments."""
+    if not isinstance(stmt, ast.Assign) or len(stmt.targets) != 1 or not isinstance(stmt.targets[0], ast.Name):
+        return None
+    if not isinstance(stmt.value, ast.Await) or not isinstance(stmt.value.value, ast.Call):
+        return None
+    call = stmt.value.value
+    if call_name(call) not in MINTERS or not clean(call):
+        return None
+    return stmt.targets[0].id, call_name(call)
+
+
+def _is_none_check_that_stops(stmt: ast.stmt, variable: str) -> bool:
+    """``if variable is None:`` with no ``else``, whose body ends by leaving the block."""
+    if not isinstance(stmt, ast.If) or stmt.orelse or not stmt.body:
+        return False
+    test = stmt.test
+    return (
+        isinstance(test, ast.Compare)
+        and isinstance(test.left, ast.Name)
+        and test.left.id == variable
+        and len(test.ops) == 1
+        and isinstance(test.ops[0], ast.Is)
+        and isinstance(test.comparators[0], ast.Constant)
+        and test.comparators[0].value is None
+        and isinstance(stmt.body[-1], (ast.Return, ast.Raise, ast.Break, ast.Continue))
+    )
+
+
+def _guard_statement(
+    stmt: ast.stmt, previous: ast.stmt | None, claude: ClaudeNames, guard: Guard,
+) -> str | None:
     """The guard a statement establishes, if it is one of the two accepted shapes."""
     functions, modules, types = claude
 
@@ -366,17 +402,9 @@ def _guard_statement(stmt: ast.stmt, claude: ClaudeNames, guard: Guard) -> str |
             if (name in RAISING_AWAITED and awaited) or (name in RAISING_SYNC and not awaited):
                 return name
         return None
-    if isinstance(stmt, ast.If) and not stmt.orelse and stmt.body:
-        test = stmt.test
-        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not) and isinstance(test.operand, ast.Await):
-            call = test.operand.value
-            if (
-                isinstance(call, ast.Call)
-                and call_name(call) in PREDICATES
-                and clean(call)
-                and isinstance(stmt.body[-1], (ast.Return, ast.Raise, ast.Break, ast.Continue))
-            ):
-                return call_name(call)
+    minted = _minted_name(previous, clean)
+    if minted is not None and _is_none_check_that_stops(stmt, minted[0]):
+        return minted[1]
     return None
 
 
@@ -387,6 +415,7 @@ def _unguarded(
     functions, modules, types = claude
     found: list[Touchpoint] = []
     established = set(established)
+    previous: ast.stmt | None = None
     for stmt in block:
         points = _touchpoints(_header_nodes(stmt), functions, modules, types, guard)
         points += _touchpoints(_handler_type_nodes(stmt), functions, modules, types, guard, calls_only=True)
@@ -396,9 +425,10 @@ def _unguarded(
                 found.append(point)
         for inner in _sub_blocks(stmt):
             found.extend(_unguarded(inner, established, claude, guard, allowed))
-        name = _guard_statement(stmt, claude, guard)
+        name = _guard_statement(stmt, previous, claude, guard)
         if name is not None:
             established.add(name)
+        previous = stmt
     return found
 
 

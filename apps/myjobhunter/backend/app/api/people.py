@@ -157,7 +157,7 @@ async def draft_message(
     check_user_rate_limit(user.id, _DRAFT_LIMITER)
     charge = await enforce_ai_quota(user, AiCallKind.OUTREACH_DRAFT)
     try:
-        draft = await outreach_draft_service.draft_message(user.id, person_id, payload)
+        draft = await outreach_draft_service.draft_message(user.id, person_id, payload, budget=charge)
     except InvalidPersonFieldError as exc:
         await refund_ai_quota(charge)
         raise _invalid(exc) from exc

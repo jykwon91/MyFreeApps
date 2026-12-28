@@ -42,6 +42,7 @@ from platform_shared.core.loggable_url import loggable_url
 from platform_shared.extraction import ExtractionError
 
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.extraction.ai_failure import ai_failure_message
 from app.services.extraction.jd_ai_extraction_error import JDAiExtractionError
@@ -197,6 +198,7 @@ async def claude_fallback(
     *,
     source_url: str,
     user_id: uuid.UUID,
+    budget: AiBudget,
 ) -> ExtractedJD:
     """Send stripped visible text to Claude and translate the response.
 
@@ -209,6 +211,7 @@ async def claude_fallback(
         source_url: Original URL, written into the returned ``ExtractedJD``.
         user_id: Caller's user ID — propagated to ``claude_service`` for
             ``extraction_logs`` scoping.
+        budget: The EXTRACT_FROM_URL charge ``before_claude`` returned.
 
     Raises:
         JDAiExtractionError: Claude API error or unreadable reply.
@@ -220,6 +223,7 @@ async def claude_fallback(
             context_type="jd_url_parse",
             user_id=user_id,
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            budget=budget,
             context_id=None,
         )
     except ExtractionError as exc:

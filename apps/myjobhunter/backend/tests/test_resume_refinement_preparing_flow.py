@@ -34,6 +34,7 @@ from app.services.resume_refinement.errors import (
     SessionNotActive,
 )
 
+from tests.ai_budget_fixtures import allowance_for
 from tests.refinement_session_rereads import mock_db, rereads
 
 
@@ -41,8 +42,8 @@ from tests.refinement_session_rereads import mock_db, rereads
 def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
     """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
     monkeypatch.setattr(
-        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
-        AsyncMock(return_value=True),
+        "app.services.ai_usage.ai_access_service.background_allowance",
+        AsyncMock(side_effect=allowance_for),
     )
 
 

@@ -17,7 +17,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai_features import ai_features_enabled_for
-from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind
+from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind, BackgroundAiJob
 from app.core.ai_quota_messages import (
     AI_NOT_ENABLED_MESSAGE,
     AI_PARSING_DEFERRED_MESSAGE,
@@ -299,11 +299,12 @@ async def test_background_access_check_follows_the_same_rule(
 ) -> None:
     monkeypatch.setattr(settings, "ai_features_mode", mode)
     user = await _make_user(db, user_factory, superuser=superuser)
-    assert await ai_access_service.ai_enabled_for_user_id(uuid.UUID(user["id"])) is allowed
+    allowance = await ai_access_service.background_allowance(uuid.UUID(user["id"]), BackgroundAiJob.RESUME_PARSE)
+    assert (allowance is not None) is allowed
 
 
 async def test_background_access_check_is_false_for_a_deleted_user() -> None:
-    assert await ai_access_service.ai_enabled_for_user_id(uuid.uuid4()) is False
+    assert await ai_access_service.background_allowance(uuid.uuid4(), BackgroundAiJob.RESUME_PARSE) is None
 
 
 @pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)

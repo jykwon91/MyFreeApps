@@ -1,10 +1,10 @@
 """Claude API client for MJH extraction tasks.
 
 Two entry points:
-- ``call_claude(system_prompt, user_content, context_type, user_id, context_id)``
+- ``call_claude(system_prompt, user_content, context_type, user_id, budget, context_id)``
   — generic Claude call. Used by jd_parsing_service.parse_jd, future cover-letter
   generator, etc.
-- ``extract_resume(text, user_id, job_id)`` — thin wrapper around ``call_claude``
+- ``extract_resume(text, user_id, job_id, budget)`` — thin wrapper around ``call_claude``
   for the resume parser worker; pins the resume system prompt and applies the
   resume-specific defaults dict-shape on the response.
 
@@ -14,6 +14,11 @@ and extraction_logs recording. Every caller passes a ``ClaudeRetryPolicy``
 (``app.core.claude_retry_constants``): short when a user is waiting on the
 request, long in a background worker. The SDK's own retries are off so they
 don't stack on the backoff's.
+
+Every call also takes a required ``budget``: the request's ``AiQuotaCharge`` or a background
+job's ``BackgroundAllowance`` (``app.services.ai_usage.ai_budget``). It is checked before anything
+is sent (``ai_budget_check.check_budget``), so a path that skipped its guard cannot call Claude:
+leaving it out raises ``TypeError``, and a wrong one is refused at run time.
 """
 from __future__ import annotations
 
@@ -37,6 +42,8 @@ from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
 from app.services.ai_usage import claude_call_tracker
+from app.services.ai_usage.ai_budget import AiBudget
+from app.services.ai_usage.ai_budget_check import check_budget
 from app.services.extraction.prompts.resume_prompt import RESUME_EXTRACTION_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -78,6 +85,7 @@ async def call_claude(
     context_type: str,
     user_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     context_id: uuid.UUID | None = None,
 ) -> dict:
     """Call Claude with a system prompt and return the parsed JSON response.
@@ -90,6 +98,7 @@ async def call_claude(
         user_id: Scopes the extraction_log row.
         retry_policy: How long a 429 may be retried before it raises —
             ``REQUEST_PATH_CLAUDE_RETRY`` or ``WORKER_CLAUDE_RETRY``.
+        budget: The charge or allowance that pays for this call (see the module docstring).
         context_id: Polymorphic FK for the extraction_logs row; pass the
             application/job ID when available, else None.
 
@@ -97,6 +106,7 @@ async def call_claude(
         Parsed dict from Claude's JSON response.
 
     Raises:
+        AiBudgetRefused: ``budget`` does not cover this call; nothing was sent.
         platform_shared.extraction.ExtractionError: any Anthropic API failure
             (after the rate-limit backoff), classified by ``kind`` so callers
             decide retry-vs-final without importing the SDK.
@@ -108,6 +118,7 @@ async def call_claude(
         context_type=context_type,
         user_id=user_id,
         retry_policy=retry_policy,
+        budget=budget,
         context_id=context_id,
     )
     return result["parsed"]
@@ -120,6 +131,7 @@ async def call_claude_with_meta(
     context_type: str,
     user_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     context_id: uuid.UUID | None = None,
     temperature: float | None = None,
 ) -> dict:
@@ -140,6 +152,7 @@ async def call_claude_with_meta(
     Used by the resume-refinement service to track per-session token /
     cost totals on the session row.
     """
+    check_budget(budget, user_id=user_id, context_type=context_type)
     truncated = user_content[:_MAX_TEXT_CHARS]
     sampling = {} if temperature is None else {"temperature": temperature}
     claude_call_tracker.note_claude_call(context_type)
@@ -215,6 +228,8 @@ async def extract_resume(
     text: str,
     user_id: uuid.UUID,
     job_id: uuid.UUID,
+    *,
+    budget: AiBudget,
 ) -> dict:
     """Call Claude to extract structured resume data from ``text``.
 
@@ -228,6 +243,7 @@ async def extract_resume(
         context_type="resume_parse",
         user_id=user_id,
         retry_policy=WORKER_CLAUDE_RETRY,
+        budget=budget,
         context_id=job_id,
     )
     return {

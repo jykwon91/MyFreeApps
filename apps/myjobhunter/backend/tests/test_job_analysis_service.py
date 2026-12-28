@@ -4,7 +4,7 @@ Covers:
 - _validate_response: happy path, missing keys, dimension reordering,
   out-of-enum status coercion, oversized rationale truncation, capped
   flag arrays.
-- _compute_fingerprint: URL prefers, jd_text fallback, case-insensitive.
+- compute_fingerprint: URL prefers, jd_text fallback, case-insensitive.
 - analyze() with mocked Claude:
     * happy path: text input → persisted JobAnalysis row
     * malformed JSON → JobAnalysisError
@@ -30,18 +30,20 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import AiCallKind
 from tests.ai_gate_helpers import allowed
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.services.extraction.jd_url_extractor import JDFetchAuthRequiredError, JDFetchError
 from app.services.job_analysis import job_analysis_service
+from app.services.job_analysis.analysis_keys import compute_fingerprint
 from app.services.job_analysis.job_analysis_service import (
     JobAnalysisError,
     JobAnalysisFetchAuthRequiredError,
-    _compute_fingerprint,
     _validate_response,
     analyze,
     apply_to_application,
 )
+from tests.ai_budget_fixtures import charge_for
 
 
 # ---------------------------------------------------------------------------
@@ -204,26 +206,26 @@ class TestValidateResponse:
 
 class TestFingerprint:
     def test_url_takes_precedence(self) -> None:
-        fp1 = _compute_fingerprint(source_url="https://x.com/job/1", jd_text="A")
-        fp2 = _compute_fingerprint(source_url="https://x.com/job/1", jd_text="B")
+        fp1 = compute_fingerprint(source_url="https://x.com/job/1", jd_text="A")
+        fp2 = compute_fingerprint(source_url="https://x.com/job/1", jd_text="B")
         assert fp1 == fp2
 
     def test_url_case_insensitive(self) -> None:
-        fp1 = _compute_fingerprint(source_url="https://X.com/Job/1", jd_text="")
-        fp2 = _compute_fingerprint(source_url="https://x.com/job/1", jd_text="")
+        fp1 = compute_fingerprint(source_url="https://X.com/Job/1", jd_text="")
+        fp2 = compute_fingerprint(source_url="https://x.com/job/1", jd_text="")
         assert fp1 == fp2
 
     def test_jd_text_fallback_when_no_url(self) -> None:
-        fp1 = _compute_fingerprint(source_url=None, jd_text="Hello world")
-        fp2 = _compute_fingerprint(source_url="", jd_text="Hello world")
+        fp1 = compute_fingerprint(source_url=None, jd_text="Hello world")
+        fp2 = compute_fingerprint(source_url="", jd_text="Hello world")
         assert fp1 == fp2
 
     def test_long_jd_text_truncated_for_fingerprint(self) -> None:
         # 256-char prefix is what we hash — anything beyond should be
         # ignored.
         prefix = "a" * 256
-        fp1 = _compute_fingerprint(source_url=None, jd_text=prefix)
-        fp2 = _compute_fingerprint(source_url=None, jd_text=prefix + "DIFFERENT")
+        fp1 = compute_fingerprint(source_url=None, jd_text=prefix)
+        fp2 = compute_fingerprint(source_url=None, jd_text=prefix + "DIFFERENT")
         assert fp1 == fp2
 
 
@@ -247,6 +249,7 @@ async def test_analyze_text_path_persists_row(
         result = await analyze(
             user_id, url=None, jd_text="Senior Backend Engineer at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     assert isinstance(result, JobAnalysis)
@@ -267,9 +270,9 @@ async def test_analyze_rejects_both_or_neither(db: AsyncSession, user_factory) -
     user_id = uuid.UUID(user["id"])
 
     with pytest.raises(JobAnalysisError):
-        await analyze(user_id, url=None, jd_text=None, before_url_claude=allowed)
+        await analyze(user_id, url=None, jd_text=None, before_url_claude=allowed, budget=charge_for(user_id, AiCallKind.ANALYZE))
     with pytest.raises(JobAnalysisError):
-        await analyze(user_id, url="https://x.com/a", jd_text="some text", before_url_claude=allowed)
+        await analyze(user_id, url="https://x.com/a", jd_text="some text", before_url_claude=allowed, budget=charge_for(user_id, AiCallKind.ANALYZE))
 
 
 @pytest.mark.asyncio
@@ -283,7 +286,7 @@ async def test_analyze_propagates_malformed_claude_response(
 
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta(bad_envelope)):
         with pytest.raises(JobAnalysisError):
-            await analyze(user_id, url=None, jd_text="Some JD text.", before_url_claude=allowed)
+            await analyze(user_id, url=None, jd_text="Some JD text.", before_url_claude=allowed, budget=charge_for(user_id, AiCallKind.ANALYZE))
 
 
 @pytest.mark.asyncio
@@ -302,6 +305,7 @@ async def test_analyze_url_auth_walled_translates_to_specific_error(
             await analyze(
                 user_id, url="https://linkedin.com/jobs/123", jd_text=None,
                 before_url_claude=allowed,
+                budget=charge_for(user_id, AiCallKind.ANALYZE),
             )
 
 
@@ -321,6 +325,7 @@ async def test_apply_creates_application_with_initial_event(
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     application = await apply_to_application(user_id, analysis.id)
@@ -345,6 +350,7 @@ async def test_apply_is_idempotent(db: AsyncSession, user_factory) -> None:
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     a1 = await apply_to_application(user_id, analysis.id)
@@ -371,6 +377,7 @@ async def test_apply_dates_application_now_not_analysis_created_at(
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
     analysis.created_at = datetime.now(timezone.utc) - timedelta(days=5)
     await db.commit()
@@ -404,6 +411,7 @@ async def test_apply_locks_the_analysis_row(db: AsyncSession, user_factory) -> N
         analysis = await analyze(
             user_id, url=None, jd_text="Senior Backend at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     with patch.object(
@@ -426,6 +434,7 @@ async def test_apply_returns_none_for_cross_tenant(
         analysis = await analyze(
             uuid.UUID(user_a["id"]), url=None, jd_text="A JD.",
             before_url_claude=allowed,
+            budget=charge_for(uuid.UUID(user_a["id"]), AiCallKind.ANALYZE),
         )
 
     result = await apply_to_application(uuid.UUID(user_b["id"]), analysis.id)

@@ -6,10 +6,8 @@ part to get right without real data.
 """
 from types import SimpleNamespace
 
-from app.services.resume_refinement.session_helpers import (
-    _apply_rewrite,
-    _build_prior_context,
-)
+from app.services.resume_refinement.draft_rewrite import apply_rewrite
+from app.services.resume_refinement.session_helpers import _build_prior_context
 
 
 def _turn(**fields) -> SimpleNamespace:
@@ -28,7 +26,7 @@ def _turn(**fields) -> SimpleNamespace:
 
 def test_apply_rewrite_replaces_first_occurrence_only():
     draft = "- old text\n- old text\n- something else"
-    out = _apply_rewrite(
+    out = apply_rewrite(
         draft,
         target_current_text="old text",
         new_text="new text",
@@ -39,7 +37,7 @@ def test_apply_rewrite_replaces_first_occurrence_only():
 
 def test_apply_rewrite_appends_when_target_not_found():
     draft = "- existing bullet"
-    out = _apply_rewrite(
+    out = apply_rewrite(
         draft,
         target_current_text="not in draft",
         new_text="appended bullet",
@@ -51,7 +49,7 @@ def test_apply_rewrite_appends_when_target_not_found():
 def test_apply_rewrite_with_empty_target_appends():
     """An empty target_current_text just appends to the end of the draft."""
     draft = "- existing"
-    out = _apply_rewrite(
+    out = apply_rewrite(
         draft,
         target_current_text="",
         new_text="new content",
@@ -62,7 +60,7 @@ def test_apply_rewrite_with_empty_target_appends():
 
 def test_apply_rewrite_preserves_surrounding_whitespace():
     draft = "## Section\n\n- bullet to rewrite\n- another bullet"
-    out = _apply_rewrite(
+    out = apply_rewrite(
         draft,
         target_current_text="bullet to rewrite",
         new_text="rewritten bullet",
