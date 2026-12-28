@@ -313,10 +313,11 @@ def test_closed_or_cancelled_still_greys_a_colored_post() -> None:
     assert "image" not in cancelled  # a cancelled post drops its art
 
 
-def test_completed_raid_closes_sign_ups() -> None:
+def test_completed_raid_closes_sign_ups_and_says_it_finished() -> None:
     message = build_signup_message(_event(status="completed"), [], _guild(), emojis=EMPTY_EMOJIS)
     embed = _embed(message)
-    assert embed["footer"]["text"] == "ID a1b2c3 · Sign-ups are closed."
+    assert embed["footer"]["text"] == "ID a1b2c3 · This raid has finished."
+    assert embed["description"].split("\n")[3] == "**This raid has finished.**"
     assert "fields" not in embed
     assert all(c["disabled"] for row in message["components"] for c in row["components"])
 
