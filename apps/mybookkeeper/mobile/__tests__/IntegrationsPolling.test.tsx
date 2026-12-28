@@ -9,6 +9,7 @@ import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 let mockBlur: (() => void) | undefined;
 jest.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(() => {

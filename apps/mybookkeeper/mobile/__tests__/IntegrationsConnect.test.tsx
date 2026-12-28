@@ -11,7 +11,7 @@ import { aGmail, startIntegrationsServer, writesMade } from "../test-support/int
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import SearchField from "../components/SearchField";
+import { forgetFocusedFields, lastFocusedField } from "../../test-support/focusedField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
@@ -104,5 +105,14 @@ describe("SearchField", () => {
     await view;
 
     expect(StyleSheet.flatten(screen.getByLabelText(LABEL).parent?.props.style).borderColor).toBe(lightColors.inputBorder);
+  });
+
+  it("keeps the cursor in the field once cleared, for the next search", async () => {
+    const { view, onClear } = setup("soup");
+    await view;
+    forgetFocusedFields();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(lastFocusedField()).toBe(LABEL);
   });
 });

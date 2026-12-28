@@ -136,6 +136,15 @@ describe("CaptureScreen", () => {
     expect(ids).toEqual(["uuid-1", "uuid-1"]);
   });
 
+  it("lowers the keyboard on any drag of the notes, on iOS too, where the note box sits between them and the keyboard", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    const list = screen.getByTestId("recent-entries");
+    expect(list.props.keyboardDismissMode).toBe("on-drag");
+    expect(list.props.keyboardShouldPersistTaps).toBe("handled");
+  });
+
   it("says a paste that didn't fit was cut", async () => {
     await renderScreen(<CaptureScreen />);
     await fireEvent.changeText(field(), "x".repeat(10_050));

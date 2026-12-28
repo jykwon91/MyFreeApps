@@ -18,7 +18,7 @@ import { writesTo } from "../test-support/writesTo";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   usePreventRemove: () => undefined,
 }));

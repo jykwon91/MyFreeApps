@@ -1,3 +1,4 @@
+import { useRef, type ComponentRef } from "react";
 import { Keyboard, Pressable, Text, TextInput, View } from "react-native";
 import CharacterCounter from "./CharacterCounter";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
@@ -18,6 +19,13 @@ export default function SearchField({
   autoFocus = false,
 }: SearchFieldProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // The cursor stays in the field, ready for the next search, as a search bar's clear button leaves it.
+  function clear(): void {
+    onClear();
+    input.current?.focus();
+  }
 
   return (
     <View style={{ gap: spacing.xs }}>
@@ -43,6 +51,7 @@ export default function SearchField({
           onSubmitEditing={onSubmit ?? Keyboard.dismiss}
           placeholder={placeholder}
           placeholderTextColor={colors.mutedForeground}
+          ref={input}
           returnKeyType="search"
           style={{
             flex: 1,
@@ -57,7 +66,7 @@ export default function SearchField({
           <Pressable
             accessibilityLabel="Clear search"
             accessibilityRole="button"
-            onPress={onClear}
+            onPress={clear}
             style={{
               minWidth: MIN_TOUCH_TARGET,
               minHeight: MIN_TOUCH_TARGET,

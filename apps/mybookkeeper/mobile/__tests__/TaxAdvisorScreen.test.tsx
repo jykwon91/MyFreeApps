@@ -14,7 +14,7 @@ import { store } from "../src/lib/store";
 import { startTaxServer, type TaxCall, writesOnly } from "../test-support/taxReturnsServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("../src/features/workspace/useIsAdmin", () => ({ useIsAdmin: jest.fn() }));
 
 const originalAdapter = api.defaults.adapter;

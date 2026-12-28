@@ -26,7 +26,7 @@ import { aReceipt, cachedReceiptPages, type FakeReceiptServer, startReceiptServe
 
 const mockPreventRemove = { active: false };
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   usePreventRemove: (active: boolean) => {
     mockPreventRemove.active = active;

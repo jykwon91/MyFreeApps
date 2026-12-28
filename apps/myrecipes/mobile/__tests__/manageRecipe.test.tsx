@@ -31,6 +31,7 @@ const mockDismissTo = jest.fn();
 jest.mock("expo-router", () => ({
   router: { dismissTo: (href: string) => mockDismissTo(href) },
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

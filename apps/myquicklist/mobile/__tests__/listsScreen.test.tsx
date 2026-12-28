@@ -1,5 +1,6 @@
 import { APPS, GROCERIES, UNSORTED, entryOf, listOf } from "@myquicklist/api-client/__tests__/fixtures/quickListFixtures";
 import { serve } from "@platform/mobile/test-support/fakeServer";
+import { forgetFocusedFields, lastFocusedField } from "@platform/mobile/test-support/focusedField";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -83,6 +84,21 @@ describe("ListsScreen", () => {
     expect(await screen.findByText("a recipe app with milk")).toBeTruthy();
     expect(router.setParams).toHaveBeenCalledWith({ q: "milk" });
     expect(screen.queryByText("Groceries 4")).toBeNull();
+  });
+
+  it("clears a search with its ✕: the field empties, the route drops it, the lists come back and the cursor stays", async () => {
+    await renderScreen(<ListsScreen />);
+    await screen.findByText("Groceries 4");
+    await fireEvent.changeText(screen.getByLabelText("Search all lists"), "milk");
+    expect(await screen.findByText("a recipe app with milk")).toBeTruthy();
+    forgetFocusedFields();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByLabelText("Search all lists").props.value).toBe("");
+    expect(lastFocusedField()).toBe("Search all lists");
+    await waitFor(() => expect(router.setParams).toHaveBeenLastCalledWith({ q: undefined }));
+    expect(await screen.findByText("Groceries 4")).toBeTruthy();
+    expect(screen.queryByText("a recipe app with milk")).toBeNull();
   });
 
   it("says when a search finds nothing", async () => {

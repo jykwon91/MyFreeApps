@@ -21,6 +21,7 @@ let mockParams = { id: "r1", vid: "v1" };
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, back: (...args: unknown[]) => mockBack(...args), replace: jest.fn() },
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

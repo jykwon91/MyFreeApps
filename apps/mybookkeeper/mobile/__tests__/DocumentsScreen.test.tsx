@@ -14,6 +14,7 @@ import { aDocument, startFakeServer } from "../test-support/documentsServer";
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   router: { push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

@@ -14,6 +14,7 @@ export const mockPreventRemove = { active: false, callback: null as null | ((eve
 /** What `jest.mock("expo-router", ...)` returns: the router calls and the leave guard are kept for the test to read. */
 export function expoRouterMock() {
   return {
+    useIsFocused: () => false,
     useFocusEffect: () => undefined,
     router: { push: (path: string) => mockRouter.push(path), back: () => mockRouter.back(), replace: (path: string) => mockRouter.replace(path), canGoBack: () => true },
     usePreventRemove: (active: boolean, callback: (event: { repeat: () => void }) => void) => {

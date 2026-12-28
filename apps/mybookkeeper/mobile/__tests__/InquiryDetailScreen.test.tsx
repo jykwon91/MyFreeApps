@@ -23,6 +23,7 @@ const mockDispatch = jest.fn();
 const mockPreventRemove: { active: boolean; callback: ((event: { repeat: () => void }) => void) | null } = { active: false, callback: null };
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack(), canGoBack: () => true, push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
   usePreventRemove: (active: boolean, callback: (event: { repeat: () => void }) => void) => {
     mockPreventRemove.active = active;

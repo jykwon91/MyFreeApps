@@ -23,7 +23,7 @@ import type { OrgWithRole } from "@mybookkeeper/api-client/types/organization/Or
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { withFakeSession } from "../test-support/fakeSession";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("../src/lib/useToday", () => ({ useToday: jest.fn() }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,

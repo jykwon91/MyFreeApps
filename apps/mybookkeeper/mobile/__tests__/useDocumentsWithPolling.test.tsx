@@ -10,7 +10,7 @@ import { useDocumentsWithPolling } from "../src/features/documents/useDocumentsW
 import { store } from "../src/lib/store";
 import { answerDocumentList } from "../test-support/documentPages";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined }));
 
 const originalAdapter = api.defaults.adapter;
 

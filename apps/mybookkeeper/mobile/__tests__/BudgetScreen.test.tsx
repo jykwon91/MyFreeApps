@@ -19,7 +19,7 @@ import { resetSignedInStore } from "../test-support/renderScreen";
 import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
 }));
 // Today comes from monthOf, so a test can set the clock without fake timers.

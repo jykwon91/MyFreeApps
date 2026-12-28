@@ -18,7 +18,7 @@ jest.mock("@platform/core/utils/localeDecimalSeparator", () => ({ localeDecimalS
 const mockBack = jest.fn();
 const mockPreventRemove = { active: false };
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { back: () => mockBack(), canGoBack: () => true, replace: jest.fn() },
   usePreventRemove: (active: boolean) => {
     mockPreventRemove.active = active;

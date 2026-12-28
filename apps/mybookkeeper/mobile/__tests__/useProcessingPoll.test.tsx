@@ -2,17 +2,24 @@ import { act, renderHook } from "@testing-library/react-native";
 import { POLL_GIVE_UP_MS, POLL_INTERVAL_MS } from "../src/constants/documents";
 import { useProcessingPoll } from "../src/features/documents/useProcessingPoll";
 
-let mockBlur: (() => void) | undefined;
+// Whether the screen is showing, as the navigation state says; a test leaves it to blur it.
+let mockIsFocused = true;
+const mockFocusListeners = new Set<() => void>();
 jest.mock("expo-router", () => ({
-  useFocusEffect: (callback: () => () => void) => {
-    const { useEffect } = jest.requireActual("react");
-    useEffect(() => {
-      mockBlur = callback();
-    }, [callback]);
-  },
+  useIsFocused: () =>
+    jest.requireActual<typeof import("react")>("react").useSyncExternalStore(
+      (listener: () => void) => {
+        mockFocusListeners.add(listener);
+        return () => mockFocusListeners.delete(listener);
+      },
+      () => mockIsFocused,
+    ),
 }));
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  mockIsFocused = true;
+  jest.useFakeTimers();
+});
 afterEach(() => jest.useRealTimers());
 
 describe("useProcessingPoll", () => {
@@ -33,7 +40,8 @@ describe("useProcessingPoll", () => {
   it("stops polling when the screen isn't showing", async () => {
     const { result } = await renderHook(() => useProcessingPoll(true));
     await act(async () => {
-      mockBlur?.();
+      mockIsFocused = false;
+      mockFocusListeners.forEach((listener) => listener());
     });
     expect(result.current.pollingInterval).toBe(0);
   });

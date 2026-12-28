@@ -23,6 +23,7 @@ import { fieldLabel } from "@platform/mobile/test-support/fieldLabelPattern";
 jest.mock("expo-router", () => ({
   router: { dismissTo: jest.fn() },
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

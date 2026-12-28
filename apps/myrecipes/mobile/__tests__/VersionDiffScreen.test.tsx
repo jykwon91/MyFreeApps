@@ -24,6 +24,7 @@ jest.mock("expo-router", () => ({
     canGoBack: () => mockCanGoBack,
     replace: (target: unknown) => mockReplace(target),
   },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

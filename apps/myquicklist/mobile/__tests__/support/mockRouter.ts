@@ -29,6 +29,7 @@ export function setScreenFocused(focused: boolean): void {
 
 /** expo-router as a tab screen sees it: params that setParams changes in place, and focus that tests can move. */
 export const MOCK_ROUTER = {
+  useIsFocused: () => useSyncExternalStore(subscribe, () => isFocused),
   useFocusEffect: (effect: () => void | (() => void)) => {
     const focused = useSyncExternalStore(subscribe, () => isFocused);
     useEffect(() => (focused ? effect() : undefined), [effect, focused]);

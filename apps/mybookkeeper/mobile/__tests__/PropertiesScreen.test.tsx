@@ -10,7 +10,7 @@ import { activityPeriodText } from "../src/features/properties/propertyDisplay";
 import PropertiesScreen from "../src/features/properties/PropertiesScreen";
 import { store } from "../src/lib/store";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 
 const originalAdapter = api.defaults.adapter;
 

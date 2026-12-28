@@ -20,7 +20,7 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockCanGoBack = true;
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { back: () => mockBack(), canGoBack: () => mockCanGoBack, replace: (path: string) => mockReplace(path), push: (path: string) => mockPush(path) },
   usePreventRemove: () => undefined,
 }));

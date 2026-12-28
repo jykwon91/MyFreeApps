@@ -18,7 +18,7 @@ import { anInquiry, lastInquiryWrite, startInquiryServer, type FakeInquiryServer
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: () => mockBack(), replace: jest.fn(), canGoBack: () => true },
 }));
 
