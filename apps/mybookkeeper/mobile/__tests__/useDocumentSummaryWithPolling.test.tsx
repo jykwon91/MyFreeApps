@@ -8,6 +8,7 @@ import { Provider } from "react-redux";
 import { POLL_INTERVAL_MS } from "../src/constants/documents";
 import { useDocumentSummaryWithPolling } from "../src/features/documents/useDocumentSummaryWithPolling";
 import { store } from "../src/lib/store";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: (callback: () => void) => {
@@ -36,10 +37,6 @@ beforeEach(() => {
   api.defaults.adapter = adapter;
 });
 
-afterEach(() => {
-  jest.useRealTimers();
-});
-
 afterAll(() => {
   api.defaults.adapter = originalAdapter;
 });
@@ -61,15 +58,16 @@ it("refreshes tax documents when a document finishes being read", async () => {
 });
 
 it("checks the counts again while a document is being read, never the list", async () => {
-  jest.useFakeTimers();
-  const { result } = await renderHook(() => useDocumentSummaryWithPolling(), { wrapper });
-  await waitFor(() => expect(result.current.data?.in_progress).toBe(1));
-  const before = asked.length;
+  await withFakeTimers(async () => {
+    const { result } = await renderHook(() => useDocumentSummaryWithPolling(), { wrapper });
+    await waitFor(() => expect(result.current.data?.in_progress).toBe(1));
+    const before = asked.length;
 
-  await act(async () => {
-    jest.advanceTimersByTime(POLL_INTERVAL_MS);
+    await act(async () => {
+      jest.advanceTimersByTime(POLL_INTERVAL_MS);
+    });
+
+    await waitFor(() => expect(asked.length).toBeGreaterThan(before));
+    expect(new Set(asked)).toEqual(new Set(["/documents/summary"]));
   });
-
-  await waitFor(() => expect(asked.length).toBeGreaterThan(before));
-  expect(new Set(asked)).toEqual(new Set(["/documents/summary"]));
 });
