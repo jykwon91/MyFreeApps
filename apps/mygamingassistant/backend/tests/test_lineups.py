@@ -97,8 +97,7 @@ async def auth_client(client: AsyncClient, db: AsyncSession) -> AsyncClient:
         data={"username": TEST_EMAIL, "password": TEST_PASSWORD},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    if resp.status_code != 200:
-        pytest.skip(f"Could not authenticate test user: {resp.status_code} {resp.text}")
+    assert resp.status_code == 200, f"Could not authenticate test user: {resp.status_code} {resp.text}"
 
     token = resp.json().get("access_token", "")
     client.headers["Authorization"] = f"Bearer {token}"
