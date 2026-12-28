@@ -206,6 +206,42 @@ async def test_a_raid_completed_by_the_sweep_has_its_post_shown_as_finished_once
     assert fake_discord.public_edits() == []
 
 
+async def test_a_raid_the_time_budget_cuts_off_stays_scheduled_and_is_finished_on_the_next_run(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW - timedelta(hours=7))
+    await wow_raid_event_repo.set_start_applied(db, event, _NOW - timedelta(hours=7))
+
+    cut_off = await process_due_notifications(now=_NOW, time_budget_s=0)
+    assert cut_off.completed_events == 0
+    await db.refresh(event)
+    assert event.status == "scheduled"
+    assert fake_discord.public_edits() == []
+
+    caught_up = await process_due_notifications(now=_NOW + timedelta(minutes=1))
+    assert caught_up.completed_events == 1
+    await db.refresh(event)
+    assert event.status == "completed"
+    assert _edited(fake_discord)["embeds"][0]["footer"]["text"].endswith(FINISHED_HINT)
+
+
+async def test_every_finished_raid_in_a_run_gets_its_own_finished_post(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    for message_id in ("9001", "9002"):
+        event = await _raid(db, starts_at=_NOW - timedelta(hours=7), message_id=message_id)
+        await wow_raid_event_repo.set_start_applied(db, event, _NOW - timedelta(hours=7))
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert stats.completed_events == 2
+    assert sorted(edit.path for edit in fake_discord.public_edits()) == [
+        f"/channels/{CHANNEL}/messages/9001", f"/channels/{CHANNEL}/messages/9002",
+    ]
+
+
 async def test_a_raid_not_yet_past_the_completion_age_keeps_its_started_post(
     bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
 ) -> None:

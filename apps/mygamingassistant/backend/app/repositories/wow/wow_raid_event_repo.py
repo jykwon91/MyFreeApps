@@ -360,24 +360,14 @@ async def mark_completed(
     return event
 
 
-async def complete_started_events(db: AsyncSession, *, started_before: datetime) -> list[uuid.UUID]:
-    """Flip every ``scheduled`` event that started before *started_before* to ``completed``.
+async def lock_complete_due(db: AsyncSession, *, started_before: datetime) -> WowRaidEvent | None:
+    """The soonest ``scheduled`` raid that started before *started_before*; row-locked.
 
-    Run by the notification worker each tick so finished raids drop out of
-    ``scheduled`` (listings, autocomplete, the worker's own sends).  Returns
-    the ids of the events completed, so their posts can be re-rendered.
+    The notification worker's completion sweep (``raid_sweeps``) takes them one at a time, so a
+    raid the run's time budget cuts off stays ``scheduled`` for the next tick instead of being
+    completed with its post still showing it as started.
     """
-    result = await db.execute(
-        update(WowRaidEvent)
-        .where(
-            WowRaidEvent.status == "scheduled",
-            WowRaidEvent.starts_at < started_before,
-        )
-        .values(status="completed", updated_at=func.now())
-        .returning(WowRaidEvent.id)
-    )
-    await db.flush()
-    return list(result.scalars().all())
+    return await _lock_first_scheduled(db, WowRaidEvent.starts_at < started_before)
 
 
 async def lock_deadline_due(db: AsyncSession, now: datetime) -> WowRaidEvent | None:
