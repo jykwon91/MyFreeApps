@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from platform_shared.core.disposable_email_domains import is_disposable_email
+from platform_shared.core.disposable_email import is_disposable_email
 
 from app.core.config import settings
 from app.core.public_inquiry_constants import MAX_MOVE_IN_DAYS_AHEAD, PAST_MOVE_IN_GRACE_DAYS
