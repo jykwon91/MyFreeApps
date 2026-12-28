@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import ApplicantScreening from "../src/features/applicants/ApplicantScreening";
 import { anApplicant } from "../test-support/applicantsServer";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("../src/features/workspace/useCanWrite", () => ({ useCanWrite: () => false }));
 
 const applicant = anApplicant({

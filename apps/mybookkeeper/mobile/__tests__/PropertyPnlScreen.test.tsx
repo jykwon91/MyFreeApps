@@ -15,7 +15,7 @@ import { transactionsLink } from "../src/features/transactions/transactionFilter
 import { store } from "../src/lib/store";
 
 const mockNavigate = jest.fn();
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { navigate: (path: string) => mockNavigate(path) } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { navigate: (path: string) => mockNavigate(path) } }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,
   default: ({ visible, children }: { visible: boolean; children: unknown }) => (visible ? children : null),

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import SearchField from "../components/SearchField";
+import { forgetFocusedFields, lastFocusedField } from "../../test-support/focusedField";
 import { lightColors } from "../theme/colors";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
@@ -22,6 +23,10 @@ function setup(value: string) {
 }
 
 describe("SearchField", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("shows the count it is given under the field, hidden from screen readers, and none when given none", async () => {
     await render(<SearchField accessibilityLabel={LABEL} counter="3 / 200" onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="abc" />);
     expect(screen.getByText("3 / 200", { includeHiddenElements: true })).toBeTruthy();
@@ -104,5 +109,21 @@ describe("SearchField", () => {
     await view;
 
     expect(StyleSheet.flatten(screen.getByLabelText(LABEL).parent?.props.style).borderColor).toBe(lightColors.inputBorder);
+  });
+
+  it("keeps the cursor in a field being typed in once cleared, and doesn't open the keyboard for one that wasn't", async () => {
+    const isFocused = jest.spyOn(TextInput.prototype, "isFocused").mockReturnValue(true);
+    const { view, onClear } = setup("soup");
+    await view;
+    forgetFocusedFields();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(lastFocusedField()).toBe(LABEL);
+
+    isFocused.mockReturnValue(false);
+    forgetFocusedFields();
+    await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+    expect(onClear).toHaveBeenCalledTimes(2);
+    expect(lastFocusedField()).toBeUndefined();
   });
 });

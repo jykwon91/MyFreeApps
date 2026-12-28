@@ -9,6 +9,7 @@ import { aProperty, startTransactionServer, type FakeTransactionServer } from ".
 const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
   router: { navigate: (path: string) => mockNavigate(path), push: jest.fn() },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

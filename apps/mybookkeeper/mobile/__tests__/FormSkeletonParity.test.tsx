@@ -34,7 +34,7 @@ import { listedFormShape, renderedFormShape } from "../test-support/formSkeleton
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   usePreventRemove: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: () => true },
 }));

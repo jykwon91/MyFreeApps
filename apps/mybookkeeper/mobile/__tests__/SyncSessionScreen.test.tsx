@@ -8,7 +8,7 @@ import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: () => mockBack(), canGoBack: () => true },
 }));
 

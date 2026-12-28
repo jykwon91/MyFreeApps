@@ -24,6 +24,7 @@ const mockShare = jest.fn();
 const mockDirectoryDelete = jest.fn();
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack(), canGoBack: () => true, push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

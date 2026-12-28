@@ -10,6 +10,7 @@ const mockNavigate = jest.fn();
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   router: { navigate: (path: string) => mockNavigate(path), push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

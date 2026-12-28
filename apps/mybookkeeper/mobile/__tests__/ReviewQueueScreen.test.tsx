@@ -16,7 +16,7 @@ import { SHOWN } from "@platform/mobile/test-support/shown";
 const mockPush = jest.fn();
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path) },
 }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));

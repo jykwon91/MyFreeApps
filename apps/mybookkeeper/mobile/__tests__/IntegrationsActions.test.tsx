@@ -8,7 +8,7 @@ import { aGmail, aQueueItem, aSyncLog, startIntegrationsServer, writesMade } fro
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
 

@@ -8,7 +8,7 @@ import { serveRole, serveRoleLater } from "../test-support/serveRole";
 import { WRITE_GUARD_EXEMPTIONS, WRITE_ONLY_ROUTES } from "../test-support/writeOnlyRoutes";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   usePreventRemove: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: () => true },
 }));

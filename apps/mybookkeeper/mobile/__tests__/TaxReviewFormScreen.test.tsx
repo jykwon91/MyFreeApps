@@ -10,7 +10,7 @@ import { TAX_REVIEW_MESSAGES as MESSAGES } from "../src/constants/taxReview";
 import TaxReviewFormScreen from "../src/features/tax/TaxReviewFormScreen";
 import { store } from "../src/lib/store";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 
 const originalAdapter = api.defaults.adapter;
 

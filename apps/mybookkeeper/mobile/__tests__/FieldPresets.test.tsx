@@ -20,7 +20,7 @@ import { anInquiry } from "../test-support/inquiriesServer";
 import { aManual } from "../test-support/aWelcomeManual";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   usePreventRemove: () => undefined,
 }));

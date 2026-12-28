@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { EmptyState } from "@platform/ui";
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
-import { LIST_EMPTY_KIND } from "@/constants/listEmptyKind";
-import type { ListEmptyKind } from "@/types/list-empty-kind";
+import { LIST_EMPTY_KIND } from "@myquicklist/api-client/constants/listEmptyKind";
+import type { ListEmptyKind } from "@myquicklist/api-client/types/quick-list/list-empty-kind";
 
 interface ListEmptyStateProps {
   kind: ListEmptyKind;

@@ -30,7 +30,7 @@ import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aReceipt, cachedReceiptPages, startReceiptServer } from "../test-support/receiptsServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("../src/features/workspace/useCanWrite", () => ({ useCanWrite: jest.fn() }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
 

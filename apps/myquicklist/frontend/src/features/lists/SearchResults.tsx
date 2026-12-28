@@ -1,6 +1,6 @@
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
-import { useEntryListing } from "@/hooks/useEntryListing";
+import { usePageEntryListing } from "@/hooks/usePageEntryListing";
 import { SKELETON_ROW_COUNT } from "@/constants/listTabs";
 import EntryListingView from "./EntryListingView";
 
@@ -14,7 +14,7 @@ interface SearchResultsProps {
 
 /** Notes on any list whose words contain the search; each row's chip names its list. */
 export default function SearchResults({ query, lists, listsById }: SearchResultsProps) {
-  const listing = useEntryListing({ q: query }, listsById);
+  const listing = usePageEntryListing({ q: query }, listsById);
   return (
     <section aria-labelledby={HEADING_ID} className="space-y-2">
       <h2 id={HEADING_ID} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">

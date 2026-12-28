@@ -1,10 +1,12 @@
 routes:
+  # The Capture tab. Return adds a line on the phone; only Save saves (Enter saves on the website).
   /:
-    not_on_mobile: Phone capture screen ships with the phone capture PR.
+    screen: (app)/(tabs)/index
   /forgot-password:
     screen: forgot-password
+  # The Lists tab, with the same ?list=<id>&q=<text>; on the phone both change in place.
   /lists:
-    not_on_mobile: Phone lists screen ships with the phone capture PR.
+    screen: (app)/(tabs)/lists
   /login:
     screen: sign-in
   /reset-password:

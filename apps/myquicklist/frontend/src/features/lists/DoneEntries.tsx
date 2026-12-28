@@ -1,6 +1,6 @@
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
-import type { EntryListing } from "@/types/entry-listing";
+import type { EntryListing } from "@myquicklist/api-client/types/entry/entry-listing";
 import EntryListingView from "./EntryListingView";
 
 const SKELETON_ROWS = 3;

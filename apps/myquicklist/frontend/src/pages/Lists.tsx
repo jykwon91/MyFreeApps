@@ -11,8 +11,8 @@ import ListSearchBox from "@/features/lists/ListSearchBox";
 import ListsContent from "@/features/lists/ListsContent";
 import { useFocusAfterRemoval } from "@/hooks/useFocusAfterRemoval";
 import { useLiveAnnouncer } from "@/hooks/useLiveAnnouncer";
-import { useStableTabOrder } from "@/hooks/useStableTabOrder";
-import { LIST_PARAM, SEARCH_PARAM } from "@/constants/listsSearchParams";
+import { useStableTabOrder } from "@myquicklist/api-client/hooks/useStableTabOrder";
+import { LIST_PARAM, SEARCH_PARAM } from "@myquicklist/api-client/constants/listsSearchParams";
 
 const NO_LISTS: readonly QuickList[] = [];
 

@@ -17,7 +17,7 @@ import { aTransaction, startTransactionServer } from "../test-support/transactio
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
 }));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));

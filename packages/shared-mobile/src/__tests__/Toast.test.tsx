@@ -209,5 +209,34 @@ describe("Toast", () => {
       await act(async () => jest.advanceTimersByTime(1));
       expect(onDismiss).toHaveBeenCalledTimes(1);
     });
+
+    it("tells the action's onDismiss when it times out or is closed, never when its button is pressed", async () => {
+      withScreenReader(false);
+      const onDismiss = jest.fn();
+      const unused = jest.fn();
+      const undo = { label: "Undo", onPress: jest.fn(), onDismiss: unused };
+      const { rerender } = await render(<Toast action={undo} message="Deleted." onDismiss={onDismiss} variant="success" />);
+      await act(async () => jest.advanceTimersByTime(6000));
+      expect(unused).toHaveBeenCalledTimes(1);
+
+      await rerender(<Toast action={undo} message="Deleted again." onDismiss={onDismiss} variant="success" />);
+      await fireEvent.press(screen.getByRole("button", DISMISS));
+      expect(unused).toHaveBeenCalledTimes(2);
+
+      await rerender(<Toast action={undo} message="Deleted a third." onDismiss={onDismiss} variant="success" />);
+      await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+      expect(undo.onPress).toHaveBeenCalledTimes(1);
+      expect(unused).toHaveBeenCalledTimes(2);
+    });
+
+    it("with the screen reader on, waits for the person before telling the action's onDismiss", async () => {
+      withScreenReader(true);
+      const unused = jest.fn();
+      await render(<Toast action={{ ...UNDO, onDismiss: unused }} message="Deleted." onDismiss={jest.fn()} variant="success" />);
+      await act(async () => jest.advanceTimersByTime(10 * 60 * 1000));
+      expect(unused).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", DISMISS));
+      expect(unused).toHaveBeenCalledTimes(1);
+    });
   });
 });

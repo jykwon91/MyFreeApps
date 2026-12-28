@@ -22,6 +22,12 @@ export const CAPTURE_COPY = {
   saving: "Saving…",
   saved: "Saved.",
   saveFailed: "Couldn't save. Your note is still in the box, so press Save to try again.",
+  /** The phone, when the box already has newer words: the failed note waits above it on its own. */
+  saveFailedKept: "Couldn't save. It's waiting above the box, so tap Try again.",
+  failedNotesLabel: "Notes that didn't save",
+  retrySave: "Try again",
+  retryingSave: "Saving…",
+  retrySaveLabel: (text: string) => `Try saving again: ${text}`,
   counter: (used: string, max: string) => `${used} / ${max}`,
   recentHeading: "Just captured",
   recentEmpty: "Notes you save show up here.",
@@ -51,6 +57,17 @@ export const ENTRY_COPY = {
   tagMenuLabel: "Choose what this is",
   noTag: "None",
   tagFailed: "Couldn't change the tag. Try again.",
+  /** The phone's move sheet, opened from the chip. */
+  moveSheetTitle: "Move to…",
+  /** The phone's delete: from a swipe or the move sheet, with Undo instead of a confirm. */
+  deleteNow: "Delete",
+  undo: "Undo",
+  undoDeleteHint: "Puts the note back",
+  /** Names of a row's screen-reader actions on the phone, so a swipe is never the only way. */
+  moveAction: "Move",
+  doneAction: "Mark done",
+  notDoneAction: "Mark not done",
+  swipeDeleteLabel: "Delete note",
   showMore: "Show more",
   showLess: "Show less",
 } as const;
@@ -60,6 +77,8 @@ export const LISTS_COPY = {
   /** Read after a tab's count by screen readers: "Groceries 4 open". */
   openCountContext: "open",
   tabsLabel: "Your lists",
+  /** A list tab's screen-reader name on the phone: "Groceries, 4 open". */
+  tabA11yLabel: (name: string, openCount: string) => `${name}, ${openCount} open`,
   searchLabel: "Search all lists",
   clearSearch: "Clear search",
   loading: "Loading your lists…",

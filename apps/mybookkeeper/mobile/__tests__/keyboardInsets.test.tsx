@@ -11,7 +11,7 @@ import { aTaxField } from "../test-support/aTaxForm";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
   usePreventRemove: () => undefined,
 }));

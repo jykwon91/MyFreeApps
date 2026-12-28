@@ -10,7 +10,7 @@ import { withFakeTimers } from "../test-support/withFakeTimers";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path) },
 }));
 jest.mock("expo-constants", () => ({ expoConfig: { version: "1.0.0" } }));

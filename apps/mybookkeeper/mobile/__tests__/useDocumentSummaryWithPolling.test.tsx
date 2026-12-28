@@ -11,6 +11,7 @@ import { store } from "../src/lib/store";
 import { withFakeTimers } from "../test-support/withFakeTimers";
 
 jest.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

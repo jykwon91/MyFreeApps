@@ -33,15 +33,24 @@ export default function Toast({
   const staysUntilDismissed = screenReaderOn && action !== undefined;
   const effectiveDurationMs = screenReaderOn ? Math.max(durationMs, TOAST_SCREEN_READER_DURATION_MS) : durationMs;
 
+  const latestAction = useRef(action);
+  useEffect(() => {
+    latestAction.current = action;
+  }, [action]);
+
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isDismissed = useRef(false);
 
-  const dismiss = useCallback((): void => {
+  // Closed by its button, the action ran; any other way, its `onDismiss` hears it went unused. The provider
+  // forgets this toast first, so a handler that shows or hides a toast can't make it tell `onDismiss` again.
+  const close = useCallback((byAction: boolean): void => {
     if (isDismissed.current) return;
     isDismissed.current = true;
     clearTimeout(timer.current);
     latestOnDismiss.current();
+    if (!byAction) latestAction.current?.onDismiss?.();
   }, []);
+  const dismiss = useCallback((): void => close(false), [close]);
 
   useEffect(() => {
     isDismissed.current = false;
@@ -81,7 +90,7 @@ export default function Toast({
           accessibilityHint={action.accessibilityHint}
           accessibilityRole="button"
           onPress={() => {
-            dismiss();
+            close(true);
             action.onPress();
           }}
           style={{ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" }}

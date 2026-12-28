@@ -1,7 +1,7 @@
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, installErrorReporting, resetCacheOnAccountChange } from "@platform/mobile";
+import { assertSecureApiUrl, installErrorReporting, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { session } from "./session";
@@ -32,6 +32,9 @@ export function makeStore() {
 export const store = makeStore();
 
 resetCacheOnAccountChange(session, () => store.dispatch(baseApi.util.resetApiState()));
+
+// Back from the background (or back online), what's on screen loads again.
+refetchOnForeground(store.dispatch);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<typeof store.getState>;

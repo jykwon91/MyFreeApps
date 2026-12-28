@@ -5,16 +5,17 @@ import { useGetRecentEntriesQuery, useLazyPeekEntriesQuery } from "@myquicklist/
 import { useGetListsQuery } from "@myquicklist/api-client/store/listsApi";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
+import { usePollPendingEntries } from "@myquicklist/api-client/hooks/usePollPendingEntries";
+import { useSortAnnouncements } from "@myquicklist/api-client/hooks/useSortAnnouncements";
 import { listsById } from "@myquicklist/api-client/utils/listsById";
 import LiveRegion from "@/components/LiveRegion";
 import CaptureBox from "@/features/capture/CaptureBox";
 import RecentEntries from "@/features/capture/RecentEntries";
 import { EntryFeedbackContext } from "@/features/entries/EntryFeedbackContext";
-import { useCaptureEntry } from "@/hooks/useCaptureEntry";
 import { useFocusAfterRemoval } from "@/hooks/useFocusAfterRemoval";
+import { useDocumentVisible } from "@/hooks/useDocumentVisible";
 import { useLiveAnnouncer } from "@/hooks/useLiveAnnouncer";
-import { usePollPendingEntries } from "@/hooks/usePollPendingEntries";
-import { useSortAnnouncements } from "@/hooks/useSortAnnouncements";
+import { usePageCaptureEntry } from "@/hooks/usePageCaptureEntry";
 
 const NO_ENTRIES: readonly Entry[] = [];
 const NO_LISTS: readonly QuickList[] = [];
@@ -29,7 +30,7 @@ export default function Capture() {
   const listsQuery = useGetListsQuery();
   const recentQuery = useGetRecentEntriesQuery();
   const [peek] = useLazyPeekEntriesQuery();
-  const { save, isSaving } = useCaptureEntry();
+  const { save, isSaving } = usePageCaptureEntry();
   const { message, announce } = useLiveAnnouncer();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const watchForRemoval = useFocusAfterRemoval(fieldRef);
@@ -41,7 +42,7 @@ export default function Capture() {
   const byId = useMemo(() => listsById(lists), [lists]);
   const entries = recentQuery.data?.items ?? NO_ENTRIES;
   const poll = useCallback(() => void peek(RECENT_LISTING), [peek]);
-  const stalledIds = usePollPendingEntries(entries, poll);
+  const stalledIds = usePollPendingEntries(entries, poll, useDocumentVisible());
   useSortAnnouncements(entries, byId, announce);
   const listsFailed = listsQuery.data === undefined && listsQuery.isError;
   const shown = listsFailed ? undefined : recentQuery.data?.items;
