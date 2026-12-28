@@ -29,6 +29,8 @@ ENTRY = struct.Struct("<4siiIIIIB3x")
 # Entry status. Only these two carry an answer about the record; "invalid" and
 # "not public" entries say the server had nothing to send, so the client keeps
 # what its own file says.
+# On-demand replies are numbered 0x1000000 + record id, above every real hotfix push.
+ON_DEMAND_PUSH_BASE = 0x1000000
 STATUS_VALID = 1
 STATUS_RECORD_REMOVED = 2
 
@@ -99,3 +101,8 @@ def latest_records(entries: Iterable[HotfixEntry], table_hash: int) -> dict[int,
         record_id: entry.data if entry.status == STATUS_VALID else None
         for record_id, entry in newest.items()
     }
+
+
+def newest_push_id(entries: Iterable[HotfixEntry]) -> int:
+    """The newest real hotfix push the cache holds (0 when it holds none); on-demand replies don't count."""
+    return max((entry.push_id for entry in entries if entry.push_id < ON_DEMAND_PUSH_BASE), default=0)
