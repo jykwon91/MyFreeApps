@@ -17,7 +17,6 @@ back on session close).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +35,7 @@ from app.repositories.game.lineup_repo import (
     update_lineup,
     zone_density,
 )
+from app.services.game.upload_url_signing import presigned_put_url
 from app.services.game.lineup_url_signing import (
     _object_key_from_value,  # noqa: F401 — re-exported for tests / call-site parity
     _sign_screenshot_url,
@@ -59,7 +59,6 @@ from app.services.game.reclassify_service import (  # noqa: F401
 
 # Presigned PUT URLs are valid for 15 minutes — enough time for the browser
 # to complete the upload, short enough to reduce exposure on leaked URLs.
-_UPLOAD_URL_TTL = timedelta(minutes=15)
 
 
 def _screenshot_key(user_id: uuid.UUID, lineup_id: uuid.UUID, slot: str) -> str:
@@ -101,8 +100,8 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
     # _DualEndpointStorageClient wraps internal + public Minio instances.
     # We expose a generate_presigned_put_url helper that uses the public
     # client for signing so the browser URL resolves correctly.
-    stand_url = _presigned_put(storage, stand_key)
-    aim_url = _presigned_put(storage, aim_key)
+    stand_url = presigned_put_url(storage, stand_key)
+    aim_url = presigned_put_url(storage, aim_key)
 
     return UploadUrlResponse(
         lineup_id=lineup_id,
@@ -110,20 +109,6 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
         aim_upload_url=aim_url,
         stand_object_key=stand_key,
         aim_object_key=aim_key,
-    )
-
-
-def _presigned_put(storage, key: str) -> str:
-    """Sign a PUT URL using the public MinIO client when available."""
-    from platform_shared.core.storage import _DualEndpointStorageClient
-
-    if isinstance(storage, _DualEndpointStorageClient):
-        # Use the public-facing client so the browser can resolve the URL.
-        return storage._public_client.presigned_put_object(
-            storage.bucket, key, expires=_UPLOAD_URL_TTL
-        )
-    return storage._client.presigned_put_object(
-        storage.bucket, key, expires=_UPLOAD_URL_TTL
     )
 
 

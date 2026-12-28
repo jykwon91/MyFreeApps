@@ -106,7 +106,7 @@ async def test_upload_url_returns_presigned_put_and_edit_key(authed: AsyncClient
     with (
         patch("app.services.game.pane_upload_service.get_storage", return_value=storage),
         patch(
-            "app.services.game.pane_upload_service._presigned_put",
+            "app.services.game.pane_upload_service.presigned_put_url",
             return_value="https://minio.example.com/signed-put-url",
         ),
     ):

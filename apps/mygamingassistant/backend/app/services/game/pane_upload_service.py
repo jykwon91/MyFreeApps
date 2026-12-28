@@ -49,7 +49,8 @@ from app.schemas.game.pane_upload_schemas import (
     VALID_PANE_KIND,
     _ext_for_content_type,
 )
-from app.services.game.lineup_service import _build_admin_read, _presigned_put
+from app.services.game.lineup_service import _build_admin_read
+from app.services.game.upload_url_signing import presigned_put_url
 
 
 # Operator setters indexed by (pane, kind). Each value is a coroutine taking
@@ -160,7 +161,7 @@ def request_upload_url(
 
     object_key = _build_edit_key(lineup_id, pane, request.kind, request.content_type)
     storage = get_storage()
-    upload_url = _presigned_put(storage, object_key)
+    upload_url = presigned_put_url(storage, object_key)
 
     return PaneUploadUrlResponse(upload_url=upload_url, object_key=object_key)
 

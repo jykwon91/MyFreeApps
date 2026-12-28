@@ -14,6 +14,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.models.game.game import Game
 from app.models.game.map import Map
 from app.models.game.source import Source
@@ -25,6 +26,13 @@ from app.services.ingestion.youtube_fetcher import VideoMeta
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
+@pytest.fixture
+def classifier_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sync's classifier preflight passes whatever the machine's environment holds."""
+    monkeypatch.setattr(settings, "enable_classifier", True)
+    monkeypatch.setattr(settings, "anthropic_api_key", "sk-test")
+
 
 @pytest_asyncio.fixture
 async def source(db: AsyncSession) -> Source:
@@ -81,7 +89,7 @@ _FAKE_PNG = b"\x89PNG\r\n\x1a\n"
 class TestSyncSource:
     @pytest.mark.asyncio
     async def test_list_failure_sets_a_short_failure_reason(
-        self, db: AsyncSession, source: Source
+        self, db: AsyncSession, source: Source, classifier_configured: None
     ):
         """The reason names yt-dlp's error type only, never its message (an upstream body)."""
         from app.services.ingestion import ingestion_orchestrator
@@ -100,7 +108,9 @@ class TestSyncSource:
         assert stats.error_count == 1
 
     @pytest.mark.asyncio
-    async def test_every_new_video_failing_to_fetch_fails_the_sync(self, db: AsyncSession, source: Source):
+    async def test_every_new_video_failing_to_fetch_fails_the_sync(
+        self, db: AsyncSession, source: Source, classifier_configured: None
+    ):
         from app.core.source_sync_job_constants import ERROR_CODE_ALL_VIDEOS_FAILED
         from app.services.ingestion import ingestion_orchestrator
         from app.services.ingestion.youtube_fetcher import YouTubeFetchError
