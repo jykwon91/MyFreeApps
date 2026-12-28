@@ -1,13 +1,13 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { INSURANCE_MESSAGES } from "../../constants/insurance";
 import FactSkeleton from "../shell/FactSkeleton";
 
 export default function PolicyDetailSkeleton() {
-  const { spacing } = useTheme();
+  const { spacing, fontSize } = useTheme();
   return (
     <LoadingRegion label={INSURANCE_MESSAGES.loadingOne} style={{ gap: spacing.md, padding: spacing.lg }} testID="policy-detail-skeleton">
-      <Skeleton height={28} width="70%" />
-      <Skeleton height={20} width="50%" />
+      <TextLineSkeleton fontSize={fontSize.xl} fontWeight="600" width="70%" />
+      <TextLineSkeleton fontSize={fontSize.md} width="50%" />
       <FactSkeleton />
       <FactSkeleton />
       <FactSkeleton />

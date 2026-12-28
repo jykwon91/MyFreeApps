@@ -85,6 +85,7 @@ export { default as SessionPendingScreen } from "./components/SessionPendingScre
 export { default as SessionProvider } from "./components/SessionProvider";
 export { default as SignInScreen } from "./components/SignInScreen";
 export { default as Skeleton } from "./components/Skeleton";
+export { default as TextLineSkeleton } from "./components/TextLineSkeleton";
 export { default as SwitchRow } from "./components/SwitchRow";
 export { default as ThemeSettings } from "./components/ThemeSettings";
 export { default as Toast } from "./components/Toast";
@@ -106,8 +107,6 @@ export { useLargeText } from "./hooks/useLargeText";
 export { useLeaveWhenSaved } from "./hooks/useLeaveWhenSaved";
 export { useRefresh } from "./hooks/useRefresh";
 export { useScaledFieldHeight } from "./hooks/useScaledFieldHeight";
-export { SKELETON_LINE_HEIGHT_RATIO } from "./constants/skeleton";
-export { useScaledTextHeight } from "./hooks/useScaledTextHeight";
 export { scaledTextHeight } from "./utils/scaledTextHeight";
 export { goBackOr } from "./utils/goBackOr";
 export { filePart } from "./utils/filePart";
