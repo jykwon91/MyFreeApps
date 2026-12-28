@@ -40,4 +40,42 @@ describe("MarkdownPreview highlight scroll", () => {
 
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
+
+  it("scrolls only its own highlighted block when another preview is on the page", () => {
+    render(
+      <>
+        <section data-testid="other">
+          <MarkdownPreview source={"- Led the other team"} highlightText={null} />
+        </section>
+        <section data-testid="mine">
+          <MarkdownPreview source={SOURCE} highlightText="Cut costs" />
+        </section>
+      </>,
+    );
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("mine").contains(scrolledElement())).toBe(true);
+  });
+
+  it("scrolls to a highlighted heading", () => {
+    render(<MarkdownPreview source={SOURCE} highlightText="Experience" />);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrolledElement().tagName).toBe("H2");
+  });
+
+  it("scrolls to a highlighted paragraph", () => {
+    render(<MarkdownPreview source={["## Summary", "Seasoned engineer with deep range"].join("\n")} highlightText="Seasoned engineer" />);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrolledElement().tagName).toBe("P");
+  });
+
+  it("does not scroll again when it re-renders with the same highlight", () => {
+    const { rerender } = render(<MarkdownPreview source={SOURCE} highlightText="Cut costs" />);
+    rerender(<MarkdownPreview source={SOURCE} highlightText="Cut costs" />);
+    rerender(<MarkdownPreview source={SOURCE + "\n- Added later"} highlightText="Cut costs" />);
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
 });
