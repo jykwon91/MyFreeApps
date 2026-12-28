@@ -6,7 +6,7 @@ import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professi
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
 import { ENCHANTING_LOOT_RULES, LOOT_CALL_LABEL, LOOT_RULES_TIP } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
 import { makerOf } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
-import { describeDisenchant, matLineSummary } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { describeDisenchant, matLineSummary, unknownMat } from "@mygamingassistant/api-client/wow/crafting/matSources";
 import { matSourcePlan } from "@mygamingassistant/api-client/wow/crafting/matSourcePlan";
 import { MAT_SOURCE_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/matSourceText";
 import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
@@ -24,6 +24,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import * as Clipboard from "expo-clipboard";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../src/constants/wowProfessions";
 import { store } from "../src/lib/store";
+import { makeItSentence } from "../src/utils/makeItSentence";
 import { renderApp } from "../test-support/renderApp";
 import { memoryArchive, refreshState, useArchive as swapArchive } from "../test-support/wowPriceHarness";
 import { priceList } from "../test-support/wowPriceFixtures";
@@ -100,6 +101,16 @@ describe("the shopping list", () => {
     }
     const [first] = view.list.buy;
     expect(within(screen.getByTestId(`${PROFESSIONS_TEST_IDS.material}-${first.id}`, HIDDEN)).getByText(shoppingLineSource(first, place), { exact: false, ...HIDDEN })).toBeTruthy();
+  });
+
+  it("names the first three items, and no more, in its closed line", async () => {
+    const { view } = await craftView("tailoring", null, SHOPPING_SCOPE.mine);
+    const [first, second, third, fourth] = view.list.buy;
+    expect(fourth).toBeDefined();
+    await open(`${PAGE}?p=tailoring`);
+    const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.shopping, HIDDEN);
+    const line = [first, second, third].map((item) => `${item.count} ${item.name}`).join(", ");
+    expect(within(section).getByTestId(`${PROFESSIONS_TEST_IDS.shopping}-summary`, HIDDEN)).toHaveTextContent(new RegExp(`^${line}…$`));
   });
 
   it("opens a material to where it comes from, and shuts it again", async () => {
@@ -252,6 +263,21 @@ describe("the materials in a route row", () => {
     const maker = makerOf(2996, place.file.recipes)!;
     const sentence = `${MAT_SOURCE_TEXT.youMake} with ${maker.name}: ${maker.reagents.map((r) => `${r.count} ${r.name}`).join(" + ")} each. ${MAT_SOURCE_TEXT.materialsOnList}`;
     expect(within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN)).toHaveTextContent(sentence);
+  });
+
+  it("gives a bolt the route makes only that sentence: no sources to buy, farm or ask for", async () => {
+    const { place } = await craftView("tailoring", null, SHOPPING_SCOPE.mine);
+    expect(matSourcePlan(2996, place, "Tailoring").makeOnly).toBe(true);
+    await open(`${PAGE}?p=tailoring`);
+    const rows = await screen.findAllByTestId(PROFESSIONS_TEST_IDS.row, HIDDEN);
+    const row = rows.find((each) => within(each).queryByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Bolt of Linen Cloth") }))!;
+    await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Bolt of Linen Cloth") }));
+    const panel = within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN);
+    const maker = makerOf(2996, place.file.recipes);
+    expect(panel).toHaveTextContent(new RegExp(`^${makeItSentence(maker, MAT_SOURCE_TEXT.youMake)} ${MAT_SOURCE_TEXT.materialsOnList}$`));
+    expect(within(panel).queryByText(MAT_SOURCE_TEXT.disenchantHow, { exact: false, ...HIDDEN })).toBeNull();
+    expect(within(panel).queryByText(MAT_SOURCE_TEXT.alsoMake, { exact: false, ...HIDDEN })).toBeNull();
+    expect(within(panel).queryByText(unknownMat(2996), HIDDEN)).toBeNull();
   });
 });
 
