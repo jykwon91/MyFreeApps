@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { entriesApi } from "../store/entriesApi";
 import { isSaving } from "../store/savesInFlight";
 import { entryOf } from "./fixtures/quickListFixtures";
+import { captureUnhandledRejection } from "./support/captureUnhandledRejection";
 
 const optimistic = vi.hoisted(() => ({ broken: false }));
 
@@ -39,16 +40,21 @@ beforeAll(() => {
 });
 
 describe("a save whose optimistic patch throws", () => {
-  it("doesn't leave the note counted as saving", async () => {
+  it("surfaces the error and doesn't leave the note counted as saving", async () => {
     const store = configureStore({
       reducer: { [entriesApi.reducerPath]: entriesApi.reducer },
       middleware: (getDefault) => getDefault().concat(entriesApi.middleware),
     });
     await store.dispatch(entriesApi.endpoints.getRecentEntries.initiate());
     optimistic.broken = true;
-    await store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { done: true } }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    optimistic.broken = false;
+    try {
+      const reason = await captureUnhandledRejection(async () => {
+        await store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { done: true } }));
+      });
+      expect(reason).toEqual(new Error("optimistic patch failed"));
+    } finally {
+      optimistic.broken = false;
+    }
     expect(isSaving("a")).toBe(false);
   });
 });

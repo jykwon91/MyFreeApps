@@ -27,7 +27,7 @@ _LAZY_ROUTE_APPS: dict[str, tuple[str, set[str]]] = {
     "apps/myjobhunter/frontend": ("routes.tsx", {"NotFound"}),
     "apps/mygamingassistant/frontend": ("routes.tsx", {"GameGrid", "NotFound"}),
     "apps/mybookkeeper/frontend": ("App.tsx", {"Forbidden"}),
-    "apps/myquicklist/frontend": ("routes.tsx", {"Home", "NotFound"}),
+    "apps/myquicklist/frontend": ("routes.tsx", {"Capture", "NotFound"}),
     _SCAFFOLD: ("routes.tsx", {"Home", "NotFound"}),
 }
 
