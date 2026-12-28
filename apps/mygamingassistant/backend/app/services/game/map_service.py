@@ -34,7 +34,7 @@ from app.schemas.game.map_schemas import (
 )
 from app.services.game.upload_url_signing import presigned_put_url
 
-# Mirrors lineup_service: 15-minute PUT TTL, 24-hour GET TTL.
+# 24-hour GET TTL (the PUT TTL is upload_url_signing.UPLOAD_URL_TTL).
 _READ_URL_TTL = 24 * 3600  # seconds
 
 # 5 MB cap on uploaded minimaps. CS2 radars from pak01_dir.vpk are well under

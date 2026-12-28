@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from platform_shared.core.storage import StorageClient, _DualEndpointStorageClient
 
+# Long enough for the browser to finish the upload, short enough to limit a leaked URL's exposure.
 UPLOAD_URL_TTL = timedelta(minutes=15)
 
 
