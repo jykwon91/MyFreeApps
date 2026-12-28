@@ -176,6 +176,8 @@ describe("adding a listing", () => {
     const server = startListingsServer();
     await show(<ListingCreateScreen />);
     await screen.findByLabelText("Title, required");
+    // The property field shows a skeleton, with no error beside it, until the properties arrive.
+    await screen.findByLabelText("Property, Choose a property, required");
     await fireEvent.press(button(FORM.add));
     expect(screen.getByText("Add a title.", SHOWN)).toBeTruthy();
     expect(screen.getByText("Pick a property.")).toBeTruthy();

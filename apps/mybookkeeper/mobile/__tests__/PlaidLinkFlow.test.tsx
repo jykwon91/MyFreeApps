@@ -12,6 +12,7 @@ import { anAccount } from "../test-support/financialAccountsServer";
 import { aPlaidItem, bodyOfRequest, requestsTo, startPlaidServer, type PlaidServer } from "../test-support/plaidServer";
 import { pressAlertButton } from "../test-support/pressAlertButton";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
@@ -237,8 +238,7 @@ describe("connecting a bank on the phone", () => {
   it("gives up on a Link that never loads, says so, and ignores Link if it answers later", async () => {
     const server = await show(startPlaidServer());
     fakePlaidLink.hangNextCreate = true;
-    jest.useFakeTimers();
-    try {
+    await withFakeTimers(async () => {
       await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
       await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
       expect(screen.getByRole("button", { name: MSG.connecting })).toBeDisabled();
@@ -261,25 +261,20 @@ describe("connecting a bank on the phone", () => {
       expect(reportClientError).toHaveBeenCalledTimes(1);
       expect(fakePlaidLink.opened).toEqual([]);
       expect(linkTokenBodies(server)).toHaveLength(1);
-    } finally {
-      jest.useRealTimers();
-    }
+    });
   });
 
   it("lets a Link that was still loading go when the screen closes, saying nothing later", async () => {
     const server = await show(startPlaidServer());
     fakePlaidLink.hangNextCreate = true;
-    jest.useFakeTimers();
-    try {
+    await withFakeTimers(async () => {
       await fireEvent.press(screen.getByRole("button", { name: MSG.connect }));
       await waitFor(() => expect(fakePlaidLink.sessions).toHaveLength(1));
       await act(async () => screen.unmount());
       await act(async () => jest.advanceTimersByTime(PLAID_LINK_LOAD_TIMEOUT_MS));
       expect(reportClientError).not.toHaveBeenCalled();
       expect(linkTokenBodies(server)).toHaveLength(1);
-    } finally {
-      jest.useRealTimers();
-    }
+    });
   });
 
   it("reports a new bank that Link returned with no accounts, and says it didn't finish", async () => {
