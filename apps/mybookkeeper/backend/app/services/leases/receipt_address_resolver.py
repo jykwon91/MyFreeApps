@@ -44,7 +44,9 @@ async def resolve_property_address(
     Returns ``(address_string, signed_lease_id)``.  The address is best-effort
     — if the chain is broken at any point, a fallback string is returned.
 
-    A lease carrying no ``listing_id`` falls back to the listing the tenant's
+    When no lease names an address, a payment placed under a house prints that house's own address.
+
+    With no house on the payment, a lease carrying no ``listing_id`` falls back to the listing the tenant's
     inquiry came in through, so the receipt still prints the real address
     instead of "Address on file".
     """
@@ -64,6 +66,11 @@ async def resolve_property_address(
         address = await _lease_property_address(db, lease=lease, organization_id=organization_id)
         if address:
             return address, lease.id
+
+    if property_id is not None:
+        address = await _property_address(db, property_id=property_id, organization_id=organization_id)
+        if address:
+            return address, lease_id
 
     applicant = await applicant_repo.get(
         db,
