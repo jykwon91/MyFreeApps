@@ -289,7 +289,9 @@ jobs:
               fi
               if [ $i -eq 30 ]; then
                 echo "::error::caddy not healthy after 30 attempts (status: $STATUS)"
-                app_compose logs caddy --tail=50
+                # The health log holds the probe's own output (wget's error). Caddy's access log is
+                # left out: it carries request URIs and client IPs, and this run's log is public.
+                docker inspect --format '{{json .State.Health.Log}}' "$(app_compose ps -q caddy)" || true
                 exit 1
               fi
               sleep 2

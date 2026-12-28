@@ -61,3 +61,6 @@ def test_deploy_waits_for_caddy_health(app_dir: Path) -> None:
     assert "Wait for caddy health check" in workflow, (
         f"deploy-{app_dir.name}.yml must fail when the caddy container is not healthy"
     )
+    # The run log is public: print the probe's health log, never caddy's access log (URIs, client IPs).
+    assert "json .State.Health.Log" in workflow
+    assert "logs caddy" not in workflow
