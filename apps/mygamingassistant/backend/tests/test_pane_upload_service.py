@@ -33,9 +33,9 @@ from app.services.game import pane_upload_service
 
 @pytest.fixture
 def patched_storage():
-    """Patch get_storage + _presigned_put so request_upload_url is IO-free."""
+    """Patch get_storage + presigned_put_url so request_upload_url is IO-free."""
     with patch.object(pane_upload_service, "get_storage") as get_storage, \
-         patch.object(pane_upload_service, "_presigned_put") as presign:
+         patch.object(pane_upload_service, "presigned_put_url") as presign:
         storage = MagicMock()
         get_storage.return_value = storage
         presign.return_value = "https://minio.test/presigned-put"

@@ -17,7 +17,6 @@ back on session close).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +35,7 @@ from app.repositories.game.lineup_repo import (
     update_lineup,
     zone_density,
 )
+from app.services.game.upload_url_signing import presigned_put_url
 from app.services.game.lineup_url_signing import (
     _object_key_from_value,  # noqa: F401 — re-exported for tests / call-site parity
     _sign_screenshot_url,
@@ -56,10 +56,6 @@ from app.services.game.reclassify_service import (  # noqa: F401
     reclassify,
     reclassify_source_pending,
 )
-
-# Presigned PUT URLs are valid for 15 minutes — enough time for the browser
-# to complete the upload, short enough to reduce exposure on leaked URLs.
-_UPLOAD_URL_TTL = timedelta(minutes=15)
 
 
 def _screenshot_key(user_id: uuid.UUID, lineup_id: uuid.UUID, slot: str) -> str:
@@ -88,21 +84,9 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
     stand_key = _screenshot_key(user_id, lineup_id, "stand")
     aim_key = _screenshot_key(user_id, lineup_id, "aim")
 
-    # minio-py presigned_put_object uses the internal client (same bucket,
-    # same credentials). The URL host will be the MINIO_ENDPOINT value, which
-    # is reachable by the browser in local dev (localhost:9000) and by the
-    # container network in production.
-    #
-    # In production the browser needs the *public* endpoint. We sign against
-    # the same client used for reads since presigned GET already handles the
-    # dual-endpoint case via generate_presigned_url on _public_client.
-    # For PUT we call the underlying minio client directly.
-    #
-    # _DualEndpointStorageClient wraps internal + public Minio instances.
-    # We expose a generate_presigned_put_url helper that uses the public
-    # client for signing so the browser URL resolves correctly.
-    stand_url = _presigned_put(storage, stand_key)
-    aim_url = _presigned_put(storage, aim_key)
+    # Signed with the browser-reachable client; see upload_url_signing.
+    stand_url = presigned_put_url(storage, stand_key)
+    aim_url = presigned_put_url(storage, aim_key)
 
     return UploadUrlResponse(
         lineup_id=lineup_id,
@@ -110,20 +94,6 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
         aim_upload_url=aim_url,
         stand_object_key=stand_key,
         aim_object_key=aim_key,
-    )
-
-
-def _presigned_put(storage, key: str) -> str:
-    """Sign a PUT URL using the public MinIO client when available."""
-    from platform_shared.core.storage import _DualEndpointStorageClient
-
-    if isinstance(storage, _DualEndpointStorageClient):
-        # Use the public-facing client so the browser can resolve the URL.
-        return storage._public_client.presigned_put_object(
-            storage.bucket, key, expires=_UPLOAD_URL_TTL
-        )
-    return storage._client.presigned_put_object(
-        storage.bucket, key, expires=_UPLOAD_URL_TTL
     )
 
 

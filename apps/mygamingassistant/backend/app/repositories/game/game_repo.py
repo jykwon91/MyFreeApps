@@ -20,6 +20,7 @@ from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.site import Site
 from app.models.game.utility_type import UtilityType
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 
 # ---------------------------------------------------------------------------
@@ -231,17 +232,13 @@ async def set_minimap_url(
     Transaction ownership lives here in the repository layer (mirrors
     ``lineup_repo`` per PR #687): ``platform_shared.db.session.get_db`` does
     NOT auto-commit, so a flush-only write is rolled back when the request
-    session closes. Routes/services delegating here must NOT also commit. On
-    failure the transaction is rolled back and the error re-raised so the
-    caller can surface it.
+    session closes. Routes/services delegating here must NOT also commit. A
+    failed write rolls back only itself (a SAVEPOINT) and reloads *map_obj*,
+    then the error is re-raised so the caller can surface it.
     """
-    map_obj.minimap_url = object_key
-    try:
+    async with committed_savepoint(db, map_obj):
+        map_obj.minimap_url = object_key
         await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return map_obj
 
 
@@ -252,7 +249,8 @@ async def commit_zone_polygon_updates(db: AsyncSession) -> None:
     documented contract, leaves the commit to the caller. Transaction
     ownership for the ``PATCH /api/maps/{map_id}/zones`` path lives here in
     the repo layer — the route/service must NOT commit. On failure the
-    transaction is rolled back and the error re-raised.
+    transaction is rolled back and the error re-raised: the flushed zone writes
+    are one request-scoped unit that only a whole-transaction rollback undoes.
     """
     try:
         await db.commit()

@@ -18,9 +18,11 @@ from app.core.ingestion_ledger_constants import OUTCOME_CLAIMED
 from app.core.sync_counts import SyncCounts
 from app.models.game.ingestion_chapter import IngestionChapter
 from app.models.game.ingestion_video import IngestionVideo
+from app.models.game.game import Game
 from app.models.game.lineup import Lineup
+from app.models.game.map import Map
 from app.models.game.source import Source
-from app.repositories.game import ingestion_ledger_repo, lineup_repo, source_repo
+from app.repositories.game import game_repo, ingestion_ledger_repo, lineup_repo, source_repo
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.lineup.column_write import commit_lineup_columns
 
@@ -50,9 +52,24 @@ async def _ledger_claim(db: AsyncSession) -> ChapterClaim:
     return ChapterClaim(chapter_id=chapter.id, claimed_at=_NOW, attempt=1)
 
 
+async def _seeded_map(db: AsyncSession) -> Map:
+    game = Game(slug="writer-fail", name="Writer Fail", side_a_label="T", side_b_label="CT")
+    db.add(game)
+    await db.flush()
+    map_obj = Map(game_id=game.id, slug="writer-fail-map", name="Writer Fail Map")
+    db.add(map_obj)
+    await db.commit()
+    return map_obj
+
+
+async def _set_minimap_to_a_too_long_key(db: AsyncSession, source: Source, lineup: Lineup) -> object:
+    return await game_repo.set_minimap_url(db, map_obj=await _seeded_map(db), object_key=_TOO_LONG)
+
+
 _FAILING_WRITES: dict[str, Write] = {
     "create": lambda db, source, lineup: lineup_repo.create_lineup(db, {"title": "t", "technique": _TOO_LONG}),
     "update": lambda db, source, lineup: lineup_repo.update_lineup(db, lineup, {"technique": _TOO_LONG}),
+    "minimap": _set_minimap_to_a_too_long_key,
     "hide": _hide_when_the_flush_fails,
     "accept": lambda db, source, lineup: lineup_repo.accept_lineup(db, lineup, {"technique": _TOO_LONG}),
     "sync_stats": lambda db, source, lineup: source_repo.record_sync_stats(
@@ -84,6 +101,19 @@ async def test_a_failed_write_leaves_the_source_and_lineup_readable_and_raises(
     assert (source.id, source.config_json, lineup.id, lineup.technique) == (
         source.id, {"url": "https://www.youtube.com/playlist?list=PLx"}, lineup.id, None,
     )
+
+
+@pytest.mark.asyncio
+async def test_a_failed_minimap_write_reloads_the_map_instead_of_keeping_the_rejected_key(
+    db: AsyncSession,
+) -> None:
+    map_obj = await _seeded_map(db)
+
+    with pytest.raises(Exception):  # noqa: B017
+        await game_repo.set_minimap_url(db, map_obj=map_obj, object_key=_TOO_LONG)
+
+    assert map_obj.minimap_url is None
+    assert (await game_repo.set_minimap_url(db, map_obj=map_obj, object_key="maps/a.png")).minimap_url == "maps/a.png"
 
 
 @pytest.mark.asyncio

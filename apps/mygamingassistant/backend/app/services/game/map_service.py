@@ -19,7 +19,6 @@ the map-domain equivalent. Storage of minimaps follows the same convention:
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 from typing import Optional
 
 from fastapi import HTTPException
@@ -33,9 +32,9 @@ from app.schemas.game.map_schemas import (
     MapMinimapUpdated,
     ZonePolygonFailure,
 )
+from app.services.game.upload_url_signing import presigned_put_url
 
-# Mirrors lineup_service: 15-minute PUT TTL, 24-hour GET TTL.
-_UPLOAD_URL_TTL = timedelta(minutes=15)
+# 24-hour GET TTL (the PUT TTL is upload_url_signing.UPLOAD_URL_TTL).
 _READ_URL_TTL = 24 * 3600  # seconds
 
 # 5 MB cap on uploaded minimaps. CS2 radars from pak01_dir.vpk are well under
@@ -66,7 +65,7 @@ def generate_minimap_upload_url(map_id: uuid.UUID) -> tuple[str, str]:
     """
     storage = get_storage()
     key = minimap_object_key(map_id)
-    put_url = _presigned_put(storage, key)
+    put_url = presigned_put_url(storage, key)
     return put_url, key
 
 
@@ -193,27 +192,8 @@ async def update_map_zones(
 
 
 # ---------------------------------------------------------------------------
-# Internal helpers — mirror lineup_service._presigned_put / _stat_object
+# Internal helpers
 # ---------------------------------------------------------------------------
-
-def _presigned_put(storage, key: str) -> str:
-    """Sign a PUT URL using the public MinIO client when available.
-
-    Same logic as ``lineup_service._presigned_put`` — split into a private
-    helper so future bucket / endpoint changes only need updating in one
-    place (kept inline rather than imported to keep service modules
-    independently movable).
-    """
-    from platform_shared.core.storage import _DualEndpointStorageClient
-
-    if isinstance(storage, _DualEndpointStorageClient):
-        return storage._public_client.presigned_put_object(
-            storage.bucket, key, expires=_UPLOAD_URL_TTL
-        )
-    return storage._client.presigned_put_object(
-        storage.bucket, key, expires=_UPLOAD_URL_TTL
-    )
-
 
 def _stat_object(storage, key: str) -> Optional[dict]:
     """Return {size, content_type} for a MinIO object, or None on miss.
