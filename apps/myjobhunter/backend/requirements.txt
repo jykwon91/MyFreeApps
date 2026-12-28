@@ -8,7 +8,7 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.25.0
+anthropic==2.16.0
     # via myjobhunter-backend
 anyio==4.16.0
     # via
@@ -18,7 +18,7 @@ anyio==4.16.0
     #   myjobhunter-backend
     #   starlette
     #   watchfiles
-apscheduler==3.11.4
+apscheduler==3.11.3
     # via myjobhunter-backend
 argon2-cffi==25.1.0
     # via
@@ -30,7 +30,7 @@ asyncpg==0.32.0
     # via
     #   myjobhunter-backend
     #   platform-shared
-bcrypt==5.1.0
+bcrypt==5.0.0
     # via
     #   passlib
     #   pwdlib
@@ -95,9 +95,9 @@ fastapi-users==15.0.5
     #   myjobhunter-backend
 fastapi-users-db-sqlalchemy==7.0.0
     # via fastapi-users
-fastembed==0.10.0
+fastembed==0.9.1
     # via myjobhunter-backend
-filelock==4.7.0
+filelock==4.3.2
     # via huggingface-hub
 flatbuffers==25.12.19
     # via onnxruntime
@@ -112,11 +112,11 @@ h11==0.16.0
     #   httpcore
     #   httpcore2
     #   uvicorn
-hf-xet==1.8.2 ; platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+hf-xet==1.8.0 ; platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
     # via huggingface-hub
 httpcore==1.0.9
     # via httpx
-httpcore2==2.18.2 ; sys_platform != 'emscripten'
+httpcore2==2.17.0 ; sys_platform != 'emscripten'
     # via httpx2
 httptools==0.9.0
     # via uvicorn
@@ -125,7 +125,7 @@ httpx==0.29.0
     #   huggingface-hub
     #   myjobhunter-backend
     #   platform-shared
-httpx2==2.18.2
+httpx2==2.17.0
     # via anthropic
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
@@ -143,9 +143,9 @@ idna==3.22
     #   requests
 iniconfig==2.3.1
     # via pytest
-jiter==0.21.0
+jiter==0.19.0
     # via anthropic
-loguru==0.8.0
+loguru==0.7.3
     # via fastembed
 lxml==6.2.1
     # via myjobhunter-backend
@@ -153,7 +153,7 @@ makefun==1.16.0
     # via fastapi-users
 mako==1.4.3
     # via alembic
-mammoth==1.13.1
+mammoth==1.13.0
     # via myjobhunter-backend
 markupsafe==3.0.4
     # via mako
@@ -161,7 +161,7 @@ minio==7.2.20
     # via
     #   myjobhunter-backend
     #   platform-shared
-mmh3==5.3.2
+mmh3==5.3.1
     # via fastembed
 numpy==2.5.5
     # via
@@ -169,7 +169,7 @@ numpy==2.5.5
     #   onnxruntime
 onnxruntime==1.32.0
     # via fastembed
-opentelemetry-api==1.46.2
+opentelemetry-api==1.45.3
     # via
     #   anthropic
     #   platform-shared
@@ -188,7 +188,7 @@ pillow==13.0.0
     #   weasyprint
 pluggy==1.7.0
     # via pytest
-protobuf==7.37.1
+protobuf==7.36.2
     # via onnxruntime
 psycopg2-binary==2.9.13
     # via myjobhunter-backend
@@ -198,7 +198,7 @@ py-rust-stemmers==0.1.8
     # via fastembed
 pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
-pycryptodome==4.8.0
+pycryptodome==4.7.0
     # via minio
 pydantic==2.14.4
     # via
@@ -215,18 +215,18 @@ pydantic-settings==2.16.4
     #   platform-shared
 pydyf==0.13.0
     # via weasyprint
-pygments==2.21.1
+pygments==2.21.0
     # via pytest
 pyjwt==2.15.1
     # via
     #   fastapi-users
     #   myjobhunter-backend
     #   platform-shared
-pyotp==2.12.5
+pyotp==2.12.2
     # via platform-shared
-pypdf==7.4.2
+pypdf==7.2.0
     # via myjobhunter-backend
-pyphen==0.19.0
+pyphen==0.18.1
     # via weasyprint
 pytest==9.2.0
     # via
@@ -238,13 +238,13 @@ python-dotenv==1.2.4
     # via
     #   pydantic-settings
     #   uvicorn
-python-multipart==0.0.37
+python-multipart==0.0.34
     # via fastapi-users
-pyyaml==6.0.5
+pyyaml==6.0.4
     # via
     #   huggingface-hub
     #   uvicorn
-qrcode==8.3.1
+qrcode==8.2
     # via platform-shared
 requests==2.34.2
     # via fastembed
@@ -254,7 +254,7 @@ sentry-sdk==3.1.0
     #   platform-shared
 sniffio==1.3.1
     # via anthropic
-soupsieve==4.1.6
+soupsieve==4.1.4
     # via beautifulsoup4
 sqlalchemy==2.0.59
     # via
@@ -263,7 +263,7 @@ sqlalchemy==2.0.59
     #   fastapi-users-db-sqlalchemy
     #   myjobhunter-backend
     #   platform-shared
-starlette==1.11.2
+starlette==1.10.0
     # via fastapi
 tenacity==9.2.1
     # via myjobhunter-backend
@@ -275,7 +275,7 @@ tinyhtml5==2.1.0
     # via weasyprint
 tokenizers==0.23.3
     # via fastembed
-tqdm==4.70.2
+tqdm==4.70.1
     # via
     #   fastembed
     #   huggingface-hub
@@ -312,7 +312,7 @@ tzdata==2026.6
     #   tzlocal
 tzlocal==5.4.5
     # via apscheduler
-urllib3==2.8.1
+urllib3==2.8.0
     # via
     #   minio
     #   platform-shared
@@ -320,7 +320,7 @@ urllib3==2.8.1
     #   sentry-sdk
 uvicorn==0.58.0
     # via myjobhunter-backend
-uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
 watchfiles==1.3.0
     # via uvicorn
