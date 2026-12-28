@@ -15,11 +15,16 @@ USER_BUCKET_PREFIX = "mjh:ai:user:"
 # Background discovery scoring: one bucket per user, in micro-dollars, beside the global one.
 DISCOVERY_BUCKET_PREFIX = "mjh:ai:discovery:user:"
 # What one scored posting reserves: $0.04. Discovery scoring sends the same JOB_ANALYSIS_PROMPT as
-# an interactive analysis. Measured on production extraction_logs on 2026-12-21: 545 job_analysis
-# rows (535 of them discovery-like), average $0.0205, p95 $0.028, maximum $0.0315, so $0.04 sits
-# above the largest cost seen. (The interactive ANALYZE weight of 3 units, about $0.15, is a
-# deliberate worst case, not this measurement.) A flat amount, not scaled by
-# ``ai_estimated_cost_usd_per_unit``.
+# an interactive analysis. Production extraction_logs on 2026-12-21 (545 job_analysis rows, 535 of
+# them discovery-like) priced before cache tokens were counted: average $0.0205, p95 $0.028,
+# maximum $0.0315. Cache tokens now add the cached system prompt (about 2,900 tokens): $0.0009 on a
+# cache read, $0.0108 on the cache write that opens a pass after five idle minutes. So a cold call
+# costs $0.0388 at the p95 and $0.0423 at the maximum, and a 20-posting pass averages $0.0219
+# (one write, 19 reads). $0.04 covers the cold p95 and every warm call; only the single worst
+# cold call lands about 6% over, and the hold is reconciled by a log line, never refused.
+# tests/test_discovery_score_reservation.py recomputes these from the prompt and the rates.
+# (The interactive ANALYZE weight of 3 units, about $0.15, is a deliberate worst case, not this
+# measurement.) A flat amount, not scaled by ``ai_estimated_cost_usd_per_unit``.
 DISCOVERY_SCORE_COST_MICRO_USD = 40_000
 # One row per day, taken by whichever process logs that day's reconciliation first.
 RECONCILED_BUCKET = "mjh:ai:reconciled"
