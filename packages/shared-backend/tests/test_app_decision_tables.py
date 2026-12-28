@@ -10,7 +10,24 @@ from __future__ import annotations
 
 from platform_shared.infra import render as _render
 
-from tests.test_app_conformance import _ANTHROPIC_REQUIRED, _REPO_ROOT, _SUPPORT_LINK_FILE, _SUPPORT_ROUTING_FILE, _TWO_TIER_LIMITERS
+from tests.test_app_conformance import (
+    _ANTHROPIC_REQUIRED,
+    _BODY_LIMITED_APPS,
+    _EXPLICIT_ENVIRONMENT_EXEMPT,
+    _FOCUS_LISTENERS_PENDING,
+    _LEGACY_AUDIT_REGISTRY_APPS,
+    _NO_AUTO_DEPLOY,
+    _OPTIONAL_SIGN_IN_ROUTES,
+    _PASSWORD_RESET_HOOK_EXEMPT,
+    _POST_DEPLOY_APPS,
+    _REPO_ROOT,
+    _SENTRY_EXEMPT,
+    _SERVE_ONLY_BUNDLE_APPS,
+    _SHUTDOWN_DRAIN_EXEMPT,
+    _SUPPORT_LINK_FILE,
+    _SUPPORT_ROUTING_FILE,
+    _TWO_TIER_LIMITERS,
+)
 
 _ALL_APPS = set(_render._list_apps(_REPO_ROOT))
 
@@ -24,6 +41,24 @@ def test_every_app_is_in_every_decision_table() -> None:
     stale = {name: sorted(apps - _ALL_APPS) for name, apps in tables.items() if apps - _ALL_APPS}
     assert not missing, f"packages/shared-backend/tests/test_app_conformance.py: add the app to {missing}"
     assert not stale, f"these tables name an app that no longer exists: {stale}"
+
+
+def test_no_opt_out_list_names_an_app_that_no_longer_exists() -> None:
+    opt_outs = {
+        "_SENTRY_EXEMPT": set(_SENTRY_EXEMPT),
+        "_BODY_LIMITED_APPS": set(_BODY_LIMITED_APPS),
+        "_SERVE_ONLY_BUNDLE_APPS": set(_SERVE_ONLY_BUNDLE_APPS),
+        "_FOCUS_LISTENERS_PENDING": set(_FOCUS_LISTENERS_PENDING),
+        "_POST_DEPLOY_APPS": set(_POST_DEPLOY_APPS),
+        "_NO_AUTO_DEPLOY": set(_NO_AUTO_DEPLOY),
+        "_EXPLICIT_ENVIRONMENT_EXEMPT": set(_EXPLICIT_ENVIRONMENT_EXEMPT),
+        "_PASSWORD_RESET_HOOK_EXEMPT": set(_PASSWORD_RESET_HOOK_EXEMPT),
+        "_SHUTDOWN_DRAIN_EXEMPT": set(_SHUTDOWN_DRAIN_EXEMPT),
+        "_LEGACY_AUDIT_REGISTRY_APPS": set(_LEGACY_AUDIT_REGISTRY_APPS),
+        "_OPTIONAL_SIGN_IN_ROUTES": set(_OPTIONAL_SIGN_IN_ROUTES),
+    }
+    stale = {name: sorted(apps - _ALL_APPS) for name, apps in opt_outs.items() if apps - _ALL_APPS}
+    assert not stale, f"these opt-out lists in test_app_conformance.py name an app that no longer exists: {stale}"
 
 
 def test_every_app_has_a_support_routing_and_login_file() -> None:
