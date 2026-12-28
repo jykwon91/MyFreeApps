@@ -134,5 +134,5 @@ test("a follow-up changed on another device shows in the dialog once a draft com
 
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => stub.patched).toEqual([{ follow_up_message: "Written on the phone, then here" }]);
-  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("This person was changed since you opened it. Review them and try again.", { exact: true })).toHaveCount(0);
 });

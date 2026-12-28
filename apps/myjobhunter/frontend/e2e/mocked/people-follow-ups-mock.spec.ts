@@ -108,7 +108,7 @@ test("a status change refused because it changed on another device says so and s
   await row.getByRole("button", { name: /Status of Sam Lee/ }).click();
   await page.getByRole("menuitemradio", { name: "Messaged" }).click();
 
-  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toBeVisible();
+  await expect(page.getByText("This person was changed since you opened it. Review them and try again.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connected (1)" })).toBeVisible();
   expect(stub.patched).toEqual([{ status: "messaged" }]);
 });
