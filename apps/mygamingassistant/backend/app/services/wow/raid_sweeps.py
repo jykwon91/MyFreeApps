@@ -20,7 +20,9 @@ this tick, and the outbox drains as usual.
    undone.  No DMs.  Sign-ups still open close here, so a raid short of its
    minimum is cancelled as at the deadline.
 3. **Completion.**  A ``scheduled`` raid ``COMPLETE_AFTER`` past its start is
-   marked ``completed`` (``wow_raid_event_repo.complete_started_events``).
+   marked ``completed`` (``wow_raid_event_repo.complete_started_events``), and
+   its post re-rendered once as finished, after the commit and within the run's
+   time budget (a post left over catches up on its next refresh).
 4. **Post deletion.**  A completed or cancelled raid whose leader set its post
    to go (Raid: Edit → Advanced → Delete the post) has it deleted that long
    after its end, once: the stamp (``post_deleted_at``) lands first, the
@@ -98,10 +100,7 @@ async def run_before_claims(scope: SessionScope, clock: Clock, stats: RunStats, 
         logger.exception("raid_notifications: the start sweep failed")
 
     try:
-        async with scope() as db:
-            stats.completed_events = await wow_raid_event_repo.complete_started_events(
-                db, started_before=clock() - COMPLETE_AFTER
-            )
+        await _complete_finished(scope, clock, stats, stop_at)
     except Exception:
         logger.exception("raid_notifications: completing finished raids failed")
 
@@ -125,6 +124,18 @@ async def run_before_claims(scope: SessionScope, clock: Clock, stats: RunStats, 
         await _sweep(functools.partial(_repeat_one, posted=set()), scope, clock, stats, stop_at)
     except Exception:
         logger.exception("raid_notifications: posting repeating raids failed")
+
+
+async def _complete_finished(scope: SessionScope, clock: Clock, stats: RunStats, stop_at: float) -> None:
+    """Mark the raids ``COMPLETE_AFTER`` past their start completed, then show it on their posts."""
+    async with scope() as db:
+        completed = await wow_raid_event_repo.complete_started_events(db, started_before=clock() - COMPLETE_AFTER)
+    stats.completed_events = len(completed)
+    loop = asyncio.get_running_loop()
+    for event_id in completed:
+        if loop.time() >= stop_at:
+            return
+        await raid_publisher.refresh_public_message(event_id)
 
 
 async def _sweep(step: _Step, scope: SessionScope, clock: Clock, stats: RunStats, stop_at: float) -> None:

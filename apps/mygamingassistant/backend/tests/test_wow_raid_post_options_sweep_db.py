@@ -166,7 +166,7 @@ async def test_the_tick_that_completes_a_raid_unpins_then_deletes_its_post(
     bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
 ) -> None:
     db = bound_unit_of_work
-    # Seven hours since the start: one tick starts the raid, completes it, then deletes its post.
+    # Seven hours since the start: one tick starts the raid, completes it (its post shown as finished), then deletes its post.
     event = await _raid(db, starts_at=_NOW - timedelta(hours=7), pin=True, pinned=True, delete_after=3)
 
     stats = await process_due_notifications(now=_NOW)
@@ -174,6 +174,7 @@ async def test_the_tick_that_completes_a_raid_unpins_then_deletes_its_post(
     assert _post_calls(fake_discord) == [
         ("PATCH", _POST_PATH),
         ("DELETE", f"/channels/{CHANNEL}/messages/pins/{_POST}"),
+        ("PATCH", _POST_PATH),
         ("DELETE", _POST_PATH),
     ]
     await db.refresh(event)

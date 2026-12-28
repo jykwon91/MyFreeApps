@@ -360,12 +360,12 @@ async def mark_completed(
     return event
 
 
-async def complete_started_events(db: AsyncSession, *, started_before: datetime) -> int:
+async def complete_started_events(db: AsyncSession, *, started_before: datetime) -> list[uuid.UUID]:
     """Flip every ``scheduled`` event that started before *started_before* to ``completed``.
 
     Run by the notification worker each tick so finished raids drop out of
     ``scheduled`` (listings, autocomplete, the worker's own sends).  Returns
-    the number of events completed.
+    the ids of the events completed, so their posts can be re-rendered.
     """
     result = await db.execute(
         update(WowRaidEvent)
@@ -374,9 +374,10 @@ async def complete_started_events(db: AsyncSession, *, started_before: datetime)
             WowRaidEvent.starts_at < started_before,
         )
         .values(status="completed", updated_at=func.now())
+        .returning(WowRaidEvent.id)
     )
     await db.flush()
-    return result.rowcount or 0
+    return list(result.scalars().all())
 
 
 async def lock_deadline_due(db: AsyncSession, now: datetime) -> WowRaidEvent | None:

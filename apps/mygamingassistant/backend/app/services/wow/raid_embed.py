@@ -70,7 +70,7 @@ from app.services.wow.raid_advanced import post_lines
 from app.services.wow.raid_banners import banner_url
 from app.services.wow.raid_catalog import TANK_COLUMN, column_icon, column_label
 from app.services.wow.raid_colors import DEFAULT_COLOR
-from app.services.wow.raid_deadline import CLOSED_HINT, STARTED_HINT, is_started, status_lines
+from app.services.wow.raid_deadline import CLOSED_HINT, FINISHED_HINT, STARTED_HINT, is_started, status_lines
 from app.services.wow.raid_details import leader_name, mention_roles
 from app.services.wow.raid_limits import Limits, role_row
 from app.services.wow.raid_post_buttons import build_signup_components
@@ -122,7 +122,6 @@ NO_MENTIONS: Final[dict[str, Any]] = {"parse": []}
 _OPEN_STATUSES: Final = ("draft", "scheduled")
 _FOOTER_HINTS: Final[dict[str, str]] = {
     "cancelled": "This raid was cancelled.",
-    "completed": CLOSED_HINT,
 }
 # The lists under the columns: (status, label, icon).
 STATUS_LISTS: Final = (
@@ -361,13 +360,18 @@ def _cancel_line(event: WowRaidEvent) -> str:
     return "**This raid has been cancelled.**"
 
 
-def _footer(event: WowRaidEvent) -> str:
-    hint = _FOOTER_HINTS.get(event.status, SIGN_UP_HINT)
+def _footer_hint(event: WowRaidEvent) -> str:
+    if event.status == "completed":  # finished outranks started and closed
+        return FINISHED_HINT
     if is_started(event):
-        hint = STARTED_HINT
-    elif event.closed_at is not None and event.status == "scheduled":
-        hint = CLOSED_HINT
-    return f"ID {str(event.id)[:6]} · {hint}"
+        return STARTED_HINT
+    if event.closed_at is not None and event.status == "scheduled":
+        return CLOSED_HINT
+    return _FOOTER_HINTS.get(event.status, SIGN_UP_HINT)
+
+
+def _footer(event: WowRaidEvent) -> str:
+    return f"ID {str(event.id)[:6]} · {_footer_hint(event)}"
 
 
 def _banner(event: WowRaidEvent) -> str | None:

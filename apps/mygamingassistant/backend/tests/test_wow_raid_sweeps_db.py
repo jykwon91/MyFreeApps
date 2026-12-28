@@ -28,7 +28,7 @@ from app.models.wow.wow_raid_guild import WowRaidGuild
 from app.repositories.wow import wow_raid_event_repo, wow_raid_guild_repo, wow_raid_member_pref_repo
 from app.services.discord import raid_publisher, rest
 from app.services.discord.raid_deadline_copy import closed_dm
-from app.services.wow.raid_deadline import STARTED_HINT
+from app.services.wow.raid_deadline import FINISHED_HINT, STARTED_HINT
 from app.services.wow.raid_embed import COLOR_CLOSED
 from app.services.wow.raid_notification_worker import process_due_notifications
 
@@ -182,8 +182,40 @@ async def test_after_downtime_a_finished_raid_is_greyed_before_its_completed(
     assert (stats.deadline_closed, stats.started, stats.completed_events) == (0, 1, 1)
     await db.refresh(event)
     assert event.status == "completed" and event.deadline_applied_at is None
-    assert _edited(fake_discord)["embeds"][0]["footer"]["text"].endswith(STARTED_HINT)
+    started, finished = fake_discord.public_edits()  # greyed as started, then shown as finished
+    assert started.body is not None and finished.body is not None
+    assert started.body["embeds"][0]["footer"]["text"].endswith(STARTED_HINT)
+    assert finished.body["embeds"][0]["footer"]["text"].endswith(FINISHED_HINT)
     assert fake_discord.find("POST", "/users/@me/channels") == []  # a deadline long gone DMs nobody
+
+
+async def test_a_raid_completed_by_the_sweep_has_its_post_shown_as_finished_once(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW - timedelta(hours=7))
+    await wow_raid_event_repo.set_start_applied(db, event, _NOW - timedelta(hours=7))
+
+    stats = await process_due_notifications(now=_NOW)
+    assert (stats.started, stats.completed_events) == (0, 1)
+    assert _edited(fake_discord)["embeds"][0]["footer"]["text"].endswith(FINISHED_HINT)
+
+    fake_discord.clear()
+    again = await process_due_notifications(now=_NOW + timedelta(minutes=1))
+    assert again.completed_events == 0
+    assert fake_discord.public_edits() == []
+
+
+async def test_a_raid_not_yet_past_the_completion_age_keeps_its_started_post(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _raid(db, starts_at=_NOW - timedelta(hours=5))
+    await wow_raid_event_repo.set_start_applied(db, event, _NOW - timedelta(hours=5))
+
+    stats = await process_due_notifications(now=_NOW)
+    assert stats.completed_events == 0
+    assert fake_discord.public_edits() == []
 
 
 @pytest.mark.parametrize("status", ["draft", "cancelled"])

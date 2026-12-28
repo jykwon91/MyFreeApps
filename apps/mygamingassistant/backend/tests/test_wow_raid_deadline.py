@@ -168,6 +168,8 @@ def test_the_posts_line_says_started_closed_or_when_sign_ups_close() -> None:
     assert _status(**_BY_DEADLINE, start_applied_at=_STARTS) == ["**This raid has started.**"]
     assert _status(start_applied_at=_STARTS) == ["**This raid has started.**"]
     assert _status(**_DEADLINE, status="cancelled") == []
+    assert _status(start_applied_at=_STARTS, status="completed") == ["**This raid has finished.**"]
+    assert _status(**_DEADLINE, **_BY_LEADER, status="completed") == ["**This raid has finished.**"]
 
 
 # ---------------------------------------------------------------------------
