@@ -13,7 +13,7 @@ import logging
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Result, case, select, update
+from sqlalchemy import ColumnElement, Result, case, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Executable
@@ -253,6 +253,43 @@ async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: 
         values = {"outcome": OUTCOME_FAILED, "attempt_count": IngestionChapter.attempt_count - 1}
     stmt = update(IngestionChapter).where(_held(claim)).values(**values).returning(IngestionChapter.outcome)
     return (await _write(db, stmt)).scalar_one_or_none()
+
+
+async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> None:
+    """Hand back the attempt each of ``claims`` was charged, for chapters that are failed or abandoned.
+
+    For chapters a sync charged an attempt before it found the fault was not theirs. A chapter
+    that fault abandoned goes back to ``failed``, and its video is reopened (``completed_at``
+    cleared: a video with a failed chapter is not complete). Only a row still at the attempt
+    number the claim was given is touched: the fence is the attempt number, not who owns the
+    claim. A chapter another sync has claimed or failed since has moved on and is left alone; one
+    whose claim was taken over and then handed back by an outage is back at that number and can
+    be refunded to N-1, which is harmless. Both writes commit together.
+    """
+    if not claims:
+        return
+    keys = tuple_(IngestionChapter.id, IngestionChapter.attempt_count).in_(
+        [(claim.chapter_id, claim.attempt) for claim in claims]
+    )
+    async with committed_savepoint(db):
+        refunded = (
+            await db.execute(
+                update(IngestionChapter)
+                .where(
+                    keys,
+                    IngestionChapter.outcome.in_((OUTCOME_FAILED, OUTCOME_ABANDONED)),
+                    IngestionChapter.attempt_count > 0,
+                )
+                .values(outcome=OUTCOME_FAILED, attempt_count=IngestionChapter.attempt_count - 1, updated_at=now)
+                .returning(IngestionChapter.youtube_video_id)
+            )
+        ).scalars().all()
+        if refunded:
+            await db.execute(
+                update(IngestionVideo)
+                .where(IngestionVideo.youtube_video_id.in_(set(refunded)))
+                .values(completed_at=None, updated_at=now)
+            )
 
 
 async def reset_abandoned_chapters(
