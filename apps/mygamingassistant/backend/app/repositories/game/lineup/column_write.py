@@ -13,6 +13,7 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 _LINEUP_COLUMNS = frozenset(Lineup.__table__.columns.keys())
 
@@ -27,16 +28,7 @@ async def commit_lineup_columns(db: AsyncSession, lineup: Lineup, **columns: obj
     unknown = columns.keys() - _LINEUP_COLUMNS
     if unknown:
         raise ValueError(f"not lineup columns: {sorted(unknown)}")
-    try:
-        async with db.begin_nested():
-            for name, value in columns.items():
-                setattr(lineup, name, value)
-    except Exception:
-        await db.refresh(lineup)
-        raise
-    try:
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
+    async with committed_savepoint(db, lineup):
+        for name, value in columns.items():
+            setattr(lineup, name, value)
     return lineup
