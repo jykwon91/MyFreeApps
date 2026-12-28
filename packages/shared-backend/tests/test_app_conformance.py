@@ -671,7 +671,7 @@ class TestInfraTemplateDrift:
     the template owns the shape.
     """
 
-    @pytest.mark.parametrize("app", ["mybookkeeper", "myjobhunter", "mygamingassistant", "mypizzatracker", "myrecipes", "mylanguagetutor"])
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_no_drift(self, app: str) -> None:
         try:
             from platform_shared.infra.render import _repo_root, diff_app

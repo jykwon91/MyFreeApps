@@ -13,6 +13,11 @@ def test_a_test_asserting_no_problems_counts() -> None:
     assert runs_the_anonymous_route_walk(source)
 
 
+def test_an_unrelated_name_called_skip_does_not_refuse() -> None:
+    source = _IMPORT + "def skip(x):\n    return x\ndef test_walk():\n    skip(1)\n    assert anonymous_route_problems(app, exempt={}) == []\n"
+    assert runs_the_anonymous_route_walk(source)
+
+
 def test_other_marks_do_not_stop_it_counting() -> None:
     source = _IMPORT + "import pytest\n@pytest.mark.asyncio\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n"
     assert runs_the_anonymous_route_walk(source)
@@ -30,6 +35,13 @@ def test_other_marks_do_not_stop_it_counting() -> None:
         pytest.param(_IMPORT + "import pytest\n@pytest.mark.xfail\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="xfail"),
         pytest.param(_IMPORT + "import pytest\npytestmark = pytest.mark.skip(reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="module-mark"),
         pytest.param(_IMPORT + "import pytest\ndef test_walk():\n    pytest.skip('x')\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="skip-call"),
+        pytest.param(_IMPORT + "from pytest import mark\n@mark.skip(reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="from-import-mark"),
+        pytest.param(_IMPORT + "from pytest import mark as m\n@m.skipif(True, reason='x')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="aliased-mark"),
+        pytest.param(_IMPORT + "from pytest import skip\ndef test_walk():\n    skip('x')\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="from-import-skip"),
+        pytest.param(_IMPORT + "import pytest as pt\n@pt.mark.skip\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="aliased-pytest"),
+        pytest.param(_IMPORT + "import pytest\ndef test_walk():\n    pytest.importorskip('app')\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="importorskip-in-test"),
+        pytest.param(_IMPORT + "import pytest\npytest.importorskip('app')\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="importorskip-module"),
+        pytest.param(_IMPORT + "import pytest\npytestmark: list = [pytest.mark.skip]\ndef test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="annotated-pytestmark"),
         pytest.param(
             "from platform_shared.testing.anonymous_routes import anonymous_route_problems as walk\n"
             "def test_walk():\n    assert walk(app, exempt={}) == []\n",

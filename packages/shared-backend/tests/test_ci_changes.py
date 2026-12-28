@@ -24,6 +24,10 @@ _WORKFLOWS = _REPO_ROOT / ".github" / "workflows"
 _SCRIPT = _REPO_ROOT / ".github" / "scripts" / "ci_changes.py"
 _GATED_APPS = ["mybookkeeper", "myjobhunter"]
 _WEB_APPS = _render._list_apps(_REPO_ROOT)
+# Apps with a phone app: their `mobile/` paths are carved out of the web CI.
+_PHONE_APPS = [
+    app for app in _WEB_APPS if _render.is_mobile_app(yaml.safe_load((_REPO_ROOT / "apps" / app / "app.yaml").read_text(encoding="utf-8")))
+]
 # Every other app: its web CI runs only when its own paths change (`_web_app_rules` in ci_changes.py).
 _PATH_FILTERED_APPS = [app for app in _WEB_APPS if app not in (*_GATED_APPS, "mygamingassistant")]
 
@@ -47,7 +51,7 @@ class TestPhoneOnlyChanges:
     """Phone code has its own workflows (ci-mobile-<app>.yml): a PR that only changes it must not
     run the website/backend CI of the apps whose gates carve it out."""
 
-    @pytest.mark.parametrize("app", [*_GATED_APPS, "mygamingassistant", "mylanguagetutor", "myrecipes", "myquicklist"])
+    @pytest.mark.parametrize("app", _PHONE_APPS)
     def test_phone_only_change_is_not_relevant(self, app: str) -> None:
         flags = _flags(f"apps/{app}/mobile/src/App.tsx", "packages/shared-mobile/src/theme.ts")
         assert flags[app] == "false"
