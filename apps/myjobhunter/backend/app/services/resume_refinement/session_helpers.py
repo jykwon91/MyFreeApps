@@ -23,7 +23,7 @@ from app.services.ai_usage import ai_quota_service
 from app.services.ai_usage.ai_budget import AiBudget
 from app.services.ai_usage.background_allowance import BackgroundAllowance
 from app.services.resume_refinement import rewrite_service
-from app.services.resume_refinement.cached_proposal import is_cached_proposal_usable
+from app.services.resume_refinement.cached_proposal import is_cached_proposal_usable, usable_cached_indexes
 from app.services.resume_refinement.errors import (
     SessionNotActive,
     SessionNotFound,
@@ -364,11 +364,11 @@ async def _prefetch_all_proposals(
     """Generate proposals for every critique target in parallel and
     populate ``proposal_cache``.
 
-    Called once at session start, from the refinement-prepare worker
-    (``WORKER_CLAUDE_RETRY``), so the operator's first navigation
-    forward — and every navigation after — is a cache hit. Per-target
-    Claude failures degrade gracefully: those targets are simply left
-    out of the cache and will generate on first visit.
+    Called at session start, from the refinement-prepare worker
+    (``WORKER_CLAUDE_RETRY``), so every navigation is a cache hit. A retry
+    of the preparation (one charge covers them all) rewrites only targets
+    with no still-valid cached proposal. Per-target Claude failures degrade
+    gracefully: those targets are left out of the cache and generate later.
 
     Concurrency is capped at ``_PREFETCH_CONCURRENCY`` to avoid
     triggering Anthropic rate limits when a session has many targets.
@@ -392,6 +392,8 @@ async def _prefetch_all_proposals(
     # share the same session framing.
     prior_turns = await turn_repo.list_for_session(db, session.id)
     prior_context = _build_prior_context(prior_turns)
+    context_marker = _prior_context_marker(prior_turns)
+    cached = usable_cached_indexes(session, context_marker=context_marker)
     position = SessionPosition.of(session)
     await release_connection(db)
 
@@ -422,7 +424,7 @@ async def _prefetch_all_proposals(
             }
 
     results = await asyncio.gather(
-        *[_one(i, t) for i, t in enumerate(targets)],
+        *[_one(i, t) for i, t in enumerate(targets) if i not in cached],
     )
     session, unchanged = await reload_if_unchanged(db, session, position)
     if not unchanged:
@@ -430,7 +432,6 @@ async def _prefetch_all_proposals(
 
     # Every result is staged on the locked, freshly read row and committed
     # once, so the cache and counters are never written from a stale copy.
-    context_marker = _prior_context_marker(prior_turns)
     for entry in results:
         if entry is None:
             continue
