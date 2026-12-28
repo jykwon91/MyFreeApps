@@ -51,6 +51,7 @@ from app.services.jobs.resume_text_extractor import (
     extract_text,
 )
 from app.workers import resume_parser_healthcheck, resume_parser_worker
+from tests.resume_parse_support import make_fake_storage, upload_and_process
 from app.workers.resume_parser_worker import process_one
 
 # ---------------------------------------------------------------------------
@@ -308,15 +309,6 @@ class TestMapSkills:
 # ---------------------------------------------------------------------------
 
 
-def _make_fake_storage(text_bytes: bytes) -> MagicMock:
-    storage = MagicMock()
-    storage.generate_key.return_value = "resumes/fake-uuid/resume.pdf"
-    storage.upload_file.return_value = "resumes/fake-uuid/resume.pdf"
-    storage.generate_presigned_url.return_value = "https://example.com/presigned/resume.pdf"
-    storage.download_file.return_value = text_bytes
-    return storage
-
-
 _MINIMAL_CLAUDE_RESPONSE = {
     "work_history": [
         {
@@ -357,7 +349,7 @@ async def test_process_one_happy_path(user_factory, as_user, caplog):
     pdf_bytes = b"%PDF-1.4 placeholder"
     resume_text = "Jane Doe\nSoftware Engineer\nPython Expert\n"
 
-    fake_storage = _make_fake_storage(pdf_bytes)
+    fake_storage = make_fake_storage(pdf_bytes)
     fake_claude = AsyncMock(return_value=_MINIMAL_CLAUDE_RESPONSE)
     fake_extractor = AsyncMock(return_value=(resume_text, len(resume_text)))
 
@@ -406,7 +398,7 @@ async def test_process_one_text_extraction_failure(user_factory, as_user):
     user = await user_factory()
 
     pdf_bytes = b"%PDF-1.4 placeholder"
-    fake_storage = _make_fake_storage(pdf_bytes)
+    fake_storage = make_fake_storage(pdf_bytes)
     # Simulate the text extractor raising ResumeTextExtractionFailed (image-only)
     failing_extractor = AsyncMock(
         side_effect=ResumeTextExtractionFailed("no extractable text — the PDF may be image-only or scanned")
@@ -455,7 +447,7 @@ async def _process_with_claude_raising(as_user: Any, user: dict, sdk_error: Exce
 
     pdf_bytes = b"%PDF-1.4 placeholder"
     resume_text = "Jane Doe Engineer\n"
-    fake_storage = _make_fake_storage(pdf_bytes)
+    fake_storage = make_fake_storage(pdf_bytes)
     fake_extractor = AsyncMock(return_value=(resume_text, len(resume_text)))
     sdk_client = MagicMock()
     sdk_client.messages.create = AsyncMock(side_effect=sdk_error)
@@ -537,7 +529,7 @@ async def _process_with_worker_raising(as_user: Any, user: dict, target: str, er
     worker module) raising ``error``, and return the job as the API shows it."""
 
     pdf_bytes = b"%PDF-1.4 placeholder"
-    fake_storage = _make_fake_storage(pdf_bytes)
+    fake_storage = make_fake_storage(pdf_bytes)
     with patch("app.services.jobs.resume_upload_service.get_storage", return_value=fake_storage):
         async with (await as_user(user)) as authed:
             resp = await authed.post(
@@ -594,7 +586,7 @@ async def test_process_one_idempotency(user_factory, as_user):
     pdf_bytes = b"%PDF-1.4 placeholder"
     resume_text = "Jane Doe\n"
 
-    fake_storage = _make_fake_storage(pdf_bytes)
+    fake_storage = make_fake_storage(pdf_bytes)
     fake_extractor = AsyncMock(return_value=(resume_text, len(resume_text)))
     fake_claude = AsyncMock(return_value=_MINIMAL_CLAUDE_RESPONSE)
 
@@ -623,35 +615,6 @@ async def test_process_one_idempotency(user_factory, as_user):
 # ---------------------------------------------------------------------------
 
 
-async def _upload_and_process(as_user: Any, user: dict, claude_response: dict) -> str:
-    """Upload a resume through the API, run the worker once, return the job id."""
-    pdf_bytes = b"%PDF-1.4 placeholder"
-    resume_text = "Jane Doe\nEngineer\n"
-    fake_storage = _make_fake_storage(pdf_bytes)
-
-    async with (await as_user(user)) as authed:
-        with patch("app.services.jobs.resume_upload_service.get_storage", return_value=fake_storage):
-            resp = await authed.post(
-                "/resumes",
-                files={"file": ("resume.pdf", io.BytesIO(pdf_bytes), "application/pdf")},
-            )
-    assert resp.status_code == 201
-
-    with (
-        patch("app.workers.resume_parser_worker.get_storage", return_value=fake_storage),
-        patch(
-            "app.workers.resume_parser_worker.extract_text",
-            AsyncMock(return_value=(resume_text, len(resume_text))),
-        ),
-        patch(
-            "app.workers.resume_parser_worker.extract_resume",
-            AsyncMock(return_value=claude_response),
-        ),
-    ):
-        assert await process_one() is True
-    return resp.json()["id"]
-
-
 @pytest.fixture
 def refresh_mock(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     """Replace the profile-embedding computation (the same boundary the
@@ -668,7 +631,7 @@ async def test_parse_that_adds_rows_refreshes_profile_embedding(
 ):
     user = await user_factory()
 
-    await _upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
+    await upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
 
     refresh_mock.assert_awaited_once()
     assert refresh_mock.await_args.args[1] == uuid.UUID(user["id"])
@@ -679,10 +642,10 @@ async def test_reupload_with_no_profile_change_skips_embedding_refresh(
     user_factory, as_user, refresh_mock: AsyncMock,
 ):
     user = await user_factory()
-    await _upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
+    await upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
     refresh_mock.reset_mock()
 
-    await _upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
+    await upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
 
     refresh_mock.assert_not_awaited()
 
@@ -692,7 +655,7 @@ async def test_reupload_adding_only_a_skill_refreshes_embedding(
     user_factory, as_user, refresh_mock: AsyncMock,
 ):
     user = await user_factory()
-    await _upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
+    await upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
     refresh_mock.reset_mock()
 
     with_new_skill = {
@@ -702,7 +665,7 @@ async def test_reupload_adding_only_a_skill_refreshes_embedding(
             {"name": "Kubernetes", "category": "tool", "years_experience": 1},
         ],
     }
-    await _upload_and_process(as_user, user, with_new_skill)
+    await upload_and_process(as_user, user, with_new_skill)
 
     refresh_mock.assert_awaited_once()
 
@@ -719,7 +682,7 @@ async def test_embedding_model_failure_keeps_job_complete(
     )
     user = await user_factory()
 
-    job_id = await _upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
+    job_id = await upload_and_process(as_user, user, _MINIMAL_CLAUDE_RESPONSE)
 
     async with (await as_user(user)) as authed:
         job_resp = await authed.get(f"/resume-upload-jobs/{job_id}")

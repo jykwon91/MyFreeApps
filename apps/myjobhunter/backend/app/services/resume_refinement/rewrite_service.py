@@ -119,12 +119,12 @@ async def run_rewrite(
             confirmed_facts=confirmed_facts,
         )
         if flagged:
+            # Counts only: the terms are the resume's own numbers and names, and this line reaches Sentry.
             logger.warning(
-                "Hallucination guard flagged proposal for session %s "
-                "(prior flags for target: %d): %s",
+                "Hallucination guard flagged %d term(s) in a proposal for session %s (prior flags for target: %d)",
+                len(flagged),
                 session_id,
                 prior_flag_count,
-                flagged[:5],
             )
             response.update(
                 kind="clarify",
