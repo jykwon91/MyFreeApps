@@ -46,7 +46,10 @@ export default function PendingProposalCard({
   const pendingEcho = proposal.pendingEcho;
 
   const echoCallbackRef = useRef(onPendingEchoChange);
-  echoCallbackRef.current = onPendingEchoChange;
+  // Declared before the effects that read it, so it is current when they run.
+  useEffect(() => {
+    echoCallbackRef.current = onPendingEchoChange;
+  });
   useEffect(() => {
     echoCallbackRef.current?.(pendingEcho ? { text: pendingEcho } : null);
   }, [pendingEcho]);
