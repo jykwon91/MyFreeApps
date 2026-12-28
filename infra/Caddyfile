@@ -137,7 +137,7 @@ myquicklist.myfreeapps.org {
         -Server
     }
 
-    reverse_proxy 127.0.0.1:8104
+    reverse_proxy 127.0.0.1:8106
 }
 
 # MyLanguageTutor — separate subdomain. New app (no sslip.io legacy address).

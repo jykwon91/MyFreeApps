@@ -1,7 +1,7 @@
 app_slug: myquicklist
 app_display_name: MyQuickList
 api_port: 8012
-caddy_host_port: 8104
+caddy_host_port: 8106
 node_version: '20'
 postgres_image: postgres:16
 has_minio_subdomain: false

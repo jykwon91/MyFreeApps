@@ -109,7 +109,7 @@ services:
     pids_limit: 64
     ports:
       # Bind only to localhost — host Caddy is the public front door and proxies here.
-      - "127.0.0.1:8104:80"
+      - "127.0.0.1:8106:80"
     environment:
       DOMAIN: ${DOMAIN:-localhost}
     volumes:

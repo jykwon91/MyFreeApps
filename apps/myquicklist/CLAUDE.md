@@ -52,7 +52,7 @@ apps/myquicklist/
 
 | Service | Port |
 |---|---|
-| Caddy (docker) | 8104 (host) -> :80 (container) |
+| Caddy (docker) | 8106 (host) -> :80 (container) |
 | Backend (uvicorn) | 8012 |
 | Frontend (dev) | 5188 |
 | Frontend (mocked Playwright) | 5189 |
@@ -168,12 +168,12 @@ then dispatch the "Seed VPS env files" workflow:
 
 **Routing:**
 - Domain: `myquicklist.myfreeapps.org`
-- Host Caddy proxies to docker Caddy on `127.0.0.1:8104`
+- Host Caddy proxies to docker Caddy on `127.0.0.1:8106`
 - Docker Caddy owns `/api/*` -> backend proxy, SPA fallback, security headers
 
 **Health check:**
 ```bash
-curl http://127.0.0.1:8104/health
+curl http://127.0.0.1:8106/health
 ```
 
 ## Tech Debt Policy
