@@ -163,7 +163,9 @@ async def refuse_past_real_ceiling(budget: AiBudget) -> None:
     ``claude_service`` checks it right before every Claude call, after the budget check, so a job
     that started under the ceiling (a preparation's many rewrites, a discovery pass) stops at its
     next call: real spend passes the ceiling by at most the calls already sent. A charge whose own
-    call never ran is handed back first (``refund`` keeps a spent one).
+    call never ran is handed back first (``refund`` keeps a spent one). The overshoot is bounded
+    by the calls in flight: up to ``_PREFETCH_CONCURRENCY`` (5) for a preparation's prefetch, one
+    for any other job, plus reservations made together (bounded by the estimate bucket).
     """
     day = utc_today()
     async with unit_of_work() as db:
@@ -228,7 +230,9 @@ async def refund(charge: AiQuotaCharge) -> None:
     once: it is marked before the release, so a repeat can't hand back another reservation's units.
     """
     if charge.refund_state.refunded:
-        logger.warning(
+        # Expected: the pre-call ceiling check refunds a charge, then the route's own handler
+        # refunds it again. Nothing is handed back twice.
+        logger.debug(
             "ai quota: refund refused, already refunded user_id=%s kind=%s", charge.user_id, charge.kind.value,
         )
         return

@@ -210,17 +210,21 @@ async def call_claude_with_meta(
         raise
 
     # Success: the usage-log write is load-bearing for budget enforcement,
-    # so its failure propagates (see ``_record_log``).
-    await _record_log(
-        user_id=user_id,
-        context_id=context_id,
-        context_type=context_type,
-        message=message,
-        duration_ms=int((time.monotonic() - started_at) * 1000),
-        status="success",
-        error_message=None,
-    )
-    await _record_real_spend(message)
+    # so its failure propagates (see ``_record_log``). The reply is billed
+    # whether or not its log row saves (the user may have been deleted while
+    # Claude worked), so real spend is counted either way.
+    try:
+        await _record_log(
+            user_id=user_id,
+            context_id=context_id,
+            context_type=context_type,
+            message=message,
+            duration_ms=int((time.monotonic() - started_at) * 1000),
+            status="success",
+            error_message=None,
+        )
+    finally:
+        await _record_real_spend(message)
     input_tokens = message.usage.input_tokens if message and message.usage else 0
     output_tokens = message.usage.output_tokens if message and message.usage else 0
     cost_usd = claude_cost_usd(message.usage) if message and message.usage else Decimal(0)
