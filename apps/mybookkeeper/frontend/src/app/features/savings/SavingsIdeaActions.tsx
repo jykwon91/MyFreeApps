@@ -1,7 +1,7 @@
 import { LoadingButton, showError, showSuccess } from "@platform/ui";
 import { useSetSavingsIdeaStatusMutation } from "@mybookkeeper/api-client/store/savingsApi";
 import type { SavingsIdeaStatus } from "@mybookkeeper/api-client/types/savings/savings-idea-status";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface SavingsIdeaActionsProps {

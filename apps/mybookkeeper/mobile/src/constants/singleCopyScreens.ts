@@ -16,6 +16,7 @@ export const SINGLE_COPY_SCREENS = [
   "monthly-expenses/index",
   "personal-finances/index",
   "budget/index",
+  "savings/index",
   "investments/index",
   "duplicates/index",
   "duplicates/[id]",

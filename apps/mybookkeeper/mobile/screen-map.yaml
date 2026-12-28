@@ -28,7 +28,7 @@ routes:
   /budget:
     screen: (app)/budget/index
   /savings:
-    not_on_mobile: Daily researched savings ideas; the website only for now.
+    screen: (app)/savings/index
   /investments:
     screen: (app)/investments/index
   /cash-flow:

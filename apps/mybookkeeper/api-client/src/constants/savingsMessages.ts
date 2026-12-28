@@ -1,5 +1,5 @@
-import type { SavingsCategory } from "@mybookkeeper/api-client/types/savings/savings-category";
-import type { SavingsEffort } from "@mybookkeeper/api-client/types/savings/savings-effort";
+import type { SavingsCategory } from "../types/savings/savings-category";
+import type { SavingsEffort } from "../types/savings/savings-effort";
 
 export const SAVINGS_CATEGORY_LABELS: Record<SavingsCategory, string> = {
   credit_card: "Credit cards",
@@ -63,8 +63,6 @@ export const SAVINGS_MESSAGES = {
   filterLabel: "Filter ideas by category",
   allCategories: "All",
 
-  showDetails: "Show details",
-  hideDetails: "Hide details",
   whyItFits: "Why it fits you",
   steps: "How to do it",
   cardTerms: "Card terms",
