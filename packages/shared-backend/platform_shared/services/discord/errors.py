@@ -23,11 +23,12 @@ class DiscordApiError(Exception):
 
 
 class DiscordRateLimitedError(DiscordApiError):
-    """A 429 whose ``retry_after`` doesn't fit the caller's rate-limit wait budget.
+    """A 429 the caller's rate-limit wait budget rules out.
 
-    Raised only by a client built with ``max_rate_limit_wait_s``, *before* the
-    wait: the 429 proves Discord refused the request, so no request is in
-    flight and nothing was delivered.  A caller that bounds the whole call with
+    Raised only by a client built with ``max_rate_limit_wait_s``: when the
+    ``retry_after`` doesn't fit the budget (*before* the wait), or when the last
+    attempt is still refused (nothing is left to retry).  The 429 proves Discord
+    refused the request, so no request is in flight and nothing was delivered.  A caller that bounds the whole call with
     a timeout can therefore tell this apart from a ``TimeoutError`` (a request
     that may have reached Discord).  A subclass of :class:`DiscordApiError`
     (``status`` 429), so existing ``except DiscordApiError`` handlers still work.
