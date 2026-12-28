@@ -83,10 +83,20 @@ def test_one_chapter_seen_again_is_not_distinct() -> None:
         streak.observe(_rejected(), ("vid", 0))
 
 
-def test_the_stop_names_the_chapters_rejected_before_it() -> None:
+def test_a_stop_across_videos_names_the_chapters_rejected_before_it() -> None:
+    streak = ClassifierRejectionStreak()
+    streak.observe(_rejected(), ("a", 0))
+    streak.observe(_rejected(), ("a", 90))
+    with pytest.raises(ClassifierUnavailableError) as stopped:
+        streak.observe(_rejected(), ("b", 0))
+    assert stopped.value.rejected_chapters == (("a", 0), ("a", 90))
+    assert stopped.value.chapter_at_fault is False
+
+
+def test_a_stop_within_one_video_is_the_chapters_own_fault() -> None:
     with pytest.raises(ClassifierUnavailableError) as stopped:
         _observe_all([_rejected()] * REPEATED_REJECTION_LIMIT)
-    assert stopped.value.rejected_chapters == (("vid", 0), ("vid", 1))
+    assert (stopped.value.rejected_chapters, stopped.value.chapter_at_fault) == ((), True)
 
 
 @pytest.mark.parametrize("breaker", [_judged, _unparseable, _outage, lambda: _rejected("request_too_large", 413)])
@@ -174,26 +184,6 @@ async def test_a_sync_stops_at_the_limit_and_abandons_no_chapter(
     assert complete is False
     assert OUTCOME_ABANDONED not in outcomes.values()
     assert sorted(outcomes) == [0, 90, 180]  # the chapters never reached have no ledger row
-
-
-@pytest.mark.asyncio
-async def test_a_fault_that_outlasts_the_attempt_budget_abandons_no_chapter(
-    db: AsyncSession, source: Source, tmp_path: Path
-) -> None:
-    """Every chapter rejected before the stop gets its attempt back, however many syncs the fault lasts."""
-    video_id = _video_id()
-    for _ in range(MAX_CHAPTER_ATTEMPTS + 1):
-        stats, _ = await _sync(db, source, tmp_path, video_id, [_rejected()] * _CHAPTER_COUNT)
-        assert stats.failure_code == "classifier_unavailable"
-
-    rows = (
-        await db.execute(
-            select(IngestionChapter.chapter_start_seconds, IngestionChapter.outcome, IngestionChapter.attempt_count)
-            .where(IngestionChapter.youtube_video_id == video_id)
-        )
-    ).all()
-    assert sorted(rows) == [(0, OUTCOME_FAILED, 0), (90, OUTCOME_FAILED, 0), (180, OUTCOME_FAILED, 0)]
-    assert (await _ledger(db, video_id))[0] is False
 
 
 @pytest.mark.asyncio

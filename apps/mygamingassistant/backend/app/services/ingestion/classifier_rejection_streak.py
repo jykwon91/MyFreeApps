@@ -6,8 +6,11 @@ its attempts are counted, and the third abandons it for good). When the same
 the chapters: the request we build or the account is at fault, and carrying on
 would abandon every chapter of every source. The streak raises
 ``ClassifierUnavailableError`` then, so the sync fails as classifier_unavailable
-with the error type, and the chapters left are untouched; the chapters rejected
-before the stop are named on the error so their attempts are handed back.
+with the error type, and the chapters left are untouched. When the rejected
+chapters span more than one video the fault is provider-wide: the chapters
+rejected before the stop are named on the error so their attempts are handed
+back. When they are all one video's, the chapters keep their attempts (the
+normal accounting abandons them), so a bad video cannot block those behind it.
 
 Keyed on Anthropic's ``error.type`` (never the message text); any other outcome
 (a success, a different rejection, a passing outage, an unparseable answer)
@@ -55,6 +58,10 @@ class ClassifierRejectionStreak:
                 "Classifier rejected %d chapters in a row with the same error, stopping the sync: error_type=%s",
                 len(self._chapters), error_type,
             )
+            if len({video_id for video_id, _ in self._chapters}) == 1:
+                # One video's chapters being refused is that video's doing: they keep their
+                # attempts (and are abandoned at the last) so the sync can move past them.
+                raise ClassifierUnavailableError([error_type], chapter_at_fault=True)
             raise ClassifierUnavailableError(
                 [error_type], rejected_chapters=sorted(self._chapters - {chapter})
             )

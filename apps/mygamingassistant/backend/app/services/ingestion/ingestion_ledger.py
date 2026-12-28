@@ -85,7 +85,9 @@ async def run_claimed(
     raising) is left for a retry, or abandoned at its last attempt; an
     UNJUDGED one, or ``ClassifierUnavailableError`` (re-raised to stop the
     sync), is left for a retry without using an attempt (and hands back the
-    attempt of each chapter it names as rejected earlier in the same sync). Any of these whose
+    attempt of each chapter it names as rejected earlier in the same sync) —
+    except a stop its chapters caused (``chapter_at_fault``), which is charged
+    like any failed chapter. Any of these whose
     claim was lost meanwhile is TAKEN, so it isn't counted as done. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
@@ -104,8 +106,11 @@ async def run_claimed(
     except ChapterClaimLostError:
         return _lost(video_id, start)
     except ClassifierUnavailableError as stopped:
-        await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
-        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_chapters, now=_now())
+        if stopped.chapter_at_fault:
+            await _fail(db, claim, video_id, start)
+        else:
+            await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
+            await _refund_rejected(db, stopped)
         raise
     except Exception:
         await _fail(db, claim, video_id, start)
@@ -120,6 +125,17 @@ async def run_claimed(
     else:
         held = True
     return outcome if held else _lost(video_id, start)
+
+
+async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> None:
+    """Hand back the attempts the stop names; a failure here is logged, never replacing the stop."""
+    try:
+        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_chapters, now=_now())
+    except Exception:
+        logger.exception(
+            "Could not hand back attempts for chapters rejected before the sync stopped: chapters=%s",
+            stopped.rejected_chapters,
+        )
 
 
 async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> bool:

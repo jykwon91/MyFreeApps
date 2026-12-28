@@ -268,7 +268,7 @@ async def refund_attempts(
     if not chapters:
         return
     keys = tuple_(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds).in_(list(chapters))
-    async with db.begin_nested():  # a failed write rolls back only itself, never the sync's loaded Source
+    async with committed_savepoint(db):
         refunded = (
             await db.execute(
                 update(IngestionChapter)
@@ -287,7 +287,6 @@ async def refund_attempts(
                 .where(IngestionVideo.youtube_video_id.in_(set(refunded)))
                 .values(completed_at=None, updated_at=now)
             )
-    await _commit(db)
 
 
 async def reset_abandoned_chapters(
