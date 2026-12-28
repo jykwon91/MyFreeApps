@@ -9,6 +9,9 @@ const NO_AUTOFILL = { autoComplete: "off", textContentType: "none" } as const sa
 
 const EMAIL_KEYBOARD = { keyboardType: "email-address", autoCapitalize: "none", autoCorrect: false } as const satisfies FieldPreset;
 
+/** The number keypad that has a minus or hyphen key: iOS's decimal pad has none, and Android has no "numbers-and-punctuation" (it shows the letter keyboard). */
+const NUMBERS_WITH_HYPHEN = Platform.select({ ios: "numbers-and-punctuation", default: "numeric" } as const);
+
 /**
  * What each kind of text field brings up: keyboard, capitalisation, autocorrect and autofill. Spread a preset
  * first, so a prop written after it wins.
@@ -26,6 +29,8 @@ export const FIELD_PRESETS = {
   otherName: { autoCapitalize: "words", ...NO_AUTOFILL },
   /** A street, a city or a place: a rental, a vendor's office, a company's headquarters. */
   otherAddress: { autoCapitalize: "words", ...NO_AUTOFILL },
+  /** A ZIP or postal code of someone else's address: digits and a hyphen ("78701-1234"), so it takes the keypad that has a hyphen key. */
+  otherPostalCode: { keyboardType: NUMBERS_WITH_HYPHEN, ...NO_AUTOFILL },
   /** Any other detail about someone else, like where they work. */
   otherDetails: NO_AUTOFILL,
   /** `inputMode` picks the keyboard on both platforms, and React Native ignores `keyboardType` when it's set. */
@@ -35,7 +40,7 @@ export const FIELD_PRESETS = {
   /** Money, rates and other amounts with a decimal point. */
   decimal: { keyboardType: "decimal-pad" },
   /** Amounts that can be negative: iOS's decimal pad has no minus key, so iOS gets the keyboard that has one; Android's numeric pad is signed. */
-  signedDecimal: { keyboardType: Platform.select({ ios: "numbers-and-punctuation", default: "numeric" } as const) },
+  signedDecimal: { keyboardType: NUMBERS_WITH_HYPHEN },
   /** Counts, days, minutes and years. */
   wholeNumber: { keyboardType: "number-pad" },
 } as const satisfies Record<string, FieldPreset>;

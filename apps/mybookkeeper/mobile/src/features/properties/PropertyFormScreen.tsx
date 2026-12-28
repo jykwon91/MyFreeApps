@@ -130,11 +130,10 @@ export default function PropertyFormScreen({ original }: { original: Property | 
             value={form.state}
           />
           <FormField
-            {...FIELD_PRESETS.otherAddress}
+            {...FIELD_PRESETS.otherPostalCode}
             {...fields.field("zip")}
             editable={!locked}
             error={errorFor("zip")}
-            keyboardType="numbers-and-punctuation"
             label={MESSAGES.zip}
             onChangeText={(text) => edit("zip", text)}
             required
