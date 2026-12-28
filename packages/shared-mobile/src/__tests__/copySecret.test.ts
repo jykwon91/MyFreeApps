@@ -25,9 +25,37 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+describe("when the phone won't take it", () => {
+  beforeEach(() => jest.replaceProperty(Platform, "OS", "android"));
+
+  it("says so when the write resolves false, and arms no clear", async () => {
+    write.mockResolvedValueOnce(false);
+    expect(await copySecret("SECRET")).toBe(false);
+    await runClearTimer();
+    expect(read).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the write throws, and arms no clear", async () => {
+    write.mockRejectedValueOnce(new Error("no clipboard"));
+    expect(await copySecret("SECRET")).toBe(false);
+    await runClearTimer();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("a refused copy leaves an earlier secret's clear running", async () => {
+    read.mockResolvedValue("FIRST");
+    await copySecret("FIRST");
+    write.mockResolvedValueOnce(false);
+    await copySecret("SECOND");
+    await runClearTimer();
+    expect(write).toHaveBeenLastCalledWith("");
+  });
+});
+
 describe("on iOS", () => {
   it("keeps it off other devices and lets the system expire it, without reading it back", async () => {
-    await copySecret("SECRET");
+    expect(await copySecret("SECRET")).toBe(true);
     const options = write.mock.calls[0]?.[1];
     expect(options?.ios?.localOnly).toBe(true);
     expect(options?.ios?.expiresAt?.getTime()).toBe(Date.now() + CLIPBOARD_CLEAR_MS);
