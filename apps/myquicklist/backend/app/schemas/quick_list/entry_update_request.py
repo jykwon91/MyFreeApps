@@ -1,0 +1,21 @@
+"""Body of ``PATCH /entries/{id}``: only the fields sent change.
+
+Sending ``list_id`` moves the entry; a move to another list is recorded as a
+correction the categorizer learns from.
+"""
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.consume_tag import ConsumeTag
+from app.core.quick_list_constants import ENTRY_TEXT_MAX_LENGTH
+
+
+class EntryUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    text: str | None = Field(default=None, min_length=1, max_length=ENTRY_TEXT_MAX_LENGTH)
+    list_id: uuid.UUID | None = None
+    done: bool | None = None
+    # Sent as null, clears the tag.
+    consume_tag: ConsumeTag | None = None

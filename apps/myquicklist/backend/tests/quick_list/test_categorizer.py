@@ -1,0 +1,273 @@
+"""The background categorizer, end to end: capture -> Claude (mocked HTTP only) -> the entry's list."""
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import httpx2
+import pytest
+from httpx import AsyncClient
+from platform_shared.core.tracked_task import drain_tracked
+from quick_list_support import (
+    FakeClaude,
+    SignedIn,
+    api_error,
+    capture,
+    choose,
+    list_named,
+    load_entry,
+    message_response,
+)
+from sqlalchemy import update
+
+from app.core.categorizer_constants import CATEGORIZER_MODEL, CONFIDENCE_THRESHOLD
+from app.core.categorizer_error_code import CategorizerErrorCode
+from app.core.category_status import CategoryStatus
+from app.core.starter_lists import UNSORTED_LIST_NAME
+from app.db.session import unit_of_work
+from app.models.quick_list.entry import Entry
+
+_GROCERIES = "Groceries"
+_WATCH = "To watch and listen"
+
+
+async def _capture_and_wait(http: AsyncClient, who: SignedIn, note: str) -> Entry:
+    body = await capture(http, who, note)
+    await drain_tracked()
+    return await load_entry(body["id"])
+
+
+async def test_a_confident_reply_sorts_the_entry_into_that_list(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.93)
+
+    body = await capture(http, owner, "oat milk and eggs")
+    assert body["category_status"] == CategoryStatus.PENDING
+    await drain_tracked()
+
+    entry = await load_entry(body["id"])
+    assert entry.list_id == groceries.id
+    assert entry.category_status == CategoryStatus.SORTED
+    assert entry.confidence == pytest.approx(0.93)
+    assert entry.category_error is None
+    assert entry.category_attempts == 1
+
+    sent = claude.requests[0]
+    assert sent["model"] == CATEGORIZER_MODEL
+    assert "oat milk and eggs" in claude.note()
+    prompt = claude.system_prompt()
+    assert str(groceries.id) in prompt
+    assert "Food and household items" in prompt
+
+
+async def test_the_consume_tag_is_kept_only_on_a_consume_list(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    watch = await list_named(owner.user.id, _WATCH)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+
+    claude.reply = lambda _body: choose(watch.id, 0.9, "podcast")
+    podcast = await _capture_and_wait(http, owner, "Hard Fork episode on AI agents")
+    assert podcast.list_id == watch.id
+    assert podcast.consume_tag == "podcast"
+
+    claude.reply = lambda _body: choose(groceries.id, 0.9, "movie")
+    bread = await _capture_and_wait(http, owner, "sourdough bread")
+    assert bread.list_id == groceries.id
+    assert bread.consume_tag is None
+
+
+async def test_low_confidence_leaves_the_entry_in_unsorted_and_the_sweep_skips_it(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    unsorted = await list_named(owner.user.id, UNSORTED_LIST_NAME)
+    claude.reply = lambda _body: choose(groceries.id, CONFIDENCE_THRESHOLD - 0.1)
+
+    entry = await _capture_and_wait(http, owner, "that thing from yesterday")
+    assert entry.list_id == unsorted.id
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == CategorizerErrorCode.LOW_CONFIDENCE
+    assert entry.confidence == pytest.approx(CONFIDENCE_THRESHOLD - 0.1)
+
+    await _make_retryable_now(entry.id)
+    await http.get("/entries", headers=owner.headers)
+    await drain_tracked()
+    assert len(claude.requests) == 1
+
+
+async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
+) -> None:
+    claude.reply = lambda _body: api_error(529, "overloaded_error")
+    caplog.set_level(logging.WARNING)
+
+    entry = await _capture_and_wait(http, owner, "try the new thai place")
+    unsorted = await list_named(owner.user.id, UNSORTED_LIST_NAME)
+    assert entry.list_id == unsorted.id
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == "overloaded_error"
+
+    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert any(
+        "entry left in Unsorted" in line and "error_code=overloaded_error" in line and str(entry.id) in line
+        for line in warnings
+    ), warnings
+    # The note itself never reaches the logs.
+    assert not any("thai place" in line for line in warnings)
+
+
+async def test_a_connection_failure_is_a_failed_entry_not_a_lost_one(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    def refuse(_body: dict[str, object]) -> httpx2.Response:
+        raise httpx2.ConnectError("connection refused")
+
+    claude.reply = refuse
+    entry = await _capture_and_wait(http, owner, "call the dentist")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == "connection_error"
+    assert entry.text == "call the dentist"
+
+
+@pytest.mark.parametrize(
+    ("reply_text", "error"),
+    [
+        ("I think groceries?", CategorizerErrorCode.UNPARSEABLE_REPLY),
+        ('{"list_id": "not-a-uuid", "confidence": 0.9}', CategorizerErrorCode.UNPARSEABLE_REPLY),
+        (f'{{"list_id": "{uuid.uuid4()}", "confidence": 0.9}}', CategorizerErrorCode.UNKNOWN_LIST),
+    ],
+    ids=["not-json", "bad-shape", "unknown-list"],
+)
+async def test_an_unusable_reply_leaves_the_entry_in_unsorted(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, reply_text: str, error: CategorizerErrorCode,
+) -> None:
+    claude.reply = lambda _body: message_response(reply_text)
+    entry = await _capture_and_wait(http, owner, "something")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == error
+
+
+async def test_without_an_api_key_the_entry_is_saved_and_marked_not_configured(
+    http: AsyncClient, owner: SignedIn,
+) -> None:
+    entry = await _capture_and_wait(http, owner, "no key in this environment")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == CategorizerErrorCode.NOT_CONFIGURED
+
+
+async def test_a_correction_is_shown_to_the_next_call_as_an_example(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    app_ideas = await list_named(owner.user.id, "App ideas")
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.8)
+
+    wrong = await _capture_and_wait(http, owner, "pantry tracker that reads receipts")
+    assert wrong.list_id == groceries.id
+    moved = await http.patch(f"/entries/{wrong.id}", json={"list_id": str(app_ideas.id)}, headers=owner.headers)
+    assert moved.status_code == 200
+
+    await _capture_and_wait(http, owner, "fridge inventory app")
+    prompt = claude.system_prompt()
+    assert "pantry tracker that reads receipts" in prompt
+    assert f"list_id {app_ideas.id}" in prompt
+    assert "pantry tracker" not in claude.system_prompt(0)
+
+
+async def test_a_users_prompt_holds_only_their_lists_and_corrections(
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=stranger.headers)
+    their_groceries = await list_named(stranger.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(their_groceries.id, 0.9)
+    theirs = await _capture_and_wait(http, stranger, "their secret note")
+    await http.patch(
+        f"/entries/{theirs.id}",
+        json={"list_id": str((await list_named(stranger.user.id, "App ideas")).id)},
+        headers=stranger.headers,
+    )
+
+    # The owner's call is answered with the stranger's list id: it must not be accepted.
+    mine = await _capture_and_wait(http, owner, "my note")
+    prompt = claude.system_prompt()
+    assert str(their_groceries.id) not in prompt
+    assert "their secret note" not in prompt
+    assert mine.category_status == CategoryStatus.FAILED
+    assert mine.category_error == CategorizerErrorCode.UNKNOWN_LIST
+    assert mine.list_id == (await list_named(owner.user.id, UNSORTED_LIST_NAME)).id
+
+
+async def test_the_sweep_on_listing_retries_a_failed_entry(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "api_error")
+    entry = await _capture_and_wait(http, owner, "milk")
+    assert entry.category_status == CategoryStatus.FAILED
+
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    # Straight after a failure the sweep waits out the retry gap.
+    await http.get("/entries", headers=owner.headers)
+    await drain_tracked()
+    assert len(claude.requests) == 1
+
+    await _make_retryable_now(entry.id)
+    await http.get("/entries", headers=owner.headers)
+    await drain_tracked()
+    retried = await load_entry(entry.id)
+    assert retried.category_status == CategoryStatus.SORTED
+    assert retried.list_id == groceries.id
+    assert retried.category_attempts == 2
+
+
+async def test_a_manual_retry_runs_at_once_and_returns_pending(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "api_error")
+    entry = await _capture_and_wait(http, owner, "eggs")
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+
+    response = await http.post(f"/entries/{entry.id}/categorize", headers=owner.headers)
+    assert response.status_code == 202
+    assert response.json()["category_status"] == CategoryStatus.PENDING
+    await drain_tracked()
+    assert (await load_entry(entry.id)).list_id == groceries.id
+
+
+async def test_a_manual_retry_leaves_a_sorted_entry_alone(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    entry = await _capture_and_wait(http, owner, "flour")
+
+    response = await http.post(f"/entries/{entry.id}/categorize", headers=owner.headers)
+    assert response.status_code == 202
+    assert response.json()["category_status"] == CategoryStatus.SORTED
+    await drain_tracked()
+    assert len(claude.requests) == 1
+
+
+async def test_a_manual_retry_of_another_users_entry_is_not_found(
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn,
+) -> None:
+    theirs = await capture(http, stranger, "theirs")
+    response = await http.post(f"/entries/{theirs['id']}/categorize", headers=owner.headers)
+    assert response.status_code == 404
+
+
+async def _make_retryable_now(entry_id: uuid.UUID) -> None:
+    """Age the last attempt past the retry gap, as if it ran a while ago."""
+    long_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+    async with unit_of_work() as db:
+        await db.execute(update(Entry).where(Entry.id == entry_id).values(category_attempted_at=long_ago))

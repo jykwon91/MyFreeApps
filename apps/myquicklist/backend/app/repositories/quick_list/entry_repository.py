@@ -1,0 +1,177 @@
+"""Data access for entries. Every read and write is scoped to one user.
+
+The categorizer's claim and its result are conditional updates, so two sweeps (or a
+sweep and a manual retry) never run the same entry at once, and a result never lands
+on an entry the owner moved while the call was in flight.
+"""
+import uuid
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
+
+from app.core.categorizer_constants import ATTEMPT_STALE_SECONDS, MAX_AUTO_ATTEMPTS
+from app.core.categorizer_error_code import CategorizerErrorCode
+from app.core.category_status import CategoryStatus
+from app.core.entry_list_cursor import EntryListCursor
+from app.models.quick_list.entry import Entry
+
+_UNCATEGORIZED = (CategoryStatus.PENDING.value, CategoryStatus.FAILED.value)
+
+
+async def insert_idempotent(db: AsyncSession, values: dict[str, Any]) -> tuple[Entry, bool]:
+    """Insert the entry unless the user already has one with this ``client_id``.
+
+    Returns the entry and whether this call created it. A replay returns the
+    first entry unchanged, whatever text it carries.
+    """
+    inserted = await db.execute(
+        insert(Entry)
+        .values(values)
+        .on_conflict_do_nothing(constraint="uq_entry_user_client_id")
+        .returning(Entry.id)
+    )
+    created = inserted.scalar_one_or_none() is not None
+    result = await db.execute(
+        select(Entry)
+        .where(Entry.user_id == values["user_id"], Entry.client_id == values["client_id"])
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one(), created
+
+
+async def get_for_user(db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID) -> Entry | None:
+    result = await db.execute(select(Entry).where(Entry.id == entry_id, Entry.user_id == user_id))
+    return result.scalar_one_or_none()
+
+
+async def list_page(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    list_id: uuid.UUID | None,
+    done: bool | None,
+    search: str | None,
+    cursor: EntryListCursor | None,
+    limit: int,
+) -> list[Entry]:
+    """Up to ``limit`` entries, newest capture first, after ``cursor`` when given."""
+    stmt = select(Entry).where(Entry.user_id == user_id)
+    if list_id is not None:
+        stmt = stmt.where(Entry.list_id == list_id)
+    if done is not None:
+        stmt = stmt.where(Entry.done.is_(done))
+    if search:
+        stmt = stmt.where(Entry.text.icontains(search, autoescape=True))
+    if cursor is not None:
+        stmt = stmt.where(
+            or_(
+                Entry.captured_at < cursor.captured_at,
+                and_(Entry.captured_at == cursor.captured_at, Entry.id < cursor.id),
+            )
+        )
+    stmt = stmt.order_by(Entry.captured_at.desc(), Entry.id.desc()).limit(limit)
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def save(db: AsyncSession, entry: Entry) -> Entry:
+    """Flush changes to ``entry`` and reload it (``updated_at`` included)."""
+    await db.flush()
+    await db.refresh(entry)
+    return entry
+
+
+async def delete_for_user(db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID) -> bool:
+    result = await db.execute(
+        delete(Entry).where(Entry.id == entry_id, Entry.user_id == user_id).returning(Entry.id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[Entry]:
+    result = await db.execute(
+        select(Entry).where(Entry.user_id == user_id).order_by(Entry.captured_at, Entry.id)
+    )
+    return list(result.scalars().all())
+
+
+def _not_in_flight(now: datetime) -> ColumnElement[bool]:
+    stale_before = now - timedelta(seconds=ATTEMPT_STALE_SECONDS)
+    return or_(Entry.category_attempted_at.is_(None), Entry.category_attempted_at < stale_before)
+
+
+def _auto_retryable(now: datetime) -> ColumnElement[bool]:
+    """Waiting on the categorizer, under the attempt cap, and not answered "unsure" already."""
+    return and_(
+        Entry.category_status.in_(_UNCATEGORIZED),
+        Entry.category_attempts < MAX_AUTO_ATTEMPTS,
+        Entry.category_error.is_distinct_from(CategorizerErrorCode.LOW_CONFIDENCE.value),
+        _not_in_flight(now),
+    )
+
+
+def _manually_retryable(now: datetime) -> ColumnElement[bool]:
+    """Any failed entry, or a pending one whose call isn't running."""
+    return or_(
+        Entry.category_status == CategoryStatus.FAILED.value,
+        and_(Entry.category_status == CategoryStatus.PENDING.value, _not_in_flight(now)),
+    )
+
+
+async def claim_for_categorizing(
+    db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, now: datetime, manual: bool,
+) -> Entry | None:
+    """Mark the entry as being categorized at ``now``; None when it isn't claimable."""
+    claimable = _manually_retryable(now) if manual else _auto_retryable(now)
+    result = await db.execute(
+        update(Entry)
+        .where(Entry.id == entry_id, Entry.user_id == user_id, claimable)
+        .values(
+            category_status=CategoryStatus.PENDING.value,
+            category_attempts=Entry.category_attempts + 1,
+            category_attempted_at=now,
+        )
+        .returning(Entry)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
+async def apply_categorizer_result(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    entry_id: uuid.UUID,
+    *,
+    claimed_at: datetime,
+    values: dict[str, Any],
+) -> bool:
+    """Write the result if the claim made at ``claimed_at`` still holds; False if it was superseded."""
+    result = await db.execute(
+        update(Entry)
+        .where(
+            Entry.id == entry_id,
+            Entry.user_id == user_id,
+            Entry.category_status == CategoryStatus.PENDING.value,
+            Entry.category_attempted_at == claimed_at,
+        )
+        .values(**values)
+        .returning(Entry.id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def auto_retryable_ids(
+    db: AsyncSession, user_id: uuid.UUID, *, now: datetime, limit: int,
+) -> list[uuid.UUID]:
+    """Entries the sweep should try again, oldest capture first."""
+    result = await db.execute(
+        select(Entry.id)
+        .where(Entry.user_id == user_id, _auto_retryable(now))
+        .order_by(Entry.captured_at)
+        .limit(limit)
+    )
+    return list(result.scalars().all())

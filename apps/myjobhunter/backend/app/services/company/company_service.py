@@ -22,11 +22,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.services.stored_file_removal import remove_stored_files
+from platform_shared.db.violated_constraint import violated_constraint_name
 
 from app.core.discovery_placeholders import PLACEHOLDER_COMPANY
 from app.core.storage import get_storage
 from app.db.session import unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.models.company.company import Company
 from app.models.company.company_research import CompanyResearch
 from app.repositories.application import application_repository

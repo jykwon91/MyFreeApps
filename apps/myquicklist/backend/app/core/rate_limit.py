@@ -24,6 +24,7 @@ from platform_shared.core.health_limit_constants import HEALTH_CHECK_WINDOW_SECO
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
+    check_user_rate_limit,
     make_check_account_not_locked,
     make_check_client_network_limit,
     make_check_password_reset_limits,
@@ -33,8 +34,16 @@ from platform_shared.core.rate_limit import (
 )
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
+from app.core.auth import current_active_user
 from app.core.config import settings
+from app.core.quick_list_constants import (
+    CAPTURE_ATTEMPTS_PER_USER,
+    CAPTURE_WINDOW_SECONDS,
+    MANUAL_CATEGORIZE_ATTEMPTS_PER_USER,
+    MANUAL_CATEGORIZE_WINDOW_SECONDS,
+)
 from app.db.session import get_db
+from app.models.user.user import User
 # Case-insensitive like fastapi-users, or changing one letter's case gets past the lock check.
 from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
@@ -58,6 +67,10 @@ __all__ = [
     "check_password_reset_rate_limit",
     "check_email_verify_rate_limit",
     "check_health_rate_limit",
+    "capture_limiter",
+    "manual_categorize_limiter",
+    "check_capture_rate_limit",
+    "check_manual_categorize_rate_limit",
 ]
 
 
@@ -97,6 +110,25 @@ health_limiter = ClientNetworkLimiter(max_attempts=HEALTH_CHECKS_PER_NETWORK, wi
 check_health_rate_limit = make_check_client_network_limit(health_limiter, "Health check")
 check_password_reset_rate_limit = make_check_password_reset_limits(password_reset_limiter, password_reset_submit_limiter)
 check_email_verify_rate_limit = make_check_client_network_limit(email_verify_limiter, "Email verification")
+
+
+# ---------------------------------------------------------------------------
+# Signed-in capture (keyed by user id: bearer-gated, see check_user_rate_limit)
+# ---------------------------------------------------------------------------
+
+# Each capture starts a Claude call; the budget stops a runaway client, not a day of offline notes.
+capture_limiter = RateLimiter(max_attempts=CAPTURE_ATTEMPTS_PER_USER, window_seconds=CAPTURE_WINDOW_SECONDS)
+manual_categorize_limiter = RateLimiter(
+    max_attempts=MANUAL_CATEGORIZE_ATTEMPTS_PER_USER, window_seconds=MANUAL_CATEGORIZE_WINDOW_SECONDS,
+)
+
+
+async def check_capture_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, capture_limiter)
+
+
+async def check_manual_categorize_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, manual_categorize_limiter)
 
 
 # ---------------------------------------------------------------------------

@@ -24,7 +24,7 @@ from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogat
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
-from app.api import account, admin, client_errors, health, mobile_auth, totp
+from app.api import account, admin, client_errors, entries, health, lists, mobile_auth, totp
 from app.core.version import GIT_COMMIT
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
@@ -202,6 +202,10 @@ app.include_router(mobile_auth.router)
 
 # Errors the phone app and the website report, signed in or not.
 app.include_router(client_errors.router)
+
+# The capture domain: lists and the entries sorted into them.
+app.include_router(lists.router)
+app.include_router(entries.router)
 
 
 # Test helpers -- only mounted when APP_ENABLE_TEST_HELPERS=1.

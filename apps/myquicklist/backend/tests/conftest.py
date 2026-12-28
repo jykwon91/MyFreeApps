@@ -48,14 +48,24 @@ def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
 def _reset_login_limiter():
     """Reset the per-network sign-in and account-email limits around every test."""
     from app.core.rate_limit import (
+        capture_limiter,
         email_verify_limiter,
         health_limiter,
         login_limiter,
+        manual_categorize_limiter,
         password_reset_limiter,
         password_reset_submit_limiter,
     )
 
-    limiters = (login_limiter, password_reset_limiter, password_reset_submit_limiter, health_limiter, email_verify_limiter)
+    limiters = (
+        login_limiter,
+        password_reset_limiter,
+        password_reset_submit_limiter,
+        health_limiter,
+        email_verify_limiter,
+        capture_limiter,
+        manual_categorize_limiter,
+    )
     for limiter in limiters:
         limiter.reset()
     yield

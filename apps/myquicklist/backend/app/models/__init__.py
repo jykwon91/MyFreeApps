@@ -4,6 +4,9 @@
 from app.models.user.user import User  # noqa: F401
 from app.models.user.refresh_session import RefreshSession  # noqa: F401
 from app.models.system.client_error_report import ClientErrorReport  # noqa: F401
+from app.models.quick_list.quick_list import QuickList  # noqa: F401
+from app.models.quick_list.entry import Entry  # noqa: F401
+from app.models.quick_list.category_correction import CategoryCorrection  # noqa: F401
 
 # Shared models from platform_shared. Importing them here registers their
 # tables with ``Base.metadata`` so Alembic autogenerate sees them.
