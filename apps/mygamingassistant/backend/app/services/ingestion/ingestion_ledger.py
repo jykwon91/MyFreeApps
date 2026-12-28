@@ -84,10 +84,10 @@ async def run_claimed(
     SKIPPED one is finished here; a FAILED or UNCLASSIFIABLE one (or ``process``
     raising) is left for a retry, or abandoned at its last attempt; an
     UNJUDGED one, or ``ClassifierUnavailableError`` (re-raised to stop the
-    sync), is left for a retry without using an attempt (and hands back the
-    attempt of each chapter it names as rejected earlier in the same sync) —
-    except a stop its chapters caused (``chapter_at_fault``), which is charged
-    like any failed chapter. Any of these whose
+    sync), is left for a retry without using an attempt — except a stop on a
+    repeated rejection (``charges_chapter``), which charges the chapter that
+    tripped it like any failed chapter and hands back the attempt of each
+    other chapter of the run. Any of these whose
     claim was lost meanwhile is TAKEN, so it isn't counted as done. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
@@ -106,11 +106,11 @@ async def run_claimed(
     except ChapterClaimLostError:
         return _lost(video_id, start)
     except ClassifierUnavailableError as stopped:
-        if stopped.chapter_at_fault:
+        if stopped.charges_chapter:
             await _fail(db, claim, video_id, start)
         else:
             await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
-            await _refund_rejected(db, stopped)
+        await _refund_rejected(db, stopped)
         raise
     except Exception:
         await _fail(db, claim, video_id, start)
@@ -130,11 +130,11 @@ async def run_claimed(
 async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> None:
     """Hand back the attempts the stop names; a failure here is logged, never replacing the stop."""
     try:
-        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_chapters, now=_now())
+        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
     except Exception:
         logger.exception(
-            "Could not hand back attempts for chapters rejected before the sync stopped: chapters=%s",
-            stopped.rejected_chapters,
+            "Could not hand back attempts for chapters rejected before the sync stopped: chapter_ids=%s",
+            [c.chapter_id for c in stopped.rejected_claims],
         )
 
 

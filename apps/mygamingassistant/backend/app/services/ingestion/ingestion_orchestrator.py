@@ -230,7 +230,7 @@ async def _process_chapter(
 
     result = await _classify_chapter(db, frames, video_meta, chapter, source)
     if result is not None:
-        rejections.observe(result, (video_meta.video_id, chapter.start_seconds))
+        rejections.observe(result, claim)
     verdict = chapter_verdict(result, video_meta, chapter, source) if result is not None else None
     if verdict is not None:
         return verdict

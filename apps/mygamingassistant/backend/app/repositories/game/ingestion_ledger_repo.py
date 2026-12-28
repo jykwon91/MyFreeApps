@@ -255,19 +255,20 @@ async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: 
     return (await _write(db, stmt)).scalar_one_or_none()
 
 
-async def refund_attempts(
-    db: AsyncSession, chapters: Collection[tuple[str, int]], *, now: datetime
-) -> None:
-    """Hand back one counted attempt to each (video id, start second) chapter that is failed or abandoned.
+async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> None:
+    """Hand back the attempt each of ``claims`` was charged, for chapters that are failed or abandoned.
 
     For chapters a sync charged an attempt before it found the fault was not theirs. A chapter
     that fault abandoned goes back to ``failed``, and its video is reopened (``completed_at``
-    cleared: a video with a failed chapter is not complete). A chapter another sync has
-    claimed since is left alone. Both writes commit together.
+    cleared: a video with a failed chapter is not complete). Only a row still at the attempt
+    number the claim was given is touched: a chapter whose claim was lost, or that another sync
+    has claimed or failed since, is left alone. Both writes commit together.
     """
-    if not chapters:
+    if not claims:
         return
-    keys = tuple_(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds).in_(list(chapters))
+    keys = tuple_(IngestionChapter.id, IngestionChapter.attempt_count).in_(
+        [(claim.chapter_id, claim.attempt) for claim in claims]
+    )
     async with committed_savepoint(db):
         refunded = (
             await db.execute(

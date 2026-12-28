@@ -1,6 +1,7 @@
 """A sync stops when the same 4xx keeps rejecting different chapters, instead of abandoning them all."""
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -24,6 +25,7 @@ from app.models.game.ingestion_chapter import IngestionChapter
 from app.models.game.ingestion_video import IngestionVideo
 from app.models.game.source import Source
 from app.repositories.game import ingestion_ledger_repo
+from app.repositories.game.chapter_claim import ChapterClaim
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
@@ -61,10 +63,14 @@ def _outage() -> ClassificationResult:
     )
 
 
+def _claim(attempt: int = 1) -> ChapterClaim:
+    return ChapterClaim(chapter_id=uuid.uuid4(), claimed_at=datetime.now(timezone.utc), attempt=attempt)
+
+
 def _observe_all(results: list[ClassificationResult]) -> None:
     streak = ClassifierRejectionStreak()
-    for start, result in enumerate(results):
-        streak.observe(result, ("vid", start))
+    for result in results:
+        streak.observe(result, _claim())
 
 
 def test_the_limit_is_three_distinct_chapters() -> None:
@@ -79,24 +85,20 @@ def test_the_nth_distinct_chapter_with_the_same_rejection_stops_the_sync() -> No
 
 def test_one_chapter_seen_again_is_not_distinct() -> None:
     streak = ClassifierRejectionStreak()
+    claim = _claim()
     for _ in range(REPEATED_REJECTION_LIMIT * 2):
-        streak.observe(_rejected(), ("vid", 0))
+        streak.observe(_rejected(), claim)
 
 
-def test_a_stop_across_videos_names_the_chapters_rejected_before_it() -> None:
+def test_a_stop_charges_the_chapter_that_tripped_it_and_names_the_others_for_a_refund() -> None:
     streak = ClassifierRejectionStreak()
-    streak.observe(_rejected(), ("a", 0))
-    streak.observe(_rejected(), ("a", 90))
+    earlier = [_claim(), _claim(2)]
+    for claim in earlier:
+        streak.observe(_rejected(), claim)
     with pytest.raises(ClassifierUnavailableError) as stopped:
-        streak.observe(_rejected(), ("b", 0))
-    assert stopped.value.rejected_chapters == (("a", 0), ("a", 90))
-    assert stopped.value.chapter_at_fault is False
-
-
-def test_a_stop_within_one_video_is_the_chapters_own_fault() -> None:
-    with pytest.raises(ClassifierUnavailableError) as stopped:
-        _observe_all([_rejected()] * REPEATED_REJECTION_LIMIT)
-    assert (stopped.value.rejected_chapters, stopped.value.chapter_at_fault) == ((), True)
+        streak.observe(_rejected(), _claim())
+    assert stopped.value.rejected_claims == tuple(earlier)
+    assert stopped.value.charges_chapter is True
 
 
 @pytest.mark.parametrize("breaker", [_judged, _unparseable, _outage, lambda: _rejected("request_too_large", 413)])
@@ -186,38 +188,75 @@ async def test_a_sync_stops_at_the_limit_and_abandons_no_chapter(
     assert sorted(outcomes) == [0, 90, 180]  # the chapters never reached have no ledger row
 
 
-@pytest.mark.asyncio
-async def test_a_refund_reopens_the_video_of_a_chapter_the_fault_abandoned(db: AsyncSession) -> None:
+async def _seed_chapters(
+    db: AsyncSession, rows: tuple[tuple[int, str, int], ...], *, completed: bool = True
+) -> tuple[str, dict[int, ChapterClaim]]:
     now = datetime.now(timezone.utc)
     video_id = _video_id()
-    db.add(IngestionVideo(youtube_video_id=video_id, completed_at=now))
+    db.add(IngestionVideo(youtube_video_id=video_id, completed_at=now if completed else None))
     await db.flush()
-    db.add_all(
-        [
-            IngestionChapter(
-                youtube_video_id=video_id, chapter_start_seconds=start, outcome=outcome, attempt_count=attempts, claimed_at=now
-            )
-            for start, outcome, attempts in (
-                (0, OUTCOME_ABANDONED, MAX_CHAPTER_ATTEMPTS),
-                (90, OUTCOME_CLAIMED, 2),
-                (180, OUTCOME_LINEUP, 1),
-            )
-        ]
-    )
+    chapters = [
+        IngestionChapter(
+            youtube_video_id=video_id, chapter_start_seconds=start, outcome=outcome, attempt_count=attempts, claimed_at=now
+        )
+        for start, outcome, attempts in rows
+    ]
+    db.add_all(chapters)
     await db.flush()
+    return video_id, {
+        row.chapter_start_seconds: ChapterClaim(chapter_id=row.id, claimed_at=now, attempt=row.attempt_count)
+        for row in chapters
+    }
 
-    await ingestion_ledger_repo.refund_attempts(db, [(video_id, 0), (video_id, 90), (video_id, 180)], now=now)
 
-    complete, outcomes = await _ledger(db, video_id)
-    attempts = dict(
+async def _attempts(db: AsyncSession, video_id: str) -> dict[int, int]:
+    return dict(
         (await db.execute(
             select(IngestionChapter.chapter_start_seconds, IngestionChapter.attempt_count).where(
                 IngestionChapter.youtube_video_id == video_id
             )
         )).all()
     )
+
+
+@pytest.mark.asyncio
+async def test_a_refund_reopens_the_video_of_a_chapter_the_fault_abandoned(db: AsyncSession) -> None:
+    video_id, claims = await _seed_chapters(
+        db,
+        (
+            (0, OUTCOME_ABANDONED, MAX_CHAPTER_ATTEMPTS),
+            (90, OUTCOME_CLAIMED, 2),
+            (180, OUTCOME_LINEUP, 1),
+        ),
+    )
+
+    await ingestion_ledger_repo.refund_attempts(db, list(claims.values()), now=datetime.now(timezone.utc))
+
+    complete, outcomes = await _ledger(db, video_id)
     assert (complete, outcomes) == (False, {0: OUTCOME_FAILED, 90: OUTCOME_CLAIMED, 180: OUTCOME_LINEUP})
-    assert attempts == {0: MAX_CHAPTER_ATTEMPTS - 1, 90: 2, 180: 1}
+    assert await _attempts(db, video_id) == {0: MAX_CHAPTER_ATTEMPTS - 1, 90: 2, 180: 1}
+
+
+@pytest.mark.asyncio
+async def test_refunding_a_chapter_at_attempt_zero_does_nothing(db: AsyncSession) -> None:
+    video_id, claims = await _seed_chapters(db, ((0, OUTCOME_FAILED, 0),), completed=False)
+
+    await ingestion_ledger_repo.refund_attempts(db, [claims[0]], now=datetime.now(timezone.utc))
+
+    assert await _attempts(db, video_id) == {0: 0}
+    assert (await _ledger(db, video_id))[1] == {0: OUTCOME_FAILED}
+
+
+@pytest.mark.asyncio
+async def test_a_chapter_whose_claim_was_lost_is_not_refunded(db: AsyncSession) -> None:
+    """Another sync failed the chapter since: the row is at a later attempt than the claim's."""
+    video_id, claims = await _seed_chapters(db, ((0, OUTCOME_FAILED, 2),))
+    stale = ChapterClaim(chapter_id=claims[0].chapter_id, claimed_at=claims[0].claimed_at, attempt=1)
+
+    await ingestion_ledger_repo.refund_attempts(db, [stale], now=datetime.now(timezone.utc))
+
+    assert await _attempts(db, video_id) == {0: 2}
+    assert (await _ledger(db, video_id))[0] is True
 
 
 @pytest.mark.asyncio
