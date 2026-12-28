@@ -11,12 +11,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.services.resume_refinement import rewrite_service
+from tests.ai_budget_fixtures import allowance_for
 from tests.fixture_types import AsUser, UserFactory
 from tests.resume_parse_support import upload_and_process
 
-_RESUME_WORDS = ("37%", "Initech", "Underwater Basket", "3.97", "Summer of", "Platypus Inc")
+_RESUME_WORDS = ("37%", "Initech", "Underwater Basket", "3.97", "Summer of", "Platypus Inc", "Test Corp")
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> str:
@@ -59,6 +61,7 @@ async def test_a_flagged_rewrite_logs_the_count_not_the_terms(caplog: pytest.Log
     parsed = {"kind": "proposal", "rewritten_text": "Grew revenue 37% at Initech Holdings", "rationale": "Scope."}
     reply = {"parsed": parsed, "input_tokens": 1, "output_tokens": 1, "cost_usd": Decimal("0")}
     session_id = uuid.uuid4()
+    user_id = uuid.uuid4()
     with (
         patch.object(rewrite_service, "call_claude_with_meta", new=AsyncMock(return_value=reply)),
         caplog.at_level(logging.WARNING),
@@ -66,7 +69,8 @@ async def test_a_flagged_rewrite_logs_the_count_not_the_terms(caplog: pytest.Log
         result: dict[str, Any] = await rewrite_service.run_rewrite(
             resume_markdown="# Jane\n\n- Built billing\n",
             target={"section": "Experience", "current_text": "Built billing", "improvement_type": "add_metric"},
-            hint=None, user_id=uuid.uuid4(), session_id=session_id, retry_policy=WORKER_CLAUDE_RETRY,
+            hint=None, user_id=user_id, session_id=session_id, retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     assert result["hallucination_flagged"]
