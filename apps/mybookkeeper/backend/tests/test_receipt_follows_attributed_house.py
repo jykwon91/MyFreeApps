@@ -15,7 +15,7 @@ from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
 from app.models.properties.property import Property
 from app.services.leases.listing_resolution import resolve_property_id_for_applicant
-from app.services.leases.receipt_address_resolver import ADDRESS_FALLBACK, resolve_property_address
+from app.services.leases.receipt_address_resolver import resolve_property_address
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
 
 D = _dt.date
@@ -113,5 +113,5 @@ async def test_a_placed_house_with_no_lease_gets_no_lease_not_another_houses(db:
     applicant, _ = await _tenant(db, ids, (D(2025, 1, 1), D(2025, 12, 31), house, 0))
 
     assert await _everywhere(db, ids, applicant, D(2025, 7, 1), placed=other.id) == (
-        other.id, ADDRESS_FALLBACK, None, None,
+        other.id, other.address, None, None,
     )
