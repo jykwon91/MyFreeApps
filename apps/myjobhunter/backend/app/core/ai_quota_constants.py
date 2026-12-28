@@ -32,6 +32,9 @@ DISCOVERY_SCORE_COST_MICRO_USD = 40_000
 RECONCILED_BUCKET = "mjh:ai:reconciled"
 # Today's REAL Claude spend in micro-dollars, from each reply's token usage (real_spend_ledger).
 REAL_SPEND_BUCKET = "mjh:ai:real"
+# The real-spend ledger and the extraction_logs total differ only by per-reply rounding to a
+# micro-dollar; a gap past this means a write was lost on one side (the reconciliation warns).
+AI_RECONCILIATION_LEDGER_TOLERANCE_USD = 0.01
 
 # The global counter holds micro-dollars so a fractional-dollar estimate stays an
 # integer. The shared column is a 32-bit int, so settings keep the ceiling plus one
