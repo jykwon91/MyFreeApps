@@ -1,10 +1,10 @@
 import { type ReactElement } from "react";
 import { type RouteObject } from "react-router-dom";
 import { AuthPageRouteFallback, LazyRoute, SettingsPage, StandaloneLayout, Support } from "@platform/ui";
-import Home from "@/pages/Home";
+import Capture from "@/pages/Capture";
 import NotFound from "@/pages/NotFound";
 import RootLayout from "@/RootLayout";
-import { ForgotPassword, Login, ResetPassword, Security, VerifyEmail } from "@/lazyPages";
+import { ForgotPassword, Lists, Login, ResetPassword, Security, VerifyEmail } from "@/lazyPages";
 import ShellRouteFallback from "@/components/routing/ShellRouteFallback";
 
 function inShell(page: ReactElement): ReactElement {
@@ -15,14 +15,14 @@ function standalone(page: ReactElement): ReactElement {
   return <LazyRoute fallback={<AuthPageRouteFallback />}>{page}</LazyRoute>;
 }
 
-// Scaffolded app -- single-user, no /register route.
-// Add app-specific authenticated routes inside the RootLayout children array.
+// Single-user app: no /register route.
 
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
-      { index: true, element: <Home /> },
+      { index: true, element: <Capture /> },
+      { path: "/lists", element: inShell(<Lists />) },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/security", element: inShell(<Security />) },
     ],

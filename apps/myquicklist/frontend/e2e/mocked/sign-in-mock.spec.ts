@@ -38,7 +38,7 @@ test("signing in lands on the home page, with the operator shown in the shell", 
   await submitLogin(page, TEST_PASSWORD);
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: LANDING_HEADING })).toBeVisible();
+  await expect(page.getByRole("heading", { name: LANDING_HEADING, exact: true })).toBeVisible();
   await expect(page.getByText(TEST_USER.display_name, { exact: true })).toBeVisible();
   expect(sent).toEqual([{ email: TEST_USER.email, password: TEST_PASSWORD }]);
   expect(await page.evaluate(() => window.localStorage.getItem("token"))).toBe(ISSUED_TOKEN);

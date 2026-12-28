@@ -14,11 +14,12 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.db.violated_constraint import violated_constraint_name
+
 from app.core.currency_code import normalize_currency_code
 from app.core.discovery_placeholders import PLACEHOLDER_TITLE
 from app.core.enums import PUBLISHER_TO_SOURCE
 from app.db.session import unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.models.application.application import Application
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.repositories.application import application_repository

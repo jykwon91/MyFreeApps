@@ -37,10 +37,12 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/shared-core/package.json ./packages/shared-core/
 COPY packages/shared-frontend/package.json ./packages/shared-frontend/
+COPY apps/myquicklist/api-client/package.json ./apps/myquicklist/api-client/
 COPY apps/myquicklist/frontend/package.json ./apps/myquicklist/frontend/
 RUN npm ci --ignore-scripts
 COPY packages/shared-core ./packages/shared-core
 COPY packages/shared-frontend ./packages/shared-frontend
+COPY apps/myquicklist/api-client ./apps/myquicklist/api-client
 COPY apps/myquicklist/frontend ./apps/myquicklist/frontend
 
 # Frontend build-time public env. Vite inlines anything prefixed with

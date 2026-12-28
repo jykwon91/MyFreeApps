@@ -3,4 +3,4 @@
  * from the shared copy) so a spec fails when the words change.
  */
 export const BAD_CREDENTIALS_COPY = "Incorrect email or password. Please try again.";
-export const LANDING_HEADING = "Welcome to MyQuickList";
+export const LANDING_HEADING = "Capture";

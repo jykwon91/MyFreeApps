@@ -13,7 +13,8 @@ interface NavDescriptor {
 }
 
 const NAV_DESCRIPTORS: NavDescriptor[] = [
-  { path: "/", label: "Home", iconName: "Home", exact: true },
+  { path: "/", label: "Capture", iconName: "PenLine", exact: true },
+  { path: "/lists", label: "Lists", iconName: "ListChecks" },
   { path: "/settings", label: "Settings", iconName: "Settings" },
   { path: "/security", label: "Security", iconName: "Shield" },
 ];

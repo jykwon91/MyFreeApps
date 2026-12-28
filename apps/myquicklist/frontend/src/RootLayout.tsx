@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from "react-router-dom";
-import { Home, Settings, Shield } from "lucide-react";
+import { ListChecks, PenLine, Settings, Shield } from "lucide-react";
+import type { ReactNode } from "react";
 import { AppShell, RequireAuth, StepUpModal, useIsAuthenticated } from "@platform/ui";
 import { buildNav } from "@/constants/nav";
 import { signOut } from "@/lib/auth";
@@ -18,8 +19,9 @@ function projectUser(user: CurrentUser | undefined): { name: string; email: stri
   };
 }
 
-const ICONS: Record<string, React.ReactNode> = {
-  Home: <Home className="w-5 h-5" />,
+const ICONS: Record<string, ReactNode> = {
+  PenLine: <PenLine className="w-5 h-5" />,
+  ListChecks: <ListChecks className="w-5 h-5" />,
   Settings: <Settings className="w-5 h-5" />,
   Shield: <Shield className="w-5 h-5" />,
 };

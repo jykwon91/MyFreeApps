@@ -1,11 +1,11 @@
 """MyQuickList account-management services.
 
-delete_user_data: wired into the shared account-deletion router. Deletes
-all app-owned data for the user. As domain models are added, populate this
-with the right per-table deletes.
+delete_user_data: wired into the shared account-deletion router. Lists, entries
+and corrections reference ``user.id`` with ON DELETE CASCADE, so deleting the user
+row removes them; nothing to delete per table here.
 
-build_export: assembles a full per-user data export. Scaffold stub returns
-user profile metadata only; populate with domain rows as they're added.
+build_export: assembles a full per-user data export: profile, lists, entries and
+the corrections the categorizer learns from.
 """
 import logging
 import uuid
@@ -13,26 +13,30 @@ from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.mappers import category_correction_mapper, entry_mapper, quick_list_mapper
+from app.models.user.user import User
+from app.repositories.quick_list import (
+    category_correction_repository,
+    entry_repository,
+    quick_list_repository,
+)
+
 logger = logging.getLogger(__name__)
 
 
 async def delete_user_data(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Delete all app-owned data for ``user_id``.
-
-    Scaffold stub: no user-scoped domain rows yet. The shared deletion
-    router handles the user row itself via its own cascade logic.
-    """
-    logger.info("delete_user_data called for user_id=%s -- no domain rows to delete", user_id)
+    """Delete all app-owned data for ``user_id``: every domain table cascades from the user row."""
+    logger.info("delete_user_data called for user_id=%s -- domain rows cascade with the user", user_id)
 
 
-async def build_export(db: AsyncSession, user) -> dict:
+async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
     """Assemble the full data export for ``user``.
-
-    Scaffold stub -- returns user profile metadata only. Populate with
-    domain rows as they're added to the app.
 
     Never includes hashed_password, TOTP secret, or recovery codes.
     """
+    lists = await quick_list_repository.list_with_open_counts(db, user.id)
+    entries = await entry_repository.list_for_user(db, user.id)
+    corrections = await category_correction_repository.list_with_entries_for_user(db, user.id)
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "user": {
@@ -42,4 +46,10 @@ async def build_export(db: AsyncSession, user) -> dict:
             "is_verified": user.is_verified,
             "totp_enabled": user.totp_enabled,
         },
+        "lists": [quick_list_mapper.to_response(row, count).model_dump(mode="json") for row, count in lists],
+        "entries": [entry_mapper.to_response(row).model_dump(mode="json") for row in entries],
+        "category_corrections": [
+            category_correction_mapper.to_export(correction, entry).model_dump(mode="json")
+            for correction, entry in corrections
+        ],
     }

@@ -14,7 +14,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@myquicklist/api-client": "*",
     "@platform/ui": "*",
+    "@radix-ui/react-dropdown-menu": "^2.1.2",
     "@reduxjs/toolkit": "^2.11.2",
     "@tauri-apps/api": "^2.11.0",
     "axios": "^1.20.0",

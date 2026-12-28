@@ -23,9 +23,10 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.db.violated_constraint import violated_constraint_name
+
 from app.core.screening_questions import ALLOWED_KEYS, is_eeoc as _is_eeoc
 from app.db.session import AsyncSessionLocal, unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.models.profile.education import Education
 from app.models.profile.profile import Profile
 from app.models.profile.screening_answer import ScreeningAnswer

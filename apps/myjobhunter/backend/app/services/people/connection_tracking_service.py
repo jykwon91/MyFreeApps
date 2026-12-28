@@ -7,11 +7,12 @@ from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.db.violated_constraint import violated_constraint_name
+
 from app.core.company_key import company_key
 from app.core.enums import PersonStatus
 from app.core.follow_up_rules import follow_up_changes
 from app.db.session import unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.mappers.person_mapper import to_person_response
 from app.models.people.linkedin_connection import LinkedInConnection
 from app.models.people.person import PERSON_LINKEDIN_UNIQUE_NAME, Person
