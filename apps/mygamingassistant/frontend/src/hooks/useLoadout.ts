@@ -23,7 +23,7 @@
  * Graceful degradation: if localStorage is unavailable, falls back to
  * in-memory state for the session (same pattern as usePins).
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 function storageKey(gameSlug: string, side: string): string {
   return `mga.loadout.${gameSlug}.${side}`;
@@ -64,15 +64,14 @@ export function useLoadout(gameSlug: string, side: string): UseLoadoutReturn {
   const key = storageKey(gameSlug, side);
   const [loadout, setLoadoutState] = useState<string[]>(() => readLoadout(key));
 
-  // Re-read from storage when the key changes (side / game navigation).
-  // Uses a MessageChannel to schedule the setState asynchronously —
-  // same pattern as usePins to satisfy the react-hooks/set-state-in-effect rule.
-  useEffect(() => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => setLoadoutState(readLoadout(key));
-    channel.port2.postMessage(null);
-    return () => channel.port1.close();
-  }, [key]);
+  // Re-read from storage when the key changes (side / game navigation), during
+  // render (the same pattern as usePins and useActiveCardIndex): no render shows
+  // the previous key's loadout and no effect has to set state.
+  const [loadedKey, setLoadedKey] = useState(key);
+  if (loadedKey !== key) {
+    setLoadedKey(key);
+    setLoadoutState(readLoadout(key));
+  }
 
   const setLoadout = useCallback(
     (slugs: string[]) => {

@@ -62,6 +62,15 @@ describe("useLoadout", () => {
     expect(localStorage.getItem("mga.loadout.val.side_b")).toBe(JSON.stringify(["molly"]));
   });
 
+  it("shows the new side's saved loadout as soon as the side changes", () => {
+    localStorage.setItem("mga.loadout.val.side_a", JSON.stringify(["smoke"]));
+    localStorage.setItem("mga.loadout.val.side_b", JSON.stringify(["molly"]));
+    const { result, rerender } = renderHook(({ side }) => useLoadout("val", side), { initialProps: { side: "side_a" } });
+    expect(result.current.loadout).toEqual(["smoke"]);
+    rerender({ side: "side_b" });
+    expect(result.current.loadout).toEqual(["molly"]);
+  });
+
   it("clearLoadout empties the loadout", () => {
     const { result } = renderHook(() => useLoadout("val", "side_a"));
     act(() => result.current.setLoadout(["smoke", "flash"]));

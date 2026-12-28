@@ -143,4 +143,13 @@ describe("usePins", () => {
     // suppress unused var lint
     void originalSetItem;
   });
+
+  it("shows the new side's pins as soon as the side changes", () => {
+    localStorage.setItem(KEY, JSON.stringify([{ lineup_id: "a", sort_order: 0 }]));
+    localStorage.setItem(`mga.pins.${GAME}.${MAP}.side_b`, JSON.stringify([{ lineup_id: "b", sort_order: 0 }]));
+    const { result, rerender } = renderHook(({ side }) => usePins(GAME, MAP, side), { initialProps: { side: SIDE } });
+    expect(result.current.pinnedIds).toEqual(["a"]);
+    rerender({ side: "side_b" });
+    expect(result.current.pinnedIds).toEqual(["b"]);
+  });
 });
