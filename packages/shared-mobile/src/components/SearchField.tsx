@@ -21,10 +21,12 @@ export default function SearchField({
   const { colors, spacing, radius, fontSize } = useTheme();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
-  // The cursor stays in the field, ready for the next search, as a search bar's clear button leaves it.
+  // A field being typed in keeps the cursor, ready for the next search, as a search bar's clear button leaves it;
+  // clearing one that wasn't doesn't open the keyboard.
   function clear(): void {
+    const wasFocused = input.current?.isFocused() ?? false;
     onClear();
-    input.current?.focus();
+    if (wasFocused) input.current?.focus();
   }
 
   return (

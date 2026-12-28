@@ -7,21 +7,26 @@ import IntegrationsScreen from "../src/features/integrations/IntegrationsScreen"
 import { aGmail, aQueueItem, aSyncLog, startIntegrationsServer } from "../test-support/integrationsServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
-let mockBlur: (() => void) | undefined;
+// Whether the screen is showing, as the navigation state says; a test leaves it to blur it.
+let mockIsFocused = true;
+const mockFocusListeners = new Set<() => void>();
 jest.mock("expo-router", () => ({
-  useIsFocused: () => true,
-  useFocusEffect: (callback: () => () => void) => {
-    const { useEffect } = jest.requireActual("react");
-    useEffect(() => {
-      mockBlur = callback();
-    }, [callback]);
-  },
+  useIsFocused: () =>
+    jest.requireActual<typeof import("react")>("react").useSyncExternalStore(
+      (listener: () => void) => {
+        mockFocusListeners.add(listener);
+        return () => mockFocusListeners.delete(listener);
+      },
+      () => mockIsFocused,
+    ),
+  useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
 
 const originalAdapter = api.defaults.adapter;
 
 beforeEach(() => {
+  mockIsFocused = true;
   jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
   resetSignedInStore();
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
@@ -54,10 +59,15 @@ describe("keeping the sync history fresh", () => {
     await screen.findAllByText(/Syncing/);
 
     await act(async () => {
-      mockBlur?.();
+      mockIsFocused = false;
+      mockFocusListeners.forEach((listener) => listener());
     });
     server.logs = [aSyncLog({ id: 2, records_added: 9 }), aSyncLog({ id: 1 })];
+    const readsWhenHidden = server.queueReads;
     await advance(SYNC_ACTIVE_POLL_INTERVAL_MS * 3);
+    // Let any read that did go out answer before looking.
+    await advance(0);
+    expect(server.queueReads).toBe(readsWhenHidden);
     expect(screen.queryByText("9 documents added")).toBeNull();
   });
 

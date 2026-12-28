@@ -41,4 +41,11 @@ describe("HeaderKeyboardAvoidingView", () => {
     await render(BAR);
     expect(avoidingView().props.keyboardVerticalOffset).toBe(0);
   });
+
+  // The limit, kept on purpose: the offset is the header and nothing else, so the view must start right under it
+  // at the window's top. A modal or form sheet starts lower than that, by a gap the offset can't know of.
+  it("counts only the header above it, so it is for a full-screen card, not a sheet that starts lower", async () => {
+    await render(<HeaderHeightContext.Provider value={56}>{BAR}</HeaderHeightContext.Provider>);
+    expect(avoidingView().props.keyboardVerticalOffset).toBe(56);
+  });
 });

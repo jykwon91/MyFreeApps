@@ -4,6 +4,7 @@ import { forgetFocusedFields, lastFocusedField } from "@platform/mobile/test-sup
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { TextInput } from "react-native";
 import ListsScreen from "../src/features/lists/ListsScreen";
 import { entryPage } from "./support/entryPage";
 import { resetMockParams } from "./support/mockRouter";
@@ -60,6 +61,7 @@ beforeEach(() => {
 afterEach(() => {
   resetScreenStore();
   jest.clearAllMocks();
+  jest.restoreAllMocks();
 });
 
 describe("ListsScreen", () => {
@@ -91,6 +93,8 @@ describe("ListsScreen", () => {
     await screen.findByText("Groceries 4");
     await fireEvent.changeText(screen.getByLabelText("Search all lists"), "milk");
     expect(await screen.findByText("a recipe app with milk")).toBeTruthy();
+    // Being typed in, the field has the cursor.
+    jest.spyOn(TextInput.prototype, "isFocused").mockReturnValue(true);
     forgetFocusedFields();
 
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
