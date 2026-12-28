@@ -221,11 +221,12 @@ async def _run_extraction(
         claude_response, source_text=text[:MAX_TEXT_CHARS],
     )
     if provenance["flagged"]:
+        # Counts only: the terms are the resume's own numbers and names, and this line reaches Sentry.
         logger.warning(
-            "Resume parse provenance flagged %d item(s) for job %s: %s",
+            "Resume parse provenance flagged %d item(s) with %d unsourced term(s) for job %s",
             len(provenance["flagged"]),
+            sum(len(entry["unsourced_terms"]) for entry in provenance["flagged"]),
             job_id,
-            [entry["unsourced_terms"] for entry in provenance["flagged"]][:5],
         )
 
     # 4. Map to ORM instances.
