@@ -67,7 +67,7 @@ class TestStaleVersion:
         assert resp.status_code == 409, resp.text
         detail = resp.json()["detail"]
         assert detail["code"] == "PERSON_CHANGED"
-        assert detail["message"] == "Changed on another device. Review it and try again."
+        assert detail["message"] == "This person was changed since you opened it. Review them and try again."
         assert detail["current"] == elsewhere.json()
         assert (await _stored(db, person["id"])).status == "requested"
 

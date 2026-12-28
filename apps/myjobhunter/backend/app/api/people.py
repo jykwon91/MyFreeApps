@@ -58,7 +58,7 @@ def _changed(exc: PersonChangedError) -> HTTPException:
         status_code=409,
         detail={
             "code": "PERSON_CHANGED",
-            "message": "Changed on another device. Review it and try again.",
+            "message": "This person was changed since you opened it. Review them and try again.",
             "current": exc.current.model_dump(mode="json"),
         },
     )

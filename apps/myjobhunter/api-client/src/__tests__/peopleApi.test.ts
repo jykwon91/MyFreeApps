@@ -308,7 +308,7 @@ describe("peopleApi", () => {
       const adapter = api.defaults.adapter;
       api.defaults.adapter = (config) =>
         config.method === "patch"
-          ? Promise.reject(conflict(config, { code: "PERSON_CHANGED", message: "Changed on another device. Review it and try again.", current }))
+          ? Promise.reject(conflict(config, { code: "PERSON_CHANGED", message: "This person was changed since you opened it. Review them and try again.", current }))
           : (adapter as AxiosAdapter)(config);
       failReads = true;
       let refusal: unknown;

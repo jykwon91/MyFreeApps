@@ -130,7 +130,7 @@ test("on a company: an edit refused because the person changed on another device
 
   await editing.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByText("Changed on another device. Review it and try again.", { exact: true })).toBeVisible();
+  await expect(page.getByText("This person was changed since you opened it. Review them and try again.", { exact: true })).toBeVisible();
   await expect(editing.getByLabel("Title")).toHaveValue("Set on the phone");
   await expect(editing.getByLabel("Why this person")).toHaveValue("Met at a meetup");
   await editing.getByRole("button", { name: "Save" }).click();
