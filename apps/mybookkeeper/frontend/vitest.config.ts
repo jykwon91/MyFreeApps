@@ -1,4 +1,5 @@
 import { defineConfig, mergeConfig } from "vitest/config";
+import "../pin-test-locale.cjs";
 import viteConfig from "./vite.config";
 
 export default mergeConfig(

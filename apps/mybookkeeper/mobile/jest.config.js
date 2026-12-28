@@ -1,4 +1,5 @@
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
+require("../pin-test-locale.cjs");
 
 // These publish ES modules to React Native's export condition, which is the one Jest
 // resolves here, so they need transforming like the packages the preset already allows.
