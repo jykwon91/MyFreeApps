@@ -156,9 +156,9 @@ async def test_automatic_retries_stop_at_the_cap_and_skip_low_confidence(owner: 
             (capped, CategoryStatus.FAILED, MAX_AUTO_ATTEMPTS, "api_error", long_ago),
             (unsure, CategoryStatus.FAILED, 1, CategorizerErrorCode.LOW_CONFIDENCE.value, long_ago),
             (retryable, CategoryStatus.FAILED, 1, "api_error", long_ago),
-            # A pending entry is owed a call whatever its attempts: its task died mid-call, or
-            # a queued manual retry never claimed it.
-            (stale_pending_past_cap, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS + 1, None, long_ago),
+            # A claimed entry past the cap whose call died is not swept again (no paid loop);
+            # a queued manual retry never claimed is, whatever its attempts (it spent nothing).
+            (stale_pending_past_cap, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS, None, long_ago),
             (queued_pending_past_cap, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS, None, None),
             (in_flight_pending, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS, None, _NOW),
         ):
@@ -170,10 +170,35 @@ async def test_automatic_retries_stop_at_the_cap_and_skip_low_confidence(owner: 
             row.category_attempted_at = attempted_at
             await entry_repository.save(db, row)
         ids = await entry_repository.auto_retryable_ids(db, owner.user.id, now=_NOW, limit=10)
-    assert set(ids) == {retryable.id, stale_pending_past_cap.id, queued_pending_past_cap.id}
-    # The owner can still ask for the capped and unsure ones.
-    assert await _claim(owner.user.id, capped.id, _NOW, manual=True) is not None
-    assert await _claim(owner.user.id, unsure.id, _NOW, manual=True) is not None
+    assert set(ids) == {retryable.id, queued_pending_past_cap.id}
+    # The owner can still ask for the capped and unsure ones: queued, then claimed.
+    for asked in (capped, unsure):
+        async with unit_of_work() as db:
+            assert await entry_repository.queue_manual_retry(db, owner.user.id, asked.id, now=_NOW) is not None
+        assert await _claim(owner.user.id, asked.id, _NOW, manual=True) is not None
+
+
+async def test_of_two_concurrent_manual_claims_only_one_wins(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4())
+    async with unit_of_work() as db:
+        assert await entry_repository.queue_manual_retry(db, owner.user.id, entry.id, now=_NOW) is not None
+    # Two retry tasks (two taps, maybe on two workers) claim at once: the database lets one.
+    claims = await asyncio.gather(
+        _claim(owner.user.id, entry.id, _NOW, manual=True),
+        _claim(owner.user.id, entry.id, _NOW, manual=True),
+    )
+    assert sum(claim is not None for claim in claims) == 1
+
+
+async def test_a_manual_claim_needs_a_queued_retry(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4())
+    async with unit_of_work() as db:
+        row = await entry_repository.get_for_user(db, owner.user.id, entry.id)
+        assert row is not None
+        row.category_status = CategoryStatus.FAILED.value
+        await entry_repository.save(db, row)
+    # A retry task that arrives after a result landed (FAILED, not re-queued) claims nothing.
+    assert await _claim(owner.user.id, entry.id, _NOW, manual=True) is None
 
 
 async def _other_lists(user_id: uuid.UUID) -> list[QuickList]:

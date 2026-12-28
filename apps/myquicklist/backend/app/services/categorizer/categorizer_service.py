@@ -58,10 +58,6 @@ _LOG_PREFIX = "categorizer"
 # Claims keep sweeps in different processes apart.
 _SWEEPING: set[uuid.UUID] = set()
 
-# Entries with a manual retry queued or running in this process, so repeated
-# "Try sorting again" taps queue one call, not one per tap.
-_RETRYING: set[uuid.UUID] = set()
-
 # Attempts in flight at once. Taken before the claim, so a queued entry isn't claimed
 # (and its claim can't go stale) while it waits.
 _CALL_SLOTS = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
@@ -79,11 +75,9 @@ def spawn_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
 def spawn_manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
     """Retry an entry the owner asked about, in the background (slot first, then the claim).
 
-    A no-op while a retry of the same entry is already queued or running here.
+    Repeated taps may spawn several of these, on any worker; the claim needs the queued
+    state, so only one of them claims and pays for a call.
     """
-    if entry_id in _RETRYING:
-        return
-    _RETRYING.add(entry_id)
     spawn_tracked(_manual_retry(user_id, entry_id), name=f"categorize-entry-{entry_id}")
 
 
@@ -113,10 +107,7 @@ async def categorize_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
 
 
 async def _manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
-    try:
-        await _claim_and_run(user_id, entry_id, manual=True)
-    finally:
-        _RETRYING.discard(entry_id)
+    await _claim_and_run(user_id, entry_id, manual=True)
 
 
 async def _claim_and_run(user_id: uuid.UUID, entry_id: uuid.UUID, *, manual: bool) -> None:
@@ -154,13 +145,20 @@ async def _run_claimed(
             )
         ]
 
-    outcome = await _ask_claude(entry_id, attempt, note, options, examples)
-
-    async with unit_of_work() as db:
-        applied = await entry_repository.apply_categorizer_result(
-            db, user_id, entry_id,
-            claimed_version=claimed_version,
-            values=categorizer_decision.entry_values(outcome),
+    try:
+        outcome = await _ask_claude(entry_id, attempt, note, options, examples)
+        applied = await _apply(user_id, entry_id, claimed_version, outcome)
+    except Exception as exc:
+        # Any crash (an unwrapped transport error, a failed result write) settles the entry as
+        # failed, under the attempt cap, rather than leaving it pending to be swept forever.
+        # Not the note's text: the type alone, so the log never holds it.
+        logger.warning(
+            "%s: call crashed, entry left on its current list: entry_id=%s error_type=%s attempt=%d",
+            _LOG_PREFIX, entry_id, type(exc).__name__, attempt,
+        )
+        applied = await _apply(
+            user_id, entry_id, claimed_version,
+            categorizer_decision.failed(CategorizerErrorCode.UNKNOWN_FAILURE.value),
         )
     if applied:
         return
@@ -170,6 +168,17 @@ async def _run_claimed(
     if released:
         # New text arrived mid-call: sort that instead (this call's slot is about to free).
         spawn_categorization(user_id, entry_id)
+
+
+async def _apply(
+    user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime, outcome: CategorizerOutcome,
+) -> bool:
+    async with unit_of_work() as db:
+        return await entry_repository.apply_categorizer_result(
+            db, user_id, entry_id,
+            claimed_version=claimed_version,
+            values=categorizer_decision.entry_values(outcome),
+        )
 
 
 async def _ask_claude(

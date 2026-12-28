@@ -214,3 +214,22 @@ describe("two quick changes to one note", () => {
     expect(recent(store)[0]).toMatchObject({ done: false, consume_tag: "movie" });
   });
 });
+
+describe("a refused move after a later move succeeded", () => {
+  it("leaves the note on the later list with that move's status", async () => {
+    const note = entryOf({ id: "a", client_id: "ca", list_id: APPS.id, category_status: "sorted" });
+    await serveRecent(store, [note]);
+    const toGroceries = held();
+    answers.set("PATCH /entries/a", toGroceries.answer);
+    const first = store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { list_id: GROCERIES.id } }));
+
+    const onWatch = { ...note, list_id: WATCH.id, category_status: "corrected" as const };
+    answers.set("PATCH /entries/a", async (config) => ok(config, onWatch));
+    await store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { list_id: WATCH.id } }));
+
+    answers.set("GET /entries", async (config) => ok(config, page([onWatch])));
+    toGroceries.fail();
+    await first;
+    expect(recent(store)[0]).toMatchObject({ list_id: WATCH.id, category_status: "corrected" });
+  });
+});

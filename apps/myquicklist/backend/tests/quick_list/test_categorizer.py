@@ -5,6 +5,7 @@ import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import httpx2
 import pytest
@@ -22,6 +23,7 @@ from quick_list_support import (
     note_of,
 )
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
 from app.core.categorizer_constants import (
@@ -342,8 +344,8 @@ async def test_a_manual_retry_waits_for_a_slot_before_claiming(
 async def test_repeated_retry_taps_queue_one_call(
     http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # One call slot, so queued retries run one after another: each would find the
-    # last one's FAILED result and pay for another call, unless only one was queued.
+    # One call slot, so queued retries run one after another. Each tap spawns a task, but
+    # only the queued state can be claimed, so the later ones find FAILED and make no call.
     monkeypatch.setattr(categorizer_service, "_CALL_SLOTS", asyncio.Semaphore(1))
     claude.reply = lambda _body: api_error(500, "api_error")
     failed = await _capture_and_wait(http, owner, "tapped three times")
@@ -362,6 +364,48 @@ async def test_repeated_retry_taps_queue_one_call(
     done = await load_entry(failed.id)
     assert done.category_status == CategoryStatus.FAILED
     assert done.category_attempts == 2
+
+
+async def test_a_crashing_call_settles_the_entry_as_failed(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING)
+
+    async def crash(_system: str, _note: str) -> None:
+        raise RuntimeError("an error the wrapper doesn't know")
+
+    monkeypatch.setattr(categorizer_service.categorizer_client, "request_categorization", crash)
+    entry = await _capture_and_wait(http, owner, "secret words in a note")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == CategorizerErrorCode.UNKNOWN_FAILURE
+    assert entry.category_attempted_at is not None
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any("error_type=RuntimeError" in message for message in warnings)
+    assert not any("secret words" in message for message in warnings)
+
+
+async def test_a_failed_result_write_settles_the_entry_as_failed(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    real_apply = entry_repository.apply_categorizer_result
+    calls = 0
+
+    async def fail_first_write(
+        db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, claimed_version: datetime, values: dict[str, Any],
+    ) -> bool:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise ConnectionResetError("the database went away mid-write")
+        return await real_apply(db, user_id, entry_id, claimed_version=claimed_version, values=values)
+
+    monkeypatch.setattr(entry_repository, "apply_categorizer_result", fail_first_write)
+    entry = await _capture_and_wait(http, owner, "written twice")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error == CategorizerErrorCode.UNKNOWN_FAILURE
 
 
 async def test_a_lost_retry_on_an_entry_past_the_cap_is_picked_up_by_the_sweep(

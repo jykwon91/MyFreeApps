@@ -1,5 +1,6 @@
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { baseApi } from "@platform/core/store/baseApi";
+import { CATEGORIZE_FIELDS, NO_FIELDS } from "../constants/entryFields";
 import { ENTRIES_PAGE_SIZE, FIRST_ENTRIES_CURSOR, RECENT_ENTRIES_LIMIT } from "../constants/entryLimits";
 import type { Entry } from "../types/entry/entry";
 import type { EntryCreateRequest } from "../types/entry/entry-create-request";
@@ -12,9 +13,10 @@ import { openCountDeltas, optimisticEntry, staysListed, withChanges } from "../u
 import { isNewerOrSame } from "../utils/isNewerOrSame";
 import { isUnsaved } from "../utils/isUnsaved";
 import { listsById } from "../utils/listsById";
+import { fieldsTouchedBy } from "../utils/fieldsTouchedBy";
 import { revertChanges } from "../utils/revertChanges";
 import { listsApi } from "./listsApi";
-import { beginSave, endSave, isSaving } from "./savesInFlight";
+import { beginSave, endSave, fieldsOnlyThisSaveSet, isSaving } from "./savesInFlight";
 
 const apiWithTags = baseApi.enhanceEndpoints({ addTagTypes: ["QuickList", "Entry"] });
 
@@ -49,9 +51,9 @@ function changedBy(changes: UpdateEntryArgs["changes"], byId: ReturnType<typeof 
   return (entry, args) => settledAs(withChanges(entry, changes, byId))(entry, args);
 }
 
-/** The refused save's fields put back on the note as it is now (revertChanges). */
-function revertedFrom(before: Entry, after: Entry): EntryUpdate {
-  return (entry) => revertChanges(entry, before, after);
+/** The refused save's own fields put back on the note as it is now (revertChanges). */
+function revertedFrom(before: Entry, fields: ReadonlySet<keyof Entry>): EntryUpdate {
+  return (entry) => revertChanges(entry, before, fields);
 }
 
 /** `next` wherever the note is cached, left in every listing: a sort the page watched stays on screen. */
@@ -173,30 +175,31 @@ export const entriesApi = apiWithTags.injectEndpoints({
         return [QUICK_LIST_TAG];
       },
       async onQueryStarted({ id, changes }, { dispatch, getState, queryFulfilled }) {
-        beginSave(id);
-        const state = getState();
-        const byId = listsById(listsApi.endpoints.getLists.select()(state).data ?? []);
-        const before = cachedEntry(state, id);
-        patchEntryEverywhere(dispatch, state, id, changedBy(changes, byId));
-        if (before !== undefined) {
-          const deltas = openCountDeltas(before, withChanges(before, changes, byId));
-          dispatch(
-            listsApi.util.updateQueryData("getLists", undefined, (draft) => {
-              for (const list of draft) list.open_count = Math.max(0, list.open_count + (deltas[list.id] ?? 0));
-            }),
-          );
-        }
+        const save = beginSave(id, fieldsTouchedBy(changes));
         try {
-          const { data } = await queryFulfilled;
-          patchEntryEverywhere(dispatch, getState(), id, settledAs(data));
-        } catch {
+          const state = getState();
+          const byId = listsById(listsApi.endpoints.getLists.select()(state).data ?? []);
+          const before = cachedEntry(state, id);
+          patchEntryEverywhere(dispatch, state, id, changedBy(changes, byId));
           if (before !== undefined) {
-            const after = withChanges(before, changes, byId);
-            patchEntryEverywhere(dispatch, getState(), id, revertedFrom(before, after));
+            const deltas = openCountDeltas(before, withChanges(before, changes, byId));
+            dispatch(
+              listsApi.util.updateQueryData("getLists", undefined, (draft) => {
+                for (const list of draft) list.open_count = Math.max(0, list.open_count + (deltas[list.id] ?? 0));
+              }),
+            );
           }
-          dispatch(entriesApi.util.invalidateTags([ENTRY_LIST_TAG, QUICK_LIST_TAG]));
+          try {
+            const { data } = await queryFulfilled;
+            patchEntryEverywhere(dispatch, getState(), id, settledAs(data));
+          } catch {
+            if (before !== undefined) {
+              patchEntryEverywhere(dispatch, getState(), id, revertedFrom(before, fieldsOnlyThisSaveSet(save)));
+            }
+            dispatch(entriesApi.util.invalidateTags([ENTRY_LIST_TAG, QUICK_LIST_TAG]));
+          }
         } finally {
-          endSave(id);
+          endSave(save);
         }
       },
     }),
@@ -204,14 +207,14 @@ export const entriesApi = apiWithTags.injectEndpoints({
       query: (id) => ({ url: `/entries/${id}`, method: "DELETE" }),
       invalidatesTags: (_result, error) => (error ? [] : [ENTRY_LIST_TAG, QUICK_LIST_TAG]),
       async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
-        beginSave(id);
+        const save = beginSave(id, NO_FIELDS);
         try {
           await queryFulfilled;
           patchEntryEverywhere(dispatch, getState(), id, () => null);
         } catch {
           // The note stays where it was; the caller says it couldn't be deleted.
         } finally {
-          endSave(id);
+          endSave(save);
         }
       },
     }),
@@ -219,14 +222,14 @@ export const entriesApi = apiWithTags.injectEndpoints({
     requestCategorization: build.mutation<Entry, string>({
       query: (id) => ({ url: `/entries/${id}/categorize`, method: "POST" }),
       async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
-        beginSave(id);
+        const save = beginSave(id, CATEGORIZE_FIELDS);
         try {
           const { data } = await queryFulfilled;
           patchEntryEverywhere(dispatch, getState(), id, replacedBy(data));
         } catch {
           // Nothing was changed on screen; the caller says it couldn't start.
         } finally {
-          endSave(id);
+          endSave(save);
         }
       },
     }),

@@ -147,11 +147,13 @@ When the categorizer is unsure (below `CONFIDENCE_THRESHOLD`), the entry stays p
 screen can offer "Groceries?" as a one-tap confirm. A later sort, move or re-sort clears it.
 Screens never show `confidence`, `category_error`, timestamps or `client_id`.
 
-The retry sweep (run when entries are listed) picks up every `pending` entry no call is working on,
-whatever its `category_attempts`: a pending entry is owed one call, and that call settles it, so a task
-lost to a restart (including a queued manual retry on an entry past the cap) is never stranded. The
-attempt cap (`MAX_AUTO_ATTEMPTS`) and `low_confidence` stop only automatic re-tries of `failed` entries.
-Repeated "Try sorting again" taps queue one call per entry per process (`_RETRYING`).
+The retry sweep (run when entries are listed) picks up, with no call working on them, `pending` and
+`failed` entries under the attempt cap (`MAX_AUTO_ATTEMPTS`; `low_confidence` failures excepted), plus
+any `pending` entry never claimed (`category_attempted_at` null), whatever its attempts: that is a
+queued manual retry lost to a restart, which spent nothing. A claimed entry past the cap is never swept
+again. A call that crashes (any exception, or a failed result write) settles the entry as `failed` +
+`unknown_failure`. The manual claim takes only that queued state, so repeated "Try sorting again" taps
+on any worker make one call.
 
 ## Deployment
 

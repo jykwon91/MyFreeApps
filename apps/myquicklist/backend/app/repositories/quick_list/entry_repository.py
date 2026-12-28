@@ -100,23 +100,38 @@ def _not_in_flight(now: datetime) -> ColumnElement[bool]:
 
 
 def _auto_retryable(now: datetime) -> ColumnElement[bool]:
-    """Not being worked on, and either pending (whatever its attempts) or a failure worth another try.
+    """Not being worked on, and owed a call or worth another try, under the attempt cap.
 
-    A pending entry is owed one call, which settles it, so one whose task was lost
-    (a restart, a queued manual retry on an entry past the cap) is picked up again.
-    The cap and "unsure" only stop re-trying a FAILED entry. Keep in step with
-    ``app.core.auto_retry_sql``, the sweep index's predicate.
+    Pending under the cap, or queued and never claimed (a lost manual retry, whatever
+    its attempts: it spent nothing). Failed under the cap and not answered "unsure".
+    Keep in step with ``app.core.auto_retry_sql``, the sweep index's predicate.
     """
+    under_cap = Entry.category_attempts < MAX_AUTO_ATTEMPTS
     return and_(
         or_(
-            Entry.category_status == CategoryStatus.PENDING.value,
+            and_(
+                Entry.category_status == CategoryStatus.PENDING.value,
+                or_(Entry.category_attempted_at.is_(None), under_cap),
+            ),
             and_(
                 Entry.category_status == CategoryStatus.FAILED.value,
-                Entry.category_attempts < MAX_AUTO_ATTEMPTS,
+                under_cap,
                 Entry.category_error.is_distinct_from(CategorizerErrorCode.LOW_CONFIDENCE.value),
             ),
         ),
         _not_in_flight(now),
+    )
+
+
+def _queued_for_manual_retry() -> ColumnElement[bool]:
+    """The state ``queue_manual_retry`` leaves: pending and not yet claimed.
+
+    The manual claim requires it, so of several retry tasks (repeated taps, on any
+    worker) the database lets exactly one claim, and none once a result has landed.
+    """
+    return and_(
+        Entry.category_status == CategoryStatus.PENDING.value,
+        Entry.category_attempted_at.is_(None),
     )
 
 
@@ -159,10 +174,13 @@ async def claim_for_categorizing(
 ) -> Entry | None:
     """Mark the entry as being categorized at ``now``; None when it isn't claimable.
 
+    A manual claim takes only an entry ``queue_manual_retry`` queued; an automatic one,
+    any ``_auto_retryable`` entry.
+
     The returned entry's ``updated_at`` is the claim's version: pass it to
     ``apply_categorizer_result``.
     """
-    claimable = _manually_retryable(now) if manual else _auto_retryable(now)
+    claimable = _queued_for_manual_retry() if manual else _auto_retryable(now)
     result = await db.execute(
         update(Entry)
         .where(Entry.id == entry_id, Entry.user_id == user_id, claimable)

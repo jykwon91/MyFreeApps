@@ -30,7 +30,8 @@ _TEXT_MAX = 10_000
 
 # Frozen copy of app.core.auto_retry_sql.auto_retryable_where_sql() at this revision.
 AUTO_RETRY_WHERE = (
-    "category_status = 'pending' "
+    "(category_status = 'pending' "
+    "AND (category_attempted_at IS NULL OR category_attempts < 5)) "
     "OR (category_status = 'failed' "
     "AND category_attempts < 5 "
     "AND category_error IS DISTINCT FROM 'low_confidence')"
