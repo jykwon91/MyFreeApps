@@ -32,6 +32,11 @@ import yaml
 VITE_DEFAULT_PORT = 5173
 
 _APP_YAML_PORT_KEYS: tuple[str, ...] = ("api_port", "caddy_host_port")
+
+# Host ports held by stacks that share the production server but live outside this repo. An app that
+# took one would have its web container fail to bind, and the host Caddy would route its domain to
+# the other stack (MyQuickList did this with 8104 on its first deploy).
+EXTERNAL_HOST_PORTS: dict[int, str] = {8104: "jkwon-clipper caddy (separate stack on the production server)"}
 _IDENT = r"[A-Za-z_$][\w$]*"
 _SERVER_BLOCK_START = re.compile(r"\bserver\s*:\s*\{")
 _INNER_BLOCK = re.compile(r"\{[^{}]*\}")
@@ -137,6 +142,9 @@ def ports_in_use(repo_root: Path) -> dict[int, list[str]]:
     def add(port: int, owner: str) -> None:
         if owner not in used.setdefault(port, []):
             used[port].append(owner)
+
+    for port, owner in EXTERNAL_HOST_PORTS.items():
+        add(port, owner)
 
     for app_dir in sorted(path for path in (repo_root / "apps").glob("*") if path.is_dir()):
         app = app_dir.name
