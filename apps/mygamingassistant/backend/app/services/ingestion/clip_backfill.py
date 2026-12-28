@@ -27,15 +27,13 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.storable_exception_text import storable_exception_text
 
 from app.core.config import settings
 from app.models.game.lineup import Lineup
-from app.models.game.utility_type import UtilityType
-from app.repositories.game import lineup_repo
+from app.repositories.game import game_repo, lineup_repo
 from app.services.ingestion.chapter_parser import Chapter, parse_chapters
 from app.services.ingestion.clip_generator import generate_clip_for_lineup
 from app.services.ingestion.youtube_fetcher import (
@@ -77,13 +75,7 @@ async def _utility_hint(db: AsyncSession, lineup: Lineup) -> str | None:
     """
     if lineup.utility_type_id is None:
         return None
-    return (
-        await db.execute(
-            select(UtilityType.slug).where(
-                UtilityType.id == lineup.utility_type_id
-            )
-        )
-    ).scalar_one_or_none()
+    return await game_repo.get_utility_type_slug_by_id(db, lineup.utility_type_id)
 
 
 def _find_chapter(

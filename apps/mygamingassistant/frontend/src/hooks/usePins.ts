@@ -76,16 +76,14 @@ export function usePins(
     }
   }, []);
 
-  // Re-read from storage when the key changes (side / map navigation).
-  // Uses a MessageChannel to schedule the setState asynchronously —
-  // this avoids calling setState synchronously inside the effect body,
-  // which would trigger the "set-state-in-effect" lint rule.
-  useEffect(() => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => setEntries(readEntries(key, []));
-    channel.port2.postMessage(null);
-    return () => channel.port1.close();
-  }, [key]);
+  // Re-read from storage when the key changes (side / map navigation), during
+  // render (React's "adjust state when a prop changes" pattern) so no render
+  // shows the previous key's pins and no effect has to set state.
+  const [loadedKey, setLoadedKey] = useState(key);
+  if (loadedKey !== key) {
+    setLoadedKey(key);
+    setEntries(readEntries(key, []));
+  }
 
   // Cross-tab sync via the storage event
   useEffect(() => {
