@@ -1,7 +1,6 @@
-import { MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, Skeleton, scaledTextHeight, useTheme } from "@platform/mobile";
 import { useWindowDimensions, View } from "react-native";
 import { WRITS_TEST_IDS } from "../../../constants/wowWrits";
-import { scaledTextHeight } from "../../../utils/scaledTextHeight";
 
 /** Stands in for a card: the name, the tier, the item and the total. The name and item bars are as tall as the touch-target links they stand in for. */
 export default function WritRowSkeleton() {

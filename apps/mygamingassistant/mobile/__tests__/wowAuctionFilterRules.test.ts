@@ -7,7 +7,6 @@ import { auctionFigures } from "../src/utils/auctionFigures";
 import { auctionListStatus } from "../src/utils/auctionListStatus";
 import { describeActiveFilters } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
 import { auctionFilterChips, phoneAuctionFilters, withoutAuctionFilter } from "../src/utils/phoneAuctionFilters";
-import { scaledTextHeight } from "../src/utils/scaledTextHeight";
 import { parseNumberDraft } from "../src/utils/parseNumberDraft";
 
 const SUPPORTED: AuctionFilters = {
@@ -140,13 +139,5 @@ describe("a number typed with a thousands comma", () => {
   it("is refused, while a comma point still reads as the point", () => {
     expect(parseNumberDraft("1,000", 0, 99999, 4)).toEqual({ kind: "invalid", reason: "grouping" });
     expect(parseNumberDraft("1,5", 0, 99999, 4)).toEqual({ kind: "valid", value: 1.5 });
-  });
-});
-
-describe("a loading bar for a line of text", () => {
-  it("is as tall as the line at the system text scale", () => {
-    expect(scaledTextHeight(16, 1)).toBe(16);
-    expect(scaledTextHeight(16, 1.3)).toBe(21);
-    expect(scaledTextHeight(14, 2)).toBe(28);
   });
 });

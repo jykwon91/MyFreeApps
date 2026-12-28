@@ -1,6 +1,5 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { Skeleton, scaledTextHeight, useTheme } from "@platform/mobile";
 import { Text, useWindowDimensions, View } from "react-native";
-import { scaledTextHeight } from "../../../utils/scaledTextHeight";
 
 interface ProfessionCountProps {
   /** "Showing 12 of 150"; undefined while it can't be told yet. */

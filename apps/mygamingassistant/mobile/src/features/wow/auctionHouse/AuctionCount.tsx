@@ -1,7 +1,6 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { Skeleton, scaledTextHeight, useTheme } from "@platform/mobile";
 import { Text, useWindowDimensions, View } from "react-native";
 import { AUCTION_TEST_IDS } from "../../../constants/wowAuctionHouse";
-import { scaledTextHeight } from "../../../utils/scaledTextHeight";
 
 interface AuctionCountProps {
   /** "1,204 items match"; undefined until the list is in. */
