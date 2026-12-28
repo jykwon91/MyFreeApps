@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.models.resume_refinement.session import ResumeRefinementSession
+
 
 def is_cached_proposal_usable(
     entry: dict[str, Any] | None,
@@ -58,3 +60,15 @@ def is_cached_proposal_usable(
     if entry.get("guard_flagged"):
         return entry.get("confirmed_facts_count") == confirmed_facts_count
     return True
+
+
+def usable_cached_indexes(session: ResumeRefinementSession, *, context_marker: int) -> set[int]:
+    """The target indexes whose cached proposal can still be served, so a prefetch retry skips them."""
+    cache = session.proposal_cache or {}
+    return {
+        index for index, target in enumerate(session.improvement_targets or [])
+        if is_cached_proposal_usable(
+            cache.get(str(index)), target=target, current_draft=session.current_draft,
+            context_marker=context_marker, confirmed_facts_count=len(session.confirmed_facts or []),
+        )
+    }
