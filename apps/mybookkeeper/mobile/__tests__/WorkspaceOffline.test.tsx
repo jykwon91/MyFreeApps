@@ -26,6 +26,7 @@ import WorkspaceSection from "../src/features/workspace/WorkspaceSection";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 const mockTakePicture = jest.fn();
 
@@ -181,25 +182,26 @@ describe("opening the app offline with a workspace saved on this phone", () => {
   });
 
   it("switches to normal once the list loads: the notice goes and the loaded role takes over", async () => {
-    const addListener = jest.spyOn(AppState, "addEventListener");
-    saveWorkspace({ ...MINE, org_role: "viewer" });
-    await launch(<WorkspaceSection />);
-    expect(await screen.findByText(MESSAGES.offlineReadOnly("Lake House"))).toBeTruthy();
-    expect(screen.getByText(MESSAGES.currentOffline("Lake House"))).toBeTruthy();
-    expect(screen.getByText("can't write, not admin")).toBeTruthy();
+    await withFakeTimers(async () => {
+      const addListener = jest.spyOn(AppState, "addEventListener");
+      saveWorkspace({ ...MINE, org_role: "viewer" });
+      await launch(<WorkspaceSection />);
+      expect(await screen.findByText(MESSAGES.offlineReadOnly("Lake House"))).toBeTruthy();
+      expect(screen.getByText(MESSAGES.currentOffline("Lake House"))).toBeTruthy();
+      expect(screen.getByText("can't write, not admin")).toBeTruthy();
 
-    server.organizations = 200;
-    await returnToApp(addListener);
+      server.organizations = 200;
+      await returnToApp(addListener);
 
-    await waitFor(() => expect(screen.queryByText(MESSAGES.offlineReadOnly("Lake House"))).toBeNull());
-    expect(store.getState().workspace).toMatchObject({ activeId: "w1", remembered: null });
-    expect(screen.getByRole("button", { name: "Switch workspace, Lake House, User" })).toBeTruthy();
-    expect(screen.getByText("can write, not admin")).toBeTruthy();
+      await waitFor(() => expect(screen.queryByText(MESSAGES.offlineReadOnly("Lake House"))).toBeNull());
+      expect(store.getState().workspace).toMatchObject({ activeId: "w1", remembered: null });
+      expect(screen.getByRole("button", { name: "Switch workspace, Lake House, User" })).toBeTruthy();
+      expect(screen.getByText("can write, not admin")).toBeTruthy();
+    });
   });
 
   it("keeps asking for the list in the background while offline", async () => {
-    jest.useFakeTimers();
-    try {
+    await withFakeTimers(async () => {
       saveWorkspace(MINE);
       await launch();
       expect(await screen.findByText(MESSAGES.offlineCanCapture("Lake House"))).toBeTruthy();
@@ -208,9 +210,7 @@ describe("opening the app offline with a workspace saved on this phone", () => {
       await act(async () => jest.advanceTimersByTime(15_000));
       await waitFor(() => expect(screen.queryByText(MESSAGES.offlineCanCapture("Lake House"))).toBeNull());
       expect(screen.getByText("Inside")).toBeTruthy();
-    } finally {
-      jest.useRealTimers();
-    }
+    });
   });
 
   it("allows nothing role-gated when the saved workspace has no role with it", async () => {
