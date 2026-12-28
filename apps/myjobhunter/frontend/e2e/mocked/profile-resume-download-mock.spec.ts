@@ -6,6 +6,7 @@
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
+import { toast } from "@platform/ui/test-support/toast";
 import { mockProfile, mockResumeJob } from "./fixtures/mockData";
 
 const EMPTY_LIST = { items: [], total: 0 };
@@ -51,6 +52,6 @@ test("Download original refuses a link that isn't a web address", async ({ page 
   await page.getByRole("button", { name: "Download resume.pdf" }).click();
   const popup = await popupPromise;
 
-  await expect(page.getByText("the download link wasn't a web address")).toBeVisible();
+  await expect(toast(page, "Couldn't download the file: the download link wasn't a web address.")).toBeVisible();
   await expect.poll(() => popup.isClosed()).toBe(true);
 });
