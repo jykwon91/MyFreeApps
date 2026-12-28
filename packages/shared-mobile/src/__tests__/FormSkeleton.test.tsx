@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import FormSkeleton from "../components/FormSkeleton";
+import { SKELETON_BLANK_LINE } from "../constants/skeleton";
 
 const bars = (testID: string) => screen.queryAllByTestId(testID, { hidden: true });
 const flat = (testID: string, index = 0) => StyleSheet.flatten(screen.getAllByTestId(testID, { hidden: true })[index].props.style);
@@ -70,7 +71,7 @@ describe("FormSkeleton", () => {
   it("lays out a label with the form's own words and its asterisk, so a long label wraps as it does in the form", async () => {
     await render(<FormSkeleton fields={[{ control: "input", label: "Remaining balance ($)", required: true }, { control: "input" }]} label="Loading this form" />);
 
-    expect(screen.getAllByTestId("form-skeleton-label-sizer", { hidden: true }).map((sizer) => sizer.props.children)).toEqual(["Remaining balance ($) *", "\u00a0"]);
+    expect(screen.getAllByTestId("form-skeleton-label-sizer", { hidden: true }).map((sizer) => sizer.props.children)).toEqual(["Remaining balance ($) *", SKELETON_BLANK_LINE]);
   });
 
   it("lays out a switch's words beside it, a button's text inside it and a fact's label above its value", async () => {
