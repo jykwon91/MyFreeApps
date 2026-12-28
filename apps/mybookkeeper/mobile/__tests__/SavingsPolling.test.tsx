@@ -121,6 +121,17 @@ describe("announcing that research finished", () => {
     expect(politeAnnouncements().filter((words) => words.startsWith("Research finished"))).toEqual([]);
   });
 
+  it("says nothing on coming back to a screen whose figures are already kept", async () => {
+    startSavingsServer(FINISHED);
+    await renderScreen(<SavingsScreen />);
+    await screen.findByTestId("savings-body");
+    await screen.unmount();
+    jest.clearAllMocks();
+    await renderScreen(<SavingsScreen />);
+    expect(screen.getByTestId("savings-body")).toBeTruthy();
+    expect(politeAnnouncements().filter((words) => words.startsWith("Research finished"))).toEqual([]);
+  });
+
   it("leaves a failed run to the failure notice instead of saying it finished", async () => {
     await withFakeTimers(async () => {
       const server = startSavingsServer(RUNNING);

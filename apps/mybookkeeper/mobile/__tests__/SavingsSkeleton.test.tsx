@@ -1,7 +1,7 @@
 import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import api from "@platform/core/lib/api";
 import { SHOWN } from "@platform/mobile/test-support/shown";
-import { act, screen } from "@testing-library/react-native";
+import { act, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SAVINGS_SKELETON_IDEA_ROWS, SAVINGS_SKELETON_SUMMARY_ROWS } from "../src/constants/savings";
 import SavingsScreen from "../src/features/savings/SavingsScreen";
@@ -53,6 +53,7 @@ describe("the savings skeleton", () => {
     const skeletonBlocks = blocks({ "savings-skeleton-summary": "summary", "savings-skeleton-controls": "controls", "savings-skeleton-chips": "chips" });
     expect(screen.getAllByTestId("savings-skeleton-summary-row", SHOWN)).toHaveLength(SAVINGS_SKELETON_SUMMARY_ROWS.length);
     expect(screen.getAllByTestId("savings-skeleton-idea", SHOWN)).toHaveLength(SAVINGS_SKELETON_IDEA_ROWS.length);
+    const skeletonChips = screen.getAllByTestId("savings-skeleton-chip", SHOWN).length;
     const skeletonCards = { summary: card("savings-skeleton-summary"), idea: card("savings-skeleton-idea") };
     const skeletonControlsGap = StyleSheet.flatten(screen.getByTestId("savings-skeleton-controls", SHOWN).props.style).gap;
 
@@ -60,6 +61,8 @@ describe("the savings skeleton", () => {
     await screen.findByTestId("savings-body");
     expect(blocks({ "savings-summary": "summary", "savings-controls": "controls", "savings-filter": "chips" })).toEqual(skeletonBlocks);
     expect(skeletonBlocks).toEqual(["summary", "controls", "chips"]);
+    // "All" and two categories: what the fixture's ideas give, and the usual shape of the row.
+    expect(within(screen.getByTestId("savings-filter")).getAllByRole("radio")).toHaveLength(skeletonChips);
     expect([MSG.lastResearched, MSG.nextResearch].map((label) => screen.getAllByText(label)).flat()).toHaveLength(SAVINGS_SKELETON_SUMMARY_ROWS.length);
     expect({ summary: card("savings-summary"), idea: card("savings-idea-i1") }).toEqual(skeletonCards);
     expect(StyleSheet.flatten(screen.getByTestId("savings-controls").props.style).gap).toBe(skeletonControlsGap);

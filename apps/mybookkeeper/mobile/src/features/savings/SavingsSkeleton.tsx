@@ -26,7 +26,7 @@ export default function SavingsSkeleton() {
       </View>
       <View style={{ flexDirection: "row", gap: spacing.sm }} testID="savings-skeleton-chips">
         {SAVINGS_SKELETON_CHIPS.map((chip) => (
-          <Skeleton height={MIN_TOUCH_TARGET} key={chip} width={96} />
+          <Skeleton height={MIN_TOUCH_TARGET} key={chip} testID="savings-skeleton-chip" width={96} />
         ))}
       </View>
       {SAVINGS_SKELETON_IDEA_ROWS.map((row) => (

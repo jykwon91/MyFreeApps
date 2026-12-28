@@ -192,6 +192,20 @@ describe("marking an idea done or dismissed", () => {
     expect(server.writes).toEqual([{ method: "patch", url: "/savings/ideas/i1", body: { status: "dismissed" } }]);
   });
 
+  it("shows the dismissing on its own button once confirmed, and holds both buttons until the answer", async () => {
+    const server = startSavingsServer();
+    await loaded();
+    await openIdea("i1");
+    server.holdWrites();
+    await fireEvent.press(screen.getByTestId("savings-idea-dismiss"));
+    await pressAlertButton(MSG.dismiss);
+    await waitFor(() => expect(screen.getByTestId("savings-idea-dismiss")).toHaveProp("accessibilityState", expect.objectContaining({ busy: true })));
+    expect(within(screen.getByTestId("savings-idea-dismiss")).getByText(MSG.dismissing)).toBeTruthy();
+    expect(screen.getByTestId("savings-idea-done")).toHaveProp("accessibilityState", expect.objectContaining({ disabled: true }));
+    await act(async () => server.releaseWrites());
+    await waitFor(() => expect(screen.queryByTestId("savings-idea-i1")).toBeNull());
+  });
+
   it.each([
     ["a refusal with its own reason", 409, MSG.statusFailed],
     ["view-only access", 403, WRITE_MESSAGES.viewOnly],

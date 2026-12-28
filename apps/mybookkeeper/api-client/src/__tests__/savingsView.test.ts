@@ -68,6 +68,10 @@ describe("runsLeftText", () => {
     expect(runsLeftText(overview({ manual_runs_left: 0, next_manual_run_at: "2026-11-28T09:30:00" }))).toBe(MSG.limitReached("Nov 28, 9:30 AM"));
   });
 
+  it("keeps counting while runs are left, whatever return time the server sent", () => {
+    expect(runsLeftText(overview({ manual_runs_left: 1, next_manual_run_at: "2026-11-28T09:30:00" }))).toBe(MSG.runsLeft(1, 3));
+  });
+
   it("falls back to the count when none are left but no return time is known", () => {
     expect(runsLeftText(overview({ manual_runs_left: 0 }))).toBe(MSG.runsLeft(0, 3));
   });
