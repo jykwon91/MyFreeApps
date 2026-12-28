@@ -6,9 +6,11 @@
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
+import { toast } from "@platform/ui/test-support/toast";
 import { mockApplication, mockCompany } from "./fixtures/mockData";
 
 const APPLICATION = mockApplication();
+const UNSURE_MOVE_MESSAGE = "Not sure the move went through, so the board was refreshed to show where the card is now.";
 const TRANSITIONS = new RegExp(`/api/applications/${APPLICATION.id}/transitions`);
 
 test("a move whose answer is lost says it's unsure and reads the application again", async ({ page }) => {
@@ -37,7 +39,7 @@ test("a move whose answer is lost says it's unsure and reads the application aga
 
   await select.selectOption("interviewing");
 
-  await expect(page.getByText(/Not sure the move went through/)).toBeVisible();
+  await expect(toast(page, UNSURE_MOVE_MESSAGE)).toBeVisible();
   await expect(select).toBeEnabled();
   await expect(select).toHaveValue(stageBefore);
   expect(applicationReads).toBeGreaterThan(readsBefore);

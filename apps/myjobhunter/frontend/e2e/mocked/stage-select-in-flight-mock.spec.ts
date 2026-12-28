@@ -6,6 +6,7 @@
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
+import { toast } from "@platform/ui/test-support/toast";
 import { mockApplication, mockCompany } from "./fixtures/mockData";
 
 const APPLICATION = mockApplication();
@@ -43,6 +44,6 @@ test("the stage select waits for the move to finish", async ({ page }) => {
   expect(moves).toBe(1);
 
   finishMove();
-  await expect(page.getByText("Moved to Interviewing")).toBeVisible();
+  await expect(toast(page, "Moved to Interviewing")).toBeVisible();
   await expect(select).toBeEnabled();
 });

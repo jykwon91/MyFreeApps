@@ -7,12 +7,17 @@ import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { personChangedRefusal } from "@myjobhunter/api-client/__tests__/support/personChangedRefusal";
 import { nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
+import { FOLLOW_UP_MESSAGES } from "@myjobhunter/api-client/constants/followUpMessages";
+import { formatCalendarDate } from "@myjobhunter/api-client/utils/formatCalendarDate";
 import { json } from "@platform/ui/test-support/mockResponse";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
+import { toast } from "@platform/ui/test-support/toast";
 import { mockCompany } from "./fixtures/mockData";
 
 const COMPANY = mockCompany();
 const TODAY = "2026-12-14";
+/** Where the stub schedules the next follow-up once someone is marked messaged. */
+const FOLLOW_UP_AFTER_MESSAGED = "2026-12-19";
 
 const SAM: Person = {
   id: "p-1",
@@ -60,7 +65,7 @@ async function stubPages(page: Page): Promise<FollowUpsStub> {
       const patch = patchFields(body) as Partial<Person>;
       stub.patched.push(patch);
       if (body.expected_updated_at !== sam.updated_at) return route.fulfill(json(personChangedRefusal(sam).data, 409));
-      const next = patch.status === "messaged" ? "2026-12-19" : (patch.next_follow_up_on ?? sam.next_follow_up_on);
+      const next = patch.status === "messaged" ? FOLLOW_UP_AFTER_MESSAGED : (patch.next_follow_up_on ?? sam.next_follow_up_on);
       sam = { ...sam, ...patch, next_follow_up_on: next, follow_up_due: next !== null && next <= TODAY, updated_at: nextPersonVersion() };
       return route.fulfill(json(sam));
     }
@@ -82,7 +87,7 @@ test("from the Dashboard strip to a new status and follow-up date", async ({ pag
 
   await row.getByRole("button", { name: /Status of Sam Lee/ }).click();
   await page.getByRole("menuitemradio", { name: "Messaged" }).click();
-  await expect(page.getByText(/Marked messaged\. Follow up/)).toBeVisible();
+  await expect(toast(page, FOLLOW_UP_MESSAGES.statusSavedWithDay("Messaged", formatCalendarDate(FOLLOW_UP_AFTER_MESSAGED)))).toBeVisible();
   await expect(page.getByText("No follow-ups due.")).toBeVisible();
 
   await page.getByRole("button", { name: "Messaged (1)" }).click();
