@@ -1,8 +1,10 @@
 """Once a day across the deploy, log what the quota charged against what Claude actually cost.
 
 The global ceiling counts ESTIMATED spend. Comparing yesterday's counter with the
-real ``extraction_logs.cost_usd`` total makes drift in the estimate visible. It
-only logs: it never blocks or fails a request.
+real ``extraction_logs.cost_usd`` total of EVERY context type, broken down by type,
+makes drift in the estimate visible; spend on a type no charge or allowance covers
+(outside ``AI_RECONCILED_CONTEXT_TYPES``) is named and logged at WARNING. It only
+logs: it never blocks or fails a request.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from app.core.ai_quota_constants import (
 )
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.repositories.system import extraction_log_repository
+from app.services.ai_usage.cost_breakdown import format_cost_breakdown
 
 logger = logging.getLogger(__name__)
 
@@ -46,15 +49,15 @@ async def log_previous_day_once(today: date) -> None:
             return
         async with AsyncSessionLocal() as db:
             estimated = await get_daily_usage(db, bucket=GLOBAL_BUCKET, today=yesterday) / MICRO_USD_PER_USD
-            real = await extraction_log_repository.sum_cost_for_day(
-                db, context_types=AI_RECONCILED_CONTEXT_TYPES, day=yesterday,
-            )
+            by_type = await extraction_log_repository.cost_by_context_type_for_day(db, day=yesterday)
     except Exception:  # noqa: BLE001 - a diagnostic must never fail the user's request
         logger.exception("ai quota reconciliation failed for %s", yesterday)
         return
-    level = logging.WARNING if real > estimated else logging.INFO
+    real = sum(by_type.values())
+    unreconciled = {t: usd for t, usd in by_type.items() if t not in AI_RECONCILED_CONTEXT_TYPES and usd > 0}
+    level = logging.WARNING if real > estimated or unreconciled else logging.INFO
     logger.log(
         level,
-        "ai quota reconciliation day=%s estimated_usd=%.2f real_usd=%.2f",
-        yesterday, estimated, real,
+        "ai quota reconciliation day=%s estimated_usd=%.2f real_usd=%.2f by_type=%s unreconciled=%s",
+        yesterday, estimated, real, format_cost_breakdown(by_type), format_cost_breakdown(unreconciled),
     )
