@@ -123,6 +123,15 @@ def _manually_retryable(now: datetime) -> ColumnElement[bool]:
     )
 
 
+async def is_manually_retryable(
+    db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, now: datetime,
+) -> bool:
+    result = await db.execute(
+        select(Entry.id).where(Entry.id == entry_id, Entry.user_id == user_id, _manually_retryable(now))
+    )
+    return result.scalar_one_or_none() is not None
+
+
 async def claim_for_categorizing(
     db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, now: datetime, manual: bool,
 ) -> Entry | None:

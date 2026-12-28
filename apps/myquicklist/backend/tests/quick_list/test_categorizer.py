@@ -19,6 +19,7 @@ from quick_list_support import (
     list_named,
     load_entry,
     message_response,
+    note_of,
 )
 from sqlalchemy import select, update
 
@@ -246,7 +247,35 @@ async def test_a_manual_retry_runs_at_once_and_returns_pending(
     assert response.status_code == 202
     assert response.json()["category_status"] == CategoryStatus.PENDING
     await drain_tracked()
-    assert (await load_entry(entry.id)).list_id == groceries.id
+    retried = await load_entry(entry.id)
+    assert retried.list_id == groceries.id
+    assert len(claude.requests) == 2
+
+
+async def test_a_manual_retry_waits_for_a_slot_before_claiming(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "api_error")
+    failed = await _capture_and_wait(http, owner, "queued retry")
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    claude.gate = asyncio.Event()
+    claude.signal_at = MAX_CONCURRENT_CALLS
+    for n in range(MAX_CONCURRENT_CALLS):
+        await capture(http, owner, f"busy {n}")
+    await asyncio.wait_for(claude.reached.wait(), timeout=5)
+
+    assert (await http.post(f"/entries/{failed.id}/categorize", headers=owner.headers)).status_code == 202
+    queued = await load_entry(failed.id)
+    # Every slot is busy, so the retry hasn't claimed the entry yet.
+    assert queued.category_attempts == 1
+    assert queued.category_status == CategoryStatus.FAILED
+
+    claude.gate.set()
+    await drain_tracked()
+    done = await load_entry(failed.id)
+    assert done.category_status == CategoryStatus.SORTED
+    assert done.category_attempts == 2
 
 
 async def test_a_manual_retry_leaves_a_sorted_entry_alone(
@@ -301,26 +330,84 @@ async def test_an_entry_deleted_mid_call_stays_deleted(
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
 
-async def test_an_edit_made_mid_call_is_never_overwritten(
+async def test_an_edit_made_mid_call_is_sorted_from_the_new_text(
     http: AsyncClient, owner: SignedIn, claude: FakeClaude,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
-    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    apps = await list_named(owner.user.id, "App ideas")
+
+    def by_text(body: dict[str, object]) -> httpx2.Response:
+        if "kale" in note_of(body):
+            return choose(groceries.id, 0.95)
+        return choose(apps.id, 0.95)
+
+    claude.reply = by_text
     claude.gate = asyncio.Event()
 
-    body = await capture(http, owner, "kael")
+    body = await capture(http, owner, "kael app")
     await asyncio.wait_for(claude.called.wait(), timeout=5)
     edited = await http.patch(f"/entries/{body['id']}", json={"text": "kale"}, headers=owner.headers)
     assert edited.status_code == 200
+    assert edited.json()["category_status"] == CategoryStatus.PENDING
     claude.gate.set()
     await drain_tracked()
 
     entry = await load_entry(body["id"])
     assert entry.text == "kale"
-    # The stale result was dropped; the entry waits for its next attempt instead.
-    assert entry.category_status == CategoryStatus.PENDING
-    assert entry.list_id == (await list_named(owner.user.id, UNSORTED_LIST_NAME)).id
+    # The old text's result was dropped; the fresh attempt sorted the new text.
+    assert entry.category_status == CategoryStatus.SORTED
+    assert entry.list_id == groceries.id
+    assert entry.category_attempts == 1
+    assert [claude.note(0), claude.note(1)] == ["Document:\nkael app", "Document:\nkale"]
+
+
+async def test_new_text_on_a_sorted_entry_sorts_it_again(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    camping = await list_named(owner.user.id, "Car camping ideas")
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    entry = await _capture_and_wait(http, owner, "marshmallows")
+    assert entry.list_id == groceries.id
+
+    claude.reply = lambda _body: choose(camping.id, 0.9)
+    await http.patch(f"/entries/{entry.id}", json={"text": "campfire marshmallow roasting spot"}, headers=owner.headers)
+    await drain_tracked()
+    resorted = await load_entry(entry.id)
+    assert resorted.list_id == camping.id
+    assert resorted.category_status == CategoryStatus.SORTED
+    assert len(claude.requests) == 2
+
+
+async def test_new_text_on_a_corrected_entry_keeps_the_owners_list(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    entry = await _capture_and_wait(http, owner, "tarp")
+    camping = await list_named(owner.user.id, "Car camping ideas")
+    await http.patch(f"/entries/{entry.id}", json={"list_id": str(camping.id)}, headers=owner.headers)
+    calls = len(claude.requests)
+    await http.patch(f"/entries/{entry.id}", json={"text": "big tarp"}, headers=owner.headers)
+    await drain_tracked()
+    kept = await load_entry(entry.id)
+    assert kept.list_id == camping.id
+    assert kept.category_status == CategoryStatus.CORRECTED
+    assert len(claude.requests) == calls
+
+
+async def test_a_corrections_example_uses_the_entrys_current_text(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    entry = await _capture_and_wait(http, owner, "old wording")
+    apps = await list_named(owner.user.id, "App ideas")
+    await http.patch(f"/entries/{entry.id}", json={"list_id": str(apps.id)}, headers=owner.headers)
+    await http.patch(f"/entries/{entry.id}", json={"text": "new wording"}, headers=owner.headers)
+
+    await _capture_and_wait(http, owner, "another")
+    prompt = claude.system_prompt()
+    assert "new wording" in prompt
+    assert "old wording" not in prompt
 
 
 async def test_concurrent_calls_are_capped(http: AsyncClient, owner: SignedIn, claude: FakeClaude) -> None:
@@ -328,15 +415,18 @@ async def test_concurrent_calls_are_capped(http: AsyncClient, owner: SignedIn, c
     groceries = await list_named(owner.user.id, _GROCERIES)
     claude.reply = lambda _body: choose(groceries.id, 0.95)
     claude.gate = asyncio.Event()
+    claude.signal_at = MAX_CONCURRENT_CALLS
 
-    for n in range(MAX_CONCURRENT_CALLS + 3):
+    total = MAX_CONCURRENT_CALLS + 3
+    for n in range(total):
         await capture(http, owner, f"item {n}")
-    for _ in range(20):
-        await asyncio.sleep(0.05)
-    assert len(claude.requests) == MAX_CONCURRENT_CALLS
+    # Every capture's task has started; the cap's worth of calls are held at the gate.
+    await asyncio.wait_for(claude.reached.wait(), timeout=5)
+    assert claude.in_flight == MAX_CONCURRENT_CALLS
     claude.gate.set()
     await drain_tracked()
-    assert len(claude.requests) == MAX_CONCURRENT_CALLS + 3
+    assert claude.peak_in_flight == MAX_CONCURRENT_CALLS
+    assert len(claude.requests) == total
 
 
 async def _entry_or_none(entry_id: str) -> Entry | None:

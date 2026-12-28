@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.quick_list.category_correction import CategoryCorrection
+from app.models.quick_list.entry import Entry
 from app.models.quick_list.quick_list import QuickList
 
 
@@ -23,31 +24,38 @@ async def upsert_for_entry(db: AsyncSession, values: dict[str, Any]) -> None:
             index_elements=[CategoryCorrection.entry_id],
             set_={
                 "list_id": stmt.excluded.list_id,
-                "entry_text": stmt.excluded.entry_text,
                 "updated_at": datetime.now(timezone.utc),
             },
         )
     )
 
 
-async def recent_with_lists(
+async def recent_with_entries(
     db: AsyncSession, user_id: uuid.UUID, limit: int,
-) -> list[tuple[CategoryCorrection, QuickList]]:
-    """The newest ``limit`` corrections with the list each one chose."""
+) -> list[tuple[CategoryCorrection, Entry, QuickList]]:
+    """The newest ``limit`` corrections with their entry (for its current text) and chosen list."""
     result = await db.execute(
-        select(CategoryCorrection, QuickList)
+        select(CategoryCorrection, Entry, QuickList)
+        .join(Entry, Entry.id == CategoryCorrection.entry_id)
         .join(QuickList, QuickList.id == CategoryCorrection.list_id)
-        .where(CategoryCorrection.user_id == user_id, QuickList.user_id == user_id)
+        .where(
+            CategoryCorrection.user_id == user_id,
+            Entry.user_id == user_id,
+            QuickList.user_id == user_id,
+        )
         .order_by(CategoryCorrection.updated_at.desc(), CategoryCorrection.id.desc())
         .limit(limit)
     )
-    return [(row[0], row[1]) for row in result.all()]
+    return [(row[0], row[1], row[2]) for row in result.all()]
 
 
-async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[CategoryCorrection]:
+async def list_with_entries_for_user(
+    db: AsyncSession, user_id: uuid.UUID,
+) -> list[tuple[CategoryCorrection, Entry]]:
     result = await db.execute(
-        select(CategoryCorrection)
-        .where(CategoryCorrection.user_id == user_id)
+        select(CategoryCorrection, Entry)
+        .join(Entry, Entry.id == CategoryCorrection.entry_id)
+        .where(CategoryCorrection.user_id == user_id, Entry.user_id == user_id)
         .order_by(CategoryCorrection.created_at)
     )
-    return list(result.scalars().all())
+    return [(row[0], row[1]) for row in result.all()]

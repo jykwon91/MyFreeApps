@@ -9,5 +9,7 @@ class CategoryCorrectionExport(BaseModel):
     id: uuid.UUID
     entry_id: uuid.UUID
     list_id: uuid.UUID
+    # The entry's current text (the correction keeps no copy).
     entry_text: str
     created_at: datetime
+    updated_at: datetime

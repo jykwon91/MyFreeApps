@@ -197,7 +197,6 @@ async def test_an_entry_keeps_one_correction_its_latest_move(owner: SignedIn) ->
     await _record_move(owner.user.id, entry.id, second)
     corrections = await _corrections_for(entry.id)
     assert [c.list_id for c in corrections] == [second.id]
-    assert corrections[0].entry_text == "camp stove fuel"
 
 
 async def test_two_moves_at_once_leave_one_correction_without_an_error(owner: SignedIn) -> None:
@@ -251,7 +250,6 @@ async def test_the_database_refuses_a_correction_on_another_users_list(owner: Si
                     "user_id": owner.user.id,
                     "entry_id": entry.id,
                     "list_id": their_unsorted.id,
-                    "entry_text": "sneaky",
                 },
             )
 

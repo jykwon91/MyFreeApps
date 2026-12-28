@@ -7,7 +7,6 @@ import uuid
 from datetime import datetime, timezone
 
 from app.core.category_status import CategoryStatus
-from app.core.consume_tag_not_allowed_error import ConsumeTagNotAllowedError
 from app.core.entry_list_cursor import EntryListCursor
 from app.core.list_kind import ListKind
 from app.core.list_not_found_error import ListNotFoundError
@@ -81,12 +80,17 @@ async def update_entry(
     Naming a list is the owner's decision, recorded as the correction the categorizer
     learns from and marking the entry CORRECTED (no more retries): a move to another
     list, or the current list while the categorizer hasn't settled it. Moving off a
-    watch-and-listen list clears ``consume_tag``.
+    watch-and-listen list clears ``consume_tag``, and a tag sent for an entry on any
+    other kind of list is ignored (the rest of the request still applies).
 
-    Raises ``ListNotFoundError`` for a list the user hasn't got and
-    ``ConsumeTagNotAllowedError`` for a tag on any other kind of list.
+    New text on an entry the owner hasn't placed themselves starts a fresh categorizer
+    attempt at once, with the automatic-attempt count back at zero; a result for the
+    old text that is still in flight is dropped (the edit moves ``updated_at`` on).
+
+    Raises ``ListNotFoundError`` for a list the user hasn't got.
     """
     sent = request.model_fields_set
+    resort = False
     async with unit_of_work() as db:
         entry = await entry_repository.get_for_user(db, user_id, entry_id)
         if entry is None:
@@ -101,6 +105,7 @@ async def update_entry(
         if target is None:
             raise ListNotFoundError("List not found")
         on_consume_list = target.kind == ListKind.CONSUME
+        text_changed = request.text is not None and request.text != entry.text
         if request.text is not None:
             entry.text = request.text
         if request.done is not None:
@@ -111,16 +116,24 @@ async def update_entry(
             entry.category_error = None
             if not on_consume_list:
                 entry.consume_tag = None
-        if "consume_tag" in sent:
-            if request.consume_tag is not None and not on_consume_list:
-                raise ConsumeTagNotAllowedError("Only entries on a watch-and-listen list take a consume tag")
+        if "consume_tag" in sent and on_consume_list:
             entry.consume_tag = None
             if request.consume_tag is not None:
                 entry.consume_tag = request.consume_tag.value
+        resort = text_changed and entry.category_status != CategoryStatus.CORRECTED.value
+        if resort:
+            entry.category_status = CategoryStatus.PENDING.value
+            entry.category_error = None
+            entry.confidence = None
+            entry.category_attempts = 0
+            entry.category_attempted_at = None
         entry = await entry_repository.save(db, entry)
         if decided:
             await category_correction_repository.upsert_for_entry(db, category_correction_mapper.move_values(entry))
-        return entry_mapper.to_response(entry)
+        response = entry_mapper.to_response(entry)
+    if resort:
+        categorizer_service.spawn_categorization(user_id, entry_id)
+    return response
 
 
 async def delete_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> bool:
@@ -129,16 +142,22 @@ async def delete_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> bool:
 
 
 async def request_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> EntryResponse | None:
-    """Retry sorting an entry the categorizer left in Unsorted; None when the user has no such entry.
+    """Queue a retry of an entry the categorizer left unsorted; None when the user has no such entry.
 
-    An entry already sorted, corrected, or mid-call is returned as it is.
+    A retryable entry comes back as PENDING: the retry waits for a call slot and only
+    then claims the entry, like an automatic attempt, so a long queue can't let the
+    claim go stale and pay for the same entry twice. An entry already sorted,
+    corrected or mid-call is returned as it is.
     """
-    claimed_version = await categorizer_service.claim_manual_retry(user_id, entry_id)
     async with unit_of_work() as db:
         entry = await entry_repository.get_for_user(db, user_id, entry_id)
         if entry is None:
             return None
+        retryable = await entry_repository.is_manually_retryable(
+            db, user_id, entry_id, now=datetime.now(timezone.utc),
+        )
         response = entry_mapper.to_response(entry)
-    if claimed_version is not None:
-        categorizer_service.spawn_claimed(user_id, entry_id, claimed_version)
-    return response
+    if not retryable:
+        return response
+    categorizer_service.spawn_manual_retry(user_id, entry_id)
+    return response.model_copy(update={"category_status": CategoryStatus.PENDING})

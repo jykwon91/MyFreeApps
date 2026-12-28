@@ -36,7 +36,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
     """
     lists = await quick_list_repository.list_for_user(db, user.id)
     entries = await entry_repository.list_for_user(db, user.id)
-    corrections = await category_correction_repository.list_for_user(db, user.id)
+    corrections = await category_correction_repository.list_with_entries_for_user(db, user.id)
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "user": {
@@ -49,6 +49,7 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
         "lists": [quick_list_mapper.to_response(row).model_dump(mode="json") for row in lists],
         "entries": [entry_mapper.to_response(row).model_dump(mode="json") for row in entries],
         "category_corrections": [
-            category_correction_mapper.to_export(row).model_dump(mode="json") for row in corrections
+            category_correction_mapper.to_export(correction, entry).model_dump(mode="json")
+            for correction, entry in corrections
         ],
     }

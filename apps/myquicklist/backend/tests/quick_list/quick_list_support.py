@@ -40,13 +40,26 @@ class FakeClaude:
     # Set ``gate`` to hold every call until the test sets it; ``called`` is set as a call arrives.
     gate: asyncio.Event | None = None
     called: asyncio.Event = field(default_factory=asyncio.Event)
+    # Calls being answered right now, the most there ever were, and an event set when
+    # ``in_flight`` first reaches ``signal_at``.
+    in_flight: int = 0
+    peak_in_flight: int = 0
+    signal_at: int = 0
+    reached: asyncio.Event = field(default_factory=asyncio.Event)
 
     async def handle(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         self.requests.append(body)
         self.called.set()
-        if self.gate is not None:
-            await self.gate.wait()
+        self.in_flight += 1
+        self.peak_in_flight = max(self.peak_in_flight, self.in_flight)
+        if self.signal_at and self.in_flight >= self.signal_at:
+            self.reached.set()
+        try:
+            if self.gate is not None:
+                await self.gate.wait()
+        finally:
+            self.in_flight -= 1
         if self.reply is None:
             return message_response("{}")
         return self.reply(body)
@@ -57,9 +70,14 @@ class FakeClaude:
         return str(system[0]["text"])
 
     def note(self, index: int = -1) -> str:
-        messages = self.requests[index]["messages"]
-        assert isinstance(messages, list)
-        return str(messages[0]["content"])
+        return note_of(self.requests[index])
+
+
+def note_of(body: dict[str, object]) -> str:
+    """The user message (the note) of one Messages API request body."""
+    messages = body["messages"]
+    assert isinstance(messages, list)
+    return str(messages[0]["content"])
 
 
 def message_response(reply_text: str) -> httpx2.Response:

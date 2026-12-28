@@ -10,10 +10,10 @@ The capture data: ``quick_list`` (the lists, one built-in Unsorted per user),
 categorizer reads back as few-shot examples). Starter lists are seeded by the
 app on first use, not here: they belong to a user.
 
-Enum values in the CHECK constraints are written out so this revision stays what
-it was when it ran. The retry sweep's partial index is the exception: its predicate
-comes from ``app.core.auto_retry_sql``, the one definition the sweep query also
-uses; a later change to it needs a migration that rebuilds that index.
+Every value here is written out, not imported from app code, so this revision stays
+what it was when it ran. ``AUTO_RETRY_WHERE`` is a frozen copy of
+``app.core.auto_retry_sql.auto_retryable_where_sql()``; test_migrations.py fails if
+the two drift, and changing it later takes a migration that rebuilds the index.
 
 ``(list_id, user_id)`` foreign keys to ``quick_list(id, user_id)`` keep every entry
 and correction on a list of its own user.
@@ -24,10 +24,15 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from app.core.auto_retry_sql import auto_retryable_where_sql
-
 # Frozen copy of app.core.quick_list_constants.ENTRY_TEXT_MAX_LENGTH at this revision.
 _TEXT_MAX = 10_000
+
+# Frozen copy of app.core.auto_retry_sql.auto_retryable_where_sql() at this revision.
+AUTO_RETRY_WHERE = (
+    "category_status IN ('pending', 'failed') "
+    "AND category_attempts < 5 "
+    "AND category_error IS DISTINCT FROM 'low_confidence'"
+)
 
 revision: str = "0004"
 down_revision: str | None = "0003"
@@ -105,7 +110,7 @@ def upgrade() -> None:
     op.create_index("ix_entry_list_captured", "entry", ["list_id", "captured_at", "id"])
     op.create_index(
         "ix_entry_user_auto_retryable", "entry", ["user_id", "captured_at"],
-        postgresql_where=sa.text(auto_retryable_where_sql()),
+        postgresql_where=sa.text(AUTO_RETRY_WHERE),
     )
 
     op.create_table(
@@ -114,11 +119,7 @@ def upgrade() -> None:
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("entry_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("list_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("entry_text", sa.Text(), nullable=False),
         *_timestamps(),
-        sa.CheckConstraint(
-            f"char_length(entry_text) BETWEEN 1 AND {_TEXT_MAX}", name="ck_category_correction_text_length",
-        ),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["entry_id"], ["entry.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(

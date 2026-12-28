@@ -1,36 +1,29 @@
 """The owner put an entry on a list themselves: a few-shot example for the categorizer.
 
-``entry_text`` is the note's text at the move. An entry holds one correction, its latest
-move (``updated_at`` is when it happened); deleting the entry deletes it, so a deleted
-note's text doesn't live on in prompts or exports.
+It holds no copy of the note: prompts and exports read the entry's current text
+through ``entry_id``, so an edit or delete never leaves an old version behind. An
+entry holds one correction, its latest move (``updated_at`` is when it happened).
 """
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
-    Text,
     UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.quick_list_constants import ENTRY_TEXT_MAX_LENGTH
-from app.core.sql_check import length_between_sql
 from app.db.base import Base
 
 
 class CategoryCorrection(Base):
     __tablename__ = "category_correction"
     __table_args__ = (
-        CheckConstraint(
-            length_between_sql("entry_text", ENTRY_TEXT_MAX_LENGTH), name="ck_category_correction_text_length",
-        ),
         UniqueConstraint("entry_id", name="uq_category_correction_entry_id"),
         ForeignKeyConstraint(
             ["list_id", "user_id"],
@@ -60,7 +53,6 @@ class CategoryCorrection(Base):
         nullable=False,
     )
     list_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    entry_text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

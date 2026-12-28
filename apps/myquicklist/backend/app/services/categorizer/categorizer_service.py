@@ -68,9 +68,9 @@ def spawn_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
     spawn_tracked(categorize_entry(user_id, entry_id), name=f"categorize-entry-{entry_id}")
 
 
-def spawn_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
-    """Run an attempt already claimed (the manual retry) in the background."""
-    spawn_tracked(_run_claimed_in_slot(user_id, entry_id, claimed_version), name=f"categorize-entry-{entry_id}")
+def spawn_manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
+    """Retry an entry the owner asked about, in the background (slot first, then the claim)."""
+    spawn_tracked(_manual_retry(user_id, entry_id), name=f"categorize-entry-{entry_id}")
 
 
 def spawn_sweep(user_id: uuid.UUID) -> None:
@@ -95,33 +95,23 @@ async def _sweep(user_id: uuid.UUID) -> None:
 
 async def categorize_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
     """Claim the entry for an automatic attempt and run it; a no-op when it isn't claimable."""
+    await _claim_and_run(user_id, entry_id, manual=False)
+
+
+async def _manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
+    await _claim_and_run(user_id, entry_id, manual=True)
+
+
+async def _claim_and_run(user_id: uuid.UUID, entry_id: uuid.UUID, *, manual: bool) -> None:
+    """Wait for a call slot, then claim and run; the claim is made only once the call can start."""
     async with _CALL_SLOTS:
         async with unit_of_work() as db:
             claimed = await entry_repository.claim_for_categorizing(
-                db, user_id, entry_id, now=_now(), manual=False,
+                db, user_id, entry_id, now=_now(), manual=manual,
             )
         if claimed is None:
             return
         await _run_claimed(user_id, entry_id, claimed.updated_at)
-
-
-async def claim_manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> datetime | None:
-    """Claim a failed (or stuck pending) entry for a retry the owner asked for.
-
-    Returns the claim's version (the entry's new ``updated_at``), or None if not claimable.
-    """
-    async with unit_of_work() as db:
-        claimed = await entry_repository.claim_for_categorizing(
-            db, user_id, entry_id, now=_now(), manual=True,
-        )
-    if claimed is None:
-        return None
-    return claimed.updated_at
-
-
-async def _run_claimed_in_slot(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
-    async with _CALL_SLOTS:
-        await _run_claimed(user_id, entry_id, claimed_version)
 
 
 async def _run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
@@ -136,8 +126,8 @@ async def _run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version:
             for row in await quick_list_repository.list_for_user(db, user_id)
         ]
         examples = [
-            category_correction_mapper.to_example(correction, chosen)
-            for correction, chosen in await category_correction_repository.recent_with_lists(
+            category_correction_mapper.to_example(example_entry, chosen)
+            for _correction, example_entry, chosen in await category_correction_repository.recent_with_entries(
                 db, user_id, FEW_SHOT_CORRECTIONS,
             )
         ]

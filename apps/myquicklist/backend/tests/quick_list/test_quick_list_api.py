@@ -203,7 +203,7 @@ async def test_moving_an_entry_records_a_correction(http: AsyncClient, owner: Si
         corrections = (
             await db.execute(select(CategoryCorrection).where(CategoryCorrection.user_id == owner.user.id))
         ).scalars().all()
-    assert [(c.entry_text, c.list_id) for c in corrections] == [("headlamp batteries", camping.id)]
+    assert [(c.entry_id, c.list_id) for c in corrections] == [(uuid.UUID(entry["id"]), camping.id)]
 
 
 async def test_editing_text_or_done_is_not_a_correction(http: AsyncClient, owner: SignedIn) -> None:
@@ -226,8 +226,11 @@ async def test_editing_text_or_done_is_not_a_correction(http: AsyncClient, owner
 async def test_the_consume_tag_can_be_set_and_cleared(http: AsyncClient, owner: SignedIn) -> None:
     entry = await capture(http, owner, "Severance season 2")
     path = f"/entries/{entry['id']}"
-    # Only a watch-and-listen entry takes a tag.
-    assert (await http.patch(path, json={"consume_tag": "show"}, headers=owner.headers)).status_code == 422
+    # Off a watch-and-listen list the tag is ignored, and the rest of the request still applies.
+    ignored = await http.patch(path, json={"consume_tag": "show", "done": True}, headers=owner.headers)
+    assert ignored.status_code == 200
+    assert ignored.json()["consume_tag"] is None
+    assert ignored.json()["done"] is True
     watch = await list_named(owner.user.id, "To watch and listen")
     moved = await http.patch(path, json={"list_id": str(watch.id), "consume_tag": "show"}, headers=owner.headers)
     assert moved.json()["consume_tag"] == "show"
@@ -380,4 +383,6 @@ async def test_the_data_export_carries_lists_entries_and_corrections(http: Async
     export = (await http.get("/users/me/export", headers=owner.headers)).json()
     assert len(export["lists"]) == len(STARTER_LISTS)
     assert [row["text"] for row in export["entries"]] == ["export me"]
-    assert [row["list_id"] for row in export["category_corrections"]] == [str(apps.id)]
+    assert [(row["list_id"], row["entry_text"]) for row in export["category_corrections"]] == [
+        (str(apps.id), "export me"),
+    ]

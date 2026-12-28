@@ -1,7 +1,9 @@
 """Body of ``PATCH /entries/{id}``: only the fields sent change.
 
 Sending ``list_id`` moves the entry; a move to another list is recorded as a
-correction the categorizer learns from.
+correction the categorizer learns from. ``consume_tag`` applies only to an entry on
+a watch-and-listen list (after any move in the same request); for any other entry it
+is ignored and the rest of the request still applies.
 """
 import uuid
 
