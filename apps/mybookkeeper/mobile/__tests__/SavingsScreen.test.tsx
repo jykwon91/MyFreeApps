@@ -76,6 +76,15 @@ describe("the savings screen", () => {
     expect(shown("savings-idea-i4-amount")).toBe("$999,999–$1,000,000");
   });
 
+  it("shows a very large range whole and at full size, wrapping rather than shrinking to fit", async () => {
+    startSavingsServer({ total_savings_low_cents: 150_100, total_savings_high_cents: 100_000_093_000 });
+    await loaded();
+    const total = screen.getByTestId("savings-total");
+    expect(shown("savings-total")).toBe("$1,501–$1,000,000,930");
+    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(24);
+    expect(total.props.adjustsFontSizeToFit).toBeUndefined();
+  });
+
   it("lists the ideas in the server's order, each read as one button in words", async () => {
     startSavingsServer();
     await loaded();

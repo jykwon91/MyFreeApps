@@ -5,7 +5,6 @@ import { Chip, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SAVINGS_SCREEN_MESSAGES as MESSAGES } from "../../constants/savings";
-import FitMoney from "../money/FitMoney";
 import SavingsIdeaDetails from "./SavingsIdeaDetails";
 import { spokenSavingsRange } from "./savingsSpeech";
 
@@ -43,9 +42,9 @@ export default function SavingsIdeaRow({ idea, canWrite }: SavingsIdeaRowProps) 
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md }}>
             <Text style={{ flexShrink: 1, color: colors.foreground, fontSize: fontSize.md, fontWeight: "500" }}>{idea.title}</Text>
-            <FitMoney style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID={`savings-idea-${idea.id}-amount`}>
+            <Text style={{ flexShrink: 1, color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }} testID={`savings-idea-${idea.id}-amount`}>
               {formatSavingsRange(idea.savings_low_cents, idea.savings_high_cents)}
-            </FitMoney>
+            </Text>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <Chip label={SAVINGS_CATEGORY_LABELS[idea.category]} tone="info" />

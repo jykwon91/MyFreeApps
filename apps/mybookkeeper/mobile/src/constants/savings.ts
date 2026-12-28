@@ -10,7 +10,6 @@ export const SAVINGS_SCREEN_MESSAGES = {
   emptyHeading: "No ideas yet.",
   perYear: "a year",
   detailsHint: "Shows or hides how it works",
-  ideaSection: "Savings ideas",
   keepIdea: "Keep it",
   dismissTitle: "Dismiss this idea?",
   dismissBody: "It leaves your list, and a later research run won't bring it back.",

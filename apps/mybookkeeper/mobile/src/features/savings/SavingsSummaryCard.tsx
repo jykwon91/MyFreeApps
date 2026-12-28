@@ -3,8 +3,7 @@ import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savi
 import { formatSavingsRange } from "@mybookkeeper/api-client/utils/savingsFormat";
 import { lastResearchedText, nextResearchText } from "@mybookkeeper/api-client/utils/savingsView";
 import { LabelValueRow, useTheme } from "@platform/mobile";
-import { View } from "react-native";
-import FitMoney from "../money/FitMoney";
+import { Text, View } from "react-native";
 import HomeCard from "../home/HomeCard";
 import { spokenSavingsRange } from "./savingsSpeech";
 
@@ -20,9 +19,9 @@ export default function SavingsSummaryCard({ overview }: SavingsSummaryCardProps
   return (
     <HomeCard testID="savings-summary" title={MSG.totalLabel}>
       <View accessible accessibilityLabel={`${MSG.totalLabel}, ${spokenSavingsRange(low, high)}`}>
-        <FitMoney style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="savings-total">
+        <Text style={{ color: colors.foreground, fontSize: fontSize.xl, fontWeight: "700" }} testID="savings-total">
           {formatSavingsRange(low, high)}
-        </FitMoney>
+        </Text>
       </View>
       <LabelValueRow label={MSG.lastResearched} labelSize="sm" value={lastResearchedText(overview)} valueSize="sm" valueWraps />
       <LabelValueRow label={MSG.nextResearch} labelSize="sm" value={nextResearchText(overview)} valueSize="sm" valueWraps />

@@ -4,7 +4,6 @@ import { ideasInSavingsCategory, presentSavingsCategories } from "@mybookkeeper/
 import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
-import { SAVINGS_SCREEN_MESSAGES as MESSAGES } from "../../constants/savings";
 import SavingsCategoryChips from "./SavingsCategoryChips";
 import SavingsIdeaRow from "./SavingsIdeaRow";
 
@@ -22,7 +21,7 @@ export default function SavingsIdeaList({ ideas, canWrite }: SavingsIdeaListProp
   const shown = ideasInSavingsCategory(ideas, category);
 
   return (
-    <View accessibilityLabel={MESSAGES.ideaSection} style={{ gap: spacing.md }} testID="savings-ideas">
+    <View style={{ gap: spacing.md }} testID="savings-ideas">
       <SavingsCategoryChips categories={categories} onChange={setChosen} value={category} />
       {shown.map((idea) => (
         <SavingsIdeaRow canWrite={canWrite} idea={idea} key={idea.id} />
