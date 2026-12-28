@@ -13,6 +13,12 @@ describe("copyText", () => {
     expect(clipboard).toHaveBeenCalledWith("Hello there");
   });
 
+  it("says so when the phone reports it didn't copy", async () => {
+    clipboard.mockResolvedValueOnce(false);
+
+    expect(await copyText("Hello there")).toBe(false);
+  });
+
   it("says so when the phone won't take it", async () => {
     clipboard.mockRejectedValueOnce(new Error("no clipboard"));
 

@@ -37,6 +37,13 @@ describe("useCopyText", () => {
     expect(await screen.findByText("Copied it")).toBeTruthy();
   });
 
+  it("says so when the clipboard reports it didn't copy", async () => {
+    clipboard.mockResolvedValue(false);
+    await pressCopy();
+    expect(await screen.findByText("Couldn't copy it")).toBeTruthy();
+    expect(screen.queryByText("Copied it")).toBeNull();
+  });
+
   it("says when the phone won't take it", async () => {
     clipboard.mockRejectedValue(new Error("no clipboard"));
     await pressCopy();
