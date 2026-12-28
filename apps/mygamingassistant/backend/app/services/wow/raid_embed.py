@@ -15,7 +15,8 @@ Description  the title in letter tiles (else "## Onyxia's Lair")
              {date} <t:X:D>  {time} <t:X:t>  {signups} **14/40** confirmed (2 late) · 3 in queue
              {globe} Server time: Sat 8:00 PM EDT  {countdown} <t:X:R>
              {lock} **Sign-ups are closed.**        (once closed; "Sign-ups close <t:R>" before a
-             deadline, "**This raid has started.**" once the worker marks it started)
+             deadline, "**This raid has started.**" once the worker marks it started,
+             "**This raid has finished.**" once it's completed)
              notes
              {tank} Tanks **2**  {melee} Melee **6**  {ranged} Ranged **4**  {healer} Healers **2**
              (a role the raid limits shows its players in line over the limit: Tanks **2/2**)
@@ -28,7 +29,8 @@ Fields       one inline column per button with anyone in it, "{icon} Warrior (3)
 Image        the leader's banner link, else the raid's banner (``raid_banners``),
              until the raid is cancelled.
 Footer       "ID a1b2c3 · Tap your class to sign up. My sign-up changes your spec."
-             ("Sign-ups are closed." once closed, "This raid has started.", "This raid was cancelled.")
+             ("Sign-ups are closed." once closed, "This raid has started.", "This raid has finished.",
+             "This raid was cancelled.")
 Colors       the leader's pick (``raid_colors``, purple by default); grey once
              sign-ups close, the raid starts or it's cancelled.
 Buttons      [Tank] + one per class (icon + column count, "3/4" under a limit), then [Late]
