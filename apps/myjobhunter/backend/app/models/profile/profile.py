@@ -40,8 +40,6 @@ class Profile(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
-        index=True,
     )
 
     resume_file_path: Mapped[str | None] = mapped_column(Text, nullable=True)

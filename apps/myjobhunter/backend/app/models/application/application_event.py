@@ -73,7 +73,7 @@ class ApplicationEvent(Base):
         Index(
             "ix_appevent_app_occurred",
             "application_id",
-            "occurred_at",
+            text("occurred_at DESC"),
             postgresql_include=["event_type"],
         ),
         Index("ix_appevent_user_occurred", "user_id", "occurred_at"),
