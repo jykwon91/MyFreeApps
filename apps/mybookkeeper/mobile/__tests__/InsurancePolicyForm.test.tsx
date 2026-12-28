@@ -340,7 +340,7 @@ describe("editing a policy", () => {
     const answer = api.defaults.adapter as (config: { url?: string }) => Promise<unknown>;
     api.defaults.adapter = ((config: { url?: string }) => (config.url === "/insurance-policies/p1" ? new Promise(() => undefined) : answer(config))) as never;
     await renderInsurance(<EditPolicyScreen id="p1" />);
-    expect(await screen.findByTestId("policy-detail-skeleton")).toBeTruthy();
+    expect(await screen.findByTestId("policy-form-skeleton")).toBeTruthy();
   });
 
   it.each([

@@ -3,7 +3,7 @@ import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/properties
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { useState } from "react";
 import { PROPERTY_MESSAGES } from "../../constants/properties";
-import PropertyDetailSkeleton from "./PropertyDetailSkeleton";
+import PropertyFormSkeleton from "./PropertyFormSkeleton";
 import PropertyFormScreen from "./PropertyFormScreen";
 
 /** The API has no single-property read, so this finds it in the list. */
@@ -16,7 +16,7 @@ export default function PropertyEditLoader({ id }: { id: string }) {
   const property = found ?? lastSeen ?? undefined;
 
   if (property) return <PropertyFormScreen key={property.id} original={property} />;
-  if (!currentData && (isFetching || !error)) return <PropertyDetailSkeleton />;
+  if (!currentData && (isFetching || !error)) return <PropertyFormSkeleton />;
   if (!currentData) {
     return (
       <EmptyState

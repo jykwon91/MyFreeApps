@@ -1,8 +1,8 @@
+import { FactSkeleton } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import PropertyDetailSkeleton from "../src/features/properties/PropertyDetailSkeleton";
-import FactSkeleton from "../src/features/shell/FactSkeleton";
 
 function sizerFontSizes(): number[] {
   return screen

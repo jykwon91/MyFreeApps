@@ -1,6 +1,5 @@
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
+import { FactSkeleton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { LOAN_PAYEE_MESSAGES } from "../../constants/loanPayee";
-import FactSkeleton from "../shell/FactSkeleton";
 
 /** Mirrors the untagged section: the fact block (label, help text) and the two buttons. */
 export default function LoanPayeeSkeleton() {

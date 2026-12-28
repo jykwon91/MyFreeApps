@@ -1,8 +1,9 @@
-import { TextLineSkeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import type { FactSkeletonProps } from "../../types/FactSkeletonProps";
+import { useTheme } from "../theme/useTheme";
+import type { FactSkeletonProps } from "../types/FactSkeletonProps";
+import TextLineSkeleton from "./TextLineSkeleton";
 
-/** Stands in for a `TransactionFact`: a label line over a value line, each as tall as the text it will be. */
+/** Stands in for a label line over a value line, each as tall as the text it will be. */
 export default function FactSkeleton({ width = "100%" }: FactSkeletonProps) {
   const { spacing, fontSize } = useTheme();
   return (

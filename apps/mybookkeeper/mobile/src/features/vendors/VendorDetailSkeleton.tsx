@@ -1,7 +1,6 @@
 import { View } from "react-native";
-import { LoadingRegion, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
+import { FactSkeleton, LoadingRegion, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { VENDOR_MESSAGES } from "../../constants/vendors";
-import FactSkeleton from "../shell/FactSkeleton";
 
 export default function VendorDetailSkeleton() {
   const { spacing, fontSize } = useTheme();
