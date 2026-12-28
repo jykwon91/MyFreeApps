@@ -72,6 +72,7 @@ from app.core.rate_limit import (
     check_public_read_rate_limit,
     require_turnstile,
 )
+from app.core import discord_interactions_limits
 from app.core.body_size_cap import BodySizeCapMiddleware
 from app.core.wow_chat_limits import CHAT_TURN_PATH, DETAIL_BODY_TOO_LARGE, MAX_BODY_BYTES
 from app.db.session import unit_of_work
@@ -396,6 +397,15 @@ def create_app(settings: Settings = settings) -> FastAPI:
     # The Ask chat relay reads at most 64 KB before anything parses the body.
     app.add_middleware(
         BodySizeCapMiddleware, path=CHAT_TURN_PATH, max_bytes=MAX_BODY_BYTES, detail=DETAIL_BODY_TOO_LARGE
+    )
+
+    # Discord's interactions webhook: the signature check reads the whole body, so cap it
+    # whatever its content type (the JSON body cap only covers application/json).
+    app.add_middleware(
+        BodySizeCapMiddleware,
+        path=discord_interactions_limits.INTERACTIONS_PATH,
+        max_bytes=discord_interactions_limits.MAX_BODY_BYTES,
+        detail=discord_interactions_limits.DETAIL_BODY_TOO_LARGE,
     )
 
     app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)
