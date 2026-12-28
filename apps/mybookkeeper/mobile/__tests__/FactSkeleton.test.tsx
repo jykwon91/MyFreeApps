@@ -1,4 +1,4 @@
-import { FactSkeleton } from "@platform/mobile";
+import { FactSkeleton, SKELETON_BLANK_LINE } from "@platform/mobile";
 import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
@@ -36,7 +36,7 @@ describe("FactSkeleton", () => {
   it("sizes a detail page's title bar from the title's own font size and weight", async () => {
     await render(<PropertyDetailSkeleton />);
 
-    const title = screen.getAllByText(" ", { hidden: true })[0];
+    const title = screen.getAllByText(SKELETON_BLANK_LINE, { hidden: true })[0];
     expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 24, fontWeight: "600" });
   });
 });

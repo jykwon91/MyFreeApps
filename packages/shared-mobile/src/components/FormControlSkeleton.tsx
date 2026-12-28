@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import { SKELETON_BLANK_LINE } from "../constants/skeleton";
 import { SKELETON_DATE_BUTTONS, SKELETON_DATE_SAMPLE, SKELETON_SWITCH_HEIGHT, SKELETON_SWITCH_WIDTH } from "../constants/formSkeleton";
 import { OPTION_SHEET_ROW_HEIGHT } from "../constants/optionSheet";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
@@ -7,8 +8,6 @@ import type { FormControlSkeletonProps } from "../types/FormControlSkeletonProps
 import FactSkeleton from "./FactSkeleton";
 import InputSizer from "./InputSizer";
 import SkeletonOver from "./SkeletonOver";
-
-const BLANK = " ";
 
 /** One control of a form: a bar the size of the box, row, buttons or options it stands in for, text size and all. */
 export default function FormControlSkeleton({ control, label, value, hint }: FormControlSkeletonProps) {
@@ -26,7 +25,7 @@ export default function FormControlSkeleton({ control, label, value, hint }: For
     return (
       <SkeletonOver testID="form-skeleton-picker">
         <View style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, paddingHorizontal: spacing.md }}>
-          <Text style={{ flex: 1, fontSize: fontSize.md }}>{value ?? BLANK}</Text>
+          <Text style={{ flex: 1, fontSize: fontSize.md }}>{value ?? SKELETON_BLANK_LINE}</Text>
           <Text style={{ fontSize: fontSize.md }}>›</Text>
         </View>
       </SkeletonOver>
@@ -37,7 +36,7 @@ export default function FormControlSkeleton({ control, label, value, hint }: For
       <SkeletonOver testID="form-skeleton-switch">
         <View style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fontSize.md }}>{label ?? BLANK}</Text>
+            <Text style={{ fontSize: fontSize.md }}>{label ?? SKELETON_BLANK_LINE}</Text>
             {hint === undefined ? null : <Text style={{ fontSize: fontSize.sm }}>{hint}</Text>}
           </View>
           <View style={{ width: SKELETON_SWITCH_WIDTH, height: SKELETON_SWITCH_HEIGHT }} />
@@ -49,7 +48,7 @@ export default function FormControlSkeleton({ control, label, value, hint }: For
     return (
       <SkeletonOver testID="form-skeleton-button">
         <View style={{ minHeight: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: spacing.lg }}>
-          <Text style={{ fontSize: fontSize.sm, fontWeight: "500" }}>{label ?? BLANK}</Text>
+          <Text style={{ fontSize: fontSize.sm, fontWeight: "500" }}>{label ?? SKELETON_BLANK_LINE}</Text>
         </View>
       </SkeletonOver>
     );

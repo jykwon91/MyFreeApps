@@ -6,6 +6,7 @@ import {
   CHANNEL_LISTING_FORM_SKELETON,
   EDIT_WELCOME_MANUAL_FORM_SKELETON,
   LEASE_TEMPLATE_FORM_SKELETON,
+  LISTING_FORM_SKELETON,
   MARKET_RATE_FORM_SKELETON,
   MORTGAGE_FORM_SKELETON,
   NEW_WELCOME_MANUAL_FORM_SKELETON,
@@ -16,6 +17,7 @@ import {
 } from "../src/constants/formSkeletons";
 import PolicyForm from "../src/features/insurance/PolicyForm";
 import LeaseTemplateFormScreen from "../src/features/leaseTemplates/LeaseTemplateFormScreen";
+import ListingFormScreen from "../src/features/listings/ListingFormScreen";
 import ChannelListingFormScreen from "../src/features/listings/ChannelListingFormScreen";
 import MortgageForm from "../src/features/mortgages/MortgageForm";
 import PropertyFormScreen from "../src/features/properties/PropertyFormScreen";
@@ -26,6 +28,7 @@ import WelcomeManualFormScreen from "../src/features/welcomeManuals/WelcomeManua
 import { aBenchmark } from "../test-support/aMarketRateBenchmark";
 import { aUtilityPlanDetail } from "../test-support/aUtilityPlanDetail";
 import { aManual } from "../test-support/aWelcomeManual";
+import { aListing, startListingsServer } from "../test-support/listingsServer";
 import { aChannelListing, aMortgage, aPolicyDetail, aProperty, aVendor } from "../test-support/aFormRecords";
 import { listedFormShape, renderedFormShape } from "../test-support/formSkeletonParity";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
@@ -70,9 +73,17 @@ const CASES: readonly (readonly [string, ReactElement, readonly FormSkeletonFiel
 ];
 
 describe("each form's skeleton draws what the form draws", () => {
-  it.each(CASES)("%s: the same labels in the same order, the same text boxes and switches", async (_name, form, skeleton) => {
+  it.each(CASES)("%s: the same labels in order, text boxes, switches, buttons, facts and notes", async (_name, form, skeleton) => {
     await renderScreen(form);
 
     expect(listedFormShape(skeleton)).toEqual(renderedFormShape(screen.toJSON()));
+  });
+
+  it("listing: the same, once its property picker has loaded the properties", async () => {
+    startListingsServer();
+    await renderScreen(<ListingFormScreen original={aListing({ pets_on_premises: false })} />);
+    await screen.findByLabelText(/^Property/);
+
+    expect(listedFormShape(LISTING_FORM_SKELETON)).toEqual(renderedFormShape(screen.toJSON()));
   });
 });

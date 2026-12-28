@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { SKELETON_UNLABELLED_CONTROLS } from "../constants/formSkeleton";
 import { useTheme } from "../theme/useTheme";
 import type { FormFieldSkeletonProps } from "../types/FormFieldSkeletonProps";
 import { isFormSkeletonFieldSpec, isFormSkeletonParagraph, isFormSkeletonRow, isFormSkeletonSection } from "../utils/formSkeletonField";
@@ -7,9 +8,6 @@ import TextLineSkeleton from "./TextLineSkeleton";
 
 /** What a form draws after a required field's label. */
 const REQUIRED_MARK = " *";
-
-/** The controls that carry their words inside themselves, with no label line above. */
-const UNLABELLED_CONTROLS = ["switch", "fact", "button"];
 
 /**
  * Stands in for one thing a form draws: a label line over the control (as `FormField`, `PickerField`,
@@ -50,7 +48,7 @@ export default function FormFieldSkeleton({ field }: FormFieldSkeletonProps) {
   }
   const spec = isFormSkeletonFieldSpec(field) ? field : { control: field };
   const { control, label, required, value, hint, hintSize = "xs" } = spec;
-  const hasLabelLine = typeof control !== "string" || !UNLABELLED_CONTROLS.includes(control);
+  const hasLabelLine = typeof control !== "string" || !SKELETON_UNLABELLED_CONTROLS.includes(control);
   const labelText = label === undefined ? undefined : `${label}${required ? REQUIRED_MARK : ""}`;
   return (
     <View style={{ gap: spacing.xs }}>
