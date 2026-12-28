@@ -23,7 +23,7 @@ function InputSizer({ minHeight, isNote }: { minHeight: number; isNote: boolean 
 }
 
 /** One control of a form: a bar the size of the box, row, buttons or options it stands in for, text size and all. */
-export default function FormControlSkeleton({ control, label, value }: FormControlSkeletonProps) {
+export default function FormControlSkeleton({ control, label, value, hint }: FormControlSkeletonProps) {
   const { spacing, fontSize } = useTheme();
   const noteMinHeight = useScaledFieldHeight(typeof control === "object" && "multiline" in control ? control.multiline : 0);
 
@@ -49,7 +49,10 @@ export default function FormControlSkeleton({ control, label, value }: FormContr
     return (
       <SkeletonOver testID="form-skeleton-switch">
         <View style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
-          <Text style={{ flex: 1, fontSize: fontSize.md }}>{label ?? BLANK}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: fontSize.md }}>{label ?? BLANK}</Text>
+            {hint === undefined ? null : <Text style={{ fontSize: fontSize.sm }}>{hint}</Text>}
+          </View>
           <View style={{ width: SKELETON_SWITCH_WIDTH, height: SKELETON_SWITCH_HEIGHT }} />
         </View>
       </SkeletonOver>

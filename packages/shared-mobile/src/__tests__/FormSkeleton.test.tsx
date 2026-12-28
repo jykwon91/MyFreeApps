@@ -116,4 +116,17 @@ describe("FormSkeleton", () => {
     expect(StyleSheet.flatten(tight.parent?.parent?.props.style).marginTop).toBe(-8);
     expect(StyleSheet.flatten(loose.parent?.parent?.props.style)?.marginTop).toBeUndefined();
   });
+
+  it("lays out a heading at the heading's size and weight, and a switch's note inside the switch row", async () => {
+    await render(
+      <FormSkeleton
+        fields={[{ paragraph: "Files", size: "lg", weight: "600" }, { control: "switch", label: "Start with the usual sections", hint: "Wi-Fi, parking and trash." }]}
+        label="Loading this form"
+      />,
+    );
+
+    expect(flat("form-skeleton-paragraph-sizer")).toMatchObject({ fontSize: 18, fontWeight: "600" });
+    expect(screen.getByText("Wi-Fi, parking and trash.", { hidden: true })).toBeTruthy();
+    expect(bars("form-skeleton-hint")).toHaveLength(0);
+  });
 });

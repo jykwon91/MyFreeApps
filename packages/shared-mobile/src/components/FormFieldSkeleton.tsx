@@ -22,7 +22,7 @@ export default function FormFieldSkeleton({ field }: FormFieldSkeletonProps) {
   if (isFormSkeletonParagraph(field)) {
     return (
       <View style={field.tight ? { marginTop: -spacing.sm } : undefined}>
-        <TextLineSkeleton fontSize={fontSize.sm} testID="form-skeleton-paragraph" text={field.paragraph} />
+        <TextLineSkeleton fontSize={fontSize[field.size ?? "sm"]} fontWeight={field.weight} testID="form-skeleton-paragraph" text={field.paragraph} />
       </View>
     );
   }
@@ -57,8 +57,8 @@ export default function FormFieldSkeleton({ field }: FormFieldSkeletonProps) {
       {hasLabelLine ? (
         <TextLineSkeleton fontSize={control === "date" ? fontSize.sm : fontSize.xs} fontWeight="500" testID="form-skeleton-label" text={labelText} width="30%" />
       ) : null}
-      <FormControlSkeleton control={control} label={label} value={value} />
-      {hint === undefined ? null : <TextLineSkeleton fontSize={fontSize[hintSize]} testID="form-skeleton-hint" text={hint} />}
+      <FormControlSkeleton control={control} hint={hint} label={label} value={value} />
+      {hint === undefined || control === "switch" ? null : <TextLineSkeleton fontSize={fontSize[hintSize]} testID="form-skeleton-hint" text={hint} />}
     </View>
   );
 }

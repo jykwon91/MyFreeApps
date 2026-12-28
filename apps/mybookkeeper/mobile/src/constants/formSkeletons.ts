@@ -6,6 +6,7 @@ import { MULTILINE_FIELD_MIN_HEIGHT } from "@platform/mobile";
 import type { FormSkeletonControl, FormSkeletonField } from "@platform/mobile";
 import { POLICY_FORM_MESSAGES } from "./insuranceForm";
 import { LEASE_TEMPLATE_DESCRIPTION_MIN_HEIGHT, LEASE_TEMPLATE_FORM_MESSAGES } from "./leaseTemplateForm";
+import { LISTING_CHANNEL_MESSAGES } from "./listingChannels";
 import { LISTING_FORM_MESSAGES, LISTING_PROPERTY_CHOICE } from "./listingForm";
 import { MARKET_RATE_MESSAGES } from "./marketRates";
 import { MORTGAGE_FORM_MESSAGES, MORTGAGE_RATE_TYPE_OPTIONS } from "./mortgageForm";
@@ -13,7 +14,7 @@ import { PROPERTY_FORM_MESSAGES } from "./propertyForm";
 import { UTILITY_PLAN_FORM_MESSAGES } from "./utilityPlanForm";
 import { UTILITY_PLAN_RATE_TYPE_OPTIONS } from "./utilityPlanRateTypeOptions";
 import { VENDOR_FORM_MESSAGES } from "./vendorForm";
-import { WELCOME_MANUAL_INTRO_MIN_HEIGHT } from "./welcomeManualForms";
+import { WELCOME_MANUAL_FORM_MESSAGES, WELCOME_MANUAL_INTRO_MIN_HEIGHT } from "./welcomeManualForms";
 
 /**
  * The fields each create/edit form draws from the top, as its screen lays them out, for the skeleton shown while it
@@ -33,6 +34,9 @@ const VENDOR = VENDOR_FORM_MESSAGES;
 const PROPERTY = PROPERTY_FORM_MESSAGES;
 const UTILITY = UTILITY_PLAN_FORM_MESSAGES;
 const LISTING = LISTING_FORM_MESSAGES;
+const WELCOME_MANUAL = WELCOME_MANUAL_FORM_MESSAGES;
+const LEASE_TEMPLATE = LEASE_TEMPLATE_FORM_MESSAGES;
+const CHANNEL = LISTING_CHANNEL_MESSAGES;
 const UNCLASSIFIED = CLASSIFICATION_CHOICES.find((choice) => choice.value === "unclassified");
 
 export const VENDOR_FORM_SKELETON: readonly FormSkeletonField[] = [
@@ -152,17 +156,29 @@ export const MARKET_RATE_FORM_SKELETON: readonly FormSkeletonField[] = [
   { control: "button", label: MARKET_RATE.save },
 ];
 
-export const NEW_WELCOME_MANUAL_FORM_SKELETON: readonly FormSkeletonField[] = ["input", "picker", "switch"];
-
-export const EDIT_WELCOME_MANUAL_FORM_SKELETON: readonly FormSkeletonField[] = [
-  "input",
-  { multiline: WELCOME_MANUAL_INTRO_MIN_HEIGHT },
-  "picker",
+export const NEW_WELCOME_MANUAL_FORM_SKELETON: readonly FormSkeletonField[] = [
+  { control: "input", label: WELCOME_MANUAL.titleLabel, required: true },
+  { control: "picker", label: WELCOME_MANUAL.propertyLabel, value: WELCOME_MANUAL.noProperty },
+  { control: "switch", label: WELCOME_MANUAL.seedLabel, hint: WELCOME_MANUAL.seedNote },
+  { control: "button", label: WELCOME_MANUAL.create },
 ];
 
+export const EDIT_WELCOME_MANUAL_FORM_SKELETON: readonly FormSkeletonField[] = [
+  { control: "input", label: WELCOME_MANUAL.titleLabel, required: true },
+  { control: { multiline: WELCOME_MANUAL_INTRO_MIN_HEIGHT }, label: WELCOME_MANUAL.introLabel },
+  { control: "picker", label: WELCOME_MANUAL.propertyLabel },
+  { control: "button", label: WELCOME_MANUAL.save },
+];
+
+/** The new template's form: no files chosen yet, so the files block is its heading, hint, empty line and two buttons. */
 export const LEASE_TEMPLATE_FORM_SKELETON: readonly FormSkeletonField[] = [
-  "input",
-  { control: { multiline: LEASE_TEMPLATE_DESCRIPTION_MIN_HEIGHT }, hint: LEASE_TEMPLATE_FORM_MESSAGES.descriptionHint },
+  { control: "input", label: LEASE_TEMPLATE.name, required: true },
+  { control: { multiline: LEASE_TEMPLATE_DESCRIPTION_MIN_HEIGHT }, label: LEASE_TEMPLATE.description, hint: LEASE_TEMPLATE.descriptionHint },
+  { paragraph: LEASE_TEMPLATE.files, size: "lg", weight: "600" },
+  { paragraph: LEASE_TEMPLATE.filesHint },
+  { paragraph: LEASE_TEMPLATE.noFilesYet, size: "md" },
+  { control: "button", label: LEASE_TEMPLATE.addFile },
+  { control: "button", label: LEASE_TEMPLATE.upload },
 ];
 
 export const LISTING_FORM_SKELETON: readonly FormSkeletonField[] = [
@@ -184,4 +200,12 @@ export const LISTING_FORM_SKELETON: readonly FormSkeletonField[] = [
   { control: "button", label: LISTING.save },
 ];
 
-export const CHANNEL_LISTING_FORM_SKELETON: readonly FormSkeletonField[] = ["picker", "input", "input"];
+/** An existing channel link's form: the channel is read-only and the outbound calendar URL is shown. */
+export const CHANNEL_LISTING_FORM_SKELETON: readonly FormSkeletonField[] = [
+  { control: "picker", label: CHANNEL.channel },
+  { control: "input", label: CHANNEL.externalUrl, required: true },
+  { control: "input", label: CHANNEL.externalId },
+  { control: "input", label: CHANNEL.icalImportUrl, hint: CHANNEL.icalImportHint },
+  { control: "input", label: CHANNEL.outboundUrl, hint: CHANNEL.outboundHint },
+  { control: "button", label: CHANNEL.save },
+];

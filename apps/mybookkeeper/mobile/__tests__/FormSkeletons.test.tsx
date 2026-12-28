@@ -3,11 +3,17 @@ import type { FormSkeletonField } from "@platform/mobile";
 import { screen } from "@testing-library/react-native";
 import { LISTING_FORM_MESSAGES } from "../src/constants/listingForm";
 import { LISTING_FORM_SKELETON } from "../src/constants/formSkeletons";
+import { LEASE_TEMPLATE_FORM_MESSAGES } from "../src/constants/leaseTemplateForm";
+import { LISTING_CHANNEL_MESSAGES } from "../src/constants/listingChannels";
+import { WELCOME_MANUAL_FORM_MESSAGES } from "../src/constants/welcomeManualForms";
 import { POLICY_FORM_MESSAGES } from "../src/constants/insuranceForm";
 import { PROPERTY_FORM_MESSAGES } from "../src/constants/propertyForm";
 import { VENDOR_FORM_MESSAGES } from "../src/constants/vendorForm";
 import { MORTGAGE_FORM_MESSAGES, MORTGAGE_RATE_TYPE_OPTIONS } from "../src/constants/mortgageForm";
 import { UTILITY_PLAN_RATE_TYPE_OPTIONS } from "../src/constants/utilityPlanRateTypeOptions";
+import ChannelListingFormSkeleton from "../src/features/listings/ChannelListingFormSkeleton";
+import LeaseTemplateFormSkeleton from "../src/features/leaseTemplates/LeaseTemplateFormSkeleton";
+import WelcomeManualFormSkeleton from "../src/features/welcomeManuals/WelcomeManualFormSkeleton";
 import PropertyFormSkeleton from "../src/features/properties/PropertyFormSkeleton";
 import VendorFormSkeleton from "../src/features/vendors/VendorFormSkeleton";
 import MortgageFormSkeleton from "../src/features/mortgages/MortgageFormSkeleton";
@@ -151,5 +157,33 @@ describe("the loading state of a form", () => {
       expect.arrayContaining([`${PROPERTY_FORM_MESSAGES.state} *`, `${PROPERTY_FORM_MESSAGES.zip} *`, "Rented since"]),
     );
     expect(screen.getByText(PROPERTY_FORM_MESSAGES.save, { hidden: true })).toBeTruthy();
+  });
+
+  it("draws the new lease template form with its files block: heading, hint, empty line and both buttons", async () => {
+    await show(<LeaseTemplateFormSkeleton />);
+
+    for (const text of [LEASE_TEMPLATE_FORM_MESSAGES.files, LEASE_TEMPLATE_FORM_MESSAGES.filesHint, LEASE_TEMPLATE_FORM_MESSAGES.noFilesYet, LEASE_TEMPLATE_FORM_MESSAGES.addFile, LEASE_TEMPLATE_FORM_MESSAGES.upload]) {
+      expect(screen.getByText(text, { hidden: true })).toBeTruthy();
+    }
+    expect(bar("form-skeleton-hint-sizer").map((hint) => hint.props.children)).toEqual([LEASE_TEMPLATE_FORM_MESSAGES.descriptionHint]);
+  });
+
+  it("draws a new welcome manual's switch with its note, and an existing one's introduction box, each ending in its button", async () => {
+    await show(<WelcomeManualFormSkeleton isNew />);
+    expect(screen.getByText(WELCOME_MANUAL_FORM_MESSAGES.seedNote, { hidden: true })).toBeTruthy();
+    expect(screen.getByText(WELCOME_MANUAL_FORM_MESSAGES.create, { hidden: true })).toBeTruthy();
+  });
+
+  it("draws an existing welcome manual's introduction box and save button", async () => {
+    await show(<WelcomeManualFormSkeleton isNew={false} />);
+    expect(bar("form-skeleton-multiline")).toHaveLength(1);
+    expect(screen.getByText(WELCOME_MANUAL_FORM_MESSAGES.save, { hidden: true })).toBeTruthy();
+  });
+
+  it("draws a channel link form with its calendar hints and save button", async () => {
+    await show(<ChannelListingFormSkeleton />);
+
+    expect(bar("form-skeleton-hint-sizer").map((hint) => hint.props.children)).toEqual([LISTING_CHANNEL_MESSAGES.icalImportHint, LISTING_CHANNEL_MESSAGES.outboundHint]);
+    expect(screen.getByText(LISTING_CHANNEL_MESSAGES.save, { hidden: true })).toBeTruthy();
   });
 });
