@@ -55,6 +55,7 @@ from platform_shared.workers.heartbeat_beater import keep_heartbeat_fresh
 from platform_shared.workers.wait_or_stop import wait_or_stop
 
 from app.core.ai_failure_messages import AI_RETRY_SCHEDULED_MESSAGE
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.core.ai_quota_messages import AI_PARSING_NOT_ENABLED_MESSAGE
 from app.core.job_failure_messages import RESUME_PARSE_FAILED_MESSAGE
 from app.core.observability import init_sentry
@@ -199,9 +200,10 @@ async def _run_extraction(
 
     # 3. Call Claude, only for a user allowed to use AI features: the file is
     # stored either way, the job just ends "AI parsing is not enabled yet".
-    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+    allowance = await ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE)
+    if allowance is None:
         raise AiFeaturesNotEnabled
-    claude_response = await extract_resume(text, user_id, job_id)
+    claude_response = await extract_resume(text, user_id, job_id, budget=allowance)
     logger.debug("Claude returned %d work_history, %d education, %d skills for job %s",
                  len(claude_response.get("work_history", [])),
                  len(claude_response.get("education", [])),

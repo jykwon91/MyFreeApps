@@ -8,13 +8,13 @@ from unittest.mock import patch
 import pytest
 
 from app.services.resume_refinement import export_service
-from app.services.resume_refinement.session_helpers import _apply_rewrite
+from app.services.resume_refinement.draft_rewrite import apply_rewrite
 
 
 def test_rewrite_target_not_found_logs_its_length_only(caplog: pytest.LogCaptureFixture) -> None:
     target = "Led payroll for Jane Doe Holdings"
     with caplog.at_level(logging.WARNING):
-        _apply_rewrite("- other bullet", target_current_text=target, new_text="- new")
+        apply_rewrite("- other bullet", target_current_text=target, new_text="- new")
     assert "Jane Doe" not in caplog.text
     assert f"target_chars={len(target)}" in caplog.text
 

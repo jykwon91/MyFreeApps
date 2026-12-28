@@ -28,6 +28,7 @@ from app.core.ai_quota_constants import (
     DISCOVERY_SCORE_COST_MICRO_USD,
     GLOBAL_BUCKET,
     AiCallKind,
+    BackgroundAiJob,
 )
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.config import Settings, settings
@@ -42,6 +43,7 @@ from app.services.extraction.jd_url_parser import ExtractedJD
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.resume_refinement import session_helpers
 from app.services.user import account_deletion_service
+from tests.ai_budget_fixtures import allowance_for
 from tests.ai_route_cases import PLAIN_PAGE_HTML, ROUTES, QuotaRoute, post_to_route, stub_route
 from tests.refinement_session_support import fresh_rewrite, make_session, patch_rewrite, setup, two_targets
 
@@ -347,7 +349,7 @@ async def test_a_cached_proposal_is_served_without_a_charge(db: AsyncSession, us
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_not_awaited()
     assert await _user_used(db, user_id) == 0
@@ -360,7 +362,7 @@ async def test_a_cache_miss_charges_one_turn_before_claude(db: AsyncSession, use
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_awaited_once()
     assert await _user_used(db, user_id) == _TURN
@@ -375,7 +377,7 @@ async def test_a_turn_over_quota_never_reaches_claude(db: AsyncSession, user_fac
     with patch_rewrite(rewrite), pytest.raises(AiQuotaExceeded):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_not_awaited()
 
@@ -409,7 +411,7 @@ async def test_session_preparation_is_not_charged_per_call(db: AsyncSession, use
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     rewrite.assert_awaited_once()
     assert await _user_used(db, user_id) == 0

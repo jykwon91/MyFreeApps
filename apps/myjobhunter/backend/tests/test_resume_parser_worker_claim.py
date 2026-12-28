@@ -103,7 +103,7 @@ async def test_no_connection_is_held_while_claude_reads_the_resume(user_factory,
     job_id = await _upload(as_user, user, storage)
     checked_out: list[int] = []
 
-    async def _claude(*_: object) -> dict:
+    async def _claude(*_: object, **__: object) -> dict:
         checked_out.append(app_engine.pool.checkedout())
         return _CLAUDE_RESPONSE
 
@@ -121,7 +121,7 @@ async def test_a_job_failed_while_claude_worked_is_not_completed_or_merged(
     storage = _storage()
     job_id = await _upload(as_user, user, storage)
 
-    async def _claude(*_: object) -> dict:
+    async def _claude(*_: object, **__: object) -> dict:
         await _change_job(job_id, status="failed", error_message="stopped")
         return _CLAUDE_RESPONSE
 
@@ -141,7 +141,7 @@ async def test_a_job_reclaimed_while_claude_worked_is_left_to_the_new_claim(
     job_id = await _upload(as_user, user, storage)
     later = datetime.now(timezone.utc) + timedelta(minutes=1)
 
-    async def _claude(*_: object) -> dict:
+    async def _claude(*_: object, **__: object) -> dict:
         await _change_job(job_id, started_at=later)
         return _CLAUDE_RESPONSE
 
@@ -162,7 +162,7 @@ async def test_a_failure_after_the_job_was_reclaimed_is_left_to_the_new_claim(
     job_id = await _upload(as_user, user, storage)
     later = datetime.now(timezone.utc) + timedelta(minutes=1)
 
-    async def _claude_fails_after_the_job_is_reclaimed(*_: object) -> dict:
+    async def _claude_fails_after_the_job_is_reclaimed(*_: object, **__: object) -> dict:
         await _change_job(job_id, started_at=later)
         raise ValueError("Claude returned invalid JSON")
 
@@ -180,7 +180,7 @@ async def test_a_job_backing_off_does_not_block_other_jobs(user_factory, as_user
     failing_id = await _upload(as_user, failing_user, storage)
     other_id = await _upload(as_user, other_user, storage)
 
-    async def _claude_busy(*_: object) -> dict:
+    async def _claude_busy(*_: object, **__: object) -> dict:
         raise ConnectionError("storage unreachable")
 
     await _parse(storage, _claude_busy)  # oldest job: fails, requeued with a backoff
@@ -188,7 +188,7 @@ async def test_a_job_backing_off_does_not_block_other_jobs(user_factory, as_user
     assert (failing.status, failing.retry_count) == ("queued", 1)
     assert failing.next_retry_at is not None and failing.next_retry_at > datetime.now(timezone.utc)
 
-    async def _claude_ok(*_: object) -> dict:
+    async def _claude_ok(*_: object, **__: object) -> dict:
         return _CLAUDE_RESPONSE
 
     await _parse(storage, _claude_ok)  # the backed-off job is skipped; the other one runs
@@ -206,7 +206,7 @@ async def test_a_job_that_keeps_failing_ends_failed_with_a_reason(user_factory, 
     storage = _storage()
     job_id = await _upload(as_user, user, storage)
 
-    async def _claude_busy(*_: object) -> dict:
+    async def _claude_busy(*_: object, **__: object) -> dict:
         raise ConnectionError("storage unreachable")
 
     for _attempt in range(RESUME_PARSE_MAX_RETRIES + 1):

@@ -26,6 +26,7 @@ import pytest
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import AiCallKind, BackgroundAiJob
 from tests.ai_gate_helpers import allowed
 from app.db.session import engine as app_engine
 from app.db.session import unit_of_work
@@ -39,6 +40,7 @@ from app.services.job_analysis.job_analysis_service import (
 )
 from app.services.extraction.jd_url_parser import ExtractedJD
 from app.services.job_analysis.posting_facts import PostingFacts
+from tests.ai_budget_fixtures import allowance_for, charge_for
 
 
 _FAKE_PATH = (
@@ -93,6 +95,7 @@ async def test_score_persists_row_with_jd_text_only(
         result = await score(
             user_id,
             jd_text="Senior Backend Engineer at Acme. Python required.",
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     assert isinstance(result, JobAnalysis)
@@ -114,6 +117,7 @@ async def test_score_persists_source_url_when_provided(
             user_id,
             jd_text="Senior Backend Engineer at Acme.",
             source_url="https://www.linkedin.com/jobs/view/123",
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     assert result.source_url == "https://www.linkedin.com/jobs/view/123"
@@ -127,10 +131,10 @@ async def test_score_rejects_empty_jd_text(
     user_id = uuid.UUID(user["id"])
 
     with pytest.raises(JobAnalysisError):
-        await score(user_id, jd_text="")
+        await score(user_id, jd_text="", budget=charge_for(user_id, AiCallKind.ANALYZE))
 
     with pytest.raises(JobAnalysisError):
-        await score(user_id, jd_text="   ")
+        await score(user_id, jd_text="   ", budget=charge_for(user_id, AiCallKind.ANALYZE))
 
 
 @pytest.mark.asyncio
@@ -154,6 +158,7 @@ async def test_score_extracted_hint_overrides_claude_for_provided_fields(
             user_id,
             jd_text="Senior Backend Engineer at Acme. Python required.",
             extracted_hint=hint,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     # Hint values win for fields it provides.
@@ -181,6 +186,7 @@ async def test_score_extracted_hint_with_none_values_does_not_override(
             user_id,
             jd_text="Senior Backend Engineer at Acme.",
             extracted_hint=hint,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     # title is None in hint → Claude's value wins
@@ -230,7 +236,7 @@ async def test_score_holds_no_database_connection_while_claude_runs(
     checks: list[int] = []
 
     with patch(_FAKE_PATH, new=_claude_seeing_no_open_connection(checks)):
-        result = await score(user_id, jd_text="Senior Backend Engineer at Acme.")
+        result = await score(user_id, jd_text="Senior Backend Engineer at Acme.", budget=charge_for(user_id, AiCallKind.ANALYZE))
 
     assert checks == [0]
     assert await _analysis_count(db, user_id) == 1
@@ -249,6 +255,7 @@ async def test_score_discovered_job_holds_no_database_connection_while_claude_ru
     with patch(_FAKE_PATH, new=_claude_seeing_no_open_connection(checks)):
         await score_discovered_job(
             user_id, job.id, jd_text="Senior Backend Engineer.", source_url=None, extracted_hint=None,
+            budget=allowance_for(user_id, BackgroundAiJob.DISCOVERY_SCORE),
         )
 
     assert checks == [0]
@@ -268,6 +275,7 @@ async def test_score_discovered_job_logs_claude_call_against_the_posting(
     with patch(_FAKE_PATH, new=mock):
         await score_discovered_job(
             user_id, job.id, jd_text="Senior Backend Engineer.", source_url=None, extracted_hint=None,
+            budget=allowance_for(user_id, BackgroundAiJob.DISCOVERY_SCORE),
         )
 
     assert mock.await_count == 1
@@ -291,6 +299,7 @@ async def test_analyze_text_path_still_works_after_refactor(
             url=None,
             jd_text="Senior Backend Engineer at Acme.",
             before_url_claude=allowed,
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     assert isinstance(result, JobAnalysis)
@@ -317,6 +326,7 @@ async def test_score_discovered_job_saves_analysis_and_score_in_one_commit(
             jd_text="Senior Backend Engineer at Acme. Python required.",
             source_url=None,
             extracted_hint=None,
+            budget=allowance_for(user_id, BackgroundAiJob.DISCOVERY_SCORE),
         )
 
     assert analysis is not None
@@ -344,6 +354,7 @@ async def test_score_discovered_job_saves_nothing_when_posting_deleted_meanwhile
     with patch(_FAKE_PATH, new=AsyncMock(side_effect=_claude_while_posting_is_deleted)):
         result = await score_discovered_job(
             user_id, job.id, jd_text="Senior Backend Engineer.", source_url=None, extracted_hint=None,
+            budget=allowance_for(user_id, BackgroundAiJob.DISCOVERY_SCORE),
         )
 
     assert result is None
@@ -371,6 +382,7 @@ async def test_score_discovered_job_keeps_the_first_score_when_another_pass_fini
     with patch(_FAKE_PATH, new=AsyncMock(side_effect=_claude_while_another_pass_scores)):
         result = await score_discovered_job(
             user_id, job.id, jd_text="Senior Backend Engineer.", source_url=None, extracted_hint=None,
+            budget=allowance_for(user_id, BackgroundAiJob.DISCOVERY_SCORE),
         )
 
     assert result is None
@@ -392,6 +404,7 @@ async def test_score_without_discovered_job_leaves_no_score_fields(
         result = await score(
             user_id,
             jd_text="Senior Backend Engineer at Acme.",
+            budget=charge_for(user_id, AiCallKind.ANALYZE),
         )
 
     # No exception, normal analysis persisted.
@@ -407,7 +420,7 @@ async def test_score_sends_facts_and_runs_at_scoring_temperature(
     facts = PostingFacts(title="Senior Backend Engineer", salary_min=150000, salary_currency="USD", salary_period="annual")
 
     with patch(_FAKE_PATH, new_callable=AsyncMock, return_value=_meta()) as claude:
-        await score(uuid.UUID(user["id"]), jd_text="Python role.", facts=facts)
+        await score(uuid.UUID(user["id"]), jd_text="Python role.", facts=facts, budget=charge_for(uuid.UUID(user["id"]), AiCallKind.ANALYZE))
 
     kwargs = claude.call_args.kwargs
     assert kwargs["temperature"] == 0.0
@@ -429,6 +442,7 @@ async def test_analyze_by_url_passes_the_extracted_facts_to_score() -> None:
     ):
         await analyze(
             uuid.uuid4(), url="https://example.com/jobs/1", jd_text=None, before_url_claude=AsyncMock(),
+            budget=charge_for(uuid.uuid4(), AiCallKind.ANALYZE),
         )
 
     assert scored.call_args.kwargs["facts"] == PostingFacts(

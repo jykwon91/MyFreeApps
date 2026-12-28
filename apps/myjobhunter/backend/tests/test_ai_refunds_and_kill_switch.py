@@ -29,6 +29,7 @@ from app.core.ai_quota_constants import (
     GLOBAL_BUCKET,
     MICRO_USD_PER_USD,
     AiCallKind,
+    BackgroundAiJob,
 )
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.config import settings
@@ -37,11 +38,13 @@ from app.models.user.user import User
 from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddleware
 from app.services.ai_usage import ai_access_service, ai_quota_service, claude_call_tracker
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
+from app.services.ai_usage.background_allowance import BackgroundAllowance
 from app.services.discovery import discovery_score_service
 from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
 from app.services.extraction import claude_service
 from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
+from tests.ai_budget_fixtures import charge_for
 from tests.ai_route_cases import ROUTE_BY_ID, REFUND_CASES, RefundCase, post_to_route, stub_route
 
 UserFactory = Callable[[], Awaitable[dict[str, Any]]]
@@ -207,10 +210,11 @@ async def test_claude_service_notes_every_call_it_sends(monkeypatch: pytest.Monk
         claude_service, "create_with_backoff", AsyncMock(side_effect=anthropic.APIConnectionError(request=request)),
     )
     monkeypatch.setattr(claude_service, "_record_log", AsyncMock())
+    user_id = uuid.uuid4()
     with claude_call_tracker.track_request() as tracker, pytest.raises(ExtractionError):
         await claude_service.call_claude(
-            system_prompt="s", user_content="u", context_type="outreach_draft", user_id=uuid.uuid4(),
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            system_prompt="s", user_content="u", context_type="outreach_draft", user_id=user_id,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, budget=charge_for(user_id, AiCallKind.OUTREACH_DRAFT),
         )
     assert tracker.context_types == ["outreach_draft"]
 
@@ -274,9 +278,9 @@ async def test_background_access_stops_with_the_kill_switch(
     db: AsyncSession, user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     user_id = await _superuser(db, user_factory)
-    assert await ai_access_service.ai_enabled_for_user_id(user_id) is True
+    assert await ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE) == BackgroundAllowance(user_id=user_id, job=BackgroundAiJob.RESUME_PARSE)
     monkeypatch.setattr(settings, "ai_global_daily_spend_usd", 0.0)
-    assert await ai_access_service.ai_enabled_for_user_id(user_id) is False
+    assert await ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE) is None
 
 
 @pytest.mark.parametrize("flags", [{"is_active": False}, {"is_verified": False}])
@@ -284,7 +288,7 @@ async def test_background_access_needs_an_active_verified_account(
     flags: dict[str, bool], db: AsyncSession, user_factory: UserFactory,
 ) -> None:
     user_id = await _superuser(db, user_factory, **flags)
-    assert await ai_access_service.ai_enabled_for_user_id(user_id) is False
+    assert await ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE) is None
 
 
 async def test_a_resume_parse_attempt_makes_no_claude_call_with_the_kill_switch_on(
@@ -346,11 +350,15 @@ _REAL_SCORE = discovery_score_service.score_user_inbox
 # --- discovery scoring is metered, atomically ------------------------------------------------------
 
 
+def _discovery_allowance(user_id: uuid.UUID) -> BackgroundAllowance:
+    return BackgroundAllowance(user_id=user_id, job=BackgroundAiJob.DISCOVERY_SCORE)
+
+
 async def test_a_users_discovery_reservations_stop_at_their_daily_budget(db: AsyncSession) -> None:
     user_id = uuid.uuid4()
     cap = 3 * DISCOVERY_SCORE_COST_MICRO_USD
     results = [await ai_quota_service.reserve_discovery_posting(user_id, user_cap_micro_usd=cap) for _ in range(4)]
-    assert results == [True, True, True, False]
+    assert results == [_discovery_allowance(user_id)] * 3 + [None]
     assert await _global_used(db) == cap
 
 
@@ -361,7 +369,7 @@ async def test_discovery_spend_counts_against_the_global_ceiling_and_rolls_the_u
     user_id = uuid.uuid4()
     big = 100 * DISCOVERY_SCORE_COST_MICRO_USD
     results = [await ai_quota_service.reserve_discovery_posting(user_id, user_cap_micro_usd=big) for _ in range(3)]
-    assert results == [True, True, False]
+    assert results == [_discovery_allowance(user_id)] * 2 + [None]
     bucket = ai_quota_service.discovery_bucket(user_id)
     assert await get_daily_usage(db, bucket=bucket, today=utc_today()) == 2 * DISCOVERY_SCORE_COST_MICRO_USD
 
@@ -370,7 +378,7 @@ async def test_interactive_spend_and_discovery_share_the_ceiling(db: AsyncSessio
     turn_micro = AI_CALL_WEIGHTS[AiCallKind.TURN] * round(settings.ai_estimated_cost_usd_per_unit * MICRO_USD_PER_USD)
     monkeypatch.setattr(settings, "ai_global_daily_spend_usd", turn_micro / MICRO_USD_PER_USD)
     await ai_quota_service.reserve(uuid.uuid4(), AiCallKind.TURN)
-    assert await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6) is False
+    assert await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6) is None
 
 
 async def test_a_discovery_reservation_logs_yesterdays_reconciliation_once_a_day(
@@ -384,7 +392,7 @@ async def test_a_discovery_reservation_logs_yesterdays_reconciliation_once_a_day
 
 async def test_a_refused_ceiling_of_zero_reserves_nothing(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "ai_global_daily_spend_usd", 0.0)
-    assert await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6) is False
+    assert await ai_quota_service.reserve_discovery_posting(uuid.uuid4(), user_cap_micro_usd=10**6) is None
     assert await _global_used(db) == 0
 
 
@@ -394,7 +402,7 @@ async def test_two_concurrent_passes_cannot_overshoot_the_users_discovery_budget
     user_id = uuid.uuid4()
     budget_postings = 4
     monkeypatch.setattr(settings, "discovery_daily_budget_usd", budget_postings * DISCOVERY_SCORE_COST_MICRO_USD / MICRO_USD_PER_USD)
-    monkeypatch.setattr(ai_access_service, "ai_enabled_for_user_id", AsyncMock(return_value=True))
+    monkeypatch.setattr(ai_access_service, "ai_allowed_for_user_id", AsyncMock(return_value=True))
     jobs = [DiscoveredJob(
         user_id=user_id, source="jsearch", source_external_id=str(uuid.uuid4()), title="Engineer",
         company_name="Acme", remote_type="remote",

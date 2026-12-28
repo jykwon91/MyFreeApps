@@ -27,6 +27,8 @@ from app.core.ai_failure_messages import (
 )
 from app.core.job_failure_messages import JOB_ANALYSIS_FAILED_MESSAGE
 from app.services.extraction import claude_service
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 _PROVIDER_TEXT = "provider detail: org quota for claude-x exhausted"
 _REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -77,6 +79,9 @@ def _assert_unavailable(resp: Any) -> None:
 # ---------------------------------------------------------------------------
 
 
+_USER_ID = uuid.uuid4()
+
+
 class TestClaudeServiceClassifiesFailures:
     @pytest.mark.parametrize(
         ("sdk_error", "kind"),
@@ -97,9 +102,10 @@ class TestClaudeServiceClassifiesFailures:
     ) -> None:
         with _sdk_raising(sdk_error), pytest.raises(ExtractionError) as exc_info:
             await claude_service.call_claude(
-                system_prompt="p", user_content="u", context_type="test",
-                user_id=uuid.uuid4(),
+                system_prompt="p", user_content="u", context_type="jd_parse",
+                user_id=_USER_ID,
                 retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+                budget=charge_for(_USER_ID, AiCallKind.PARSE_JD),
             )
 
         assert exc_info.value.kind is kind
@@ -118,9 +124,10 @@ class TestClaudeServiceClassifiesFailures:
             pytest.raises(ExtractionError) as exc_info,
         ):
             await claude_service.call_claude(
-                system_prompt="p", user_content="u", context_type="test",
-                user_id=uuid.uuid4(),
+                system_prompt="p", user_content="u", context_type="jd_parse",
+                user_id=_USER_ID,
                 retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+                budget=charge_for(_USER_ID, AiCallKind.PARSE_JD),
             )
 
         assert exc_info.value.kind is AnthropicFailureKind.UPSTREAM

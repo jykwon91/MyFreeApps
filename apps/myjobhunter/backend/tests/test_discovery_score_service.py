@@ -26,21 +26,24 @@ import httpx2
 from platform_shared.extraction import AnthropicFailureKind, extraction_error_from_anthropic
 
 from app.core.ai_failure_messages import AI_BUSY_MESSAGE, AI_UNAVAILABLE_MESSAGE
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.services.job_analysis.job_analysis_service import JobAnalysisError
+from tests.ai_budget_fixtures import allowance_for
+
+_ALLOWANCE = allowance_for(uuid.uuid4(), BackgroundAiJob.DISCOVERY_SCORE)
 
 @pytest.fixture(autouse=True)
 def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    """These tests score for user ids with no users row; access rules are tested elsewhere."""
     monkeypatch.setattr(
-        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
-        AsyncMock(return_value=True),
+        "app.services.ai_usage.ai_access_service.ai_allowed_for_user_id", AsyncMock(return_value=True),
     )
 
 
 @pytest.fixture(autouse=True)
 def _reservation(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     """Each posting's reservation is granted unless a test says otherwise (its own tests use a real database)."""
-    reserve = AsyncMock(return_value=True)
+    reserve = AsyncMock(return_value=_ALLOWANCE)
     monkeypatch.setattr(discovery_score_service.ai_quota_service, "reserve_discovery_posting", reserve)
     return reserve
 
@@ -159,7 +162,7 @@ class TestBudgetExhausted:
     async def test_no_scoring_when_the_reservation_is_refused(self, _reservation: AsyncMock) -> None:
         """A spent user budget or global ceiling (or AI switched off) refuses the reservation: no Claude call."""
         user_id = uuid.uuid4()
-        _reservation.return_value = False
+        _reservation.return_value = None
 
         mock_cm = AsyncMock()
         mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
@@ -288,7 +291,7 @@ class TestHappyPath:
         """The loop halts at the first refused reservation, before that posting is scored."""
         user_id = uuid.uuid4()
         jobs = [_make_job(user_id) for _ in range(5)]
-        _reservation.side_effect = [True, False]
+        _reservation.side_effect = [_ALLOWANCE, None]
 
         mock_cm = AsyncMock()
         mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())

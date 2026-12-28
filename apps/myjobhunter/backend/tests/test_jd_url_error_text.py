@@ -13,11 +13,13 @@ import pytest
 from bs4 import BeautifulSoup
 from platform_shared.core.url_safety_messages import UNSAFE_URL_DETAIL
 
+from app.core.ai_quota_constants import AiCallKind
 from tests.ai_gate_helpers import allowed
 from app.services.extraction.jd_url_fetcher import validate_url
 from app.services.extraction.jd_url_parser import find_jobposting_schema
 from app.services.job_analysis import job_analysis_service
 from app.services.job_analysis.job_analysis_invalid_url_error import JobAnalysisInvalidUrlError
+from tests.ai_budget_fixtures import charge_for
 
 _INTERNAL_HOST = "postgres"
 _INTERNAL_IP = "172.18.0.5"
@@ -94,5 +96,6 @@ class TestUnsafeUrlReply:
             await job_analysis_service.analyze(
                 uuid.uuid4(), url=f"http://{_INTERNAL_HOST}/job", jd_text=None,
                 before_url_claude=allowed,
+                budget=charge_for(uuid.uuid4(), AiCallKind.ANALYZE),
             )
         assert str(exc_info.value) == UNSAFE_URL_DETAIL

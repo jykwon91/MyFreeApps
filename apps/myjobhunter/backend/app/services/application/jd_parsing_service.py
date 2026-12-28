@@ -21,6 +21,7 @@ from platform_shared.extraction import AnthropicFailureKind, ExtractionError
 
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.currency_code import normalize_currency_code
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.extraction.ai_failure import ai_failure_message
 from app.services.extraction.prompts.jd_parsing_prompt import JD_PARSING_PROMPT
@@ -133,6 +134,8 @@ async def parse_jd(
     jd_text: str,
     user_id: uuid.UUID,
     application_id: uuid.UUID | None = None,
+    *,
+    budget: AiBudget,
 ) -> JdParseResult:
     """Parse a job description using Claude and return normalised fields.
 
@@ -141,6 +144,7 @@ async def parse_jd(
         user_id: Caller's user ID (for extraction_logs scoping).
         application_id: Optional FK for the extraction_logs context_id — pass
             when an Application row already exists, else leave None.
+        budget: The route's PARSE_JD charge.
 
     Returns:
         A :class:`JdParseResult` with validated, normalised fields.
@@ -155,6 +159,7 @@ async def parse_jd(
             context_type="jd_parse",
             user_id=user_id,
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            budget=budget,
             context_id=application_id,
         )
     except ExtractionError as exc:

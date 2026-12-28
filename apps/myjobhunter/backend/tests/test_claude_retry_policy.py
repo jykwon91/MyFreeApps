@@ -37,6 +37,8 @@ from app.services.application import jd_parsing_service
 from app.services.extraction import claude_service, jd_url_parser
 from app.services.resume_refinement import critique_service
 from app.services.resume_refinement.errors import CritiqueRetryExceeded
+from app.core.ai_quota_constants import AiCallKind, BackgroundAiJob
+from tests.ai_budget_fixtures import allowance_for, charge_for
 
 _REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 _PROVIDER_TEXT = "provider detail: org quota for claude-x exhausted"
@@ -90,9 +92,10 @@ def no_usage_log() -> Iterator[None]:
 
 
 async def _call(policy: Any) -> dict:
+    user_id = uuid.uuid4()
     return await claude_service.call_claude(
-        system_prompt="p", user_content="u", context_type="test",
-        user_id=uuid.uuid4(), retry_policy=policy,
+        system_prompt="p", user_content="u", context_type="jd_parse",
+        user_id=user_id, retry_policy=policy, budget=charge_for(user_id, AiCallKind.PARSE_JD),
     )
 
 
@@ -182,7 +185,11 @@ class TestWorkerPathWaitsItOut:
         create = AsyncMock(side_effect=[_rate_limited()] * 4 + [_reply('{"skills": ["Python"]}')])
         sleep = AsyncMock()
         with _sdk(create), patch("asyncio.sleep", new=sleep):
-            result = await claude_service.extract_resume("Resume text", uuid.uuid4(), uuid.uuid4())
+            user_id = uuid.uuid4()
+            result = await claude_service.extract_resume(
+                "Resume text", user_id, uuid.uuid4(),
+                budget=allowance_for(user_id, BackgroundAiJob.RESUME_PARSE),
+            )
 
         assert result["skills"] == ["Python"]
         assert create.await_count == WORKER_CLAUDE_RETRY.max_attempts == 5
@@ -223,7 +230,8 @@ class TestCallersPassTheirPolicy:
     async def test_parse_jd_uses_the_request_policy(self) -> None:
         spy = AsyncMock(return_value={})
         with patch.object(claude_service, "call_claude", spy):
-            await jd_parsing_service.parse_jd(_SAMPLE_JD, uuid.uuid4())
+            user_id = uuid.uuid4()
+            await jd_parsing_service.parse_jd(_SAMPLE_JD, user_id, budget=charge_for(user_id, AiCallKind.PARSE_JD))
         assert spy.await_args.kwargs["retry_policy"] is REQUEST_PATH_CLAUDE_RETRY
 
     @pytest.mark.asyncio
@@ -232,6 +240,7 @@ class TestCallersPassTheirPolicy:
         with patch.object(claude_service, "call_claude", spy):
             await jd_url_parser.claude_fallback(
                 visible_text=_SAMPLE_JD, source_url="https://example.com/job", user_id=uuid.uuid4(),
+                budget=charge_for(uuid.uuid4(), AiCallKind.EXTRACT_FROM_URL),
             )
         assert spy.await_args.kwargs["retry_policy"] is REQUEST_PATH_CLAUDE_RETRY
 
@@ -246,5 +255,6 @@ class TestCallersPassTheirPolicy:
         ):
             await critique_service.run_critique(
                 resume_markdown="# Resume", user_id=uuid.uuid4(), session_id=uuid.uuid4(),
+                budget=allowance_for(uuid.uuid4(), BackgroundAiJob.REFINEMENT_PREPARE),
             )
         assert spy.await_args.kwargs["retry_policy"] is WORKER_CLAUDE_RETRY

@@ -28,6 +28,8 @@ from app.services.application.jd_parsing_service import (
     _normalise,
     parse_jd,
 )
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 
 # ---------------------------------------------------------------------------
@@ -216,7 +218,7 @@ class TestParseJd:
             new_callable=AsyncMock,
             return_value=_SAMPLE_RAW,
         ) as mock_call:
-            result = await parse_jd(SAMPLE_JD, user_id)
+            result = await parse_jd(SAMPLE_JD, user_id, budget=charge_for(user_id, AiCallKind.PARSE_JD))
 
         mock_call.assert_called_once_with(
             system_prompt=pytest.approx(mock_call.call_args.kwargs["system_prompt"]),
@@ -224,6 +226,7 @@ class TestParseJd:
             context_type="jd_parse",
             user_id=user_id,
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            budget=charge_for(user_id, AiCallKind.PARSE_JD),
             context_id=None,
         )
         assert result.title == "Senior Backend Engineer"
@@ -240,7 +243,7 @@ class TestParseJd:
             new_callable=AsyncMock,
             return_value=_SAMPLE_RAW,
         ) as mock_call:
-            await parse_jd(SAMPLE_JD, user_id, application_id=app_id)
+            await parse_jd(SAMPLE_JD, user_id, application_id=app_id, budget=charge_for(user_id, AiCallKind.PARSE_JD))
 
         assert mock_call.call_args.kwargs["context_id"] == app_id
 
@@ -256,7 +259,7 @@ class TestParseJd:
             side_effect=failure,
         ):
             with pytest.raises(JdParseError) as exc_info:
-                await parse_jd(SAMPLE_JD, user_id)
+                await parse_jd(SAMPLE_JD, user_id, budget=charge_for(user_id, AiCallKind.PARSE_JD))
 
         assert exc_info.value.kind is AnthropicFailureKind.UPSTREAM
         assert str(exc_info.value) == AI_BUSY_MESSAGE
@@ -271,7 +274,7 @@ class TestParseJd:
             side_effect=ValueError("Claude returned invalid JSON"),
         ):
             with pytest.raises(JdParseError) as exc_info:
-                await parse_jd(SAMPLE_JD, user_id)
+                await parse_jd(SAMPLE_JD, user_id, budget=charge_for(user_id, AiCallKind.PARSE_JD))
 
         assert exc_info.value.kind is None
         assert str(exc_info.value) == AI_UNREADABLE_REPLY_MESSAGE

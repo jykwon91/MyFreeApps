@@ -32,13 +32,13 @@ async def enforce_ai_quota(user: User, kind: AiCallKind) -> AiQuotaCharge:
     return await ai_quota_service.reserve(user.id, kind)
 
 
-async def gate_url_fallback(user: User) -> None:
-    """Charge the Claude fallback of a job-posting URL read, right before it runs.
+async def gate_url_fallback(user: User) -> AiQuotaCharge:
+    """Charge the Claude fallback of a job-posting URL read, right before it runs, and return the charge.
 
     Passed as ``before_claude`` so a page the schema.org read handles stays free and open
     to every user. Nothing refunds it: Claude is called right after.
     """
-    await enforce_ai_quota(user, AiCallKind.EXTRACT_FROM_URL)
+    return await enforce_ai_quota(user, AiCallKind.EXTRACT_FROM_URL)
 
 
 async def refund_ai_quota(charge: AiQuotaCharge) -> None:

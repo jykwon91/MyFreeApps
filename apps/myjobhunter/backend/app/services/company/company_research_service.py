@@ -52,6 +52,7 @@ from app.repositories.profile import (
     skill_repository,
     work_history_repository,
 )
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.company.research_already_running_error import ResearchAlreadyRunningError
 from app.services.company.research_run_claim import ResearchRunClaim
@@ -224,7 +225,7 @@ async def release_run(claim: ResearchRunClaim) -> None:
         )
 
 
-async def run_claimed_research(claim: ResearchRunClaim) -> CompanyResearch | None:
+async def run_claimed_research(claim: ResearchRunClaim, *, budget: AiBudget) -> CompanyResearch | None:
     """Run Tavily + Claude research for a run claimed by ``claim_run``, persist it, and release the claim.
 
     No database connection is open during the Tavily or Claude calls. The
@@ -244,7 +245,7 @@ async def run_claimed_research(claim: ResearchRunClaim) -> CompanyResearch | Non
         if renewed is None:
             return None
         claim = renewed
-        return await _synthesise_and_save(claim, found)
+        return await _synthesise_and_save(claim, found, budget)
     finally:
         # A client that disconnects cancels the request (Starlette's
         # BaseHTTPMiddleware does it through anyio); unshielded, the release
@@ -324,7 +325,7 @@ async def _search(claim: ResearchRunClaim) -> ResearchSearchResults:
 
 
 async def _synthesise_and_save(
-    claim: ResearchRunClaim, found: ResearchSearchResults,
+    claim: ResearchRunClaim, found: ResearchSearchResults, budget: AiBudget,
 ) -> CompanyResearch | None:
     company_id = claim.company_id
     user_id = claim.user_id
@@ -356,6 +357,7 @@ async def _synthesise_and_save(
         context_id=company_id,
         user_id=user_id,
         retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+        budget=budget,
     )
 
     # 6. Persist in a new transaction, re-checking the company first: it may

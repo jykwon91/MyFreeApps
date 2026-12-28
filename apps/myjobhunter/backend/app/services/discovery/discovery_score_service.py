@@ -132,7 +132,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     returns. No-op when there are no eligible postings, AI is switched off or the budget
     is already spent.
     """
-    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+    if not await ai_access_service.ai_allowed_for_user_id(user_id):
         # Listings stay unscored for a user outside private testing; no Claude call.
         logger.info("Discovery scoring skipped: AI features not enabled for user_id=%s", user_id)
         return
@@ -186,9 +186,10 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
             )
             continue
 
-        if not await ai_quota_service.reserve_discovery_posting(
+        allowance = await ai_quota_service.reserve_discovery_posting(
             user_id, user_cap_micro_usd=daily_cap_micro_usd,
-        ):
+        )
+        if allowance is None:
             budget_hits = True
             break
 
@@ -204,6 +205,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
                     "location": job.location,
                 },
                 facts=discovered_job_to_posting_facts(job),
+                budget=allowance,
             )
         except JobAnalysisError as exc:
             _emit_sentry_failure(

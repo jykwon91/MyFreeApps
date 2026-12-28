@@ -46,6 +46,7 @@ from app.core.ai_quota_constants import (
     MICRO_USD_PER_USD,
     USER_BUCKET_PREFIX,
     AiCallKind,
+    BackgroundAiJob,
 )
 from app.core.ai_quota_messages import (
     AI_DISABLED_MESSAGE,
@@ -58,6 +59,7 @@ from app.repositories.user import user_repo
 from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
+from app.services.ai_usage.background_allowance import BackgroundAllowance
 from app.services.ai_usage.retry_after import format_duration, seconds_until_utc_midnight
 
 logger = logging.getLogger(__name__)
@@ -149,8 +151,10 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
     )
 
 
-async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: int) -> bool:
-    """Reserve one discovery scoring call; False when AI is off or either cap is spent.
+async def reserve_discovery_posting(
+    user_id: uuid.UUID, *, user_cap_micro_usd: int,
+) -> BackgroundAllowance | None:
+    """Reserve one discovery scoring call: its allowance, or None when AI is off or either cap is spent.
 
     Each posting is reserved atomically right before its Claude call, so concurrent passes can
     not overshoot the user's discovery budget or the global ceiling. Nothing is refunded:
@@ -158,7 +162,7 @@ async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: i
     """
     if not ai_spend_allowed(settings):
         _log_switched_off_once()
-        return False
+        return None
     day = utc_today()
     try:
         await _consume_both(
@@ -170,9 +174,9 @@ async def reserve_discovery_posting(user_id: uuid.UUID, *, user_cap_micro_usd: i
             "ai quota: discovery scoring stopped user_id=%s reason=%s",
             user_id, "global ceiling" if reached.global_cap else "user discovery budget",
         )
-        return False
+        return None
     await ai_spend_reconciliation.log_previous_day_once(day)
-    return True
+    return BackgroundAllowance(user_id=user_id, job=BackgroundAiJob.DISCOVERY_SCORE)
 
 
 def _is_spent(charge: AiQuotaCharge) -> bool:
@@ -190,13 +194,20 @@ async def refund(charge: AiQuotaCharge) -> None:
     """Give back a charge for a call refused before Claude ran, against the day it was charged.
 
     A charge is spent, and kept, once a call of its kind has run since it was taken, or when it
-    was taken outside a request (no tracker to say). Both are logged.
+    was taken outside a request (no tracker to say). Both are logged. A charge is refunded at most
+    once: it is marked before the release, so a repeat can't hand back another reservation's units.
     """
+    if charge.refund_state.refunded:
+        logger.warning(
+            "ai quota: refund refused, already refunded user_id=%s kind=%s", charge.user_id, charge.kind.value,
+        )
+        return
     if _is_spent(charge):
         logger.info(
             "ai quota: refund refused, the charge is spent user_id=%s kind=%s", charge.user_id, charge.kind.value,
         )
         return
+    charge.refund_state.refunded = True
     async with unit_of_work() as db:
         await release_daily_quota(
             db, bucket=charge.user_bucket, amount=charge.user_units, day=charge.day,

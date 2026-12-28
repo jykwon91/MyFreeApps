@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.models.system.extraction_log import ExtractionLog
 from app.services.extraction import claude_service
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 # A warm-cache call: the prompt prefix is read from cache, a little new input follows.
 _USAGE = anthropic.types.Usage.model_validate({
@@ -39,6 +41,7 @@ async def test_logged_and_returned_cost_include_cache_tokens(db: AsyncSession, u
         meta = await claude_service.call_claude_with_meta(
             system_prompt="p", user_content="u", context_type="jd_parse",
             user_id=user_id, retry_policy=WORKER_CLAUDE_RETRY,
+            budget=charge_for(user_id, AiCallKind.PARSE_JD),
         )
 
     assert meta["cost_usd"] == _EXPECTED_COST

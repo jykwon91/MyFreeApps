@@ -23,6 +23,7 @@ from app.repositories.people import person_repository
 from app.repositories.profile import profile_repository, skill_repository, work_history_repository
 from app.schemas.people.outreach_draft_request import OutreachDraftRequest
 from app.schemas.people.outreach_draft_response import OutreachDraftResponse
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.extraction.prompts.outreach_draft_prompt import OUTREACH_DRAFT_PROMPT
 from app.services.job_analysis.profile_snapshot import select_skills, select_work_history
@@ -48,7 +49,7 @@ _COLUMN_BY_KIND = {
 
 
 async def draft_message(
-    user_id: uuid.UUID, person_id: uuid.UUID, request: OutreachDraftRequest,
+    user_id: uuid.UUID, person_id: uuid.UUID, request: OutreachDraftRequest, *, budget: AiBudget,
 ) -> OutreachDraftResponse | None:
     """Draft and save a message. ``None`` when the person isn't the caller's.
 
@@ -67,7 +68,7 @@ async def draft_message(
             sender=await _sender(db, user_id),
         )
 
-    text = await _ask_claude(user_id, person_id, request.kind, user_content)
+    text = await _ask_claude(user_id, person_id, request.kind, user_content, budget)
 
     async with unit_of_work() as db:
         # Locked like a PATCH, so the person returned is exactly what this write left.
@@ -79,7 +80,9 @@ async def draft_message(
     return OutreachDraftResponse(text=text, length=len(text), limit=draft_limit(request.kind), person=saved)
 
 
-async def _ask_claude(user_id: uuid.UUID, person_id: uuid.UUID, kind: str, user_content: str) -> str:
+async def _ask_claude(
+    user_id: uuid.UUID, person_id: uuid.UUID, kind: str, user_content: str, budget: AiBudget,
+) -> str:
     content = user_content
     for _ in range(_ATTEMPTS):
         try:
@@ -89,6 +92,7 @@ async def _ask_claude(user_id: uuid.UUID, person_id: uuid.UUID, kind: str, user_
                 context_type="outreach_draft",
                 user_id=user_id,
                 retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+                budget=budget,
                 context_id=person_id,
             )
         except ExtractionError as exc:

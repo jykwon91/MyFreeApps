@@ -148,9 +148,9 @@ async def parse_job_description(
     written inside ``claude_service._record_log`` via its own session.
     """
     check_user_rate_limit(user.id, _JD_PARSE_LIMITER)
-    await enforce_ai_quota(user, AiCallKind.PARSE_JD)
+    charge = await enforce_ai_quota(user, AiCallKind.PARSE_JD)
     try:
-        result = await parse_jd(payload.jd_text, user.id)
+        result = await parse_jd(payload.jd_text, user.id, budget=charge)
     except JdParseError as exc:
         raise ai_failure_http_exception(exc.kind) from exc
     return JdParseResponse(**result.to_dict())

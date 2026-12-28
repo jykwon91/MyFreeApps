@@ -9,6 +9,8 @@ import pytest
 
 from app.services.resume_refinement import critique_service
 from app.services.resume_refinement.errors import CritiqueRetryExceeded
+from app.core.ai_quota_constants import BackgroundAiJob
+from tests.ai_budget_fixtures import allowance_for
 
 
 _FAKE_USER_ID = uuid.uuid4()
@@ -44,6 +46,7 @@ async def test_run_critique_returns_normalized_targets():
             resume_markdown="# Resume",
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert len(result["targets"]) == 1
     assert result["targets"][0]["section"] == "Senior Engineer @ Acme — bullet 2"
@@ -63,6 +66,7 @@ async def test_run_critique_raises_when_no_targets():
                 resume_markdown="# Resume",
                 user_id=_FAKE_USER_ID,
                 session_id=_FAKE_SESSION_ID,
+                budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
             )
 
 
@@ -85,6 +89,7 @@ async def test_run_critique_normalizes_invalid_enum_values():
             resume_markdown="# Resume",
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     target = result["targets"][0]
     assert target["improvement_type"] == "other"
@@ -116,6 +121,7 @@ async def test_run_critique_drops_targets_missing_required_fields():
             resume_markdown="# Resume",
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert len(result["targets"]) == 1
     assert result["targets"][0]["section"] == "Valid"
@@ -133,6 +139,7 @@ async def test_run_critique_keeps_only_the_first_max_targets():
     ):
         result = await critique_service.run_critique(
             resume_markdown="# Resume", user_id=_FAKE_USER_ID, session_id=_FAKE_SESSION_ID,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert len(result["targets"]) == critique_service.MAX_CRITIQUE_TARGETS
     assert result["targets"][0]["section"] == "bullet 0"

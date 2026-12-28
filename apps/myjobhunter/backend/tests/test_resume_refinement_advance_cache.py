@@ -27,6 +27,7 @@ from app.repositories.resume_refinement import (
     turn_repo,
 )
 from app.services.resume_refinement import session_helpers, session_service
+from app.core.ai_quota_constants import BackgroundAiJob
 from tests.refinement_session_support import (
     FIRST as _FIRST,
     NESTED as _NESTED,
@@ -40,6 +41,7 @@ from tests.refinement_session_support import (
     target as _target,
     two_targets as _two_targets,
 )
+from tests.ai_budget_fixtures import allowance_for
 
 
 
@@ -347,7 +349,7 @@ class TestAnotherOptionNeverUsesCache:
         with _patch_rewrite(rewrite):
             await session_helpers._generate_next_proposal(
                 db, session, user_id=user_id, hint=None, use_cache=False,
-                retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
+                retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
             )
 
         rewrite.assert_awaited_once()
@@ -477,6 +479,7 @@ class TestGuardFlagCountOnlyCountsShownFlags:
         with _patch_rewrite(rewrite):
             session = await session_helpers._prefetch_all_proposals(
                 db, session, user_id=user_id,
+                allowance=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
             )
 
         assert rewrite.await_count == 2
@@ -494,6 +497,7 @@ class TestGuardFlagCountOnlyCountsShownFlags:
         with _patch_rewrite(rewrite):
             session = await session_helpers._prefetch_all_proposals(
                 db, session, user_id=user_id,
+                allowance=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
             )
             rewrite.reset_mock()
             first = (await session_service.navigate(
@@ -521,6 +525,7 @@ class TestGuardFlagCountOnlyCountsShownFlags:
         with _patch_rewrite(rewrite):
             session = await session_helpers._prefetch_all_proposals(
                 db, session, user_id=user_id,
+                allowance=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
             )
             await _skip(db, user_id, session)  # shows the flag: count 1
             rewrite.reset_mock()

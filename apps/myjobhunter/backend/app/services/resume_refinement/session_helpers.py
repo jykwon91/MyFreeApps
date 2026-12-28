@@ -20,6 +20,8 @@ from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.models.resume_refinement.session import ResumeRefinementSession
 from app.repositories.resume_refinement import session_repo, turn_repo
 from app.services.ai_usage import ai_quota_service
+from app.services.ai_usage.ai_budget import AiBudget
+from app.services.ai_usage.background_allowance import BackgroundAllowance
 from app.services.resume_refinement import rewrite_service
 from app.services.resume_refinement.cached_proposal import is_cached_proposal_usable
 from app.services.resume_refinement.errors import (
@@ -184,7 +186,7 @@ async def _generate_next_proposal(
     hint: str | None,
     use_cache: bool,
     retry_policy: ClaudeRetryPolicy,
-    charge_quota: bool,
+    prepaid: BackgroundAllowance | None,
 ) -> ResumeRefinementSession:
     """If a target remains, produce a proposal. Otherwise mark complete-ready.
 
@@ -199,9 +201,10 @@ async def _generate_next_proposal(
     when the caller wants a fresh generation regardless
     (``request_alternative``) or has already ruled the cache out.
 
-    ``charge_quota``: a user's turn charges the daily AI quota here, only when a
-    Claude call is really about to run (never for a cache hit); session
-    preparation was charged up front as a whole. Raises ``AiQuotaExceeded``.
+    ``prepaid``: session preparation's allowance (it was charged up front as a
+    whole). ``None`` for a user's turn, which charges the daily AI quota here,
+    only when a Claude call is really about to run (never for a cache hit).
+    Raises ``AiQuotaExceeded``.
 
     ``retry_policy``: ``REQUEST_PATH_CLAUDE_RETRY`` from a user's turn,
     ``WORKER_CLAUDE_RETRY`` from session preparation.
@@ -223,8 +226,7 @@ async def _generate_next_proposal(
     prior_context = _build_prior_context(prior_turns)
     position = SessionPosition.of(session)
     await release_connection(db)
-    if charge_quota:
-        await ai_quota_service.reserve(user_id, AiCallKind.TURN)
+    budget: AiBudget = prepaid if prepaid is not None else await ai_quota_service.reserve(user_id, AiCallKind.TURN)
 
     try:
         rewrite = await rewrite_service.run_rewrite(
@@ -234,6 +236,7 @@ async def _generate_next_proposal(
             user_id=user_id,
             session_id=session.id,
             retry_policy=retry_policy,
+            budget=budget,
             prior_context=prior_context,
             confirmed_facts=list(session.confirmed_facts or []),
             prior_flag_count=int(
@@ -356,6 +359,7 @@ async def _prefetch_all_proposals(
     session: ResumeRefinementSession,
     *,
     user_id: uuid.UUID,
+    allowance: BackgroundAllowance,
 ) -> ResumeRefinementSession:
     """Generate proposals for every critique target in parallel and
     populate ``proposal_cache``.
@@ -401,6 +405,7 @@ async def _prefetch_all_proposals(
                     user_id=user_id,
                     session_id=session.id,
                     retry_policy=WORKER_CLAUDE_RETRY,
+                    budget=allowance,
                     prior_context=prior_context,
                     confirmed_facts=confirmed_facts,
                 )
@@ -464,36 +469,3 @@ async def _prefetch_all_proposals(
             commit=False,
         )
     return await session_repo.commit_staged(db, session)
-
-
-def _apply_rewrite(
-    current_draft: str,
-    *,
-    target_current_text: str,
-    new_text: str,
-) -> str:
-    """Apply a rewrite to the draft via verbatim substring replacement.
-
-    The critique pass returns ``current_text`` verbatim from the source
-    so a plain substring replace is safe AS LONG AS the user hasn't
-    edited the draft elsewhere in a way that changed the target. We
-    only replace the FIRST occurrence to avoid clobbering structurally
-    similar bullets.
-
-    If the substring is not found (rare — shouldn't happen in practice
-    since the critique just ran on this exact draft), we append the new
-    text to the end of the draft so the user's input isn't silently
-    lost. The next critique pass would identify the duplication; this
-    is the safer failure mode.
-    """
-    if not target_current_text:
-        return f"{current_draft}\n\n{new_text}".strip()
-
-    if target_current_text in current_draft:
-        return current_draft.replace(target_current_text, new_text, 1)
-
-    logger.warning(
-        "Rewrite target not found in draft — appending. (target_chars=%d)",
-        len(target_current_text),
-    )
-    return f"{current_draft}\n\n{new_text}".strip()

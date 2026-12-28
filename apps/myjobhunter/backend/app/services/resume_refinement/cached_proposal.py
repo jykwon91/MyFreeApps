@@ -35,7 +35,7 @@ def is_cached_proposal_usable(
     - the target text now appears in the draft a different number of
       times than at generation time — an accept/custom edit removed,
       duplicated or overlapped it, so applying the rewrite would miss
-      the text (and ``_apply_rewrite`` would append a duplicate bullet);
+      the text (and ``draft_rewrite.apply_rewrite`` would append a duplicate bullet);
     - its ``context_marker`` differs from the current one — the user
       added a custom rewrite, an alternative hint or a clarify question
       after it was generated, and the Claude path would now see that
