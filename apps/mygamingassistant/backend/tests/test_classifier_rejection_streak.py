@@ -1,6 +1,7 @@
 """A sync stops when the same 4xx keeps rejecting different chapters, instead of abandoning them all."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -8,10 +9,21 @@ import anthropic
 import httpx
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.ingestion_ledger_constants import OUTCOME_ABANDONED, REPEATED_REJECTION_LIMIT
+from app.core.ingestion_ledger_constants import (
+    MAX_CHAPTER_ATTEMPTS,
+    OUTCOME_ABANDONED,
+    OUTCOME_CLAIMED,
+    OUTCOME_FAILED,
+    OUTCOME_LINEUP,
+    REPEATED_REJECTION_LIMIT,
+)
+from app.models.game.ingestion_chapter import IngestionChapter
+from app.models.game.ingestion_video import IngestionVideo
 from app.models.game.source import Source
+from app.repositories.game import ingestion_ledger_repo
 from app.services.classification.classification_result import ClassificationResult
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
@@ -69,6 +81,12 @@ def test_one_chapter_seen_again_is_not_distinct() -> None:
     streak = ClassifierRejectionStreak()
     for _ in range(REPEATED_REJECTION_LIMIT * 2):
         streak.observe(_rejected(), ("vid", 0))
+
+
+def test_the_stop_names_the_chapters_rejected_before_it() -> None:
+    with pytest.raises(ClassifierUnavailableError) as stopped:
+        _observe_all([_rejected()] * REPEATED_REJECTION_LIMIT)
+    assert stopped.value.rejected_chapters == (("vid", 0), ("vid", 1))
 
 
 @pytest.mark.parametrize("breaker", [_judged, _unparseable, _outage, lambda: _rejected("request_too_large", 413)])
@@ -156,6 +174,60 @@ async def test_a_sync_stops_at_the_limit_and_abandons_no_chapter(
     assert complete is False
     assert OUTCOME_ABANDONED not in outcomes.values()
     assert sorted(outcomes) == [0, 90, 180]  # the chapters never reached have no ledger row
+
+
+@pytest.mark.asyncio
+async def test_a_fault_that_outlasts_the_attempt_budget_abandons_no_chapter(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """Every chapter rejected before the stop gets its attempt back, however many syncs the fault lasts."""
+    video_id = _video_id()
+    for _ in range(MAX_CHAPTER_ATTEMPTS + 1):
+        stats, _ = await _sync(db, source, tmp_path, video_id, [_rejected()] * _CHAPTER_COUNT)
+        assert stats.failure_code == "classifier_unavailable"
+
+    rows = (
+        await db.execute(
+            select(IngestionChapter.chapter_start_seconds, IngestionChapter.outcome, IngestionChapter.attempt_count)
+            .where(IngestionChapter.youtube_video_id == video_id)
+        )
+    ).all()
+    assert sorted(rows) == [(0, OUTCOME_FAILED, 0), (90, OUTCOME_FAILED, 0), (180, OUTCOME_FAILED, 0)]
+    assert (await _ledger(db, video_id))[0] is False
+
+
+@pytest.mark.asyncio
+async def test_a_refund_reopens_the_video_of_a_chapter_the_fault_abandoned(db: AsyncSession) -> None:
+    now = datetime.now(timezone.utc)
+    video_id = _video_id()
+    db.add(IngestionVideo(youtube_video_id=video_id, completed_at=now))
+    await db.flush()
+    db.add_all(
+        [
+            IngestionChapter(
+                youtube_video_id=video_id, chapter_start_seconds=start, outcome=outcome, attempt_count=attempts, claimed_at=now
+            )
+            for start, outcome, attempts in (
+                (0, OUTCOME_ABANDONED, MAX_CHAPTER_ATTEMPTS),
+                (90, OUTCOME_CLAIMED, 2),
+                (180, OUTCOME_LINEUP, 1),
+            )
+        ]
+    )
+    await db.flush()
+
+    await ingestion_ledger_repo.refund_attempts(db, [(video_id, 0), (video_id, 90), (video_id, 180)], now=now)
+
+    complete, outcomes = await _ledger(db, video_id)
+    attempts = dict(
+        (await db.execute(
+            select(IngestionChapter.chapter_start_seconds, IngestionChapter.attempt_count).where(
+                IngestionChapter.youtube_video_id == video_id
+            )
+        )).all()
+    )
+    assert (complete, outcomes) == (False, {0: OUTCOME_FAILED, 90: OUTCOME_CLAIMED, 180: OUTCOME_LINEUP})
+    assert attempts == {0: MAX_CHAPTER_ATTEMPTS - 1, 90: 2, 180: 1}
 
 
 @pytest.mark.asyncio

@@ -6,7 +6,8 @@ its attempts are counted, and the third abandons it for good). When the same
 the chapters: the request we build or the account is at fault, and carrying on
 would abandon every chapter of every source. The streak raises
 ``ClassifierUnavailableError`` then, so the sync fails as classifier_unavailable
-with the error type, and the chapters left are untouched.
+with the error type, and the chapters left are untouched; the chapters rejected
+before the stop are named on the error so their attempts are handed back.
 
 Keyed on Anthropic's ``error.type`` (never the message text); any other outcome
 (a success, a different rejection, a passing outage, an unparseable answer)
@@ -54,7 +55,9 @@ class ClassifierRejectionStreak:
                 "Classifier rejected %d chapters in a row with the same error, stopping the sync: error_type=%s",
                 len(self._chapters), error_type,
             )
-            raise ClassifierUnavailableError([error_type])
+            raise ClassifierUnavailableError(
+                [error_type], rejected_chapters=sorted(self._chapters - {chapter})
+            )
 
 
 def _rejection_type(result: ClassificationResult) -> str | None:

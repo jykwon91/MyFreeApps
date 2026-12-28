@@ -84,7 +84,8 @@ async def run_claimed(
     SKIPPED one is finished here; a FAILED or UNCLASSIFIABLE one (or ``process``
     raising) is left for a retry, or abandoned at its last attempt; an
     UNJUDGED one, or ``ClassifierUnavailableError`` (re-raised to stop the
-    sync), is left for a retry without using an attempt. Any of these whose
+    sync), is left for a retry without using an attempt (and hands back the
+    attempt of each chapter it names as rejected earlier in the same sync). Any of these whose
     claim was lost meanwhile is TAKEN, so it isn't counted as done. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
@@ -102,8 +103,9 @@ async def run_claimed(
         outcome = await process(claim)
     except ChapterClaimLostError:
         return _lost(video_id, start)
-    except ClassifierUnavailableError:
+    except ClassifierUnavailableError as stopped:
         await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
+        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_chapters, now=_now())
         raise
     except Exception:
         await _fail(db, claim, video_id, start)
