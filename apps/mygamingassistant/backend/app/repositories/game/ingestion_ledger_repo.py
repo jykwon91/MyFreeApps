@@ -34,6 +34,7 @@ from app.models.game.lineup import Lineup
 from app.repositories.game.lineup.lifecycle import add_lineup
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +49,8 @@ async def _commit(db: AsyncSession) -> None:
 
 async def _write(db: AsyncSession, stmt: Executable) -> Result:
     """Run one statement and commit; the result is buffered, so it reads after the commit."""
-    try:
+    async with committed_savepoint(db):
         result = await db.execute(stmt)
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return result
 
 
@@ -272,7 +269,7 @@ async def reset_abandoned_chapters(
     )
     if start_seconds is not None:
         chapters = chapters.where(IngestionChapter.chapter_start_seconds == start_seconds)
-    try:
+    async with committed_savepoint(db):
         reset = (
             await db.execute(
                 chapters.values(outcome=OUTCOME_FAILED, attempt_count=0, updated_at=now).returning(IngestionChapter.id)
@@ -284,8 +281,4 @@ async def reset_abandoned_chapters(
                 .where(IngestionVideo.youtube_video_id == video_id)
                 .values(completed_at=None, updated_at=now)
             )
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return len(reset)

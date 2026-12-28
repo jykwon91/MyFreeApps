@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.source import Source
 from app.core.sync_counts import SyncCounts
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 
 async def create_source(
@@ -205,10 +206,6 @@ async def record_sync_stats(
     transaction is rolled back and the error re-raised so the caller's
     structured-logging seam can record it (with exc_info).
     """
-    try:
+    async with committed_savepoint(db, source):
         await update_sync_stats(db, source, counts=counts, succeeded=succeeded, now=now, errors=errors)
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return source
