@@ -60,6 +60,7 @@ from app.core.config import settings
 from app.db.session import unit_of_work
 from app.repositories.user import user_repo
 from app.services.ai_usage import ai_spend_reconciliation, claude_call_tracker, real_spend_ledger
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.ai_usage.ai_quota_charge import AiQuotaCharge
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.ai_usage.background_allowance import BackgroundAllowance
@@ -153,6 +154,30 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
         user_id=user_id, kind=kind, day=day, user_bucket=user_bucket(user_id), user_units=units,
         global_amount=global_amount, tracker=tracker,
         claude_calls_at_reserve=tracker.calls_so_far() if tracker is not None else 0,
+    )
+
+
+async def refuse_past_real_ceiling(budget: AiBudget) -> None:
+    """Raise the capacity :class:`AiQuotaExceeded` once today's real spend has reached this user's share.
+
+    ``claude_service`` checks it right before every Claude call, after the budget check, so a job
+    that started under the ceiling (a preparation's many rewrites, a discovery pass) stops at its
+    next call: real spend passes the ceiling by at most the calls already sent. A charge whose own
+    call never ran is handed back first (``refund`` keeps a spent one).
+    """
+    day = utc_today()
+    async with unit_of_work() as db:
+        superuser = await user_repo.is_superuser(db, budget.user_id)
+        spent = await real_spend_ledger.spent_micro_usd(db, day)
+    if spent < _global_cap_micro_usd(superuser=superuser):
+        return
+    logger.warning("ai quota: real spend reached the daily ceiling; Claude call refused user_id=%s", budget.user_id)
+    if isinstance(budget, AiQuotaCharge):
+        await refund(budget)
+    retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
+    raise AiQuotaExceeded(
+        code=AI_GLOBAL_QUOTA_CODE, message=ai_capacity_message(format_duration(retry_after)),
+        retry_after_seconds=retry_after,
     )
 
 

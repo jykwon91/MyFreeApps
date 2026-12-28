@@ -65,7 +65,7 @@ def _overloaded() -> anthropic.APIStatusError:
 def _reply(text: str = '{"ok": true}') -> MagicMock:
     message = MagicMock(spec=anthropic.types.Message)
     message.content = [MagicMock(type="text", text=text)]
-    message.usage = MagicMock(input_tokens=10, output_tokens=20)
+    message.usage = MagicMock(input_tokens=10, output_tokens=20, cache_read_input_tokens=0, cache_creation_input_tokens=0)
     message.model = "claude-sonnet-4-6"
     message.stop_reason = "end_turn"
     return message
