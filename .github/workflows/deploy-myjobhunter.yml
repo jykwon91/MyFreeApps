@@ -281,6 +281,21 @@ jobs:
               sleep 5
             done
 
+            echo "--- Wait for caddy health check ---"
+            for i in $(seq 1 30); do
+              STATUS=$(docker inspect --format '{{.State.Health.Status}}' "$(app_compose ps -q caddy)" 2>/dev/null || echo missing)
+              if [ "$STATUS" = "healthy" ]; then
+                echo "caddy is healthy"
+                break
+              fi
+              if [ $i -eq 30 ]; then
+                echo "::error::caddy not healthy after 30 attempts (status: $STATUS)"
+                app_compose logs caddy --tail=50
+                exit 1
+              fi
+              sleep 2
+            done
+
             echo "--- Bundle freshness tripwire ---"
             # Extract the script src from the live index.html and confirm
             # the file exists in the caddy container. After the 2026-05-01
