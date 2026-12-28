@@ -2,8 +2,11 @@
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from platform_shared.core.disposable_email_domains import DISPOSABLE_EMAIL_REJECTED_MESSAGE
-from platform_shared.schemas.registration_email import DISPOSABLE_EMAIL_ERROR_TYPE, RegistrationEmail
+from platform_shared.schemas.registration_email import (
+    DISPOSABLE_EMAIL_ERROR_TYPE,
+    DISPOSABLE_EMAIL_REJECTED_MESSAGE,
+    RegistrationEmail,
+)
 
 
 class _SignUp(BaseModel):

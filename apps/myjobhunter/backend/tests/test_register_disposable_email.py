@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
-from platform_shared.core.disposable_email_domains import DISPOSABLE_EMAIL_REJECTED_MESSAGE
+from platform_shared.schemas.registration_email import DISPOSABLE_EMAIL_REJECTED_MESSAGE
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

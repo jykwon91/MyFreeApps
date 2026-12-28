@@ -4,9 +4,12 @@ from typing import Annotated
 from pydantic import AfterValidator, EmailStr
 from pydantic_core import PydanticCustomError
 
-from platform_shared.core.disposable_email_domains import DISPOSABLE_EMAIL_REJECTED_MESSAGE, is_disposable_email
+from platform_shared.core.disposable_email_domains import is_disposable_email
 
 DISPOSABLE_EMAIL_ERROR_TYPE = "disposable_email"
+DISPOSABLE_EMAIL_REJECTED_MESSAGE = (
+    "Use a permanent email address. Sign-ups from temporary inbox services aren't accepted."
+)
 
 
 def _reject_disposable(email: str) -> str:
