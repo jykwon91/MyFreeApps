@@ -165,9 +165,10 @@ test("a note still sorting after a minute says so, polling stops, and its menu c
 test("polling pauses while the tab is hidden and picks up when it's back", async ({ page }) => {
   await page.clock.install();
   await stubSignedInShell(page);
-  const api = await stubQuickListApi(page, {
-    sort: () => ({ status: CATEGORY_STATUS.SORTED, listId: GROCERIES.id, afterReads: 2 }),
-  });
+  // Never sorted, so every 2 s tick while visible is one more read. A refetch on
+  // focus (which a visibility change can also set off) is a single read, so a read
+  // on each of three ticks in a row proves the poll itself resumed.
+  const api = await stubQuickListApi(page, { sort: () => null });
   await page.goto("/");
   await setTabHidden(page, true);
 
@@ -176,12 +177,15 @@ test("polling pauses while the tab is hidden and picks up when it's back", async
   const chip = page.getByRole("list", { name: JUST_CAPTURED }).getByTestId("entry-chip");
   await expect(chip).toHaveText(SORTING);
   await page.clock.runFor(POLL_MS);
-  const reads = api.entryReads();
+  const hiddenReads = api.entryReads();
   await page.clock.runFor(POLL_MS * 5);
-  expect(api.entryReads()).toBe(reads);
-  await expect(chip).toHaveText(SORTING);
+  expect(api.entryReads()).toBe(hiddenReads);
 
   await setTabHidden(page, false);
-  await page.clock.runFor(POLL_MS * 2);
-  await expect(chip).toHaveText(GROCERIES.name);
+  await page.clock.runFor(POLL_MS);
+  for (let tick = 0; tick < 3; tick += 1) {
+    const before = api.entryReads();
+    await page.clock.runFor(POLL_MS);
+    await expect.poll(() => api.entryReads()).toBeGreaterThan(before);
+  }
 });

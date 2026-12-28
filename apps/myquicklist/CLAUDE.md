@@ -147,6 +147,12 @@ When the categorizer is unsure (below `CONFIDENCE_THRESHOLD`), the entry stays p
 screen can offer "Groceries?" as a one-tap confirm. A later sort, move or re-sort clears it.
 Screens never show `confidence`, `category_error`, timestamps or `client_id`.
 
+The retry sweep (run when entries are listed) picks up every `pending` entry no call is working on,
+whatever its `category_attempts`: a pending entry is owed one call, and that call settles it, so a task
+lost to a restart (including a queued manual retry on an entry past the cap) is never stranded. The
+attempt cap (`MAX_AUTO_ATTEMPTS`) and `low_confidence` stop only automatic re-tries of `failed` entries.
+Repeated "Try sorting again" taps queue one call per entry per process (`_RETRYING`).
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

@@ -14,14 +14,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.core.auto_retry_sql import AUTO_RETRY_STATUSES
 from app.core.categorizer_constants import ATTEMPT_STALE_SECONDS, MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
 from app.core.entry_list_cursor import EntryListCursor
 from app.models.quick_list.entry import Entry
-
-_AUTO_RETRY_STATUS_VALUES = tuple(status.value for status in AUTO_RETRY_STATUSES)
 
 
 async def insert_idempotent(db: AsyncSession, values: dict[str, Any]) -> tuple[Entry, bool]:
@@ -103,14 +100,22 @@ def _not_in_flight(now: datetime) -> ColumnElement[bool]:
 
 
 def _auto_retryable(now: datetime) -> ColumnElement[bool]:
-    """Waiting on the categorizer, under the attempt cap, and not answered "unsure" already.
+    """Not being worked on, and either pending (whatever its attempts) or a failure worth another try.
 
-    Keep in step with ``app.core.auto_retry_sql``, the sweep index's predicate.
+    A pending entry is owed one call, which settles it, so one whose task was lost
+    (a restart, a queued manual retry on an entry past the cap) is picked up again.
+    The cap and "unsure" only stop re-trying a FAILED entry. Keep in step with
+    ``app.core.auto_retry_sql``, the sweep index's predicate.
     """
     return and_(
-        Entry.category_status.in_(_AUTO_RETRY_STATUS_VALUES),
-        Entry.category_attempts < MAX_AUTO_ATTEMPTS,
-        Entry.category_error.is_distinct_from(CategorizerErrorCode.LOW_CONFIDENCE.value),
+        or_(
+            Entry.category_status == CategoryStatus.PENDING.value,
+            and_(
+                Entry.category_status == CategoryStatus.FAILED.value,
+                Entry.category_attempts < MAX_AUTO_ATTEMPTS,
+                Entry.category_error.is_distinct_from(CategorizerErrorCode.LOW_CONFIDENCE.value),
+            ),
+        ),
         _not_in_flight(now),
     )
 

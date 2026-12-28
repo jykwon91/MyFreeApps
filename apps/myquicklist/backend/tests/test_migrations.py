@@ -1,4 +1,4 @@
-"""Migration 0004 against the models: frozen SQL matches, and it downgrades and upgrades cleanly.
+"""Migration 0004 against the models: frozen SQL matches, the indexes match, and it downgrades and upgrades cleanly.
 
 The up/down/up run happens in a throwaway database this test creates under a unique
 ``ql_migration_test_`` name and removes afterwards, never in the database the app or
@@ -20,19 +20,32 @@ from types import ModuleType
 import psycopg2
 import pytest
 from psycopg2 import errors, sql
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import Table, create_engine, inspect
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import Connection, make_url
+from sqlalchemy.schema import CreateIndex
 
 from app.core.auto_retry_sql import auto_retryable_where_sql
 from app.core.config import settings
+from app.models.quick_list.category_correction import CategoryCorrection
 from app.models.quick_list.entry import Entry
+from app.models.quick_list.quick_list import QuickList
 
 _BACKEND = Path(__file__).resolve().parents[1]
 _MIGRATION = _BACKEND / "alembic" / "versions" / "0004_add_lists_entries_corrections.py"
 _TABLES = {"quick_list", "entry", "category_correction"}
 _RETRY_INDEX = "ix_entry_user_auto_retryable"
 _SCRATCH_PREFIX = "ql_migration_test_"
+_MODEL_TABLES: tuple[Table, ...] = (QuickList.__table__, Entry.__table__, CategoryCorrection.__table__)
+_PARITY_NAME = "ql_parity_probe"
+# Indexes on a table that back no constraint (a primary key or UniqueConstraint
+# brings its own, which the model and migration both declare as constraints).
+_PLAIN_INDEX_DEFS = (
+    "SELECT i.relname, pg_get_indexdef(i.oid) FROM pg_index x "
+    "JOIN pg_class i ON i.oid = x.indexrelid JOIN pg_class t ON t.oid = x.indrelid "
+    "LEFT JOIN pg_constraint c ON c.conindid = i.oid "
+    "WHERE t.relname = %(table)s AND c.oid IS NULL"
+)
 
 
 def _load_migration() -> ModuleType:
@@ -141,3 +154,41 @@ def test_0004_downgrades_and_upgrades_cleanly(scratch_database: tuple[str, str])
     _alembic(scratch_database, "upgrade", "head")
     assert _TABLES <= _tables(sync_url)
     assert _index_predicate(sync_url) == predicate
+
+
+def _plain_index_defs(conn: Connection, table: str) -> dict[str, str]:
+    """Each plain index's definition as Postgres prints it, with its own name blanked out."""
+    rows = conn.exec_driver_sql(_PLAIN_INDEX_DEFS, {"table": table}).all()
+    return {str(name): str(definition).replace(f" {name} ", " <index> ", 1) for name, definition in rows}
+
+
+def _model_index_def(conn: Connection, index_ddl: str, name: str, table: str) -> str:
+    """The model's index as Postgres prints it: built under a probe name, read back, then dropped."""
+    conn.exec_driver_sql(index_ddl.replace(f" {name} ", f" {_PARITY_NAME} ", 1))
+    definition = _plain_index_defs(conn, table)[_PARITY_NAME]
+    conn.exec_driver_sql(f"DROP INDEX {_PARITY_NAME}")
+    return definition
+
+
+def test_the_migrations_indexes_match_the_models(scratch_database: tuple[str, str]) -> None:
+    """Same index names, columns or expressions, uniqueness and predicates, normalized by Postgres itself."""
+    _, sync_url = scratch_database
+    _alembic(scratch_database, "upgrade", "head")
+    engine = create_engine(sync_url)
+    try:
+        with engine.begin() as conn:
+            for table in _MODEL_TABLES:
+                migrated = _plain_index_defs(conn, table.name)
+                modelled = {
+                    str(index.name): _model_index_def(
+                        conn,
+                        str(CreateIndex(index).compile(dialect=postgresql.dialect())),
+                        str(index.name),
+                        table.name,
+                    )
+                    for index in table.indexes
+                }
+                assert migrated == modelled, table.name
+            conn.rollback()
+    finally:
+        engine.dispose()

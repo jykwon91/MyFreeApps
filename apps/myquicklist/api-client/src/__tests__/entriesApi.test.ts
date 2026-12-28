@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { entriesApi } from "../store/entriesApi";
 import type { Entry } from "../types/entry/entry";
 import type { EntryListPage } from "../types/entry/entry-list-page";
-import { APPS, GROCERIES, entryOf } from "./fixtures/quickListFixtures";
+import { APPS, GROCERIES, WATCH, entryOf } from "./fixtures/quickListFixtures";
 
 type Answer = (config: InternalAxiosRequestConfig) => Promise<AxiosResponse>;
 
@@ -154,5 +154,63 @@ describe("capturing", () => {
     post.succeed(entryOf({ id: "x", client_id: "cx", text: "x" }));
     await save;
     expect(recent(store).map((entry) => entry.id)).toEqual(["x"]);
+  });
+});
+
+async function peek(store: Store, items: Entry[]) {
+  answers.set("GET /entries", async (config) => ok(config, page(items)));
+  await store.dispatch(entriesApi.endpoints.peekEntries.initiate({ listing: {}, limit: 10 }));
+}
+
+describe("a poll", () => {
+  const T0 = "2026-12-27T10:00:00Z";
+  const T1 = "2026-12-27T10:00:05Z";
+
+  it("is ignored when its copy is older than the cached one", async () => {
+    const ticked = entryOf({ id: "a", client_id: "ca", list_id: GROCERIES.id, category_status: "sorted", done: true, updated_at: T1 });
+    await serveRecent(store, [ticked]);
+    await peek(store, [{ ...ticked, done: false, updated_at: T0 }]);
+    expect(recent(store)[0]?.done).toBe(true);
+  });
+
+  it("is applied when its copy is newer", async () => {
+    const pending = entryOf({ id: "a", client_id: "ca", category_status: "pending", updated_at: T0 });
+    await serveRecent(store, [pending]);
+    await peek(store, [{ ...pending, category_status: "sorted", list_id: APPS.id, updated_at: T1 }]);
+    expect(recent(store)[0]).toMatchObject({ category_status: "sorted", list_id: APPS.id });
+  });
+
+  it("skips a note whose save is still in flight, and the save's answer then stands", async () => {
+    const note = entryOf({ id: "a", client_id: "ca", list_id: GROCERIES.id, category_status: "sorted", updated_at: T0 });
+    await serveRecent(store, [note]);
+    const patch = held();
+    answers.set("PATCH /entries/a", patch.answer);
+    const tick = store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { done: true } }));
+
+    await peek(store, [{ ...note, done: false, updated_at: T1 }]);
+    expect(recent(store)[0]?.done).toBe(true);
+
+    answers.set("GET /entries", async (config) => ok(config, page([{ ...note, done: true, updated_at: T1 }])));
+    patch.succeed({ ...note, done: true, updated_at: T1 });
+    await tick;
+    expect(recent(store)[0]?.done).toBe(true);
+  });
+});
+
+describe("two quick changes to one note", () => {
+  it("undoes only the refused save's field when it fails after a later one succeeded", async () => {
+    const note = entryOf({ id: "a", client_id: "ca", list_id: WATCH.id, category_status: "sorted" });
+    await serveRecent(store, [note]);
+    const first = held();
+    answers.set("PATCH /entries/a", first.answer);
+    const tick = store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { done: true } }));
+
+    answers.set("PATCH /entries/a", async (config) => ok(config, { ...note, consume_tag: "movie" }));
+    await store.dispatch(entriesApi.endpoints.updateEntry.initiate({ id: "a", changes: { consume_tag: "movie" } }));
+
+    answers.set("GET /entries", async (config) => ok(config, page([{ ...note, consume_tag: "movie" }])));
+    first.fail();
+    await tick;
+    expect(recent(store)[0]).toMatchObject({ done: false, consume_tag: "movie" });
   });
 });

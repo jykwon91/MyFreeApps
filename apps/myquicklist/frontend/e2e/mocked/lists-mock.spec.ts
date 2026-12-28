@@ -28,6 +28,7 @@ import {
   TRY_AGAIN,
   moveMenu,
   noResults,
+  tabText,
 } from "./constants/quickListCopy";
 import { APP_IDEAS, CAMPING, GROCERIES, SOFTWARE, UNSORTED, WATCH, entryOf } from "./fixtures/quickListFixtures";
 import { stubQuickListApi } from "./fixtures/stubQuickListApi";
@@ -57,12 +58,12 @@ test("tabs carry open counts and open on Unsorted while it holds notes", async (
   await page.goto("/lists");
 
   expect(await tabNames(page)).toEqual([
-    "Unsorted 1",
-    "Car camping ideas 0",
-    "App ideas 0",
-    "Software engineering solutions 0",
-    "To watch and listen 0",
-    "Groceries 1",
+    tabText("Unsorted", 1),
+    tabText("Car camping ideas", 0),
+    tabText("App ideas", 0),
+    tabText("Software engineering solutions", 0),
+    tabText("To watch and listen", 0),
+    tabText("Groceries", 1),
   ]);
   await expect(page.getByRole("tab", { name: "Unsorted 1" })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(new RegExp(`\\?list=${UNSORTED.id}$`));
@@ -74,7 +75,7 @@ test("an empty Unsorted goes last and the first list opens; Back and Forward mov
   await stubQuickListApi(page, { entries: [entryOf("roof tent", CAMPING.id), entryOf("habit tracker", APP_IDEAS.id)] });
   await page.goto("/lists");
 
-  expect((await tabNames(page)).at(-1)).toBe("Unsorted 0");
+  expect((await tabNames(page)).at(-1)).toBe(tabText("Unsorted", 0));
   await expect(page.getByRole("tab", { name: "Car camping ideas 1" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("roof tent");
 
@@ -224,18 +225,18 @@ test("Unsorted keeps its tab place as it empties, and each count is its own badg
   await page.goto(`/lists?list=${UNSORTED.id}`);
 
   const before = await tabNames(page);
-  expect(before[0]).toBe("Unsorted 1");
+  expect(before[0]).toBe(tabText("Unsorted", 1));
   const unsortedTab = page.getByRole("tab", { name: "Unsorted 1" });
-  await expect(unsortedTab.getByTestId("tab-badge")).toHaveText("1");
+  await expect(unsortedTab.getByTestId("tab-badge")).toHaveText("1 open");
 
   await page.getByRole("tabpanel").getByRole("button", { name: moveMenu("Unsorted") }).click();
   await page.getByRole("menuitemradio", { name: APP_IDEAS.name }).click();
   await expect(page.getByRole("tab", { name: "Unsorted 0" })).toBeVisible();
-  expect((await tabNames(page))[0]).toBe("Unsorted 0");
+  expect((await tabNames(page))[0]).toBe(tabText("Unsorted", 0));
 
   await page.reload();
   await expect(page.getByRole("tab", { name: "Unsorted 0" })).toBeVisible();
-  expect((await tabNames(page)).at(-1)).toBe("Unsorted 0");
+  expect((await tabNames(page)).at(-1)).toBe(tabText("Unsorted", 0));
 });
 
 test("the move menu lists in the same order on Lists and on Capture", async ({ page }) => {

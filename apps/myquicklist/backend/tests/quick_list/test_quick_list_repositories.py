@@ -147,22 +147,30 @@ async def test_automatic_retries_stop_at_the_cap_and_skip_low_confidence(owner: 
     capped, _ = await _insert(owner.user.id, uuid.uuid4())
     unsure, _ = await _insert(owner.user.id, uuid.uuid4())
     retryable, _ = await _insert(owner.user.id, uuid.uuid4())
+    stale_pending_past_cap, _ = await _insert(owner.user.id, uuid.uuid4())
+    queued_pending_past_cap, _ = await _insert(owner.user.id, uuid.uuid4())
+    in_flight_pending, _ = await _insert(owner.user.id, uuid.uuid4())
     long_ago = _NOW - timedelta(hours=1)
     async with unit_of_work() as db:
-        for entry, attempts, error in (
-            (capped, MAX_AUTO_ATTEMPTS, "api_error"),
-            (unsure, 1, CategorizerErrorCode.LOW_CONFIDENCE.value),
-            (retryable, 1, "api_error"),
+        for entry, status, attempts, error, attempted_at in (
+            (capped, CategoryStatus.FAILED, MAX_AUTO_ATTEMPTS, "api_error", long_ago),
+            (unsure, CategoryStatus.FAILED, 1, CategorizerErrorCode.LOW_CONFIDENCE.value, long_ago),
+            (retryable, CategoryStatus.FAILED, 1, "api_error", long_ago),
+            # A pending entry is owed a call whatever its attempts: its task died mid-call, or
+            # a queued manual retry never claimed it.
+            (stale_pending_past_cap, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS + 1, None, long_ago),
+            (queued_pending_past_cap, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS, None, None),
+            (in_flight_pending, CategoryStatus.PENDING, MAX_AUTO_ATTEMPTS, None, _NOW),
         ):
             row = await entry_repository.get_for_user(db, owner.user.id, entry.id)
             assert row is not None
-            row.category_status = CategoryStatus.FAILED.value
+            row.category_status = status.value
             row.category_attempts = attempts
             row.category_error = error
-            row.category_attempted_at = long_ago
+            row.category_attempted_at = attempted_at
             await entry_repository.save(db, row)
         ids = await entry_repository.auto_retryable_ids(db, owner.user.id, now=_NOW, limit=10)
-    assert ids == [retryable.id]
+    assert set(ids) == {retryable.id, stale_pending_past_cap.id, queued_pending_past_cap.id}
     # The owner can still ask for the capped and unsure ones.
     assert await _claim(owner.user.id, capped.id, _NOW, manual=True) is not None
     assert await _claim(owner.user.id, unsure.id, _NOW, manual=True) is not None

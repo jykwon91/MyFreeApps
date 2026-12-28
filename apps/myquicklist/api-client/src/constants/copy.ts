@@ -57,6 +57,8 @@ export const ENTRY_COPY = {
 
 export const LISTS_COPY = {
   heading: "Lists",
+  /** Read after a tab's count by screen readers: "Groceries 4 open". */
+  openCountContext: "open",
   tabsLabel: "Your lists",
   searchLabel: "Search all lists",
   clearSearch: "Clear search",

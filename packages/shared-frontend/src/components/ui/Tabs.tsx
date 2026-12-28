@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { nextTabIndex } from "../../utils/tabKeyboard";
 import type { TabOption } from "../../types/tab-option";
 import { tabDomId, tabPanelDomId } from "../../utils/tab-dom-ids";
+import TabBadge from "./TabBadge";
 
 export interface TabsProps<T extends string> {
   tabs: ReadonlyArray<TabOption<T>>;
@@ -36,6 +37,7 @@ export default function Tabs<T extends string>({
   testId,
   panelPerTab = false,
 }: TabsProps<T>) {
+  const badgeClassFor = (selected: boolean): string => (badgeClassName === undefined ? "" : badgeClassName(selected));
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -68,13 +70,9 @@ export default function Tabs<T extends string>({
             className={tabClassName(selected)}
           >
             {tab.label}
+            {tab.badge === undefined ? null : " "}
             {tab.badge === undefined ? null : (
-              <>
-                {" "}
-                <span className={badgeClassName?.(selected)} data-testid="tab-badge">
-                  {tab.badge}
-                </span>
-              </>
+              <TabBadge badge={tab.badge} context={tab.badgeContext} className={badgeClassFor(selected)} />
             )}
           </button>
         );

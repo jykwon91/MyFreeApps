@@ -30,6 +30,8 @@ export const doneBox = (text: string) => `Done: ${text}`;
 export const SHOW_DONE = "Show done";
 
 export const LISTS_TABS = "Your lists";
+/** A tab's text and accessible name: its count badge reads "open" to screen readers. */
+export const tabText = (list: string, openCount: number) => `${list} ${openCount} open`;
 export const SEARCH_ALL = "Search all lists";
 export const CLEAR_SEARCH = "Clear search";
 export const LOADING_LISTS = "Loading your lists…";

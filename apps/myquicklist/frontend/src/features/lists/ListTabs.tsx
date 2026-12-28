@@ -15,7 +15,12 @@ interface ListTabsProps {
 export default function ListTabs({ tabs, selectedId, onSelect }: ListTabsProps) {
   return (
     <Tabs
-      tabs={tabs.map((list) => ({ value: list.id, label: list.name, badge: String(list.open_count) }))}
+      tabs={tabs.map((list) => ({
+        value: list.id,
+        label: list.name,
+        badge: String(list.open_count),
+        badgeContext: LISTS_COPY.openCountContext,
+      }))}
       value={selectedId}
       onChange={onSelect}
       idPrefix={LISTS_TABS_ID_PREFIX}

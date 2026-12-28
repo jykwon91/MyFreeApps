@@ -58,6 +58,10 @@ _LOG_PREFIX = "categorizer"
 # Claims keep sweeps in different processes apart.
 _SWEEPING: set[uuid.UUID] = set()
 
+# Entries with a manual retry queued or running in this process, so repeated
+# "Try sorting again" taps queue one call, not one per tap.
+_RETRYING: set[uuid.UUID] = set()
+
 # Attempts in flight at once. Taken before the claim, so a queued entry isn't claimed
 # (and its claim can't go stale) while it waits.
 _CALL_SLOTS = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
@@ -73,7 +77,13 @@ def spawn_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
 
 
 def spawn_manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
-    """Retry an entry the owner asked about, in the background (slot first, then the claim)."""
+    """Retry an entry the owner asked about, in the background (slot first, then the claim).
+
+    A no-op while a retry of the same entry is already queued or running here.
+    """
+    if entry_id in _RETRYING:
+        return
+    _RETRYING.add(entry_id)
     spawn_tracked(_manual_retry(user_id, entry_id), name=f"categorize-entry-{entry_id}")
 
 
@@ -103,7 +113,10 @@ async def categorize_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
 
 
 async def _manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
-    await _claim_and_run(user_id, entry_id, manual=True)
+    try:
+        await _claim_and_run(user_id, entry_id, manual=True)
+    finally:
+        _RETRYING.discard(entry_id)
 
 
 async def _claim_and_run(user_id: uuid.UUID, entry_id: uuid.UUID, *, manual: bool) -> None:

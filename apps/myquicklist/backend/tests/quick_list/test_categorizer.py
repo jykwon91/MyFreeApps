@@ -28,6 +28,7 @@ from app.core.categorizer_constants import (
     CATEGORIZER_MODEL,
     CATEGORY_ERROR_MAX_LENGTH,
     CONFIDENCE_THRESHOLD,
+    MAX_AUTO_ATTEMPTS,
     MAX_CONCURRENT_CALLS,
 )
 from app.core.categorizer_error_code import CategorizerErrorCode
@@ -35,6 +36,8 @@ from app.core.category_status import CategoryStatus
 from app.core.starter_lists import UNSORTED_LIST_NAME
 from app.db.session import unit_of_work
 from app.models.quick_list.entry import Entry
+from app.repositories.quick_list import entry_repository
+from app.services.categorizer import categorizer_service
 
 _GROCERIES = "Groceries"
 _WATCH = "To watch and listen"
@@ -334,6 +337,53 @@ async def test_a_manual_retry_waits_for_a_slot_before_claiming(
     done = await load_entry(failed.id)
     assert done.category_status == CategoryStatus.SORTED
     assert done.category_attempts == 2
+
+
+async def test_repeated_retry_taps_queue_one_call(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # One call slot, so queued retries run one after another: each would find the
+    # last one's FAILED result and pay for another call, unless only one was queued.
+    monkeypatch.setattr(categorizer_service, "_CALL_SLOTS", asyncio.Semaphore(1))
+    claude.reply = lambda _body: api_error(500, "api_error")
+    failed = await _capture_and_wait(http, owner, "tapped three times")
+    claude.gate = asyncio.Event()
+    claude.signal_at = 1
+    await capture(http, owner, "holds the only slot")
+    await asyncio.wait_for(claude.reached.wait(), timeout=5)
+    before = len(claude.requests)
+
+    for _tap in range(3):
+        assert (await http.post(f"/entries/{failed.id}/categorize", headers=owner.headers)).status_code == 202
+    claude.gate.set()
+    await drain_tracked()
+
+    assert len(claude.requests) == before + 1
+    done = await load_entry(failed.id)
+    assert done.category_status == CategoryStatus.FAILED
+    assert done.category_attempts == 2
+
+
+async def test_a_lost_retry_on_an_entry_past_the_cap_is_picked_up_by_the_sweep(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "api_error")
+    entry = await _capture_and_wait(http, owner, "retry lost to a restart")
+    async with unit_of_work() as db:
+        await db.execute(update(Entry).where(Entry.id == entry.id).values(category_attempts=MAX_AUTO_ATTEMPTS))
+        # The owner's retry is queued, then the process restarts before its task claims the entry.
+        assert await entry_repository.queue_manual_retry(
+            db, owner.user.id, entry.id, now=datetime.now(timezone.utc),
+        ) is not None
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+
+    await http.get("/entries", headers=owner.headers)
+    await drain_tracked()
+    swept = await load_entry(entry.id)
+    assert swept.category_status == CategoryStatus.SORTED
+    assert swept.list_id == groceries.id
+    assert swept.category_attempts == MAX_AUTO_ATTEMPTS + 1
 
 
 async def test_a_retried_unsure_entry_reads_pending_without_its_old_guess(
