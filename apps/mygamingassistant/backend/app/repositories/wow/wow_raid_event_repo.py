@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import ColumnElement, Interval, func, literal_column, select, update
+from sqlalchemy import ColumnElement, Interval, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.wow_raid_event import WowRaidEvent
