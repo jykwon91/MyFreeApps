@@ -3,8 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-_TEMPLATE = Path(__file__).resolve().parents[3] / "infra" / "templates" / "Caddyfile.docker.j2"
-_APP_SPECIFIC = ("wow", "mygamingassistant", "mybookkeeper", "myjobhunter", "myrecipes")
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_TEMPLATE = _REPO_ROOT / "infra" / "templates" / "Caddyfile.docker.j2"
+_APP_SPECIFIC = (*sorted(p.name for p in (_REPO_ROOT / "apps").iterdir() if p.is_dir()), "wow")
+
+
+def test_apps_are_discovered() -> None:
+    assert len(_APP_SPECIFIC) > 6
 
 
 def test_template_has_no_app_specific_names() -> None:
