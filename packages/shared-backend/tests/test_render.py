@@ -159,6 +159,14 @@ def _rendered_ci(repo: Path) -> dict[str, Any]:
     return {"text": rendered, "yaml": yaml.safe_load(rendered)}
 
 
+class TestAppList:
+    def test_every_apps_folder_has_an_app_yaml(self) -> None:
+        folders = {p.name for p in (_REAL_ROOT / "apps").iterdir() if p.is_dir() and p.name != "node_modules"}
+        assert folders == set(_list_apps(_REAL_ROOT)), (
+            "an apps/* folder without app.yaml is dropped from every derived app list (and every conformance test)"
+        )
+
+
 class TestRenderedCi:
     def test_every_app_renders_its_ci_or_is_a_listed_exception(self) -> None:
         apps = _list_apps(_REAL_ROOT)
