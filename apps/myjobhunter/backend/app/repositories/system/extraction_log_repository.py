@@ -1,6 +1,5 @@
 """ExtractionLog repository — Phase 1 stub."""
 import uuid
-from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import func, select
@@ -23,19 +22,15 @@ async def list_by_user(db: AsyncSession, user_id: uuid.UUID) -> list[ExtractionL
     return list(result.scalars().all())
 
 
-async def sum_cost_for_day(
-    db: AsyncSession, *, context_types: Sequence[str], day: date,
-) -> float:
-    """Total ``cost_usd`` of every user's logs of ``context_types`` created on UTC ``day``."""
+async def cost_by_context_type_for_day(db: AsyncSession, *, day: date) -> dict[str, float]:
+    """Every user's total ``cost_usd`` on UTC ``day``, per ``context_type`` (types with logs only)."""
     start = datetime.combine(day, time.min, tzinfo=timezone.utc)
     result = await db.execute(
-        select(func.coalesce(func.sum(ExtractionLog.cost_usd), 0)).where(
-            ExtractionLog.context_type.in_(context_types),
-            ExtractionLog.created_at >= start,
-            ExtractionLog.created_at < start + timedelta(days=1),
-        )
+        select(ExtractionLog.context_type, func.coalesce(func.sum(ExtractionLog.cost_usd), 0))
+        .where(ExtractionLog.created_at >= start, ExtractionLog.created_at < start + timedelta(days=1))
+        .group_by(ExtractionLog.context_type)
     )
-    return float(result.scalar_one() or 0)
+    return {context_type: float(total or 0) for context_type, total in result.all()}
 
 
 async def create(
