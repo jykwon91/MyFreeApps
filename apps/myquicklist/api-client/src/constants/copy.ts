@@ -22,6 +22,12 @@ export const CAPTURE_COPY = {
   saving: "Saving…",
   saved: "Saved.",
   saveFailed: "Couldn't save. Your note is still in the box, so press Save to try again.",
+  /** The phone, when the box already has newer words: the failed note waits above it on its own. */
+  saveFailedKept: "Couldn't save. It's waiting above the box, so tap Try again.",
+  failedNotesLabel: "Notes that didn't save",
+  retrySave: "Try again",
+  retryingSave: "Saving…",
+  retrySaveLabel: (text: string) => `Try saving again: ${text}`,
   counter: (used: string, max: string) => `${used} / ${max}`,
   recentHeading: "Just captured",
   recentEmpty: "Notes you save show up here.",

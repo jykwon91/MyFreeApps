@@ -3,6 +3,7 @@ export const TEST_IDS = {
   captureField: "capture-field",
   captureSave: "capture-save",
   captureNotice: "capture-notice",
+  failedCaptures: "failed-captures",
   recentList: "recent-entries",
   entryRow: "entry-row",
   entryChip: "entry-chip",

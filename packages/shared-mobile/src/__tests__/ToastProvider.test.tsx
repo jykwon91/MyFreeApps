@@ -261,4 +261,57 @@ describe("ToastProvider", () => {
     );
     expect(bottom()).toBe(80);
   });
+
+  it("tells an action's onDismiss once, even when that handler shows a toast of its own", async () => {
+    const unused = jest.fn();
+    function ChainedSender() {
+      const { showToast } = useToast();
+      // The handler itself shows a toast, which replaces the one it was told about.
+      const onDismiss = () => {
+        unused();
+        showToast("Deleted for good.", "error");
+      };
+      return (
+        <Pressable onPress={() => showToast("Deleted.", "success", { label: "Undo", onPress: jest.fn(), onDismiss })}>
+          <Text>Delete</Text>
+        </Pressable>
+      );
+    }
+    await render(
+      <ToastProvider bottomOffset={0}>
+        <ChainedSender />
+      </ToastProvider>,
+    );
+    await fireEvent.press(screen.getByText("Delete"));
+    await fireEvent.press(screen.getByRole("button", { name: "Dismiss notification" }));
+    expect(unused).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert", { name: "Deleted for good." })).toBeTruthy();
+
+    await fireEvent.press(screen.getByText("Delete"));
+    await act(async () => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(unused).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps each screen's lift its own: the last one showing applies, and the one before comes back after", async () => {
+    function Bar({ points }: { points: number }) {
+      useToastBottomInset(points, true);
+      return null;
+    }
+    const tree = (second: boolean) => (
+      <ToastProvider bottomOffset={80}>
+        <Bar points={120} />
+        {second ? <Bar points={40} /> : null}
+        <Sender />
+      </ToastProvider>
+    );
+    const rendered = await render(tree(true));
+    await fireEvent.press(screen.getByText("Send"));
+    const bottom = () => StyleSheet.flatten(screen.getByRole("alert").parent?.props.style).bottom;
+    expect(bottom()).toBe(120);
+
+    await rendered.rerender(tree(false));
+    expect(bottom()).toBe(200);
+  });
 });

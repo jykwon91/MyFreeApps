@@ -6,7 +6,7 @@ export interface ToastProps {
   /** Screen readers announce it when it appears or changes, on iOS and Android, unless `isVisualOnly`. */
   message: string;
   variant: ToastVariant;
-  /** Called when the user dismisses the toast or `durationMs` elapses (after the action's `onDismiss`, unless its button closed it). */
+  /** Called when the user dismisses the toast or `durationMs` elapses (before the action's `onDismiss`, which hears of it unless its button closed it). */
   onDismiss: () => void;
   /** A button before the dismiss button; pressing it also dismisses the toast. */
   action?: ToastAction;

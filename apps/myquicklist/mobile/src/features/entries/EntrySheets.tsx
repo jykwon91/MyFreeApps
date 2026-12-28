@@ -1,5 +1,7 @@
 import { CHIP_TONE } from "@myquicklist/api-client/constants/chipTone";
+import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import { entryChip } from "@myquicklist/api-client/utils/chipLabel";
+import { useEffect } from "react";
 import { ENTRY_SHEET } from "../../constants/entrySheet";
 import type { EntryRowContext } from "../../types/EntryRowContext";
 import type { EntrySheetTarget } from "../../types/EntrySheetTarget";
@@ -9,15 +11,25 @@ import TagSheet from "./TagSheet";
 interface EntrySheetsProps {
   target: EntrySheetTarget | null;
   isOpen: boolean;
+  /** The rows on screen now: the sheet shows its note as it is in them. */
+  entries: readonly Entry[];
   context: EntryRowContext;
   onClose: () => void;
   onClosed?: () => void;
 }
 
-/** A screen's one move sheet and one tag sheet, for whichever note's chip or tag was tapped. */
-export default function EntrySheets({ target, isOpen, context, onClose, onClosed }: EntrySheetsProps) {
-  if (target === null) return null;
-  const { entry } = target;
+/**
+ * A screen's one move sheet and one tag sheet, for whichever note's chip or
+ * tag was tapped, read from the rows on screen as they change. If the note
+ * leaves the screen (deleted, or moved off this listing), the sheet closes.
+ */
+export default function EntrySheets({ target, isOpen, entries, context, onClose, onClosed }: EntrySheetsProps) {
+  const entry = target === null ? undefined : entries.find((each) => each.id === target.entryId);
+  const isGone = target !== null && entry === undefined;
+  useEffect(() => {
+    if (isGone && isOpen) onClose();
+  }, [isGone, isOpen, onClose]);
+  if (target === null || entry === undefined) return null;
   const { actions, listsById, stalledIds } = context;
   const isStalled = entryChip(entry, listsById, stalledIds.has(entry.client_id)).tone === CHIP_TONE.STALLED;
   return (

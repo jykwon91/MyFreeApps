@@ -29,21 +29,32 @@ export function useDeferredDeleteState(): DeferredDelete {
   const { showToast, dismissToast } = useToast();
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(NONE);
   const pendingId = useRef<string | null>(null);
+  // Every DELETE sent and not yet answered, so flush can wait on one already on its way.
+  const inFlight = useRef(new Set<Promise<void>>());
 
   const commit = useCallback((): Promise<void> => {
     const entryId = pendingId.current;
     if (entryId === null) return Promise.resolve();
     pendingId.current = null;
     dismissToast(ENTRY_COPY.deleted);
-    return deleteEntry(entryId)
+    const request = deleteEntry(entryId)
       .unwrap()
       .then(() => setHiddenIds((ids) => without(ids, entryId)))
       .catch(() => {
         setHiddenIds((ids) => without(ids, entryId));
         errorHaptic();
         showToast(ENTRY_COPY.deleteFailed, "error");
-      });
+      })
+      .finally(() => inFlight.current.delete(request));
+    inFlight.current.add(request);
+    return request;
   }, [deleteEntry, dismissToast, showToast]);
+
+  // Sends a waiting delete, and waits for every one already sent: sign-out must not end the session under one.
+  const flush = useCallback(async (): Promise<void> => {
+    await commit();
+    await Promise.all([...inFlight.current]);
+  }, [commit]);
 
   const undo = useCallback((): void => {
     const entryId = pendingId.current;
@@ -84,5 +95,5 @@ export function useDeferredDeleteState(): DeferredDelete {
     };
   }, []);
 
-  return useMemo(() => ({ hiddenIds, requestDelete, flush: commit }), [hiddenIds, requestDelete, commit]);
+  return useMemo(() => ({ hiddenIds, requestDelete, flush }), [hiddenIds, requestDelete, flush]);
 }

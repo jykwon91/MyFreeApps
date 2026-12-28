@@ -3,8 +3,9 @@ import { useCallback, useState } from "react";
 import type { EntrySheetTarget } from "../types/EntrySheetTarget";
 
 /**
- * A screen's one move or tag sheet. Closing keeps the note it was for, so the
- * sheet slides away still showing it.
+ * A screen's one move or tag sheet. It keeps the note's id, not a copy, so a
+ * poll that sorts the note while the sheet is open shows in it. Closing keeps
+ * the id, so the sheet slides away still showing the note.
  */
 export function useEntrySheet(): {
   target: EntrySheetTarget | null;
@@ -15,7 +16,7 @@ export function useEntrySheet(): {
   const [target, setTarget] = useState<EntrySheetTarget | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const open = useCallback((entry: Entry, sheet: EntrySheetTarget["sheet"]) => {
-    setTarget({ entry, sheet });
+    setTarget({ entryId: entry.id, sheet });
     setIsOpen(true);
   }, []);
   const close = useCallback(() => setIsOpen(false), []);

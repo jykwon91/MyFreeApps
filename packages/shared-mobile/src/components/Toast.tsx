@@ -41,13 +41,14 @@ export default function Toast({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isDismissed = useRef(false);
 
-  // Closed by its button, the action ran; any other way, its `onDismiss` hears it went unused.
+  // Closed by its button, the action ran; any other way, its `onDismiss` hears it went unused. The provider
+  // forgets this toast first, so a handler that shows or hides a toast can't make it tell `onDismiss` again.
   const close = useCallback((byAction: boolean): void => {
     if (isDismissed.current) return;
     isDismissed.current = true;
     clearTimeout(timer.current);
-    if (!byAction) latestAction.current?.onDismiss?.();
     latestOnDismiss.current();
+    if (!byAction) latestAction.current?.onDismiss?.();
   }, []);
   const dismiss = useCallback((): void => close(false), [close]);
 

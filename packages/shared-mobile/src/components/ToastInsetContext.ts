@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { ToastInsets } from "../types/ToastInsets";
 
-/** Sets how far above its usual place the toast sits, for a screen with a bar pinned at the bottom (useToastBottomInset). */
-export const ToastInsetContext = createContext<((points: number) => void) | null>(null);
+/** Screens' pinned bars, which lift the toast above them (useToastBottomInset). */
+export const ToastInsetContext = createContext<ToastInsets | null>(null);

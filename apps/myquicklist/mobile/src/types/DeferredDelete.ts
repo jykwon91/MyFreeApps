@@ -4,6 +4,6 @@ export interface DeferredDelete {
   hiddenIds: ReadonlySet<string>;
   /** Hides the note and offers Undo; the DELETE goes when the toast goes. Asking again for the same note does nothing. */
   requestDelete: (entryId: string) => void;
-  /** Sends a waiting delete now (before signing out); resolves once the server has answered. */
+  /** Sends a waiting delete now (before signing out); resolves once the server has answered it and any already sent. */
   flush: () => Promise<void>;
 }

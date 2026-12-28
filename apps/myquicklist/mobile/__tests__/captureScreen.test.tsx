@@ -217,7 +217,7 @@ describe("CaptureScreen", () => {
     expect(field().props.value).toBe("");
   });
 
-  it("puts a failed note back ahead of what was typed since, on its own line, and keeps the cursor", async () => {
+  it("keeps a note that failed while newer words were typed apart from them, and tries it again as the same capture", async () => {
     saveStatus = 500;
     let answerSave = () => {};
     saveAnswered = new Promise((resolve) => {
@@ -231,9 +231,56 @@ describe("CaptureScreen", () => {
     forgetFocusedFields();
 
     await act(async () => answerSave());
-    expect(await screen.findByRole("alert", { name: "Couldn't save. Your note is still in the box, so press Save to try again." })).toBeTruthy();
-    expect(field().props.value).toBe("milk\neggs");
+    expect(await screen.findByRole("alert", { name: "Couldn't save. It's waiting above the box, so tap Try again." })).toBeTruthy();
+    // Merged into "eggs" it would be a new capture, and the one that may have reached the server would be lost.
+    expect(field().props.value).toBe("eggs");
     expect(lastFocusedField()).toBeUndefined();
+
+    saveStatus = 201;
+    await fireEvent.press(screen.getByRole("button", { name: "Try saving again: milk" }));
+    await waitFor(() => expect(screen.queryByTestId("failed-captures")).toBeNull());
+    const ids = sent.filter((request) => request.route === "POST /entries").map((request) => request.body.client_id);
+    expect(ids).toEqual(["uuid-1", "uuid-1"]);
+    expect(field().props.value).toBe("eggs");
+  });
+
+  it("shows the note as it is now in an open sheet: one sorted while it's open shows its new list", async () => {
+    jest.useFakeTimers();
+    const waiting = entryOf({ id: "e1", client_id: "c1", text: "oat milk", list_id: UNSORTED.id, category_status: "pending" });
+    let isSorted = false;
+    serve({
+      "GET /lists": () => ({ status: 200, data: [UNSORTED, GROCERIES] }),
+      "GET /entries": () => ({ status: 200, data: entryPage(isSorted ? FILED : waiting) }),
+    });
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    await fireEvent.press(screen.getByLabelText(/move to another list/));
+    expect(screen.getByRole("radio", { name: "Unsorted" }).props.accessibilityState.checked).toBe(true);
+
+    isSorted = true;
+    await act(async () => {
+      jest.advanceTimersByTime(2_000);
+    });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Groceries" }).props.accessibilityState.checked).toBe(true));
+    expect(screen.getByRole("radio", { name: "Unsorted" }).props.accessibilityState.checked).toBe(false);
+  });
+
+  it("closes an open sheet when its note is deleted elsewhere", async () => {
+    serve({
+      "GET /lists": () => ({ status: 200, data: [{ ...GROCERIES, sort_order: -1 }, UNSORTED] }),
+      "GET /entries": () => ({ status: 200, data: entryPage(FILED) }),
+    });
+    await renderScreen(
+      <>
+        <CaptureScreen />
+        <ListsScreen />
+      </>,
+    );
+    await waitFor(() => expect(screen.getAllByText("oat milk")).toHaveLength(2));
+    await fireEvent.press(screen.getAllByLabelText("Groceries: move to another list")[0]!);
+    expect(screen.getByText("Move to…")).toBeTruthy();
+    await act(async () => fireEvent(screen.getAllByText("oat milk")[1]!, "accessibilityAction", { nativeEvent: { actionName: "delete" } }));
+    expect(screen.queryByText("Move to…")).toBeNull();
   });
 
   it("opens the keyboard on the note box when the tab shows again, and back from the background", async () => {

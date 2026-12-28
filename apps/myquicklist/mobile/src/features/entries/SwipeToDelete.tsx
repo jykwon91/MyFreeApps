@@ -1,9 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import type { SharedValue } from "react-native-reanimated";
 import { SWIPE_ACTION_WIDTH } from "../../constants/swipe";
-import { isFullSwipe } from "../../utils/isFullSwipe";
 import SwipeDeleteAction from "./SwipeDeleteAction";
 
 interface SwipeToDeleteProps {
@@ -15,19 +13,24 @@ interface SwipeToDeleteProps {
 
 /**
  * Swipe a row left to delete it, with no confirm: the app offers Undo
- * instead. A swipe most of the way across deletes on release; a shorter one
- * leaves the red Delete showing to tap (or to swipe back). The row's
+ * instead. Released most of the way across, it deletes; released short of
+ * that, the red Delete stays showing to tap (or to swipe back). The line is
+ * watched on the UI thread as the finger moves, so the release is judged
+ * where it happened, not after the row springs back. The row's
  * accessibility actions do the same, so the swipe is never the only way.
  */
 export default function SwipeToDelete({ enabled, onDelete, children }: SwipeToDeleteProps) {
   const [rowWidth, setRowWidth] = useState(0);
-  const translation = useRef<SharedValue<number> | null>(null);
+  const isPastFull = useRef(false);
   const methods = useRef<SwipeableMethods | null>(null);
+  const onFullSwipeChange = useCallback((isFull: boolean) => {
+    isPastFull.current = isFull;
+  }, []);
 
   function released(): void {
-    // Read as the release starts its animation, before the row springs to the open width.
-    const distance = -(translation.current?.get() ?? 0);
-    if (isFullSwipe(distance, rowWidth)) onDelete();
+    if (!isPastFull.current) return;
+    isPastFull.current = false;
+    onDelete();
   }
 
   function tapped(): void {
@@ -43,10 +46,9 @@ export default function SwipeToDelete({ enabled, onDelete, children }: SwipeToDe
         onSwipeableWillOpen={released}
         overshootRight
         ref={methods}
-        renderRightActions={(_progress, drag) => {
-          translation.current = drag;
-          return <SwipeDeleteAction onPress={tapped} />;
-        }}
+        renderRightActions={(_progress, drag) => (
+          <SwipeDeleteAction drag={drag} onFullSwipeChange={onFullSwipeChange} onPress={tapped} rowWidth={rowWidth} />
+        )}
         rightThreshold={SWIPE_ACTION_WIDTH / 2}
       >
         {children}

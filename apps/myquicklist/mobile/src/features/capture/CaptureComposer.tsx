@@ -18,8 +18,6 @@ interface CaptureComposerProps {
   onChangeText: (text: string) => void;
   /** Saves what's in the box; the screen clears it at once and keeps the keyboard. */
   onSave: () => void;
-  /** The box's height, for the toast to sit above it. */
-  onHeight: (height: number) => void;
 }
 
 /**
@@ -28,7 +26,7 @@ interface CaptureComposerProps {
  * then scrolls. Near the limit it says how many characters are left, and a
  * paste that didn't fit says it was cut.
  */
-export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, onHeight }: CaptureComposerProps) {
+export default function CaptureComposer({ fieldRef, text, onChangeText, onSave }: CaptureComposerProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [pasteCut, setPasteCut] = useState(false);
@@ -53,7 +51,6 @@ export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, 
 
   return (
     <View
-      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       style={{ gap: spacing.xs, padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card }}
     >
       <TextInput

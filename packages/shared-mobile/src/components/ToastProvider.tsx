@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useTheme } from "../theme/useTheme";
 import type { ShownToast } from "../types/ShownToast";
+import type { ToastInset } from "../types/ToastInset";
+import { withInset } from "../utils/withInset";
 import type { ToastAction } from "../types/ToastAction";
 import type { ToastProviderProps } from "../types/ToastProviderProps";
 import type { ToastVariant } from "../types/ToastVariant";
@@ -20,7 +22,7 @@ export default function ToastProvider({ children, bottomOffset }: ToastProviderP
   // From the bottom of the screen, nav bar included: Android draws edge to edge, so the toast is measured from there.
   const keyboardHeight = useKeyboardState((keyboard) => (keyboard.isVisible ? keyboard.height : 0));
   const [toast, setToast] = useState<ShownToast | null>(null);
-  const [inset, setInset] = useState(0);
+  const [insets, setInsets] = useState<readonly ToastInset[]>([]);
   const shown = useRef<ShownToast | null>(null);
   const lastId = useRef(0);
 
@@ -45,6 +47,16 @@ export default function ToastProvider({ children, bottomOffset }: ToastProviderP
     };
   }, [replaceWith]);
 
+  const insetsValue = useMemo(
+    () => ({
+      // A key already set keeps its place, so a screen whose bar changes height doesn't jump ahead of a later one.
+      set: (key: symbol, points: number) => setInsets((current) => withInset(current, { key, points })),
+      remove: (key: symbol) => setInsets((current) => current.filter((inset) => inset.key !== key)),
+    }),
+    [],
+  );
+  const inset = insets.length === 0 ? 0 : insets[insets.length - 1].points;
+
   // The toast told its own action it went; only forget it, if it's still the one showing.
   const closed = useCallback((id: number): void => {
     if (shown.current?.id !== id) return;
@@ -56,7 +68,7 @@ export default function ToastProvider({ children, bottomOffset }: ToastProviderP
   const bottom = (keyboardHeight ? keyboardHeight + spacing.md : bottomOffset) + inset;
 
   return (
-    <ToastInsetContext.Provider value={setInset}>
+    <ToastInsetContext.Provider value={insetsValue}>
       <ToastContext.Provider value={value}>
         <View style={{ flex: 1 }}>
           {children}

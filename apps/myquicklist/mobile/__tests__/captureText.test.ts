@@ -1,7 +1,6 @@
 import { captureNotice } from "../src/utils/captureNotice";
 import { fitToLimit } from "../src/utils/fitToLimit";
 import { isFullSwipe } from "../src/utils/isFullSwipe";
-import { restoreDraft } from "../src/utils/restoreDraft";
 import { tagChoiceOf, tagOfChoice } from "../src/utils/tagChoice";
 
 describe("fitToLimit", () => {
@@ -30,13 +29,6 @@ describe("tag choices", () => {
     expect(tagChoiceOf(null)).toBe("none");
     expect(tagOfChoice("none")).toBeNull();
     expect(tagOfChoice(tagChoiceOf("podcast"))).toBe("podcast");
-  });
-});
-
-describe("restoreDraft", () => {
-  it("puts failed words back, ahead of anything typed since, on their own line", () => {
-    expect(restoreDraft("milk", "")).toBe("milk");
-    expect(restoreDraft("milk", "eggs")).toBe("milk\neggs");
   });
 });
 

@@ -63,6 +63,7 @@ export default function ListsScreen() {
     [lists, byId, stalledIds, actions, requestDelete, sheet.open],
   );
   const sections = listsSections(listsQuery.data !== undefined, query, selected, listings, hiddenIds);
+  const rows = sections.flatMap((section) => section.data);
 
   useEffect(() => {
     if ((params[SEARCH_PARAM] ?? "") === query) return;
@@ -120,7 +121,7 @@ export default function ListsScreen() {
         style={{ flex: 1, backgroundColor: colors.background }}
         testID={query === "" ? TEST_IDS.listEntries : TEST_IDS.searchResults}
       />
-      <EntrySheets context={context} isOpen={sheet.isOpen} onClose={sheet.close} target={sheet.target} />
+      <EntrySheets context={context} entries={rows} isOpen={sheet.isOpen} onClose={sheet.close} target={sheet.target} />
     </>
   );
 }

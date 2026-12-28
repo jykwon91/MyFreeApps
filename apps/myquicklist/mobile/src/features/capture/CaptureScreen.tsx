@@ -1,7 +1,6 @@
-import { HeaderKeyboardAvoidingView, useMotion, useRefresh, useToast, useToastBottomInset } from "@platform/mobile";
+import { HeaderKeyboardAvoidingView, useMotion, useRefresh, useToastBottomInset } from "@platform/mobile";
 import { CAPTURE_COPY } from "@myquicklist/api-client/constants/copy";
 import { RECENT_ENTRIES_LIMIT } from "@myquicklist/api-client/constants/entryLimits";
-import { useCaptureEntry } from "@myquicklist/api-client/hooks/useCaptureEntry";
 import { usePollPendingEntries } from "@myquicklist/api-client/hooks/usePollPendingEntries";
 import { useSortAnnouncements } from "@myquicklist/api-client/hooks/useSortAnnouncements";
 import { useGetRecentEntriesQuery, useLazyPeekEntriesQuery } from "@myquicklist/api-client/store/entriesApi";
@@ -11,8 +10,10 @@ import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-l
 import { isSortPending } from "@myquicklist/api-client/utils/isSortPending";
 import { listsById } from "@myquicklist/api-client/utils/listsById";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import { useActiveScreen } from "../../hooks/useActiveScreen";
 import { useAnnouncer } from "../../hooks/useAnnouncer";
+import { useCaptureSave } from "../../hooks/useCaptureSave";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
 import { useEntryActions } from "../../hooks/useEntryActions";
 import { useEntrySheet } from "../../hooks/useEntrySheet";
@@ -20,12 +21,10 @@ import { useKeyboardOnShow } from "../../hooks/useKeyboardOnShow";
 import type { EntryListRef } from "../../types/EntryListRef";
 import type { EntryRowContext } from "../../types/EntryRowContext";
 import type { TextInputRef } from "../../types/TextInputRef";
-import { errorHaptic, successHaptic } from "../../utils/haptics";
-import { newClientId } from "../../utils/newClientId";
 import { recentLoadFailedMessage } from "../../utils/recentLoadFailedMessage";
-import { restoreDraft } from "../../utils/restoreDraft";
 import EntrySheets from "../entries/EntrySheets";
 import CaptureComposer from "./CaptureComposer";
+import FailedCaptures from "./FailedCaptures";
 import RecentEntries from "./RecentEntries";
 
 const NO_ENTRIES: readonly Entry[] = [];
@@ -36,7 +35,7 @@ const RECENT_LISTING = { listing: {}, limit: RECENT_ENTRIES_LIMIT };
  * The first tab: jot a note, see it filed. The keyboard opens whenever the
  * tab shows and comes back after a sheet. Save clears the box at once (the
  * note's row shows straight away), so the next note can go while the last
- * is still sending; one that fails comes back into the box with a toast.
+ * is still sending; one that fails comes back (useCaptureSave) with a toast.
  * The chips need the lists, so if those don't load it says so (with Try
  * again) instead of showing every note as Unsorted. While a note is being
  * sorted, and the tab and app are showing, it looks again every 2 s.
@@ -45,14 +44,11 @@ export default function CaptureScreen() {
   const listsQuery = useGetListsQuery();
   const recentQuery = useGetRecentEntriesQuery();
   const [peek] = useLazyPeekEntriesQuery();
-  const { save } = useCaptureEntry(newClientId);
-  const { showToast } = useToast();
   const { isAnimated } = useMotion();
   const isActive = useActiveScreen();
   const announce = useAnnouncer(isActive);
   const fieldRef = useRef<TextInputRef>(null);
   const listRef = useRef<EntryListRef>(null);
-  const [draft, setDraft] = useState("");
   const [composerHeight, setComposerHeight] = useState(0);
   useKeyboardOnShow(fieldRef);
   useToastBottomInset(composerHeight, isActive);
@@ -77,24 +73,17 @@ export default function CaptureScreen() {
   const { refreshControl } = useRefresh(reload, [listsQuery.error, recentQuery.error]);
   const refocus = useCallback(() => fieldRef.current?.focus(), []);
 
-  const saveDraft = useCallback((): void => {
-    const sent = draft.trim();
-    if (sent === "") return;
-    setDraft("");
+  // A note being sorted is announced where it was filed; saying "Saved." first would only talk over it.
+  const onSaved = useCallback((saved: Entry) => {
+    if (!isSortPending(saved)) announce(CAPTURE_COPY.saved);
+  }, [announce]);
+  const capture = useCaptureSave(onSaved);
+  const { saveDraft } = capture;
+  const saveFromBox = useCallback((): void => {
+    if (!saveDraft()) return;
     refocus();
     listRef.current?.scrollToOffset({ offset: 0, animated: isAnimated });
-    void save(sent).then((saved) => {
-      if (saved !== null) {
-        successHaptic();
-        // A note being sorted is announced where it was filed; saying "Saved." first would only talk over it.
-        if (!isSortPending(saved)) announce(CAPTURE_COPY.saved);
-        return;
-      }
-      errorHaptic();
-      showToast(CAPTURE_COPY.saveFailed, "error");
-      setDraft((current) => restoreDraft(sent, current));
-    });
-  }, [draft, refocus, isAnimated, save, announce, showToast]);
+  }, [saveDraft, refocus, isAnimated]);
 
   // The chips need the lists: until they load (or if they don't) the rows wait.
   const loaded = listsQuery.data === undefined ? undefined : recentQuery.data?.items;
@@ -113,8 +102,12 @@ export default function CaptureScreen() {
         onRetry={() => void reload()}
         refreshControl={refreshControl}
       />
-      <CaptureComposer fieldRef={fieldRef} onChangeText={setDraft} onHeight={setComposerHeight} onSave={saveDraft} text={draft} />
-      <EntrySheets context={context} isOpen={sheet.isOpen} onClose={sheet.close} onClosed={refocus} target={sheet.target} />
+      {/* The toast sits above this whole bar: the notes that didn't save and the box. */}
+      <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
+        <FailedCaptures notes={capture.failedNotes} onRetry={capture.retry} retryingNotes={capture.retryingNotes} />
+        <CaptureComposer fieldRef={fieldRef} onChangeText={capture.changeDraft} onSave={saveFromBox} text={capture.draft} />
+      </View>
+      <EntrySheets context={context} entries={shown ?? NO_ENTRIES} isOpen={sheet.isOpen} onClose={sheet.close} onClosed={refocus} target={sheet.target} />
     </HeaderKeyboardAvoidingView>
   );
 }
