@@ -182,9 +182,24 @@ def cache_overlay(cache: HotfixCache, table: str, definition: str) -> dict[int, 
     }
 
 
+def cache_state(cache: HotfixCache) -> CacheState:
+    """What the cache holds, as the committed item list's header records it: Item/ItemSparse records, newest push.
+
+    Worked out without decoding a record, so a stale cache is caught before anything is written.
+    """
+    records = sum(len(latest_records(cache.entries, TABLE_HASHES[table])) for table in ITEM_TABLES)
+    return CacheState(cache.build, records, newest_push_id(cache.entries))
+
+
+def refuse_stale_hotfix_cache(cache_path: Path) -> None:
+    """Stop the run now when the cache at *cache_path* is older than the committed item list's."""
+    refuse_stale_cache(COMMITTED_ITEMS, cache_state(read_hotfix_cache(cache_path)))
+
+
 def load_forever_tables(cache_path: Path, tables: Iterable[str]) -> ForeverTables:
     """``tables`` in three layers: the client file, wago.tools' hotfixes, then the client cache."""
     cache = read_hotfix_cache(cache_path)
+    refuse_stale_cache(COMMITTED_ITEMS, cache_state(cache))
     merged: dict[str, dict[int, Row]] = {}
     from_cache = 0
     for table in tables:
@@ -196,7 +211,6 @@ def load_forever_tables(cache_path: Path, tables: Iterable[str]) -> ForeverTable
 
 def load_forever_item_tables(cache_path: Path) -> ForeverItemTables:
     forever = load_forever_tables(cache_path, ITEM_TABLES)
-    refuse_stale_cache(COMMITTED_ITEMS, CacheState(forever.cache_build, forever.from_cache, forever.newest_push))
     plain = len(wago_table("ItemSparse"))
     source = forever.source()
     print(

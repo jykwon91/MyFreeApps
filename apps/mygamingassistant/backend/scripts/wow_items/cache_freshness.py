@@ -73,6 +73,10 @@ def refuse_stale_cache(items_path: Path, local: CacheState) -> None:
         raise SystemExit(
             "The WoW Forever hotfix cache is older than the one the committed item list was built from: "
             + "; ".join(reasons)
-            + ".\nBuilding from it would silently undo hotfixes already committed. Play the game on the current "
-            "build so the client refreshes its cache (or point --hotfix-cache at a newer copy), then run again."
+            + ".\nBuilding from it would silently undo hotfixes already committed.\n"
+            "The client may reset DBCache.bin when it moves to a new build, so a refresh right after a patch is refused "
+            "until the cache has grown back past the committed record count.\n"
+            "To recover: log in on the current build and play (open bags, vendors, the auction house, loot) so the client "
+            "re-requests the items it sees, then run again; or point --hotfix-cache / WOW_FOREVER_HOTFIX_CACHE at a "
+            "newer saved copy of DBCache.bin."
         )

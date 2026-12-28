@@ -14,8 +14,8 @@ from scripts.wow_items.cache_freshness import (
     refuse_stale_cache,
     stale_reasons,
 )
-from scripts.wow_items.forever_items import COMMITTED_ITEMS, ForeverTables
-from scripts.wow_items.hotfix_cache import ON_DEMAND_PUSH_BASE, STATUS_VALID, HotfixEntry, newest_push_id
+from scripts.wow_items.forever_items import COMMITTED_ITEMS
+from scripts.wow_items.hotfix_cache import ON_DEMAND_PUSH_BASE, STATUS_VALID, HotfixCache, HotfixEntry, newest_push_id
 
 COMMITTED = CacheState(build=71427, records=15_867, newest_push=4521)
 
@@ -90,23 +90,46 @@ def test_a_committed_list_that_names_no_cache_means_nothing_to_compare(tmp_path:
     refuse_stale_cache(_items_file(tmp_path, "built by hand"), CacheState(1, 1, 1))
 
 
-def test_the_item_loader_refuses_a_stale_cache_before_it_returns_rows(
+def _cache(records: int, *, push_id: int = 4521, build: int = 71427) -> HotfixCache:
+    """A cache holding *records* Item records, with nothing in them (none is decoded before the check)."""
+    entries = tuple(
+        HotfixEntry(0, push_id, 0, forever_items.TABLE_HASHES["Item"], record_id, STATUS_VALID, b"")
+        for record_id in range(records)
+    )
+    return HotfixCache(9, build, entries)
+
+
+def test_a_cache_state_counts_each_item_record_once_and_ignores_on_demand_pushes() -> None:
+    cache = _cache(3, push_id=7)
+    on_demand = HotfixEntry(0, ON_DEMAND_PUSH_BASE + 1, 0, forever_items.TABLE_HASHES["ItemSparse"], 1, STATUS_VALID, b"")
+    assert forever_items.cache_state(HotfixCache(9, 71427, (*cache.entries, on_demand))) == CacheState(71427, 4, 7)
+
+
+def _use_cache(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cache: HotfixCache) -> None:
+    monkeypatch.setattr(forever_items, "COMMITTED_ITEMS", _items_file(tmp_path, f"cache {describe(CacheState(71427, 5, 4521))}"))
+    monkeypatch.setattr(forever_items, "read_hotfix_cache", lambda _path: cache)
+
+
+def test_every_table_loader_refuses_a_stale_cache_before_it_decodes_anything(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(forever_items, "COMMITTED_ITEMS", _items_file(tmp_path, f"cache {describe(COMMITTED)}"))
-    stale = ForeverTables({"Item": {}, "ItemSparse": {}}, cache_build=71427, from_cache=10, newest_push=4521)
-    monkeypatch.setattr(forever_items, "load_forever_tables", lambda *args, **kwargs: stale)
+    _use_cache(monkeypatch, tmp_path, _cache(2))
+    monkeypatch.setattr(forever_items, "wago_table", lambda *_a, **_k: pytest.fail("loaded tables from a stale cache"))
 
     with pytest.raises(SystemExit, match="older than the one the committed item list"):
-        forever_items.load_forever_item_tables(tmp_path / "DBCache.bin")
+        forever_items.load_forever_tables(tmp_path / "DBCache.bin", ("Item", "ItemSparse", "SpellName"))
 
 
-def test_the_item_loader_accepts_a_cache_as_new_as_the_committed_list(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(forever_items, "COMMITTED_ITEMS", _items_file(tmp_path, f"cache {describe(COMMITTED)}"))
-    fresh = ForeverTables({"Item": {}, "ItemSparse": {}}, cache_build=71427, from_cache=15_867, newest_push=4521)
-    monkeypatch.setattr(forever_items, "load_forever_tables", lambda *args, **kwargs: fresh)
-    monkeypatch.setattr(forever_items, "wago_table", lambda name: [])
+def test_the_refresh_preflight_names_the_reset_and_how_to_recover(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _use_cache(monkeypatch, tmp_path, _cache(2))
 
-    assert forever_items.load_forever_item_tables(tmp_path / "DBCache.bin").source.endswith(describe(COMMITTED))
+    with pytest.raises(SystemExit) as stopped:
+        forever_items.refuse_stale_hotfix_cache(tmp_path / "DBCache.bin")
+
+    message = str(stopped.value)
+    assert "may reset DBCache.bin" in message and "log in on the current build" in message and "--hotfix-cache" in message
+
+
+def test_a_cache_as_new_as_the_committed_list_passes_the_preflight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _use_cache(monkeypatch, tmp_path, _cache(5))
+    forever_items.refuse_stale_hotfix_cache(tmp_path / "DBCache.bin")
