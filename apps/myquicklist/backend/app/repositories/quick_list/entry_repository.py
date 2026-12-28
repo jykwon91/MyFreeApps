@@ -123,13 +123,30 @@ def _manually_retryable(now: datetime) -> ColumnElement[bool]:
     )
 
 
-async def is_manually_retryable(
+async def queue_manual_retry(
     db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, now: datetime,
-) -> bool:
+) -> Entry | None:
+    """Mark a manually retryable entry PENDING, its last failure cleared; None when it isn't retryable.
+
+    Counts no attempt and leaves it unclaimed (``category_attempted_at`` null), so the
+    queued retry claims it once a call slot frees and every read meanwhile shows it
+    pending rather than failed.
+    """
     result = await db.execute(
-        select(Entry.id).where(Entry.id == entry_id, Entry.user_id == user_id, _manually_retryable(now))
+        update(Entry)
+        .where(Entry.id == entry_id, Entry.user_id == user_id, _manually_retryable(now))
+        .values(
+            category_status=CategoryStatus.PENDING.value,
+            category_error=None,
+            suggested_list_id=None,
+            confidence=None,
+            category_attempted_at=None,
+            updated_at=now,
+        )
+        .returning(Entry)
+        .execution_options(populate_existing=True)
     )
-    return result.scalar_one_or_none() is not None
+    return result.scalar_one_or_none()
 
 
 async def claim_for_categorizing(

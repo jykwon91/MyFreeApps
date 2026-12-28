@@ -1,38 +1,41 @@
 import { useCallback } from "react";
 import { useToast } from "@platform/ui";
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
-import {
-  useDeleteEntryMutation,
-  useRequestCategorizationMutation,
-  useUpdateEntryMutation,
-} from "@myquicklist/api-client/store/entriesApi";
+import { useRequestCategorizationMutation, useUpdateEntryMutation } from "@myquicklist/api-client/store/entriesApi";
 import type { ConsumeTag } from "@myquicklist/api-client/types/entry/consume-tag";
-
-interface EntryActions {
-  move: (listId: string) => void;
-  setDone: (done: boolean) => void;
-  setTag: (tag: ConsumeTag | null) => void;
-  remove: () => Promise<boolean>;
-  retrySort: () => void;
-  isDeleting: boolean;
-  isRetrying: boolean;
-}
+import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
+import type { EntryActions } from "@/types/entry-actions";
+import { useEntryFeedback } from "./useEntryFeedback";
 
 /**
  * One note's actions. Moves, done and tags show at once and go back with a
- * toast if the server refuses; delete and "Try sorting again" wait for it.
+ * toast if the server refuses. A move is announced ("Moved to Groceries."),
+ * and one that takes the note off this listing (`removesOnMove`) also shows a
+ * toast and puts focus on the next row's same control.
  */
-export function useEntryActions(entryId: string): EntryActions {
+export function useEntryActions(
+  entryId: string,
+  listsById: ReadonlyMap<string, QuickList>,
+  removesOnMove: boolean,
+): EntryActions {
   const [update] = useUpdateEntryMutation();
-  const [deleteEntry, { isLoading: isDeleting }] = useDeleteEntryMutation();
   const [requestCategorization, { isLoading: isRetrying }] = useRequestCategorizationMutation();
-  const { showError } = useToast();
+  const { showError, showSuccess } = useToast();
+  const { announce, watchForRemoval } = useEntryFeedback();
 
   const move = useCallback(
-    (listId: string) => {
-      update({ id: entryId, changes: { list_id: listId } }).unwrap().catch(() => showError(ENTRY_COPY.moveFailed));
+    (listId: string, from: HTMLElement | null) => {
+      const moved = ENTRY_COPY.moved(listsById.get(listId)?.name ?? "");
+      if (removesOnMove) watchForRemoval(from);
+      update({ id: entryId, changes: { list_id: listId } })
+        .unwrap()
+        .then(() => {
+          announce(moved);
+          if (removesOnMove) showSuccess(moved);
+        })
+        .catch(() => showError(ENTRY_COPY.moveFailed));
     },
-    [entryId, update, showError],
+    [entryId, update, listsById, removesOnMove, watchForRemoval, announce, showSuccess, showError],
   );
   const setDone = useCallback(
     (done: boolean) => {
@@ -46,18 +49,9 @@ export function useEntryActions(entryId: string): EntryActions {
     },
     [entryId, update, showError],
   );
-  const remove = useCallback(async (): Promise<boolean> => {
-    try {
-      await deleteEntry(entryId).unwrap();
-      return true;
-    } catch {
-      showError(ENTRY_COPY.deleteFailed);
-      return false;
-    }
-  }, [entryId, deleteEntry, showError]);
   const retrySort = useCallback(() => {
     requestCategorization(entryId).unwrap().catch(() => showError(ENTRY_COPY.retryFailed));
   }, [entryId, requestCategorization, showError]);
 
-  return { move, setDone, setTag, remove, retrySort, isDeleting, isRetrying };
+  return { move, setDone, setTag, retrySort, isRetrying };
 }

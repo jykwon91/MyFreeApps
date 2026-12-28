@@ -1,63 +1,58 @@
-import { useNavigate } from "react-router-dom";
-import { EmptyState } from "@platform/ui";
-import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
+import { useState } from "react";
 import { LIST_KIND } from "@myquicklist/api-client/constants/listKind";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
-import EntriesView from "@/features/entries/EntriesView";
 import { useEntryListing } from "@/hooks/useEntryListing";
+import { LIST_EMPTY_KIND } from "@/constants/listEmptyKind";
 import { SKELETON_ROW_COUNT } from "@/constants/listTabs";
+import { listEmptyKind } from "@/utils/listEmptyKind";
 import DoneEntries from "./DoneEntries";
-import EntriesFooter from "./EntriesFooter";
+import EntryListingView from "./EntryListingView";
+import ListEmptyState from "./ListEmptyState";
 
 interface ListPanelProps {
   list: QuickList;
   lists: readonly QuickList[];
   listsById: ReadonlyMap<string, QuickList>;
-  announce: (text: string) => void;
 }
 
-/** One list's notes, newest first. A checklist shows its open notes, with the done ones behind "Show done". */
-export default function ListPanel({ list, lists, listsById, announce }: ListPanelProps) {
-  const navigate = useNavigate();
+/**
+ * One list's notes, newest first. A checklist shows its open notes, with the
+ * done ones behind "Show done"; a checklist with nothing open but some done
+ * says "All done" with a Show done button (its done notes are looked up to
+ * tell the two apart).
+ */
+export default function ListPanel({ list, lists, listsById }: ListPanelProps) {
+  const [showDone, setShowDone] = useState(false);
   const isChecklist = list.kind === LIST_KIND.CHECKLIST;
-  const args = isChecklist ? { listId: list.id, done: false } : { listId: list.id };
-  const listing = useEntryListing(args, listsById, announce);
-  const empty = list.is_system ? (
-    <EmptyState heading={LISTS_COPY.allSortedHeading} body={LISTS_COPY.allSortedBody} />
-  ) : (
-    <EmptyState
-      heading={LISTS_COPY.emptyHeading}
-      body={LISTS_COPY.emptyBody}
-      action={{ label: LISTS_COPY.emptyAction, onClick: () => navigate("/") }}
-    />
-  );
+  const listing = useEntryListing(isChecklist ? { listId: list.id, done: false } : { listId: list.id }, listsById);
+  const nothingOpen = listing.entries !== undefined && listing.entries.length === 0;
+  const needsDone = isChecklist && (showDone || nothingOpen);
+  const doneListing = useEntryListing(needsDone ? { listId: list.id, done: true } : null, listsById);
+  const emptyKind = listEmptyKind(list, doneListing.shownCount > 0);
+  const waitingForDone = isChecklist && nothingOpen && doneListing.isLoading;
+  // "All done" carries its own Show done button; the toggle comes back once they're shown.
+  const toggleInEmptyState = nothingOpen && !showDone && emptyKind === LIST_EMPTY_KIND.ALL_DONE;
   return (
     <div className="space-y-2">
-      <EntriesView
-        entries={listing.entries}
+      <EntryListingView
+        listing={listing}
         lists={lists}
         listsById={listsById}
-        stalledIds={listing.stalledIds}
         label={list.name}
-        isLoading={listing.isLoading}
-        isError={listing.isError}
-        isRetrying={listing.isRetrying}
-        onRetry={listing.retry}
-        loadingLabel={LISTS_COPY.loadingNotes}
-        loadFailedMessage={LISTS_COPY.notesLoadFailed}
         skeletonRows={SKELETON_ROW_COUNT}
-        empty={empty}
-        footer={
-          <EntriesFooter
-            shown={listing.shownCount}
-            hasNextPage={listing.hasNextPage}
-            isLoading={listing.isFetchingNextPage}
-            isError={listing.isNextPageError}
-            onLoadMore={listing.loadMore}
-          />
-        }
+        empty={waitingForDone ? null : <ListEmptyState kind={emptyKind} onShowDone={() => setShowDone(true)} />}
+        removesOnMove
       />
-      {isChecklist ? <DoneEntries list={list} lists={lists} listsById={listsById} announce={announce} /> : null}
+      {isChecklist && !toggleInEmptyState ? (
+        <DoneEntries
+          open={showDone}
+          onToggle={() => setShowDone((open) => !open)}
+          listing={doneListing}
+          lists={lists}
+          listsById={listsById}
+        />
+      ) : null}
     </div>
   );
 }
+

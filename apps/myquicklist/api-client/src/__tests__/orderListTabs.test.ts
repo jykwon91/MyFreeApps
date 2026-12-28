@@ -17,9 +17,10 @@ describe("orderListTabs", () => {
 
 describe("selectedListId", () => {
   it("is the list the URL names, else the first tab", () => {
-    expect(selectedListId(LISTS, GROCERIES.id)).toBe(GROCERIES.id);
-    expect(selectedListId(LISTS, null)).toBe(APPS.id);
-    expect(selectedListId(LISTS, "gone")).toBe(APPS.id);
+    const tabs = orderListTabs(LISTS);
+    expect(selectedListId(tabs, GROCERIES.id)).toBe(GROCERIES.id);
+    expect(selectedListId(tabs, null)).toBe(APPS.id);
+    expect(selectedListId(tabs, "gone")).toBe(APPS.id);
     expect(selectedListId([], null)).toBeNull();
   });
 });

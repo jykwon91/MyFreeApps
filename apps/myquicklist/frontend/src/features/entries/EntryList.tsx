@@ -6,20 +6,34 @@ interface EntryListProps {
   entries: readonly Entry[];
   lists: readonly QuickList[];
   listsById: ReadonlyMap<string, QuickList>;
+  /** client_ids of notes still sorting after the polling window. */
   stalledIds: ReadonlySet<string>;
   label: string;
+  removesOnMove: boolean;
+  onDeleteRequest: (entry: Entry) => void;
 }
 
-export default function EntryList({ entries, lists, listsById, stalledIds, label }: EntryListProps) {
+/** Rows keyed by client_id, which a just-saved note keeps when the server's id replaces its temporary one. */
+export default function EntryList({
+  entries,
+  lists,
+  listsById,
+  stalledIds,
+  label,
+  removesOnMove,
+  onDeleteRequest,
+}: EntryListProps) {
   return (
     <ul aria-label={label}>
       {entries.map((entry) => (
         <EntryRow
-          key={entry.id}
+          key={entry.client_id}
           entry={entry}
           lists={lists}
           listsById={listsById}
-          stalled={stalledIds.has(entry.id)}
+          stalled={stalledIds.has(entry.client_id)}
+          removesOnMove={removesOnMove}
+          onDeleteRequest={onDeleteRequest}
         />
       ))}
     </ul>

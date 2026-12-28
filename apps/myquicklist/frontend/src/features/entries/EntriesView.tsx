@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AlertBox, LoadingButton, LoadingRegion, StaleDataBanner } from "@platform/ui";
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
+import DeleteEntryDialog from "./DeleteEntryDialog";
 import EntryList from "./EntryList";
 import EntryRowsSkeleton from "./EntryRowsSkeleton";
 
@@ -22,12 +23,15 @@ interface EntriesViewProps {
   skeletonRows: number;
   empty: ReactNode;
   footer?: ReactNode;
+  /** Moving a note to another list takes it off this listing (a list's own tab). */
+  removesOnMove: boolean;
 }
 
 /**
  * A listing of notes in each of its states: a skeleton shaped like the rows,
  * an error with "Try again" when nothing loaded, a banner over the old rows
- * when a refresh failed, the empty state, or the rows.
+ * when a refresh failed, the empty state, or the rows. The delete dialog
+ * lives here, so it outlasts the last row.
  */
 export default function EntriesView({
   entries,
@@ -44,7 +48,9 @@ export default function EntriesView({
   skeletonRows,
   empty,
   footer,
+  removesOnMove,
 }: EntriesViewProps) {
+  const [deleting, setDeleting] = useState<Entry | null>(null);
   if (isLoading) {
     return (
       <LoadingRegion label={loadingLabel}>
@@ -70,9 +76,18 @@ export default function EntriesView({
       {entries.length === 0 ? (
         empty
       ) : (
-        <EntryList entries={entries} lists={lists} listsById={listsById} stalledIds={stalledIds} label={label} />
+        <EntryList
+          entries={entries}
+          lists={lists}
+          listsById={listsById}
+          stalledIds={stalledIds}
+          label={label}
+          removesOnMove={removesOnMove}
+          onDeleteRequest={setDeleting}
+        />
       )}
       {footer}
+      <DeleteEntryDialog entry={deleting} onClose={() => setDeleting(null)} />
     </div>
   );
 }

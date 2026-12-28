@@ -12,6 +12,8 @@ export interface TabsProps<T extends string> {
   ariaLabel?: string;
   className?: string;
   tabClassName: (selected: boolean) => string;
+  /** Classes for a tab's `badge`. */
+  badgeClassName?: (selected: boolean) => string;
   testId?: string;
   /** Each tab controls its own panel; pair with `TabPanel panelPerTab`. Default: one panel shared by all tabs. */
   panelPerTab?: boolean;
@@ -30,6 +32,7 @@ export default function Tabs<T extends string>({
   ariaLabel,
   className,
   tabClassName,
+  badgeClassName,
   testId,
   panelPerTab = false,
 }: TabsProps<T>) {
@@ -65,6 +68,14 @@ export default function Tabs<T extends string>({
             className={tabClassName(selected)}
           >
             {tab.label}
+            {tab.badge === undefined ? null : (
+              <>
+                {" "}
+                <span className={badgeClassName?.(selected)} data-testid="tab-badge">
+                  {tab.badge}
+                </span>
+              </>
+            )}
           </button>
         );
       })}

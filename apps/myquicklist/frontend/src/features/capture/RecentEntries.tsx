@@ -15,6 +15,8 @@ interface RecentEntriesProps {
   isError: boolean;
   isRetrying: boolean;
   onRetry: () => void;
+  /** What the error says when nothing loaded: the notes, or the lists their chips need. */
+  loadFailedMessage: string;
 }
 
 /** "Just captured": the newest notes on every list, a new one at the top the moment it's saved. */
@@ -28,9 +30,9 @@ export default function RecentEntries(props: RecentEntriesProps) {
         {...props}
         label={CAPTURE_COPY.recentHeading}
         loadingLabel={CAPTURE_COPY.loadingRecent}
-        loadFailedMessage={CAPTURE_COPY.recentLoadFailed}
         skeletonRows={SKELETON_ROWS}
         empty={<p className="py-4 text-sm text-muted-foreground">{CAPTURE_COPY.recentEmpty}</p>}
+        removesOnMove={false}
       />
     </section>
   );

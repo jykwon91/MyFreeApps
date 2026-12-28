@@ -9,10 +9,12 @@
  *   PATCH  /entries/{id}             a move is the owner's decision (corrected, guess dropped),
  *                                    leaving a watch-and-listen list drops the tag
  *   DELETE /entries/{id}             204
- *   POST   /entries/{id}/categorize  202 the note back to pending
+ *   POST   /entries/{id}/categorize  202 the note queued: pending, its failure and guess cleared
  *
  * Its categorizer files a pending note as `sort` says once the page has read
  * the notes `afterReads` more times, so polling is what makes a chip change.
+ * A queued retry reads pending (as the server stores it) until then, on any
+ * page and after a reload, never failed again before the result lands.
  */
 import type { Page, Route } from "@playwright/test";
 import { CATEGORY_STATUS } from "@myquicklist/api-client/constants/categoryStatus";
@@ -152,6 +154,9 @@ export async function stubQuickListApi(page: Page, options: QuickListApiOptions 
     if (entry === undefined) return route.fulfill(json(NOT_FOUND_BODY, 404));
     entry.category_status = CATEGORY_STATUS.PENDING;
     entry.category_error = null;
+    entry.suggested_list_id = null;
+    entry.confidence = null;
+    entry.updated_at = new Date().toISOString();
     plan(entry);
     return route.fulfill(json(entry, 202));
   });

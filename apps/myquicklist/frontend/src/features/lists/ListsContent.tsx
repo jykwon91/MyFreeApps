@@ -9,7 +9,9 @@ import ListsSkeleton from "./ListsSkeleton";
 import SearchResults from "./SearchResults";
 
 interface ListsContentProps {
+  /** In sort order, as GET /lists returns them (the move menu's order). */
   lists: readonly QuickList[] | undefined;
+  /** In tab order. */
   tabs: readonly QuickList[];
   listsById: ReadonlyMap<string, QuickList>;
   selected: QuickList | undefined;
@@ -19,7 +21,6 @@ interface ListsContentProps {
   isRetrying: boolean;
   onRetry: () => void;
   onSelect: (listId: string) => void;
-  announce: (text: string) => void;
 }
 
 /** Everything under the search box: the skeleton, the load error, search results, or the tabs and a list. */
@@ -34,7 +35,6 @@ export default function ListsContent({
   isRetrying,
   onRetry,
   onSelect,
-  announce,
 }: ListsContentProps) {
   if (isLoading) return <ListsSkeleton />;
   if (lists === undefined) return <ListsLoadError isRetrying={isRetrying} onRetry={onRetry} />;
@@ -45,7 +45,7 @@ export default function ListsContent({
     return (
       <div className="space-y-2">
         {stale}
-        <SearchResults query={query} lists={lists} listsById={listsById} announce={announce} />
+        <SearchResults query={query} lists={lists} listsById={listsById} />
       </div>
     );
   }
@@ -55,7 +55,7 @@ export default function ListsContent({
       {stale}
       <ListTabs tabs={tabs} selectedId={selected.id} onSelect={onSelect} />
       <TabPanel idPrefix={LISTS_TABS_ID_PREFIX} value={selected.id}>
-        <ListPanel key={selected.id} list={selected} lists={tabs} listsById={listsById} announce={announce} />
+        <ListPanel key={selected.id} list={selected} lists={lists} listsById={listsById} />
       </TabPanel>
     </div>
   );

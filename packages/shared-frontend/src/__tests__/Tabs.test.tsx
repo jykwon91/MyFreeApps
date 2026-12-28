@@ -27,6 +27,12 @@ function Harness({ tabs = TABS }: { tabs?: ReadonlyArray<TabOption<Key>> }) {
 }
 
 describe("Tabs", () => {
+  it("shows a badge in its own element, named with the label", () => {
+    render(<Harness tabs={[{ value: "one", label: "One", badge: "4" }, ...TABS.slice(1)]} />);
+    const tab = screen.getByRole("tab", { name: "One 4" });
+    expect(tab.querySelector('[data-testid="tab-badge"]')?.textContent).toBe("4");
+  });
+
   it("selects the first tab and keeps only it in the tab order", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Demo" })).toBeInTheDocument();

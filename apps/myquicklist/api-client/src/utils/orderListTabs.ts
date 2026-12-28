@@ -16,9 +16,8 @@ export function orderListTabs(lists: readonly QuickList[]): QuickList[] {
   return [...rest, ...unsorted];
 }
 
-/** The list a tab id in the URL names, or the default (first) tab when it names none of them. */
-export function selectedListId(lists: readonly QuickList[], requested: string | null): string | null {
-  const ordered = orderListTabs(lists);
-  if (requested !== null && ordered.some((list) => list.id === requested)) return requested;
-  return ordered[0]?.id ?? null;
+/** The list a tab id in the URL names, or the default (first) tab when it names none of them. `tabs` are in tab order. */
+export function selectedListId(tabs: readonly QuickList[], requested: string | null): string | null {
+  if (requested !== null && tabs.some((list) => list.id === requested)) return requested;
+  return tabs[0]?.id ?? null;
 }

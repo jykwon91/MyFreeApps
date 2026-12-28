@@ -1,5 +1,6 @@
 import { CATEGORY_STATUS } from "../constants/categoryStatus";
 import { LIST_KIND } from "../constants/listKind";
+import { UNSAVED_ID_PREFIX } from "../constants/unsavedEntry";
 import type { Entry } from "../types/entry/entry";
 import type { EntryCreateRequest } from "../types/entry/entry-create-request";
 import type { EntryUpdateRequest } from "../types/entry/entry-update-request";
@@ -63,10 +64,10 @@ export function openCountDeltas(before: Entry, after: Entry): Record<string, num
   return deltas;
 }
 
-/** A just-typed note as it will come back from POST /entries, shown until it does. */
+/** A just-typed note as it will come back from POST /entries, shown (under an unsaved id) until it does. */
 export function optimisticEntry(request: EntryCreateRequest, unsortedListId: string): Entry {
   return {
-    id: request.client_id,
+    id: `${UNSAVED_ID_PREFIX}${request.client_id}`,
     list_id: unsortedListId,
     text: request.text.trim(),
     client_id: request.client_id,

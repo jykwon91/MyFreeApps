@@ -78,6 +78,6 @@ describe("openCountDeltas", () => {
 describe("optimisticEntry", () => {
   it("shows a pending note on Unsorted under its client id", () => {
     const shown = optimisticEntry({ text: " eggs ", client_id: "c-9", captured_at: "2026-12-27T11:00:00Z" }, UNSORTED.id);
-    expect(shown).toMatchObject({ id: "c-9", client_id: "c-9", text: "eggs", list_id: UNSORTED.id, category_status: "pending" });
+    expect(shown).toMatchObject({ id: "unsaved:c-9", client_id: "c-9", text: "eggs", list_id: UNSORTED.id, category_status: "pending" });
   });
 });

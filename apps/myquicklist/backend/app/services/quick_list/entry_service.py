@@ -151,20 +151,19 @@ async def delete_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> bool:
 async def request_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> EntryResponse | None:
     """Queue a retry of an entry the categorizer left unsorted; None when the user has no such entry.
 
-    A retryable entry comes back as PENDING: the retry waits for a call slot and only
-    then claims the entry, like an automatic attempt, so a long queue can't let the
-    claim go stale and pay for the same entry twice. An entry already sorted,
+    A retryable entry is written back to PENDING at once (its failure cleared, no
+    attempt counted), so every read shows it waiting; the retry then waits for a call
+    slot and only then claims it, like an automatic attempt, so a long queue can't let
+    the claim go stale and pay for the same entry twice. An entry already sorted,
     corrected or mid-call is returned as it is.
     """
     async with unit_of_work() as db:
-        entry = await entry_repository.get_for_user(db, user_id, entry_id)
-        if entry is None:
-            return None
-        retryable = await entry_repository.is_manually_retryable(
-            db, user_id, entry_id, now=datetime.now(timezone.utc),
-        )
-        response = entry_mapper.to_response(entry)
-    if not retryable:
-        return response
+        queued = await entry_repository.queue_manual_retry(db, user_id, entry_id, now=datetime.now(timezone.utc))
+        if queued is None:
+            entry = await entry_repository.get_for_user(db, user_id, entry_id)
+            if entry is None:
+                return None
+            return entry_mapper.to_response(entry)
+        response = entry_mapper.to_response(queued)
     categorizer_service.spawn_manual_retry(user_id, entry_id)
-    return response.model_copy(update={"category_status": CategoryStatus.PENDING})
+    return response

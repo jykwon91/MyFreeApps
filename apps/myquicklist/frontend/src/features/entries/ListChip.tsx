@@ -13,7 +13,7 @@ export default function ListChip({ chip, className = "", ...buttonProps }: ListC
   return (
     <button
       type="button"
-      className={`${CHIP_BUTTON_CLASS} ${CHIP_TONE_CLASSES[chip.tone]} ${className}`}
+      className={`${CHIP_BUTTON_CLASS} ${CHIP_TONE_CLASSES[chip.tone]} disabled:cursor-default ${className}`}
       data-testid="entry-chip"
       {...buttonProps}
     >

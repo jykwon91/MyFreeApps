@@ -69,6 +69,13 @@ class Entry(Base):
         # The newest-first list, for one user and for one list.
         Index("ix_entry_user_captured", "user_id", "captured_at", "id"),
         Index("ix_entry_list_captured", "list_id", "captured_at", "id"),
+        # Backs fk_entry_suggested_list_user, so a list's row lock or delete check doesn't scan entries.
+        Index(
+            "ix_entry_suggested_list_user",
+            "suggested_list_id",
+            "user_id",
+            postgresql_where=sql_text("suggested_list_id IS NOT NULL"),
+        ),
         # Only the entries the retry sweep may pick (see app.core.auto_retry_sql).
         Index(
             "ix_entry_user_auto_retryable",

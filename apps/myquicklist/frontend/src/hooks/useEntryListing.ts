@@ -1,46 +1,38 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { skipToken } from "@reduxjs/toolkit/query";
-import { useListEntriesInfiniteQuery } from "@myquicklist/api-client/store/entriesApi";
+import { ENTRIES_PAGE_SIZE } from "@myquicklist/api-client/constants/entryLimits";
+import { NEXT_PAGE_DIRECTION } from "@myquicklist/api-client/constants/infiniteQueryDirection";
+import { useLazyPeekEntriesQuery, useListEntriesInfiniteQuery } from "@myquicklist/api-client/store/entriesApi";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { ListEntriesArgs } from "@myquicklist/api-client/types/entry/list-entries-args";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
+import type { EntryListing } from "@/types/entry-listing";
+import { useEntryFeedback } from "./useEntryFeedback";
 import { usePollPendingEntries } from "./usePollPendingEntries";
 import { useSortAnnouncements } from "./useSortAnnouncements";
 
 const NO_ENTRIES: readonly Entry[] = [];
 
-interface EntryListing {
-  entries: readonly Entry[] | undefined;
-  /** How many notes are loaded. */
-  shownCount: number;
-  stalledIds: ReadonlySet<string>;
-  isLoading: boolean;
-  isError: boolean;
-  isRetrying: boolean;
-  retry: () => void;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  isNextPageError: boolean;
-  loadMore: () => void;
-}
-
 /**
- * One GET /entries listing, page by page, reloaded every 2 s while a note in
- * it is still being sorted, and announcing where such notes end up.
+ * One GET /entries listing, page by page. While a note in it is being sorted,
+ * its first page is looked at again every 2 s (the rows change in place), and
+ * the page's live region says where such notes end up. `null` loads nothing.
  */
-export function useEntryListing(
-  args: ListEntriesArgs | null,
-  listsById: ReadonlyMap<string, QuickList>,
-  announce: (text: string) => void,
-): EntryListing {
+export function useEntryListing(args: ListEntriesArgs | null, listsById: ReadonlyMap<string, QuickList>): EntryListing {
+  const { announce } = useEntryFeedback();
   const query = useListEntriesInfiniteQuery(args ?? skipToken);
+  const [peek] = useLazyPeekEntriesQuery();
   const entries = useMemo(() => query.data?.pages.flatMap((page) => page.items), [query.data]);
-  const refetch = query.refetch;
-  const stalledIds = usePollPendingEntries(entries ?? NO_ENTRIES, refetch);
+  const argsKey = JSON.stringify(args);
+  const poll = useCallback(() => {
+    const listing = JSON.parse(argsKey) as ListEntriesArgs | null;
+    if (listing !== null) void peek({ listing, limit: ENTRIES_PAGE_SIZE });
+  }, [argsKey, peek]);
+  const stalledIds = usePollPendingEntries(entries ?? NO_ENTRIES, poll);
   useSortAnnouncements(entries ?? NO_ENTRIES, listsById, announce);
-  const fetchNextPage = query.fetchNextPage;
+  const { refetch, fetchNextPage } = query;
   // The last fetch failed and it was a next page (as @platform/core's describeInfinitePages reads it).
-  const isNextPageError = query.isError && query.direction === "forward";
+  const isNextPageError = query.isError && query.direction === NEXT_PAGE_DIRECTION;
   return {
     entries,
     shownCount: entries === undefined ? 0 : entries.length,

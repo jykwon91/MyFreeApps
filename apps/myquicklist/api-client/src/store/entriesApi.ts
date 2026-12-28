@@ -4,22 +4,28 @@ import { ENTRIES_PAGE_SIZE, FIRST_ENTRIES_CURSOR, RECENT_ENTRIES_LIMIT } from ".
 import type { Entry } from "../types/entry/entry";
 import type { EntryCreateRequest } from "../types/entry/entry-create-request";
 import type { EntryListPage } from "../types/entry/entry-list-page";
+import type { EntryUpdate } from "../types/entry/entry-update";
 import type { ListEntriesArgs } from "../types/entry/list-entries-args";
+import type { PeekEntriesArgs } from "../types/entry/peek-entries-args";
 import type { UpdateEntryArgs } from "../types/entry/update-entry-args";
 import { openCountDeltas, optimisticEntry, staysListed, withChanges } from "../utils/entryChanges";
+import { isUnsaved } from "../utils/isUnsaved";
 import { listsById } from "../utils/listsById";
 import { listsApi } from "./listsApi";
 
 const apiWithTags = baseApi.enhanceEndpoints({ addTagTypes: ["QuickList", "Entry"] });
 
 const ENTRY_LIST_TAG = { type: "Entry", id: "LIST" } as const;
+// A listing of only open (done=false) or only done notes, so ticking a note done
+// reloads the other one and leaves the row being ticked where it is.
+const OPEN_ENTRIES_TAG = { type: "Entry", id: "OPEN" } as const;
+const DONE_ENTRIES_TAG = { type: "Entry", id: "DONE" } as const;
 const QUICK_LIST_TAG = { type: "QuickList", id: "LIST" } as const;
 
-/** What a cached copy of a note becomes; null drops it from that listing. */
-type EntryUpdate = (entry: Entry, args: ListEntriesArgs | null) => Entry | null;
-
-interface PatchHandle {
-  undo: () => void;
+function listingTags(args: ListEntriesArgs) {
+  if (args.done === true) return [ENTRY_LIST_TAG, DONE_ENTRIES_TAG];
+  if (args.done === false) return [ENTRY_LIST_TAG, OPEN_ENTRIES_TAG];
+  return [ENTRY_LIST_TAG];
 }
 
 function updateIn(items: Entry[], entryId: string, args: ListEntriesArgs | null, update: EntryUpdate): void {
@@ -30,9 +36,19 @@ function updateIn(items: Entry[], entryId: string, args: ListEntriesArgs | null,
   else items[index] = next;
 }
 
-/** Keeps the note only in the listings it still belongs in (see staysListed). */
-function filtered(next: Entry): EntryUpdate {
+/** `next` wherever the note is cached, dropped from listings it no longer belongs in (see staysListed). */
+function settledAs(next: Entry): EntryUpdate {
   return (_entry, args) => (args === null || staysListed(next, args) ? next : null);
+}
+
+/** The note with `changes` applied, dropped from listings it no longer belongs in. */
+function changedBy(changes: UpdateEntryArgs["changes"], byId: ReturnType<typeof listsById>): EntryUpdate {
+  return (entry, args) => settledAs(withChanges(entry, changes, byId))(entry, args);
+}
+
+/** `next` wherever the note is cached, left in every listing: a sort the page watched stays on screen. */
+function replacedBy(next: Entry): EntryUpdate {
+  return () => next;
 }
 
 export const entriesApi = apiWithTags.injectEndpoints({
@@ -63,11 +79,42 @@ export const entriesApi = apiWithTags.injectEndpoints({
           cursor: pageParam ?? undefined,
         },
       }),
-      providesTags: [ENTRY_LIST_TAG],
+      providesTags: (_result, _error, args) => listingTags(args),
     }),
     /**
-     * POST /entries. The note shows at the top of "Just captured" at once and
-     * goes again if the save fails; the caller resends the same client_id.
+     * The first page of a listing, read while notes on screen wait on the
+     * categorizer: each note it returns is written into every cached listing
+     * in place (one page, not every loaded one), and the counts reload once
+     * any of them has changed status.
+     */
+    peekEntries: build.query<EntryListPage, PeekEntriesArgs>({
+      query: ({ listing, limit }) => ({
+        url: "/entries",
+        method: "GET",
+        params: { list_id: listing.listId, done: listing.done, q: listing.q || undefined, limit },
+      }),
+      keepUnusedDataFor: 0,
+      async onQueryStarted(_args, { dispatch, getState, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          let statusChanged = false;
+          for (const entry of data.items) {
+            const cached = cachedEntry(getState(), entry.id);
+            if (cached === undefined) continue;
+            if (cached.category_status !== entry.category_status) statusChanged = true;
+            patchEntryEverywhere(dispatch, getState(), entry.id, replacedBy(entry));
+          }
+          if (statusChanged) dispatch(entriesApi.util.invalidateTags([QUICK_LIST_TAG]));
+        } catch {
+          // A missed look; the next one tries again.
+        }
+      },
+    }),
+    /**
+     * POST /entries. The note shows at the top of "Just captured" at once. Its
+     * row is then replaced (or, if a reload dropped it meanwhile, added) by
+     * client_id when the server answers, or removed by client_id if the save
+     * fails: never by restoring an older copy of the list over newer rows.
      */
     captureEntry: build.mutation<Entry, EntryCreateRequest>({
       query: (data) => ({ url: "/entries", method: "POST", data }),
@@ -76,7 +123,7 @@ export const entriesApi = apiWithTags.injectEndpoints({
         const lists = listsApi.endpoints.getLists.select()(getState()).data ?? [];
         const unsortedId = lists.find((list) => list.is_system)?.id ?? "";
         const shown = optimisticEntry(request, unsortedId);
-        const patch = dispatch(
+        dispatch(
           entriesApi.util.updateQueryData("getRecentEntries", undefined, (draft) => {
             const rest = draft.items.filter((item) => item.client_id !== request.client_id);
             draft.items = [shown, ...rest].slice(0, RECENT_ENTRIES_LIMIT);
@@ -86,49 +133,54 @@ export const entriesApi = apiWithTags.injectEndpoints({
           const { data } = await queryFulfilled;
           dispatch(
             entriesApi.util.updateQueryData("getRecentEntries", undefined, (draft) => {
-              draft.items = draft.items.map((item) => (item.client_id === request.client_id ? data : item));
+              const rest = draft.items.filter((item) => item.client_id !== request.client_id);
+              draft.items = [data, ...rest].slice(0, RECENT_ENTRIES_LIMIT);
             }),
           );
         } catch {
-          patch.undo();
+          dispatch(
+            entriesApi.util.updateQueryData("getRecentEntries", undefined, (draft) => {
+              draft.items = draft.items.filter((item) => !(item.client_id === request.client_id && isUnsaved(item)));
+            }),
+          );
         }
       },
     }),
     /**
      * PATCH /entries/{id}: move, done or tag. Applied to every cached listing
-     * (and the open counts) at once, undone if the server refuses it. Only a
-     * move reloads the listings; done and tag reload just the counts.
+     * (and the open counts) at once. If the server refuses, the note goes back
+     * by id in the listings as they are now and the listings and counts reload,
+     * so a reload that landed meanwhile is never overwritten by position.
+     * A move reloads every listing; done reloads the other open/done listing.
      */
     updateEntry: build.mutation<Entry, UpdateEntryArgs>({
       query: ({ id, changes }) => ({ url: `/entries/${id}`, method: "PATCH", data: changes }),
       invalidatesTags: (result, _error, { changes }) => {
         if (!result) return [];
-        if (changes.list_id === undefined) return [QUICK_LIST_TAG];
-        return [ENTRY_LIST_TAG, QUICK_LIST_TAG];
+        if (changes.list_id !== undefined) return [ENTRY_LIST_TAG, QUICK_LIST_TAG];
+        if (changes.done === true) return [DONE_ENTRIES_TAG, QUICK_LIST_TAG];
+        if (changes.done === false) return [OPEN_ENTRIES_TAG, QUICK_LIST_TAG];
+        return [QUICK_LIST_TAG];
       },
       async onQueryStarted({ id, changes }, { dispatch, getState, queryFulfilled }) {
         const state = getState();
         const byId = listsById(listsApi.endpoints.getLists.select()(state).data ?? []);
         const before = cachedEntry(state, id);
-        const patches = patchEntryEverywhere(dispatch, state, id, (entry, args) => {
-          const next = withChanges(entry, changes, byId);
-          return args === null || staysListed(next, args) ? next : null;
-        });
+        patchEntryEverywhere(dispatch, state, id, changedBy(changes, byId));
         if (before !== undefined) {
           const deltas = openCountDeltas(before, withChanges(before, changes, byId));
-          patches.push(
-            dispatch(
-              listsApi.util.updateQueryData("getLists", undefined, (draft) => {
-                for (const list of draft) list.open_count = Math.max(0, list.open_count + (deltas[list.id] ?? 0));
-              }),
-            ),
+          dispatch(
+            listsApi.util.updateQueryData("getLists", undefined, (draft) => {
+              for (const list of draft) list.open_count = Math.max(0, list.open_count + (deltas[list.id] ?? 0));
+            }),
           );
         }
         try {
           const { data } = await queryFulfilled;
-          patchEntryEverywhere(dispatch, getState(), id, filtered(data));
+          patchEntryEverywhere(dispatch, getState(), id, settledAs(data));
         } catch {
-          for (const patch of patches) patch.undo();
+          if (before !== undefined) patchEntryEverywhere(dispatch, getState(), id, replacedBy(before));
+          dispatch(entriesApi.util.invalidateTags([ENTRY_LIST_TAG, QUICK_LIST_TAG]));
         }
       },
     }),
@@ -144,13 +196,13 @@ export const entriesApi = apiWithTags.injectEndpoints({
         }
       },
     }),
-    /** POST /entries/{id}/categorize: ask again now. Answers with the note back to pending. */
+    /** POST /entries/{id}/categorize: ask again now. The server answers with the note back to pending. */
     requestCategorization: build.mutation<Entry, string>({
       query: (id) => ({ url: `/entries/${id}/categorize`, method: "POST" }),
       async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          patchEntryEverywhere(dispatch, getState(), id, filtered(data));
+          patchEntryEverywhere(dispatch, getState(), id, replacedBy(data));
         } catch {
           // Nothing was changed on screen; the caller says it couldn't start.
         }
@@ -177,35 +229,26 @@ function cachedEntry(state: EntriesState, entryId: string): Entry | undefined {
   return undefined;
 }
 
-/** Applies `update` to the note in "Just captured" and in every cached listing. */
-function patchEntryEverywhere(
-  dispatch: EntriesDispatch,
-  state: EntriesState,
-  entryId: string,
-  update: EntryUpdate,
-): PatchHandle[] {
-  const patches: PatchHandle[] = [
-    dispatch(
-      entriesApi.util.updateQueryData("getRecentEntries", undefined, (draft) => {
-        updateIn(draft.items, entryId, null, update);
-      }),
-    ),
-  ];
+/** Applies `update` to the note, found by id, in "Just captured" and in every cached listing as they are now. */
+function patchEntryEverywhere(dispatch: EntriesDispatch, state: EntriesState, entryId: string, update: EntryUpdate): void {
+  dispatch(
+    entriesApi.util.updateQueryData("getRecentEntries", undefined, (draft) => {
+      updateIn(draft.items, entryId, null, update);
+    }),
+  );
   for (const args of entriesApi.util.selectCachedArgsForQuery(state, "listEntries")) {
-    patches.push(
-      dispatch(
-        entriesApi.util.updateQueryData("listEntries", args, (draft) => {
-          for (const page of draft.pages) updateIn(page.items, entryId, args, update);
-        }),
-      ),
+    dispatch(
+      entriesApi.util.updateQueryData("listEntries", args, (draft) => {
+        for (const page of draft.pages) updateIn(page.items, entryId, args, update);
+      }),
     );
   }
-  return patches;
 }
 
 export const {
   useGetRecentEntriesQuery,
   useListEntriesInfiniteQuery,
+  useLazyPeekEntriesQuery,
   useCaptureEntryMutation,
   useUpdateEntryMutation,
   useDeleteEntryMutation,

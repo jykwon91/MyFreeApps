@@ -42,7 +42,8 @@ export function entryOf(text: string, listId: string, overrides: Partial<Entry> 
     id,
     list_id: listId,
     text,
-    client_id: id,
+    // The device's own id for the note, never the server's (rows are keyed by it).
+    client_id: `client-${seeded}`,
     captured_at: capturedAt,
     category_status: listId === UNSORTED.id ? CATEGORY_STATUS.FAILED : CATEGORY_STATUS.SORTED,
     confidence: null,

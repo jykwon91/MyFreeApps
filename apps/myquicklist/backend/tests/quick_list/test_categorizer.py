@@ -321,15 +321,41 @@ async def test_a_manual_retry_waits_for_a_slot_before_claiming(
 
     assert (await http.post(f"/entries/{failed.id}/categorize", headers=owner.headers)).status_code == 202
     queued = await load_entry(failed.id)
-    # Every slot is busy, so the retry hasn't claimed the entry yet.
+    # Every slot is busy, so the retry hasn't claimed the entry yet, but it already reads as pending.
     assert queued.category_attempts == 1
-    assert queued.category_status == CategoryStatus.FAILED
+    assert queued.category_status == CategoryStatus.PENDING
+    assert queued.category_error is None
+    assert queued.category_attempted_at is None
+    listed = await http.get("/entries", params={"q": "queued retry"}, headers=owner.headers)
+    assert listed.json()["items"][0]["category_status"] == CategoryStatus.PENDING
 
     claude.gate.set()
     await drain_tracked()
     done = await load_entry(failed.id)
     assert done.category_status == CategoryStatus.SORTED
     assert done.category_attempts == 2
+
+
+async def test_a_retried_unsure_entry_reads_pending_without_its_old_guess(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, CONFIDENCE_THRESHOLD - 0.1)
+    entry = await _capture_and_wait(http, owner, "maybe crackers")
+    claude.gate = asyncio.Event()
+
+    response = await http.post(f"/entries/{entry.id}/categorize", headers=owner.headers)
+    body = response.json()
+    assert body["category_status"] == CategoryStatus.PENDING
+    assert body["category_error"] is None
+    assert body["suggested_list_id"] is None
+    assert body["confidence"] is None
+
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    claude.gate.set()
+    await drain_tracked()
+    assert (await load_entry(entry.id)).category_status == CategoryStatus.SORTED
 
 
 async def test_a_manual_retry_leaves_a_sorted_entry_alone(

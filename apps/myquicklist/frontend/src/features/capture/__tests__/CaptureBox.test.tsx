@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -5,7 +6,7 @@ import CaptureBox from "@/features/capture/CaptureBox";
 
 function renderBox(save = vi.fn(async () => true), isSaving = false) {
   const onSaved = vi.fn();
-  render(<CaptureBox save={save} isSaving={isSaving} onSaved={onSaved} />);
+  render(<CaptureBox fieldRef={createRef<HTMLTextAreaElement>()} save={save} isSaving={isSaving} onSaved={onSaved} />);
   return { save, onSaved, field: screen.getByLabelText("What's on your mind?") };
 }
 
@@ -38,7 +39,28 @@ describe("CaptureBox", () => {
     const { save, field } = renderBox();
     fireEvent.change(field, { target: { value: "にほん" } });
     fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("asks for a jot with a Done key on phones", () => {
+    const { field } = renderBox();
+    expect(field).toHaveAttribute("placeholder", "Jot it down…");
+    expect(field).toHaveAttribute("enterkeyhint", "done");
+  });
+
+  it("says how many characters are left near the limit", () => {
+    const { field } = renderBox();
+    fireEvent.change(field, { target: { value: "a".repeat(9_600) } });
+    expect(screen.getByTestId("capture-notice")).toHaveTextContent("400 characters left.");
+  });
+
+  it("says when a paste was too long to fit", () => {
+    const { field } = renderBox();
+    fireEvent.paste(field, { clipboardData: { getData: () => "b".repeat(10_001) } });
+    expect(screen.getByTestId("capture-notice")).toHaveTextContent(
+      "Only the first 10,000 characters fit, so the rest of that paste was left out.",
+    );
   });
 
   it("keeps the words when the save fails", async () => {

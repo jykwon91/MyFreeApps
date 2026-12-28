@@ -9,11 +9,12 @@ import { toConsumeTag } from "@/utils/toConsumeTag";
 
 interface ConsumeTagPickerProps {
   tag: ConsumeTag | null;
+  disabled: boolean;
   onChange: (tag: ConsumeTag | null) => void;
 }
 
 /** A watch-and-listen note's tag ("Movie", or "+ Tag" when it has none) and its picker. */
-export default function ConsumeTagPicker({ tag, onChange }: ConsumeTagPickerProps) {
+export default function ConsumeTagPicker({ tag, disabled, onChange }: ConsumeTagPickerProps) {
   const label = tag === null ? ENTRY_COPY.addTag : CONSUME_TAG_LABELS[tag];
   const selected = tag === null ? NO_TAG_VALUE : tag;
   const options = [
@@ -22,7 +23,7 @@ export default function ConsumeTagPicker({ tag, onChange }: ConsumeTagPickerProp
   ];
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
+      <DropdownMenu.Trigger asChild disabled={disabled}>
         <button
           type="button"
           className={`${CHIP_BUTTON_CLASS} border bg-card text-foreground`}

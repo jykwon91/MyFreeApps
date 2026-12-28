@@ -3,6 +3,9 @@
  * notes, last once empty), Back and Forward between tabs, a debounced search
  * over every list, the empty states, a first-load error with Try again, the
  * skeleton matching the loaded layout, Load more, and 44px targets on a phone.
+ * A checklist with only done notes says All done; Unsorted keeps its tab
+ * place while it empties; counts are their own badge; the move menu lists in
+ * the same order on Lists and Capture.
  */
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
@@ -10,7 +13,10 @@ import { PHONE_VIEWPORT } from "@platform/ui/test-support/constants/phoneViewpor
 import { createGate } from "@platform/ui/test-support/gate";
 import { stubSignedInShell } from "@platform/ui/test-support/mockSession";
 import {
+  ALL_DONE,
   ALL_SORTED,
+  JUST_CAPTURED,
+  SHOW_DONE,
   CLEAR_SEARCH,
   LISTS_LOAD_FAILED,
   LISTS_TABS,
@@ -198,4 +204,57 @@ test.describe("on a phone", () => {
     await page.getByRole("tab", { name: "To watch and listen 1" }).click();
     await expectTouchSized(page.getByTestId("consume-tag"));
   });
+});
+
+test("a checklist with everything done says All done, and Show done lists them", async ({ page }) => {
+  await stubSignedInShell(page);
+  await stubQuickListApi(page, { entries: [entryOf("eggs", GROCERIES.id, { done: true })] });
+  await page.goto(`/lists?list=${GROCERIES.id}`);
+
+  await expect(page.getByRole("heading", { name: ALL_DONE })).toBeVisible();
+  await expect(page.getByRole("button", { name: SHOW_DONE })).toHaveCount(1);
+  await page.getByRole("button", { name: SHOW_DONE }).click();
+  await expect(page.getByRole("list", { name: "Done" }).getByTestId("entry-row")).toHaveText(/eggs/);
+});
+
+test("Unsorted keeps its tab place as it empties, and each count is its own badge", async ({ page }) => {
+  await stubSignedInShell(page);
+  const loose = entryOf("loose note", UNSORTED.id);
+  await stubQuickListApi(page, { entries: [loose, entryOf("roof tent", CAMPING.id)] });
+  await page.goto(`/lists?list=${UNSORTED.id}`);
+
+  const before = await tabNames(page);
+  expect(before[0]).toBe("Unsorted 1");
+  const unsortedTab = page.getByRole("tab", { name: "Unsorted 1" });
+  await expect(unsortedTab.getByTestId("tab-badge")).toHaveText("1");
+
+  await page.getByRole("tabpanel").getByRole("button", { name: moveMenu("Unsorted") }).click();
+  await page.getByRole("menuitemradio", { name: APP_IDEAS.name }).click();
+  await expect(page.getByRole("tab", { name: "Unsorted 0" })).toBeVisible();
+  expect((await tabNames(page))[0]).toBe("Unsorted 0");
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Unsorted 0" })).toBeVisible();
+  expect((await tabNames(page)).at(-1)).toBe("Unsorted 0");
+});
+
+test("the move menu lists in the same order on Lists and on Capture", async ({ page }) => {
+  await stubSignedInShell(page);
+  await stubQuickListApi(page, { entries: [entryOf("tarp", CAMPING.id), entryOf("loose", UNSORTED.id)] });
+
+  await page.goto(`/lists?list=${CAMPING.id}`);
+  await page.getByRole("tabpanel").getByRole("button", { name: moveMenu(CAMPING.name) }).click();
+  const onLists = await page.getByRole("menuitemradio").allTextContents();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/");
+  await page
+    .getByRole("list", { name: JUST_CAPTURED })
+    .getByTestId("entry-row")
+    .filter({ hasText: "tarp" })
+    .getByRole("button", { name: moveMenu(CAMPING.name) })
+    .click();
+  const onCapture = await page.getByRole("menuitemradio").allTextContents();
+  expect(onLists).toEqual(onCapture);
+  expect(onLists).toEqual(["Unsorted", CAMPING.name, APP_IDEAS.name, SOFTWARE.name, WATCH.name, GROCERIES.name]);
 });

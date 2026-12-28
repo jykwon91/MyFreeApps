@@ -116,6 +116,10 @@ def upgrade() -> None:
     op.create_index("ix_entry_user_captured", "entry", ["user_id", "captured_at", "id"])
     op.create_index("ix_entry_list_captured", "entry", ["list_id", "captured_at", "id"])
     op.create_index(
+        "ix_entry_suggested_list_user", "entry", ["suggested_list_id", "user_id"],
+        postgresql_where=sa.text("suggested_list_id IS NOT NULL"),
+    )
+    op.create_index(
         "ix_entry_user_auto_retryable", "entry", ["user_id", "captured_at"],
         postgresql_where=sa.text(AUTO_RETRY_WHERE),
     )

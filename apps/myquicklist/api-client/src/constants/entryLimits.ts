@@ -9,3 +9,6 @@ export const ENTRIES_PAGE_SIZE = 50;
 
 /** The first page has no cursor: it starts at the newest capture. */
 export const FIRST_ENTRIES_CURSOR = null;
+
+/** "N characters left." shows once this few are left. */
+export const NEAR_LIMIT_REMAINING = 500;
