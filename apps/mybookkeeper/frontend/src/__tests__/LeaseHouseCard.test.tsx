@@ -64,6 +64,10 @@ describe("LeaseHouseCard", () => {
     await waitFor(() => expect(showSuccess).toHaveBeenCalledWith(LEASE_PROPERTY_MESSAGES.saved));
   });
 
+  it("says the new house covers rent from now on, not rent already filed", () => {
+    expect(LEASE_PROPERTY_MESSAGES.saved).toContain("from now on");
+  });
+
   it("says so when the save fails", async () => {
     const { showError } = await import("@platform/ui");
     mockUpdate.mockReturnValue({ unwrap: vi.fn().mockRejectedValue({ status: 500 }) });

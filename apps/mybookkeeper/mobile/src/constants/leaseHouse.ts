@@ -15,7 +15,7 @@ export const LEASE_HOUSE_MESSAGES = {
   unknownHouse: "A house that isn't in your list.",
   save: "Save house",
   saving: "Saving…",
-  saved: "House saved. Rent from this tenant is filed under it now.",
+  saved: "House saved. Rent from this tenant is filed under it from now on.",
   saveFailed: "Couldn't save the house. Want to try again?",
   propertyNotFound: "I couldn't find that house anymore. Pick another one.",
   listingMismatch: "That listing is for a different house than the one you picked. Pick the listing's house instead.",
