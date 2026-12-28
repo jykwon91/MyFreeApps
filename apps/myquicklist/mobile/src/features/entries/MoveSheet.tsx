@@ -1,4 +1,4 @@
-import { OptionRow, OptionSheet } from "@platform/mobile";
+import { LoadingButton, OptionSheet, useTheme } from "@platform/mobile";
 import { CHIP_COPY, ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
 import { useMemo } from "react";
@@ -15,10 +15,17 @@ interface MoveSheetProps {
   onRetry: () => void;
   onDelete: () => void;
   onClose: () => void;
+  /** After it has finished closing, such as to put the keyboard back. */
+  onClosed?: () => void;
 }
 
-/** "Move to…": every list (the note's own ticked), then Try sorting again (for a stalled note) and Delete. */
-export default function MoveSheet({ isOpen, lists, currentListId, canRetry, onMove, onRetry, onDelete, onClose }: MoveSheetProps) {
+/**
+ * "Move to…": every list (the note's own ticked). Under them, apart from the
+ * choices and as plain buttons, Try sorting again (for a stalled note) and a
+ * red Delete.
+ */
+export default function MoveSheet({ isOpen, lists, currentListId, canRetry, onMove, onRetry, onDelete, onClose, onClosed }: MoveSheetProps) {
+  const { colors, spacing } = useTheme();
   const options = useMemo(() => lists.map((list) => ({ value: list.id, label: list.name })), [lists]);
 
   function moveTo(listId: string): void {
@@ -33,19 +40,20 @@ export default function MoveSheet({ isOpen, lists, currentListId, canRetry, onMo
   return (
     <OptionSheet
       footer={
-        <View>
+        <View style={{ gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
           {canRetry ? (
-            <View testID={TEST_IDS.moveSheetRetry}>
-              <OptionRow isSelected={false} label={CHIP_COPY.trySortingAgain} onPress={() => choose(onRetry)} />
-            </View>
+            <LoadingButton onPress={() => choose(onRetry)} testID={TEST_IDS.moveSheetRetry} variant="secondary">
+              {CHIP_COPY.trySortingAgain}
+            </LoadingButton>
           ) : null}
-          <View testID={TEST_IDS.moveSheetDelete}>
-            <OptionRow isSelected={false} label={ENTRY_COPY.deleteNow} onPress={() => choose(onDelete)} />
-          </View>
+          <LoadingButton onPress={() => choose(onDelete)} testID={TEST_IDS.moveSheetDelete} variant="destructive">
+            {ENTRY_COPY.deleteNow}
+          </LoadingButton>
         </View>
       }
       isOpen={isOpen}
       onClose={onClose}
+      onClosed={onClosed}
       onSelect={(listId) => choose(() => moveTo(listId))}
       options={options}
       title={ENTRY_COPY.moveSheetTitle}

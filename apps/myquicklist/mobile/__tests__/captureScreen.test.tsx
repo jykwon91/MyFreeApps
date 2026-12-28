@@ -2,16 +2,16 @@ import { GROCERIES, UNSORTED, entryOf } from "@myquicklist/api-client/__tests__/
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
+import { AccessibilityInfo, AppState, Platform, type AppStateStatus } from "react-native";
 import * as Haptics from "expo-haptics";
+import { forgetFocusedFields, lastFocusedField } from "@platform/mobile/test-support/focusedField";
 import CaptureScreen from "../src/features/capture/CaptureScreen";
+import ListsScreen from "../src/features/lists/ListsScreen";
 import { entryPage } from "./support/entryPage";
+import { resetMockParams, setScreenFocused } from "./support/mockRouter";
 import { renderScreen, resetScreenStore } from "./support/renderScreen";
 
-jest.mock("expo-router", () => {
-  const { useEffect } = jest.requireActual<typeof import("react")>("react");
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]), router: { navigate: jest.fn(), setParams: jest.fn() } };
-});
+jest.mock("expo-router", () => jest.requireActual("./support/mockRouter").MOCK_ROUTER);
 jest.mock("../src/lib/session", () => jest.requireActual("./support/mockSession").MOCK_SESSION);
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 let mockIds = 0;
@@ -30,6 +30,8 @@ let sent: SentRequest[];
 let saveStatus = 201;
 let deleted = false;
 let answered: Promise<void> = Promise.resolve();
+let saveAnswered: Promise<void> = Promise.resolve();
+let savedStatus: "pending" | "sorted" = "pending";
 
 function routes() {
   return serve({
@@ -38,7 +40,11 @@ function routes() {
       await answered;
       return { status: 200, data: deleted ? entryPage() : entryPage(FILED) };
     },
-    "POST /entries": (body) => ({ status: saveStatus, data: entryOf({ id: "e2", client_id: String(body.client_id), text: String(body.text) }) }),
+    "POST /entries": async (body) => {
+      await saveAnswered;
+      const id = `saved-${String(body.client_id)}`;
+      return { status: saveStatus, data: entryOf({ id, client_id: String(body.client_id), text: String(body.text), category_status: savedStatus }) };
+    },
     "PATCH /entries/e1": (body) => ({ status: 200, data: { ...FILED, ...body } }),
     "DELETE /entries/e1": () => {
       deleted = true;
@@ -67,12 +73,17 @@ beforeEach(() => {
   saveStatus = 201;
   deleted = false;
   answered = Promise.resolve();
+  saveAnswered = Promise.resolve();
+  savedStatus = "pending";
+  resetMockParams();
+  forgetFocusedFields();
   sent = routes();
 });
 
 afterEach(() => {
   resetScreenStore();
   jest.clearAllMocks();
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -179,5 +190,125 @@ describe("CaptureScreen", () => {
 
     await act(async () => moveApp("background"));
     await waitFor(() => expect(sent.some((request) => request.route === "DELETE /entries/e1")).toBe(true));
+  });
+
+  it("clears the box at once, so the next note can go while the first is still sending", async () => {
+    let answerSaves = () => {};
+    saveAnswered = new Promise((resolve) => {
+      answerSaves = resolve;
+    });
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    await fireEvent.changeText(field(), "milk");
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    expect(field().props.value).toBe("");
+    expect(lastFocusedField()).toBe("What's on your mind?");
+
+    await fireEvent.changeText(field(), "eggs");
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    expect(field().props.value).toBe("");
+    const posts = () => sent.filter((request) => request.route === "POST /entries");
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect(posts().map((request) => request.body.text)).toEqual(["milk", "eggs"]);
+    expect(posts()[1]?.body.client_id).not.toBe(posts()[0]?.body.client_id);
+
+    await act(async () => answerSaves());
+    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2));
+    expect(field().props.value).toBe("");
+  });
+
+  it("puts a failed note back ahead of what was typed since, on its own line, and keeps the cursor", async () => {
+    saveStatus = 500;
+    let answerSave = () => {};
+    saveAnswered = new Promise((resolve) => {
+      answerSave = resolve;
+    });
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    await fireEvent.changeText(field(), "milk");
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    await fireEvent.changeText(field(), "eggs");
+    forgetFocusedFields();
+
+    await act(async () => answerSave());
+    expect(await screen.findByRole("alert", { name: "Couldn't save. Your note is still in the box, so press Save to try again." })).toBeTruthy();
+    expect(field().props.value).toBe("milk\neggs");
+    expect(lastFocusedField()).toBeUndefined();
+  });
+
+  it("opens the keyboard on the note box when the tab shows again, and back from the background", async () => {
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    expect(lastFocusedField()).toBe("What's on your mind?");
+
+    forgetFocusedFields();
+    await act(async () => setScreenFocused(false));
+    await act(async () => setScreenFocused(true));
+    expect(lastFocusedField()).toBe("What's on your mind?");
+
+    forgetFocusedFields();
+    await act(async () => moveApp("background"));
+    await act(async () => moveApp("active"));
+    expect(lastFocusedField()).toBe("What's on your mind?");
+  });
+
+  it("says Saved only for a note that won't be sorted, since a sorted one says where it went", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("oat milk");
+    await fireEvent.changeText(field(), "milk");
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1));
+    expect(announce.mock.calls.some(([text]) => text === "Saved.")).toBe(false);
+
+    savedStatus = "sorted";
+    await fireEvent.changeText(field(), "eggs");
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    await waitFor(() => expect(announce.mock.calls.some(([text]) => text === "Saved.")).toBe(true));
+  });
+
+  it("hides a note deleted on one tab on the other too, with one Undo for both", async () => {
+    serve({
+      "GET /lists": () => ({ status: 200, data: [{ ...GROCERIES, sort_order: -1 }, UNSORTED] }),
+      "GET /entries": () => ({ status: 200, data: deleted ? entryPage() : entryPage(FILED) }),
+      "DELETE /entries/e1": () => {
+        deleted = true;
+        return { status: 204 };
+      },
+    });
+    await renderScreen(
+      <>
+        <CaptureScreen />
+        <ListsScreen />
+      </>,
+    );
+    await waitFor(() => expect(screen.getAllByText("oat milk")).toHaveLength(2));
+    await act(async () => fireEvent(screen.getAllByText("oat milk")[0]!, "accessibilityAction", { nativeEvent: { actionName: "delete" } }));
+    expect(screen.queryAllByText("oat milk")).toHaveLength(0);
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getAllByText("oat milk")).toHaveLength(2);
+  });
+
+  it("asks for one delete only, however often the same note's Delete is pressed", async () => {
+    await renderScreen(<CaptureScreen />);
+    const note = await screen.findByText("oat milk");
+    await act(async () => fireEvent(note, "accessibilityAction", { nativeEvent: { actionName: "delete" } }));
+    await act(async () => fireEvent(note, "accessibilityAction", { nativeEvent: { actionName: "delete" } }));
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    expect(noteText()).toBeTruthy();
+    expect(sent.some((request) => request.route === "DELETE /entries/e1")).toBe(false);
+  });
+
+  it("puts the keyboard back once the move sheet has closed", async () => {
+    // Android says a sheet has closed as soon as it does; iOS waits on the Modal's own dismiss.
+    jest.replaceProperty(Platform, "OS", "android");
+    await renderScreen(<CaptureScreen />);
+    await fireEvent.press(await screen.findByLabelText("Groceries: move to another list"));
+    forgetFocusedFields();
+    await fireEvent.press(screen.getByRole("radio", { name: "Groceries" }));
+    await waitFor(() => expect(lastFocusedField()).toBe("What's on your mind?"));
+    expect(sent.some((request) => request.route === "PATCH /entries/e1")).toBe(false);
   });
 });

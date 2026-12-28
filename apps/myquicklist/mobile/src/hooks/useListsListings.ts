@@ -24,6 +24,7 @@ export function useListsListings(
   const search = useEntryListing(isSearching ? { q: query } : null, listsById, options);
   const listArgs = selected === undefined || isSearching ? null : { listId: selected.id, ...(isChecklist ? { done: false } : {}) };
   const open = useEntryListing(listArgs, listsById, options);
+  const hasOpenListing = listArgs !== null;
   const isDoneShown = selected !== undefined && doneShownFor === selected.id;
   const nothingOpen = open.entries !== undefined && open.entries.length === 0;
   const needsDone = isChecklist && !isSearching && (isDoneShown || nothingOpen);
@@ -35,9 +36,11 @@ export function useListsListings(
   const { retry: retryOpen } = open;
   const { retry: retryDone } = done;
   const refresh = useCallback((): Promise<unknown> => {
+    // A listing with nothing to load (no list chosen yet, or the lists failed) has nothing to refetch.
     if (isSearching) return retrySearch();
+    if (!hasOpenListing) return Promise.resolve();
     return Promise.all([retryOpen(), needsDone ? retryDone() : undefined]);
-  }, [isSearching, needsDone, retrySearch, retryOpen, retryDone]);
+  }, [isSearching, hasOpenListing, needsDone, retrySearch, retryOpen, retryDone]);
 
   return { search, open, done, isDoneShown, toggleDone, refresh };
 }

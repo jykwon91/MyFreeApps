@@ -1,7 +1,7 @@
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import { Pressable, Text } from "react-native";
-import { SWIPE_ACTION_WIDTH } from "../../constants/entryRow";
+import { SWIPE_ACTION_WIDTH } from "../../constants/swipe";
 import { TEST_IDS } from "../../constants/testIds";
 
 interface SwipeDeleteActionProps {

@@ -10,7 +10,7 @@ export function usePageCaptureEntry(): { save: (text: string) => Promise<boolean
   const { showError } = useToast();
   const save = useCallback(
     async (text: string): Promise<boolean> => {
-      const saved = await capture(text);
+      const saved = (await capture(text)) !== null;
       if (!saved && text.trim() !== "") showError(CAPTURE_COPY.saveFailed);
       return saved;
     },

@@ -7,18 +7,16 @@ import { LIST_KIND } from "@myquicklist/api-client/constants/listKind";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import { entryChip } from "@myquicklist/api-client/utils/chipLabel";
 import { isUnsaved } from "@myquicklist/api-client/utils/isUnsaved";
-import { useState } from "react";
+import { memo } from "react";
 import { Text, View, type AccessibilityActionEvent, type TextStyle, type ViewStyle } from "react-native";
+import { ENTRY_SHEET } from "../../constants/entrySheet";
 import { ROW_ACTION } from "../../constants/rowAction";
 import { TEST_IDS } from "../../constants/testIds";
-import { useEntryRowActions } from "../../hooks/useEntryRowActions";
 import type { EntryRowContext } from "../../types/EntryRowContext";
 import { rowAccessibilityActions } from "../../utils/rowAccessibilityActions";
 import EntryChipButton from "./EntryChipButton";
 import EntryDoneBox from "./EntryDoneBox";
-import MoveSheet from "./MoveSheet";
 import SwipeToDelete from "./SwipeToDelete";
-import TagSheet from "./TagSheet";
 
 interface EntryRowProps {
   entry: Entry;
@@ -26,18 +24,16 @@ interface EntryRowProps {
 }
 
 /**
- * One note: its words, its chip (the move sheet), the done box on a checklist
- * and the tag on a watch-and-listen list. Swipe left to delete. Everything the
- * buttons and the swipe do is also on the words' screen-reader actions. Until
- * the server has the note, its controls are disabled.
+ * One note: its words, its chip (opens the screen's move sheet), the done box
+ * on a checklist and the tag on a watch-and-listen list. Swipe left to delete.
+ * Everything the buttons and the swipe do is also on the words' screen-reader
+ * actions. Until the server has the note, its controls are disabled. It holds
+ * no state or requests of its own: the screen's actions and sheet serve every row.
  */
-export default function EntryRow({ entry, context }: EntryRowProps) {
+function EntryRow({ entry, context }: EntryRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
-  const { lists, listsById, stalledIds, requestDelete } = context;
-  const actions = useEntryRowActions(entry.id, listsById);
-  const [isMoveOpen, setIsMoveOpen] = useState(false);
-  const [isTagOpen, setIsTagOpen] = useState(false);
+  const { listsById, stalledIds, requestDelete, actions, openSheet } = context;
   const chip = entryChip(entry, listsById, stalledIds.has(entry.client_id));
   const unsaved = isUnsaved(entry);
   const kind = listsById.get(entry.list_id)?.kind;
@@ -48,6 +44,10 @@ export default function EntryRow({ entry, context }: EntryRowProps) {
   const isStalled = chip.tone === CHIP_TONE.STALLED;
   const tagLabel = entry.consume_tag === null ? ENTRY_COPY.addTag : CONSUME_TAG_LABELS[entry.consume_tag];
   const deleteEntry = () => requestDelete(entry.id);
+  const openMove = () => openSheet(entry, ENTRY_SHEET.MOVE);
+  const openTag = () => openSheet(entry, ENTRY_SHEET.TAG);
+  const setDone = (done: boolean) => actions.setDone(entry.id, done);
+  const retrySort = () => actions.retrySort(entry.id);
   const textStyle: TextStyle = entry.done
     ? { fontSize: fontSize.md, color: colors.mutedForeground, textDecorationLine: "line-through" }
     : { fontSize: fontSize.md, color: colors.foreground };
@@ -67,19 +67,19 @@ export default function EntryRow({ entry, context }: EntryRowProps) {
   function onAccessibilityAction(event: AccessibilityActionEvent): void {
     switch (event.nativeEvent.actionName) {
       case ROW_ACTION.MOVE:
-        setIsMoveOpen(true);
+        openMove();
         break;
       case ROW_ACTION.CONFIRM:
-        if (confirm !== null) actions.move(confirm.listId);
+        if (confirm !== null) actions.move(entry.id, confirm.listId);
         break;
       case ROW_ACTION.RETRY:
-        actions.retrySort();
+        retrySort();
         break;
       case ROW_ACTION.DONE:
-        actions.setDone(!entry.done);
+        setDone(!entry.done);
         break;
       case ROW_ACTION.TAG:
-        setIsTagOpen(true);
+        openTag();
         break;
       case ROW_ACTION.DELETE:
         deleteEntry();
@@ -101,40 +101,31 @@ export default function EntryRow({ entry, context }: EntryRowProps) {
         }}
         testID={TEST_IDS.entryRow}
       >
-        {isChecklist ? <EntryDoneBox disabled={unsaved} done={entry.done} onToggle={actions.setDone} text={entry.text} /> : null}
+        {isChecklist ? <EntryDoneBox disabled={unsaved} done={entry.done} onToggle={setDone} text={entry.text} /> : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text accessibilityActions={accessibilityActions} onAccessibilityAction={onAccessibilityAction} style={textStyle} testID={TEST_IDS.entryText}>
             {entry.text}
           </Text>
           <View style={controlsStyle}>
-            <EntryChipButton chip={chip} disabled={unsaved} onPress={() => setIsMoveOpen(true)} />
+            <EntryChipButton chip={chip} disabled={unsaved} onPress={openMove} />
             {confirm !== null ? (
-              <ChipButton accessibilityLabel={confirm.ariaLabel} disabled={unsaved} label={confirm.label} onPress={() => actions.move(confirm.listId)} />
+              <ChipButton accessibilityLabel={confirm.ariaLabel} disabled={unsaved} label={confirm.label} onPress={() => actions.move(entry.id, confirm.listId)} />
             ) : null}
             {retry !== null ? (
-              <LoadingButton isLoading={actions.isRetrying} loadingText={retry.label} onPress={actions.retrySort} testID={TEST_IDS.chipAction} variant="ghost">
+              <LoadingButton isLoading={actions.retryingIds.has(entry.id)} loadingText={retry.label} onPress={retrySort} testID={TEST_IDS.chipAction} variant="ghost">
                 {retry.label}
               </LoadingButton>
             ) : null}
             {isConsume ? (
               <View testID={TEST_IDS.entryTag}>
-                <ChipButton accessibilityLabel={`${ENTRY_COPY.tagMenuLabel}: ${tagLabel}`} disabled={unsaved} label={tagLabel} onPress={() => setIsTagOpen(true)} />
+                <ChipButton accessibilityLabel={`${ENTRY_COPY.tagMenuLabel}: ${tagLabel}`} disabled={unsaved} label={tagLabel} onPress={openTag} />
               </View>
             ) : null}
           </View>
         </View>
-        <MoveSheet
-          canRetry={isStalled}
-          currentListId={entry.list_id}
-          isOpen={isMoveOpen}
-          lists={lists}
-          onClose={() => setIsMoveOpen(false)}
-          onDelete={deleteEntry}
-          onMove={actions.move}
-          onRetry={actions.retrySort}
-        />
-        {isConsume ? <TagSheet isOpen={isTagOpen} onChange={actions.setTag} onClose={() => setIsTagOpen(false)} tag={entry.consume_tag} /> : null}
       </View>
     </SwipeToDelete>
   );
 }
+
+export default memo(EntryRow);

@@ -1,6 +1,7 @@
 import type { AppStateStatus } from "react-native";
 
-/** The AppState the app is in while it's on screen; anything else is on its way out or in the background. */
+/** AppState values the app checks. "unknown" is iOS before its first report, when the app is starting in front. */
 export const APP_STATE = {
   ACTIVE: "active",
+  UNKNOWN: "unknown",
 } as const satisfies Record<string, AppStateStatus>;

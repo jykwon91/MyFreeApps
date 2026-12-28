@@ -1,23 +1,32 @@
-import { SearchField, useRefresh, useTheme } from "@platform/mobile";
+import { useRefresh, useTheme } from "@platform/mobile";
 import { useDebouncedValue } from "@platform/core/hooks/useDebouncedValue";
-import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import { LIST_PARAM, SEARCH_DEBOUNCE_MS, SEARCH_PARAM } from "@myquicklist/api-client/constants/listsSearchParams";
 import { useStableTabOrder } from "@myquicklist/api-client/hooks/useStableTabOrder";
 import { useGetListsQuery } from "@myquicklist/api-client/store/listsApi";
+import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
 import { listsById } from "@myquicklist/api-client/utils/listsById";
 import { selectedListId } from "@myquicklist/api-client/utils/orderListTabs";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { SectionList } from "react-native";
+import { KEYBOARD_DISMISS_MODE } from "../../constants/keyboard";
 import { TEST_IDS } from "../../constants/testIds";
 import { useActiveScreen } from "../../hooks/useActiveScreen";
 import { useAnnouncer } from "../../hooks/useAnnouncer";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
+import { useEntryActions } from "../../hooks/useEntryActions";
+import { useEntrySheet } from "../../hooks/useEntrySheet";
 import { useListsListings } from "../../hooks/useListsListings";
-import type { ListingFrame } from "../../types/ListingFrame";
+import type { EntryRowContext } from "../../types/EntryRowContext";
+import type { ListingSection } from "../../types/ListingSection";
 import type { ListsParams } from "../../types/ListsParams";
-import ListsBody from "./ListsBody";
+import { listsSections } from "../../utils/listsSections";
+import EntryRow from "../entries/EntryRow";
+import EntrySheets from "../entries/EntrySheets";
+import ListingSectionFooter from "./ListingSectionFooter";
+import ListingSectionHeader from "./ListingSectionHeader";
+import ListsHeader from "./ListsHeader";
 
 const NO_LISTS: readonly QuickList[] = [];
 
@@ -25,7 +34,8 @@ const NO_LISTS: readonly QuickList[] = [];
  * Every list as a segment and a search over all of them, held in the route's
  * params like the web's URL (?list=<id>&q=<text>). Both change in place, so
  * Back leaves the tab. With no list chosen the first segment is, and the
- * order holds while counts change (see useStableTabOrder). Pull to refresh.
+ * order holds while counts change (see useStableTabOrder). The notes are one
+ * virtualised list (open, then done); pull to refresh, drag to lower the keyboard.
  */
 export default function ListsScreen() {
   const { colors, spacing } = useTheme();
@@ -45,11 +55,14 @@ export default function ListsScreen() {
   const announce = useAnnouncer(isActive);
   const listings = useListsListings(selected, query, byId, { announce, isActive });
   const { hiddenIds, requestDelete } = useDeferredDelete();
+  const actions = useEntryActions(byId);
+  const sheet = useEntrySheet();
   const stalledIds = query === "" ? listings.open.stalledIds : listings.search.stalledIds;
-  const frame: ListingFrame = useMemo(
-    () => ({ rows: { lists, listsById: byId, stalledIds, requestDelete }, hiddenIds }),
-    [lists, byId, stalledIds, requestDelete, hiddenIds],
+  const context: EntryRowContext = useMemo(
+    () => ({ lists, listsById: byId, stalledIds, actions, requestDelete, openSheet: sheet.open }),
+    [lists, byId, stalledIds, actions, requestDelete, sheet.open],
   );
+  const sections = listsSections(listsQuery.data !== undefined, query, selected, listings, hiddenIds);
 
   useEffect(() => {
     if ((params[SEARCH_PARAM] ?? "") === query) return;
@@ -77,34 +90,37 @@ export default function ListsScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{ paddingVertical: spacing.md, gap: spacing.md }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={refreshControl}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
-      <View style={{ paddingHorizontal: spacing.lg }} testID={TEST_IDS.listsSearch}>
-        <SearchField
-          accessibilityLabel={LISTS_COPY.searchLabel}
-          onChangeText={setSearchText}
-          onClear={() => setSearchText("")}
-          placeholder={LISTS_COPY.searchLabel}
-          value={searchText}
-        />
-      </View>
-      <ListsBody
-        frame={frame}
-        isError={listsQuery.isError}
-        isLoading={listsQuery.isLoading}
-        isRetrying={listsQuery.isFetching}
-        lists={listsQuery.data}
-        listings={listings}
-        onRetry={retryLists}
-        onSelect={selectList}
-        query={query}
-        selected={selected}
-        tabs={tabs}
+    <>
+      <SectionList<Entry, ListingSection>
+        ListHeaderComponent={
+          <ListsHeader
+            isError={listsQuery.isError}
+            isLoading={listsQuery.isLoading}
+            isRetrying={listsQuery.isFetching}
+            isSearching={query !== ""}
+            lists={listsQuery.data}
+            onRetry={retryLists}
+            onSearchText={setSearchText}
+            onSelect={selectList}
+            searchText={searchText}
+            selected={selected}
+            tabs={tabs}
+          />
+        }
+        contentContainerStyle={{ paddingVertical: spacing.md }}
+        keyExtractor={(entry) => entry.client_id}
+        keyboardDismissMode={KEYBOARD_DISMISS_MODE}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        renderItem={({ item }) => <EntryRow context={context} entry={item} />}
+        renderSectionFooter={({ section }) => <ListingSectionFooter list={selected} listings={listings} query={query} section={section} />}
+        renderSectionHeader={({ section }) => <ListingSectionHeader list={selected} listings={listings} section={section} />}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+        style={{ flex: 1, backgroundColor: colors.background }}
+        testID={query === "" ? TEST_IDS.listEntries : TEST_IDS.searchResults}
       />
-    </ScrollView>
+      <EntrySheets context={context} isOpen={sheet.isOpen} onClose={sheet.close} target={sheet.target} />
+    </>
   );
 }

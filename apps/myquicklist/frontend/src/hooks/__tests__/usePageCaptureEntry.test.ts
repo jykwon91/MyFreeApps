@@ -22,14 +22,14 @@ beforeEach(() => {
 
 describe("usePageCaptureEntry", () => {
   it("says so in a toast when a save fails", async () => {
-    save.mockResolvedValueOnce(false);
+    save.mockResolvedValueOnce(null);
     const { result } = renderHook(() => usePageCaptureEntry());
     await act(async () => expect(await result.current.save("eggs")).toBe(false));
     expect(showError).toHaveBeenCalledWith("Couldn't save. Your note is still in the box, so press Save to try again.");
   });
 
   it("stays quiet when it saved", async () => {
-    save.mockResolvedValueOnce(true);
+    save.mockResolvedValueOnce({ id: "e1" });
     const { result } = renderHook(() => usePageCaptureEntry());
     await act(async () => expect(await result.current.save("eggs")).toBe(true));
     expect(showError).not.toHaveBeenCalled();

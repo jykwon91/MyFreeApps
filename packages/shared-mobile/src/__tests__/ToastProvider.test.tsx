@@ -4,6 +4,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text } from "react-native";
 import { type IKeyboardState, useKeyboardState } from "react-native-keyboard-controller";
 import ToastProvider from "../components/ToastProvider";
 import { useToast } from "../hooks/useToast";
+import { useToastBottomInset } from "../hooks/useToastBottomInset";
 import { spacing } from "../theme/spacing";
 
 function Sender() {
@@ -197,5 +198,67 @@ describe("ToastProvider", () => {
     await fireEvent.press(screen.getByText("Save it"));
     expect(screen.getByRole("alert", { name: "Saved" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("tells an action's onDismiss when another toast replaces it or dismissToast hides it, and not when it's pressed", async () => {
+    const unused = jest.fn();
+    function UndoSender() {
+      const { showToast, dismissToast } = useToast();
+      return (
+        <>
+          <Pressable onPress={() => showToast("Deleted.", "success", { label: "Undo", onPress: jest.fn(), onDismiss: unused })}>
+            <Text>Delete</Text>
+          </Pressable>
+          <Pressable onPress={() => showToast("Saved")}>
+            <Text>Save</Text>
+          </Pressable>
+          <Pressable onPress={() => dismissToast("Deleted.")}>
+            <Text>Leave</Text>
+          </Pressable>
+        </>
+      );
+    }
+    await render(
+      <ToastProvider bottomOffset={0}>
+        <UndoSender />
+      </ToastProvider>,
+    );
+    await fireEvent.press(screen.getByText("Delete"));
+    await fireEvent.press(screen.getByText("Save"));
+    expect(unused).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText("Delete"));
+    await fireEvent.press(screen.getByText("Leave"));
+    expect(unused).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert", { name: "Deleted." })).toBeNull();
+
+    await fireEvent.press(screen.getByText("Delete"));
+    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(unused).toHaveBeenCalledTimes(2);
+  });
+
+  it("sits above a screen's pinned bar while the screen asks, and back in its usual place after", async () => {
+    function PinnedBarScreen({ isShowing }: { isShowing: boolean }) {
+      useToastBottomInset(120, isShowing);
+      return <Sender />;
+    }
+    const tree = await render(
+      <ToastProvider bottomOffset={80}>
+        <PinnedBarScreen isShowing />
+      </ToastProvider>,
+    );
+    await fireEvent.press(screen.getByText("Send"));
+    const bottom = () => StyleSheet.flatten(screen.getByRole("alert").parent?.props.style).bottom;
+    expect(bottom()).toBe(200);
+
+    await tree.rerender(
+      <ToastProvider bottomOffset={80}>
+        <PinnedBarScreen isShowing={false} />
+      </ToastProvider>,
+    );
+    expect(bottom()).toBe(80);
   });
 });

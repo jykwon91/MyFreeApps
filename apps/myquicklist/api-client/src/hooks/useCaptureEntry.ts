@@ -1,34 +1,34 @@
 import { useCallback, useRef } from "react";
 import { useCaptureEntryMutation } from "../store/entriesApi";
+import type { Entry } from "../types/entry/entry";
 import type { EntryCreateRequest } from "../types/entry/entry-create-request";
 
 /**
- * Saves a note; resolves false when it couldn't (the caller says so, in a
- * toast). A failed save keeps its client_id (and capture time), so saving
- * again sends the same capture: if the first request did reach the server,
- * the retry gets that entry back instead of a duplicate. Changing the words
- * first makes it a new capture.
+ * Saves a note; resolves the saved entry, or null when it couldn't (the
+ * caller says so). Several saves may be on their way at once, each its own
+ * capture. A failed save keeps its client_id (and capture time) under its
+ * words, so saving the same words again sends the same capture: if the first
+ * request did reach the server, the retry gets that entry back instead of a
+ * duplicate. Changed words make a new capture.
  *
  * `newClientId` makes a capture's id: the browser's `crypto.randomUUID`, or
  * expo-crypto's on the phone, where Hermes has no `crypto`.
  */
-export function useCaptureEntry(newClientId: () => string): { save: (text: string) => Promise<boolean>; isSaving: boolean } {
+export function useCaptureEntry(newClientId: () => string): { save: (text: string) => Promise<Entry | null>; isSaving: boolean } {
   const [capture, { isLoading }] = useCaptureEntryMutation();
-  const unsaved = useRef<EntryCreateRequest | null>(null);
+  const failed = useRef(new Map<string, EntryCreateRequest>());
 
   const save = useCallback(
-    async (raw: string): Promise<boolean> => {
+    async (raw: string): Promise<Entry | null> => {
       const text = raw.trim();
-      if (text === "") return false;
-      if (unsaved.current?.text !== text) {
-        unsaved.current = { text, client_id: newClientId(), captured_at: new Date().toISOString() };
-      }
+      if (text === "") return null;
+      const request = failed.current.get(text) ?? { text, client_id: newClientId(), captured_at: new Date().toISOString() };
+      failed.current.delete(text);
       try {
-        await capture(unsaved.current).unwrap();
-        unsaved.current = null;
-        return true;
+        return await capture(request).unwrap();
       } catch {
-        return false;
+        failed.current.set(text, request);
+        return null;
       }
     },
     [capture, newClientId],

@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from "react";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 type Params = Record<string, string | undefined>;
 
 let params: Params = {};
+let isFocused = true;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -11,20 +11,34 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Starts a test with no route params. */
-export function resetMockParams(): void {
-  params = {};
+function changed(): void {
+  listeners.forEach((listener) => listener());
 }
 
-/** expo-router as a tab screen sees it: params that setParams changes in place, and focus once mounted. */
+/** Starts a test with no route params, and the screen in focus. */
+export function resetMockParams(): void {
+  params = {};
+  isFocused = true;
+}
+
+/** Leaves the tab (false) or comes back to it (true), as switching tabs does. */
+export function setScreenFocused(focused: boolean): void {
+  isFocused = focused;
+  changed();
+}
+
+/** expo-router as a tab screen sees it: params that setParams changes in place, and focus that tests can move. */
 export const MOCK_ROUTER = {
-  useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const focused = useSyncExternalStore(subscribe, () => isFocused);
+    useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+  },
   useLocalSearchParams: () => useSyncExternalStore(subscribe, () => params),
   router: {
     navigate: jest.fn(),
     setParams: jest.fn((next: Params) => {
       params = { ...params, ...next };
-      listeners.forEach((listener) => listener());
+      changed();
     }),
   },
 };

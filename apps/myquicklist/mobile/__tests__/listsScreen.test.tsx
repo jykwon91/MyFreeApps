@@ -147,4 +147,14 @@ describe("ListsScreen", () => {
     expect(await screen.findByText("oat milk")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hide done" })).toBeTruthy();
   });
+
+  it("pulls to refresh on the lists' load error without trying to reload a list it never opened", async () => {
+    listsStatus = 500;
+    await renderScreen(<ListsScreen />);
+    expect(await screen.findByText("Couldn't load your lists.")).toBeTruthy();
+    await act(async () => {
+      await expect(screen.getByTestId("list-entries").props.refreshControl.props.onRefresh()).resolves.toBeUndefined();
+    });
+    expect(entriesRequests()).toHaveLength(0);
+  });
 });

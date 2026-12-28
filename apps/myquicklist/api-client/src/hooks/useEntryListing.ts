@@ -44,7 +44,8 @@ export function useEntryListing(
     isLoading: query.isLoading,
     isError: query.isError && !isNextPageError,
     isRetrying: query.isFetching,
-    retry: () => refetch(),
+    // A listing with nothing to load (`null`) has no query to refetch, which RTK refuses with a throw.
+    retry: () => (args === null ? Promise.resolve() : refetch()),
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     isNextPageError,

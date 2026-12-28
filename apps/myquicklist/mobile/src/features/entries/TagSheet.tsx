@@ -16,14 +16,17 @@ interface TagSheetProps {
   tag: ConsumeTag | null;
   onChange: (tag: ConsumeTag | null) => void;
   onClose: () => void;
+  /** After it has finished closing, such as to put the keyboard back. */
+  onClosed?: () => void;
 }
 
 /** What a note on a watch-and-listen list is: Movie, Show, Podcast, Other, or none. */
-export default function TagSheet({ isOpen, tag, onChange, onClose }: TagSheetProps) {
+export default function TagSheet({ isOpen, tag, onChange, onClose, onClosed }: TagSheetProps) {
   return (
     <OptionSheet
       isOpen={isOpen}
       onClose={onClose}
+      onClosed={onClosed}
       onSelect={(choice) => {
         onClose();
         onChange(tagOfChoice(choice));
