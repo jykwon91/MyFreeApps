@@ -4,10 +4,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import asyncio
 from logging.config import fileConfig
-from sqlalchemy import pool, text
+from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
+from platform_shared.db.migration_lock import run_migrations_locked
 from app.core.config import settings
 from app.db.autogenerate_filter import include_object
 from app.db.base import Base
@@ -34,8 +35,7 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    connection.execute(text(f"SELECT pg_advisory_lock({MIGRATION_LOCK_ID}::bigint)"))
-    try:
+    def migrate() -> None:
         # include_object keeps autogenerate from dropping columns kept for a
         # revert deploy (app/core/autogenerate_constants.py).
         context.configure(
@@ -43,8 +43,8 @@ def do_run_migrations(connection: Connection) -> None:
         )
         with context.begin_transaction():
             context.run_migrations()
-    finally:
-        connection.execute(text(f"SELECT pg_advisory_unlock({MIGRATION_LOCK_ID}::bigint)"))
+
+    run_migrations_locked(connection, MIGRATION_LOCK_ID, migrate)
 
 
 async def run_async_migrations() -> None:
