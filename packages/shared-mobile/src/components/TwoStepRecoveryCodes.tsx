@@ -19,12 +19,8 @@ export default function TwoStepRecoveryCodes({ codes, onDone }: TwoStepRecoveryC
   const allCodes = codes.join(RECOVERY_CODE_SHARE_SEPARATOR);
 
   async function copyAll(): Promise<void> {
-    try {
-      await copySecret(allCodes);
-      showToast(MESSAGES.codesCopied, "success");
-    } catch {
-      showToast(MESSAGES.copyFailed, "error");
-    }
+    if (await copySecret(allCodes)) showToast(MESSAGES.codesCopied, "success");
+    else showToast(MESSAGES.copyFailed, "error");
   }
 
   async function share(): Promise<void> {

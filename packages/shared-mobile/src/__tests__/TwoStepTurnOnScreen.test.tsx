@@ -143,6 +143,15 @@ describe("adding to the authenticator", () => {
     expect(usePreventScreenCapture).toHaveBeenCalled();
   });
 
+  it("says when the key couldn't be copied, not that it was", async () => {
+    copy.mockResolvedValueOnce(false);
+    await openAddStep();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.showKey }));
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyKey }));
+    expect(await screen.findByText(MESSAGES.copyFailed)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.keyCopied)).toBeNull();
+  });
+
   it("won't send a short code, and doesn't send one by itself", async () => {
     await openAddStep();
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.codeLabel), "123");
@@ -268,6 +277,14 @@ describe("recovery codes", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAll }));
     await waitFor(() => expect(copy).toHaveBeenCalledWith(ALL_CODES, expect.anything()));
     expect(await screen.findByText(MESSAGES.codesCopied)).toBeTruthy();
+  });
+
+  it("says when the codes couldn't be copied, not that they were", async () => {
+    copy.mockResolvedValueOnce(false);
+    await showCodes();
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.copyAll }));
+    expect(await screen.findByText(MESSAGES.copyFailed)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.codesCopied)).toBeNull();
   });
 
   it("says when sharing failed, not copying", async () => {
