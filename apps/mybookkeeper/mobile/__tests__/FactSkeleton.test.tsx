@@ -17,11 +17,14 @@ describe("FactSkeleton", () => {
     expect(sizerFontSizes()).toEqual([14, 16]);
   });
 
-  it("is built from invisible text, so the phone's own line height and text scale decide its height", async () => {
+  it("draws each bar filling an invisible line of text, so the phone's own line height and text scale set its height", async () => {
     setFontScale(2);
     await render(<FactSkeleton />);
 
-    expect(StyleSheet.flatten(screen.getByTestId("fact-skeleton-value-sizer", { hidden: true }).props.style).opacity).toBe(0);
+    for (const line of ["fact-skeleton-label", "fact-skeleton-value"]) {
+      expect(StyleSheet.flatten(screen.getByTestId(`${line}-sizer`, { hidden: true }).props.style).opacity).toBe(0);
+      expect(StyleSheet.flatten(screen.getByTestId(line, { hidden: true }).props.style)).toMatchObject({ ...StyleSheet.flatten(StyleSheet.absoluteFill), height: "100%" });
+    }
   });
 
   it("stands in for each fact on a detail page", async () => {
