@@ -12,13 +12,13 @@ import { talentChangeMessage } from "@mygamingassistant/api-client/wow/lib/talen
 import type { LegacyChallenge } from "@mygamingassistant/api-client/wow/types/legacy/legacyChallenge";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 import type { TalentChange } from "@mygamingassistant/api-client/wow/types/talents/talentChange";
-import { LoadingButton, SegmentedControl, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, SegmentedControl, useTheme } from "@platform/mobile";
 import { useCallback, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { WEB_BASE_URL } from "../../../constants/api";
-import { CHECKLIST_MESSAGES } from "../../../constants/wowChecklists";
 import { LEGACY_ANNOUNCE_DELAY_MS, LEGACY_MESSAGES, LEGACY_NOTE_PARAGRAPHS, LEGACY_PLAN_SUBJECT, LEGACY_TEST_IDS } from "../../../constants/wowLegacy";
 import { TALENT_MESSAGES, TALENT_WIDE_MIN_WIDTH } from "../../../constants/wowTalents";
+import { useUndoToast } from "../../../hooks/useUndoToast";
 import type { LegacyPosition } from "../../../types/LegacyPosition";
 import { legacyBarPick } from "../../../utils/legacyBarPick";
 import { useAnnouncedToggle } from "../checklists/useAnnouncedToggle";
@@ -42,7 +42,7 @@ import LegacyTreeGrid from "./LegacyTreeGrid";
 export default function LegacyPlanner({ data }: { data: LegacyData }) {
   const { spacing } = useTheme();
   const { width } = useWindowDimensions();
-  const { showToast } = useToast();
+  const showUndo = useUndoToast();
   const { plan, brokenLink, add, remove, reset, restore } = useLegacyPlan(data);
   const checklist = useChecklist(LEGACY_CHECKLIST_STORAGE_KEY);
   const { checked } = checklist;
@@ -86,7 +86,14 @@ export default function LegacyPlanner({ data }: { data: LegacyData }) {
     const before = plan;
     reset();
     setPicked(null);
-    showToast(LEGACY_COPY.resetDone, "success", { label: CHECKLIST_MESSAGES.undo, accessibilityHint: LEGACY_MESSAGES.undoHint, onPress: () => restore(before) });
+    showUndo(
+      LEGACY_COPY.resetDone,
+      () => {
+        // Points spent since the Reset are the player's: only an untouched reset is undone.
+        if (restore(before)) say(LEGACY_MESSAGES.planRestored);
+      },
+      LEGACY_MESSAGES.undoHint,
+    );
   }
 
   const toggleChallenge = useCallback(({ id, title }: LegacyChallenge) => toggleTick(id, title), [toggleTick]);

@@ -10,6 +10,6 @@ export interface LegacyPlanState {
   add: (tree: number, node: number) => LegacyChangeResult;
   remove: (tree: number, node: number) => LegacyChangeResult;
   reset: () => void;
-  /** Writes a plan taken earlier (Reset's Undo). */
-  restore: (plan: LegacyPlan) => void;
+  /** Writes a plan taken earlier (Reset's Undo) only while no point has been spent since; says whether it did. */
+  restore: (plan: LegacyPlan) => boolean;
 }

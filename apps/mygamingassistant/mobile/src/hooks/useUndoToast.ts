@@ -8,7 +8,7 @@ import { TALENT_MESSAGES } from "../constants/wowTalents";
  * A success toast with an Undo, tied to the screen that shows it: once the screen is left (a class switch, another page) its
  * toasts close and a late Undo does nothing, so it can't write an old query onto the page the player moved to.
  */
-export function useUndoToast(): (message: string, undo: () => void) => void {
+export function useUndoToast(): (message: string, undo: () => void, hint: string) => void {
   const { showToast, dismissToast } = useToast();
   const isFocused = useIsFocused();
   const isActive = useRef(true);
@@ -29,9 +29,9 @@ export function useUndoToast(): (message: string, undo: () => void) => void {
   }, [dismissToast]);
 
   return useCallback(
-    (message, undo) => {
+    (message, undo, hint) => {
       shown.current.push(message);
-      showToast(message, "success", { label: TALENT_MESSAGES.undo, accessibilityHint: TALENT_MESSAGES.undoHint, onPress: guardedUndo(() => isActive.current, undo) });
+      showToast(message, "success", { label: TALENT_MESSAGES.undo, accessibilityHint: hint, onPress: guardedUndo(() => isActive.current, undo) });
     },
     [showToast],
   );

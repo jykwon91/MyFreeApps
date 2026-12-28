@@ -66,6 +66,7 @@ export const LEGACY_MESSAGES = {
   categoryAction: (name: string, summary: string): string => `${name}, ${summary}`,
   resetPlan: "Reset plan",
   undoHint: "Puts the points back",
+  planRestored: "Plan restored.",
   /** The bar's line for a node that takes no points yet. */
   comingLaterRank: "No points can go here yet.",
   /** A cell's spoken name once it is the one the bar shows. */
