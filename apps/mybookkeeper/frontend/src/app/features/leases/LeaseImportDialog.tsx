@@ -50,8 +50,7 @@ export default function LeaseImportDialog({ onClose }: LeaseImportDialogProps) {
 
   const values: LeaseImportFormValues = { applicantId, listingId, propertyId, startsOn, endsOn, notes };
   const problems = leaseImportProblems(values, files.length);
-  // The house is required here; the shared form rules leave it optional for the phone app, which has no picker yet.
-  const isValid = Object.keys(problems).length === 0 && propertyId !== "" && !inquiryProperty.isResolving;
+  const isValid = Object.keys(problems).length === 0 && !inquiryProperty.isResolving;
   const endsOnFeedback = {
     id: "import-ends-on",
     error: problems.endsOn && LEASE_IMPORT_PROBLEM_MESSAGES[problems.endsOn],

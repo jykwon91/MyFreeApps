@@ -176,19 +176,16 @@ export const signedLeasesApi = baseApi.enhanceEndpoints({
       ],
     }),
 
-    // A bare lease id emails every emailable file (the phone app's call).
-    emailSignedLeaseToTenant: builder.mutation<{ queued: boolean }, string | EmailLeaseToTenantRequest>({
-      query: (arg) => {
-        const { leaseId, attachmentIds } = typeof arg === "string" ? { leaseId: arg, attachmentIds: undefined } : arg;
-        return {
-          url: `/signed-leases/${leaseId}/email-tenant`,
-          method: "POST",
-          ...(attachmentIds ? { data: { attachment_ids: attachmentIds } } : {}),
-        };
-      },
+    // Without ``attachmentIds`` the server emails every emailable file.
+    emailSignedLeaseToTenant: builder.mutation<{ queued: boolean }, EmailLeaseToTenantRequest>({
+      query: ({ leaseId, attachmentIds }) => ({
+        url: `/signed-leases/${leaseId}/email-tenant`,
+        method: "POST",
+        ...(attachmentIds ? { data: { attachment_ids: attachmentIds } } : {}),
+      }),
       // ``last_emailed_to_tenant_at`` is stamped when the send starts, not
       // when it is delivered. Invalidate so the UI refetches and shows it.
-      invalidatesTags: (_r, _e, arg) => [{ type: "SignedLease", id: typeof arg === "string" ? arg : arg.leaseId }],
+      invalidatesTags: (_r, _e, { leaseId }) => [{ type: "SignedLease", id: leaseId }],
     }),
 
     extendSignedLease: builder.mutation<

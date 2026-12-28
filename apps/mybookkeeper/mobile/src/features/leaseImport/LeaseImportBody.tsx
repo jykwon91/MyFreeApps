@@ -31,9 +31,8 @@ export default function LeaseImportBody() {
   const house = useLeaseHouseChoice(values.applicantId === "" ? null : applicant?.inquiry_id);
   // Until the applicant is read, their inquiry's house isn't known, so asking for one would be asking too soon.
   const isResolvingHouse = isFindingApplicant || house.isResolving;
-  const needsHouse = !isResolvingHouse && house.propertyId === "";
-
-  const problems = leaseImportProblems(values, held.files.length);
+  const problems = leaseImportProblems({ ...values, propertyId: house.propertyId }, held.files.length);
+  const needsHouse = !isResolvingHouse && problems.propertyId !== undefined;
   const isDirty = held.files.length > 0 || house.hasPicked || values.applicantId !== "" || values.listingId !== "" || values.startsOn !== "" || values.endsOn !== "" || values.notes !== "";
   const banner = failure ?? pickFailure;
   const locked = isBusy || isLeaving;
@@ -47,7 +46,7 @@ export default function LeaseImportBody() {
 
   function importLease(): void {
     setHasTried(true);
-    if (Object.keys(problems).length > 0 || needsHouse) return;
+    if (Object.keys(problems).length > 0) return;
     void submit({ ...values, propertyId: house.propertyId }, held.files);
   }
 
