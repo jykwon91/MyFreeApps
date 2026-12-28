@@ -16,15 +16,25 @@ from app.models.inquiries.inquiry import Inquiry
 from app.models.leases.signed_lease import SignedLease
 from app.models.listings.listing import Listing
 from app.models.properties.property import Property
-from app.services.leases.receipt_address_resolver import resolve_property_address
+from app.services.leases.receipt_address_resolver import ADDRESS_FALLBACK, resolve_property_address
 
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
 ON = _dt.date(2025, 7, 1)
 
 
-async def _house(db: AsyncSession, street: str) -> Property:
-    prop = Property(id=uuid.uuid4(), organization_id=ORG, user_id=USER, name=street, address=f"1 {street} Street")
+_STREET_ADDRESS = "<the street's own address>"
+OTHER_ORG = uuid.uuid4()
+
+
+async def _house(
+    db: AsyncSession, street: str, *, address: str | None = _STREET_ADDRESS, org: uuid.UUID = ORG,
+) -> Property:
+    """A house at ``1 <street> Street``; ``address`` None or "" makes one with no address."""
+    prop = Property(
+        id=uuid.uuid4(), organization_id=org, user_id=USER, name=street,
+        address=f"1 {street} Street" if address == _STREET_ADDRESS else address,
+    )
     db.add(prop)
     await db.flush()
     return prop
@@ -87,3 +97,24 @@ async def test_a_lease_at_the_payments_house_prints_that_house(db: AsyncSession)
     applicant = await _tenant_from_inquiry_at(db, inquiry_house, lease_house=paid_house)
 
     assert await _address(db, applicant, paid_house.id) == paid_house.address
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blank", [None, ""])
+async def test_a_payments_house_with_no_address_never_prints_the_inquiry_listings_house(
+    db: AsyncSession, blank: str | None,
+) -> None:
+    inquiry_house = await _house(db, "Inquiry")
+    paid_house = await _house(db, "Paid", address=blank)
+    applicant = await _tenant_from_inquiry_at(db, inquiry_house, lease_house=None)
+
+    assert await _address(db, applicant, paid_house.id) == ADDRESS_FALLBACK
+
+
+@pytest.mark.asyncio
+async def test_a_payment_filed_under_another_organizations_house_never_prints_its_address(db: AsyncSession) -> None:
+    inquiry_house = await _house(db, "Inquiry")
+    foreign_house = await _house(db, "Foreign", org=OTHER_ORG)
+    applicant = await _tenant_from_inquiry_at(db, inquiry_house, lease_house=None)
+
+    assert await _address(db, applicant, foreign_house.id) == ADDRESS_FALLBACK
