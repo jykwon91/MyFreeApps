@@ -288,4 +288,37 @@ describe("FormField", () => {
       Dimensions.set({ window: original, screen: original });
     }
   });
+
+  describe("the input's full style, spelled out", () => {
+    const BASE = { minHeight: 48, paddingHorizontal: 12, paddingRight: 12, color: lightColors.foreground, fontSize: 16 };
+    const inputStyle = (label: string) => StyleSheet.flatten(screen.getByLabelText(new RegExp(`^${label}`)).props.style);
+
+    it("is the touch target, side padding, text colour and size for a single line", async () => {
+      setFontScale(DEFAULT_FONT_SCALE);
+      await render(<FormField label="Name" />);
+
+      expect(inputStyle("Name")).toEqual(BASE);
+    });
+
+    it("adds top padding, top alignment and the multi-line minimum for a note box", async () => {
+      setFontScale(DEFAULT_FONT_SCALE);
+      await render(<FormField label="Notes" multiline />);
+
+      expect(inputStyle("Notes")).toEqual({ ...BASE, paddingTop: 12, textAlignVertical: "top", minHeight: MULTILINE_FIELD_MIN_HEIGHT });
+    });
+
+    it("is unchanged by an error, which only changes the border and the name", async () => {
+      setFontScale(DEFAULT_FONT_SCALE);
+      await render(<FormField error="Required" label="Name" />);
+
+      expect(inputStyle("Name")).toEqual(BASE);
+    });
+
+    it("leaves room at the end for a trailing control", async () => {
+      setFontScale(DEFAULT_FONT_SCALE);
+      await render(<FormField label="Link" trailing={<Text>Copy</Text>} />);
+
+      expect(inputStyle("Link")).toEqual({ ...BASE, paddingRight: 48 + 12 });
+    });
+  });
 });
