@@ -24,8 +24,9 @@ fit; the budget cap and circuit-breaker still apply on top.
 Cost guard
 ==========
 
-Each scoring call reserves $0.04 (``DISCOVERY_SCORE_COST_MICRO_USD``: the analysis prompt measured at
-$0.02 on average and $0.0315 at most on 2026-12-21). To bound
+Each scoring call reserves $0.04 (``DISCOVERY_SCORE_COST_MICRO_USD``: with cache tokens priced, a
+20-posting pass averages about $0.022 and a cold-cache call costs up to about $0.042; see the
+constant for the measurement). To bound
 runaway cost we:
 
 1. Prefilter to top-N by cosine similarity (PR 4b).
