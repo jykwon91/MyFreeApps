@@ -1,5 +1,3 @@
-import type { FormSkeletonControl } from "./FormSkeletonControl";
+import type { FormSkeletonFieldSpec } from "./FormSkeletonFieldSpec";
 
-export interface FormControlSkeletonProps {
-  control: FormSkeletonControl;
-}
+export type FormControlSkeletonProps = Pick<FormSkeletonFieldSpec, "control" | "label" | "value">;

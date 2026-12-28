@@ -7,7 +7,7 @@ export interface TextLineSkeletonProps {
   fontWeight?: "500" | "600";
   /** The text's own words, when it can wrap: the bar then covers the lines they take. Unset, it is one line. */
   text?: string;
-  /** How much of the row the text spans. */
+  /** How much of the row the bar spans. The words are always laid out across the whole row. */
   width?: DimensionValue;
   testID?: string;
 }

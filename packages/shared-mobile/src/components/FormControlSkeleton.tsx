@@ -1,4 +1,5 @@
 import { Text, TextInput, View } from "react-native";
+import { SKELETON_DATE_BUTTONS, SKELETON_DATE_SAMPLE, SKELETON_SWITCH_HEIGHT, SKELETON_SWITCH_WIDTH } from "../constants/formSkeleton";
 import { OPTION_SHEET_ROW_HEIGHT } from "../constants/optionSheet";
 import { useScaledFieldHeight } from "../hooks/useScaledFieldHeight";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
@@ -6,7 +7,8 @@ import { useTheme } from "../theme/useTheme";
 import type { FormControlSkeletonProps } from "../types/FormControlSkeletonProps";
 import FactSkeleton from "./FactSkeleton";
 import SkeletonOver from "./SkeletonOver";
-import TextLineSkeleton from "./TextLineSkeleton";
+
+const BLANK = " ";
 
 /** The invisible twin of a `TextInput` as `FormField` draws it, laid out so the bar over it is as tall as the field. */
 function InputSizer({ minHeight, isNote }: { minHeight: number; isNote: boolean }) {
@@ -21,11 +23,11 @@ function InputSizer({ minHeight, isNote }: { minHeight: number; isNote: boolean 
 }
 
 /** One control of a form: a bar the size of the box, row, buttons or options it stands in for, text size and all. */
-export default function FormControlSkeleton({ control }: FormControlSkeletonProps) {
+export default function FormControlSkeleton({ control, label, value }: FormControlSkeletonProps) {
   const { spacing, fontSize } = useTheme();
   const noteMinHeight = useScaledFieldHeight(typeof control === "object" && "multiline" in control ? control.multiline : 0);
 
-  if (control === "fact") return <FactSkeleton />;
+  if (control === "fact") return <FactSkeleton label={label} />;
   if (control === "input") {
     return (
       <SkeletonOver testID="form-skeleton-input">
@@ -36,8 +38,9 @@ export default function FormControlSkeleton({ control }: FormControlSkeletonProp
   if (control === "picker") {
     return (
       <SkeletonOver testID="form-skeleton-picker">
-        <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", borderWidth: 1, paddingHorizontal: spacing.md }}>
-          <Text style={{ fontSize: fontSize.md }}>{" "}</Text>
+        <View style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, paddingHorizontal: spacing.md }}>
+          <Text style={{ flex: 1, fontSize: fontSize.md }}>{value ?? BLANK}</Text>
+          <Text style={{ fontSize: fontSize.md }}>›</Text>
         </View>
       </SkeletonOver>
     );
@@ -45,8 +48,18 @@ export default function FormControlSkeleton({ control }: FormControlSkeletonProp
   if (control === "switch") {
     return (
       <SkeletonOver testID="form-skeleton-switch">
-        <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}>
-          <Text style={{ fontSize: fontSize.md }}>{" "}</Text>
+        <View style={{ minHeight: MIN_TOUCH_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
+          <Text style={{ flex: 1, fontSize: fontSize.md }}>{label ?? BLANK}</Text>
+          <View style={{ width: SKELETON_SWITCH_WIDTH, height: SKELETON_SWITCH_HEIGHT }} />
+        </View>
+      </SkeletonOver>
+    );
+  }
+  if (control === "button") {
+    return (
+      <SkeletonOver testID="form-skeleton-button">
+        <View style={{ minHeight: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: spacing.lg }}>
+          <Text style={{ fontSize: fontSize.sm, fontWeight: "500" }}>{label ?? BLANK}</Text>
         </View>
       </SkeletonOver>
     );
@@ -54,10 +67,16 @@ export default function FormControlSkeleton({ control }: FormControlSkeletonProp
   if (control === "date") {
     return (
       <View style={{ gap: spacing.xs }}>
-        <TextLineSkeleton fontSize={fontSize.md} testID="form-skeleton-date-value" width="50%" />
+        <SkeletonOver testID="form-skeleton-date-value">
+          <Text style={{ fontSize: fontSize.md }}>{SKELETON_DATE_SAMPLE}</Text>
+        </SkeletonOver>
         <SkeletonOver testID="form-skeleton-date">
-          <View style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}>
-            <Text style={{ fontSize: fontSize.sm, fontWeight: "500" }}>{" "}</Text>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            {SKELETON_DATE_BUTTONS.map((button) => (
+              <View key={button} style={{ flex: 1, minHeight: MIN_TOUCH_TARGET, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: spacing.lg }}>
+                <Text style={{ fontSize: fontSize.sm, fontWeight: "500" }}>{button}</Text>
+              </View>
+            ))}
           </View>
         </SkeletonOver>
       </View>
@@ -67,9 +86,9 @@ export default function FormControlSkeleton({ control }: FormControlSkeletonProp
     return (
       <SkeletonOver testID="form-skeleton-choice">
         <View style={{ borderWidth: 1 }}>
-          {control.choice.map((label) => (
-            <View key={label} style={{ minHeight: OPTION_SHEET_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg, borderBottomWidth: 1 }}>
-              <Text style={{ fontSize: fontSize.md }}>{label}</Text>
+          {control.choice.map((option) => (
+            <View key={option} style={{ minHeight: OPTION_SHEET_ROW_HEIGHT, justifyContent: "center", paddingHorizontal: spacing.lg, borderBottomWidth: 1 }}>
+              <Text style={{ fontSize: fontSize.md }}>{option}</Text>
             </View>
           ))}
         </View>

@@ -3,8 +3,13 @@ import type { FormSkeletonField } from "@platform/mobile";
 import { screen } from "@testing-library/react-native";
 import { LISTING_FORM_MESSAGES } from "../src/constants/listingForm";
 import { LISTING_FORM_SKELETON } from "../src/constants/formSkeletons";
+import { POLICY_FORM_MESSAGES } from "../src/constants/insuranceForm";
+import { PROPERTY_FORM_MESSAGES } from "../src/constants/propertyForm";
+import { VENDOR_FORM_MESSAGES } from "../src/constants/vendorForm";
 import { MORTGAGE_FORM_MESSAGES, MORTGAGE_RATE_TYPE_OPTIONS } from "../src/constants/mortgageForm";
 import { UTILITY_PLAN_RATE_TYPE_OPTIONS } from "../src/constants/utilityPlanRateTypeOptions";
+import PropertyFormSkeleton from "../src/features/properties/PropertyFormSkeleton";
+import VendorFormSkeleton from "../src/features/vendors/VendorFormSkeleton";
 import MortgageFormSkeleton from "../src/features/mortgages/MortgageFormSkeleton";
 import PolicyFormSkeleton from "../src/features/insurance/PolicyFormSkeleton";
 import UtilityPlanFormSkeleton from "../src/features/utilityPlans/UtilityPlanFormSkeleton";
@@ -106,5 +111,45 @@ describe("the loading state of a form", () => {
     for (const option of UTILITY_PLAN_RATE_TYPE_OPTIONS) expect(screen.getByText(option.label, { hidden: true })).toBeTruthy();
     expect(bar("form-skeleton-hint")).toHaveLength(1);
     expect(bar("form-skeleton-date")).toHaveLength(2);
+  });
+
+  it("lays out each label with the form's own words, so a label that wraps at a large text size wraps in the skeleton too", async () => {
+    await show(<MortgageFormSkeleton />);
+
+    const labels = bar("form-skeleton-label-sizer").map((label) => label.props.children);
+    expect(labels).toContain(MORTGAGE_FORM_MESSAGES.statementDate);
+    expect(labels).toContain(MORTGAGE_FORM_MESSAGES.balance);
+    expect(labels).toContain(`${MORTGAGE_FORM_MESSAGES.rateType} *`);
+    expect(bar("fact-skeleton-label-sizer")[0].props.children).toBe(MORTGAGE_FORM_MESSAGES.property);
+  });
+
+  it("ends each form in its save button, as the form does", async () => {
+    await show(<MortgageFormSkeleton />);
+    expect(screen.getByText(MORTGAGE_FORM_MESSAGES.saveEdit, { hidden: true })).toBeTruthy();
+  });
+
+  it("ends a policy form in its save button and draws its property row, required name and cost heading", async () => {
+    await show(<PolicyFormSkeleton />);
+
+    expect(screen.getByText(POLICY_FORM_MESSAGES.saveChanges, { hidden: true })).toBeTruthy();
+    expect(bar("form-skeleton-label-sizer").map((label) => label.props.children)).toContain(`${POLICY_FORM_MESSAGES.policyName} *`);
+  });
+
+  it("draws a vendor form's preferred switch with its words and its save button", async () => {
+    await show(<VendorFormSkeleton />);
+
+    expect(screen.getByText(VENDOR_FORM_MESSAGES.preferred, { hidden: true })).toBeTruthy();
+    expect(screen.getByText(VENDOR_FORM_MESSAGES.save, { hidden: true })).toBeTruthy();
+  });
+
+  it("draws a property form for a property not yet classified, with that classification's own hint, a state and ZIP row and the rented-since date", async () => {
+    await show(<PropertyFormSkeleton />);
+
+    expect(screen.getByText("Not Sure Yet", { hidden: true })).toBeTruthy();
+    expect(bar("form-skeleton-hint-sizer").map((hint) => hint.props.children)).toEqual(["I'll classify this later"]);
+    expect(bar("form-skeleton-label-sizer").map((label) => label.props.children)).toEqual(
+      expect.arrayContaining([`${PROPERTY_FORM_MESSAGES.state} *`, `${PROPERTY_FORM_MESSAGES.zip} *`, "Rented since"]),
+    );
+    expect(screen.getByText(PROPERTY_FORM_MESSAGES.save, { hidden: true })).toBeTruthy();
   });
 });

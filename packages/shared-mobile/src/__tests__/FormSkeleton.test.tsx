@@ -66,4 +66,54 @@ describe("FormSkeleton", () => {
 
     expect(screen.getAllByText(/Fixed rate|Adjustable/, { hidden: true })).toHaveLength(2);
   });
+
+  it("lays out a label with the form's own words and its asterisk, so a long label wraps as it does in the form", async () => {
+    await render(<FormSkeleton fields={[{ control: "input", label: "Remaining balance ($)", required: true }, { control: "input" }]} label="Loading this form" />);
+
+    expect(screen.getAllByTestId("form-skeleton-label-sizer", { hidden: true }).map((sizer) => sizer.props.children)).toEqual(["Remaining balance ($) *", "\u00a0"]);
+  });
+
+  it("lays out a switch's words beside it, a button's text inside it and a fact's label above its value", async () => {
+    await render(
+      <FormSkeleton
+        fields={[{ control: "switch", label: "This plan has a usage-based bill credit" }, { control: "button", label: "Save changes" }, { control: "fact", label: "Property" }]}
+        label="Loading this form"
+      />,
+    );
+
+    expect(screen.getByText("This plan has a usage-based bill credit", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("Save changes", { hidden: true })).toBeTruthy();
+    expect(screen.getByTestId("fact-skeleton-label-sizer", { hidden: true }).props.children).toBe("Property");
+    expect(bars("form-skeleton-label")).toHaveLength(0);
+  });
+
+  it("lays out fields side by side in a row, each taking its share of the width", async () => {
+    await render(
+      <FormSkeleton
+        fields={[{ row: [{ flex: 1, field: { control: "input", label: "State" } }, { flex: 2, field: { control: "input", label: "ZIP" } }] }]}
+        label="Loading this form"
+      />,
+    );
+
+    const [state, zip] = screen.getAllByTestId("form-skeleton-input", { hidden: true });
+    expect(StyleSheet.flatten(state.parent?.parent?.parent?.props.style ?? {}).flex).toBe(1);
+    expect(StyleSheet.flatten(zip.parent?.parent?.parent?.props.style ?? {}).flex).toBe(2);
+    expect(bars("form-skeleton-label")).toHaveLength(2);
+  });
+
+  it("lays out a picker's own value beside its arrow, and a date's buttons by their words", async () => {
+    await render(<FormSkeleton fields={[{ control: "picker", value: "Not Sure Yet" }, "date"]} label="Loading this form" />);
+
+    expect(screen.getByText("Not Sure Yet", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("Change", { hidden: true })).toBeTruthy();
+    expect(screen.getByText("Clear", { hidden: true })).toBeTruthy();
+  });
+
+  it("pulls a tight paragraph up against the field above it", async () => {
+    await render(<FormSkeleton fields={[{ paragraph: "A note.", tight: true }, { paragraph: "Another." }]} label="Loading this form" />);
+
+    const [tight, loose] = screen.getAllByTestId("form-skeleton-paragraph", { hidden: true });
+    expect(StyleSheet.flatten(tight.parent?.parent?.props.style).marginTop).toBe(-8);
+    expect(StyleSheet.flatten(loose.parent?.parent?.props.style)?.marginTop).toBeUndefined();
+  });
 });
