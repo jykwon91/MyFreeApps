@@ -18,12 +18,15 @@ def run_migrations_locked(connection: Connection, lock_id: int, run: Callable[[]
     statement on the connection, the unlock included. The unlock would then raise
     ``InFailedSQLTransactionError`` from the ``finally`` and replace the migration's own
     error, which only reached the server log. So a failure rolls back first, and the
-    unlock runs in a fresh transaction. On success the unlock joins the transaction the
-    caller commits.
+    unlock runs in a fresh transaction. A success commits first too: the lock is a
+    session lock, so the unlock takes effect at once, and unlocking before the commit
+    would let a second deploy take the lock while this one's migration is still
+    uncommitted.
     """
     connection.execute(text("SELECT pg_advisory_lock(:lock_id)"), {"lock_id": lock_id})
     try:
         run()
+        connection.commit()
     except BaseException:
         connection.rollback()
         raise

@@ -5,6 +5,7 @@ transaction and raised ``InFailedSQLTransactionError``, hiding the real cause.
 """
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator
 
 import pytest
@@ -108,3 +109,26 @@ async def test_lock_is_held_while_the_migration_runs(engine: AsyncEngine) -> Non
 
         await connection.run_sync(run_and_look)
         assert held_during == [True]
+
+
+async def test_the_work_is_committed_before_the_lock_is_released(engine: AsyncEngine) -> None:
+    table = f"migration_lock_probe_{uuid.uuid4().hex}"
+
+    def migrate(connection: Connection) -> None:
+        run_migrations_locked(
+            connection, LOCK_ID, lambda: connection.execute(text(f"CREATE TABLE {table} (id int)")),
+        )
+
+    async with engine.connect() as first, engine.connect() as second:
+        try:
+            await first.run_sync(migrate)
+            # The lock is free; a second deploy taking it now must already see the first one's work.
+            took = (await second.execute(text("SELECT pg_try_advisory_lock(:lock_id)"), {"lock_id": LOCK_ID})).scalar_one()
+            assert took
+            visible = (await second.execute(text("SELECT to_regclass(:name) IS NOT NULL"), {"name": table})).scalar_one()
+            assert visible
+        finally:
+            await first.rollback()
+            await second.execute(text("SELECT pg_advisory_unlock(:lock_id)"), {"lock_id": LOCK_ID})
+            await second.execute(text(f"DROP TABLE IF EXISTS {table}"))
+            await second.commit()
