@@ -65,6 +65,10 @@ describe("the house on a lease", () => {
     expect(screen.getByRole("button", SAVE).props.accessibilityState?.disabled).toBe(true);
   });
 
+  it("says the new house covers rent from now on, not rent already filed", () => {
+    expect(HOUSE.saved).toContain("from now on");
+  });
+
   it("warns when the lease has no house, and one tap on a house and Save files its rent", async () => {
     const server = startLeaseWritesServer({ lease: aLease({ property_id: null }) });
     await renderScreen();
