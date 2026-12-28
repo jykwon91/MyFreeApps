@@ -5,7 +5,7 @@ import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/w
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import ReactNative, { AccessibilityInfo, SectionList, StyleSheet } from "react-native";
 import * as trip from "@mygamingassistant/api-client/wow/worldMap/trip";
@@ -106,6 +106,28 @@ describe("walk files loading", () => {
     expect(await screen.findByTestId(D.steps, HIDDEN)).toBeTruthy();
     expect(screen.queryByText(DIRECTIONS_COPY.walkLoadFailed)).toBeNull();
     expect(walkGraph).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("walk files that didn't load, with no route either", () => {
+  afterEach(() => resetLoadedWalkGraphs());
+
+  it("still says so with a Retry under the steps, and the Retry takes the message away", async () => {
+    resetLoadedWalkGraphs();
+    savePlayer(GOLDSHIRE);
+    walkGraph.mockRejectedValue(new Error("offline"));
+    await open();
+    await openDirectionsToMaximillian();
+    await screen.findByText(DIRECTIONS_COPY.walkLoadFailed);
+    await fireEvent(screen.getByTestId(D.to), "focus");
+    await fireEvent.changeText(screen.getByTestId(D.to), "Zephras Isle");
+    await fireEvent(screen.getByTestId(D.to), "submitEditing");
+    expect(await screen.findByText(DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance"))).toBeTruthy();
+    expect(screen.getByText(DIRECTIONS_COPY.walkLoadFailed)).toBeTruthy();
+    walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.retry }));
+    await waitFor(() => expect(screen.queryByText(DIRECTIONS_COPY.walkLoadFailed)).toBeNull());
+    expect(screen.getByText(DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance"))).toBeTruthy();
   });
 });
 

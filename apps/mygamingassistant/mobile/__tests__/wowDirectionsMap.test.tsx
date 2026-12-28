@@ -387,6 +387,22 @@ describe("Directions' Map view keeps the step and the route together", () => {
     expect(await screen.findByText(noRouteCopy())).toBeTruthy();
   });
 
+  it("still says the walking routes didn't load, with a Retry, under the map when no route connects the ends", async () => {
+    resetLoadedWalkGraphs();
+    walkGraph.mockRejectedValue(new Error("offline"));
+    savePlayer(GOLDSHIRE);
+    await open();
+    await openDirectionsToMaximillian();
+    await toZephrasIsle();
+    await showMap();
+    expect(await screen.findByText(noRouteCopy())).toBeTruthy();
+    expect(within(screen.getByTestId(D.strip)).getByText(DIRECTIONS_COPY.walkLoadFailed)).toBeTruthy();
+    walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.retry }));
+    await waitFor(() => expect(screen.queryByText(DIRECTIONS_COPY.walkLoadFailed)).toBeNull());
+    expect(screen.getByText(noRouteCopy())).toBeTruthy();
+  });
+
   it("offers Whole route only once there is a route, not while it is being found", async () => {
     resetLoadedWalkGraphs();
     savePlayer(GOLDSHIRE);

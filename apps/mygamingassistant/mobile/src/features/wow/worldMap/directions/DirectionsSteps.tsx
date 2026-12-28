@@ -4,11 +4,12 @@ import { WALK_STATUS, type WalkStatus } from "@mygamingassistant/api-client/wow/
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { STEP_KIND, type Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
-import { Banner, useTheme } from "@platform/mobile";
+import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
 import DirectionStepRow from "./DirectionStepRow";
 import DirectionsStepsSkeleton from "./DirectionsStepsSkeleton";
+import DirectionsWalkBanners from "./DirectionsWalkBanners";
 
 interface DirectionsStepsProps {
   faction: PlayerFaction;
@@ -30,12 +31,18 @@ export default function DirectionsSteps({ faction, from, to, directions, walkSta
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground } as const;
   if (!from) return <Text style={muted}>{DIRECTIONS_COPY.needStart}</Text>;
   if (isPlanning || walkStatus === WALK_STATUS.loading) return <DirectionsStepsSkeleton />;
-  if (!directions) return <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{DIRECTIONS_COPY.noRoute(from.title, to.title, FACTION_NAME[faction])}</Text>;
+  if (!directions) {
+    return (
+      <View style={{ gap: spacing.md }}>
+        <DirectionsWalkBanners onRetryWalk={onRetryWalk} walkStatus={walkStatus} />
+        <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{DIRECTIONS_COPY.noRoute(from.title, to.title, FACTION_NAME[faction])}</Text>
+      </View>
+    );
+  }
   const usesTransport = directions.steps.some((step) => step.kind === STEP_KIND.boat || step.kind === STEP_KIND.zeppelin || step.kind === STEP_KIND.tram);
   return (
     <View style={{ gap: spacing.md }}>
-      {walkStatus === WALK_STATUS.outdated ? <Banner message={DIRECTIONS_COPY.walkAppOutdated} tone="warning" /> : null}
-      {walkStatus === WALK_STATUS.error ? <Banner actions={[{ label: DIRECTIONS_COPY.retry, onPress: onRetryWalk }]} message={DIRECTIONS_COPY.walkLoadFailed} tone="warning" /> : null}
+      <DirectionsWalkBanners onRetryWalk={onRetryWalk} walkStatus={walkStatus} />
       <View style={{ gap: spacing.md }} testID={DIRECTIONS_TEST_IDS.steps}>
         {directions.steps.map((step, i) => (
           <DirectionStepRow key={`${i}-${step.text}`} number={i + 1} onShowOnMap={() => onShowStepOnMap(i + 1)} step={step} total={directions.steps.length} />
