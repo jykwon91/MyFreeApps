@@ -29,20 +29,78 @@ def test_every_main_is_walked() -> None:
     assert all((_REPO_ROOT / rel).exists() for rel in _MAINS)
 
 
+def _inline_middlewares(tree: ast.Module) -> list[str]:
+    """Middleware written inside main.py under any name: an ``@app.middleware(...)`` function or a ``BaseHTTPMiddleware`` subclass."""
+    decorated = [
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        and any(
+            isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr == "middleware" for d in node.decorator_list
+        )
+    ]
+    subclasses = [
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ClassDef)
+        and any(isinstance(base, ast.Name | ast.Attribute) and ast.unparse(base).endswith("BaseHTTPMiddleware") for base in node.bases)
+    ]
+    return decorated + subclasses
+
+
+def test_a_renamed_inline_middleware_is_found() -> None:
+    renamed = ast.parse("@app.middleware('http')\nasync def stamp_actor(request, call_next):\n    return await call_next(request)\n")
+    subclass = ast.parse("class Actor(BaseHTTPMiddleware):\n    pass\n")
+    assert _inline_middlewares(renamed) == ["stamp_actor"]
+    assert _inline_middlewares(subclass) == ["Actor"]
+    assert not _inline_middlewares(ast.parse("app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)\n"))
+
+
+def test_a_fastapi_call_without_root_path_is_found() -> None:
+    assert _fastapi_root_paths(ast.parse("app = FastAPI(title='x')\n")) == [None]
+    [value] = _fastapi_root_paths(ast.parse("app = FastAPI(root_path=settings.backend_root_path)\n"))
+    assert value is not None and ast.unparse(value) == "settings.backend_root_path"
+
+
 @pytest.mark.parametrize("rel", _MAINS)
 def test_audit_middleware_is_the_shared_one(rel: str) -> None:
-    tree = _tree(rel)
-    inline = [n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "set_audit_user"]
-    assert not inline, f"{rel} has an inline audit middleware; use RequestAuditMiddleware"
+    inline = _inline_middlewares(_tree(rel))
+    assert not inline, f"{rel} has inline middleware {inline}; use the shared one (RequestAuditMiddleware for the audit actor)"
     source = (_REPO_ROOT / rel).read_text(encoding="utf-8")
     assert "app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)" in source
 
 
+def _fastapi_root_paths(tree: ast.Module) -> list[ast.expr | None]:
+    """The ``root_path`` value of every ``FastAPI(...)`` call in the file, None where it is missing."""
+    return [
+        next((kw.value for kw in node.keywords if kw.arg == "root_path"), None)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "FastAPI"
+    ]
+
+
 @pytest.mark.parametrize("rel", _MAINS)
 def test_root_path_is_not_a_literal(rel: str) -> None:
-    for node in ast.walk(_tree(rel)):
-        if isinstance(node, ast.keyword) and node.arg == "root_path":
-            assert not isinstance(node.value, ast.Constant), f"{rel}: root_path={node.value.value!r}; use settings.backend_root_path"
+    for value in _fastapi_root_paths(_tree(rel)):
+        assert not isinstance(value, ast.Constant), f"{rel}: root_path={value.value!r}; use settings.backend_root_path"
+
+
+# main.py files whose FastAPI() sets no root_path yet; one that does fails `test_pending_root_path_still_missing`.
+_ROOT_PATH_PENDING = {"apps/mybookkeeper/backend/app/main.py"}
+
+
+@pytest.mark.parametrize("rel", [m for m in _MAINS if m not in _ROOT_PATH_PENDING])
+def test_root_path_comes_from_settings(rel: str) -> None:
+    values = _fastapi_root_paths(_tree(rel))
+    assert values, f"{rel}: no FastAPI(...) call found"
+    assert all(v is not None and ast.unparse(v) == "settings.backend_root_path" for v in values), (
+        f"{rel}: FastAPI(...) must pass root_path=settings.backend_root_path so its OpenAPI server URLs carry the /api prefix"
+    )
+
+
+@pytest.mark.parametrize("rel", sorted(_ROOT_PATH_PENDING))
+def test_pending_root_path_still_missing(rel: str) -> None:
+    assert any(v is None for v in _fastapi_root_paths(_tree(rel))), f"{rel} sets root_path now: remove it from _ROOT_PATH_PENDING"
 
 
 # main.py files that still import mid-file (MyBookkeeper wires a route table after its first statements);
