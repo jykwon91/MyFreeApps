@@ -8,6 +8,7 @@ module.exports = {
   preset: "jest-expo",
   resolver: "<rootDir>/../../../packages/shared-mobile/jest/resolver.js",
   setupFiles: [
+    "react-native-gesture-handler/jestSetup.js",
     "<rootDir>/../../../packages/shared-mobile/jest/animationFrame.js",
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",
     "<rootDir>/../../../packages/shared-mobile/jest/keyboardController.js",

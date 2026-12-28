@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
 import EntriesView from "@/features/entries/EntriesView";
-import type { EntryListing } from "@/types/entry-listing";
+import type { EntryListing } from "@myquicklist/api-client/types/entry/entry-listing";
 import EntriesFooter from "./EntriesFooter";
 
 interface EntryListingViewProps {

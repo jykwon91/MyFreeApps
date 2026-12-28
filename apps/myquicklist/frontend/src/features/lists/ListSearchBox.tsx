@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useDebouncedValue } from "@platform/ui";
 import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/listsSearchParams";
+import { SEARCH_DEBOUNCE_MS } from "@myquicklist/api-client/constants/listsSearchParams";
 
 const FIELD_ID = "lists-search";
 

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { LIST_KIND } from "@myquicklist/api-client/constants/listKind";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
-import { useEntryListing } from "@/hooks/useEntryListing";
-import { LIST_EMPTY_KIND } from "@/constants/listEmptyKind";
+import { usePageEntryListing } from "@/hooks/usePageEntryListing";
+import { LIST_EMPTY_KIND } from "@myquicklist/api-client/constants/listEmptyKind";
 import { SKELETON_ROW_COUNT } from "@/constants/listTabs";
-import { listEmptyKind } from "@/utils/listEmptyKind";
+import { listEmptyKind } from "@myquicklist/api-client/utils/listEmptyKind";
 import DoneEntries from "./DoneEntries";
 import EntryListingView from "./EntryListingView";
 import ListEmptyState from "./ListEmptyState";
@@ -24,10 +24,10 @@ interface ListPanelProps {
 export default function ListPanel({ list, lists, listsById }: ListPanelProps) {
   const [showDone, setShowDone] = useState(false);
   const isChecklist = list.kind === LIST_KIND.CHECKLIST;
-  const listing = useEntryListing(isChecklist ? { listId: list.id, done: false } : { listId: list.id }, listsById);
+  const listing = usePageEntryListing(isChecklist ? { listId: list.id, done: false } : { listId: list.id }, listsById);
   const nothingOpen = listing.entries !== undefined && listing.entries.length === 0;
   const needsDone = isChecklist && (showDone || nothingOpen);
-  const doneListing = useEntryListing(needsDone ? { listId: list.id, done: true } : null, listsById);
+  const doneListing = usePageEntryListing(needsDone ? { listId: list.id, done: true } : null, listsById);
   const emptyKind = listEmptyKind(list, doneListing.shownCount > 0);
   const waitingForDone = isChecklist && nothingOpen && doneListing.isLoading;
   // "All done" carries its own Show done button; the toggle comes back once they're shown.
