@@ -36,6 +36,7 @@ import { textSignupLinkMessage } from "@mybookkeeper/api-client/utils/textSignup
 import { TEXT_SIGNUP_LINK_MESSAGES } from "@mybookkeeper/api-client/constants/textSignupLink";
 import * as Clipboard from "expo-clipboard";
 import { aReminderOverview, aReminderPlan, aReminderPreview, aReminderSend } from "../test-support/aRentReminder";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
@@ -144,7 +145,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
-  jest.useRealTimers();
 });
 
 describe("what the section shows", () => {
@@ -500,16 +500,16 @@ describe("Send now", () => {
     await screen.findByText(SEND_BUTTON);
     // On the fake clock the hold can be timed exactly. Spying on setTimeout instead makes the
     // testing library think the clock is fake while it isn't, so its waits stop waiting.
-    jest.useFakeTimers();
+    await withFakeTimers(async () => {
+      await sendAndConfirm();
 
-    await sendAndConfirm();
-
-    expect(await screen.findByText(REMINDER_MESSAGES.lostUnknown)).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: true })).toBeTruthy());
-    await act(async () => jest.advanceTimersByTime(LOST_SEND_HOLD_MS / 2));
-    expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: true })).toBeTruthy();
-    await act(async () => jest.advanceTimersByTime(LOST_SEND_HOLD_MS));
-    await waitFor(() => expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: false })).toBeTruthy());
+      expect(await screen.findByText(REMINDER_MESSAGES.lostUnknown)).toBeTruthy();
+      await waitFor(() => expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: true })).toBeTruthy());
+      await act(async () => jest.advanceTimersByTime(LOST_SEND_HOLD_MS / 2));
+      expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: true })).toBeTruthy();
+      await act(async () => jest.advanceTimersByTime(LOST_SEND_HOLD_MS));
+      await waitFor(() => expect(screen.getByRole("button", { name: SEND_BUTTON, disabled: false })).toBeTruthy());
+    });
   });
 
   it("says so when it can't reach the server to check", async () => {

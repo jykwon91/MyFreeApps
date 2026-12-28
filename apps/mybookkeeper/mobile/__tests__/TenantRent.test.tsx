@@ -15,6 +15,7 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRentCharge, aRentLedger, aRentPayment, aRentPeriod, aRentSchedule } from "../test-support/aRentLedger";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
@@ -82,23 +83,23 @@ describe("the rent section", () => {
 
   it("asks for the ledger as of the phone's own date, not the server's", async () => {
     // 11:30pm local: a UTC date would already be tomorrow for a US host.
-    jest.useFakeTimers({
-      now: new Date(2026, 10, 6, 23, 30),
-      doNotFake: [
-        "hrtime", "nextTick", "performance", "queueMicrotask", "requestAnimationFrame", "cancelAnimationFrame",
-        "requestIdleCallback", "cancelIdleCallback", "setImmediate", "clearImmediate", "setInterval",
-        "clearInterval", "setTimeout", "clearTimeout",
-      ],
-    });
-    try {
-      const server = startServer(IN_PROGRESS);
-      await renderRent();
-      await screen.findByText("Owes $750.00 in total");
+    await withFakeTimers(
+      async () => {
+        const server = startServer(IN_PROGRESS);
+        await renderRent();
+        await screen.findByText("Owes $750.00 in total");
 
-      expect(server.ledgerAsks).toEqual([{ as_of: "2026-11-06" }]);
-    } finally {
-      jest.useRealTimers();
-    }
+        expect(server.ledgerAsks).toEqual([{ as_of: "2026-11-06" }]);
+      },
+      {
+        now: new Date(2026, 10, 6, 23, 30),
+        doNotFake: [
+          "hrtime", "nextTick", "performance", "queueMicrotask", "requestAnimationFrame", "cancelAnimationFrame",
+          "requestIdleCallback", "cancelIdleCallback", "setImmediate", "clearImmediate", "setInterval",
+          "clearInterval", "setTimeout", "clearTimeout",
+        ],
+      },
+    );
   });
 
   it("calls a period that ended short overdue instead of still to come", async () => {

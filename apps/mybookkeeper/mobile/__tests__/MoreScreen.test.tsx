@@ -6,6 +6,7 @@ import { MORE_SEARCH_MESSAGES } from "../src/constants/moreSearch";
 import MoreScreen from "../src/features/more/MoreScreen";
 import { useCanWrite } from "../src/features/workspace/useCanWrite";
 import { useIsAdmin } from "../src/features/workspace/useIsAdmin";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -164,8 +165,7 @@ describe("MoreScreen search", () => {
   });
 
   it("tells a screen reader the count once typing pauses", async () => {
-    jest.useFakeTimers();
-    try {
+    await withFakeTimers(async () => {
       await show();
       await fireEvent.changeText(field(), "r");
       await fireEvent.changeText(field(), "rent");
@@ -176,9 +176,7 @@ describe("MoreScreen search", () => {
       expect(announce).toHaveBeenCalledTimes(1);
       expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^\d+ results?$/));
       expect(AccessibilityInfo.announceForAccessibilityWithOptions).not.toHaveBeenCalled();
-    } finally {
-      jest.useRealTimers();
-    }
+    });
   });
 
   it("dismisses the keyboard on scroll, keeps taps working, and keeps the search field in view", async () => {
