@@ -4,7 +4,7 @@ from typing import Annotated
 from pydantic import AfterValidator, EmailStr
 from pydantic_core import PydanticCustomError
 
-from platform_shared.core.disposable_email_domains import is_disposable_email
+from platform_shared.core.disposable_email import is_disposable_email
 
 DISPOSABLE_EMAIL_ERROR_TYPE = "disposable_email"
 DISPOSABLE_EMAIL_REJECTED_MESSAGE = (

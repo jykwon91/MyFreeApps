@@ -19,7 +19,7 @@ async def _users(db: AsyncSession) -> int:
     return (await db.execute(select(func.count()).select_from(User))).scalar_one()
 
 
-@pytest.mark.parametrize("email", ["someone@mailinator.com", "Someone@Guerrillamail.COM"])
+@pytest.mark.parametrize("email", ["someone@mailinator.com", "Someone@Guerrillamail.COM", "alias@jason.33mail.com"])
 async def test_a_disposable_address_cannot_register(client: AsyncClient, db: AsyncSession, email: str) -> None:
     send = AsyncMock()
     with patch("app.core.auth.send_verification_email", send):
