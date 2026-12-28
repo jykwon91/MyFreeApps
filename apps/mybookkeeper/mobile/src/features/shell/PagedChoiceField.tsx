@@ -1,15 +1,7 @@
-import {
-  ChoiceGroup,
-  LoadingButton,
-  LoadingRegion,
-  SectionError,
-  SKELETON_CHOICE_LABEL_HEIGHT,
-  SKELETON_CHOICE_OPTIONS_HEIGHT,
-  Skeleton,
-  useScaledFieldHeight,
-} from "@platform/mobile";
+import { ChoiceGroup, LoadingButton, LoadingRegion, SectionError, Skeleton, useScaledFieldHeight } from "@platform/mobile";
 import { useMemo } from "react";
 import { View } from "react-native";
+import { SKELETON_CHOICE_LABEL_HEIGHT, SKELETON_CHOICE_OPTIONS_HEIGHT } from "../../constants/skeleton";
 import { canLoadMore } from "../../lib/canLoadMore";
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import type { PagedChoiceFieldProps } from "../../types/PagedChoiceFieldProps";

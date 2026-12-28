@@ -3,6 +3,7 @@ import type { FormSkeletonField } from "@platform/mobile";
 import { screen } from "@testing-library/react-native";
 import { LISTING_FORM_MESSAGES } from "../src/constants/listingForm";
 import { LISTING_FORM_SKELETON } from "../src/constants/formSkeletons";
+import { MARKET_RATE_MESSAGES } from "../src/constants/marketRates";
 import { LEASE_TEMPLATE_FORM_MESSAGES } from "../src/constants/leaseTemplateForm";
 import { LISTING_CHANNEL_MESSAGES } from "../src/constants/listingChannels";
 import { WELCOME_MANUAL_FORM_MESSAGES } from "../src/constants/welcomeManualForms";
@@ -14,6 +15,7 @@ import { UTILITY_PLAN_RATE_TYPE_OPTIONS } from "../src/constants/utilityPlanRate
 import ChannelListingFormSkeleton from "../src/features/listings/ChannelListingFormSkeleton";
 import LeaseTemplateFormSkeleton from "../src/features/leaseTemplates/LeaseTemplateFormSkeleton";
 import WelcomeManualFormSkeleton from "../src/features/welcomeManuals/WelcomeManualFormSkeleton";
+import MarketRateFormSkeleton from "../src/features/utilityPlans/MarketRateFormSkeleton";
 import PropertyFormSkeleton from "../src/features/properties/PropertyFormSkeleton";
 import VendorFormSkeleton from "../src/features/vendors/VendorFormSkeleton";
 import MortgageFormSkeleton from "../src/features/mortgages/MortgageFormSkeleton";
@@ -185,5 +187,12 @@ describe("the loading state of a form", () => {
 
     expect(bar("form-skeleton-hint-sizer").map((hint) => hint.props.children)).toEqual([LISTING_CHANNEL_MESSAGES.icalImportHint, LISTING_CHANNEL_MESSAGES.outboundHint]);
     expect(screen.getByText(LISTING_CHANNEL_MESSAGES.save, { hidden: true })).toBeTruthy();
+  });
+
+  it("draws a market rate form's save and remove buttons, as a saved rate's form does", async () => {
+    await show(<MarketRateFormSkeleton />);
+
+    expect(screen.getByText(MARKET_RATE_MESSAGES.save, { hidden: true })).toBeTruthy();
+    expect(screen.getByText(MARKET_RATE_MESSAGES.remove, { hidden: true })).toBeTruthy();
   });
 });

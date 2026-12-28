@@ -18,6 +18,9 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mybookkeeper/mobile/src/features/leaseTemplates/LeaseTemplatesSkeleton.tsx": "LeaseTemplateSkeletonRow, exported from here, is rendered only inside LeaseTemplatesSkeleton's LoadingRegion and the template pickers' load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/receipts/ReceiptSkeletonRow.tsx": "Row; rendered only inside ReceiptsSkeleton's LoadingRegion and ReceiptsScreen's load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/welcomeManuals/WelcomeManualsSkeleton.tsx": "WelcomeManualSkeletonRow, exported from here, is rendered only inside WelcomeManualsSkeleton's LoadingRegion and WelcomeManualsScreen's load-more LoadingRegion (PagedListFooter).",
+  "packages/shared-mobile/src/components/FactSkeleton.tsx": "Building block: a label line over a value line; rendered only inside the LoadingRegions of the skeletons that use it.",
+  "packages/shared-mobile/src/components/FormControlSkeleton.tsx": "Building block: one control of a form skeleton; rendered only inside FormSkeleton's LoadingRegion.",
+  "packages/shared-mobile/src/components/FormFieldSkeleton.tsx": "Building block: one field of a form skeleton; rendered only inside FormSkeleton's LoadingRegion.",
   "packages/shared-mobile/src/components/TextLineSkeleton.tsx": "One line of text; rendered only inside the LoadingRegions of the skeletons that stand in for a page of text.",
   "packages/shared-mobile/src/components/SkeletonOver.tsx": "A bar over invisible content; rendered only inside FormSkeleton's LoadingRegion.",
   "apps/mybookkeeper/mobile/src/features/shell/PagedChoicesFooter.tsx": "Row; passed to PagedListFooter, which renders it only inside a load-more LoadingRegion.",
@@ -81,9 +84,9 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-/** True when some `<Skeleton>` in the source sits outside every `<LoadingRegion>` element. */
+/** True when some `<Skeleton>` (or a building block made of them) in the source sits outside every `<LoadingRegion>` element. */
 export function hasUnannouncedSkeleton(source: string): boolean {
-  return [...source.matchAll(/<Skeleton(?=[\s/>])/g)].some((match) => {
+  return [...source.matchAll(/<(?:Skeleton|SkeletonOver|TextLineSkeleton|FactSkeleton)(?=[\s/>])/g)].some((match) => {
     const before = source.slice(0, match.index);
     const opened = before.match(/<LoadingRegion(?=[\s>])/g)?.length ?? 0;
     const closed = before.match(/<\/LoadingRegion>/g)?.length ?? 0;
@@ -100,6 +103,10 @@ describe("skeletons announce loading", () => {
     expect(hasUnannouncedSkeleton('<LoadingRegion label="x"><View><Skeleton /></View></LoadingRegion>')).toBe(false);
     expect(hasUnannouncedSkeleton("<LoadingRegion><Skeleton /></LoadingRegion>{busy ? <Skeleton /> : null}")).toBe(true);
     expect(hasUnannouncedSkeleton("import { Skeleton } from 'x'; <SkeletonRow />")).toBe(false);
+    expect(hasUnannouncedSkeleton("<View><TextLineSkeleton fontSize={16} /></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<View><FactSkeleton /></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<View><SkeletonOver><Text /></SkeletonOver></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<LoadingRegion><FactSkeleton /><TextLineSkeleton fontSize={16} /></LoadingRegion>")).toBe(false);
   });
 
   it("finds the source files to scan", () => {

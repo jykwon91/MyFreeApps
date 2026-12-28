@@ -154,6 +154,7 @@ export const MARKET_RATE_FORM_SKELETON: readonly FormSkeletonField[] = [
   { control: "date", label: MARKET_RATE.observedOn, required: true },
   { control: NOTE, label: MARKET_RATE.notes },
   { control: "button", label: MARKET_RATE.save },
+  { control: "button", label: MARKET_RATE.remove },
 ];
 
 export const NEW_WELCOME_MANUAL_FORM_SKELETON: readonly FormSkeletonField[] = [

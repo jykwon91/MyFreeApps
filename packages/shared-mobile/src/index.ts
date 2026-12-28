@@ -88,7 +88,6 @@ export { default as Skeleton } from "./components/Skeleton";
 export { default as TextLineSkeleton } from "./components/TextLineSkeleton";
 export { default as FormSkeleton } from "./components/FormSkeleton";
 export { default as FactSkeleton } from "./components/FactSkeleton";
-export { SKELETON_CHOICE_LABEL_HEIGHT, SKELETON_CHOICE_OPTIONS_HEIGHT } from "./constants/skeleton";
 export { default as SwitchRow } from "./components/SwitchRow";
 export { default as ThemeSettings } from "./components/ThemeSettings";
 export { default as Toast } from "./components/Toast";

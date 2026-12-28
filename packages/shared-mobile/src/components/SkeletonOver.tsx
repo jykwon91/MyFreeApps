@@ -9,10 +9,21 @@ import Skeleton from "./Skeleton";
 export default function SkeletonOver({ children, testID }: SkeletonOverProps) {
   return (
     <View>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ opacity: 0 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        style={{ opacity: 0 }}
+        testID={testID === undefined ? undefined : `${testID}-sizer`}
+      >
         {children}
       </View>
-      <Skeleton height="100%" style={StyleSheet.absoluteFill} testID={testID} width="100%" />
+      <Skeleton
+        height="100%"
+        style={StyleSheet.absoluteFill}
+        testID={testID}
+        width="100%"
+      />
     </View>
   );
 }

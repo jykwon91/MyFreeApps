@@ -28,16 +28,17 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter;
 });
 
-/** A text box someone can type in: a skeleton lays out disabled ones, invisibly, to size its bars. */
-function hasEditableTextInput(node: unknown): boolean {
-  if (Array.isArray(node)) return node.some(hasEditableTextInput);
+/** Whether a text box is left in the tree for someone to reach: a skeleton hides its invisible sizing boxes from screen readers. */
+function hasReachableTextInput(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(hasReachableTextInput);
   if (node === null || typeof node !== "object") return false;
-  const { type, props, children } = node as { type?: string; props?: { editable?: boolean }; children?: unknown };
-  return (type === "TextInput" && props?.editable !== false) || hasEditableTextInput(children);
+  const { type, props, children } = node as { type?: string; props?: { accessibilityElementsHidden?: boolean; importantForAccessibility?: string }; children?: unknown };
+  if (props?.accessibilityElementsHidden && props.importantForAccessibility === "no-hide-descendants") return false;
+  return type === "TextInput" || hasReachableTextInput(children);
 }
 
 function hasForm(): boolean {
-  return hasEditableTextInput(screen.toJSON()) || screen.queryAllByRole("button", { name: FORM_BUTTON }).length > 0;
+  return hasReachableTextInput(screen.toJSON()) || screen.queryAllByRole("button", { name: FORM_BUTTON }).length > 0;
 }
 
 function hasSkeleton(): boolean {
