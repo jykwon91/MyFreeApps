@@ -71,7 +71,7 @@ class _Sends:
         self.client = TestClient(app)
 
     def generate_first_time(self, lease_id: uuid.UUID) -> httpx.Response:
-        return self.client.post(f"/signed-leases/{lease_id}/generate", json={"today": "2026-12-26"})
+        return self.client.post(f"/signed-leases/{lease_id}/generate", json={"today": _dt.datetime.now(_dt.UTC).date().isoformat()})
 
     def email(self, lease_id: uuid.UUID) -> int:
         return self.client.post(f"/signed-leases/{lease_id}/email-tenant").status_code
