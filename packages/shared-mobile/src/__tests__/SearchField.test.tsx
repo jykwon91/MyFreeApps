@@ -23,6 +23,10 @@ function setup(value: string) {
 }
 
 describe("SearchField", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("shows the count it is given under the field, hidden from screen readers, and none when given none", async () => {
     await render(<SearchField accessibilityLabel={LABEL} counter="3 / 200" onChangeText={jest.fn()} onClear={jest.fn()} placeholder="Search" value="abc" />);
     expect(screen.getByText("3 / 200", { includeHiddenElements: true })).toBeTruthy();
@@ -121,6 +125,5 @@ describe("SearchField", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
     expect(onClear).toHaveBeenCalledTimes(2);
     expect(lastFocusedField()).toBeUndefined();
-    isFocused.mockRestore();
   });
 });
