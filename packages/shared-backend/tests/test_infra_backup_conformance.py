@@ -45,7 +45,7 @@ def test_every_deployed_app_with_a_database_is_expected_to_have_backups() -> Non
 
     assert done.stdout.split() == [app for app in with_postgres if app not in opted_out]
     # Leaving an app out is a decision: say so here too.
-    assert opted_out == ["mypizzatracker", "myquicklist"]
+    assert opted_out == ["mypizzatracker"]
 
 
 def test_a_change_to_the_scripts_reaches_the_server() -> None:

@@ -1199,8 +1199,7 @@ class TestWorkerHealthchecksGateDeploy:
 # keep its push trigger.
 #
 # - mypizzatracker: paused until it is converted to a mobile app.
-# - myquicklist: not on the server yet (env not seeded, key and Turnstile variable unset).
-_NO_AUTO_DEPLOY = {"mypizzatracker", "myquicklist"}
+_NO_AUTO_DEPLOY = {"mypizzatracker"}
 
 
 class TestReactVersionAlignment:
