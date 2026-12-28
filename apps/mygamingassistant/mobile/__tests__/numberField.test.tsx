@@ -1,8 +1,8 @@
+import { FIELD_PRESETS } from "@platform/mobile";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import { useState } from "react";
 import NumberField from "../src/components/NumberField";
-import { NEGATIVE_NUMBER_KEYBOARD } from "../src/constants/numberField";
 
 const changed = jest.fn();
 
@@ -362,7 +362,7 @@ describe("a field whose range starts below zero", () => {
     await render(<Stat start={-5} />);
     expect(screen.getByDisplayValue("-5")).toBeTruthy();
     expect(screen.queryByText(/Enter a number/)).toBeNull();
-    expect(amount().props.keyboardType).toBe(NEGATIVE_NUMBER_KEYBOARD);
+    expect(amount().props.keyboardType).toBe(FIELD_PRESETS.signedDecimal.keyboardType);
   });
 
   it("hands over a negative number as it is typed, and a lone minus is not yet an entry", async () => {

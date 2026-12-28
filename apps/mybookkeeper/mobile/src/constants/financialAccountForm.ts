@@ -8,9 +8,6 @@ export const FINANCIAL_ACCOUNT_TYPE_OPTIONS: readonly SheetOption<string>[] = FI
   label: FINANCIAL_ACCOUNT_TYPE_LABELS[type],
 }));
 
-/** A balance can be below zero, and iOS's decimal pad has no minus key, so the balance gets the keyboard that does. */
-export const FINANCIAL_ACCOUNT_BALANCE_KEYBOARD = "numbers-and-punctuation" as const;
-
 /** The phone's own words around the account forms; the ones the website says too are `FINANCIAL_ACCOUNT_FORM_TEXT` in the api-client. */
 export const FINANCIAL_ACCOUNT_FORM_MESSAGES = {
   ...FORM_TEXT,

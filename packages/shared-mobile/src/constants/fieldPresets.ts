@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import type { FieldPreset } from "../types/FieldPreset";
 
 /**
@@ -33,6 +34,8 @@ export const FIELD_PRESETS = {
   code: { autoCapitalize: "none", autoCorrect: false, spellCheck: false, ...NO_AUTOFILL },
   /** Money, rates and other amounts with a decimal point. */
   decimal: { keyboardType: "decimal-pad" },
+  /** Amounts that can be negative: iOS's decimal pad has no minus key, so iOS gets the keyboard that has one; Android's numeric pad is signed. */
+  signedDecimal: { keyboardType: Platform.select({ ios: "numbers-and-punctuation", default: "numeric" } as const) },
   /** Counts, days, minutes and years. */
   wholeNumber: { keyboardType: "number-pad" },
 } as const satisfies Record<string, FieldPreset>;
