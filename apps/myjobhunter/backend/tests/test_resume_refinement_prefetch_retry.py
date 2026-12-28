@@ -13,7 +13,9 @@ from unittest.mock import AsyncMock
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.services.resume_refinement import session_helpers
+from tests.ai_budget_fixtures import allowance_for
 from tests.refinement_session_support import (
     THIRD,
     cache,
@@ -30,7 +32,9 @@ def _three_targets() -> list[dict[str, Any]]:
 
 
 async def _prefetch(db: AsyncSession, session: Any, user_id: uuid.UUID) -> Any:
-    return await session_helpers._prefetch_all_proposals(db, session, user_id=user_id)
+    return await session_helpers._prefetch_all_proposals(
+        db, session, user_id=user_id, allowance=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
+    )
 
 
 async def test_a_retry_rewrites_only_the_targets_the_last_attempt_left_uncached(
