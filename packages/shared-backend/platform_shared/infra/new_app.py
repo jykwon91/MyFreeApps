@@ -392,6 +392,19 @@ def scaffold_app(
     }
 
 
+def ci_wiring_steps(slug: str) -> str:
+    """The hand edits that make the rendered ``ci-<slug>.yml`` run: new_app renders the workflow but does not call it."""
+    return (
+        f"Wire .github/workflows/ci-{slug}.yml into pull-request CI (without it the app's first PR fails "
+        "test_every_reusable_workflow_is_called_from_ci_yml):\n"
+        f"  .github/workflows/ci.yml: add `{slug}: ${{{{ steps.filter.outputs.{slug} }}}}` under the `changes` outputs, "
+        f"a `{slug}:` job (needs: changes; if: ${{{{ !cancelled() && needs.changes.outputs.{slug} != 'false' }}}}; "
+        f"uses: ./.github/workflows/ci-{slug}.yml), and `- {slug}` in ci-gate's needs.\n"
+        f'  .github/scripts/ci_changes.py: add `"{slug}": [*_web_app_rules("{slug}", phone_excluded=False), '
+        '"!packages/shared-mobile/**"],` to PATH_RULES (like mypizzatracker\'s).'
+    )
+
+
 def _cli() -> int:
     parser = argparse.ArgumentParser(
         prog="platform_shared.infra.new_app",
@@ -460,6 +473,7 @@ def _cli() -> int:
         f"List apps/{args.slug}/frontend in _LAZY_ROUTE_APPS in "
         'packages/shared-backend/tests/test_lazy_routes_conformance.py: ("routes.tsx", {"Home", "NotFound"}).'
     )
+    print(ci_wiring_steps(args.slug))
     print(INSTALL_HINT)
     return 0
 

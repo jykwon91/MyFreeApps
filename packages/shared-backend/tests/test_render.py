@@ -210,6 +210,13 @@ class TestRenderedCi:
         app_yaml.write_text(app_yaml.read_text("utf-8").replace("rendered_ci: true\n", ""), "utf-8")
         assert ".github/workflows/ci-myquicklist.yml" not in render_app(ci_repo, "myquicklist", write=False)
 
+    def test_the_next_steps_name_every_file_a_rendered_ci_needs_wiring_into(self) -> None:
+        steps = new_app.ci_wiring_steps("ciprobe")
+        assert ".github/workflows/ci.yml" in steps and ".github/scripts/ci_changes.py" in steps
+        assert "ci-ciprobe.yml" in steps and "steps.filter.outputs.ciprobe" in steps
+        assert '"ciprobe": [*_web_app_rules("ciprobe", phone_excluded=False)' in steps
+        assert "ci-gate" in steps
+
     def test_a_new_app_starts_with_rendered_ci(self, tmp_path: Path) -> None:
         shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
         new_app.scaffold_app(

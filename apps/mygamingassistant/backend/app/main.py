@@ -412,7 +412,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
     _mount_public_routes(app)
 
     # Triage API: operator-only (superuser sign-in), in BOTH modes. The audit
-    # actor is the signed-in operator (set_audit_user above).
+    # actor is the signed-in operator (RequestAuditMiddleware above).
     # See docs/wow-forever-feature-triage.md.
     app.include_router(wow_feature_triage.build_triage_router())
 
