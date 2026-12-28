@@ -4,16 +4,15 @@ import { EmptyState, StaleDataBanner, useRefresh, goBackOr } from "@platform/mob
 import { View } from "react-native";
 import { WELCOME_MANUAL_MESSAGES } from "../../constants/welcomeManuals";
 import type { WelcomeManualLoaderProps } from "../../types/WelcomeManualLoaderProps";
-import WelcomeManualDetailSkeleton from "./WelcomeManualDetailSkeleton";
 
 /** Loads one manual for a screen and covers the loading, gone, failed cases the same way everywhere. */
-export default function WelcomeManualContent({ id, isLeaving = false, children }: Omit<WelcomeManualLoaderProps, "requireWrite">) {
+export default function WelcomeManualContent({ id, isLeaving = false, skeleton, children }: Required<Pick<WelcomeManualLoaderProps, "skeleton">> & Omit<WelcomeManualLoaderProps, "requireWrite" | "skeleton">) {
   const { currentData: manual, error, isFetching, refetch } = useGetWelcomeManualByIdQuery(id);
   const { refresh, refreshControl } = useRefresh(async () => {
     await refetch();
   }, error);
 
-  if (isLeaving || (!manual && (isFetching || !error))) return <WelcomeManualDetailSkeleton />;
+  if (isLeaving || (!manual && (isFetching || !error))) return skeleton;
   // A manual deleted elsewhere has nothing left to show, even if a copy is still in memory.
   const isGone = httpStatus(error) === 404;
   if (!manual || isGone) {

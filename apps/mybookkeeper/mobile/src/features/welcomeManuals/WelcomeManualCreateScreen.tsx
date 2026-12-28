@@ -1,10 +1,10 @@
 import RequireWrite from "../workspace/RequireWrite";
-import WelcomeManualDetailSkeleton from "./WelcomeManualDetailSkeleton";
+import WelcomeManualFormSkeleton from "./WelcomeManualFormSkeleton";
 import WelcomeManualFormScreen from "./WelcomeManualFormScreen";
 
 export default function WelcomeManualCreateScreen() {
   return (
-    <RequireWrite loading={<WelcomeManualDetailSkeleton />}>
+    <RequireWrite loading={<WelcomeManualFormSkeleton isNew />}>
       <WelcomeManualFormScreen original={null} />
     </RequireWrite>
   );

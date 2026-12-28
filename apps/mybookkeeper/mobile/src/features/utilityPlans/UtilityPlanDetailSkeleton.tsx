@@ -1,7 +1,6 @@
 import { View } from "react-native";
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
+import { FactSkeleton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { UTILITY_PLAN_MESSAGES } from "../../constants/utilityPlans";
-import FactSkeleton from "../shell/FactSkeleton";
 
 export default function UtilityPlanDetailSkeleton() {
   const { spacing, fontSize } = useTheme();

@@ -1,10 +1,10 @@
 import RequireWrite from "../workspace/RequireWrite";
-import VendorDetailSkeleton from "./VendorDetailSkeleton";
+import VendorFormSkeleton from "./VendorFormSkeleton";
 import VendorFormScreen from "./VendorFormScreen";
 
 export default function VendorCreateScreen() {
   return (
-    <RequireWrite loading={<VendorDetailSkeleton />}>
+    <RequireWrite loading={<VendorFormSkeleton />}>
       <VendorFormScreen original={null} />
     </RequireWrite>
   );

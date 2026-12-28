@@ -2,7 +2,7 @@ import { useGetMortgageByIdQuery } from "@mybookkeeper/api-client/store/mortgage
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { MORTGAGE_MESSAGES } from "../../constants/mortgages";
-import MortgageDetailSkeleton from "./MortgageDetailSkeleton";
+import MortgageFormSkeleton from "./MortgageFormSkeleton";
 import MortgageForm from "./MortgageForm";
 
 export default function MortgageEditLoader({ id }: { id: string }) {
@@ -10,7 +10,7 @@ export default function MortgageEditLoader({ id }: { id: string }) {
 
   // Keyed so a reload can't replace what's being typed.
   if (mortgage) return <MortgageForm key={mortgage.id} original={mortgage} />;
-  if (!error || isFetching) return <MortgageDetailSkeleton />;
+  if (!error || isFetching) return <MortgageFormSkeleton />;
   const isGone = httpStatus(error) === 404;
   return (
     <EmptyState

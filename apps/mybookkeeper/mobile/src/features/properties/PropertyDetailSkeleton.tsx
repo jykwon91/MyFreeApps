@@ -1,7 +1,6 @@
 import { View } from "react-native";
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
+import { FactSkeleton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { PROPERTY_MESSAGES } from "../../constants/properties";
-import FactSkeleton from "../shell/FactSkeleton";
 
 export default function PropertyDetailSkeleton() {
   const { spacing, fontSize } = useTheme();
