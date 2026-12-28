@@ -28,8 +28,16 @@ afterEach(() => {
   api.defaults.adapter = originalAdapter;
 });
 
+/** A text box someone can type in: a skeleton lays out disabled ones, invisibly, to size its bars. */
+function hasEditableTextInput(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(hasEditableTextInput);
+  if (node === null || typeof node !== "object") return false;
+  const { type, props, children } = node as { type?: string; props?: { editable?: boolean }; children?: unknown };
+  return (type === "TextInput" && props?.editable !== false) || hasEditableTextInput(children);
+}
+
 function hasForm(): boolean {
-  return JSON.stringify(screen.toJSON()).includes('"type":"TextInput"') || screen.queryAllByRole("button", { name: FORM_BUTTON }).length > 0;
+  return hasEditableTextInput(screen.toJSON()) || screen.queryAllByRole("button", { name: FORM_BUTTON }).length > 0;
 }
 
 function hasSkeleton(): boolean {
