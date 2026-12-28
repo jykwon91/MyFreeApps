@@ -261,8 +261,10 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
     For chapters a sync charged an attempt before it found the fault was not theirs. A chapter
     that fault abandoned goes back to ``failed``, and its video is reopened (``completed_at``
     cleared: a video with a failed chapter is not complete). Only a row still at the attempt
-    number the claim was given is touched: a chapter whose claim was lost, or that another sync
-    has claimed or failed since, is left alone. Both writes commit together.
+    number the claim was given is touched: the fence is the attempt number, not who owns the
+    claim. A chapter another sync has claimed or failed since has moved on and is left alone; one
+    whose claim was taken over and then handed back by an outage is back at that number and can
+    be refunded to N-1, which is harmless. Both writes commit together.
     """
     if not claims:
         return

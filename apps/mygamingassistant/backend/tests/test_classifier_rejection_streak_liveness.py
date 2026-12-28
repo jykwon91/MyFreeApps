@@ -3,8 +3,10 @@
 Whether the chapters or the provider are at fault can't be told inside one sync, so a stop charges the
 chapter that tripped it and refunds the others of the run. Every stopped sync then adds an attempt nobody
 refunds, and any mix of bad and good videos converges: every bad chapter abandoned, every good one
-ingested. The accepted cost is that a provider-wide fault abandons one chapter per source every
-``MAX_CHAPTER_ATTEMPTS`` stopped syncs (``reset_abandoned_chapters`` undoes it).
+ingested. The accepted cost: each stopped sync charges one chapter one attempt, so at most one chapter per
+source per stopped sync, and only one that has then used all its attempts, is abandoned
+(``reset_abandoned_chapters`` undoes it); a long run of bad chapters holds good videos back by about
+``MAX_CHAPTER_ATTEMPTS`` syncs per bad chapter.
 """
 from __future__ import annotations
 

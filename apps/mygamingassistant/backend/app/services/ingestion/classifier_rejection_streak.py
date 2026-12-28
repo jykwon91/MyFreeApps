@@ -13,9 +13,13 @@ From inside one sync the two causes look alike, and any rule on the run's shape
 of the list. So the rule is shape-free: the chapter that trips the stop keeps
 the attempt it was charged, and the other chapters of the run are handed theirs
 back. Each stopped sync adds one attempt nobody refunds, so a run of genuinely
-bad chapters ends abandoned and the sync moves on. The accepted cost: a real
-provider-wide fault abandons at most one chapter per source every
-``MAX_CHAPTER_ATTEMPTS`` stopped syncs (``reset_abandoned_chapters`` undoes it).
+bad chapters ends abandoned and the sync moves on.
+
+The accepted cost: each stopped sync charges one chapter one attempt, so a real
+provider-wide fault abandons at most one chapter per source per stopped sync, and
+only one that has then used all its attempts (``reset_abandoned_chapters`` undoes
+it). Likewise a long run of bad chapters holds the good videos behind it back by
+about ``MAX_CHAPTER_ATTEMPTS`` syncs per bad chapter (24 syncs for 9 bad ones).
 
 Keyed on Anthropic's ``error.type`` (never the message text); any other outcome
 (a success, a different rejection, a passing outage, an unparseable answer)

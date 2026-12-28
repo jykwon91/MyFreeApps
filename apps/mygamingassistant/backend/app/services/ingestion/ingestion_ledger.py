@@ -131,6 +131,10 @@ async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError
     """Hand back the attempts the stop names; a failure here is logged, never replacing the stop."""
     try:
         await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
+        logger.info(
+            "Handed back the attempt of %d chapters rejected before the sync stopped: chapter_ids=%s",
+            len(stopped.rejected_claims), [c.chapter_id for c in stopped.rejected_claims],
+        )
     except Exception:
         logger.exception(
             "Could not hand back attempts for chapters rejected before the sync stopped: chapter_ids=%s",
