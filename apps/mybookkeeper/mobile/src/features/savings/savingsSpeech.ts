@@ -6,5 +6,5 @@ export function spokenSavingsRange(lowCents: number, highCents: number): string 
   const low = Math.round(lowCents / 100);
   const high = Math.round(highCents / 100);
   if (low === high) return `${spokenMoney(low)} ${MESSAGES.perYear}`;
-  return `between ${spokenMoney(low)} and ${spokenMoney(high)} ${MESSAGES.perYear}`;
+  return `${MESSAGES.spokenRange(spokenMoney(low), spokenMoney(high))} ${MESSAGES.perYear}`;
 }

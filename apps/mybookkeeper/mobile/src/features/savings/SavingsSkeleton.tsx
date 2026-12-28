@@ -1,11 +1,16 @@
 import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
-import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
+import { CHIP_HEIGHT, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { SAVINGS_SKELETON_CHIPS, SAVINGS_SKELETON_IDEA_ROWS, SAVINGS_SKELETON_SUMMARY_ROWS } from "../../constants/savings";
 import SkeletonCard from "../moneyViews/SkeletonCard";
 
-/** Mirrors the loaded screen: the summary card (title, total, two dated rows), the controls (button, runs line, switch), the category chips, an idea card per row (title and amount, chips), then the note. */
-export default function SavingsSkeleton() {
+interface SavingsSkeletonProps {
+  /** False for a viewer, who is shown no controls once loaded. */
+  showsControls: boolean;
+}
+
+/** Mirrors the loaded screen: the summary card (title, total, two dated rows), the controls (button, runs line, switch; not for a viewer), the category chips, an idea card per row (title and amount, chips), then the note. */
+export default function SavingsSkeleton({ showsControls }: SavingsSkeletonProps) {
   const { spacing, fontSize } = useTheme();
   return (
     <LoadingRegion label={MSG.loading} style={{ gap: spacing.lg }} testID="savings-skeleton">
@@ -19,11 +24,13 @@ export default function SavingsSkeleton() {
           </View>
         ))}
       </SkeletonCard>
-      <View style={{ gap: spacing.sm }} testID="savings-skeleton-controls">
-        <Skeleton height={MIN_TOUCH_TARGET} />
-        <TextLineSkeleton fontSize={fontSize.xs} width="60%" />
-        <Skeleton height={MIN_TOUCH_TARGET} />
-      </View>
+      {showsControls ? (
+        <View style={{ gap: spacing.sm }} testID="savings-skeleton-controls">
+          <Skeleton height={MIN_TOUCH_TARGET} />
+          <TextLineSkeleton fontSize={fontSize.xs} width="60%" />
+          <Skeleton height={MIN_TOUCH_TARGET} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", gap: spacing.sm }} testID="savings-skeleton-chips">
         {SAVINGS_SKELETON_CHIPS.map((chip) => (
           <Skeleton height={MIN_TOUCH_TARGET} key={chip} testID="savings-skeleton-chip" width={96} />
@@ -36,7 +43,7 @@ export default function SavingsSkeleton() {
               <TextLineSkeleton fontSize={fontSize.md} width="50%" />
               <TextLineSkeleton fontSize={fontSize.md} width="25%" />
             </View>
-            <Skeleton height={fontSize.sm * 2} width="45%" />
+            <Skeleton height={CHIP_HEIGHT} width="45%" />
           </View>
         </SkeletonCard>
       ))}

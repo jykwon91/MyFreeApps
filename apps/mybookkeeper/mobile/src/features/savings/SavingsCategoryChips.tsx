@@ -19,7 +19,6 @@ export default function SavingsCategoryChips({ categories, value, onChange }: Sa
       <ChipButton isChecked={value === null} isSingleChoice label={MSG.allCategories} onPress={() => onChange(null)} />
       {categories.map((category) => (
         <ChipButton
-          accessibilityLabel={`${MSG.filterLabel}: ${SAVINGS_CATEGORY_LABELS[category]}`}
           isChecked={value === category}
           isSingleChoice
           key={category}

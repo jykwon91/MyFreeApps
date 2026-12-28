@@ -9,6 +9,7 @@ export const SAVINGS_SCREEN_MESSAGES = {
   loadFailedBody: "Want me to try again?",
   emptyHeading: "No ideas yet.",
   perYear: "a year",
+  spokenRange: (low: string, high: string) => `between ${low} and ${high}`,
   detailsHint: "Shows or hides how it works",
   keepIdea: "Keep it",
   dismissTitle: "Dismiss this idea?",

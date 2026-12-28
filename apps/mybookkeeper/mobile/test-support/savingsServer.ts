@@ -18,7 +18,8 @@ export interface SavingsServer {
   failWritesWith: number | null;
   /** Written with this detail in the failure body. */
   failureDetail: string;
-  role: "owner" | "viewer";
+  /** "unknown" lists no workspace, so the member's role can't be told. */
+  role: "owner" | "viewer" | "unknown";
   reads: number;
   writes: SavingsRequest[];
   /** Reads stay unanswered until `releaseReads`. */
@@ -81,7 +82,7 @@ export function startSavingsServer(setup: Partial<SavingsOverview> = {}): Saving
     };
     const method = (config.method ?? "get").toLowerCase();
     const url = config.url ?? "";
-    if (url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
+    if (url === "/organizations") return respond(server.role === "unknown" ? [] : [{ id: "w1", name: "Mine", org_role: server.role, is_demo: false }]);
     if (method === "get" && url === "/savings") {
       server.reads += 1;
       const read = () => (server.failReadsWith ? respond(failedBody(server.failReadsWith), server.failReadsWith) : respond(server.overview));

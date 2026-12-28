@@ -4,7 +4,7 @@ import { savingsApi, useGetSavingsOverviewQuery } from "@mybookkeeper/api-client
 import { EmptyState, StaleDataBanner, useRefresh, useScreenFocused, useTheme } from "@platform/mobile";
 import { ScrollView, Text } from "react-native";
 import { SAVINGS_SCREEN_MESSAGES as MESSAGES } from "../../constants/savings";
-import { useCanWrite } from "../workspace/useCanWrite";
+import { useWriteAccess } from "../workspace/useWriteAccess";
 import SavingsBody from "./SavingsBody";
 import SavingsSkeleton from "./SavingsSkeleton";
 import { useResearchFinishedAnnouncement } from "./useResearchFinishedAnnouncement";
@@ -15,7 +15,8 @@ import { useResearchFinishedAnnouncement } from "./useResearchFinishedAnnounceme
  */
 export default function SavingsScreen() {
   const { colors, spacing, fontSize } = useTheme();
-  const canWrite = useCanWrite();
+  const writeAccess = useWriteAccess();
+  const canWrite = writeAccess === "allowed";
   const isFocused = useScreenFocused();
   // The rate has to be known before subscribing, so it comes from what is already cached.
   const cached = savingsApi.endpoints.getSavingsOverview.useQueryState(undefined);
@@ -39,7 +40,7 @@ export default function SavingsScreen() {
     >
       <StaleDataBanner isShown={Boolean(query.error && data)} />
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MSG.pageSubtitle}</Text>
-      {isLoading ? <SavingsSkeleton /> : null}
+      {isLoading ? <SavingsSkeleton showsControls={writeAccess !== "denied"} /> : null}
       {hasFailed ? (
         <EmptyState
           action={{ label: MESSAGES.tryAgain, loadingText: MESSAGES.retrying, isLoading: query.isFetching, onPress: refresh }}

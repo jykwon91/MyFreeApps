@@ -12,11 +12,12 @@ interface SavingsIdeaListProps {
   canWrite: boolean;
 }
 
-/** Chips for the categories that have ideas, then the ideas, biggest saving first (the server's order). A chosen category whose last idea was just finished or dismissed falls back to all, so the list is never empty here. */
+/** Chips for the categories that have ideas, then the ideas, biggest saving first (the server's order). A chosen category whose last idea was just finished or dismissed falls back to all, and the choice is forgotten, so a later idea in that category doesn't quietly narrow the list again. */
 export default function SavingsIdeaList({ ideas, canWrite }: SavingsIdeaListProps) {
   const { spacing } = useTheme();
   const [chosen, setChosen] = useState<SavingsCategory | null>(null);
   const categories = presentSavingsCategories(ideas);
+  if (chosen !== null && !categories.includes(chosen)) setChosen(null);
   const category = chosen !== null && categories.includes(chosen) ? chosen : null;
   const shown = ideasInSavingsCategory(ideas, category);
 

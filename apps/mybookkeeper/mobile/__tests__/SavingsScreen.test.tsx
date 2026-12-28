@@ -34,8 +34,14 @@ async function loaded() {
   await screen.findByTestId("savings-body");
 }
 
+/** The separate pieces of text a block is made of, which is where a line may break between. */
+function shownPieces(testID: string): string[] {
+  return within(screen.getByTestId(testID, SHOWN)).getAllByText(/./, SHOWN).map((node) => String(node.props.children));
+}
+
+/** The text a block shows. */
 function shown(testID: string): string {
-  return String(screen.getByTestId(testID, SHOWN).props.children);
+  return shownPieces(testID).join("");
 }
 
 async function openIdea(id: string) {
@@ -76,13 +82,22 @@ describe("the savings screen", () => {
     expect(shown("savings-idea-i4-amount")).toBe("$999,999–$1,000,000");
   });
 
-  it("shows a very large range whole and at full size, wrapping rather than shrinking to fit", async () => {
+  it("breaks a very large range only after its dash, each figure whole and shrinking to fit rather than splitting", async () => {
     startSavingsServer({ total_savings_low_cents: 150_100, total_savings_high_cents: 100_000_093_000 });
     await loaded();
-    const total = screen.getByTestId("savings-total");
     expect(shown("savings-total")).toBe("$1,501–$1,000,000,930");
-    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(24);
-    expect(total.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(shownPieces("savings-total")).toEqual(["$1,501–", "$1,000,000,930"]);
+    within(screen.getByTestId("savings-total", SHOWN)).getAllByText(/./, SHOWN).forEach((piece) => {
+      expect(piece.props.adjustsFontSizeToFit).toBe(true);
+      expect(piece.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(piece.props.style).fontSize).toBe(24);
+    });
+  });
+
+  it("gives a row's range the same break points", async () => {
+    startSavingsServer({ ideas: [anIdea({ id: "big", savings_low_cents: 100_100, savings_high_cents: 100_000_093_000 })] });
+    await loaded();
+    expect(shownPieces("savings-idea-big-amount")).toEqual(["$1,001–", "$1,000,000,930"]);
   });
 
   it("lists the ideas in the server's order, each read as one button in words", async () => {
@@ -156,9 +171,9 @@ describe("the savings screen", () => {
     await loaded();
     const chips = within(screen.getByTestId("savings-filter"));
     expect(chips.getAllByRole("radio").map((chip) => chip.props.accessibilityLabel)).toEqual([
-      MSG.allCategories, `${MSG.filterLabel}: Credit cards`, `${MSG.filterLabel}: Subscriptions`,
+      MSG.allCategories, "Credit cards", "Subscriptions",
     ]);
-    await fireEvent.press(chips.getByRole("radio", { name: `${MSG.filterLabel}: Credit cards` }));
+    await fireEvent.press(chips.getByRole("radio", { name: "Credit cards" }));
     expect(screen.queryByTestId("savings-idea-i1")).toBeNull();
     expect(screen.getByTestId("savings-idea-i2")).toBeTruthy();
     await openIdea("i2");
@@ -167,6 +182,23 @@ describe("the savings screen", () => {
     expect(server.overview.ideas.map((idea) => idea.id)).toEqual(["i1"]);
     expect(screen.getByTestId("savings-idea-i1")).toBeTruthy();
     expect(within(screen.getByTestId("savings-filter")).getByRole("radio", { name: MSG.allCategories })).toHaveProp("accessibilityState", expect.objectContaining({ checked: true }));
+  });
+});
+
+describe("a chosen category", () => {
+  it("is forgotten when its last idea goes, so a later idea in it doesn't narrow the list again", async () => {
+    const server = startSavingsServer();
+    await loaded();
+    await fireEvent.press(within(screen.getByTestId("savings-filter")).getByRole("radio", { name: "Credit cards" }));
+    await openIdea("i2");
+    await fireEvent.press(screen.getByTestId("savings-idea-done"));
+    await waitFor(() => expect(screen.queryByTestId("savings-idea-i2")).toBeNull());
+    server.overview = { ...server.overview, ideas: [...server.overview.ideas, anIdea({ id: "i9", title: "Test new card", category: "credit_card" })] };
+    await act(async () => {
+      await screen.getByTestId("savings-screen").props.refreshControl.props.onRefresh();
+    });
+    await screen.findByTestId("savings-idea-i9");
+    expect(screen.getByTestId("savings-idea-i1")).toBeTruthy();
   });
 });
 
@@ -332,6 +364,14 @@ describe("a member who can only view", () => {
   it("is told who can turn research on, with no switch, when it is off", async () => {
     const server = startSavingsServer({ research_enabled: false, ideas: [] });
     server.role = "viewer";
+    await renderScreen(<SavingsScreen />);
+    expect(await screen.findByText(MSG.offBodyViewer)).toBeTruthy();
+    expect(screen.queryByTestId("savings-turn-on")).toBeNull();
+  });
+
+  it("is given no switch while its role can't be told either", async () => {
+    const server = startSavingsServer({ research_enabled: false, ideas: [] });
+    server.role = "unknown";
     await renderScreen(<SavingsScreen />);
     expect(await screen.findByText(MSG.offBodyViewer)).toBeTruthy();
     expect(screen.queryByTestId("savings-turn-on")).toBeNull();

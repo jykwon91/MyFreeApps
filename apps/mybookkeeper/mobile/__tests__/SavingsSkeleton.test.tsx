@@ -1,7 +1,7 @@
 import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import api from "@platform/core/lib/api";
 import { SHOWN } from "@platform/mobile/test-support/shown";
-import { act, screen, within } from "@testing-library/react-native";
+import { act, screen, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SAVINGS_SKELETON_IDEA_ROWS, SAVINGS_SKELETON_SUMMARY_ROWS } from "../src/constants/savings";
 import SavingsScreen from "../src/features/savings/SavingsScreen";
@@ -66,5 +66,28 @@ describe("the savings skeleton", () => {
     expect([MSG.lastResearched, MSG.nextResearch].map((label) => screen.getAllByText(label)).flat()).toHaveLength(SAVINGS_SKELETON_SUMMARY_ROWS.length);
     expect({ summary: card("savings-summary"), idea: card("savings-idea-i1") }).toEqual(skeletonCards);
     expect(StyleSheet.flatten(screen.getByTestId("savings-controls").props.style).gap).toBe(skeletonControlsGap);
+  });
+
+  it("has a controls block for a member who can write", async () => {
+    const server = startSavingsServer();
+    server.holdReads();
+    await renderScreen(<SavingsScreen />);
+    await screen.findByTestId("savings-skeleton");
+    expect(screen.getByTestId("savings-skeleton-controls", SHOWN)).toBeTruthy();
+    await act(async () => server.releaseReads());
+    await screen.findByTestId("savings-body");
+  });
+
+  it("has no controls block for a viewer, who is shown none once loaded", async () => {
+    const server = startSavingsServer();
+    server.role = "viewer";
+    server.holdReads();
+    await renderScreen(<SavingsScreen />);
+    await screen.findByTestId("savings-skeleton");
+    await waitFor(() => expect(screen.queryByTestId("savings-skeleton-controls", SHOWN)).toBeNull());
+    expect(screen.getByTestId("savings-skeleton-summary", SHOWN)).toBeTruthy();
+    await act(async () => server.releaseReads());
+    await screen.findByTestId("savings-body");
+    expect(screen.queryByTestId("savings-controls")).toBeNull();
   });
 });
