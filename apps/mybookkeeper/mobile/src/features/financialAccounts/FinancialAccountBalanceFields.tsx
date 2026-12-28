@@ -4,7 +4,7 @@ import type { FinancialAccountFormValues } from "@mybookkeeper/api-client/types/
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import { FIELD_PRESETS, FormField, type FieldChainProps, useTheme } from "@platform/mobile";
 import { View } from "react-native";
-import { FINANCIAL_ACCOUNT_BALANCE_KEYBOARD, FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/financialAccountForm";
+import { FINANCIAL_ACCOUNT_FORM_MESSAGES as MESSAGES } from "../../constants/financialAccountForm";
 import OptionalDateField from "../shell/OptionalDateField";
 
 type BalanceField = "balanceDollars" | "balanceAsOf";
@@ -29,12 +29,11 @@ export default function FinancialAccountBalanceFields({ values, onChange, proble
   return (
     <View style={{ gap: spacing.md }}>
       <FormField
-        {...FIELD_PRESETS.decimal}
+        {...FIELD_PRESETS.signedDecimal}
         {...balanceChain}
         editable={!isBusy}
         error={balanceProblem}
         hint={MESSAGES.balanceHint}
-        keyboardType={FINANCIAL_ACCOUNT_BALANCE_KEYBOARD}
         label={MESSAGES.balance}
         onChangeText={(text) => onChange("balanceDollars", text)}
         placeholder={`0${decimalSeparator}00`}

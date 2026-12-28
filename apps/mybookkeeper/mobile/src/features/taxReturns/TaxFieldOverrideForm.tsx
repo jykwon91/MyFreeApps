@@ -3,10 +3,10 @@ import type { FieldOverrideProblems } from "@mybookkeeper/api-client/types/tax/F
 import type { TaxFormField } from "@mybookkeeper/api-client/types/tax/TaxFormField";
 import { formatTaxFieldValue } from "@mybookkeeper/api-client/utils/formatTaxFieldValue";
 import { TAX_FIELD_LIMITS } from "@mybookkeeper/api-client/constants/taxFieldLimits";
-import { Banner, deviceDecimalSeparator, FormField, KeyboardAwareScroll, LoadingButton, SegmentedControl, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
+import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, SegmentedControl, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
-import { TAX_FIELD_NUMERIC_KEYBOARD, TAX_FIELD_OVERRIDE_ACTION, TAX_FIELD_OVERRIDE_MESSAGES as MESSAGES, TAX_FIELD_OVERRIDE_YES_NO } from "../../constants/taxFieldOverride";
+import { TAX_FIELD_OVERRIDE_ACTION, TAX_FIELD_OVERRIDE_MESSAGES as MESSAGES, TAX_FIELD_OVERRIDE_YES_NO } from "../../constants/taxFieldOverride";
 import type { TaxFieldOverrideAction } from "../../types/TaxFieldOverrideAction";
 import { useOverrideTaxField } from "./useOverrideTaxField";
 
@@ -52,7 +52,7 @@ export default function TaxFieldOverrideForm({ returnId, field }: { returnId: st
           {...fields.field("value")}
           editable={!locked}
           error={problems.number}
-          keyboardType={field.type === "numeric" ? TAX_FIELD_NUMERIC_KEYBOARD : "default"}
+          keyboardType={field.type === "numeric" ? FIELD_PRESETS.signedDecimal.keyboardType : "default"}
           label={MESSAGES.valueLabel}
           maxLength={field.type === "text" ? TAX_FIELD_LIMITS.textMaxLength : undefined}
           onChangeText={(value) => {
