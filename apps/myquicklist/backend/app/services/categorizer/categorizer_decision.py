@@ -11,7 +11,7 @@ from app.schemas.quick_list.categorizer_reply import CategorizerReply
 
 
 def decide(reply: CategorizerReply, chosen: CategorizerListOption) -> CategorizerOutcome:
-    """Sort into ``chosen`` when Claude is sure enough; otherwise leave it in Unsorted."""
+    """Sort into ``chosen`` when Claude is sure enough; otherwise leave it on its current list."""
     if reply.confidence < CONFIDENCE_THRESHOLD:
         return CategorizerOutcome(
             status=CategoryStatus.FAILED,
@@ -38,8 +38,11 @@ def entry_values(outcome: CategorizerOutcome) -> dict[str, Any]:
         "confidence": outcome.confidence,
         "category_error": outcome.error,
     }
-    if outcome.list_id is not None:
-        values["list_id"] = outcome.list_id
+    if outcome.list_id is None:
+        return values
+    # A sort sets the list and, with it, the tag: none unless the list is a consume list.
+    values["list_id"] = outcome.list_id
+    values["consume_tag"] = None
     if outcome.consume_tag is not None:
         values["consume_tag"] = outcome.consume_tag.value
     return values

@@ -23,6 +23,7 @@ from quick_list_support import (
 )
 from sqlalchemy import select, update
 
+from app.core import rate_limit
 from app.core.categorizer_constants import (
     CATEGORIZER_MODEL,
     CATEGORY_ERROR_MAX_LENGTH,
@@ -123,7 +124,7 @@ async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type
 
     warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert any(
-        "entry left in Unsorted" in line and "error_code=overloaded_error" in line and str(entry.id) in line
+        "entry left on its current list" in line and "error_code=overloaded_error" in line and str(entry.id) in line
         for line in warnings
     ), warnings
     # The note itself never reaches the logs, at any level.
@@ -360,6 +361,8 @@ async def test_an_edit_made_mid_call_is_sorted_from_the_new_text(
     assert entry.list_id == groceries.id
     assert entry.category_attempts == 1
     assert [claude.note(0), claude.note(1)] == ["Document:\nkael app", "Document:\nkale"]
+    # The fresh attempt waited for the old call instead of running beside it.
+    assert claude.peak_in_flight == 1
 
 
 async def test_new_text_on_a_sorted_entry_sorts_it_again(
@@ -379,6 +382,46 @@ async def test_new_text_on_a_sorted_entry_sorts_it_again(
     assert resorted.list_id == camping.id
     assert resorted.category_status == CategoryStatus.SORTED
     assert len(claude.requests) == 2
+
+
+async def test_a_re_sort_onto_a_plain_list_clears_the_consume_tag(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    watch = await list_named(owner.user.id, _WATCH)
+    apps = await list_named(owner.user.id, "App ideas")
+    claude.reply = lambda _body: choose(watch.id, 0.9, "podcast")
+    entry = await _capture_and_wait(http, owner, "Acquired episode")
+    assert entry.consume_tag == "podcast"
+
+    claude.reply = lambda _body: choose(apps.id, 0.9, "podcast")
+    await http.patch(f"/entries/{entry.id}", json={"text": "an app that summarises podcasts"}, headers=owner.headers)
+    await drain_tracked()
+    resorted = await load_entry(entry.id)
+    assert resorted.list_id == apps.id
+    assert resorted.consume_tag is None
+
+
+async def test_text_edits_stop_at_their_budget(http: AsyncClient, owner: SignedIn, claude: FakeClaude) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.9)
+    entry = await _capture_and_wait(http, owner, "edit 0")
+    allowed = 2
+    for _ in range(rate_limit.text_edit_limiter.max_attempts - allowed):
+        rate_limit.text_edit_limiter.check(str(owner.user.id))
+
+    statuses = []
+    for n in range(1, allowed + 3):
+        response = await http.patch(f"/entries/{entry.id}", json={"text": f"edit {n}"}, headers=owner.headers)
+        statuses.append(response.status_code)
+        await drain_tracked()
+    assert statuses == [200] * allowed + [429] * 2
+    # One call for the capture, one per edit the budget allowed, none for the refused ones.
+    assert len(claude.requests) == 1 + allowed
+    assert (await load_entry(entry.id)).text == f"edit {allowed}"
+    # A PATCH without text isn't charged.
+    assert (await http.patch(f"/entries/{entry.id}", json={"done": True}, headers=owner.headers)).status_code == 200
 
 
 async def test_new_text_on_a_corrected_entry_keeps_the_owners_list(

@@ -58,6 +58,7 @@ def _reset_login_limiter():
         password_reset_limiter,
         password_reset_submit_limiter,
         read_limiter,
+        text_edit_limiter,
     )
 
     limiters = (
@@ -71,6 +72,7 @@ def _reset_login_limiter():
         list_write_limiter,
         entry_write_limiter,
         read_limiter,
+        text_edit_limiter,
     )
     for limiter in limiters:
         limiter.reset()

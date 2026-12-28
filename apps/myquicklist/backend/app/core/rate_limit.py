@@ -7,6 +7,8 @@ Turnstile gate is only wired on forgot-password (for the admin operator).
 Mirrors apps/myjobhunter/backend/app/core/rate_limit.py (name + thresholds only).
 """
 
+import uuid
+
 from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +49,8 @@ from app.core.quick_list_constants import (
     MANUAL_CATEGORIZE_WINDOW_SECONDS,
     READ_ATTEMPTS_PER_USER,
     READ_WINDOW_SECONDS,
+    TEXT_EDIT_ATTEMPTS_PER_USER,
+    TEXT_EDIT_WINDOW_SECONDS,
 )
 from app.db.session import get_db
 from app.models.user.user import User
@@ -83,6 +87,8 @@ __all__ = [
     "check_list_write_rate_limit",
     "check_entry_write_rate_limit",
     "check_read_rate_limit",
+    "text_edit_limiter",
+    "charge_text_edit",
 ]
 
 
@@ -141,6 +147,15 @@ entry_write_limiter = RateLimiter(
 )
 # GET /entries can also start a retry sweep, so reads are budgeted too.
 read_limiter = RateLimiter(max_attempts=READ_ATTEMPTS_PER_USER, window_seconds=READ_WINDOW_SECONDS)
+
+
+# Each text edit can start a Claude call (a re-sort), so it has a budget of its own.
+text_edit_limiter = RateLimiter(max_attempts=TEXT_EDIT_ATTEMPTS_PER_USER, window_seconds=TEXT_EDIT_WINDOW_SECONDS)
+
+
+def charge_text_edit(user_id: uuid.UUID) -> None:
+    """Charge a PATCH that sends text (429 when spent), before anything is saved or re-sorted."""
+    check_user_rate_limit(user_id, text_edit_limiter)
 
 
 async def check_list_write_rate_limit(user: User = Depends(current_active_user)) -> None:

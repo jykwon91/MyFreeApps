@@ -22,6 +22,7 @@ from app.core.quick_list_constants import (
     SEARCH_QUERY_MAX_LENGTH,
 )
 from app.core.rate_limit import (
+    charge_text_edit,
     check_capture_rate_limit,
     check_entry_write_rate_limit,
     check_manual_categorize_rate_limit,
@@ -84,6 +85,9 @@ async def update_entry(
     body: EntryUpdateRequest,
     user: User = Depends(current_active_user),
 ) -> EntryResponse:
+    # Charged here, not in a dependency: only a request that sends text can start a re-sort.
+    if body.text is not None:
+        charge_text_edit(user.id)
     try:
         entry = await entry_service.update_entry(user.id, entry_id, body)
     except ListNotFoundError as exc:

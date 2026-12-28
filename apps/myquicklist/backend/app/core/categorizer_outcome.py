@@ -9,7 +9,7 @@ from app.core.consume_tag import ConsumeTag
 @dataclass(frozen=True)
 class CategorizerOutcome:
     status: CategoryStatus
-    # The list to move the entry to; None leaves it where it is (Unsorted).
+    # The list to move the entry to; None leaves it on its current list.
     list_id: uuid.UUID | None = None
     confidence: float | None = None
     consume_tag: ConsumeTag | None = None

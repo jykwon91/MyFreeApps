@@ -183,6 +183,27 @@ async def apply_categorizer_result(
     return result.scalar_one_or_none() is not None
 
 
+async def release_claim(
+    db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, claimed_at: datetime,
+) -> bool:
+    """Give up the claim made at ``claimed_at`` on a still-pending entry, so it can be claimed again now.
+
+    False when the entry was settled, deleted or claimed by someone else since.
+    """
+    result = await db.execute(
+        update(Entry)
+        .where(
+            Entry.id == entry_id,
+            Entry.user_id == user_id,
+            Entry.category_status == CategoryStatus.PENDING.value,
+            Entry.category_attempted_at == claimed_at,
+        )
+        .values(category_attempted_at=None)
+        .returning(Entry.id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
 async def auto_retryable_ids(
     db: AsyncSession, user_id: uuid.UUID, *, now: datetime, limit: int,
 ) -> list[uuid.UUID]:

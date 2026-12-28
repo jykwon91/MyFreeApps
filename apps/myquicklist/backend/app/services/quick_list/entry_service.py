@@ -84,8 +84,10 @@ async def update_entry(
     other kind of list is ignored (the rest of the request still applies).
 
     New text on an entry the owner hasn't placed themselves starts a fresh categorizer
-    attempt at once, with the automatic-attempt count back at zero; a result for the
-    old text that is still in flight is dropped (the edit moves ``updated_at`` on).
+    attempt, with the automatic-attempt count back at zero (the route charges every
+    text edit to its own budget). A call still in flight for the old text is never
+    joined by a second one: its result is dropped (the edit moved ``updated_at`` on)
+    and that call starts the fresh attempt as it finishes.
 
     Raises ``ListNotFoundError`` for a list the user hasn't got.
     """
@@ -122,11 +124,14 @@ async def update_entry(
                 entry.consume_tag = request.consume_tag.value
         resort = text_changed and entry.category_status != CategoryStatus.CORRECTED.value
         if resort:
+            # A pending entry may have a call in flight: keep its claim time so no second
+            # call starts. A sorted or failed one has none, so it may be claimed at once.
+            if entry.category_status != CategoryStatus.PENDING.value:
+                entry.category_attempted_at = None
             entry.category_status = CategoryStatus.PENDING.value
             entry.category_error = None
             entry.confidence = None
             entry.category_attempts = 0
-            entry.category_attempted_at = None
         entry = await entry_repository.save(db, entry)
         if decided:
             await category_correction_repository.upsert_for_entry(db, category_correction_mapper.move_values(entry))

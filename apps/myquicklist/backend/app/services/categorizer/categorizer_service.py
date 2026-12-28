@@ -1,7 +1,8 @@
 """Sort saved entries into lists with Claude Haiku, in the background.
 
 Capture never waits on Claude: ``POST /entries`` saves the entry as PENDING in
-Unsorted, commits, and hands it to ``spawn_categorization``. The work runs as a
+Unsorted, commits, and hands it to ``spawn_categorization``; new text on an entry
+does the same. The work runs as a
 tracked task (``platform_shared.core.tracked_task``) that outlives the request and
 that the lifespan drains on shutdown. No database connection is held during the call,
 and at most ``MAX_CONCURRENT_CALLS`` attempts run at once in this process; the rest
@@ -9,9 +10,12 @@ wait, unclaimed, for a turn.
 
 An attempt first claims the entry (a conditional update that bumps ``updated_at``), so
 two runs never work the same entry. Its result is written only if ``updated_at`` is
-still the claim's, so any edit, move or delete made mid-call wins. Any failure
-(Anthropic error, timeout, bad reply, low confidence) leaves the entry in Unsorted as
-FAILED with the reason in ``category_error`` and a log line that never holds the note.
+still the claim's, so any edit, move or delete made mid-call wins. When an edit
+superseded the call and the entry still waits for a sort, the finishing call gives up
+its claim and starts the fresh attempt, so one entry never has two calls at once.
+Any failure (Anthropic error, timeout, bad reply, low confidence) leaves the entry on
+its current list (Unsorted for a new note) as FAILED with the reason in
+``category_error`` and a log line that never holds the note.
 ``spawn_sweep`` (run when entries are listed) and the manual retry pick those up
 again, so an outage never strands a note.
 """
@@ -111,10 +115,15 @@ async def _claim_and_run(user_id: uuid.UUID, entry_id: uuid.UUID, *, manual: boo
             )
         if claimed is None:
             return
-        await _run_claimed(user_id, entry_id, claimed.updated_at)
+        claimed_at = claimed.category_attempted_at
+        if claimed_at is None:
+            raise RuntimeError("A claimed entry has no claim time")
+        await _run_claimed(user_id, entry_id, claimed.updated_at, claimed_at)
 
 
-async def _run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
+async def _run_claimed(
+    user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime, claimed_at: datetime,
+) -> None:
     async with unit_of_work() as db:
         entry = await entry_repository.get_for_user(db, user_id, entry_id)
         if entry is None:
@@ -140,8 +149,14 @@ async def _run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version:
             claimed_version=claimed_version,
             values=categorizer_decision.entry_values(outcome),
         )
-    if not applied:
-        logger.info("%s: result dropped, entry changed or deleted mid-call: entry_id=%s", _LOG_PREFIX, entry_id)
+    if applied:
+        return
+    logger.info("%s: result dropped, entry changed or deleted mid-call: entry_id=%s", _LOG_PREFIX, entry_id)
+    async with unit_of_work() as db:
+        released = await entry_repository.release_claim(db, user_id, entry_id, claimed_at=claimed_at)
+    if released:
+        # New text arrived mid-call: sort that instead (this call's slot is about to free).
+        spawn_categorization(user_id, entry_id)
 
 
 async def _ask_claude(
@@ -157,32 +172,32 @@ async def _ask_claude(
         response = await categorizer_client.request_categorization(system_prompt, note)
         reply = parse_reply(response.data, by_id.keys())
     except ExtractionNotConfiguredError:
-        return _left_unsorted(entry_id, attempt, CategorizerErrorCode.NOT_CONFIGURED.value)
+        return _left_in_place(entry_id, attempt, CategorizerErrorCode.NOT_CONFIGURED.value)
     except ExtractionParseError as exc:
         # Not JSON, or cut off at max_tokens (error_type "max_tokens").
         error = CategorizerErrorCode.UNPARSEABLE_REPLY.value
         if exc.error_type:
             error = storable_error_code(exc.error_type)
-        return _left_unsorted(entry_id, attempt, error)
+        return _left_in_place(entry_id, attempt, error)
     except ExtractionError as exc:
         # The shared wrapper has already logged Anthropic's documented error.type;
         # this line ties it to the entry.
-        return _left_unsorted(
+        return _left_in_place(
             entry_id, attempt, storable_error_code(exc.error_type), kind=exc.kind, status=exc.status,
         )
     except CategorizerReplyError as exc:
-        return _left_unsorted(entry_id, attempt, exc.code.value)
+        return _left_in_place(entry_id, attempt, exc.code.value)
 
     outcome = categorizer_decision.decide(reply, by_id[reply.list_id])
     if outcome.status == CategoryStatus.FAILED:
         logger.info(
-            "%s: left in Unsorted, low confidence: entry_id=%s confidence=%.2f",
+            "%s: left on its current list, low confidence: entry_id=%s confidence=%.2f",
             _LOG_PREFIX, entry_id, reply.confidence,
         )
     return outcome
 
 
-def _left_unsorted(
+def _left_in_place(
     entry_id: uuid.UUID,
     attempt: int,
     error: str,
@@ -191,7 +206,7 @@ def _left_unsorted(
     status: int | None = None,
 ) -> CategorizerOutcome:
     logger.warning(
-        "%s: entry left in Unsorted: entry_id=%s error_code=%s kind=%s status=%s attempt=%d",
+        "%s: entry left on its current list: entry_id=%s error_code=%s kind=%s status=%s attempt=%d",
         _LOG_PREFIX, entry_id, error, kind, status, attempt,
     )
     return categorizer_decision.failed(error)

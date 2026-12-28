@@ -4,7 +4,7 @@ from typing import Final
 # Pinned explicitly: the model id is part of the prompt-cache key and of the behaviour.
 CATEGORIZER_MODEL: Final = "claude-haiku-5-5"
 
-# Below this the entry stays in Unsorted for the owner to place.
+# Below this the entry stays on its current list (Unsorted for a new note) for the owner to place.
 CONFIDENCE_THRESHOLD: Final = 0.6
 
 # The most recent corrections shown to the model as examples.

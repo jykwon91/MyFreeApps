@@ -1,6 +1,9 @@
 """Migration 0004 against the models: frozen SQL matches, and it downgrades and upgrades cleanly.
 
-Runs alembic in a subprocess (its env.py starts its own event loop), on the test database.
+The up/down/up run happens in a throwaway database this test creates under a unique
+``ql_migration_test_`` name and removes afterwards, never in the database the app or
+the other tests use. It skips, with the reason, when the role can't create databases.
+Alembic runs in a subprocess (its env.py starts its own event loop) pointed at it.
 """
 from __future__ import annotations
 
@@ -9,11 +12,17 @@ import importlib.util
 import os
 import subprocess
 import sys
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 
+import psycopg2
+import pytest
+from psycopg2 import errors, sql
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.engine import make_url
 
 from app.core.auto_retry_sql import auto_retryable_where_sql
 from app.core.config import settings
@@ -23,6 +32,7 @@ _BACKEND = Path(__file__).resolve().parents[1]
 _MIGRATION = _BACKEND / "alembic" / "versions" / "0004_add_lists_entries_corrections.py"
 _TABLES = {"quick_list", "entry", "category_correction"}
 _RETRY_INDEX = "ix_entry_user_auto_retryable"
+_SCRATCH_PREFIX = "ql_migration_test_"
 
 
 def _load_migration() -> ModuleType:
@@ -56,24 +66,57 @@ def test_the_migration_imports_no_app_code() -> None:
     assert [name for name in imported if name == "app" or name.startswith("app.")] == []
 
 
-def _alembic(*args: str) -> None:
-    env = {**os.environ, "PYTHONPATH": str(_BACKEND)}
+def _remove_scratch_database(cursor: psycopg2.extensions.cursor, name: str) -> None:
+    """Remove the database ``scratch_database`` created; refuses any other name."""
+    if not name.startswith(_SCRATCH_PREFIX) or name == make_url(settings.database_url_sync).database:
+        raise RuntimeError(f"refusing to remove {name!r}: not this test's own scratch database")
+    cursor.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+@pytest.fixture()
+def scratch_database() -> Iterator[tuple[str, str]]:
+    """A new, empty database for this test only: (async URL, sync URL). Removed afterwards."""
+    sync_url = make_url(settings.database_url_sync)
+    name = f"{_SCRATCH_PREFIX}{uuid.uuid4().hex[:12]}"
+    maintenance = psycopg2.connect(sync_url.set(database="postgres").render_as_string(hide_password=False))
+    maintenance.autocommit = True
+    try:
+        with maintenance.cursor() as cursor:
+            try:
+                cursor.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+            except errors.InsufficientPrivilege:
+                pytest.skip("the test role can't CREATE DATABASE, so there is no throwaway database to migrate")
+        try:
+            yield (
+                make_url(settings.database_url).set(database=name).render_as_string(hide_password=False),
+                sync_url.set(database=name).render_as_string(hide_password=False),
+            )
+        finally:
+            with maintenance.cursor() as cursor:
+                _remove_scratch_database(cursor, name)
+    finally:
+        maintenance.close()
+
+
+def _alembic(database: tuple[str, str], *args: str) -> None:
+    async_url, sync_url = database
+    env = {**os.environ, "PYTHONPATH": str(_BACKEND), "DATABASE_URL": async_url, "DATABASE_URL_SYNC": sync_url}
     result = subprocess.run(
         [sys.executable, "-m", "alembic", *args], cwd=_BACKEND, env=env, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
 
 
-def _tables() -> set[str]:
-    engine = create_engine(settings.database_url_sync)
+def _tables(sync_url: str) -> set[str]:
+    engine = create_engine(sync_url)
     try:
         return set(inspect(engine).get_table_names())
     finally:
         engine.dispose()
 
 
-def _index_predicate() -> str:
-    engine = create_engine(settings.database_url_sync)
+def _index_predicate(sync_url: str) -> str:
+    engine = create_engine(sync_url)
     try:
         with engine.connect() as conn:
             row = conn.exec_driver_sql(
@@ -86,13 +129,15 @@ def _index_predicate() -> str:
         engine.dispose()
 
 
-def test_0004_downgrades_and_upgrades_cleanly() -> None:
-    assert _TABLES <= _tables()
-    predicate_before = _index_predicate()
-    try:
-        _alembic("downgrade", "0003")
-        assert not (_TABLES & _tables())
-    finally:
-        _alembic("upgrade", "head")
-    assert _TABLES <= _tables()
-    assert _index_predicate() == predicate_before
+def test_0004_downgrades_and_upgrades_cleanly(scratch_database: tuple[str, str]) -> None:
+    _, sync_url = scratch_database
+    _alembic(scratch_database, "upgrade", "head")
+    assert _TABLES <= _tables(sync_url)
+    predicate = _index_predicate(sync_url)
+
+    _alembic(scratch_database, "downgrade", "0003")
+    assert not (_TABLES & _tables(sync_url))
+
+    _alembic(scratch_database, "upgrade", "head")
+    assert _TABLES <= _tables(sync_url)
+    assert _index_predicate(sync_url) == predicate

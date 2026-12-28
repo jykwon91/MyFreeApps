@@ -31,6 +31,9 @@ ENTRY_WRITE_WINDOW_SECONDS: Final = 3600
 # Reading lists and entries (each entry listing may also start a retry sweep).
 READ_ATTEMPTS_PER_USER: Final = 1200
 READ_WINDOW_SECONDS: Final = 3600
+# New text on an entry starts a paid re-sort; charged on every PATCH that sends text.
+TEXT_EDIT_ATTEMPTS_PER_USER: Final = 120
+TEXT_EDIT_WINDOW_SECONDS: Final = 3600
 # A manual "sort this again" is a paid Claude call.
 MANUAL_CATEGORIZE_ATTEMPTS_PER_USER: Final = 60
 MANUAL_CATEGORIZE_WINDOW_SECONDS: Final = 3600
