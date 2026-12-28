@@ -219,9 +219,18 @@ def test_shared_backend_tests_install_from_the_lock() -> None:
     workflow = yaml.safe_load(
         (_REPO_ROOT / ".github" / "workflows" / "ci-shared-backend.yml").read_text(encoding="utf-8")
     )
+    steps = workflow["jobs"]["tests"]["steps"]
+    caddy_install = [step for step in steps if step.get("name") == "Install Caddy"]
+    # The Caddy binary comes from a release tarball, not a Python package, so it is
+    # held to its own rule: pinned by version and checked against a SHA-512.
+    assert len(caddy_install) == 1
+    caddy_run = caddy_install[0]["run"]
+    assert "releases/download/v" in caddy_run
+    assert "sha512sum -c" in caddy_run
     commands = [
         line.strip()
-        for step in workflow["jobs"]["tests"]["steps"]
+        for step in steps
+        if step.get("name") != "Install Caddy"
         for line in step.get("run", "").splitlines()
     ]
     assert commands == [
