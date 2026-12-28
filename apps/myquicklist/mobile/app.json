@@ -2,6 +2,7 @@
   "expo": {
     "name": "MyQuickList",
     "slug": "myquicklist",
+    "icon": "./assets/icon.png",
     "scheme": "myquicklist",
     "version": "0.0.1",
     "orientation": "portrait",
