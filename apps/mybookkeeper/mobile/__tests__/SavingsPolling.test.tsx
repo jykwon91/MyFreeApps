@@ -9,14 +9,19 @@ import { anIdea, startSavingsServer } from "../test-support/savingsServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 import { withFakeTimers } from "../test-support/withFakeTimers";
 
-let mockBlur: (() => void) | undefined;
+// Whether the screen is showing, as the navigation state says; a test leaves it to blur it.
+let mockIsFocused = true;
+const mockFocusListeners = new Set<() => void>();
 jest.mock("expo-router", () => ({
-  useFocusEffect: (callback: () => () => void) => {
-    const { useEffect } = jest.requireActual("react");
-    useEffect(() => {
-      mockBlur = callback();
-    }, [callback]);
-  },
+  useIsFocused: () =>
+    jest.requireActual<typeof import("react")>("react").useSyncExternalStore(
+      (listener: () => void) => {
+        mockFocusListeners.add(listener);
+        return () => mockFocusListeners.delete(listener);
+      },
+      () => mockIsFocused,
+    ),
+  useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
 
@@ -25,6 +30,7 @@ const RUNNING = { run_in_progress: true, next_research_due_at: null };
 const FINISHED = { run_in_progress: false, next_research_due_at: "2026-11-28T12:00:00" };
 
 beforeEach(() => {
+  mockIsFocused = true;
   resetSignedInStore();
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => undefined);
@@ -71,10 +77,13 @@ describe("keeping the savings screen fresh while research runs", () => {
       await renderScreen(<SavingsScreen />);
       await screen.findByText(MSG.runningBanner);
       await act(async () => {
-        mockBlur?.();
+        mockIsFocused = false;
+        mockFocusListeners.forEach((listener) => listener());
       });
       const reads = server.reads;
       await advance(SAVINGS_POLL_MS * 3);
+      // Let any read that did go out answer before counting.
+      await advance(0);
       expect(server.reads).toBe(reads);
     });
   });

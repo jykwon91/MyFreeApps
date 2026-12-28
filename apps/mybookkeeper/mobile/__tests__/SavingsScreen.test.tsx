@@ -11,6 +11,7 @@ import { anIdea, startSavingsServer } from "../test-support/savingsServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
+  useIsFocused: () => false,
   useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
 }));
