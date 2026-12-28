@@ -3,7 +3,8 @@ import type { SavingsOverview } from "@mybookkeeper/api-client/types/savings/sav
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
+import { savingsEmptyMessage } from "@mybookkeeper/api-client/utils/savingsView";
 import SavingsHeader from "./SavingsHeader";
 import SavingsIdeaList from "./SavingsIdeaList";
 import SavingsOffState from "./SavingsOffState";
@@ -20,11 +21,6 @@ export interface SavingsBodyProps {
   onCategoryChange: (next: SavingsCategory | null) => void;
 }
 
-function emptyMessage(data: SavingsOverview, canWrite: boolean): string {
-  if (data.last_researched_at !== null) return MSG.emptyAll;
-  return canWrite ? MSG.emptyFirstRun : MSG.emptyFirstRunViewer;
-}
-
 export default function SavingsBody({
   data, isLoading, isError, isRetrying, onRetry, category, onCategoryChange,
 }: SavingsBodyProps) {
@@ -38,7 +34,7 @@ export default function SavingsBody({
       <SavingsHeader overview={data} />
       <SavingsRunStatus runInProgress={data.run_in_progress} latestRun={data.latest_run} />
       {data.ideas.length === 0 ? (
-        <EmptyState message={emptyMessage(data, canWrite)} />
+        <EmptyState message={savingsEmptyMessage(data, canWrite)} />
       ) : (
         <SavingsIdeaList ideas={data.ideas} category={category} onCategoryChange={onCategoryChange} />
       )}

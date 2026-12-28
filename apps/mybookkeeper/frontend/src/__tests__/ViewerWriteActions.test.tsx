@@ -37,7 +37,7 @@ import { NO_FINANCIAL_ACCOUNTS } from "@/test/empty-financial-accounts";
 import { BUDGET_MESSAGES } from "@mybookkeeper/api-client/constants/budgetMessages";
 import { HOLDINGS_MESSAGES } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import { NET_WORTH_MESSAGES } from "@mybookkeeper/api-client/constants/netWorthMessages";
-import { SAVINGS_MESSAGES } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES } from "@mybookkeeper/api-client/constants/savingsMessages";
 import BudgetBody from "@/app/features/budget/BudgetBody";
 import NetWorthBody from "@/app/features/net-worth/NetWorthBody";
 import SavingsBody from "@/app/features/savings/SavingsBody";

@@ -1,4 +1,4 @@
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import SavingsResearchToggle from "./SavingsResearchToggle";
 

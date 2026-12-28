@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import SavingsBody, { type SavingsBodyProps } from "@/app/features/savings/SavingsBody";
 import type { SavingsIdea } from "@mybookkeeper/api-client/types/savings/savings-idea";
 import type { SavingsOverview } from "@mybookkeeper/api-client/types/savings/savings-overview";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const toggle = vi.fn();
