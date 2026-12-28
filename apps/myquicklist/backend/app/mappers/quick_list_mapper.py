@@ -5,6 +5,7 @@ from typing import Any
 from app.core.categorizer_list_option import CategorizerListOption
 from app.core.list_kind import ListKind
 from app.core.starter_list import StarterList
+from app.core.starter_lists import STARTER_LISTS
 from app.models.quick_list.quick_list import QuickList
 from app.schemas.quick_list.list_create_request import ListCreateRequest
 from app.schemas.quick_list.list_response import ListResponse
@@ -23,6 +24,11 @@ def starter_values(user_id: uuid.UUID, starter: StarterList) -> dict[str, Any]:
         "sort_order": starter.sort_order,
         "is_system": starter.is_system,
     }
+
+
+def starter_rows(user_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Insert values for every starter list (Unsorted included) of ``user_id``."""
+    return [starter_values(user_id, starter) for starter in STARTER_LISTS]
 
 
 def new_list(user_id: uuid.UUID, request: ListCreateRequest, sort_order: int) -> QuickList:

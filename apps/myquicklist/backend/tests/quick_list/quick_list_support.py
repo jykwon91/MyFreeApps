@@ -1,6 +1,7 @@
 """Helpers for the capture-domain tests (fixtures live in conftest.py)."""
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import Callable
@@ -36,10 +37,16 @@ class FakeClaude:
 
     reply: Callable[[dict[str, object]], httpx2.Response] | None = None
     requests: list[dict[str, object]] = field(default_factory=list)
+    # Set ``gate`` to hold every call until the test sets it; ``called`` is set as a call arrives.
+    gate: asyncio.Event | None = None
+    called: asyncio.Event = field(default_factory=asyncio.Event)
 
-    def handle(self, request: httpx2.Request) -> httpx2.Response:
+    async def handle(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         self.requests.append(body)
+        self.called.set()
+        if self.gate is not None:
+            await self.gate.wait()
         if self.reply is None:
             return message_response("{}")
         return self.reply(body)

@@ -22,12 +22,25 @@ async def get_system_list(db: AsyncSession, user_id: uuid.UUID) -> QuickList | N
     return result.scalar_one_or_none()
 
 
-async def insert_ignoring_existing(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
-    """Insert ``rows``, skipping any whose name (or system flag) the user already has.
+async def ensure_seeded(db: AsyncSession, user_id: uuid.UUID, starter_rows: list[dict[str, Any]]) -> QuickList:
+    """The user's Unsorted list, inserting ``starter_rows`` first if they have none yet.
 
-    Two first requests racing to seed both get here; the unique indexes let one win.
+    Idempotent: Unsorted can't be deleted, so once it exists nothing is inserted again,
+    and two first requests racing to seed let the unique indexes pick one winner.
     """
-    await db.execute(insert(QuickList).values(rows).on_conflict_do_nothing())
+    unsorted = await get_system_list(db, user_id)
+    if unsorted is not None:
+        return unsorted
+    await db.execute(insert(QuickList).values(starter_rows).on_conflict_do_nothing())
+    seeded = await get_system_list(db, user_id)
+    if seeded is None:
+        raise RuntimeError("Seeding the starter lists left the user without an Unsorted list")
+    return seeded
+
+
+async def count_for_user(db: AsyncSession, user_id: uuid.UUID) -> int:
+    result = await db.execute(select(func.count()).select_from(QuickList).where(QuickList.user_id == user_id))
+    return int(result.scalar_one())
 
 
 async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[QuickList]:

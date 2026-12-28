@@ -5,11 +5,12 @@ an offline phone that sends the same capture twice gets one row. ``captured_at``
 device's clock at capture (lists sort by it); ``created_at`` is when the server saved it.
 
 The categorizer claims an entry by stamping ``category_attempted_at`` (and counting
-``category_attempts``); its result is written only if the claim still holds, so an
-owner's move made mid-call is never overwritten. ``category_error`` is why it failed.
+``category_attempts``); its result is written only if the entry is unchanged since the
+claim (same ``updated_at``), so an owner's edit or move made mid-call is never overwritten. ``category_error`` is why it failed.
 
-``list_id`` has no ON DELETE action: a list with entries can't be dropped out from under
-them, so a note is never lost with its list. Deleting the user removes both.
+``(list_id, user_id)`` references ``quick_list(id, user_id)`` with no ON DELETE action:
+a list with entries can't be dropped out from under them, and an entry can't point at
+another user's list. Deleting the user removes both.
 """
 import uuid
 from datetime import datetime, timezone
@@ -20,6 +21,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     SmallInteger,
     String,
@@ -32,9 +34,11 @@ from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.auto_retry_sql import auto_retryable_where_sql
 from app.core.category_status import CategoryStatus
 from app.core.consume_tag import ConsumeTag
-from app.core.sql_check import in_values_sql
+from app.core.quick_list_constants import ENTRY_TEXT_MAX_LENGTH
+from app.core.sql_check import in_values_sql, length_between_sql
 from app.db.base import Base
 
 
@@ -46,16 +50,22 @@ class Entry(Base):
         CheckConstraint(
             "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)", name="ck_entry_confidence",
         ),
+        CheckConstraint(length_between_sql("text", ENTRY_TEXT_MAX_LENGTH), name="ck_entry_text_length"),
         UniqueConstraint("user_id", "client_id", name="uq_entry_user_client_id"),
+        # The list must be one of the entry's own user's. No ON DELETE action: a list
+        # with entries can't be deleted out from under them.
+        ForeignKeyConstraint(
+            ["list_id", "user_id"], ["quick_list.id", "quick_list.user_id"], name="fk_entry_list_user",
+        ),
         # The newest-first list, for one user and for one list.
         Index("ix_entry_user_captured", "user_id", "captured_at", "id"),
         Index("ix_entry_list_captured", "list_id", "captured_at", "id"),
-        # The retry sweep reads only the few entries still waiting on the categorizer.
+        # Only the entries the retry sweep may pick (see app.core.auto_retry_sql).
         Index(
-            "ix_entry_user_uncategorized",
+            "ix_entry_user_auto_retryable",
             "user_id",
             "captured_at",
-            postgresql_where=sql_text("category_status IN ('pending', 'failed')"),
+            postgresql_where=sql_text(auto_retryable_where_sql()),
         ),
     )
 
@@ -70,11 +80,7 @@ class Entry(Base):
         ForeignKey("user.id", ondelete="CASCADE"),
         nullable=False,
     )
-    list_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("quick_list.id"),
-        nullable=False,
-    )
+    list_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

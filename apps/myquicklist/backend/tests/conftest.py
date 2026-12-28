@@ -50,11 +50,14 @@ def _reset_login_limiter():
     from app.core.rate_limit import (
         capture_limiter,
         email_verify_limiter,
+        entry_write_limiter,
         health_limiter,
+        list_write_limiter,
         login_limiter,
         manual_categorize_limiter,
         password_reset_limiter,
         password_reset_submit_limiter,
+        read_limiter,
     )
 
     limiters = (
@@ -65,6 +68,9 @@ def _reset_login_limiter():
         email_verify_limiter,
         capture_limiter,
         manual_categorize_limiter,
+        list_write_limiter,
+        entry_write_limiter,
+        read_limiter,
     )
     for limiter in limiters:
         limiter.reset()

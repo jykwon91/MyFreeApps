@@ -2,24 +2,26 @@
 
 The categorizer's claim and its result are conditional updates, so two sweeps (or a
 sweep and a manual retry) never run the same entry at once, and a result never lands
-on an entry the owner moved while the call was in flight.
+on an entry that changed (edited, moved, re-claimed) while the call was in flight:
+the claim returns the entry's new ``updated_at`` and the result requires it unchanged.
 """
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import and_, delete, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.auto_retry_sql import AUTO_RETRY_STATUSES
 from app.core.categorizer_constants import ATTEMPT_STALE_SECONDS, MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
 from app.core.entry_list_cursor import EntryListCursor
 from app.models.quick_list.entry import Entry
 
-_UNCATEGORIZED = (CategoryStatus.PENDING.value, CategoryStatus.FAILED.value)
+_AUTO_RETRY_STATUS_VALUES = tuple(status.value for status in AUTO_RETRY_STATUSES)
 
 
 async def insert_idempotent(db: AsyncSession, values: dict[str, Any]) -> tuple[Entry, bool]:
@@ -67,12 +69,8 @@ async def list_page(
     if search:
         stmt = stmt.where(Entry.text.icontains(search, autoescape=True))
     if cursor is not None:
-        stmt = stmt.where(
-            or_(
-                Entry.captured_at < cursor.captured_at,
-                and_(Entry.captured_at == cursor.captured_at, Entry.id < cursor.id),
-            )
-        )
+        # A row comparison, so Postgres range-scans the (…, captured_at, id) index.
+        stmt = stmt.where(tuple_(Entry.captured_at, Entry.id) < tuple_(cursor.captured_at, cursor.id))
     stmt = stmt.order_by(Entry.captured_at.desc(), Entry.id.desc()).limit(limit)
     result = await db.execute(stmt)
     return list(result.scalars().all())
@@ -105,9 +103,12 @@ def _not_in_flight(now: datetime) -> ColumnElement[bool]:
 
 
 def _auto_retryable(now: datetime) -> ColumnElement[bool]:
-    """Waiting on the categorizer, under the attempt cap, and not answered "unsure" already."""
+    """Waiting on the categorizer, under the attempt cap, and not answered "unsure" already.
+
+    Keep in step with ``app.core.auto_retry_sql``, the sweep index's predicate.
+    """
     return and_(
-        Entry.category_status.in_(_UNCATEGORIZED),
+        Entry.category_status.in_(_AUTO_RETRY_STATUS_VALUES),
         Entry.category_attempts < MAX_AUTO_ATTEMPTS,
         Entry.category_error.is_distinct_from(CategorizerErrorCode.LOW_CONFIDENCE.value),
         _not_in_flight(now),
@@ -125,7 +126,11 @@ def _manually_retryable(now: datetime) -> ColumnElement[bool]:
 async def claim_for_categorizing(
     db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, now: datetime, manual: bool,
 ) -> Entry | None:
-    """Mark the entry as being categorized at ``now``; None when it isn't claimable."""
+    """Mark the entry as being categorized at ``now``; None when it isn't claimable.
+
+    The returned entry's ``updated_at`` is the claim's version: pass it to
+    ``apply_categorizer_result``.
+    """
     claimable = _manually_retryable(now) if manual else _auto_retryable(now)
     result = await db.execute(
         update(Entry)
@@ -134,6 +139,7 @@ async def claim_for_categorizing(
             category_status=CategoryStatus.PENDING.value,
             category_attempts=Entry.category_attempts + 1,
             category_attempted_at=now,
+            updated_at=now,
         )
         .returning(Entry)
         .execution_options(populate_existing=True)
@@ -146,17 +152,21 @@ async def apply_categorizer_result(
     user_id: uuid.UUID,
     entry_id: uuid.UUID,
     *,
-    claimed_at: datetime,
+    claimed_version: datetime,
     values: dict[str, Any],
 ) -> bool:
-    """Write the result if the claim made at ``claimed_at`` still holds; False if it was superseded."""
+    """Write the result if the entry is unchanged since its claim; False if anything touched it.
+
+    ``claimed_version`` is the ``updated_at`` the claim returned. Any edit, move or
+    newer claim moves ``updated_at`` on, and a deleted entry matches nothing.
+    """
     result = await db.execute(
         update(Entry)
         .where(
             Entry.id == entry_id,
             Entry.user_id == user_id,
             Entry.category_status == CategoryStatus.PENDING.value,
-            Entry.category_attempted_at == claimed_at,
+            Entry.updated_at == claimed_version,
         )
         .values(**values)
         .returning(Entry.id)

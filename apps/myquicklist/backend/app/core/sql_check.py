@@ -9,3 +9,8 @@ def in_values_sql(column: str, values: type[StrEnum], *, nullable: bool = False)
     if nullable:
         return f"{column} IS NULL OR {clause}"
     return clause
+
+
+def length_between_sql(column: str, maximum: int) -> str:
+    """``char_length(column) BETWEEN 1 AND maximum``."""
+    return f"char_length({column}) BETWEEN 1 AND {maximum}"

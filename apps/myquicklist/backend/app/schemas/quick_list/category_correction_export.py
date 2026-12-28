@@ -7,8 +7,7 @@ from pydantic import BaseModel
 
 class CategoryCorrectionExport(BaseModel):
     id: uuid.UUID
-    # Null once the entry itself was deleted.
-    entry_id: uuid.UUID | None
+    entry_id: uuid.UUID
     list_id: uuid.UUID
     entry_text: str
     created_at: datetime

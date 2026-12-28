@@ -21,7 +21,13 @@ from app.core.quick_list_constants import (
     MAX_ENTRY_PAGE_SIZE,
     SEARCH_QUERY_MAX_LENGTH,
 )
-from app.core.rate_limit import check_capture_rate_limit, check_manual_categorize_rate_limit
+from app.core.consume_tag_not_allowed_error import ConsumeTagNotAllowedError
+from app.core.rate_limit import (
+    check_capture_rate_limit,
+    check_entry_write_rate_limit,
+    check_manual_categorize_rate_limit,
+    check_read_rate_limit,
+)
 from app.models.user.user import User
 from app.schemas.quick_list.entry_create_request import EntryCreateRequest
 from app.schemas.quick_list.entry_list_page import EntryListPage
@@ -51,7 +57,7 @@ async def capture_entry(
     return entry
 
 
-@router.get("", response_model=EntryListPage)
+@router.get("", response_model=EntryListPage, dependencies=[Depends(check_read_rate_limit)])
 async def list_entries(
     user: User = Depends(current_active_user),
     list_id: uuid.UUID | None = Query(default=None),
@@ -71,7 +77,9 @@ async def list_entries(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@router.patch("/{entry_id}", response_model=EntryResponse)
+@router.patch(
+    "/{entry_id}", response_model=EntryResponse, dependencies=[Depends(check_entry_write_rate_limit)],
+)
 async def update_entry(
     entry_id: uuid.UUID,
     body: EntryUpdateRequest,
@@ -81,12 +89,18 @@ async def update_entry(
         entry = await entry_service.update_entry(user.id, entry_id, body)
     except ListNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ConsumeTagNotAllowedError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if entry is None:
         raise HTTPException(status_code=404, detail=_ENTRY_NOT_FOUND)
     return entry
 
 
-@router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{entry_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(check_entry_write_rate_limit)],
+)
 async def delete_entry(entry_id: uuid.UUID, user: User = Depends(current_active_user)) -> Response:
     if not await entry_service.delete_entry(user.id, entry_id):
         raise HTTPException(status_code=404, detail=_ENTRY_NOT_FOUND)

@@ -1,6 +1,7 @@
 """The background categorizer, end to end: capture -> Claude (mocked HTTP only) -> the entry's list."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -19,9 +20,14 @@ from quick_list_support import (
     load_entry,
     message_response,
 )
-from sqlalchemy import update
+from sqlalchemy import select, update
 
-from app.core.categorizer_constants import CATEGORIZER_MODEL, CONFIDENCE_THRESHOLD
+from app.core.categorizer_constants import (
+    CATEGORIZER_MODEL,
+    CATEGORY_ERROR_MAX_LENGTH,
+    CONFIDENCE_THRESHOLD,
+    MAX_CONCURRENT_CALLS,
+)
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
 from app.core.starter_lists import UNSORTED_LIST_NAME
@@ -119,8 +125,8 @@ async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type
         "entry left in Unsorted" in line and "error_code=overloaded_error" in line and str(entry.id) in line
         for line in warnings
     ), warnings
-    # The note itself never reaches the logs.
-    assert not any("thai place" in line for line in warnings)
+    # The note itself never reaches the logs, at any level.
+    assert not any("thai place" in record.getMessage() for record in caplog.records)
 
 
 async def test_a_connection_failure_is_a_failed_entry_not_a_lost_one(
@@ -264,6 +270,78 @@ async def test_a_manual_retry_of_another_users_entry_is_not_found(
     theirs = await capture(http, stranger, "theirs")
     response = await http.post(f"/entries/{theirs['id']}/categorize", headers=owner.headers)
     assert response.status_code == 404
+
+
+async def test_an_overlong_error_type_is_cut_to_fit_and_cleaned(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "Weird Error Type! " + "x" * 200)
+    entry = await _capture_and_wait(http, owner, "anything")
+    assert entry.category_status == CategoryStatus.FAILED
+    assert entry.category_error is not None
+    assert len(entry.category_error) <= CATEGORY_ERROR_MAX_LENGTH
+    assert entry.category_error.startswith("weirderrortype")
+
+
+async def test_an_entry_deleted_mid_call_stays_deleted(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    claude.gate = asyncio.Event()
+
+    body = await capture(http, owner, "kale")
+    await asyncio.wait_for(claude.called.wait(), timeout=5)
+    assert (await http.delete(f"/entries/{body['id']}", headers=owner.headers)).status_code == 204
+    claude.gate.set()
+    await drain_tracked()
+
+    assert await _entry_or_none(body["id"]) is None
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+async def test_an_edit_made_mid_call_is_never_overwritten(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    claude.gate = asyncio.Event()
+
+    body = await capture(http, owner, "kael")
+    await asyncio.wait_for(claude.called.wait(), timeout=5)
+    edited = await http.patch(f"/entries/{body['id']}", json={"text": "kale"}, headers=owner.headers)
+    assert edited.status_code == 200
+    claude.gate.set()
+    await drain_tracked()
+
+    entry = await load_entry(body["id"])
+    assert entry.text == "kale"
+    # The stale result was dropped; the entry waits for its next attempt instead.
+    assert entry.category_status == CategoryStatus.PENDING
+    assert entry.list_id == (await list_named(owner.user.id, UNSORTED_LIST_NAME)).id
+
+
+async def test_concurrent_calls_are_capped(http: AsyncClient, owner: SignedIn, claude: FakeClaude) -> None:
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, _GROCERIES)
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    claude.gate = asyncio.Event()
+
+    for n in range(MAX_CONCURRENT_CALLS + 3):
+        await capture(http, owner, f"item {n}")
+    for _ in range(20):
+        await asyncio.sleep(0.05)
+    assert len(claude.requests) == MAX_CONCURRENT_CALLS
+    claude.gate.set()
+    await drain_tracked()
+    assert len(claude.requests) == MAX_CONCURRENT_CALLS + 3
+
+
+async def _entry_or_none(entry_id: str) -> Entry | None:
+    async with unit_of_work() as db:
+        return (await db.execute(select(Entry).where(Entry.id == uuid.UUID(entry_id)))).scalar_one_or_none()
 
 
 async def _make_retryable_now(entry_id: uuid.UUID) -> None:

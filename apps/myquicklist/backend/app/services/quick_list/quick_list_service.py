@@ -1,47 +1,31 @@
 """Lists: the starter set on first use, reading, creating and editing them."""
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.starter_lists import STARTER_LISTS
+from app.core.list_limit_reached_error import ListLimitReachedError
+from app.core.quick_list_constants import MAX_LISTS_PER_USER
 from app.core.system_list_locked_error import SystemListLockedError
 from app.db.session import unit_of_work
 from app.mappers import quick_list_mapper
-from app.models.quick_list.quick_list import QuickList
 from app.repositories.quick_list import quick_list_repository
 from app.schemas.quick_list.list_create_request import ListCreateRequest
 from app.schemas.quick_list.list_response import ListResponse
 from app.schemas.quick_list.list_update_request import ListUpdateRequest
 
 
-async def ensure_starter_lists(db: AsyncSession, user_id: uuid.UUID) -> QuickList:
-    """The user's Unsorted list, seeding the starter lists first if they have none yet.
-
-    Idempotent: Unsorted can't be deleted, so once it exists the seed never runs again,
-    and a concurrent first request loses the insert race harmlessly.
-    """
-    unsorted = await quick_list_repository.get_system_list(db, user_id)
-    if unsorted is not None:
-        return unsorted
-    await quick_list_repository.insert_ignoring_existing(
-        db, [quick_list_mapper.starter_values(user_id, starter) for starter in STARTER_LISTS],
-    )
-    seeded = await quick_list_repository.get_system_list(db, user_id)
-    if seeded is None:
-        raise RuntimeError("Seeding the starter lists left the user without an Unsorted list")
-    return seeded
-
-
 async def list_lists(user_id: uuid.UUID) -> list[ListResponse]:
+    """The user's lists, seeding Unsorted and the starter lists on first use."""
     async with unit_of_work() as db:
-        await ensure_starter_lists(db, user_id)
+        await quick_list_repository.ensure_seeded(db, user_id, quick_list_mapper.starter_rows(user_id))
         rows = await quick_list_repository.list_for_user(db, user_id)
         return [quick_list_mapper.to_response(row) for row in rows]
 
 
 async def create_list(user_id: uuid.UUID, request: ListCreateRequest) -> ListResponse:
+    """Raises ``ListLimitReachedError`` at ``MAX_LISTS_PER_USER`` and ``ListNameTakenError`` on a duplicate name."""
     async with unit_of_work() as db:
-        await ensure_starter_lists(db, user_id)
+        await quick_list_repository.ensure_seeded(db, user_id, quick_list_mapper.starter_rows(user_id))
+        if await quick_list_repository.count_for_user(db, user_id) >= MAX_LISTS_PER_USER:
+            raise ListLimitReachedError(f"You can have at most {MAX_LISTS_PER_USER} lists")
         sort_order = request.sort_order
         if sort_order is None:
             sort_order = await quick_list_repository.next_sort_order(db, user_id)

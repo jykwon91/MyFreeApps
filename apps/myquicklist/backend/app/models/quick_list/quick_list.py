@@ -3,6 +3,7 @@
 Named ``QuickList`` / ``quick_list`` rather than ``List`` so it never reads as the
 builtin or ``typing.List``. ``is_system`` marks the one built-in Unsorted list each
 user has (a partial unique index holds it to one); it can't be renamed or re-kinded.
+At most ``MAX_LISTS_PER_USER`` lists per user (enforced by the service).
 """
 import uuid
 from datetime import datetime, timezone
@@ -16,6 +17,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -32,8 +34,10 @@ class QuickList(Base):
     __tablename__ = "quick_list"
     __table_args__ = (
         CheckConstraint(in_values_sql("kind", ListKind), name="ck_quick_list_kind"),
-        Index("ix_quick_list_user_id", "user_id"),
-        # Names are unique per user whatever their case: the categorizer prompt names lists.
+        # Target of the (list_id, user_id) foreign keys on entry and category_correction, so
+        # the database refuses a row of one user pointing at another user's list.
+        UniqueConstraint("id", "user_id", name="uq_quick_list_id_user"),
+        # Names (this index's leading user_id also serves every per-user read) are unique per user whatever their case: the categorizer prompt names lists.
         Index("uq_quick_list_user_name", "user_id", func.lower(text("name")), unique=True),
         Index(
             "uq_quick_list_user_system",

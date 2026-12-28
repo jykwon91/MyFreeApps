@@ -1,6 +1,7 @@
 """The capture API through the real app, auth and database."""
 from __future__ import annotations
 
+import asyncio
 import uuid
 
 import pytest
@@ -9,7 +10,9 @@ from platform_shared.core.tracked_task import drain_tracked
 from quick_list_support import SignedIn, capture, list_named, load_entry
 from sqlalchemy import func, select
 
+from app.core import rate_limit
 from app.core.category_status import CategoryStatus
+from app.core.quick_list_constants import MAX_LISTS_PER_USER
 from app.core.starter_lists import STARTER_LISTS, UNSORTED_LIST_NAME
 from app.db.session import unit_of_work
 from app.models.quick_list.category_correction import CategoryCorrection
@@ -223,25 +226,117 @@ async def test_editing_text_or_done_is_not_a_correction(http: AsyncClient, owner
 async def test_the_consume_tag_can_be_set_and_cleared(http: AsyncClient, owner: SignedIn) -> None:
     entry = await capture(http, owner, "Severance season 2")
     path = f"/entries/{entry['id']}"
-    assert (await http.patch(path, json={"consume_tag": "show"}, headers=owner.headers)).json()["consume_tag"] == "show"
+    # Only a watch-and-listen entry takes a tag.
+    assert (await http.patch(path, json={"consume_tag": "show"}, headers=owner.headers)).status_code == 422
+    watch = await list_named(owner.user.id, "To watch and listen")
+    moved = await http.patch(path, json={"list_id": str(watch.id), "consume_tag": "show"}, headers=owner.headers)
+    assert moved.json()["consume_tag"] == "show"
     assert (await http.patch(path, json={"done": True}, headers=owner.headers)).json()["consume_tag"] == "show"
     assert (await http.patch(path, json={"consume_tag": None}, headers=owner.headers)).json()["consume_tag"] is None
     assert (await http.patch(path, json={"consume_tag": "book"}, headers=owner.headers)).status_code == 422
 
 
-async def test_deleting_an_entry_keeps_its_correction_as_an_example(http: AsyncClient, owner: SignedIn) -> None:
+async def _correction_count(user_id: uuid.UUID) -> int:
+    async with unit_of_work() as db:
+        return int(
+            (
+                await db.execute(
+                    select(func.count()).select_from(CategoryCorrection).where(CategoryCorrection.user_id == user_id)
+                )
+            ).scalar_one()
+        )
+
+
+async def test_moving_off_a_watch_list_clears_the_consume_tag(http: AsyncClient, owner: SignedIn) -> None:
+    entry = await capture(http, owner, "The Bear")
+    path = f"/entries/{entry['id']}"
+    watch = await list_named(owner.user.id, "To watch and listen")
+    apps = await list_named(owner.user.id, "App ideas")
+    await http.patch(path, json={"list_id": str(watch.id), "consume_tag": "show"}, headers=owner.headers)
+    moved = await http.patch(path, json={"list_id": str(apps.id)}, headers=owner.headers)
+    assert moved.json()["consume_tag"] is None
+
+
+async def test_confirming_unsorted_is_the_owners_decision(http: AsyncClient, owner: SignedIn) -> None:
+    entry = await capture(http, owner, "random thought")
+    await drain_tracked()
+    unsorted = await list_named(owner.user.id, UNSORTED_LIST_NAME)
+    assert (await load_entry(entry["id"])).category_status == CategoryStatus.FAILED
+
+    kept = await http.patch(f"/entries/{entry['id']}", json={"list_id": str(unsorted.id)}, headers=owner.headers)
+    assert kept.status_code == 200
+    assert kept.json()["list_id"] == str(unsorted.id)
+    assert kept.json()["category_status"] == CategoryStatus.CORRECTED
+    assert kept.json()["category_error"] is None
+    assert await _correction_count(owner.user.id) == 1
+
+
+async def test_naming_the_current_list_of_a_settled_entry_changes_nothing(http: AsyncClient, owner: SignedIn) -> None:
+    entry = await capture(http, owner, "trail mix")
+    groceries = await list_named(owner.user.id, "Groceries")
+    path = f"/entries/{entry['id']}"
+    await http.patch(path, json={"list_id": str(groceries.id)}, headers=owner.headers)
+    again = await http.patch(path, json={"list_id": str(groceries.id)}, headers=owner.headers)
+    assert again.status_code == 200
+    assert await _correction_count(owner.user.id) == 1
+
+
+async def test_deleting_an_entry_deletes_its_correction(http: AsyncClient, owner: SignedIn) -> None:
     entry = await capture(http, owner, "rust borrow checker trick")
     software = await list_named(owner.user.id, "Software engineering solutions")
     await http.patch(f"/entries/{entry['id']}", json={"list_id": str(software.id)}, headers=owner.headers)
 
     assert (await http.delete(f"/entries/{entry['id']}", headers=owner.headers)).status_code == 204
     assert (await http.delete(f"/entries/{entry['id']}", headers=owner.headers)).status_code == 404
+    assert await _correction_count(owner.user.id) == 0
+
+
+async def test_two_simultaneous_captures_with_one_client_id_make_one_entry(
+    http: AsyncClient, owner: SignedIn,
+) -> None:
+    payload = {"text": "double tap", "client_id": str(uuid.uuid4())}
+    first, second = await asyncio.gather(
+        http.post("/entries", json=payload, headers=owner.headers),
+        http.post("/entries", json=payload, headers=owner.headers),
+    )
+    assert sorted([first.status_code, second.status_code]) == [200, 201]
+    assert first.json()["id"] == second.json()["id"]
     async with unit_of_work() as db:
-        correction = (
-            await db.execute(select(CategoryCorrection).where(CategoryCorrection.user_id == owner.user.id))
-        ).scalar_one()
-    assert correction.entry_id is None
-    assert correction.entry_text == "rust borrow checker trick"
+        count = (await db.execute(select(func.count()).select_from(Entry).where(Entry.user_id == owner.user.id))).scalar_one()
+    assert count == 1
+
+
+async def test_lists_stop_at_the_per_user_cap(http: AsyncClient, owner: SignedIn) -> None:
+    await http.get("/lists", headers=owner.headers)
+    for n in range(MAX_LISTS_PER_USER - len(STARTER_LISTS)):
+        created = await http.post("/lists", json={"name": f"List {n}"}, headers=owner.headers)
+        assert created.status_code == 201, created.text
+        rate_limit.list_write_limiter.reset()
+    over = await http.post("/lists", json={"name": "One too many"}, headers=owner.headers)
+    assert over.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("limiter", "method", "path"),
+    [
+        ("list_write_limiter", "POST", "/lists"),
+        ("list_write_limiter", "PATCH", f"/lists/{_ID}"),
+        ("read_limiter", "GET", "/lists"),
+        ("read_limiter", "GET", "/entries"),
+        ("capture_limiter", "POST", "/entries"),
+        ("entry_write_limiter", "PATCH", f"/entries/{_ID}"),
+        ("entry_write_limiter", "DELETE", f"/entries/{_ID}"),
+        ("manual_categorize_limiter", "POST", f"/entries/{_ID}/categorize"),
+    ],
+)
+async def test_each_capture_route_refuses_a_user_past_their_budget(
+    http: AsyncClient, owner: SignedIn, limiter: str, method: str, path: str,
+) -> None:
+    budget = getattr(rate_limit, limiter)
+    for _ in range(budget.max_attempts):
+        budget.check(str(owner.user.id))
+    response = await http.request(method, path, json={"name": "x", "text": "x", "client_id": _ID}, headers=owner.headers)
+    assert response.status_code == 429
 
 
 async def test_one_user_never_sees_or_changes_anothers_entries_or_lists(

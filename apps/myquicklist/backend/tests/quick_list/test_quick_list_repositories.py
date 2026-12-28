@@ -1,34 +1,44 @@
 """Repository rules on real Postgres: idempotent capture, the categorizer claim, seeding, corrections."""
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from quick_list_support import SignedIn
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.categorizer_constants import ATTEMPT_STALE_SECONDS, MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
 from app.core.starter_lists import STARTER_LISTS
 from app.db.session import unit_of_work
-from app.mappers import category_correction_mapper, entry_mapper
+from app.core.entry_list_cursor import EntryListCursor
+from app.mappers import category_correction_mapper, entry_mapper, quick_list_mapper
 from app.models.quick_list.category_correction import CategoryCorrection
 from app.models.quick_list.entry import Entry
 from app.models.quick_list.quick_list import QuickList
-from app.repositories.quick_list import category_correction_repository, entry_repository
+from app.repositories.quick_list import category_correction_repository, entry_repository, quick_list_repository
 from app.schemas.quick_list.entry_create_request import EntryCreateRequest
-from app.services.quick_list.quick_list_service import ensure_starter_lists
 
 _NOW = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
 
 
-async def _insert(user_id: uuid.UUID, client_id: uuid.UUID, note: str = "note") -> tuple[Entry, bool]:
+async def ensure_starter_lists(db: AsyncSession, user_id: uuid.UUID) -> QuickList:
+    return await quick_list_repository.ensure_seeded(db, user_id, quick_list_mapper.starter_rows(user_id))
+
+
+async def _insert(
+    user_id: uuid.UUID, client_id: uuid.UUID, note: str = "note", captured_at: datetime = _NOW,
+) -> tuple[Entry, bool]:
     async with unit_of_work() as db:
         unsorted = await ensure_starter_lists(db, user_id)
         request = EntryCreateRequest(text=note, client_id=client_id)
         return await entry_repository.insert_idempotent(
-            db, entry_mapper.new_entry_values(user_id, unsorted.id, request, _NOW),
+            db, entry_mapper.new_entry_values(user_id, unsorted.id, request, captured_at),
         )
 
 
@@ -93,35 +103,44 @@ async def test_another_user_cannot_claim_an_entry(owner: SignedIn, stranger: Sig
     assert await _claim(stranger.user.id, entry.id, _NOW, manual=True) is None
 
 
+_SORTED = {"category_status": CategoryStatus.SORTED.value, "confidence": 0.9, "category_error": None}
+
+
+async def _apply(user_id: uuid.UUID, entry_id: uuid.UUID, version: datetime) -> bool:
+    async with unit_of_work() as db:
+        return await entry_repository.apply_categorizer_result(
+            db, user_id, entry_id, claimed_version=version, values=_SORTED,
+        )
+
+
 async def test_a_result_lands_only_while_its_claim_holds(owner: SignedIn) -> None:
     entry, _ = await _insert(owner.user.id, uuid.uuid4())
-    await _claim(owner.user.id, entry.id, _NOW)
-    values = {"category_status": CategoryStatus.SORTED.value, "confidence": 0.9, "category_error": None}
-    async with unit_of_work() as db:
-        stale_claim = await entry_repository.apply_categorizer_result(
-            db, owner.user.id, entry.id, claimed_at=_NOW - timedelta(seconds=5), values=values,
-        )
-        current_claim = await entry_repository.apply_categorizer_result(
-            db, owner.user.id, entry.id, claimed_at=_NOW, values=values,
-        )
-    assert stale_claim is False
-    assert current_claim is True
+    claimed = await _claim(owner.user.id, entry.id, _NOW)
+    assert claimed is not None
+    assert await _apply(owner.user.id, entry.id, claimed.updated_at - timedelta(seconds=5)) is False
+    assert await _apply(owner.user.id, entry.id, claimed.updated_at) is True
 
 
-async def test_a_result_never_overwrites_the_owners_move(owner: SignedIn) -> None:
-    entry, _ = await _insert(owner.user.id, uuid.uuid4())
-    await _claim(owner.user.id, entry.id, _NOW)
+async def test_a_result_never_overwrites_an_edit_made_mid_call(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4(), "original")
+    claimed = await _claim(owner.user.id, entry.id, _NOW)
+    assert claimed is not None
     async with unit_of_work() as db:
         row = await entry_repository.get_for_user(db, owner.user.id, entry.id)
         assert row is not None
-        row.category_status = CategoryStatus.CORRECTED.value
+        row.text = "edited while the call ran"
         await entry_repository.save(db, row)
+    assert await _apply(owner.user.id, entry.id, claimed.updated_at) is False
+
+
+async def test_a_result_for_a_deleted_entry_lands_nowhere(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4())
+    claimed = await _claim(owner.user.id, entry.id, _NOW)
+    assert claimed is not None
     async with unit_of_work() as db:
-        applied = await entry_repository.apply_categorizer_result(
-            db, owner.user.id, entry.id, claimed_at=_NOW,
-            values={"category_status": CategoryStatus.SORTED.value},
-        )
-    assert applied is False
+        assert await entry_repository.delete_for_user(db, owner.user.id, entry.id) is True
+    assert await _apply(owner.user.id, entry.id, claimed.updated_at) is False
+    assert await _count_entries(owner.user.id) == 0
 
 
 async def test_automatic_retries_stop_at_the_cap_and_skip_low_confidence(owner: SignedIn) -> None:
@@ -149,19 +168,126 @@ async def test_automatic_retries_stop_at_the_cap_and_skip_low_confidence(owner: 
     assert await _claim(owner.user.id, unsure.id, _NOW, manual=True) is not None
 
 
+async def _other_lists(user_id: uuid.UUID) -> list[QuickList]:
+    async with unit_of_work() as db:
+        lists = (await db.execute(select(QuickList).where(QuickList.user_id == user_id))).scalars().all()
+    return [row for row in lists if not row.is_system]
+
+
+async def _record_move(user_id: uuid.UUID, entry_id: uuid.UUID, target: QuickList) -> None:
+    async with unit_of_work() as db:
+        row = await entry_repository.get_for_user(db, user_id, entry_id)
+        assert row is not None
+        row.list_id = target.id
+        row = await entry_repository.save(db, row)
+        await category_correction_repository.upsert_for_entry(db, category_correction_mapper.move_values(row))
+
+
+async def _corrections_for(entry_id: uuid.UUID) -> list[CategoryCorrection]:
+    async with unit_of_work() as db:
+        return list(
+            (await db.execute(select(CategoryCorrection).where(CategoryCorrection.entry_id == entry_id))).scalars()
+        )
+
+
 async def test_an_entry_keeps_one_correction_its_latest_move(owner: SignedIn) -> None:
     entry, _ = await _insert(owner.user.id, uuid.uuid4(), "camp stove fuel")
-    async with unit_of_work() as db:
-        lists = (await db.execute(select(QuickList).where(QuickList.user_id == owner.user.id))).scalars().all()
-        first, second = [row for row in lists if not row.is_system][:2]
-        row = await entry_repository.get_for_user(db, owner.user.id, entry.id)
-        assert row is not None
-        for target in (first, second):
-            row.list_id = target.id
-            row = await entry_repository.save(db, row)
-            await category_correction_repository.replace_for_entry(db, category_correction_mapper.from_move(row))
-        corrections = (
-            await db.execute(select(CategoryCorrection).where(CategoryCorrection.entry_id == entry.id))
-        ).scalars().all()
+    first, second = (await _other_lists(owner.user.id))[:2]
+    await _record_move(owner.user.id, entry.id, first)
+    await _record_move(owner.user.id, entry.id, second)
+    corrections = await _corrections_for(entry.id)
     assert [c.list_id for c in corrections] == [second.id]
     assert corrections[0].entry_text == "camp stove fuel"
+
+
+async def test_two_moves_at_once_leave_one_correction_without_an_error(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4(), "lantern")
+    first, second = (await _other_lists(owner.user.id))[:2]
+    for _ in range(3):
+        await asyncio.gather(
+            _record_move(owner.user.id, entry.id, first),
+            _record_move(owner.user.id, entry.id, second),
+        )
+    corrections = await _corrections_for(entry.id)
+    assert len(corrections) == 1
+    assert corrections[0].list_id in {first.id, second.id}
+
+
+async def test_deleting_an_entry_deletes_its_correction(owner: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4(), "private")
+    await _record_move(owner.user.id, entry.id, (await _other_lists(owner.user.id))[0])
+    async with unit_of_work() as db:
+        await entry_repository.delete_for_user(db, owner.user.id, entry.id)
+    assert await _corrections_for(entry.id) == []
+
+
+async def test_the_database_refuses_an_entry_on_another_users_list(owner: SignedIn, stranger: SignedIn) -> None:
+    async with unit_of_work() as db:
+        their_unsorted = await ensure_starter_lists(db, stranger.user.id)
+    with pytest.raises(IntegrityError):
+        async with unit_of_work() as db:
+            await db.execute(
+                insert(Entry).values(
+                    user_id=owner.user.id,
+                    list_id=their_unsorted.id,
+                    text="sneaky",
+                    client_id=uuid.uuid4(),
+                    captured_at=_NOW,
+                )
+            )
+    assert await _count_entries(owner.user.id) == 0
+
+
+async def test_the_database_refuses_a_correction_on_another_users_list(owner: SignedIn, stranger: SignedIn) -> None:
+    entry, _ = await _insert(owner.user.id, uuid.uuid4())
+    async with unit_of_work() as db:
+        their_unsorted = await ensure_starter_lists(db, stranger.user.id)
+    with pytest.raises(IntegrityError):
+        async with unit_of_work() as db:
+            await category_correction_repository.upsert_for_entry(
+                db,
+                {
+                    "id": uuid.uuid4(),
+                    "user_id": owner.user.id,
+                    "entry_id": entry.id,
+                    "list_id": their_unsorted.id,
+                    "entry_text": "sneaky",
+                },
+            )
+
+
+@pytest.mark.parametrize("text", ["", "x" * 10_001], ids=["empty", "too-long"])
+async def test_the_database_refuses_empty_or_overlong_text(owner: SignedIn, text: str) -> None:
+    async with unit_of_work() as db:
+        unsorted = await ensure_starter_lists(db, owner.user.id)
+    with pytest.raises(IntegrityError):
+        async with unit_of_work() as db:
+            await db.execute(
+                insert(Entry).values(
+                    user_id=owner.user.id, list_id=unsorted.id, text=text, client_id=uuid.uuid4(), captured_at=_NOW,
+                )
+            )
+
+
+async def test_pages_with_tied_capture_times_order_by_id_and_split_cleanly(owner: SignedIn) -> None:
+    for _ in range(5):
+        await _insert(owner.user.id, uuid.uuid4(), captured_at=_NOW)
+    await _insert(owner.user.id, uuid.uuid4(), captured_at=_NOW - timedelta(minutes=1))
+    async with unit_of_work() as db:
+        everything = await entry_repository.list_page(
+            db, owner.user.id, list_id=None, done=None, search=None, cursor=None, limit=50,
+        )
+        expected = sorted(everything, key=lambda row: (row.captured_at, row.id), reverse=True)
+        assert [row.id for row in everything] == [row.id for row in expected]
+
+        paged: list[uuid.UUID] = []
+        cursor = None
+        while True:
+            page = await entry_repository.list_page(
+                db, owner.user.id, list_id=None, done=None, search=None, cursor=cursor, limit=2,
+            )
+            paged.extend(row.id for row in page)
+            if len(page) < 2:
+                break
+            cursor = EntryListCursor(captured_at=page[-1].captured_at, id=page[-1].id)
+    assert paged == [row.id for row in expected]

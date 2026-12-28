@@ -3,6 +3,8 @@ from typing import Final
 
 LIST_NAME_MAX_LENGTH: Final = 80
 LIST_DESCRIPTION_MAX_LENGTH: Final = 500
+# Every list is in each categorizer prompt; this keeps the prompt (and its cost) bounded.
+MAX_LISTS_PER_USER: Final = 50
 
 # Long enough for a pasted software-engineering fix; a capture is a note, not a document.
 ENTRY_TEXT_MAX_LENGTH: Final = 10_000
@@ -20,6 +22,15 @@ MAX_ENTRY_CURSOR_LENGTH: Final = 200
 # Capture is generous: a phone that was offline all day syncs everything at once.
 CAPTURE_ATTEMPTS_PER_USER: Final = 600
 CAPTURE_WINDOW_SECONDS: Final = 3600
+# Adding or editing a list.
+LIST_WRITE_ATTEMPTS_PER_USER: Final = 60
+LIST_WRITE_WINDOW_SECONDS: Final = 3600
+# Editing, moving or deleting entries.
+ENTRY_WRITE_ATTEMPTS_PER_USER: Final = 600
+ENTRY_WRITE_WINDOW_SECONDS: Final = 3600
+# Reading lists and entries (each entry listing may also start a retry sweep).
+READ_ATTEMPTS_PER_USER: Final = 1200
+READ_WINDOW_SECONDS: Final = 3600
 # A manual "sort this again" is a paid Claude call.
 MANUAL_CATEGORIZE_ATTEMPTS_PER_USER: Final = 60
 MANUAL_CATEGORIZE_WINDOW_SECONDS: Final = 3600

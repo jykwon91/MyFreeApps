@@ -39,8 +39,14 @@ from app.core.config import settings
 from app.core.quick_list_constants import (
     CAPTURE_ATTEMPTS_PER_USER,
     CAPTURE_WINDOW_SECONDS,
+    ENTRY_WRITE_ATTEMPTS_PER_USER,
+    ENTRY_WRITE_WINDOW_SECONDS,
+    LIST_WRITE_ATTEMPTS_PER_USER,
+    LIST_WRITE_WINDOW_SECONDS,
     MANUAL_CATEGORIZE_ATTEMPTS_PER_USER,
     MANUAL_CATEGORIZE_WINDOW_SECONDS,
+    READ_ATTEMPTS_PER_USER,
+    READ_WINDOW_SECONDS,
 )
 from app.db.session import get_db
 from app.models.user.user import User
@@ -71,6 +77,12 @@ __all__ = [
     "manual_categorize_limiter",
     "check_capture_rate_limit",
     "check_manual_categorize_rate_limit",
+    "list_write_limiter",
+    "entry_write_limiter",
+    "read_limiter",
+    "check_list_write_rate_limit",
+    "check_entry_write_rate_limit",
+    "check_read_rate_limit",
 ]
 
 
@@ -121,6 +133,26 @@ capture_limiter = RateLimiter(max_attempts=CAPTURE_ATTEMPTS_PER_USER, window_sec
 manual_categorize_limiter = RateLimiter(
     max_attempts=MANUAL_CATEGORIZE_ATTEMPTS_PER_USER, window_seconds=MANUAL_CATEGORIZE_WINDOW_SECONDS,
 )
+
+
+list_write_limiter = RateLimiter(max_attempts=LIST_WRITE_ATTEMPTS_PER_USER, window_seconds=LIST_WRITE_WINDOW_SECONDS)
+entry_write_limiter = RateLimiter(
+    max_attempts=ENTRY_WRITE_ATTEMPTS_PER_USER, window_seconds=ENTRY_WRITE_WINDOW_SECONDS,
+)
+# GET /entries can also start a retry sweep, so reads are budgeted too.
+read_limiter = RateLimiter(max_attempts=READ_ATTEMPTS_PER_USER, window_seconds=READ_WINDOW_SECONDS)
+
+
+async def check_list_write_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, list_write_limiter)
+
+
+async def check_entry_write_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, entry_write_limiter)
+
+
+async def check_read_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, read_limiter)
 
 
 async def check_capture_rate_limit(user: User = Depends(current_active_user)) -> None:

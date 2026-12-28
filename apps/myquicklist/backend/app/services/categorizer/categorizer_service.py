@@ -3,15 +3,19 @@
 Capture never waits on Claude: ``POST /entries`` saves the entry as PENDING in
 Unsorted, commits, and hands it to ``spawn_categorization``. The work runs as a
 tracked task (``platform_shared.core.tracked_task``) that outlives the request and
-that the lifespan drains on shutdown. No database connection is held during the call.
+that the lifespan drains on shutdown. No database connection is held during the call,
+and at most ``MAX_CONCURRENT_CALLS`` attempts run at once in this process; the rest
+wait, unclaimed, for a turn.
 
-An attempt first claims the entry (a conditional update), so two runs never work the
-same entry, and its result is written only while that claim holds, so a move the owner
-made mid-call wins. Any failure (Anthropic error, timeout, bad reply, low confidence)
-leaves the entry in Unsorted as FAILED with the reason in ``category_error`` and a
-WARNING log line. ``spawn_sweep`` (run when entries are listed) and the manual retry
-pick those up again, so an outage never strands a note.
+An attempt first claims the entry (a conditional update that bumps ``updated_at``), so
+two runs never work the same entry. Its result is written only if ``updated_at`` is
+still the claim's, so any edit, move or delete made mid-call wins. Any failure
+(Anthropic error, timeout, bad reply, low confidence) leaves the entry in Unsorted as
+FAILED with the reason in ``category_error`` and a log line that never holds the note.
+``spawn_sweep`` (run when entries are listed) and the manual retry pick those up
+again, so an outage never strands a note.
 """
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -21,15 +25,17 @@ from platform_shared.extraction import (
     AnthropicFailureKind,
     ExtractionError,
     ExtractionNotConfiguredError,
+    ExtractionParseError,
 )
 
-from app.core.categorizer_constants import FEW_SHOT_CORRECTIONS, RETRY_BATCH_SIZE
+from app.core.categorizer_constants import FEW_SHOT_CORRECTIONS, MAX_CONCURRENT_CALLS, RETRY_BATCH_SIZE
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.categorizer_example import CategorizerExample
 from app.core.categorizer_list_option import CategorizerListOption
 from app.core.categorizer_outcome import CategorizerOutcome
 from app.core.categorizer_reply_error import CategorizerReplyError
 from app.core.category_status import CategoryStatus
+from app.core.storable_error_code import storable_error_code
 from app.db.session import unit_of_work
 from app.mappers import category_correction_mapper, quick_list_mapper
 from app.repositories.quick_list import (
@@ -48,6 +54,10 @@ _LOG_PREFIX = "categorizer"
 # Claims keep sweeps in different processes apart.
 _SWEEPING: set[uuid.UUID] = set()
 
+# Attempts in flight at once. Taken before the claim, so a queued entry isn't claimed
+# (and its claim can't go stale) while it waits.
+_CALL_SLOTS = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -58,9 +68,9 @@ def spawn_categorization(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
     spawn_tracked(categorize_entry(user_id, entry_id), name=f"categorize-entry-{entry_id}")
 
 
-def spawn_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_at: datetime) -> None:
-    """Run an attempt already claimed at ``claimed_at`` (the manual retry) in the background."""
-    spawn_tracked(run_claimed(user_id, entry_id, claimed_at), name=f"categorize-entry-{entry_id}")
+def spawn_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
+    """Run an attempt already claimed (the manual retry) in the background."""
+    spawn_tracked(_run_claimed_in_slot(user_id, entry_id, claimed_version), name=f"categorize-entry-{entry_id}")
 
 
 def spawn_sweep(user_id: uuid.UUID) -> None:
@@ -85,29 +95,36 @@ async def _sweep(user_id: uuid.UUID) -> None:
 
 async def categorize_entry(user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
     """Claim the entry for an automatic attempt and run it; a no-op when it isn't claimable."""
-    claimed_at = _now()
-    async with unit_of_work() as db:
-        claimed = await entry_repository.claim_for_categorizing(
-            db, user_id, entry_id, now=claimed_at, manual=False,
-        )
-    if claimed is None:
-        return
-    await run_claimed(user_id, entry_id, claimed_at)
+    async with _CALL_SLOTS:
+        async with unit_of_work() as db:
+            claimed = await entry_repository.claim_for_categorizing(
+                db, user_id, entry_id, now=_now(), manual=False,
+            )
+        if claimed is None:
+            return
+        await _run_claimed(user_id, entry_id, claimed.updated_at)
 
 
 async def claim_manual_retry(user_id: uuid.UUID, entry_id: uuid.UUID) -> datetime | None:
-    """Claim a failed (or stuck pending) entry for a retry the owner asked for; None if not claimable."""
-    claimed_at = _now()
+    """Claim a failed (or stuck pending) entry for a retry the owner asked for.
+
+    Returns the claim's version (the entry's new ``updated_at``), or None if not claimable.
+    """
     async with unit_of_work() as db:
         claimed = await entry_repository.claim_for_categorizing(
-            db, user_id, entry_id, now=claimed_at, manual=True,
+            db, user_id, entry_id, now=_now(), manual=True,
         )
     if claimed is None:
         return None
-    return claimed_at
+    return claimed.updated_at
 
 
-async def run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_at: datetime) -> None:
+async def _run_claimed_in_slot(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
+    async with _CALL_SLOTS:
+        await _run_claimed(user_id, entry_id, claimed_version)
+
+
+async def _run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime) -> None:
     async with unit_of_work() as db:
         entry = await entry_repository.get_for_user(db, user_id, entry_id)
         if entry is None:
@@ -129,10 +146,12 @@ async def run_claimed(user_id: uuid.UUID, entry_id: uuid.UUID, claimed_at: datet
 
     async with unit_of_work() as db:
         applied = await entry_repository.apply_categorizer_result(
-            db, user_id, entry_id, claimed_at=claimed_at, values=categorizer_decision.entry_values(outcome),
+            db, user_id, entry_id,
+            claimed_version=claimed_version,
+            values=categorizer_decision.entry_values(outcome),
         )
     if not applied:
-        logger.info("%s: result dropped, entry changed mid-call: entry_id=%s", _LOG_PREFIX, entry_id)
+        logger.info("%s: result dropped, entry changed or deleted mid-call: entry_id=%s", _LOG_PREFIX, entry_id)
 
 
 async def _ask_claude(
@@ -149,11 +168,18 @@ async def _ask_claude(
         reply = parse_reply(response.data, by_id.keys())
     except ExtractionNotConfiguredError:
         return _left_unsorted(entry_id, attempt, CategorizerErrorCode.NOT_CONFIGURED.value)
+    except ExtractionParseError as exc:
+        # Not JSON, or cut off at max_tokens (error_type "max_tokens").
+        error = CategorizerErrorCode.UNPARSEABLE_REPLY.value
+        if exc.error_type:
+            error = storable_error_code(exc.error_type)
+        return _left_unsorted(entry_id, attempt, error)
     except ExtractionError as exc:
         # The shared wrapper has already logged Anthropic's documented error.type;
-        # this line ties it to the entry. Parse failures carry no kind.
-        error = exc.error_type or CategorizerErrorCode.UNPARSEABLE_REPLY.value
-        return _left_unsorted(entry_id, attempt, error, kind=exc.kind, status=exc.status)
+        # this line ties it to the entry.
+        return _left_unsorted(
+            entry_id, attempt, storable_error_code(exc.error_type), kind=exc.kind, status=exc.status,
+        )
     except CategorizerReplyError as exc:
         return _left_unsorted(entry_id, attempt, exc.code.value)
 

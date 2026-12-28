@@ -10,14 +10,24 @@ The capture data: ``quick_list`` (the lists, one built-in Unsorted per user),
 categorizer reads back as few-shot examples). Starter lists are seeded by the
 app on first use, not here: they belong to a user.
 
-Enum values are written out (not read from app code) so this revision stays
-what it was when it ran.
+Enum values in the CHECK constraints are written out so this revision stays what
+it was when it ran. The retry sweep's partial index is the exception: its predicate
+comes from ``app.core.auto_retry_sql``, the one definition the sweep query also
+uses; a later change to it needs a migration that rebuilds that index.
+
+``(list_id, user_id)`` foreign keys to ``quick_list(id, user_id)`` keep every entry
+and correction on a list of its own user.
 """
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from app.core.auto_retry_sql import auto_retryable_where_sql
+
+# Frozen copy of app.core.quick_list_constants.ENTRY_TEXT_MAX_LENGTH at this revision.
+_TEXT_MAX = 10_000
 
 revision: str = "0004"
 down_revision: str | None = "0003"
@@ -46,8 +56,8 @@ def upgrade() -> None:
         sa.CheckConstraint("kind IN ('plain', 'checklist', 'consume')", name="ck_quick_list_kind"),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("id", "user_id", name="uq_quick_list_id_user"),
     )
-    op.create_index("ix_quick_list_user_id", "quick_list", ["user_id"])
     op.create_index(
         "uq_quick_list_user_name", "quick_list", ["user_id", sa.text("lower(name)")], unique=True,
     )
@@ -82,37 +92,46 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)", name="ck_entry_confidence",
         ),
+        sa.CheckConstraint(f"char_length(text) BETWEEN 1 AND {_TEXT_MAX}", name="ck_entry_text_length"),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["list_id"], ["quick_list.id"]),
+        # No ON DELETE action: a list with entries can't be deleted out from under them.
+        sa.ForeignKeyConstraint(
+            ["list_id", "user_id"], ["quick_list.id", "quick_list.user_id"], name="fk_entry_list_user",
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", "client_id", name="uq_entry_user_client_id"),
     )
     op.create_index("ix_entry_user_captured", "entry", ["user_id", "captured_at", "id"])
     op.create_index("ix_entry_list_captured", "entry", ["list_id", "captured_at", "id"])
     op.create_index(
-        "ix_entry_user_uncategorized", "entry", ["user_id", "captured_at"],
-        postgresql_where=sa.text("category_status IN ('pending', 'failed')"),
+        "ix_entry_user_auto_retryable", "entry", ["user_id", "captured_at"],
+        postgresql_where=sa.text(auto_retryable_where_sql()),
     )
 
     op.create_table(
         "category_correction",
         sa.Column("id", postgresql.UUID(as_uuid=True), server_default=sa.func.gen_random_uuid(), nullable=False),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("entry_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("entry_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("list_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("entry_text", sa.Text(), nullable=False),
         *_timestamps(),
+        sa.CheckConstraint(
+            f"char_length(entry_text) BETWEEN 1 AND {_TEXT_MAX}", name="ck_category_correction_text_length",
+        ),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["entry_id"], ["entry.id"], ondelete="SET NULL"),
-        sa.ForeignKeyConstraint(["list_id"], ["quick_list.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["entry_id"], ["entry.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["list_id", "user_id"],
+            ["quick_list.id", "quick_list.user_id"],
+            name="fk_category_correction_list_user",
+            ondelete="CASCADE",
+        ),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("entry_id", name="uq_category_correction_entry_id"),
     )
-    op.create_index("ix_category_correction_user_created", "category_correction", ["user_id", "created_at"])
+    op.create_index("ix_category_correction_user_updated", "category_correction", ["user_id", "updated_at"])
     op.create_index("ix_category_correction_list_id", "category_correction", ["list_id"])
-    op.create_index(
-        "uq_category_correction_entry_id", "category_correction", ["entry_id"], unique=True,
-        postgresql_where=sa.text("entry_id IS NOT NULL"),
-    )
 
 
 def downgrade() -> None:
