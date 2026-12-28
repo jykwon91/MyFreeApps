@@ -7,15 +7,34 @@
     "version": "0.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "ios": {
-      "config": { "usesNonExemptEncryption": false },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "bundleIdentifier": "org.myfreeapps.myquicklist"
     },
     "android": {
       "allowBackup": false,
       "package": "org.myfreeapps.myquicklist"
     },
-    "plugins": ["expo-router", "@platform/mobile"]
+    "plugins": [
+      "expo-router",
+      "@platform/mobile"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "d3a97f7a-de4d-4a44-8d22-f4ad6be02ace"
+      }
+    },
+    "owner": "jykwon91"
   }
 }
