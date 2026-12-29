@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
+from tests.anonymous_route_walk_checks import runs_the_anonymous_route_probe, runs_the_anonymous_route_walk
 from tests.network_limiter_scan import client_network_limiters, plain_limiters_on_a_network_key
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
 from tests.two_tier_limiter_checks import checked_two_tier_limiters
@@ -218,4 +218,17 @@ class TestAnonymousRoutesAreLimited:
         assert path.is_file() and runs_the_anonymous_route_walk(path.read_text(encoding="utf-8")), (
             f"{'/'.join(backend)}/tests/test_anonymous_routes_limited.py must have a test asserting "
             "anonymous_route_problems(app, exempt=...) == [] (from platform_shared.testing.anonymous_routes)"
+        )
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND],
+        ids=[*_ALL_APPS, "scaffold"],
+    )
+    def test_every_backend_probes_its_anonymous_routes(self, backend: tuple[str, ...]) -> None:
+        """The walk reads the code; the probe sends a request to each route and checks what its limit does."""
+        path = _REPO_ROOT.joinpath(*backend, "tests", "test_anonymous_routes_limited.py")
+        assert path.is_file() and runs_the_anonymous_route_probe(path.read_text(encoding="utf-8")), (
+            f"{'/'.join(backend)}/tests/test_anonymous_routes_limited.py must have an async test asserting "
+            "await anonymous_route_probe_problems(app, ...) == [] (from platform_shared.testing.anonymous_route_probe)"
         )

@@ -1,0 +1,19 @@
+"""The sign-in routes an app serves, for the probe's ``refusal_not_driven``: their 429 is audited to the database first."""
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from platform_shared.testing.anonymous_routes import AnonymousRouteWalk
+
+LOGIN_ROUTES = ("POST /auth/jwt/login", "POST /auth/mobile/login", "POST /auth/totp/login")
+LOGIN_REFUSAL_NOT_DRIVEN_REASON = (
+    "make_check_login_ip_limit writes the refusal to auth_events before it raises 429, so the route answers 500 "
+    "without a database behind it; the dependency's 429 and its audit row are tested against one in the shared "
+    "package's test_rate_limit.py"
+)
+
+
+def login_routes_not_driven(app: FastAPI) -> dict[str, str]:
+    """Each of the three sign-in routes ``app`` serves (an app without a phone sign-in has no ``/auth/mobile/login``)."""
+    served = {verdict.name for verdict in AnonymousRouteWalk(app).verdicts()}
+    return {name: LOGIN_REFUSAL_NOT_DRIVEN_REASON for name in LOGIN_ROUTES if name in served}

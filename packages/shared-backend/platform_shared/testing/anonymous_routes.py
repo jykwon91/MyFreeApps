@@ -36,14 +36,13 @@ are skipped.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from typing import Any
+from typing import cast
 
 import fastapi.routing as fastapi_routing
 from fastapi import Depends, FastAPI, status
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
-from starlette.routing import BaseRoute
 
 from platform_shared.testing.limiter_charges import DEFAULT_OWN_PACKAGES, LimiterChargeReader
 from platform_shared.testing.route_verdict import RouteVerdict
@@ -54,7 +53,7 @@ _FASTAPI_USERS_DEPENDENCIES = (
 )
 
 
-def _flat_routes(app: FastAPI) -> list[Any]:
+def _flat_routes(app: FastAPI) -> list[object]:
     # FastAPI 0.140+ keeps included routers as lazy entries and flattens them with
     # iter_route_contexts (the walk its own OpenAPI generator uses); older versions
     # copy every route into app.routes.
@@ -62,7 +61,7 @@ def _flat_routes(app: FastAPI) -> list[Any]:
     return list(iterate(app.routes)) if iterate is not None else list(app.routes)
 
 
-def _original(route: Any) -> BaseRoute:
+def _original(route: object) -> object:
     return getattr(route, "original_route", route)
 
 
@@ -71,19 +70,19 @@ def _docs_paths(app: FastAPI) -> frozenset[str]:
     return frozenset(path for path in paths if path)
 
 
-def _dependency_calls(dependant: Dependant) -> Iterator[Callable[..., Any]]:
+def _dependency_calls(dependant: Dependant) -> Iterator[Callable[..., object]]:
     for dependency in dependant.dependencies:
         if dependency.call is not None:
             yield dependency.call
         yield from _dependency_calls(dependency)
 
 
-def _is_fastapi_users_dependency(call: Callable[..., Any]) -> bool:
+def _is_fastapi_users_dependency(call: Callable[..., object]) -> bool:
     qualname = getattr(call, "__qualname__", "")
     return qualname.startswith(_FASTAPI_USERS_DEPENDENCIES)
 
 
-def _refuses_signed_out(call: Callable[..., Any], overrides: dict[Any, Any]) -> bool:
+def _refuses_signed_out(call: Callable[..., object], overrides: Mapping[Callable[..., object], Callable[..., object]]) -> bool:
     """Ask the dependency itself: does a request with no credentials get a 401?
 
     The probe takes the app's ``dependency_overrides``, so a test that swaps out
@@ -93,7 +92,7 @@ def _refuses_signed_out(call: Callable[..., Any], overrides: dict[Any, Any]) -> 
     probe.dependency_overrides = dict(overrides)
 
     @probe.get("/probe")
-    async def _probe(user: Any = Depends(call)) -> dict[str, bool]:
+    async def _probe(user: object = Depends(call)) -> dict[str, bool]:
         return {"user": user is not None}
 
     with TestClient(probe) as client:
@@ -108,7 +107,7 @@ class AnonymousRouteWalk:
         self._reader = LimiterChargeReader(own_packages)
         self._refuses: dict[int, bool] = {}
 
-    def _signed_in(self, calls: list[Callable[..., Any]]) -> bool:
+    def _signed_in(self, calls: list[Callable[..., object]]) -> bool:
         for call in calls:
             if not _is_fastapi_users_dependency(call):
                 continue
@@ -125,12 +124,13 @@ class AnonymousRouteWalk:
             original = _original(route)
             path = getattr(route, "path", "") or getattr(original, "path", "")
             if isinstance(original, APIRoute | APIWebSocketRoute):
-                dependant: Dependant = route.dependant
-                calls = [route.endpoint, *_dependency_calls(dependant)]
+                dependant = cast(Dependant, getattr(route, "dependant"))
+                endpoint = cast(Callable[..., object], getattr(route, "endpoint"))
+                calls = [endpoint, *_dependency_calls(dependant)]
                 signed_in = self._signed_in(calls)
                 by_dependency = any(self._reader.charges_a_limiter(call) for call in calls[1:])
-                limited = by_dependency or self._reader.charges_a_limiter(route.endpoint)
-                methods = sorted(route.methods) if isinstance(original, APIRoute) else ["WEBSOCKET"]
+                limited = by_dependency or self._reader.charges_a_limiter(endpoint)
+                methods = sorted(cast(set[str], getattr(route, "methods"))) if isinstance(original, APIRoute) else ["WEBSOCKET"]
                 found.extend(
                     RouteVerdict(f"{method} {path}", signed_in, limited, True, by_dependency) for method in methods
                 )

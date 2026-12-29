@@ -13,9 +13,12 @@ import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from platform_shared.core.rate_limit import ClientNetworkLimiter
+from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
 from platform_shared.testing.anonymous_routes import AnonymousRouteWalk, anonymous_route_problems, route_verdict
 
+from platform_shared.testing.client_error_not_probed import CLIENT_ERRORS_NOT_PROBED
 from platform_shared.testing.client_request import client_request
+from platform_shared.testing.login_refusal_not_driven import login_routes_not_driven
 from platform_shared.testing.route_limit_assertions import assert_route_refused_past_budget
 
 from app.api import discord_interactions
@@ -64,6 +67,21 @@ def test_every_anonymous_route_is_rate_limited(
     app = _app(monkeypatch, serve_only=serve_only, discord=discord)
     in_endpoint = _served(app, _LIMITED_IN_ENDPOINT)
     assert anonymous_route_problems(app, exempt=_served(app), limited_in_endpoint=in_endpoint) == []
+
+
+@pytest.mark.parametrize("serve_only", [False, True], ids=["full-auth", "serve-only"])
+@pytest.mark.parametrize("discord", [False, True], ids=["no-bot", "bot"])
+async def test_every_anonymous_route_limits_its_network_first_and_refuses_with_429(
+    monkeypatch: pytest.MonkeyPatch, serve_only: bool, discord: bool,
+) -> None:
+    app = _app(monkeypatch, serve_only=serve_only, discord=discord)
+    assert await anonymous_route_probe_problems(
+        app,
+        exempt=_served(app),
+        not_probed=CLIENT_ERRORS_NOT_PROBED,
+        refusal_not_driven=login_routes_not_driven(app),
+        limited_in_endpoint=_served(app, _LIMITED_IN_ENDPOINT),
+    ) == []
 
 
 def test_every_exemption_names_a_route_some_mounting_serves(monkeypatch: pytest.MonkeyPatch) -> None:

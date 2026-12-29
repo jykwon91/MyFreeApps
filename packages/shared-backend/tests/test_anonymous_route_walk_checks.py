@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
+from tests.anonymous_route_walk_checks import runs_the_anonymous_route_probe, runs_the_anonymous_route_walk
 
 _IMPORT = "from platform_shared.testing.anonymous_routes import anonymous_route_problems\n"
 
@@ -51,3 +51,33 @@ def test_other_marks_do_not_stop_it_counting() -> None:
 )
 def test_anything_else_does_not(source: str) -> None:
     assert not runs_the_anonymous_route_walk(source)
+
+
+_PROBE_IMPORT = "from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems\n"
+_PROBE_CALL = "assert await anonymous_route_probe_problems(app, exempt={}, not_probed={}) == []\n"
+
+
+def test_an_async_test_asserting_the_awaited_probe_finds_nothing_counts() -> None:
+    assert runs_the_anonymous_route_probe(_PROBE_IMPORT + "async def test_probe():\n    " + _PROBE_CALL)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("async def test_probe():\n    " + _PROBE_CALL, id="not-imported"),
+        pytest.param(_PROBE_IMPORT + "def test_probe():\n    assert anonymous_route_probe_problems(app, exempt={}, not_probed={}) == []\n", id="not-awaited"),
+        pytest.param(_PROBE_IMPORT + "async def helper():\n    " + _PROBE_CALL, id="not-a-test"),
+        pytest.param(_PROBE_IMPORT + "async def test_probe():\n    await anonymous_route_probe_problems(app, exempt={}, not_probed={})\n", id="result-unchecked"),
+        pytest.param(_PROBE_IMPORT + "async def test_probe():\n    assert await anonymous_route_probe_problems(app, exempt={}, not_probed={}) != ['x']\n", id="wrong-check"),
+        pytest.param(_PROBE_IMPORT + "import pytest\n@pytest.mark.skip\nasync def test_probe():\n    " + _PROBE_CALL, id="skipped"),
+        pytest.param(_PROBE_IMPORT + "import pytest\npytestmark = pytest.mark.xfail\nasync def test_probe():\n    " + _PROBE_CALL, id="module-mark"),
+        pytest.param(_PROBE_IMPORT + "import pytest\nasync def test_probe():\n    pytest.skip('x')\n    " + _PROBE_CALL, id="skip-call"),
+        pytest.param(_IMPORT + "def test_walk():\n    assert anonymous_route_problems(app, exempt={}) == []\n", id="the-walk-is-not-the-probe"),
+    ],
+)
+def test_anything_else_is_not_the_probe_running(source: str) -> None:
+    assert not runs_the_anonymous_route_probe(source)
+
+
+def test_the_probe_is_not_the_walk() -> None:
+    assert not runs_the_anonymous_route_walk(_PROBE_IMPORT + "async def test_probe():\n    " + _PROBE_CALL)

@@ -1,0 +1,254 @@
+"""The anonymous-route probe: what each of its three questions catches, on a scratch app."""
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+
+import pytest
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+
+from platform_shared.core.client_network import client_network_key
+from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter, make_check_client_network_limit
+from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
+from platform_shared.testing.client_request import client_request
+from platform_shared.testing.probe_request import ProbeRequest
+from platform_shared.testing.route_url import url_for_pattern
+
+_OWN = ("tests", "platform_shared")
+
+_GOOD = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_AFTER_QUERY = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_SESSION_ONLY = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_IN_ENDPOINT = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_SWALLOWED = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_PARSED_FIRST = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
+_GLOBAL = RateLimiter(max_attempts=3, window_seconds=60)
+_CALLER_CHOSEN = RateLimiter(max_attempts=3, window_seconds=60)
+_PLAIN_ON_NETWORK = RateLimiter(max_attempts=3, window_seconds=60)
+_NEVER_REFUSES = RateLimiter(max_attempts=3, window_seconds=60)
+
+_ENGINE = create_async_engine("sqlite+aiosqlite://")
+
+
+async def _session() -> AsyncIterator[AsyncSession]:
+    async with AsyncSession(_ENGINE) as session:
+        yield session
+
+
+class _Body(BaseModel):
+    name: str
+
+
+def _charge_global() -> None:
+    _GLOBAL.check("everyone")
+
+
+def _charge_caller_chosen(email: str = "a@example.com") -> None:
+    _CALLER_CHOSEN.check(email)
+
+
+def _charge_plain_on_network(request: Request) -> None:
+    _PLAIN_ON_NETWORK.check(client_network_key(request))
+
+
+def _charge_and_ignore_the_refusal(request: Request) -> None:
+    _NEVER_REFUSES.try_acquire(client_network_key(request))
+
+
+def _charge_and_swallow_the_refusal(request: Request) -> None:
+    try:
+        _SWALLOWED.check(request)
+    except HTTPException:
+        return
+
+
+async def _charge_after_a_query(request: Request, db: AsyncSession = Depends(_session)) -> None:
+    await db.execute(text("SELECT 1"))
+    _AFTER_QUERY.check(request)
+
+
+async def _charge_with_a_session_open(request: Request, _db: AsyncSession = Depends(_session)) -> None:
+    _SESSION_ONLY.check(request)
+
+
+def _app() -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/good", dependencies=[Depends(make_check_client_network_limit(_GOOD, "Good"))])
+    async def good() -> None: ...
+
+    @app.get("/plain-on-the-network", dependencies=[Depends(_charge_plain_on_network)])
+    async def plain_on_the_network() -> None: ...
+
+    @app.get("/global-key", dependencies=[Depends(_charge_global)])
+    async def global_key() -> None: ...
+
+    @app.get("/caller-chosen", dependencies=[Depends(_charge_caller_chosen)])
+    async def caller_chosen() -> None: ...
+
+    @app.get("/never-refuses", dependencies=[Depends(_charge_and_ignore_the_refusal)])
+    async def never_refuses() -> None: ...
+
+    @app.get("/swallowed", dependencies=[Depends(_charge_and_swallow_the_refusal)])
+    async def swallowed() -> None: ...
+
+    @app.get("/after-a-query", dependencies=[Depends(_charge_after_a_query)])
+    async def after_a_query() -> None: ...
+
+    @app.get("/with-a-session-open", dependencies=[Depends(_charge_with_a_session_open)])
+    async def with_a_session_open() -> None: ...
+
+    @app.post("/needs-a-body", dependencies=[Depends(make_check_client_network_limit(_GOOD, "Body"))])
+    async def needs_a_body(token: str) -> None: ...
+
+    @app.post("/parses-a-body", dependencies=[Depends(make_check_client_network_limit(_PARSED_FIRST, "Parsed"))])
+    async def parses_a_body(body: _Body) -> None: ...
+
+    @app.get("/no-limiter")
+    async def no_limiter() -> None: ...
+
+    @app.post("/limited-in-the-endpoint")
+    async def limited_in_the_endpoint(request: Request, token: str) -> None:
+        _IN_ENDPOINT.check(request)
+
+    @app.websocket("/socket")
+    async def socket(websocket: WebSocket) -> None: ...
+
+    return app
+
+
+@pytest.fixture(scope="module")
+def app() -> FastAPI:
+    return _app()
+
+
+async def _problems(
+    app: FastAPI,
+    *,
+    not_probed: dict[str, str] | None = None,
+    refusal_not_driven: dict[str, str] | None = None,
+    limited_in_endpoint: dict[str, str] | None = None,
+    requests: dict[str, ProbeRequest] | None = None,
+) -> list[str]:
+    exempt = {"GET /no-limiter": "scratch"}
+    return await anonymous_route_probe_problems(
+        app,
+        exempt=exempt,
+        not_probed=not_probed or {},
+        refusal_not_driven=refusal_not_driven,
+        limited_in_endpoint=limited_in_endpoint,
+        requests=requests,
+        own_packages=_OWN,
+    )
+
+
+_NO_CHARGE = (
+    "{name}: no limiter was charged a key holding the caller's network ({seen}; answered 200); "
+    "key it on client_network_key, or give the probe a request that reaches the limit"
+)
+_BODY = {"POST /needs-a-body": ProbeRequest(params={"token": "x"})}
+_LIMITED_IN_THE_ENDPOINT = {"POST /limited-in-the-endpoint": "the budget depends on the token"}
+_ENDPOINT_REQUEST = {"POST /limited-in-the-endpoint": ProbeRequest(params={"token": "x"})}
+_SOCKET = {"WEBSOCKET /socket": "no HTTP"}
+
+
+async def test_each_way_a_limit_can_be_hollow_is_a_problem(app: FastAPI) -> None:
+    problems = await _problems(
+        app,
+        not_probed={**_SOCKET, "POST /limited-in-the-endpoint": "skipped here"},
+        requests=_BODY,
+    )
+    assert problems == [
+        "GET /after-a-query: charged its network limit only after the database access (move it first)",
+        _NO_CHARGE.format(name="GET /caller-chosen", seen="it charged only 'a@example.com'"),
+        _NO_CHARGE.format(name="GET /global-key", seen="it charged only 'everyone'"),
+        "GET /never-refuses: answered 200, not 429, with its network limit spent",
+        "GET /swallowed: answered 200, not 429, with its network limit spent",
+    ]
+
+
+async def test_a_limit_charged_inside_the_endpoint_is_not_seen_unless_the_route_is_listed_for_it(app: FastAPI) -> None:
+    unlisted = await _problems(app, not_probed=_SOCKET, requests={**_BODY, **_ENDPOINT_REQUEST})
+    assert _NO_CHARGE.format(name="POST /limited-in-the-endpoint", seen="no limiter was charged") in unlisted
+    listed = await _problems(
+        app, not_probed=_SOCKET, requests={**_BODY, **_ENDPOINT_REQUEST}, limited_in_endpoint=_LIMITED_IN_THE_ENDPOINT,
+    )
+    assert not any(problem.startswith("POST /limited-in-the-endpoint") for problem in listed)
+
+
+async def test_a_refusal_that_needs_a_database_can_be_listed_and_is_then_not_driven(app: FastAPI) -> None:
+    without = await _problems(app, not_probed=_SOCKET, requests=_BODY)
+    with_it = await _problems(
+        app,
+        not_probed=_SOCKET,
+        requests=_BODY,
+        refusal_not_driven={"GET /never-refuses": "the 429 is audited first", "GET /swallowed": "likewise"},
+    )
+    assert [p for p in without if p not in with_it] == [
+        "GET /never-refuses: answered 200, not 429, with its network limit spent",
+        "GET /swallowed: answered 200, not 429, with its network limit spent",
+    ]
+
+
+async def test_a_missing_body_does_not_keep_a_dependency_limit_from_being_reached(app: FastAPI) -> None:
+    """The 422 for the absent body comes after the dependencies run, so no request needs a body to reach its limit."""
+    problems = await _problems(app, not_probed=_SOCKET)
+    assert not any(problem.startswith("POST /needs-a-body") for problem in problems)
+
+
+async def test_a_websocket_route_needs_a_reason(app: FastAPI) -> None:
+    problems = await _problems(app, requests=_BODY)
+    assert "WEBSOCKET /socket: a WebSocket route can't be probed over HTTP (list it in not_probed with a reason)" in problems
+
+
+async def test_stale_or_unexplained_entries_are_problems(app: FastAPI) -> None:
+    problems = await _problems(
+        app,
+        not_probed={**_SOCKET, "GET /gone": "was removed", "GET /good": " "},
+        refusal_not_driven={"GET /me": "no such route", "GET /never-refuses": ""},
+        requests={**_BODY, "GET /nowhere": ProbeRequest()},
+    )
+    assert "GET /gone: listed in not_probed, but it isn't an anonymous route the probe would drive (drop it)" in problems
+    assert "GET /good: in not_probed with no reason" in problems
+    assert "GET /me: listed in refusal_not_driven, but it isn't an anonymous route the probe would drive (drop it)" in problems
+    assert "GET /never-refuses: in refusal_not_driven with no reason" in problems
+    assert "GET /nowhere: listed in requests, but it isn't an anonymous route the probe would drive (drop it)" in problems
+
+
+async def test_a_good_route_passes_and_its_own_network_is_the_only_one_refused(app: FastAPI) -> None:
+    problems = await _problems(app, not_probed=_SOCKET, requests=_BODY)
+    assert not any(problem.startswith(("GET /good:", "GET /plain-on-the-network:", "GET /with-a-session-open:")) for problem in problems)
+
+
+@pytest.mark.parametrize(
+    ("pattern", "url"),
+    [
+        ("/lineups/{lineup_id}", "/lineups/probe-0000000000000000"),
+        ("/stories/{story_id:uuid}", "/stories/00000000-0000-0000-0000-000000000001"),
+        ("/items/{item_id:int}/x", "/items/1/x"),
+        ("/files/{file_name:path}", "/files/probe/probe"),
+        ("/calendar/{token}.ics", "/calendar/probe-0000000000000000.ics"),
+        ("/health", "/health"),
+    ],
+)
+def test_each_path_parameter_is_filled_with_a_value_its_converter_accepts(pattern: str, url: str) -> None:
+    assert url_for_pattern(pattern) == url
+
+
+async def test_a_body_is_read_before_any_dependency_so_no_limit_can_come_first_and_the_probe_does_not_claim_it(app: FastAPI) -> None:
+    """What the probe can't prove: FastAPI reads and decodes the JSON before it runs the first dependency.
+
+    A request whose body is not JSON is refused with 422 without charging the limit the route
+    declares as a dependency. The probe passes the route all the same (it sends a body that parses).
+    """
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://probe") as client:
+        broken = await client.post(
+            "/parses-a-body", content=b"{not json", headers={"content-type": "application/json", "X-Forwarded-For": "2001:db8:aaaa::1"},
+        )
+    assert broken.status_code == 422
+    assert not any("parses-a-body" in problem for problem in await _problems(app, not_probed=_SOCKET))
+    assert _PARSED_FIRST.retry_after_seconds(client_request(forwarded_for="2001:db8:aaaa::1")) is None

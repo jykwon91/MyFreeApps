@@ -9,8 +9,10 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
 from platform_shared.testing.anonymous_routes import anonymous_route_problems, route_verdict
 from platform_shared.testing.client_request import client_request
+from platform_shared.testing.login_refusal_not_driven import login_routes_not_driven
 from platform_shared.testing.route_limit_assertions import assert_route_refused_past_budget
 
 from app.core import rate_limit
@@ -23,6 +25,15 @@ _EXEMPT = {
 
 def test_every_anonymous_route_is_rate_limited() -> None:
     assert anonymous_route_problems(app, exempt=_EXEMPT) == []
+
+
+async def test_every_anonymous_route_limits_its_network_first_and_refuses_with_429() -> None:
+    assert await anonymous_route_probe_problems(
+        app,
+        exempt=_EXEMPT,
+        not_probed={},
+        refusal_not_driven=login_routes_not_driven(app),
+    ) == []
 
 
 @pytest.mark.parametrize("name", ["GET /users/me", "POST /auth/jwt/logout"])

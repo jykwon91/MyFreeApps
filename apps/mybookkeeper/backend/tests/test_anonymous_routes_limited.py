@@ -11,8 +11,11 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
 from platform_shared.testing.anonymous_routes import anonymous_route_problems, route_verdict
+from platform_shared.testing.client_error_not_probed import CLIENT_ERRORS_NOT_PROBED
 from platform_shared.testing.client_request import client_request
+from platform_shared.testing.login_refusal_not_driven import login_routes_not_driven
 from platform_shared.testing.route_limit_assertions import assert_route_refused_past_budget
 
 from app.core import rate_limit
@@ -33,6 +36,15 @@ _LIMITED_IN_ENDPOINT = {
 
 def test_every_anonymous_route_is_rate_limited() -> None:
     assert anonymous_route_problems(app, exempt=_EXEMPT, limited_in_endpoint=_LIMITED_IN_ENDPOINT) == []
+
+
+async def test_every_anonymous_route_limits_its_network_first_and_refuses_with_429() -> None:
+    assert await anonymous_route_probe_problems(
+        app,
+        exempt=_EXEMPT,
+        not_probed=CLIENT_ERRORS_NOT_PROBED,
+        refusal_not_driven=login_routes_not_driven(app), limited_in_endpoint=_LIMITED_IN_ENDPOINT,
+    ) == []
 
 
 @pytest.mark.parametrize(

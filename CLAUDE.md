@@ -46,6 +46,10 @@ MyFreeApps/
   `make_check_provider_webhook_limit`), so it runs before the endpoint reads the body or raises: the
   walk fails a route whose only limit is inside its endpoint unless the test's `_LIMITED_IN_ENDPOINT`
   gives the reason it can't be a dependency. `test_conformance_limiters.py` fails a backend (or the scaffold) without the test.
+  The same file also runs the probe (`platform_shared.testing.anonymous_route_probe`), which sends each anonymous
+  route a request and requires a limiter charge keyed on the caller's network, made before the database is touched
+  or the endpoint runs, and a 429 once that budget is spent. A route it can't drive is listed with a reason
+  (`not_probed`, `refusal_not_driven`). FastAPI reads a JSON body before any dependency runs, which no limit can precede.
 - Changes to `packages/` trigger deploys for all consuming apps
 - Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Tests run once, on the pull request:
   - A workflow that a deploy or phone update follows (`workflow_run`) keeps a `push` trigger, and that run has one job, `merged-pr-passed` (`.github/scripts/merged_pr_passed.py`): it fails, and nothing deploys, unless the commit is a merged PR whose `ci-gate` passed. A commit refused that way also holds back later ones whose PR was tested before it landed. Give every other job in it `if: github.event_name != 'push'`. A CI workflow nothing follows has no `push` trigger.
