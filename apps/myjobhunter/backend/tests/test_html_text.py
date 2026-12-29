@@ -1,8 +1,19 @@
+import pytest
+
 from app.services.text.html_text import escaped_html_to_text, html_to_text
 
 
 def test_block_tags_do_not_run_words_together() -> None:
     assert html_to_text("<p>One</p><p>Two</p><ul><li>A</li><li>B</li></ul>") == "One Two A B"
+
+
+@pytest.mark.parametrize("tag", ["p", "li", "div", "section", "article", "h1", "h6"])
+def test_every_block_tag_separates_words(tag: str) -> None:
+    assert html_to_text(f"<{tag}>One</{tag}><{tag}>Two</{tag}>") == "One Two"
+
+
+def test_br_separates_words() -> None:
+    assert html_to_text("One<br>Two<BR/>Three") == "One Two Three"
 
 
 def test_entities_decode_after_tags_are_stripped() -> None:
