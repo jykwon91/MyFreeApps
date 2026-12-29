@@ -52,6 +52,7 @@ from tests.client_error_marker_source import (
 )
 from tests.client_error_migrations import app_report_table, migrated_indexes
 from tests.migrated_index import MigratedIndex
+from tests.migrated_table import migrated_table
 from tests.network_limiter_scan import client_network_limiters, plain_limiters_on_a_network_key
 from tests.raw_ip_limiter_keys import raw_ip_limiters_under
 from tests.session_bound_exports import barrel_imports, session_bound_exports
@@ -4555,3 +4556,30 @@ class TestLogSearchCollectsEveryApp:
         apps = {path.name for path in (_REPO_ROOT / "apps").iterdir() if path.is_dir()}
         assert set(re.findall(r'"([^"]+)"', allowed[1])) == apps | {"myfreeapps-logging"}
 
+
+def _apps_using_the_daily_usage_counter() -> list[str]:
+    return [
+        app for app in _ALL_APPS
+        if "DailyUsageCounter" in (_REPO_ROOT / "apps" / app / "backend" / "app" / "models" / "__init__.py")
+        .read_text(encoding="utf-8")
+    ]
+
+
+@pytest.mark.parametrize("app", _apps_using_the_daily_usage_counter())
+def test_an_apps_daily_usage_counters_table_is_migrated_as_the_shared_model_declares_it(app: str) -> None:
+    """The shared model is opt-in: each app that imports it provisions the table itself, and must match it."""
+    from platform_shared.db.models.daily_usage_counter import DailyUsageCounter
+    from sqlalchemy.dialects import postgresql
+
+    model = DailyUsageCounter.__table__
+    migrated = migrated_table(_REPO_ROOT / "apps" / app / "backend", model.name)
+    assert migrated is not None, f"{app} imports DailyUsageCounter but no migration creates {model.name}"
+
+    def shape(table: Any) -> dict[str, tuple[str, bool]]:
+        return {
+            column.name: (column.type.compile(dialect=postgresql.dialect()), column.nullable)
+            for column in table.columns
+        }
+
+    assert shape(migrated) == shape(model), f"{app}: {model.name} columns differ from the shared model"
+    assert [c.name for c in migrated.primary_key.columns] == [c.name for c in model.primary_key.columns]

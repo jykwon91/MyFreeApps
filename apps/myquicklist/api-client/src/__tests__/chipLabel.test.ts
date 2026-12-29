@@ -32,6 +32,15 @@ describe("entryChip", () => {
     expect(entryChip(entry, LISTS, false)).toEqual({ label: "Unsorted · choose a list", tone: "unsorted", action: null });
   });
 
+  it("says the daily limit is spent, and still offers a retry for once it resets", () => {
+    const entry = entryOf({ category_status: "failed", category_error: "daily_cap_reached" });
+    expect(entryChip(entry, LISTS, false)).toEqual({
+      label: "Daily limit reached, try again later",
+      tone: "unsorted",
+      action: { kind: "retry", label: "Try sorting again" },
+    });
+  });
+
   it("offers Try sorting again for any other failure, never the error code", () => {
     const entry = entryOf({ category_status: "failed", category_error: "overloaded_error" });
     const chip = entryChip(entry, LISTS, false);

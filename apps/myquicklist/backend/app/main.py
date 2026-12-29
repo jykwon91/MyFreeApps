@@ -23,6 +23,7 @@ from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api import account, admin, client_errors, entries, health, lists, mobile_auth, totp
 from app.core.version import GIT_COMMIT
@@ -31,6 +32,7 @@ from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
 from app.core.observability import init_sentry
+from app.db.session import unit_of_work
 from app.core.rate_limit import (
     check_account_not_locked,
     check_email_verify_rate_limit,
@@ -40,6 +42,7 @@ from app.core.rate_limit import (
 )
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
 from app.services.storage.bucket_initializer import ensure_bucket
+from app.services.user import account_service
 from app.services.system.admin_user_service_factory import shared_admin_user_service
 from app.services.user.seed_user_service import (
     SeedUserNotConfiguredError,
@@ -95,6 +98,7 @@ lifespan = create_app_lifespan(
     # without ANTHROPIC_API_KEY.
     anthropic_required=True,
     prune_client_errors=client_errors.prune_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     on_startup=_on_startup,
 )
 
@@ -170,6 +174,7 @@ app.include_router(
         user_read=UserRead,
         user_update=UserUpdate,
         current_strict_superuser=current_strict_superuser,
+        prepare_deletion=account_service.prepare_deletion,
     ),
     prefix="/users",
     tags=["users"],

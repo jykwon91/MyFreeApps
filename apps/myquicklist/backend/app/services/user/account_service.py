@@ -1,14 +1,14 @@
 """MyQuickList account-management services.
 
-delete_user_data: wired into the shared account-deletion router. Lists, entries
-and corrections reference ``user.id`` with ON DELETE CASCADE, so deleting the user
-row removes them; nothing to delete per table here.
+prepare_deletion: passed to the shared account-deletion routes (``DELETE /users/me``, the admin delete, the review CLI). Lists, entries,
+corrections, sessions and error reports reference ``user.id`` with ON DELETE CASCADE, so
+deleting the user row removes them. The daily categorizer counters are keyed by a string
+holding the user id, so no foreign key reaches them and they are deleted here.
 
 build_export: assembles a full per-user data export: profile, lists, entries and
 the corrections the categorizer learns from.
 """
 import logging
-import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,13 +20,18 @@ from app.repositories.quick_list import (
     entry_repository,
     quick_list_repository,
 )
+from app.services.categorizer import daily_cap_service
 
 logger = logging.getLogger(__name__)
 
 
-async def delete_user_data(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Delete all app-owned data for ``user_id``: every domain table cascades from the user row."""
-    logger.info("delete_user_data called for user_id=%s -- domain rows cascade with the user", user_id)
+async def prepare_deletion(db: AsyncSession, user: User) -> None:
+    """Delete the app-owned data no foreign key reaches; every domain table cascades from the user row.
+
+    Nothing to do after the commit, so it returns None.
+    """
+    await daily_cap_service.delete_for_user(db, user.id)
+    logger.info("prepare_deletion: daily counters removed, domain rows cascade with the user user_id=%s", user.id)
 
 
 async def build_export(db: AsyncSession, user: User) -> dict[str, object]:

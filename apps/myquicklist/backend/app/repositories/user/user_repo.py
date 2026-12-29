@@ -45,3 +45,4 @@ async def create_seed_user(
     db.add(user)
     await db.flush()
     return user
+

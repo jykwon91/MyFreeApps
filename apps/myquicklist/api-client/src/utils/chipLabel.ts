@@ -1,5 +1,5 @@
 import { CATEGORY_STATUS } from "../constants/categoryStatus";
-import { LOW_CONFIDENCE_ERROR } from "../constants/categorizerErrorCode";
+import { DAILY_CAP_REACHED_ERROR, LOW_CONFIDENCE_ERROR } from "../constants/categorizerErrorCode";
 import { CHIP_ACTION } from "../constants/chipAction";
 import { CHIP_TONE } from "../constants/chipTone";
 import { CHIP_COPY } from "../constants/copy";
@@ -13,6 +13,10 @@ function onUnsorted(list: QuickList | undefined): boolean {
 
 function unsortedChip(entry: Entry, list: QuickList | undefined, listsById: ReadonlyMap<string, QuickList>): EntryChip {
   const label = onUnsorted(list) ? CHIP_COPY.unsorted : (list?.name ?? CHIP_COPY.unsorted);
+  if (entry.category_error === DAILY_CAP_REACHED_ERROR) {
+    const retry = { kind: CHIP_ACTION.RETRY, label: CHIP_COPY.trySortingAgain };
+    return { label: CHIP_COPY.dailyLimitReached, tone: CHIP_TONE.UNSORTED, action: retry };
+  }
   if (entry.category_error !== LOW_CONFIDENCE_ERROR) {
     return { label, tone: CHIP_TONE.UNSORTED, action: { kind: CHIP_ACTION.RETRY, label: CHIP_COPY.trySortingAgain } };
   }

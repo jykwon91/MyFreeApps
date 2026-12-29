@@ -8,6 +8,8 @@ export const CHIP_COPY = {
   unsorted: "Unsorted",
   chooseList: "Unsorted · choose a list",
   trySortingAgain: "Try sorting again",
+  /** The daily limit on automatic sorting is spent; the note stays put and sorts once the limit resets (UTC midnight). */
+  dailyLimitReached: "Daily limit reached, try again later",
   suggestion: (listName: string) => `${listName}?`,
   confirmSuggestion: (listName: string) => `Move to ${listName}`,
   /** A note still on the phone: saved there, and sent when there's signal. */
