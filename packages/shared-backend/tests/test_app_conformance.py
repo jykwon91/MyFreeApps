@@ -1839,6 +1839,40 @@ class TestDisplayNameValidation:
             )
 
 
+def _user_create_email_annotation(backend: tuple[str, ...]) -> str | None:
+    """The annotation of ``UserCreate.email`` as written in the backend's schemas, or None if unset."""
+    for path in sorted(_REPO_ROOT.joinpath(*backend, "app", "schemas").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ClassDef) and node.name == "UserCreate":
+                for stmt in node.body:
+                    if isinstance(stmt, ast.AnnAssign) and getattr(stmt.target, "id", None) == "email":
+                        return ast.unparse(stmt.annotation)
+                return None
+    pytest.fail(f"{'/'.join(backend)} has no UserCreate schema.")
+
+
+class TestSignUpRefusesDisposableEmail:
+    """Every app with a public /auth/register types the email as the shared RegistrationEmail.
+
+    A throwaway inbox would otherwise mint unlimited accounts, each with its own AI budget.
+    An app whose main.py mounts no register router (single-user: the operator is seeded, nobody
+    signs up) has no sign-up to protect and is exempt; mounting one later makes the rule apply.
+    """
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
+        ids="/".join,
+    )
+    def test_a_public_register_route_uses_registration_email(self, backend: tuple[str, ...]) -> None:
+        if "get_register_router" not in _read(*backend, "app", "main.py"):
+            pytest.skip("no /auth/register route is mounted: nobody can sign up")
+        assert _user_create_email_annotation(backend) == "RegistrationEmail", (
+            "UserCreate.email must be platform_shared.schemas.registration_email.RegistrationEmail, "
+            "or a disposable inbox can sign up."
+        )
+
+
 class TestSessionInvalidation:
     """Token checks read ``auth_valid_after``, so every user model and schema needs it."""
 
