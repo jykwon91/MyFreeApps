@@ -7,13 +7,20 @@ export interface HatchStripe {
   y2: number;
 }
 
-/** The 45 degree stripes that cover a square of `size`, as the website's repeating gradient lays them (a stripe, then a gap as wide, both `stripePx` across). */
+/**
+ * The stripes of the website's `repeating-linear-gradient(45deg, transparent 0 N, stripe N 2N)` on a square of
+ * `size`: "\" lines, the gradient starting at the bottom-left corner, so a point (x, y) sits `(x - y + size) / sqrt(2)`
+ * along it and is striped when that falls in the second half of a 2N period. Each line is `x - y = c`, drawn well past
+ * the square so the clip leaves no butt-cap nicks at its edges.
+ */
 export function hatchStripes(size: number): HatchStripe[] {
+  const { stripePx } = CALENDAR_HATCH;
+  const period = 2 * stripePx;
   const stripes: HatchStripe[] = [];
-  const period = 2 * CALENDAR_HATCH.stripePx * Math.SQRT2;
-  const first = CALENDAR_HATCH.stripePx * Math.SQRT2 * 1.5;
-  for (let offset = first - size; offset < size; offset += period) {
-    stripes.push({ x1: offset, y1: size, x2: offset + size, y2: 0 });
+  for (let center = 1.5 * stripePx - period; center * Math.SQRT2 - size - stripePx * Math.SQRT2 < size; center += period) {
+    const c = center * Math.SQRT2 - size;
+    if (c + stripePx * Math.SQRT2 / 2 <= -size) continue;
+    stripes.push({ x1: c - size, y1: -size, x2: c + 2 * size, y2: 2 * size });
   }
   return stripes;
 }
