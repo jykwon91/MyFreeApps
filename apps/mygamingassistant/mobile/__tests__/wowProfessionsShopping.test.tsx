@@ -25,6 +25,7 @@ import * as Clipboard from "expo-clipboard";
 import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../src/constants/wowProfessions";
 import { store } from "../src/lib/store";
 import { makeItSentence } from "../src/utils/makeItSentence";
+import { escapeRegExp } from "../test-support/escapeRegExp";
 import { renderApp } from "../test-support/renderApp";
 import { memoryArchive, refreshState, useArchive as swapArchive } from "../test-support/wowPriceHarness";
 import { priceList } from "../test-support/wowPriceFixtures";
@@ -110,7 +111,7 @@ describe("the shopping list", () => {
     await open(`${PAGE}?p=tailoring`);
     const section = await screen.findByTestId(PROFESSIONS_TEST_IDS.shopping, HIDDEN);
     const line = [first, second, third].map((item) => `${item.count} ${item.name}`).join(", ");
-    expect(within(section).getByTestId(`${PROFESSIONS_TEST_IDS.shopping}-summary`, HIDDEN)).toHaveTextContent(new RegExp(`^${line}…$`));
+    expect(within(section).getByTestId(`${PROFESSIONS_TEST_IDS.shopping}-summary`, HIDDEN)).toHaveTextContent(new RegExp(`^${escapeRegExp(line)}…$`));
   });
 
   it("opens a material to where it comes from, and shuts it again", async () => {
@@ -274,7 +275,7 @@ describe("the materials in a route row", () => {
     await fireEvent.press(within(row).getByRole("button", { name: PROFESSIONS_MESSAGES.whereToGet("Bolt of Linen Cloth") }));
     const panel = within(row).getByTestId(PROFESSIONS_TEST_IDS.materialSources, HIDDEN);
     const maker = makerOf(2996, place.file.recipes);
-    expect(panel).toHaveTextContent(new RegExp(`^${makeItSentence(maker, MAT_SOURCE_TEXT.youMake)} ${MAT_SOURCE_TEXT.materialsOnList}$`));
+    expect(panel).toHaveTextContent(new RegExp(`^${escapeRegExp(`${makeItSentence(maker, MAT_SOURCE_TEXT.youMake)} ${MAT_SOURCE_TEXT.materialsOnList}`)}$`));
     expect(within(panel).queryByText(MAT_SOURCE_TEXT.disenchantHow, { exact: false, ...HIDDEN })).toBeNull();
     expect(within(panel).queryByText(MAT_SOURCE_TEXT.alsoMake, { exact: false, ...HIDDEN })).toBeNull();
     expect(within(panel).queryByText(unknownMat(2996), HIDDEN)).toBeNull();
