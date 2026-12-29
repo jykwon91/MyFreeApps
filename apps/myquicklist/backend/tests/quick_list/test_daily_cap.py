@@ -1,19 +1,24 @@
 """The per-user daily cap on categorizer calls: boundary, retries, review accounts, account deletion."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from httpx import AsyncClient
+from pydantic import ValidationError
+from sqlalchemy import update
 from platform_shared.core.tracked_task import drain_tracked
+from platform_shared.repositories import daily_quota_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
-from quick_list_support import FakeClaude, SignedIn, api_error, capture, choose, list_named, load_entry
+from quick_list_support import PASSWORD, FakeClaude, SignedIn, api_error, capture, choose, list_named, load_entry
 
+from app.core.categorizer_constants import MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.db.session import unit_of_work
 from app.models.quick_list.entry import Entry
-from app.services.categorizer import daily_cap_service
-from app.services.user import account_service
+from app.services.categorizer import categorizer_service, daily_cap_service
 
 
 async def _used(who: SignedIn) -> int:
@@ -104,14 +109,69 @@ async def test_a_review_account_gets_its_own_lower_cap(
     assert await _used(owner) == 0
 
 
-async def test_deleting_the_account_removes_its_daily_counter(
+async def test_deleting_the_account_through_the_route_removes_its_daily_counter(
     http: AsyncClient, owner: SignedIn, claude: FakeClaude,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     await _capture_and_wait(http, owner, "oat milk")
     assert await _used(owner) == 1
 
-    async with unit_of_work() as db:
-        await account_service.delete_user_data(db, owner.user.id)
+    response = await http.request(
+        "DELETE",
+        "/users/me",
+        json={"password": PASSWORD, "confirm_email": owner.user.email},
+        headers=owner.headers,
+    )
 
+    assert response.status_code == 204, response.text
     assert await _used(owner) == 0
+
+
+async def _age_claims(user: SignedIn) -> None:
+    """Make the entries' last claim old enough for the sweep to take them again."""
+    async with unit_of_work() as db:
+        await db.execute(
+            update(Entry)
+            .where(Entry.user_id == user.user.id)
+            .values(category_attempted_at=datetime.now(timezone.utc) - timedelta(hours=1))
+        )
+
+
+async def test_sweeps_against_a_spent_cap_use_no_attempts_and_the_note_sorts_the_next_day(
+    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "daily_categorize_cap", 1)
+    await http.get("/lists", headers=owner.headers)
+    groceries = await list_named(owner.user.id, "Groceries")
+    claude.reply = lambda _body: choose(groceries.id, 0.95)
+    await _capture_and_wait(http, owner, "oat milk")
+    capped = await _capture_and_wait(http, owner, "eggs")
+    assert capped.category_error == CategorizerErrorCode.DAILY_CAP_REACHED
+    attempts = capped.category_attempts
+
+    # More sweeps than MAX_AUTO_ATTEMPTS: each re-claims the capped entry and is refused.
+    for _ in range(MAX_AUTO_ATTEMPTS + 2):
+        await _age_claims(owner)
+        await categorizer_service._sweep(owner.user.id)
+
+    still = await load_entry(capped.id)
+    assert still.category_error == CategorizerErrorCode.DAILY_CAP_REACHED
+    assert still.category_attempts == attempts
+    assert len(claude.requests) == 1
+
+    tomorrow = daily_quota_repo.utc_today() + timedelta(days=1)
+    monkeypatch.setattr(daily_quota_repo, "utc_today", lambda: tomorrow)
+    await _age_claims(owner)
+    await categorizer_service._sweep(owner.user.id)
+
+    sorted_now = await load_entry(capped.id)
+    assert sorted_now.category_status == CategoryStatus.SORTED
+    assert sorted_now.list_id == groceries.id
+    assert len(claude.requests) == 2
+
+
+def test_a_cap_below_one_stops_the_app_booting() -> None:
+    for field in ("daily_categorize_cap", "review_user_daily_cap"):
+        for value in (0, -5):
+            with pytest.raises(ValidationError):
+                Settings(**{field: value})

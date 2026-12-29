@@ -14,7 +14,8 @@ function onUnsorted(list: QuickList | undefined): boolean {
 function unsortedChip(entry: Entry, list: QuickList | undefined, listsById: ReadonlyMap<string, QuickList>): EntryChip {
   const label = onUnsorted(list) ? CHIP_COPY.unsorted : (list?.name ?? CHIP_COPY.unsorted);
   if (entry.category_error === DAILY_CAP_REACHED_ERROR) {
-    return { label: CHIP_COPY.dailyLimitReached, tone: CHIP_TONE.UNSORTED, action: null };
+    const retry = { kind: CHIP_ACTION.RETRY, label: CHIP_COPY.trySortingAgain };
+    return { label: CHIP_COPY.dailyLimitReached, tone: CHIP_TONE.UNSORTED, action: retry };
   }
   if (entry.category_error !== LOW_CONFIDENCE_ERROR) {
     return { label, tone: CHIP_TONE.UNSORTED, action: { kind: CHIP_ACTION.RETRY, label: CHIP_COPY.trySortingAgain } };

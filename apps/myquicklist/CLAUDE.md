@@ -157,10 +157,11 @@ on any worker make one call.
 
 **Daily cap.** Each categorizer call spends one unit of the user's day (UTC) in `daily_usage_counters`
 (bucket `myquicklist:user:<id>`), charged after the claim and before the call (`daily_cap_service`). The
-operator (superuser) gets `DAILY_CATEGORIZE_CAP` (300), every other account `REVIEW_USER_DAILY_CAP` (25); 0
-turns the categorizer off for that group. A spent day leaves the entry `failed` + `daily_cap_reached` (chip
-"Daily limit reached, try tomorrow", no retry button); a refused charge changes nothing, so sweeps and
-manual retries of a capped entry cost nothing and make no call. Deleting the account deletes the counter.
+operator gets `DAILY_CATEGORIZE_CAP` (300), a review account (a `review_account` row) `REVIEW_USER_DAILY_CAP`
+(25); both must be at least 1. A spent day leaves the entry `failed` + `daily_cap_reached` (chip "Daily limit
+reached, try again later"). A refused charge changes nothing and gives the claim's attempt back, so sweeps and
+retries of a capped entry cost nothing, make no call and never use up `MAX_AUTO_ATTEMPTS`; once the UTC day
+rolls over the sweep sorts it. Deleting the account (any route) deletes the counter.
 
 ## Phone outbox (offline saving)
 
@@ -265,11 +266,13 @@ from installed phones: expire it in TestFlight and release a fixed one.
 Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is
 verified, has no 2FA, gets sample notes already sorted (no Claude call; running create again adds
 nothing) and the lower `REVIEW_USER_DAILY_CAP`. Every command refuses `SEED_USER_EMAIL` and any
-superuser. Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
+superuser, and act only on accounts `create-review-user` made (they have a `review_account` row), never on an
+ordinary user. Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
 
 ```bash
 docker compose exec api python -m app.cli create-review-user --email <an address you control>
 docker compose exec api python -m app.cli disable-review-user --email <same address>   # after approval
+docker compose exec api python -m app.cli enable-review-user --email <same address>    # if it was switched off
 docker compose exec api python -m app.cli delete-review-user --email <same address>    # afterwards
 ```
 

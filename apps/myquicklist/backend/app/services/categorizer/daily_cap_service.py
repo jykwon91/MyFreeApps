@@ -2,9 +2,8 @@
 
 One unit is one Claude call. The count lives in the shared ``daily_usage_counters`` table
 (bucket ``myquicklist:user:<id>``, one row per UTC day), so it holds across workers and
-restarts, unlike the in-process rate limits. The operator (the superuser) gets
-``DAILY_CATEGORIZE_CAP``; every other account is a review account (the CLI is the only way
-one is made) and gets ``REVIEW_USER_DAILY_CAP``. A cap of 0 refuses every call.
+restarts, unlike the in-process rate limits. A review account (a ``review_account`` row, made
+only by the CLI) gets ``REVIEW_USER_DAILY_CAP``; everyone else ``DAILY_CATEGORIZE_CAP``.
 
 A refused charge changes nothing, so an entry the cap keeps failing is never charged for.
 """
@@ -18,7 +17,7 @@ from platform_shared.repositories.daily_quota_repo import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.repositories.user import user_repo
+from app.repositories.user import review_account_repo
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +31,8 @@ async def try_charge(db: AsyncSession, user_id: uuid.UUID) -> bool:
 
     Does not commit: the caller's transaction owns the charge.
     """
-    user = await user_repo.get_by_id(db, user_id)
-    if user is None:
-        return False
-    cap = settings.daily_categorize_cap if user.is_superuser else settings.review_user_daily_cap
+    is_review = await review_account_repo.is_review_account(db, user_id)
+    cap = settings.review_user_daily_cap if is_review else settings.daily_categorize_cap
     charged = await try_consume_daily_quota(db, bucket=user_bucket(user_id), cap=cap)
     if not charged:
         logger.info("categorizer: daily cap reached user_id=%s cap=%d", user_id, cap)

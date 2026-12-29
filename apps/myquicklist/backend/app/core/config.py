@@ -11,6 +11,8 @@ The full Tier-1 auth shell (TOTP, lockout, audit) is preserved so security
 primitives never need to be re-added if this app ever becomes multi-user.
 """
 
+from pydantic import Field
+
 from platform_shared.core.settings import BaseAppSettings
 
 
@@ -40,11 +42,11 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     # Daily cap on categorizer (Claude) calls per user, counted in the database
     # (platform_shared daily_usage_counters), so it holds across workers and restarts.
-    # The operator is the superuser; every other account is a review account (the
-    # only way one exists is the CLI). 0 turns the categorizer off for that group.
+    # Review accounts (``review_account`` rows, made only by the CLI) get the lower cap.
+    # At least 1: a zero or negative value would silently stop categorizing, so boot fails instead.
     # ------------------------------------------------------------------
-    daily_categorize_cap: int = 300
-    review_user_daily_cap: int = 25
+    daily_categorize_cap: int = Field(default=300, ge=1)
+    review_user_daily_cap: int = Field(default=25, ge=1)
 
     # ------------------------------------------------------------------
     # Test-only helpers — never set in production.

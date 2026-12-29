@@ -10,6 +10,7 @@ import pytest_asyncio
 from fastapi_users.exceptions import InvalidPasswordException
 from httpx import AsyncClient
 from platform_shared.auth import user_manager
+from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.tracked_task import drain_tracked
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from quick_list_support import FakeClaude, SignedIn, api_error, capture
@@ -20,12 +21,13 @@ from app.core.category_status import CategoryStatus
 from app.core.config import settings
 from app.core.review_sample_entries import REVIEW_SAMPLE_ENTRIES
 from app.core.review_user_not_found_error import ReviewUserNotFoundError
+from app.core.review_user_outcome import ReviewUserOutcome
 from app.core.review_user_refused_error import ReviewUserRefusedError
 from app.db.session import unit_of_work
 from app.models.quick_list.entry import Entry
 from app.models.quick_list.quick_list import QuickList
 from app.models.user.user import User
-from app.repositories.user import user_repo
+from app.repositories.user import review_account_repo, user_repo
 from app.services.categorizer import daily_cap_service
 from app.services.user import review_user_service
 
@@ -61,8 +63,11 @@ async def _load(email: str) -> User | None:
         return await user_repo.get_by_email_ci(db, email)
 
 
-async def _make_superuser(email: str) -> uuid.UUID:
-    user = User(id=uuid.uuid4(), email=email, hashed_password="x", is_active=True, is_verified=True, is_superuser=True)
+async def _make_superuser(email: str, *, superuser: bool = True) -> uuid.UUID:
+    """A plain account with this email: a superuser by default, an ordinary user with ``superuser=False``."""
+    user = User(
+        id=uuid.uuid4(), email=email, hashed_password="x", is_active=True, is_verified=True, is_superuser=superuser,
+    )
     async with unit_of_work() as db:
         db.add(user)
     return user.id
@@ -70,7 +75,7 @@ async def _make_superuser(email: str) -> uuid.UUID:
 
 async def test_create_makes_an_ordinary_verified_account_through_the_password_policy(email: str) -> None:
     password = _throwaway_password()
-    assert await review_user_service.create_review_user(email, password) is True
+    assert await review_user_service.create_review_user(email, password) == ReviewUserOutcome.CREATED
 
     user = await _load(email)
     assert user is not None
@@ -110,7 +115,7 @@ async def test_create_seeds_sorted_sample_notes_and_twice_adds_nothing(email: st
     assert {row.category_status for row in rows} == {CategoryStatus.SORTED.value}
     assert {names[row.list_id] for row in rows} <= {sample.list_name for sample in REVIEW_SAMPLE_ENTRIES}
 
-    assert await review_user_service.create_review_user(email, _throwaway_password()) is False
+    assert await review_user_service.create_review_user(email, _throwaway_password()) == ReviewUserOutcome.EXISTS
     assert await _count(Entry, user.id) == first_entries
     assert await _count(QuickList, user.id) == first_lists
     assert claude.requests == []
@@ -202,14 +207,75 @@ async def test_commands_refuse_the_operator_address_and_any_superuser(
     assert await _load(seed) is None
 
 
-async def test_the_repository_never_reaches_a_superuser(email: str) -> None:
+async def test_the_repository_reaches_only_marked_non_superusers(email: str) -> None:
     await _make_superuser(email)
     async with unit_of_work() as db:
-        assert await user_repo.get_non_superuser_by_email(db, email) is None
-        assert await user_repo.set_non_superuser_active(db, email, active=False) is False
-        assert await user_repo.delete_non_superuser(db, email) is None
+        owner = await user_repo.get_by_email_ci(db, email)
+        assert owner is not None
+        assert await review_account_repo.get_by_email(db, email) is None
+        assert await review_account_repo.set_active(db, owner.id, active=False) is False
+        # Even a marked superuser is out of reach.
+        await review_account_repo.mark(db, owner.id)
+        assert await review_account_repo.get_by_email(db, email) is None
+        assert await review_account_repo.set_active(db, owner.id, active=False) is False
     user = await _load(email)
     assert user is not None and user.is_active is True
+
+
+async def test_an_ordinary_non_superuser_is_refused_by_every_command(email: str) -> None:
+    await _make_superuser(email, superuser=False)
+    for command in (
+        review_user_service.disable_review_user,
+        review_user_service.enable_review_user,
+        review_user_service.delete_review_user,
+    ):
+        with pytest.raises(ReviewUserRefusedError, match="not a review account"):
+            await command(email)
+    with pytest.raises(ReviewUserRefusedError, match="not a review account"):
+        await review_user_service.create_review_user(email, _throwaway_password())
+    user = await _load(email)
+    assert user is not None and user.is_active is True
+
+
+async def test_the_review_marker_is_written_and_goes_with_the_user(email: str) -> None:
+    await review_user_service.create_review_user(email, _throwaway_password())
+    user = await _load(email)
+    assert user is not None
+    async with unit_of_work() as db:
+        assert await review_account_repo.is_review_account(db, user.id) is True
+    await review_user_service.delete_review_user(email)
+    async with unit_of_work() as db:
+        assert await review_account_repo.is_review_account(db, user.id) is False
+
+
+async def test_create_on_a_disabled_account_says_so_and_enable_turns_it_back_on(email: str) -> None:
+    await review_user_service.create_review_user(email, _throwaway_password())
+    await review_user_service.disable_review_user(email)
+
+    again = await review_user_service.create_review_user(email, _throwaway_password())
+    assert again == ReviewUserOutcome.EXISTS_DISABLED
+    user = await _load(email)
+    assert user is not None and user.is_active is False
+
+    await review_user_service.enable_review_user(email)
+    user = await _load(email)
+    assert user is not None and user.is_active is True
+
+
+async def test_delete_runs_the_shared_deletion_and_writes_the_account_deleted_event(email: str) -> None:
+    await review_user_service.create_review_user(email, _throwaway_password())
+    user = await _load(email)
+    assert user is not None
+
+    await review_user_service.delete_review_user(email)
+
+    async with unit_of_work() as db:
+        events = await db.execute(
+            text("SELECT count(*) FROM auth_events WHERE user_id = :uid AND event_type = :kind"),
+            {"uid": user.id, "kind": AuthEventType.ACCOUNT_DELETED},
+        )
+        assert events.scalar_one() == 1
+        await db.execute(text("DELETE FROM auth_events WHERE user_id = :uid"), {"uid": user.id})
 
 
 async def test_disable_and_delete_of_an_unknown_address_are_not_found(email: str) -> None:

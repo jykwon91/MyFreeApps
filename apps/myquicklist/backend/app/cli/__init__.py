@@ -3,6 +3,7 @@
 Usage:
     python -m app.cli create-review-user --email <address>
     python -m app.cli disable-review-user --email <address>
+    python -m app.cli enable-review-user --email <address>
     python -m app.cli delete-review-user --email <address>
 
 The review account is the one Apple's App Review signs in with (see CLAUDE.md, "Review
@@ -18,14 +19,25 @@ from collections.abc import Callable, Sequence
 from fastapi_users.exceptions import InvalidPasswordException, UserAlreadyExists
 
 from app.core.review_user_not_found_error import ReviewUserNotFoundError
+from app.core.review_user_outcome import ReviewUserOutcome
 from app.core.review_user_refused_error import ReviewUserRefusedError
 from app.services.user import review_user_service
 
 CREATE = "create-review-user"
 DISABLE = "disable-review-user"
+ENABLE = "enable-review-user"
 DELETE = "delete-review-user"
 
 PasswordPrompt = Callable[[str], str]
+
+_CREATE_MESSAGES = {
+    ReviewUserOutcome.CREATED: "Created the review account.",
+    ReviewUserOutcome.EXISTS: "The review account already exists; its sample notes are in place.",
+    ReviewUserOutcome.EXISTS_DISABLED: (
+        "The review account already exists but is switched OFF (its password is unchanged). "
+        f"Run `{ENABLE} --email <address>` to let it sign in."
+    ),
+}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -34,6 +46,7 @@ def _parser() -> argparse.ArgumentParser:
     for name, summary in (
         (CREATE, "create the App Review account with sample notes (idempotent)"),
         (DISABLE, "switch the review account off"),
+        (ENABLE, "switch the review account back on"),
         (DELETE, "delete the review account and everything it owns"),
     ):
         command = commands.add_parser(name, help=summary)
@@ -53,15 +66,18 @@ async def run(argv: Sequence[str], prompt: PasswordPrompt = getpass.getpass) -> 
     """Run one command and return the exit status; ``prompt`` reads a hidden line."""
     args = _parser().parse_args(argv)
     if args.command is None:
-        print("Available commands: " + ", ".join((CREATE, DISABLE, DELETE)))
+        print("Available commands: " + ", ".join((CREATE, DISABLE, ENABLE, DELETE)))
         return 0
     try:
         if args.command == CREATE:
             password = _read_new_password(prompt)
             if password is None:
                 return 1
-            created = await review_user_service.create_review_user(args.email, password)
-            print("Created the review account." if created else "The review account already exists; its sample notes are in place.")
+            outcome = await review_user_service.create_review_user(args.email, password)
+            print(_CREATE_MESSAGES[outcome])
+        elif args.command == ENABLE:
+            await review_user_service.enable_review_user(args.email)
+            print("The review account is switched on.")
         elif args.command == DISABLE:
             await review_user_service.disable_review_user(args.email)
             print("The review account is switched off.")

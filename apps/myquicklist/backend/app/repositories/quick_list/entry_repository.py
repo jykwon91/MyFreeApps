@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, delete, or_, select, tuple_, update
+from sqlalchemy import and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
@@ -203,8 +203,11 @@ async def apply_categorizer_result(
     *,
     claimed_version: datetime,
     values: dict[str, Any],
+    refund_attempt: bool = False,
 ) -> bool:
     """Write the result if the entry is unchanged since its claim; False if anything touched it.
+
+    ``refund_attempt`` gives back the attempt the claim counted, for a call that was never made.
 
     ``claimed_version`` is the ``updated_at`` the claim returned. Any edit, move or
     newer claim moves ``updated_at`` on, and a deleted entry matches nothing.
@@ -217,10 +220,14 @@ async def apply_categorizer_result(
             Entry.category_status == CategoryStatus.PENDING.value,
             Entry.updated_at == claimed_version,
         )
-        .values(**values)
+        .values(**values, **_attempt_refund(refund_attempt))
         .returning(Entry.id)
     )
     return result.scalar_one_or_none() is not None
+
+
+def _attempt_refund(refund: bool) -> dict[str, Any]:
+    return {"category_attempts": func.greatest(Entry.category_attempts - 1, 0)} if refund else {}
 
 
 async def release_claim(

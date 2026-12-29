@@ -25,6 +25,7 @@ from app.core.categorizer_constants import CATEGORIZER_MODEL
 from app.db.session import unit_of_work
 from app.main import app
 from app.models.user.user import User
+from app.repositories.user import review_account_repo
 from app.services.categorizer import categorizer_client, daily_cap_service
 
 
@@ -58,7 +59,6 @@ async def _make_user(*, superuser: bool = True) -> User:
         hashed_password=hash_test_password(PASSWORD),
         is_active=True,
         is_verified=True,
-        # The operator is the superuser; only review accounts are not (and they get the lower daily cap).
         is_superuser=superuser,
     )
     async with unit_of_work() as db:
@@ -91,8 +91,10 @@ async def owner(http: AsyncClient) -> AsyncIterator[SignedIn]:
 
 @pytest_asyncio.fixture()
 async def reviewer(http: AsyncClient) -> AsyncIterator[SignedIn]:
-    """A signed-in review account: not a superuser, so it gets the lower daily cap."""
+    """A signed-in review account (marked in ``review_account``), so it gets the lower daily cap."""
     user = await _make_user(superuser=False)
+    async with unit_of_work() as db:
+        await review_account_repo.mark(db, user.id)
     try:
         yield await _sign_in(http, user)
     finally:

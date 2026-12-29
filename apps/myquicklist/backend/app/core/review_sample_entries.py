@@ -8,6 +8,9 @@ from typing import Final
 from app.core.consume_tag import ConsumeTag
 from app.core.review_sample_entry import ReviewSampleEntry
 
+# What the categorizer would have reported for these already-sorted notes.
+REVIEW_SAMPLE_CONFIDENCE: Final = 0.95
+
 REVIEW_SAMPLE_ENTRIES: Final[tuple[ReviewSampleEntry, ...]] = (
     ReviewSampleEntry(uuid.UUID("5d1a0c7e-0001-4b6f-9a10-7e3c2f1b0001"), "Groceries", "Oat milk"),
     ReviewSampleEntry(uuid.UUID("5d1a0c7e-0002-4b6f-9a10-7e3c2f1b0002"), "Groceries", "Eggs, a dozen"),

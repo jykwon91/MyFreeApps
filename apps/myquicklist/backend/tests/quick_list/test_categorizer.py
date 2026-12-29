@@ -395,12 +395,15 @@ async def test_a_failed_result_write_settles_the_entry_as_failed(
 
     async def fail_first_write(
         db: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID, *, claimed_version: datetime, values: dict[str, Any],
+        refund_attempt: bool,
     ) -> bool:
         nonlocal calls
         calls += 1
         if calls == 1:
             raise ConnectionResetError("the database went away mid-write")
-        return await real_apply(db, user_id, entry_id, claimed_version=claimed_version, values=values)
+        return await real_apply(
+            db, user_id, entry_id, claimed_version=claimed_version, values=values, refund_attempt=refund_attempt,
+        )
 
     monkeypatch.setattr(entry_repository, "apply_categorizer_result", fail_first_write)
     entry = await _capture_and_wait(http, owner, "written twice")

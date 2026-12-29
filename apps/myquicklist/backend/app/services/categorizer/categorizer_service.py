@@ -157,8 +157,10 @@ async def _run_claimed(
         if within_cap:
             outcome = await _ask_claude(entry_id, attempt, note, options, examples)
         else:
+            # No call was made, so the claim's attempt is given back: a day of sweeps against
+            # the cap must not use up MAX_AUTO_ATTEMPTS and strand the note once the day rolls over.
             outcome = categorizer_decision.failed(CategorizerErrorCode.DAILY_CAP_REACHED.value)
-        applied = await _apply(user_id, entry_id, claimed_version, outcome)
+        applied = await _apply(user_id, entry_id, claimed_version, outcome, refund_attempt=not within_cap)
     except Exception as exc:
         # Any crash (an unwrapped transport error, a failed result write) settles the entry as
         # failed, under the attempt cap, rather than leaving it pending to be swept forever.
@@ -182,13 +184,19 @@ async def _run_claimed(
 
 
 async def _apply(
-    user_id: uuid.UUID, entry_id: uuid.UUID, claimed_version: datetime, outcome: CategorizerOutcome,
+    user_id: uuid.UUID,
+    entry_id: uuid.UUID,
+    claimed_version: datetime,
+    outcome: CategorizerOutcome,
+    *,
+    refund_attempt: bool = False,
 ) -> bool:
     async with unit_of_work() as db:
         return await entry_repository.apply_categorizer_result(
             db, user_id, entry_id,
             claimed_version=claimed_version,
             values=categorizer_decision.entry_values(outcome),
+            refund_attempt=refund_attempt,
         )
 
 
