@@ -55,7 +55,7 @@ async function renderScreen() {
 }
 
 describe("the applicant page's Receipts section", () => {
-  it("gathers the receipts from every lease, and leaves other files out", async () => {
+  it("gathers the receipts from every lease, each listed once (other files are in the lease's documents)", async () => {
     const server = startApplicantServer([anApplicant({ stage: "lease_signed" })]);
     server.leases = [aSummary("l1"), aSummary("l2")];
     server.leaseDetails = [
@@ -64,9 +64,9 @@ describe("the applicant page's Receipts section", () => {
     ];
     await renderScreen();
     expect(await screen.findByText("march-receipt.pdf")).toBeTruthy();
-    expect(screen.getByText("june-receipt.pdf")).toBeTruthy();
+    expect(screen.getAllByText("march-receipt.pdf")).toHaveLength(1);
+    expect(screen.getAllByText("june-receipt.pdf")).toHaveLength(1);
     expect(screen.getByText("Receipts")).toBeTruthy();
-    expect(screen.queryByText("signed.pdf")).toBeNull();
   });
 
   it("opens a receipt with a fresh link", async () => {
