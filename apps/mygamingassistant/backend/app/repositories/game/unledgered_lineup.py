@@ -9,5 +9,7 @@ from dataclasses import dataclass
 class UnledgeredLineup:
     id: uuid.UUID
     chapter_start_seconds: int | None
+    # Made by a source's sync (``source_id`` set); a hand-made batch or the pack import leaves it null.
+    source_synced: bool
     # Both frames are still at their ``pending/`` ingest keys: nobody replaced them by hand.
     untouched: bool

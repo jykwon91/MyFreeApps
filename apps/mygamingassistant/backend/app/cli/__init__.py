@@ -483,7 +483,7 @@ def main() -> None:
         print("  backfill-micro-clips   — generate stand + aim micro-clips for accepted lineups missing one")
         print("  backfill-posters       — generate stand + landing poster stills for accepted lineups missing one")
         print("  widen-source           — replace tight=wide pairs with a wider trim-editor source")
-        print("  backfill-ingestion-ledger [--dry-run]")
+        print("  backfill-ingestion-ledger [--dry-run]  (authoring database only)")
         print("                         — adopt videos the sync half-ingested before the ledger, so the next sync finishes them")
         print("  reset-ingestion-chapter <video id> [chapter start seconds]")
         print("                         — retry a video's abandoned chapter(s) on the next sync")

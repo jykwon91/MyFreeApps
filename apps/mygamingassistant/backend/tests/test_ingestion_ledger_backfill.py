@@ -85,7 +85,7 @@ async def test_a_half_ingested_video_is_adopted_and_the_next_sync_does_only_the_
     with _fetch(video_id):
         stats = await ingestion_ledger_backfill.backfill_ledger(db)
 
-    assert (stats.videos_adopted, stats.chapters_adopted, stats.skipped) == (1, 2, {})
+    assert (stats.adopted, stats.chapters_adopted, stats.skipped) == ([video_id], 2, {})
     completion, chapters = await _ledger(db, video_id)
     assert completion == {video_id: False}
     assert chapters[0] == (OUTCOME_LINEUP, first.id) and chapters[90][0] == OUTCOME_LINEUP and 200 not in chapters
@@ -105,7 +105,7 @@ async def test_a_dry_run_changes_nothing(db: AsyncSession, source: Source) -> No
     with _fetch(video_id):
         stats = await ingestion_ledger_backfill.backfill_ledger(db, dry_run=True)
 
-    assert stats.videos_adopted == 1
+    assert stats.adopted == [video_id]
     assert await _ledger(db, video_id) == ({}, {})
 
 
@@ -184,3 +184,36 @@ def test_the_command_runs_with_and_without_the_dry_run_flag(monkeypatch: pytest.
             cli.main()
         assert stopped.value.code == 0
     assert ran == [False, True]
+
+
+@pytest.mark.asyncio
+async def test_a_source_less_lineup_among_sync_made_ones_keeps_the_whole_video_out(db: AsyncSession, source: Source) -> None:
+    """The pack import writes source-less lineups; its chapter would get no ledger row and be ingested again."""
+    video_id = _video_id()
+    await _lineup(db, video_id, 0, source=source)
+    await _lineup(db, video_id, 90, source=None, stand=f"edits/{video_id}/90.png", aim=f"edits/{video_id}/90a.png")
+
+    with _fetch(video_id) as fetch:
+        stats = await ingestion_ledger_backfill.backfill_ledger(db)
+
+    assert stats.videos_adopted == 0 and stats.skipped[video_id] == "a lineup is not source-synced"
+    fetch.assert_not_awaited()
+    assert await _ledger(db, video_id) == ({}, {})
+
+
+@pytest.mark.asyncio
+async def test_a_batch_made_by_hand_with_no_screenshots_is_left_alone(db: AsyncSession) -> None:
+    """scripts/ingest_agent.py: a source row for the watch URL, pending_review lineups, no frames."""
+    src = Source(kind="youtube_playlist", config_json={"url": "https://www.youtube.com/watch?v=x"})
+    db.add(src)
+    await db.flush()
+    video_id = _video_id()
+    for start in (0, 90):
+        db.add(Lineup(title="x", youtube_video_id=video_id, chapter_start_seconds=start, status="pending_review", source_id=src.id))
+    await db.flush()
+
+    with _fetch(video_id):
+        stats = await ingestion_ledger_backfill.backfill_ledger(db)
+
+    assert stats.videos_adopted == 0 and "pending/" in stats.skipped[video_id]
+    assert await _ledger(db, video_id) == ({}, {})

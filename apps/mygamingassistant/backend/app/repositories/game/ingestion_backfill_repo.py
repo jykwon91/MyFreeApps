@@ -18,21 +18,27 @@ _PENDING_PREFIX = "pending/"
 
 
 async def unledgered_source_lineups(db: AsyncSession) -> dict[str, list[UnledgeredLineup]]:
-    """Each source-synced video that has lineups and no ledger row, with its lineups (oldest first)."""
+    """Each video that has a source-synced lineup and no ledger row, with EVERY lineup of it (oldest first).
+
+    A source-less lineup of the same video (a hand-made batch, the pack import) is returned too: the proof that
+    the sync made the whole video has to see it.
+    """
+    synced = select(Lineup.youtube_video_id).where(Lineup.source_id.is_not(None)).scalar_subquery()
     rows = await db.execute(
         select(
             Lineup.youtube_video_id,
             Lineup.id,
             Lineup.chapter_start_seconds,
+            Lineup.source_id.is_not(None),
             Lineup.stand_screenshot_url.startswith(_PENDING_PREFIX) & Lineup.aim_screenshot_url.startswith(_PENDING_PREFIX),
         )
         .outerjoin(IngestionVideo, IngestionVideo.youtube_video_id == Lineup.youtube_video_id)
-        .where(Lineup.youtube_video_id.is_not(None), Lineup.source_id.is_not(None), IngestionVideo.id.is_(None))
+        .where(Lineup.youtube_video_id.in_(synced), IngestionVideo.id.is_(None))
         .order_by(Lineup.youtube_video_id, Lineup.created_at, Lineup.id)
     )
     by_video: dict[str, list[UnledgeredLineup]] = {}
-    for video_id, lineup_id, start, untouched in rows.all():
-        by_video.setdefault(video_id, []).append(UnledgeredLineup(lineup_id, start, bool(untouched)))
+    for video_id, lineup_id, start, source_synced, untouched in rows.all():
+        by_video.setdefault(video_id, []).append(UnledgeredLineup(lineup_id, start, bool(source_synced), bool(untouched)))
     return by_video
 
 
