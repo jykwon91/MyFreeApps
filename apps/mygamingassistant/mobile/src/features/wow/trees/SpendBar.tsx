@@ -1,6 +1,7 @@
-import { MIN_TOUCH_TARGET, PinnedBar, useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, PinnedBar, useScreenFocused, useTheme, useToastBottomInset } from "@platform/mobile";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -48,6 +49,9 @@ export default function SpendBar({
   const { colors, spacing, radius, fontSize } = useTheme();
   const { height } = useWindowDimensions();
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
+  const isFocused = useScreenFocused();
+  const [barHeight, setBarHeight] = useState(0);
+  useToastBottomInset(barHeight, isFocused && !isKeyboardVisible);
   if (isKeyboardVisible) return null;
   const note = { fontSize: fontSize.sm, color: colors.mutedForeground };
   const button = (isEnabled: boolean) => ({
@@ -63,7 +67,7 @@ export default function SpendBar({
     isEnabled ? colors.foreground : colors.mutedForeground;
 
   return (
-    <View testID={testID}>
+    <View onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)} testID={testID}>
       <PinnedBar
         bottomSpacing={spacing.sm}
         style={{

@@ -502,6 +502,16 @@ describe("resetting the build", () => {
     expect(said()).toEqual([TALENT_MESSAGES.buildRestored]);
   });
 
+  it("shows its Undo toast above the pinned bar, so a tap meant for Undo can't land on the bar's Remove", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent(screen.getByTestId(TALENTS_TEST_IDS.bar), "layout", { nativeEvent: { layout: { height: 220, width: 360, x: 0, y: 0 } } });
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    const toast = await screen.findByRole("alert", { name: TALENTS_COPY.resetDone("Mage") });
+    expect(StyleSheet.flatten(toast.parent?.props.style).bottom).toBeGreaterThanOrEqual(220);
+  });
+
   it("closes its Undo when the screen is left, so a late Undo can't write a build onto the page the player moved to", async () => {
     await open();
     await fireEvent.press(cell(talent.name));
