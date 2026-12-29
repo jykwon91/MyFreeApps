@@ -623,6 +623,27 @@ async def test_the_heartbeat_skips_the_touch_while_quiet_and_resumes_when_progre
 
 
 @pytest.mark.asyncio
+async def test_the_quiet_warning_is_logged_once_per_quiet_episode(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    max_quiet = source_sync_job_service.MAX_QUIET.total_seconds()
+    # quiet for 4 beats, recovers, quiet for 3 more beats, then a beat that ends the loop
+    clock = _ScriptedQuiet([max_quiet] * 4 + [0.0] + [max_quiet] * 3 + [0.0])
+
+    async def _touch(db, job_id, *, now):
+        return clock.calls < len(clock.quiet)
+
+    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=1))
+    monkeypatch.setattr(source_sync_job_service.source_sync_job_repo, "touch", _touch)
+
+    with caplog.at_level("WARNING", logger=source_sync_job_service.logger.name):
+        await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4(), clock), timeout=5)
+
+    warnings = [r for r in caplog.records if "no progress for MAX_QUIET" in r.getMessage()]
+    assert len(warnings) == 2  # one per quiet episode, not one per beat
+
+
+@pytest.mark.asyncio
 async def test_each_recorded_progress_point_restarts_the_quiet_clock(
     orchestrator_session: AsyncSession, source: Source, monkeypatch: pytest.MonkeyPatch
 ) -> None:
