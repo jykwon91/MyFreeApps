@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from app.mappers.posting_facts_mapper import extracted_jd_to_posting_facts
 from app.services.extraction.jd_schema_org_facts import (
     SchemaSalary,
     parse_base_salary,
@@ -13,7 +14,6 @@ from app.services.extraction.jd_schema_org_facts import (
 )
 from app.services.extraction.jd_url_parser import from_schema_org
 from app.services.job_analysis.analysis_prompt_input import format_posting_facts
-from app.services.job_analysis.extracted_jd_facts import extracted_jd_to_posting_facts
 
 # Shape from Google's JobPosting documentation (and what ATS pages publish).
 _PAYLOAD = {
@@ -84,3 +84,23 @@ def test_only_telecommute_means_remote() -> None:
     assert parse_remote_type(["telecommute"]) == "remote"
     assert parse_remote_type("ONSITE") is None
     assert parse_remote_type(None) is None
+
+
+def test_an_integer_too_large_for_a_float_is_unreadable_not_a_crash() -> None:
+    huge = 10**400
+    assert parse_base_salary({"currency": "USD", "value": {"minValue": huge, "unitText": "YEAR"}}) == SchemaSalary(
+        None, None, "USD", "annual",
+    )
+    payload = {**_PAYLOAD, "baseSalary": {"currency": "USD", "value": {"minValue": huge, "maxValue": huge}}}
+    extracted = from_schema_org(payload, source_url="https://jobs.example.com/3")
+    assert (extracted.salary_min, extracted.salary_max) == (None, None)
+
+
+def test_a_boolean_is_not_an_amount() -> None:
+    assert parse_base_salary({"currency": "USD", "value": True}) == SchemaSalary(None, None, "USD", None)
+    assert parse_base_salary({"value": {"minValue": True, "maxValue": False}}) == SchemaSalary()
+
+
+@pytest.mark.parametrize(("text", "amount"), [("120,000", 120000.0), (" 1,200,000.50 ", 1200000.5), ("95000", 95000.0)])
+def test_formatted_numeric_strings_are_read(text: str, amount: float) -> None:
+    assert parse_base_salary({"currency": "USD", "value": {"minValue": text}}).minimum == amount

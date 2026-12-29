@@ -76,10 +76,11 @@ def parse_remote_type(value: object) -> str | None:
 
 
 def _amount(value: object) -> float | None:
+    """A positive-or-zero JSON number, or a numeric string (thousands commas allowed), as a float."""
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
     try:
-        number = float(value)
-    except ValueError:
+        number = float(value.replace(",", "") if isinstance(value, str) else value)
+    except (ValueError, OverflowError):  # a string that isn't a number; an int too large for a float
         return None
     return finite_or_none(number)

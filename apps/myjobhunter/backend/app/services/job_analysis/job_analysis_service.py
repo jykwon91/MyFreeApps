@@ -60,6 +60,7 @@ from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY, WORKER_CL
 from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.db.session import unit_of_work
+from app.mappers.posting_facts_mapper import extracted_jd_to_posting_facts
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.repositories.discovery import discovery_repository
 from app.repositories.job_analysis import job_analysis_repository
@@ -82,7 +83,6 @@ from app.services.job_analysis.analysis_reply_fields import (
     validate_dimensions,
     validate_extracted,
 )
-from app.services.job_analysis.extracted_jd_facts import extracted_jd_to_posting_facts
 from app.services.job_analysis.extracted_jd_text import join_extracted_text
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
