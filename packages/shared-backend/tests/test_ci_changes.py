@@ -240,6 +240,8 @@ class TestMyGamingAssistantLayout:
             "apps/mygamingassistant/frontend/package.json",
             "apps/mygamingassistant/frontend/playwright.layout.config.ts",
             "apps/mygamingassistant/api-client/src/wow/data/items/items.json",
+            "apps/mygamingassistant/backend/data/discord_emojis/tank.png",
+            "apps/mygamingassistant/backend/data/raid_banners/banner.png",
             "packages/shared-frontend/src/index.ts",
             "packages/shared-core/src/index.ts",
             "package.json",

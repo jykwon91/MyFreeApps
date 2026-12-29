@@ -9,8 +9,7 @@ A deploy ships the whole tree, so a commit refused here would go out with the ne
 That one is therefore refused too, unless its pull request's CI started after the refused commit
 landed: a pull request is tested merged into main, so that CI ran with the refused change in it.
 Two things still get past this. CI runs the suites the later pull request affects, which need not
-include the check that refused the earlier one (MyGamingAssistant's PRs run part of its browser
-suite); nightly.yml finds that. And a commit with `[skip ci]` has no run here to be refused by.
+include the check that refused the earlier one; nightly.yml finds that. And a commit with `[skip ci]` has no run here to be refused by.
 
 It does NOT prove that two pull requests merged one after the other work together: main doesn't
 require a branch to be up to date, so that is what nightly.yml is for.
@@ -35,9 +34,9 @@ GATE = "ci-gate"
 # The GitHub Actions app: any app with checks access can post a check run named `ci-gate`.
 ACTIONS_APP_ID = 15368
 RECOVERY = (
-    "Nothing was deployed, and re-running this doesn't change that. To deploy, merge a pull request opened or "
-    "pushed to after this commit landed, such as a fix or a revert: its CI tests this commit too, and its "
-    "deploy ships both. To deploy a website anyway, start its deploy workflow by hand on main."
+    "To deploy, merge a pull request opened or pushed to after this commit landed, such as a fix or a revert: its "
+    "CI tests this commit too, and its deploy ships both. To deploy a website anyway, start its deploy workflow by "
+    "hand on main."
 )
 
 
@@ -74,7 +73,7 @@ def find_pull(repository: str, sha: str, delays: tuple[int, ...]) -> dict[str, A
         if delay is not None:
             annotate("notice", f"No merged pull request listed for {sha} yet; asking again in {delay}s.")
             time.sleep(delay)
-    raise NotPassed(f"{sha} was not merged through a pull request, so no CI tested it. {RECOVERY}")
+    raise NotPassed(f"{sha} was not merged through a pull request, so no CI tested it. Nothing was deployed, and re-running this doesn't change that. {RECOVERY}")
 
 
 def passed_pull(repository: str, sha: str, delays: tuple[int, ...] = ()) -> PassedPull:
@@ -84,11 +83,18 @@ def passed_pull(repository: str, sha: str, delays: tuple[int, ...] = ()) -> Pass
     listed = _get(f"repos/{repository}/commits/{head}/check-runs?check_name={GATE}&per_page=100")["check_runs"]
     gates = [run for run in listed if run["name"] == GATE and run["app"]["id"] == ACTIONS_APP_ID]
     if not gates:
-        raise NotPassed(f"#{number} was merged without a {GATE} result on {head}. {RECOVERY}")
+        raise NotPassed(f"#{number} was merged without a {GATE} result on {head}. Nothing was deployed, and re-running this doesn't change that. {RECOVERY}")
     newest = max(gates, key=lambda run: run["id"])
     if newest["conclusion"] != "success":
-        result = newest["conclusion"] or newest["status"]
-        raise NotPassed(f"#{number} was merged with {GATE} {result} on {head}. {RECOVERY}")
+        if newest["conclusion"] is None:
+            raise NotPassed(
+                f"#{number} was merged with {GATE} {newest['status']} on {head}. Nothing was deployed. If that CI ends "
+                f"green, re-run this. If it doesn't: {RECOVERY}"
+            )
+        raise NotPassed(
+            f"#{number} was merged with {GATE} {newest['conclusion']} on {head}. Nothing was deployed, and re-running "
+            f"only this doesn't change that. If that CI failed by chance, re-run it, then this. Otherwise: {RECOVERY}"
+        )
     run_id = re.search(r"/actions/runs/(\d+)", newest["details_url"])
     if run_id is None:
         raise GateError(f"Could not tell which run posted {GATE} on {head}: {newest['details_url']}.")

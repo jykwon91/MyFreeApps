@@ -111,10 +111,11 @@ class TestWorkflow:
     def test_no_suite_gets_the_callers_extra_permissions(self) -> None:
         for job in [*_SUITES.values(), *(job for job in _CI.values() if "uses" in job)]:
             called = yaml.safe_load((_WORKFLOWS / Path(job["uses"]).name).read_text(encoding="utf-8"))
-            assert "permissions" in called, job["uses"]
+            if called["name"] != "CodeQL":  # ci.yml gives that job what it needs, no more
+                assert called["permissions"] == {"contents": "read"}, job["uses"]
             for name, inner in called["jobs"].items():
                 if "_merged-pr-passed.yml" in inner.get("uses", ""):
-                    assert inner["permissions"]["checks"] == "read", (job["uses"], name)
+                    assert inner["permissions"] == _NIGHTLY["permissions"], (job["uses"], name)
 
     def test_the_report_waits_for_every_job_and_may_write_the_issue(self) -> None:
         report = _JOBS["report"]

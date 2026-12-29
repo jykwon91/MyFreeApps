@@ -89,9 +89,12 @@ def test_a_pull_request_github_lists_a_moment_late_is_found(world: World) -> Non
 
 @pytest.mark.parametrize(("gates", "says"), [
     ([_run(1, "failure")], "ci-gate failure"),
+    ([_run(1, "failure")], "If that CI failed by chance, re-run it, then this."),
     ([_run(1, None)], "ci-gate in_progress"),
+    ([_run(1, None)], "If that CI ends green, re-run this."),
     ([_run(1, "success"), _run(2, "failure")], "ci-gate failure"),
     ([], "without a ci-gate result"),
+    ([], "re-running this doesn't change that"),
     ([_run(1, "success", app=1)], "without a ci-gate result"),
 ])
 def test_a_merge_that_went_around_ci_gate_is_refused(
@@ -122,7 +125,8 @@ class TestAnEarlierRefusedCommit:
         self, after_a_red_merge: World, capsys: pytest.CaptureFixture[str],
     ) -> None:
         assert gate.main(_ENV) == 1
-        assert self._BAD in capsys.readouterr().out
+        said = capsys.readouterr().out
+        assert self._BAD in said and "re-running this or that CI doesn't change that" in said
 
     def test_a_pull_request_tested_after_it_landed_is_accepted(self, after_a_red_merge: World) -> None:
         after_a_red_merge.ci_created_at = "2026-12-01T13:00:00Z"

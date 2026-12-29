@@ -147,10 +147,13 @@ PATH_RULES: dict[str, list[str]] = {
         ".github/workflows/ci-mobile.yml",
     ],
     # What the MyGamingAssistant website is built from: a pull request that changes any of it runs
-    # the whole mocked browser suite, the rest of that area's pull requests a short list of it.
+    # the whole mocked browser suite, the rest of that area's pull requests a short list of it. The
+    # two backend folders are pictures the specs serve (e2e/fixtures/raidPage.ts).
     "mygamingassistant_layout": [
         "apps/mygamingassistant/frontend/**",
         "apps/mygamingassistant/api-client/**",
+        "apps/mygamingassistant/backend/data/discord_emojis/**",
+        "apps/mygamingassistant/backend/data/raid_banners/**",
         "packages/shared-core/**",
         "packages/shared-frontend/**",
         "package.json",
