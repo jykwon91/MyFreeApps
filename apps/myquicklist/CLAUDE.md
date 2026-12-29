@@ -185,6 +185,74 @@ rest. So notes can reach the server out of the order they were jotted, by design
 `captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
 table's layout is `PRAGMA user_version` 1.
 
+## Phone releases (`mobile_release: true`)
+
+Installed store copies (TestFlight / App Store) get merged changes two ways, from workflows rendered
+from `infra/templates/.github/workflows/mobile-{update,release}.yml.j2`. Both run only from main, only
+on a commit that passed "MyQuickList Mobile CI" on main (`choose_deploy_commit.py`, which on a manual
+run takes the newest such commit), and run eas-cli from its own lockfile in `infra/eas-cli/` (kept out
+of the root workspaces so the other apps' installs don't carry it). Its `overrides` lift packages eas-cli 28.5.0 pins
+at vulnerable versions (tar, node-forge, ws, semver, uuid, glob, ts-deepmerge) to patched ones; the
+`ts-deepmerge` 8 override breaks `eas new`, which nothing here runs. Drop an override when an eas-cli
+bump ships the fix itself. Regenerate its lockfile with Node 22: `infra/eas-cli/README.md`.
+
+- **JS-only changes: over the air.** "Update MyQuickList app (OTA)" (`mobile-update-myquicklist.yml`)
+  runs after mobile CI passes on main and publishes `eas update` to channel `production`. The app
+  checks on launch (`checkAutomatically: ON_LOAD`) without waiting (`fallbackToCacheTimeout: 0`): it
+  starts from the cached or embedded bundle, offline included, and a downloaded update applies on the
+  next launch. expo-updates rolls back to the embedded bundle if an update crashes on launch.
+- **Native changes: a new binary.** `runtimeVersion` is the native fingerprint (policy `fingerprint`),
+  so an update only reaches binaries with identical native code. A new native dependency, an SDK
+  upgrade or native `app.json` config changes it: the OTA run then fails with "A new binary is
+  required" and publishes nothing. Run "Release MyQuickList app" (`mobile-release-myquicklist.yml`,
+  Actions > Run workflow; tick Android to also build for Play): it builds the `production` profile
+  on EAS from a clean `npm ci`, submits it to App Store Connect, and then starts the OTA workflow,
+  so JS commits refused while the native change waited reach the new binary.
+- The gate is `.github/scripts/eas_release_gate.py`: it compares the commit's fingerprint with the
+  newest finished store build's (`runtime.version` in `eas build:list --json`) before publishing, and
+  after publishing fails the run if `eas update` published under another runtime version.
+- The `apk` profile (internal Android installs) is on channel `preview`, which nothing publishes to
+  automatically; `eas update --channel preview` targets it by hand.
+
+**One-time operator setup** (no secret goes in the repo or in chat). The commands use the locked CLI:
+from the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
+`EAS="$PWD/infra/eas-cli/node_modules/.bin/eas"`, and run `$EAS ...` from `apps/myquicklist/mobile`.
+
+1. Create or edit two GitHub environments (Settings > Environments): `mobile-update` and
+   `mobile-release`. The first mobile CI run on main after this merges creates `mobile-update` by
+   itself, with no branch rule, so edit it then. For each, set Deployment branches and tags to
+   "Selected branches" with only `main`. At expo.dev, signed in as `jykwon91`, create an access token
+   (Settings > Access tokens) and add it to both environments as the secret `EXPO_TOKEN`. Until then
+   both workflows check out the repo and then fail at "Check that EXPO_TOKEN is set". To make every
+   store release wait for approval, add yourself under "Required reviewers" on `mobile-release` only
+   (a reviewer on `mobile-update` would hold every OTA update).
+2. `$EAS credentials --platform ios`, once, interactively: let EAS create or reuse the distribution
+   certificate and provisioning profile, and add an App Store Connect API key. EAS stores them; GitHub
+   never holds Apple credentials. The workflow passes `--freeze-credentials`, so it never creates them.
+3. Put the app's Apple ID (App Store Connect > the app > App Information > Apple ID, digits only) in
+   `eas.json` as `submit.production.ios.ascAppId`, in a PR. The release workflow refuses to build
+   without it, because a non-interactive submit needs it.
+4. Run "Release MyQuickList app" for the first store build. Don't build the first release on the Mac:
+   a worktree's `node_modules` can differ from a clean install, and the runner's clean `npm ci` is
+   what the OTA gate computes fingerprints from. That build contains expo-updates, so OTA updates can
+   reach it.
+5. Android (optional): `$EAS credentials --platform android`, add a Google service account key for Play
+   submissions, and upload the first build to Play by hand (Google requires it). Then tick Android when
+   running the release workflow.
+
+**Verify the first time:** `$EAS build:list --platform ios --channel production --distribution store
+--status finished --limit 1 --json` shows the build's `runtime.version`; the OTA run's "Compare the
+native fingerprint" step logs the same value for an unchanged native tree. After the next JS-only merge,
+the OTA run's summary names the platforms published, `$EAS update:list --branch production --limit 1`
+lists it, and the TestFlight app shows the change after two cold starts (download, then apply).
+
+**Rolling back a bad update:** `$EAS update:rollback <bad-group-id>` (the group must be the newest on its
+branch and runtime version; it republishes the group before it, or the binary's embedded bundle if
+there is none), or `$EAS update:republish --group <good-group-id>` to republish a specific earlier
+group. Group ids come from `$EAS update:list --branch production`. Then revert the bad PR right away:
+otherwise the next mobile CI run on main publishes the bad commit again. A bad binary can't be pulled
+from installed phones: expire it in TestFlight and release a fixed one.
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

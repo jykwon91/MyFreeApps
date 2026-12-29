@@ -115,6 +115,13 @@ installs only on registered devices, so run `npx eas-cli device:create` and regi
 `eas build --profile development-simulator --platform ios` builds for the iOS Simulator, which needs no registered
 device.
 
+`mobile_release: true` in app.yaml (MyQuickList only so far) renders the app's phone release workflows:
+`mobile-update-<slug>.yml` publishes JS over the air with EAS Update after mobile CI passes on main, and
+refuses when the native fingerprint differs from the store build; `mobile-release-<slug>.yml` is the manual
+store build and submit (both from main only, in the `mobile-update`/`mobile-release` GitHub environments, with
+eas-cli from `infra/eas-cli`'s own lockfile). The app also needs expo-updates, `runtimeVersion` policy `fingerprint` and the
+eas.json channels (`test_app_conformance.py` checks them). Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
+
 An app with a mobile version keeps its API types and endpoints in `apps/<slug>/api-client`, shared by its web and mobile code and held to the same platform-neutral rules as `@platform/core`. The render step copies it into the web image when `package.json` is present.
 
 **Per-app commands**: See each app's own CLAUDE.md.

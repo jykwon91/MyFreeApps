@@ -18,7 +18,9 @@ only ancestry is needed. The two calls that still reach GitHub (the run listing 
 fetch of main) retry transient failures (5xx, network) with backoff; a 4xx, or a failure
 that survives the retries, fails the deploy loudly. The deploy never guesses.
 
-Usage: choose_deploy_commit.py <ci-workflow-file>   (e.g. ci-mybookkeeper.yml)
+Usage: choose_deploy_commit.py <ci-workflow-file> [--manual-newest-passed]   (e.g. ci-mybookkeeper.yml)
+With --manual-newest-passed, a manual run takes the newest commit on main that passed the CI
+instead of the commit it started on, and fails when there is none.
 Needs: a checkout of this repo with full history (fetch-depth: 0), `gh` and `git` on PATH, and
 GITHUB_EVENT_NAME, GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_OUTPUT, GH_TOKEN, HEAD_SHA in the
 environment.
@@ -119,8 +121,8 @@ def _on_main(sha: str) -> bool:
     return has_commit(sha) and is_ancestor(sha, MAIN_REF)
 
 
-def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
-    """The newest commit that passed `ci_workflow` on main and contains `head_sha`."""
+def _passed_runs(ci_workflow: str, repository: str, expected: str) -> list[str]:
+    """Head shas of the newest successful main push runs of `ci_workflow`, with main fetched after."""
     listing = run_with_retry(
         [
             "gh", "run", "list", "--repo", repository, "--workflow", ci_workflow,
@@ -131,7 +133,7 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
     )
     runs = listing.split()
     if not runs:
-        raise GateError(f"No successful main run of {ci_workflow} found (expected at least {head_sha}); not deploying.")
+        raise GateError(f"No successful main run of {ci_workflow} found (expected {expected}); not deploying.")
 
     # The job may have waited behind another deploy while newer commits landed on main and
     # passed CI, so fetch main AFTER listing: every listed commit is then in the history.
@@ -139,10 +141,11 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
         ["git", "fetch", "--no-tags", "origin", f"+refs/heads/main:{MAIN_REF}"],
         "Could not fetch main's history to compare commits; not deploying.",
     )
-    if not _on_main(head_sha):
-        raise GateError(f"Commit {head_sha} is not in main's history; not deploying.")
+    return runs
 
-    target = head_sha
+
+def _newest_containing(target: str, runs: list[str]) -> str:
+    start = target
     for sha in runs:
         if sha == target:
             continue
@@ -153,19 +156,42 @@ def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
             continue
         if is_ancestor(target, sha):
             target = sha
-    if target != head_sha:
-        _annotate("notice", f"{target} passed CI after {head_sha} and contains it; deploying {target}.")
+    if target != start:
+        _annotate("notice", f"{target} passed CI after {start} and contains it; deploying {target}.")
     return target
 
 
+def choose_commit(ci_workflow: str, repository: str, head_sha: str) -> str:
+    """The newest commit that passed `ci_workflow` on main and contains `head_sha`."""
+    runs = _passed_runs(ci_workflow, repository, f"at least {head_sha}")
+    if not _on_main(head_sha):
+        raise GateError(f"Commit {head_sha} is not in main's history; not deploying.")
+    return _newest_containing(head_sha, runs)
+
+
+def choose_newest_passed(ci_workflow: str, repository: str) -> str:
+    """The newest commit on main that passed `ci_workflow`: for a manual run that must not ship an
+    untested head (the phone update and release workflows pass --manual-newest-passed)."""
+    runs = _passed_runs(ci_workflow, repository, "a passed commit on main")
+    on_main = [sha for sha in runs if _on_main(sha)]
+    if not on_main:
+        raise GateError(f"No commit on main has passed {ci_workflow}; not deploying.")
+    chosen = _newest_containing(on_main[0], on_main)
+    _annotate("notice", f"Manual run: {chosen} is the newest commit that passed {ci_workflow} on main.")
+    return chosen
+
+
 def main(argv: Sequence[str], env: Mapping[str, str]) -> int:
-    if len(argv) != 2:
-        print(f"usage: {argv[0]} <ci-workflow-file>", file=sys.stderr)
+    newest_passed = list(argv[2:]) == ["--manual-newest-passed"]
+    if len(argv) != 2 and not newest_passed:
+        print(f"usage: {argv[0]} <ci-workflow-file> [--manual-newest-passed]", file=sys.stderr)
         return 2
     try:
         target = env["GITHUB_SHA"]
         if env["GITHUB_EVENT_NAME"] == "workflow_run":
             target = choose_commit(argv[1], env["GITHUB_REPOSITORY"], env["HEAD_SHA"])
+        elif newest_passed:
+            target = choose_newest_passed(argv[1], env["GITHUB_REPOSITORY"])
     except GateError as exc:
         _annotate("error", str(exc))
         return 1

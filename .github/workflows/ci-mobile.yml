@@ -15,6 +15,8 @@ on:
       # shared-mobile's accessibility scans read every app's phone source.
       - 'apps/*/mobile/src/**'
       - 'infra/templates/scaffold-mobile/**'
+      # The locked EAS CLI the phone release workflows run.
+      - 'infra/eas-cli/**'
       - 'packages/shared-backend/platform_shared/infra/new_app.py'
       - 'packages/shared-backend/platform_shared/infra/mobile_lock.py'
       - 'packages/shared-backend/platform_shared/infra/new_mobile.py'
@@ -51,3 +53,28 @@ jobs:
       project: apps/scaffold-check/mobile
       expo-app: true
       scaffold-slug: scaffold-check
+
+  # The phone release workflows run this CLI only on main; install it and run it here so a
+  # Dependabot bump that breaks the install or the binary fails a pull request first.
+  eas-cli:
+    name: eas-cli / locked install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: infra/eas-cli/package-lock.json
+
+      - name: Install the locked EAS CLI
+        run: npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund
+
+      - name: Run it
+        run: infra/eas-cli/node_modules/.bin/eas --version

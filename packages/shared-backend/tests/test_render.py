@@ -20,6 +20,7 @@ from platform_shared.infra.render import (
     _build_permissions_policy,
     _list_apps,
     _load_app_config,
+    has_mobile_release,
     has_phone_sign_in,
     has_rendered_ci,
     render_app,
@@ -133,6 +134,9 @@ class TestHasPhoneSignIn:
 
 
 _REAL_ROOT = Path(__file__).resolve().parents[3]
+# Templates never render from installed packages. Copying scaffold-mobile's node_modules (TypeScript,
+# with .bin symlinks) per test is slow and races any install running in the checkout at the time.
+_NO_NODE_MODULES = shutil.ignore_patterns("node_modules")
 # Apps whose pull-request CI has jobs of its own, so it stays a hand-written workflow. A new app
 # renders its CI (`rendered_ci: true`, which new_app writes) and never joins this set.
 _HAND_WRITTEN_CI = {
@@ -145,7 +149,7 @@ _HAND_WRITTEN_CI = {
 
 @pytest.fixture
 def ci_repo(tmp_path: Path) -> Path:
-    shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+    shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates", ignore=_NO_NODE_MODULES)
     app_dir = tmp_path / "apps" / "myquicklist"
     app_dir.mkdir(parents=True)
     shutil.copy(_REAL_ROOT / "apps" / "myquicklist" / "app.yaml", app_dir / "app.yaml")
@@ -190,7 +194,8 @@ class TestRenderedCi:
 
     def test_an_app_without_a_phone_app_does_not(self, ci_repo: Path) -> None:
         app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
-        app_yaml.write_text(app_yaml.read_text("utf-8").replace("mobile: true\n", ""), "utf-8")
+        text = app_yaml.read_text("utf-8").replace("mobile: true\n", "").replace("mobile_release: true\n", "")
+        app_yaml.write_text(text, "utf-8")
         paths = _rendered_ci(ci_repo)["yaml"][True]["push"]["paths"]
         assert not [p for p in paths if p.startswith("!")]
 
@@ -226,9 +231,47 @@ class TestRenderedCi:
         assert "ci-gate" in steps
 
     def test_a_new_app_starts_with_rendered_ci(self, tmp_path: Path) -> None:
-        shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+        shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates", ignore=_NO_NODE_MODULES)
         new_app.scaffold_app(
             slug="ciprobe", display_name="CiProbe", api_port=18901, caddy_host_port=18902, frontend_port=15901,
             repo_root=tmp_path, skip_render=True, skip_uv=True, skip_npm=True,
         )
         assert has_rendered_ci(_load_app_config(tmp_path, "ciprobe"))
+
+
+class TestMobileRelease:
+    """`mobile_release: true` renders the OTA and store-release workflows; nothing else does."""
+
+    _UPDATE = ".github/workflows/mobile-update-myquicklist.yml"
+    _RELEASE = ".github/workflows/mobile-release-myquicklist.yml"
+
+    @pytest.mark.parametrize(
+        ("config", "expected"),
+        [({}, False), ({"mobile": True}, False), ({"mobile": True, "mobile_release": True}, True)],
+    )
+    def test_reads_the_flag(self, config: dict[str, object], expected: bool) -> None:
+        assert has_mobile_release(config) is expected
+
+    def test_a_non_bool_is_a_typo(self) -> None:
+        with pytest.raises(ValueError, match="mobile_release must be true/false"):
+            has_mobile_release({"mobile": True, "mobile_release": "yes"})
+
+    def test_needs_a_phone_app(self) -> None:
+        with pytest.raises(ValueError, match="only for an app with mobile: true"):
+            has_mobile_release({"mobile_release": True})
+
+    def test_renders_both_workflows_for_the_app(self, ci_repo: Path) -> None:
+        rendered = render_app(ci_repo, "myquicklist", write=False)
+        update = yaml.safe_load(rendered[self._UPDATE][0])
+        release = yaml.safe_load(rendered[self._RELEASE][0])
+        assert update["name"] == "Update MyQuickList app (OTA)"
+        assert update[True]["workflow_run"]["workflows"] == ["MyQuickList Mobile CI"]
+        assert update["env"]["RELEASE_WORKFLOW"] == release["name"] == "Release MyQuickList app"
+        assert set(release[True]) == {"workflow_dispatch"}
+        assert release[True]["workflow_dispatch"]["inputs"]["android"]["default"] is False
+
+    def test_an_app_without_the_flag_renders_neither(self, ci_repo: Path) -> None:
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8").replace("mobile_release: true\n", ""), "utf-8")
+        rendered = render_app(ci_repo, "myquicklist", write=False)
+        assert self._UPDATE not in rendered and self._RELEASE not in rendered
