@@ -13,7 +13,7 @@ import ApplicantsSkeleton, { ApplicantSkeletonRow } from "../applicants/Applican
 import { templatesPath } from "../newLease/newLeaseFlow";
 import PagedListFooter from "../shell/PagedListFooter";
 import { useCanWrite } from "../workspace/useCanWrite";
-import LeaseRow from "./LeaseRow";
+import LeaseListRow from "./LeaseListRow";
 
 export default function LeasesScreen() {
   const { spacing } = useTheme();
@@ -80,15 +80,7 @@ export default function LeasesScreen() {
       }}
       onEndReachedThreshold={0.5}
       refreshControl={refreshControl}
-      renderItem={({ item }) => (
-        <LeaseRow
-          endsOn={item.ends_on}
-          name={item.applicant_legal_name ?? LEASE_MESSAGES.unnamedTenant}
-          onPress={() => router.push(`/leases/${item.id}`)}
-          startsOn={item.starts_on}
-          status={item.status}
-        />
-      )}
+      renderItem={({ item }) => <LeaseListRow lease={item} />}
       style={{ flex: 1 }}
       testID="leases-list"
     />
