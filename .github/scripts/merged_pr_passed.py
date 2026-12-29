@@ -8,8 +8,12 @@ around `ci-gate`, fails here and is not deployed.
 A deploy ships the whole tree, so a commit refused here would go out with the next one that passes.
 That one is therefore refused too, unless its pull request's CI started after the refused commit
 landed: a pull request is tested merged into main, so that CI ran with the refused change in it.
-Two things still get past this. CI runs the suites the later pull request affects, which need not
-include the check that refused the earlier one; nightly.yml finds that. And a commit with `[skip ci]` has no run here to be refused by.
+Three things still get past this:
+- CI runs the suites the later pull request affects, which need not include the check that refused
+  the earlier one. nightly.yml finds that.
+- A commit with `[skip ci]` has no run here to be refused by.
+- A Dependabot pull request merged with GITHUB_TOKEN starts no push run at all. It ships with the
+  app's next deploy, on its own CI alone until nightly.yml has run.
 
 It does NOT prove that two pull requests merged one after the other work together: main doesn't
 require a branch to be up to date, so that is what nightly.yml is for.
