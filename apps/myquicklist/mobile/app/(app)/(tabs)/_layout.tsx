@@ -2,6 +2,7 @@ import { useTabScreenOptions } from "@platform/mobile";
 import { Tabs } from "expo-router";
 import { useMemo } from "react";
 import { Platform } from "react-native";
+import { TEST_IDS } from "../../../src/constants/testIds";
 import { TABS } from "../../../src/constants/tabs";
 
 /**
@@ -15,7 +16,7 @@ export default function TabsLayout() {
   return (
     <Tabs backBehavior="initialRoute" screenOptions={screenOptions}>
       {TABS.map((tab) => (
-        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title, tabBarButtonTestID: TEST_IDS.tab(tab.name) }} />
       ))}
     </Tabs>
   );

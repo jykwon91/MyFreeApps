@@ -83,6 +83,34 @@ describe("More", () => {
   });
 });
 
+describe("the development API host line", () => {
+  const dev = globalThis as unknown as { __DEV__: boolean };
+  const wasDev = dev.__DEV__;
+  afterEach(() => {
+    dev.__DEV__ = wasDev;
+  });
+
+  it("shows the host this build talks to in a development build", async () => {
+    dev.__DEV__ = true;
+    await renderScreen(
+      <SessionProvider session={SESSION}>
+        <MoreScreen />
+      </SessionProvider>,
+    );
+    expect(screen.getByTestId(TEST_IDS.devApiHost).props.children).toBe("API host: myquicklist.myfreeapps.org");
+  });
+
+  it("is not rendered in a release build", async () => {
+    dev.__DEV__ = false;
+    await renderScreen(
+      <SessionProvider session={SESSION}>
+        <MoreScreen />
+      </SessionProvider>,
+    );
+    expect(screen.queryByTestId(TEST_IDS.devApiHost)).toBeNull();
+  });
+});
+
 describe("the Delete account screen", () => {
   it("says how many notes on the phone will be lost", async () => {
     await openScreen(memoryOutboxStore(seeded(2)));

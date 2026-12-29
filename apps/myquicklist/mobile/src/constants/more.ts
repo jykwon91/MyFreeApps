@@ -9,4 +9,5 @@ export const MORE_COPY = {
   exportData: "Export my data",
   exportingData: "Exporting…",
   deleteAccount: "Delete account",
+  apiHost: (host: string) => `API host: ${host}`,
 } as const;

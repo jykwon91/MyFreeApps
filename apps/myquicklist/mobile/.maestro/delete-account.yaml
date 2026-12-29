@@ -9,25 +9,28 @@
 #   2. The phone app started with EXPO_PUBLIC_API_BASE_URL=<that backend> (Android emulator: http://10.0.2.2:8012/api),
 #      signed in as the throwaway account.
 #   3. Optional, for the count: run delete-account-queue-note.yaml first, with the scratch backend stopped, so a note waits
-#      on the phone; then start the backend again and run this flow quickly. If the note has already synced there is no
-#      count to see and the flow skips that check (the count is covered by jest).
+#      on the phone. The count itself is covered by jest; this flow doesn't assert it, since a note that has synced by
+#      then shows no count.
+#   The build must be a development build: only it shows the API host line this flow checks.
 #
-# maestro test -e ALLOW_DESTRUCTIVE=1 -e API_BASE_URL=<same url> -e EMAIL=<throwaway email> -e PASSWORD=<its password> \
+# maestro test -e ALLOW_DESTRUCTIVE=1 -e EMAIL=<throwaway email> -e PASSWORD=<its password> \
 #   apps/myquicklist/mobile/.maestro/delete-account.yaml
 appId: org.myfreeapps.myquicklist
 ---
-# Refuse to run unless it was asked to, and against a local or private-network backend.
+# Refuse to run unless it was asked to, and unless the build itself says it talks to a local or private-network backend:
+# the development-only line on More names the host the app really uses, whatever was passed in with -e.
 - assertTrue:
     condition: ${ALLOW_DESTRUCTIVE == '1'}
     label: "Set ALLOW_DESTRUCTIVE=1: this deletes the account"
-- assertTrue:
-    condition: ${/^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?\//.test(API_BASE_URL)}
-    label: "API_BASE_URL must be a local scratch backend, never production"
-- assertTrue:
-    condition: ${!/myfreeapps\.org/.test(API_BASE_URL)}
-    label: "Never the production host"
 - launchApp
-- tapOn: "More"
+- tapOn:
+    id: tab-more
+- scrollUntilVisible:
+    element:
+      id: dev-api-host
+- assertVisible:
+    id: dev-api-host
+    text: "API host: (localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2|192\\.168\\.\\d+\\.\\d+|10\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?"
 - assertVisible: "Signed in as ${EMAIL}"
 - scrollUntilVisible:
     element:
@@ -35,11 +38,6 @@ appId: org.myfreeapps.myquicklist
 - tapOn:
     id: more-delete-account
 - assertVisible: "Delete your account"
-- runFlow:
-    when:
-      visible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
-    commands:
-      - assertVisible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
 - tapOn:
     id: delete-account-email
 - inputText: ${EMAIL}

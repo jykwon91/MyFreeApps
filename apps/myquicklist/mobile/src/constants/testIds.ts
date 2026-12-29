@@ -31,4 +31,6 @@ export const TEST_IDS = {
   signOut: "sign-out",
   exportData: "more-export-data",
   deleteAccount: "more-delete-account",
+  devApiHost: "dev-api-host",
+  tab: (name: string) => `tab-${name}`,
 } as const;

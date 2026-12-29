@@ -277,10 +277,10 @@ describe("clearing what the app keeps on the phone", () => {
     expect(accountDeleted).toHaveBeenCalledWith("confirmed");
   });
 
-  it.each(["wrong_password", "rate_limited", "failed", "email_mismatch", "invalid_code"] as const)("never clears on %s", async (outcome) => {
+  it.each(["wrong_password", "rate_limited", "failed", "email_mismatch", "invalid_code", "refused", "code_required"] as const)("never clears on %s", async (outcome) => {
     const onLeaving = jest.fn(async () => {});
     const accountDeleted = await openWith({ onLeaving });
-    deleteAccount.mockResolvedValue({ outcome });
+    deleteAccount.mockResolvedValue(outcome === "refused" ? { outcome, message: "No." } : { outcome });
     await fillIn();
     await press();
     expect(onLeaving).not.toHaveBeenCalled();

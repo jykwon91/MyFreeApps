@@ -8,6 +8,7 @@ import { OUTBOX_COPY } from "../../constants/outbox";
 import { signOutConfirmBody } from "../../utils/signOutConfirmBody";
 import { DELETE_ACCOUNT_COPY } from "../../constants/deleteAccount";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
+import DevApiHost from "./DevApiHost";
 import { useExportMyData } from "../../hooks/useExportMyData";
 import { useOutbox } from "../outbox/useOutbox";
 
@@ -79,6 +80,7 @@ export default function MoreScreen() {
         {MORE_COPY.deleteAccount}
       </LoadingButton>
       <AppVersion />
+      <DevApiHost />
     </ScrollView>
   );
 }
