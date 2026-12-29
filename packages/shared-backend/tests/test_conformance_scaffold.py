@@ -4,8 +4,6 @@ from __future__ import annotations
 import shutil
 
 import pytest
-import yaml
-from platform_shared.infra import render as _render
 from platform_shared.infra.theme_bootstrap import theme_bootstrap_csp_source
 
 from tests.conformance_support import _REPO_ROOT
