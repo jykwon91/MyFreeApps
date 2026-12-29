@@ -1839,15 +1839,49 @@ class TestDisplayNameValidation:
             )
 
 
-def _user_create_email_annotation(backend: tuple[str, ...]) -> str | None:
-    """The annotation of ``UserCreate.email`` as written in the backend's schemas, or None if unset."""
+_REGISTRATION_EMAIL_MODULE = "platform_shared.schemas.registration_email"
+
+
+def _mounts_a_register_router(backend: tuple[str, ...]) -> bool:
+    """Whether any module of the backend calls fastapi-users' ``get_register_router``."""
+    return any(
+        "get_register_router" in path.read_text(encoding="utf-8")
+        for path in _REPO_ROOT.joinpath(*backend, "app").rglob("*.py")
+    )
+
+
+def _user_create_email_problem(backend: tuple[str, ...]) -> str | None:
+    """Why ``UserCreate.email`` doesn't run the shared disposable-inbox check, or None when it does.
+
+    The annotation must be ``RegistrationEmail`` as imported from the shared module, and the module
+    must not rebind that name (``RegistrationEmail = EmailStr`` would pass a text match and refuse nothing).
+    """
     for path in sorted(_REPO_ROOT.joinpath(*backend, "app", "schemas").rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ClassDef) and node.name == "UserCreate":
-                for stmt in node.body:
-                    if isinstance(stmt, ast.AnnAssign) and getattr(stmt.target, "id", None) == "email":
-                        return ast.unparse(stmt.annotation)
-                return None
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        user_create = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "UserCreate"), None)
+        if user_create is None:
+            continue
+        email = next(
+            (n for n in user_create.body if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", None) == "email"),
+            None,
+        )
+        if email is None or ast.unparse(email.annotation) != "RegistrationEmail":
+            return "UserCreate.email is not annotated RegistrationEmail"
+        imported = any(
+            isinstance(n, ast.ImportFrom)
+            and n.module == _REGISTRATION_EMAIL_MODULE
+            and any(alias.name == "RegistrationEmail" and alias.asname is None for alias in n.names)
+            for n in tree.body
+        )
+        rebound = any(
+            (isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "RegistrationEmail" for t in n.targets))
+            or (isinstance(n, ast.AnnAssign) and getattr(n.target, "id", None) == "RegistrationEmail")
+            or (isinstance(n, ast.ClassDef) and n.name == "RegistrationEmail")
+            for n in tree.body
+        )
+        if not imported or rebound:
+            return f"{path.name} doesn't import RegistrationEmail from {_REGISTRATION_EMAIL_MODULE}, or rebinds it"
+        return None
     pytest.fail(f"{'/'.join(backend)} has no UserCreate schema.")
 
 
@@ -1855,7 +1889,7 @@ class TestSignUpRefusesDisposableEmail:
     """Every app with a public /auth/register types the email as the shared RegistrationEmail.
 
     A throwaway inbox would otherwise mint unlimited accounts, each with its own AI budget.
-    An app whose main.py mounts no register router (single-user: the operator is seeded, nobody
+    An app that calls no ``get_register_router`` (single-user: the operator is seeded, nobody
     signs up) has no sign-up to protect and is exempt; mounting one later makes the rule apply.
     """
 
@@ -1865,10 +1899,11 @@ class TestSignUpRefusesDisposableEmail:
         ids="/".join,
     )
     def test_a_public_register_route_uses_registration_email(self, backend: tuple[str, ...]) -> None:
-        if "get_register_router" not in _read(*backend, "app", "main.py"):
+        if not _mounts_a_register_router(backend):
             pytest.skip("no /auth/register route is mounted: nobody can sign up")
-        assert _user_create_email_annotation(backend) == "RegistrationEmail", (
-            "UserCreate.email must be platform_shared.schemas.registration_email.RegistrationEmail, "
+        problem = _user_create_email_problem(backend)
+        assert problem is None, (
+            f"{problem}. UserCreate.email must be platform_shared.schemas.registration_email.RegistrationEmail, "
             "or a disposable inbox can sign up."
         )
 

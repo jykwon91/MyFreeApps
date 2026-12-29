@@ -153,6 +153,7 @@ describe("RegisterScreen", () => {
       "This password has appeared in a known data breach.",
     ],
     [{ status: 422, data: { detail: [{ loc: ["body", "email"], msg: "not an email" }] } }, "Email", AUTH_FORM_COPY.emailInvalid],
+    [{ status: 422, data: { detail: [{ loc: ["body", "email"], type: "disposable_email" }] } }, "Email", AUTH_FORM_COPY.emailDisposable],
   ] as const)("puts a refusal on the field to fix: %j", async (reply, field, message) => {
     refusing(reply);
     await renderScreen();

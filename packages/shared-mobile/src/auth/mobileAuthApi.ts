@@ -25,6 +25,8 @@ const CAPTCHA_UNAVAILABLE_DETAILS: ReadonlySet<unknown> = new Set(["captcha_serv
 // fastapi-users' register refusals.
 const EMAIL_TAKEN_DETAIL = "REGISTER_USER_ALREADY_EXISTS";
 const INVALID_PASSWORD_CODE = "REGISTER_INVALID_PASSWORD";
+// The 422 error type of platform_shared's RegistrationEmail, for a throwaway inbox.
+const DISPOSABLE_EMAIL_ERROR_TYPE = "disposable_email";
 
 type LoginResponse = MobileTokens | { detail: string };
 
@@ -61,14 +63,21 @@ function errorDetail(error: unknown): unknown {
   return isAxiosError(error) ? (error.response?.data as { detail?: unknown } | undefined)?.detail : undefined;
 }
 
+function namesTheEmail(item: unknown): boolean {
+  const loc = (item as { loc?: unknown } | null)?.loc;
+  return Array.isArray(loc) && loc.includes("email");
+}
+
 /** A FastAPI 422 that names the email field, such as an address with no "@". */
 function isEmailRejected(detail: unknown): boolean {
+  return Array.isArray(detail) && detail.some(namesTheEmail);
+}
+
+/** A FastAPI 422 where the email is well formed but a throwaway inbox. */
+function isDisposableEmail(detail: unknown): boolean {
   return (
     Array.isArray(detail) &&
-    detail.some((item) => {
-      const loc = (item as { loc?: unknown } | null)?.loc;
-      return Array.isArray(loc) && loc.includes("email");
-    })
+    detail.some((item) => namesTheEmail(item) && (item as { type?: unknown }).type === DISPOSABLE_EMAIL_ERROR_TYPE)
   );
 }
 
@@ -82,6 +91,7 @@ function classifyAuthFormError(error: unknown): AuthFormFailure {
   if (CAPTCHA_REJECTED_DETAILS.has(detail)) return "captcha_rejected";
   if (status === 429) return "rate_limited";
   if (status >= 500) return "unreachable";
+  if (status === 422 && isDisposableEmail(detail)) return "disposable_email";
   if (status === 422 && isEmailRejected(detail)) return "invalid_email";
   return "unexpected";
 }
