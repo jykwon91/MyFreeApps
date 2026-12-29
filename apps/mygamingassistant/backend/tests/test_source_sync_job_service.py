@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.source_sync_job_constants import (
     CANCELLED_ERROR,
     ERROR_MAX_LENGTH,
+    OPERATOR_CANCELLED_ERROR,
     SOURCE_SYNC_ERROR_CODES,
     SOURCE_SYNC_JOB_STATUSES,
     STALE_AFTER,
@@ -583,3 +584,78 @@ async def test_stopping_the_heartbeat_swallows_only_its_own_cancel() -> None:
     release.set()
     with pytest.raises(asyncio.CancelledError):
         await stopper
+
+
+@pytest.mark.asyncio
+async def test_the_heartbeat_stops_touching_a_job_that_has_run_past_the_maximum(
+    source: Source, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    touches: list[uuid.UUID] = []
+
+    async def _touch(db, job_id, *, now):
+        touches.append(job_id)
+        return True
+
+    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(0))
+    monkeypatch.setattr(source_sync_job_service, "MAX_RUN", timedelta(0))
+    monkeypatch.setattr(source_sync_job_service.source_sync_job_repo, "touch", _touch)
+
+    await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4()), timeout=5)
+
+    assert touches == []
+
+
+@pytest.mark.asyncio
+async def test_a_running_job_cancelled_by_an_operator_ends_failed_and_the_source_syncs_again(
+    bound_unit_of_work: AsyncSession, source: Source
+) -> None:
+    db = bound_unit_of_work
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    assert await source_sync_job_repo.mark_running(db, started.job.id, now=datetime.now(timezone.utc))
+
+    cancelled = await source_sync_job_service.cancel(source.id, started.job.id)
+
+    assert cancelled is not None and cancelled.status == "failed" and cancelled.finished_at is not None
+    assert (cancelled.error_code, cancelled.error) == ("cancelled", OPERATOR_CANCELLED_ERROR)
+    again = await source_sync_job_service.start(source.id)
+    assert again is not None and again.created and again.job.id != started.job.id
+
+
+@pytest.mark.asyncio
+async def test_the_sync_of_a_cancelled_job_stops_at_its_next_progress_point(
+    orchestrator_session: AsyncSession, source: Source, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    reached_after_cancel = False
+
+    async def _sync(source_id, sync_db, *, on_progress):
+        nonlocal reached_after_cancel
+        await on_progress(SyncStats(source_id=source_id, video_count=1))
+        assert await source_sync_job_service.cancel(source_id, started.job.id) is not None
+        await on_progress(SyncStats(source_id=source_id, video_count=2))
+        reached_after_cancel = True
+        return SyncStats(source_id=source_id)
+
+    monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", _sync)
+
+    assert await source_sync_job_service.run(started.job.id, source.id) == "failed"
+    assert not reached_after_cancel
+    job = await _reload(orchestrator_session, started.job.id)
+    assert job.status == "failed" and job.error_code == "cancelled" and job.video_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_job_that_has_ended_or_belongs_to_another_source_cannot_be_cancelled(
+    db: AsyncSession, bound_unit_of_work: AsyncSession, source: Source
+) -> None:
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    other = Source(kind="youtube_playlist", config_json={"url": "https://www.youtube.com/playlist?list=PLother"})
+    db.add(other)
+    await db.flush()
+
+    assert await source_sync_job_service.cancel(other.id, started.job.id) is None
+    assert await source_sync_job_service.cancel(source.id, started.job.id) is not None
+    assert await source_sync_job_service.cancel(source.id, started.job.id) is None

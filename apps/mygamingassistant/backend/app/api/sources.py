@@ -10,6 +10,7 @@ GET    /api/sources/{id}                         — source detail
 DELETE /api/sources/{id}                         — soft-delete
 POST   /api/sources/{id}/sync                    — queue a sync (202), or return the active one (200)
 GET    /api/sources/{id}/sync-jobs/{job_id}      — a sync job's status, counts and failure reason
+POST   /api/sources/{id}/sync-jobs/{job_id}/cancel — end a queued or running sync (409 if it already ended)
 
 A sync runs as a BackgroundTask; its ``source_sync_job`` row records it
 (``source_sync_job_service``). The scheduler's sync_all_sources uses the same jobs.
@@ -150,6 +151,27 @@ async def get_sync_job(
     job = await source_sync_job_service.get_job(source_id, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Sync job not found")
+    return source_sync_job_to_read(job)
+
+
+@router.post(
+    "/sources/{source_id}/sync-jobs/{job_id}/cancel",
+    response_model=SourceSyncJobRead,
+    responses={409: {"description": "The job is not queued or running"}},
+)
+async def cancel_sync_job(
+    source_id: uuid.UUID,
+    job_id: uuid.UUID,
+) -> SourceSyncJobRead:
+    """Cancel a queued or running sync: its job ends as failed ("cancelled") and the source can sync again.
+
+    The running sync stops at its next progress point; a step blocked in a long download or merge finishes first.
+    """
+    if await source_sync_job_service.get_job(source_id, job_id) is None:
+        raise HTTPException(status_code=404, detail="Sync job not found")
+    job = await source_sync_job_service.cancel(source_id, job_id)
+    if job is None:
+        raise HTTPException(status_code=409, detail="The sync is not running")
     return source_sync_job_to_read(job)
 
 

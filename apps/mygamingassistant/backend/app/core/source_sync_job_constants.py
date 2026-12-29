@@ -32,6 +32,11 @@ FINISHED_STATUSES: Final[tuple[str, ...]] = (STATUS_SUCCEEDED, STATUS_FAILED)
 # classifier and storage calls between heartbeats many times over.
 HEARTBEAT_INTERVAL: Final = timedelta(seconds=60)
 STALE_AFTER: Final = timedelta(minutes=10)
+# A sync stuck in one blocking step (a download, an ffmpeg merge) still has a live
+# heartbeat. After MAX_RUN the heartbeat stops touching the job: a sync that makes
+# progress still keeps it alive through its progress points, a stuck one goes stale
+# STALE_AFTER later and frees its source.
+MAX_RUN: Final = timedelta(hours=3)
 
 # A finished job older than this is deleted by the daily purge, except each source's newest
 # (the source list shows it). A source syncs a few times a day, so the table only grows.
@@ -72,3 +77,4 @@ SOURCE_SYNC_ERROR_CODES: Final[tuple[str, ...]] = (
 STALE_JOB_ERROR: Final = "The sync stopped without finishing (the server restarted or crashed)."
 SOURCE_GONE_ERROR: Final = "The source was deleted before the sync ran."
 CANCELLED_ERROR: Final = "The sync was stopped when the server shut down."
+OPERATOR_CANCELLED_ERROR: Final = "The sync was cancelled by an operator."

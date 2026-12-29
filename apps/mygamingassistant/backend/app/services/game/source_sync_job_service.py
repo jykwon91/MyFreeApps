@@ -35,6 +35,8 @@ from app.core.source_sync_job_constants import (
     ERROR_MAX_LENGTH,
     HEARTBEAT_INTERVAL,
     JOB_RETENTION,
+    MAX_RUN,
+    OPERATOR_CANCELLED_ERROR,
     STALE_AFTER,
     STALE_JOB_ERROR,
     STATUS_FAILED,
@@ -147,9 +149,18 @@ async def _finish(
 
 
 async def _keep_alive(job_id: uuid.UUID) -> None:
-    """Touch the running job every HEARTBEAT_INTERVAL until cancelled or it stops running."""
+    """Touch the running job every HEARTBEAT_INTERVAL until cancelled, it stops running or it has run MAX_RUN.
+
+    Past MAX_RUN the sync is taken to be stuck in a blocking step: the job is left to go stale unless the sync's
+    own progress points keep touching it.
+    """
+    loop = asyncio.get_running_loop()
+    give_up_at = loop.time() + MAX_RUN.total_seconds()
     while True:
         await asyncio.sleep(HEARTBEAT_INTERVAL.total_seconds())
+        if loop.time() >= give_up_at:
+            logger.warning("source_sync_job: ran past MAX_RUN, no longer kept alive: job_id=%s", job_id)
+            return
         try:
             async with unit_of_work() as db:
                 alive = await source_sync_job_repo.touch(db, job_id, now=_now())
@@ -196,7 +207,7 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
             stats = await ingestion_orchestrator.sync_source(source_id, sync_db, on_progress=on_progress)
     except SyncJobSuperseded:
         # The row was already ended (failed, stale) by whoever superseded it.
-        logger.warning("source_sync_job: sync stopped, its job was marked stale: job_id=%s", job_id)
+        logger.warning("source_sync_job: sync stopped, its job was ended by someone else (stale or cancelled): job_id=%s", job_id)
         return STATUS_FAILED
     except asyncio.CancelledError:
         # Best effort: the shielded write can still be cut off when the event
@@ -226,6 +237,23 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
         stats.skipped_count,
     )
     return status
+
+
+async def cancel(source_id: uuid.UUID, job_id: uuid.UUID) -> SourceSyncJob | None:
+    """End the source's queued or running job as cancelled by an operator; None if it isn't active.
+
+    The row is what the sync checks: at its next progress point it finds the job no longer running and stops
+    (``SyncJobSuperseded``), and the source can be synced again at once. A step blocked in an executor thread can't
+    be interrupted, so it runs on until it returns; the chapter claims keep a new sync off its chapter meanwhile.
+    """
+    async with unit_of_work() as db:
+        cancelled = await source_sync_job_repo.cancel_active(
+            db, job_id, source_id, now=_now(), error_code=ERROR_CODE_CANCELLED, error=OPERATOR_CANCELLED_ERROR
+        )
+        if not cancelled:
+            return None
+        logger.warning("source_sync_job: cancelled by an operator: source_id=%s job_id=%s", source_id, job_id)
+        return await source_sync_job_repo.get_for_source(db, source_id, job_id)
 
 
 async def purge_old(*, now: datetime | None = None) -> int:
