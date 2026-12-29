@@ -40,8 +40,13 @@ on:
   pull_request:
     branches: [main]
 
+# The most any workflow called from here may ask for; each of them narrows it for its own jobs.
+# The last three are what merged-pr-passed declares: GitHub checks that even when it's skipped.
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -56,6 +61,7 @@ jobs:
       mybookkeeper: ${{ steps.filter.outputs.mybookkeeper }}
       myjobhunter: ${{ steps.filter.outputs.myjobhunter }}
       mygamingassistant: ${{ steps.filter.outputs.mygamingassistant }}
+      mygamingassistant_layout: ${{ steps.filter.outputs.mygamingassistant_layout }}
       mygamingassistant_sim: ${{ steps.filter.outputs.mygamingassistant_sim }}
       mylanguagetutor: ${{ steps.filter.outputs.mylanguagetutor }}
       mypizzatracker: ${{ steps.filter.outputs.mypizzatracker }}
@@ -213,6 +219,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mygamingassistant != 'false' }}
     uses: ./.github/workflows/ci-mygamingassistant.yml
+    with:
+      full-layout: ${{ needs.changes.outputs.mygamingassistant_layout != 'false' }}
 
   mygamingassistant-sim:
     needs: changes

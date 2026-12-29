@@ -49,8 +49,8 @@ MyFreeApps/
 - Changes to `packages/` trigger deploys for all consuming apps
 - Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Tests run once, on the pull request:
   - A workflow that a deploy or phone update follows (`workflow_run`) keeps a `push` trigger, and that run has one job, `merged-pr-passed` (`.github/scripts/merged_pr_passed.py`): it fails, and nothing deploys, unless the commit is a merged PR whose `ci-gate` passed. A commit refused that way also holds back later ones whose PR was tested before it landed. Give every other job in it `if: github.event_name != 'push'`. A CI workflow nothing follows has no `push` trigger.
-  - `.github/workflows/nightly.yml` runs every suite on main (skipped while main is unchanged since the last good night), because two PRs can pass alone and break together; such a break may already be deployed when it's found. A failure opens an issue labelled `nightly-tests`. A new CI workflow must be called there too (`test_nightly_tests.py`).
-  - MyGamingAssistant PRs run part of its browser suite (`frontend/e2e/constants/prLayoutSpecs.ts`, plus the specs a PR touches); the nightly runs all of it.
+  - `.github/workflows/nightly.yml` runs every suite on main, because two PRs can pass alone and break together; such a break may already be deployed when it's found. A failure opens an issue labelled `nightly-tests`. A new CI workflow must be called there too (`test_nightly_tests.py`).
+  - A MyGamingAssistant PR that changes nothing the website is built from (`mygamingassistant_layout` in `ci_changes.py`) runs a short list of its browser suite (`frontend/e2e/constants/prLayoutSpecs.ts`); every other one, and the nightly, runs all of it.
 
 ## Commands
 

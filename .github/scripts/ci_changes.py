@@ -146,6 +146,17 @@ PATH_RULES: dict[str, list[str]] = {
         ".github/workflows/_mobile-checks.yml",
         ".github/workflows/ci-mobile.yml",
     ],
+    # What the MyGamingAssistant website is built from: a pull request that changes any of it runs
+    # the whole mocked browser suite, the rest of that area's pull requests a short list of it.
+    "mygamingassistant_layout": [
+        "apps/mygamingassistant/frontend/**",
+        "apps/mygamingassistant/api-client/**",
+        "packages/shared-core/**",
+        "packages/shared-frontend/**",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/ci-mygamingassistant.yml",
+    ],
     # Not required checks, so these may be narrower than "always": the shared web
     # packages' own tests, and the scaffold the web-scaffold job renders.
     "shared_frontend": [

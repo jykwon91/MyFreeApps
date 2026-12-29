@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       full-layout:
-        description: Run the whole mocked browser suite. nightly.yml does; a pull request runs frontend-layout-pr.
+        description: Run the whole mocked browser suite instead of the short list (frontend-layout-pr).
         type: boolean
         default: false
   # A successful push run is what deploys this app (deploy-mygamingassistant.yml runs on
@@ -241,16 +241,13 @@ jobs:
     name: frontend-layout-pr / mygamingassistant
     if: ${{ github.event_name != 'push' && !inputs.full-layout }}
     runs-on: ubuntu-latest
-    # Minutes, usually. A change to a fixture most specs import runs most of the suite on this one runner.
-    timeout-minutes: 45
-    # What a pull request runs of the mocked suite: one spec per area
-    # (e2e/constants/prLayoutSpecs.ts), the serve-only suite, and every spec the PR
-    # changed or that imports a file it changed. The whole suite runs in nightly.yml.
+    timeout-minutes: 20
+    # For a pull request that changes nothing the website is built from (a backend change, say):
+    # one spec per area (e2e/constants/prLayoutSpecs.ts) and the serve-only suite. Any other
+    # runs the whole suite below: ci_changes.py's `mygamingassistant_layout` decides.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2 # the merge commit and its parents: --only-changed compares with HEAD^1
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -277,12 +274,6 @@ jobs:
         working-directory: apps/mygamingassistant/frontend
         run: npx playwright test --config=playwright.layout.pr.config.ts
 
-      - name: Run the mocked specs this pull request touches
-        # HEAD is the PR merged into main, so HEAD^1 is main: the diff is this PR's alone.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        working-directory: apps/mygamingassistant/frontend
-        run: npx playwright test --config=playwright.layout.config.ts --only-changed=HEAD^1 --pass-with-no-tests
-
       - name: Run serve-only mocked E2E tests (no backend)
         if: ${{ !cancelled() }}
         working-directory: apps/mygamingassistant/frontend
@@ -294,7 +285,6 @@ jobs:
         with:
           name: playwright-report-pr
           path: |
-            apps/mygamingassistant/frontend/e2e/test-results-mocked-pr/
             apps/mygamingassistant/frontend/e2e/test-results-mocked/
             apps/mygamingassistant/frontend/e2e/test-results-mocked-serve-only/
           retention-days: 7
@@ -304,7 +294,7 @@ jobs:
     if: ${{ github.event_name != 'push' && inputs.full-layout }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Nightly only (nightly.yml passes full-layout); a pull request runs frontend-layout-pr.
+    # For nightly.yml, and pull requests that change what the website is built from.
     # The mocked suite is ~680 tests; on two runners each shard took 11-18
     # minutes. Four shards split the tests between them, and the small
     # serve-only suite runs on shard 1.
@@ -388,4 +378,9 @@ jobs:
   merged-pr-passed:
     name: merged-pr-passed / mygamingassistant
     if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
     uses: ./.github/workflows/_merged-pr-passed.yml

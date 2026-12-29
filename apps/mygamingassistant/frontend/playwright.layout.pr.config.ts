@@ -9,5 +9,4 @@ if (missing.length > 0) {
   throw new Error(`e2e/constants/prLayoutSpecs.ts names specs that don't exist: ${missing.join(", ")}`);
 }
 
-// A folder of its own: the run after this one clears e2e/test-results-mocked/, traces included.
-export default { ...layout, outputDir: "./e2e/test-results-mocked-pr", testMatch: PR_LAYOUT_SPECS.map((spec) => `**/${spec}`) };
+export default { ...layout, testMatch: PR_LAYOUT_SPECS.map((spec) => `**/${spec}`) };

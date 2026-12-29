@@ -6,7 +6,7 @@ name: Nightly tests
 # merged pull request passed, then deploys), so that kind of break is found HERE, up to a day
 # later and possibly after it was deployed.
 #
-# It is also what runs in full what a pull request runs only part of: MyGamingAssistant's
+# It also runs in full what some pull requests run only part of: MyGamingAssistant's
 # browser suite (`full-layout`) and the generated backend's install with fresh dependencies.
 #
 # A failure opens, or comments on, one issue assigned to the owner; the next good night closes
@@ -15,150 +15,90 @@ name: Nightly tests
 # Every workflow ci.yml calls must be called here too: test_nightly_tests.py fails otherwise.
 
 on:
-  # Runs everything, even when main hasn't changed since the last good night.
   workflow_dispatch:
+  # Every night, even when main hasn't changed: some failures come with the date.
   schedule:
     # Off the other scheduled runs: 07:17 sim, 08:17 MyBookkeeper E2E, 11:23 backup check.
     - cron: '47 9 * * *'
 
+# contents: read is what the suites get. The other three are declared by merged-pr-passed, which
+# never runs here: GitHub refuses the whole run if a called job asks for more than this.
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: nightly
   cancel-in-progress: false
 
 jobs:
-  # `run` is false only when main is still on the commit the last successful night tested.
-  # As in ci.yml, the jobs below skip only on an explicit false, so a broken plan runs them all.
-  plan:
-    name: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      run: ${{ steps.plan.outputs.run }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: .github/scripts
-          persist-credentials: false
-
-      - name: See whether main changed since the last good night
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/nightly_tests.py plan
-
   shared-backend:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-shared-backend.yml
 
   shared-frontend:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-shared-frontend.yml
 
   python-lint:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-python-lint.yml
 
   mybookkeeper:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mybookkeeper.yml
 
   myjobhunter:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-myjobhunter.yml
 
   myjobhunter-integration:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/integration-myjobhunter.yml
 
   mygamingassistant:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mygamingassistant.yml
     with:
       full-layout: true
 
   mygamingassistant-sim:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mygamingassistant-sim.yml
 
   mylanguagetutor:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mylanguagetutor.yml
 
   mypizzatracker:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mypizzatracker.yml
 
   myquicklist:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-myquicklist.yml
 
   myrecipes:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-myrecipes.yml
 
   landing:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-landing.yml
 
   mobile-foundation:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile.yml
 
   mobile-mybookkeeper:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-mybookkeeper.yml
 
   mobile-myjobhunter:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-myjobhunter.yml
 
   mobile-mygamingassistant:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-mygamingassistant.yml
 
   mobile-mylanguagetutor:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-mylanguagetutor.yml
 
   mobile-myrecipes:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-myrecipes.yml
 
   mobile-myquicklist:
-    needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}
     uses: ./.github/workflows/ci-mobile-myquicklist.yml
 
   report:
     name: report
     needs:
-      - plan
       - shared-backend
       - shared-frontend
       - python-lint
@@ -196,4 +136,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
-        run: python3 .github/scripts/nightly_tests.py report
+        run: python3 .github/scripts/nightly_tests.py

@@ -336,4 +336,9 @@ jobs:
   merged-pr-passed:
     name: merged-pr-passed / mylanguagetutor
     if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
     uses: ./.github/workflows/_merged-pr-passed.yml

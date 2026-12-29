@@ -80,8 +80,6 @@ def _wire_nightly(text: str, slug: str) -> str:
         return text
     block = (
         f"  {job}:\n"
-        "    needs: plan\n"
-        "    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}\n"
         f"    uses: ./.github/workflows/ci-mobile-{slug}.yml\n\n"
     )
     text = _insert_before(text, "  report:\n", block, _NIGHTLY)

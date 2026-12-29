@@ -402,7 +402,7 @@ def ci_wiring_steps(slug: str) -> str:
         f"uses: ./.github/workflows/ci-{slug}.yml), and `- {slug}` in ci-gate's needs.\n"
         f'  .github/scripts/ci_changes.py: add `"{slug}": [*_web_app_rules("{slug}", phone_excluded=False), '
         '"!packages/shared-mobile/**"],` to PATH_RULES (like mypizzatracker\'s).\n'
-        f"  .github/workflows/nightly.yml: add a `{slug}:` job like the others (needs: plan; same `if:`; "
+        f"  .github/workflows/nightly.yml: add a `{slug}:` job like the others ("
         f"uses: ./.github/workflows/ci-{slug}.yml), and `- {slug}` in the report job's needs."
     )
 

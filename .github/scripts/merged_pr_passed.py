@@ -35,8 +35,9 @@ GATE = "ci-gate"
 # The GitHub Actions app: any app with checks access can post a check run named `ci-gate`.
 ACTIONS_APP_ID = 15368
 RECOVERY = (
-    "Nothing was deployed. If the pull request's CI was red, fix it with a new pull request, or re-run "
-    "that CI and then this run. To deploy a website anyway, start its deploy workflow by hand."
+    "Nothing was deployed, and re-running this doesn't change that. To deploy, merge a pull request opened or "
+    "pushed to after this commit landed, such as a fix or a revert: its CI tests this commit too, and its "
+    "deploy ships both. To deploy a website anyway, start its deploy workflow by hand on main."
 )
 
 
@@ -53,7 +54,7 @@ class PassedPull:
 
 
 def _get(path: str) -> Any:
-    return json.loads(run_with_retry(["gh", "api", path], f"Could not read {path}. {RECOVERY}"))
+    return json.loads(run_with_retry(["gh", "api", path], f"Could not read {path}. Nothing was deployed; re-run this when GitHub answers."))
 
 
 def _merged_pull(pulls: list[dict[str, Any]], sha: str) -> dict[str, Any] | None:
@@ -90,7 +91,7 @@ def passed_pull(repository: str, sha: str, delays: tuple[int, ...] = ()) -> Pass
         raise NotPassed(f"#{number} was merged with {GATE} {result} on {head}. {RECOVERY}")
     run_id = re.search(r"/actions/runs/(\d+)", newest["details_url"])
     if run_id is None:
-        raise GateError(f"Could not tell which run posted {GATE} on {head}: {newest['details_url']}. {RECOVERY}")
+        raise GateError(f"Could not tell which run posted {GATE} on {head}: {newest['details_url']}.")
     return PassedPull(number, head, int(run_id[1]))
 
 
@@ -122,9 +123,9 @@ def check(repository: str, sha: str, run_id: int) -> str:
         if untested:
             raise GateError(
                 f"#{pull.number} passed {GATE}, but deploying it would also ship {', '.join(untested)}, which didn't "
-                f"pass and landed after that CI started. Nothing was deployed. Merge a pull request opened or pushed "
-                f"to from now on (re-running an older CI isn't enough). To deploy a website anyway, start its "
-                f"deploy workflow by hand."
+                f"pass and landed after that CI started. Nothing was deployed, and re-running this or that CI doesn't "
+                f"change that. To deploy, merge a pull request opened or pushed to from now on: its CI tests all of "
+                f"it. To deploy a website anyway, start its deploy workflow by hand on main."
             )
     return f"#{pull.number} passed {GATE} on {pull.head}."
 

@@ -7,8 +7,12 @@ name: Merged PR passed
 on:
   workflow_call:
 
+# Reads this workflow's runs, the pull request, and its check results.
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 jobs:
   check:

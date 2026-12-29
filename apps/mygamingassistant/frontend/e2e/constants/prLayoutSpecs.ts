@@ -1,7 +1,7 @@
 /**
- * The mocked specs every pull request runs, one or two per area of the app. nightly.yml runs the
- * whole suite; a pull request also runs the specs it changes. Prefer small ones: each test takes
- * about two seconds of CI.
+ * The mocked specs, one or two per area of the app, for a pull request that changes nothing the
+ * website is built from. Every other pull request, and nightly.yml, runs the whole suite. Prefer
+ * small ones: each test takes about two seconds of CI.
  */
 export const PR_LAYOUT_SPECS: readonly string[] = [
   // App shell, theme and the CS2 / Valorant library

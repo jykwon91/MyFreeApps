@@ -122,7 +122,7 @@ class TestMgaFrontendOnlyPr:
     def test_only_mga_and_the_always_checks_are_called(self) -> None:
         flags = _flags("apps/mygamingassistant/frontend/src/App.tsx")
         on = {name for name, value in flags.items() if value not in ("false", "[]")}
-        assert on == {"mygamingassistant", "shared_backend", "codeql_languages"}
+        assert on == {"mygamingassistant", "mygamingassistant_layout", "shared_backend", "codeql_languages"}
         assert json.loads(flags["codeql_languages"]) == ["javascript-typescript"]
 
 
@@ -225,6 +225,41 @@ class TestBackendScaffold:
 
     def test_the_action_both_scaffold_jobs_use_starts_the_web_one_too(self) -> None:
         assert _flags(".github/actions/generate-scaffold-app/action.yml")["shared_frontend"] == "true"
+
+
+class TestMyGamingAssistantLayout:
+    """Which pull requests run the whole mocked browser suite. Playwright can't tell: a spec doesn't
+    import the app code it tests."""
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "apps/mygamingassistant/frontend/src/App.tsx",
+            "apps/mygamingassistant/frontend/src/hooks/useTheme.ts",
+            "apps/mygamingassistant/frontend/e2e/mocked/theme-tokens.spec.ts",
+            "apps/mygamingassistant/frontend/package.json",
+            "apps/mygamingassistant/frontend/playwright.layout.config.ts",
+            "apps/mygamingassistant/api-client/src/wow/data/items/items.json",
+            "packages/shared-frontend/src/index.ts",
+            "packages/shared-core/src/index.ts",
+            "package.json",
+            "package-lock.json",
+            ".github/workflows/ci-mygamingassistant.yml",
+            ".github/workflows/ci.yml",
+        ],
+    )
+    def test_what_the_website_is_built_from_runs_the_whole_suite(self, changed: str) -> None:
+        flags = _flags(changed, "apps/mygamingassistant/backend/app/main.py")
+        assert flags["mygamingassistant"] == flags["mygamingassistant_layout"] == "true"
+
+    @pytest.mark.parametrize(
+        "changed",
+        ["apps/mygamingassistant/backend/app/main.py", "apps/mygamingassistant/docker-compose.yml", "packages/shared-backend/uv.lock"],
+    )
+    def test_any_other_change_to_the_area_runs_the_short_list(self, changed: str) -> None:
+        flags = _flags(changed)
+        assert flags["mygamingassistant"] == "true"
+        assert flags["mygamingassistant_layout"] == "false"
 
 
 class TestDocsOnlyPr:

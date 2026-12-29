@@ -3332,8 +3332,8 @@ npm run typecheck
 npm run lint
 npm test
 npm run typecheck:e2e
-npx playwright test -c playwright.layout.config.ts               # e2e/mocked/, no backend (the nightly runs it)
-npx playwright test -c playwright.layout.pr.config.ts            # the part of it every PR runs (e2e/constants/prLayoutSpecs.ts)
+npx playwright test -c playwright.layout.config.ts               # e2e/mocked/, no backend (CI runs it)
+npx playwright test -c playwright.layout.pr.config.ts            # the short list for PRs that don't touch the website
 npx playwright test -c playwright.layout.serve-only.config.ts    # e2e/mocked-serve-only/, VITE_SERVE_ONLY=true
 npm run test:e2e                                                 # the rest of e2e/, needs the backend on :8004
 ```

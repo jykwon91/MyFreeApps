@@ -24,7 +24,7 @@ name: Shared Backend CI
 # (.github/scripts/ci_changes.py) says shared-backend, the template's backend, the
 # generate action or this workflow changed. That is an `if:` on the job, never a `paths:`
 # filter, so every other job here still reports on every PR. The nightly run and a weekly
-# schedule always run it (the nightly skips while main is unchanged), which is what catches a transitive release that breaks the
+# schedule always run it, which is what catches a transitive release that breaks the
 # template while no PR touches it.
 
 on:
