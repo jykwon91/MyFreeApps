@@ -22,6 +22,7 @@ HTTP calls happen. Verifies:
 """
 from __future__ import annotations
 
+import html
 from unittest.mock import patch
 
 import httpx
@@ -41,6 +42,11 @@ from app.services.discovery.sources.greenhouse import (
 from tests.http_support import client_with_handler
 
 
+def _escaped(markup: str) -> str:
+    """The way the real board API delivers ``content``: the HTML entity-escaped."""
+    return html.escape(markup)
+
+
 def _realistic_job(**overrides) -> dict:
     """One realistic Greenhouse jobs-feed entry."""
     base = {
@@ -48,7 +54,10 @@ def _realistic_job(**overrides) -> dict:
         "title": "Senior Software Engineer",
         "location": {"name": "San Francisco, CA"},
         "absolute_url": "https://boards.greenhouse.io/stripe/jobs/4001234",
-        "content": "<p>We're looking for a <strong>senior engineer</strong>.</p><ul><li>5+ years Python</li><li>Distributed systems experience</li></ul>",
+        "content": _escaped(
+            "<p>We're looking for a <strong>senior engineer</strong>.</p>"
+            "<ul><li>5+ years Python</li><li>Distributed systems experience</li></ul>",
+        ),
         "updated_at": "2026-05-10T14:30:00-07:00",
         "requisition_id": "REQ-1234",
         "metadata": [],
@@ -117,8 +126,10 @@ async def test_fetch_board_happy_path() -> None:
 @pytest.mark.asyncio
 async def test_fetch_board_strips_html_from_description() -> None:
     job = _realistic_job(
-        content="<p>We're looking for a <strong>senior engineer</strong>.</p>"
-                "<ul><li>5+ years Python</li><li>Distributed systems</li></ul>",
+        content=_escaped(
+            "<p>We're looking for a <strong>senior engineer</strong>.</p>"
+            "<ul><li>5+ years Python</li><li>Distributed systems</li></ul>",
+        ),
     )
     handler = _TwoCallHandler(_company_response(), _board_response([job]))
 
@@ -132,6 +143,28 @@ async def test_fetch_board_strips_html_from_description() -> None:
     assert "<li>" not in desc
     assert "senior engineer" in desc
     assert "5+ years Python" in desc
+    assert "&lt;" not in desc
+    assert "&gt;" not in desc
+    assert desc == "We're looking for a senior engineer. 5+ years Python Distributed systems"
+
+
+@pytest.mark.asyncio
+async def test_fetch_board_decodes_a_real_board_api_content_shape() -> None:
+    # Trimmed from a live boards-api.greenhouse.io response: tags are escaped
+    # once, and the text's own entities (&nbsp;, &amp;) are escaped twice.
+    content = (
+        "&lt;div class=&quot;content-intro&quot;&gt;\n&lt;h3 id=&quot;about&quot;&gt;About the team&amp;nbsp;"
+        "&lt;/h3&gt;\n&lt;p&gt;Stripe&rsquo;s Commercial &amp;amp; SMB team partners with &lt;strong&gt;founders&lt;/strong&gt;."
+        "&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;"
+    )
+    handler = _TwoCallHandler(_company_response(), _board_response([_realistic_job(content=content)]))
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
+        results, _ = await fetch_board(board_token="stripe")
+
+    assert results[0]["description"] == (
+        "About the team Stripe\u2019s Commercial & SMB team partners with founders. Python SQL"
+    )
 
 
 @pytest.mark.asyncio
