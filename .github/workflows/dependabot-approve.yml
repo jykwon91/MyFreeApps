@@ -5,6 +5,7 @@ name: Dependabot approve
 #
 # Runs each time one of the PR's workflows succeeds, looks once and exits. The last one to
 # finish finds nothing pending. A check that failed never gets here; re-running it to green does.
+# A daily sweep looks at every open Dependabot PR the same way, for one whose last look failed.
 #
 # Security: `workflow_run` always runs this file from main, with a write token, whoever opened
 # the PR. So it must never run anything from the PR: no checkout, no actions, no artifact, and
@@ -16,6 +17,8 @@ on:
     # Every workflow with a `pull_request` trigger (test_dependency_lock_chain.py checks).
     workflows: ["CI", "Dependabot auto-merge", "Dependabot Lock Sync", "Mobile Sync"]
     types: [completed]
+  schedule:
+    - cron: '23 13 * * *'
 
 permissions:
   contents: read
@@ -36,119 +39,154 @@ jobs:
     # Cheap filter only; the steps below establish whose PR this is. `skipped` runs (the lock
     # sync on most PRs) end in seconds, long before CI does.
     if: >-
-      ${{ github.event.workflow_run.event == 'pull_request'
+      ${{ github.event_name == 'schedule' || (github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.head_repository.full_name == github.repository
-      && startsWith(github.event.workflow_run.head_branch, 'dependabot/') }}
+      && startsWith(github.event.workflow_run.head_branch, 'dependabot/')) }}
     permissions:
       contents: write
       pull-requests: write
       # Read the workflow runs on the head commit, and the eligibility step's result.
       actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
-      OWNER: ${{ github.repository_owner }}
-      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      # The run that woke this one; all empty in the daily sweep.
+      DONE_SHA: ${{ github.event.workflow_run.head_sha }}
+      DONE_ID: ${{ github.event.workflow_run.id }}
+      DONE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
     steps:
-      - name: Find Dependabot's open PR at this commit
-        id: pr
+      - name: Approve each open Dependabot PR whose head commit is verified green
+        shell: python
         run: |
-          set -euo pipefail
-          NUMBER="$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base=main -f head="$OWNER:$HEAD_BRANCH" \
-            | jq -r '.[] | select(.user.login == "dependabot[bot]" and .head.sha == env.HEAD_SHA) | .number')"
-          if [ -z "$NUMBER" ]; then
-            echo "No open Dependabot PR has $HEAD_SHA as its head: merged, closed, or a newer push replaced it."
-          fi
-          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, sys
 
-      - name: Verify every workflow on this commit finished green
-        id: green
-        if: ${{ steps.pr.outputs.number != '' }}
-        env:
-          DONE_ID: ${{ github.event.workflow_run.id }}
-          DONE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-        run: |
-          set -euo pipefail
-          echo "ok=false" >> "$GITHUB_OUTPUT"
-          RESP="$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
-          TOTAL="$(jq '.total_count' <<< "$RESP")"
-          if [ "$TOTAL" -gt 100 ]; then
-            echo "::error::More than 100 workflow runs on $HEAD_SHA; this gate reads one page. Refusing to approve on a partial view."
-            exit 1
-          fi
-          # Latest run per workflow on the head commit. Older runs of the same workflow were
-          # superseded (concurrency cancels them), so only the newest one decides. A fork's PR can
-          # carry the same commit, so its runs don't count. The run that woke this one succeeded:
-          # the list can still call it in progress, and nothing would look again after the last one.
-          # path<TAB>status<TAB>conclusion<TAB>id. This workflow's own runs belong to main's commit.
-          ROWS="$(jq -r '[.workflow_runs[] | select(.head_repository.full_name == env.REPO)
-            | if (.id | tostring) == env.DONE_ID and (.run_attempt | tostring) == env.DONE_ATTEMPT then .status = "completed" | .conclusion = "success" else . end]
-            | group_by(.workflow_id) | map(max_by(.id)) | .[] | [.path, .status, (.conclusion // "none"), .id] | @tsv' <<< "$RESP")"
-          printf '%s\n' "$ROWS"
-          FAILED="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" && $3 != "neutral"')"
-          PENDING="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 != "completed"')"
-          if [ -n "$FAILED" ]; then
-            echo "::warning::Not approving: a workflow on $HEAD_SHA did not pass. This runs again when it is re-run to green."
-            exit 0
-          fi
-          if [ -n "$PENDING" ]; then
-            echo "Not finished yet; the next workflow to finish runs this again."
-            exit 0
-          fi
-          # Both must have succeeded, not merely be absent. CI runs on every PR and takes minutes, so
-          # by the time it is done every run the same push created is on the list.
-          for REQUIRED in ci dependabot-auto-merge; do
-            if ! printf '%s\n' "$ROWS" | awk -F'\t' -v path=".github/workflows/$REQUIRED.yml" '$1 == path && $3 == "success" { found = 1 } END { exit !found }'; then
-              echo "::warning::Not approving: $REQUIRED.yml has no successful run on $HEAD_SHA."
-              exit 0
-            fi
-          done
-          # Majors and human commits: dependabot-auto-merge.yml's last step ran only if there were none.
-          RUN_ID="$(printf '%s\n' "$ROWS" | awk -F'\t' '$1 == ".github/workflows/dependabot-auto-merge.yml" { print $4 }')"
-          ELIGIBLE="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '[.jobs[].steps[] | select(.name == "Eligible for auto-merge" and .conclusion == "success")] | length')"
-          if [ "$ELIGIBLE" != "1" ]; then
-            echo "Held for manual review: a major bump, or a commit no bot made."
-            exit 0
-          fi
-          echo "ok=true" >> "$GITHUB_OUTPUT"
+          REPO = os.environ["REPO"]
+          DONE = (os.environ["DONE_ID"], os.environ["DONE_ATTEMPT"])
+          DONE_SHA = os.environ["DONE_SHA"]
 
-      - name: Enable auto-merge for the verified commit
-        if: ${{ steps.green.outputs.ok == 'true' }}
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-        # Before the approval, on purpose: GitHub refuses to enable auto-merge on a PR that could
-        # merge already, and right after an approval it can report either state (#3537 failed that
-        # way). Here the PR is normally still blocked on review, and the approval below releases it.
-        # If the owner approved it already, gh merges it now, at this commit.
-        # --match-head-commit: refuse if the branch moved since verification. If it moves
-        # later, dependabot-auto-merge.yml revokes this, and the approval doesn't carry over.
-        run: gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" --repo "$REPO" "$PR_NUMBER"
 
-      - name: Approve the verified commit
-        if: ${{ steps.green.outputs.ok == 'true' }}
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: |
-          set -euo pipefail
-          # main requires 1 approving review and Dependabot can't approve its own
-          # PR. github-actions[bot] is neither the author nor the last pusher, so
-          # require_last_push_approval is met. The approval is bound to the
-          # commit verified above (commit_id): if the branch moved meanwhile it is
-          # stale, dismiss_stale_reviews discards it, and the run for the new
-          # commit decides. Errors deliberately propagate: a swallowed failure on
-          # this step once hid a repo-settings block for months.
-          # Nothing to do if gh merged it above, or an earlier run approved this commit.
-          if [ "$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.merged')" = "true" ]; then
-            exit 0
-          fi
-          APPROVED="$(gh api "repos/$REPO/pulls/$PR_NUMBER/reviews" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "APPROVED" and .commit_id == env.HEAD_SHA) | .id')"
-          if [ -n "$APPROVED" ]; then
-            exit 0
-          fi
-          gh api -X POST "repos/$REPO/pulls/$PR_NUMBER/reviews" \
-            -f commit_id="$HEAD_SHA" -f event=APPROVE --silent
+          class Refused(Exception):
+              pass
+
+
+          def gh(*args):
+              return subprocess.run(["gh", *args], check=True, stdout=subprocess.PIPE, text=True).stdout
+
+
+          def pages(path):
+              return json.loads(gh("api", "--paginate", "--slurp", f"repos/{REPO}/{path}"))
+
+
+          def why_not(sha):
+              """Why the commit may not merge by itself; None when it may."""
+              listed = pages(f"actions/runs?head_sha={sha}&per_page=100")
+              runs = [run for page in listed for run in page["workflow_runs"]]
+              if len(runs) < listed[0]["total_count"]:
+                  raise Refused(f"GitHub listed only {len(runs)} of the workflow runs on {sha}.")
+              # Latest run per workflow on the head commit. Older runs of the same workflow were
+              # superseded (concurrency cancels them), so only the newest one decides. A fork's PR can
+              # carry the same commit, so its runs don't count. This workflow's own runs belong to
+              # main's commit.
+              latest = {}
+              for run in sorted(runs, key=lambda run: run["id"]):
+                  if (run["head_repository"] or {}).get("full_name") == REPO:
+                      latest[run["path"]] = run
+              for path, run in latest.items():
+                  # The run that woke this one succeeded; the list can still call it in progress.
+                  done = (str(run["id"]), str(run["run_attempt"])) == DONE
+                  result = "success" if done else run["conclusion"] if run["status"] == "completed" else "pending"
+                  print(f"  {path}: {result}")
+                  if result not in ("success", "skipped", "neutral"):
+                      return f"{path} is {result}"
+                  run["result"] = result
+              # Both must have succeeded, not merely be absent. CI runs on every PR and takes minutes, so
+              # by the time it is done every run the same push created is on the list.
+              for name in ("ci", "dependabot-auto-merge"):
+                  if latest.get(f".github/workflows/{name}.yml", {}).get("result") != "success":
+                      return f"{name}.yml has no successful run"
+              # dependabot-auto-merge.yml's last step ran only for a patch or minor bump by bots alone.
+              run_id = latest[".github/workflows/dependabot-auto-merge.yml"]["id"]
+              steps = [
+                  step for page in pages(f"actions/runs/{run_id}/jobs?per_page=100")
+                  for job in page["jobs"] for step in job["steps"] if step["name"] == "Eligible for auto-merge"
+              ]
+              if [step["conclusion"] for step in steps] != ["success"]:
+                  return "held for manual review: not a patch or minor bump, or a commit no bot made"
+              return None
+
+
+          def is_merged(number, sha):
+              """Fails when the PR's head is no longer the commit that was verified."""
+              pull = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
+              if pull["head"]["sha"] != sha:
+                  raise Refused(f"#{number} moved from {sha} to {pull['head']['sha']} while it was being approved.")
+              return pull["merged"]
+
+
+          def withdraw(number, review_id):
+              """An approval sent after a push may not be dismissed by it, so take back both."""
+              undo = [["pr", "merge", "--disable-auto", "--repo", REPO, str(number)]]
+              if review_id:
+                  undo.append(["api", "-X", "PUT", f"repos/{REPO}/pulls/{number}/reviews/{review_id}/dismissals",
+                               "-f", "message=The branch moved while this commit was being approved.", "--silent"])
+              for command in undo:
+                  if subprocess.run(["gh", *command], check=False).returncode:
+                      print(f"::error::Could not undo the approval of #{number}: gh {command[0]} {command[1]} failed.")
+
+
+          def approve(number, sha, approved):
+              review_id = None
+              try:
+                  # Before the approval, on purpose: GitHub refuses to enable auto-merge on a PR that
+                  # could merge already, and right after an approval it can report either state (#3537
+                  # failed that way). Normally the PR is still blocked on review here, and the approval
+                  # releases it. If the owner approved it already, gh merges it now, at this commit.
+                  gh("pr", "merge", "--auto", "--squash", "--match-head-commit", sha, "--repo", REPO, str(number))
+                  if is_merged(number, sha) or approved:
+                      return
+                  # main requires 1 approving review and Dependabot can't approve its own PR.
+                  # github-actions[bot] is neither the author nor the last pusher, so
+                  # require_last_push_approval is met. The approval names the verified commit, and the
+                  # head is read again after it. Errors deliberately propagate: a swallowed failure
+                  # here once hid a repo-settings block for months.
+                  review_id = json.loads(gh("api", "-X", "POST", f"repos/{REPO}/pulls/{number}/reviews",
+                                            "-f", f"commit_id={sha}", "-f", "event=APPROVE"))["id"]
+                  is_merged(number, sha)
+              except BaseException:
+                  withdraw(number, review_id)
+                  raise
+
+
+          def consider(number, sha):
+              print(f"#{number} at {sha}")
+              approved = any(
+                  review["state"] == "APPROVED" and review["commit_id"] == sha and (review["user"] or {}).get("login") == "github-actions[bot]"
+                  for page in pages(f"pulls/{number}/reviews?per_page=100") for review in page
+              )
+              # The sweep leaves these alone: they wait for a code owner, who may have turned auto-merge off.
+              if approved and not DONE_SHA:
+                  print("  approved already")
+                  return
+              reason = why_not(sha)
+              if reason:
+                  print(f"::notice::Not approving #{number}: {reason}.")
+              else:
+                  approve(number, sha, approved)
+
+
+          failed = False
+          for page in pages("pulls?state=open&base=main&per_page=100"):
+              for pull in page:
+                  sha = pull["head"]["sha"]
+                  ours = pull["user"]["login"] == "dependabot[bot]" and (pull["head"]["repo"] or {}).get("full_name") == REPO
+                  if not ours or (DONE_SHA and sha != DONE_SHA):
+                      continue
+                  try:
+                      consider(pull["number"], sha)
+                  except (Refused, subprocess.CalledProcessError) as exc:
+                      print(f"::error::#{pull['number']}: {exc}")
+                      failed = True
+          sys.exit(failed)

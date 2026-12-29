@@ -1,7 +1,7 @@
 name: Dependabot auto-merge
 
-# Auto-merges Dependabot PRs once EVERYTHING on the head commit is green — EXCEPT
-# major bumps, which are labelled and held for manual review. Effect: patch /
+# Auto-merges patch and minor Dependabot PRs once EVERYTHING on the head commit is green.
+# Major bumps are labelled and held for manual review, and so is any bump of unknown size. Effect: patch /
 # minor / security updates flow through invisibly; only a breaking-change major
 # ever needs your attention. React is the exception: dependabot.yml ignores it
 # because the Expo SDK pins it, so a React CVE needs a manual bump.
@@ -73,11 +73,36 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-  auto-merge:
-    name: auto-merge
-    needs: metadata
+  revoke:
+    name: revoke earlier auto-merge
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     permissions:
       contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revoke auto-merge enabled for an earlier commit
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Auto-merge survives pushes. Without this, an enablement granted for a
+          # previous (verified) commit would carry over to this unverified one. A job
+          # of its own that needs nothing, so it runs for every commit whatever else fails: a major
+          # or a human's needs it most.
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            gh pr merge --disable-auto "$PR_URL"
+            echo "Revoked auto-merge from an earlier commit; it is re-enabled only if this commit goes green."
+          fi
+
+  auto-merge:
+    name: auto-merge
+    needs: [metadata, revoke]
+    permissions:
+      contents: read
+      # Label and comment on a held PR.
       pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -96,20 +121,6 @@ jobs:
     # The bot-authorship check below closes that hole.
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
-      - name: Revoke auto-merge enabled for an earlier commit
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          # Auto-merge survives pushes. Without this, an enablement granted for a
-          # previous (verified) commit would carry over to this unverified one. First, and
-          # for every commit: one that turns out to be a major or a human's needs it most.
-          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
-            gh pr merge --disable-auto "$PR_URL"
-            echo "Revoked auto-merge from an earlier commit; it is re-enabled only if this commit goes green."
-          fi
-
       - name: Verify every commit is bot-authored
         id: authors
         env:
@@ -142,8 +153,20 @@ jobs:
           gh pr comment "$PR_URL" --body \
             "🚧 Major version bump — held for manual review, not auto-merged. Merge deliberately once you've assessed the breaking changes."
 
-      # dependabot-approve.yml approves a commit only when this step ran on it, so a major, a
-      # human's commit, or a failure above is never approved. Renaming it means renaming it there.
+      - name: Hold an unrecognised bump for manual review
+        if: ${{ !contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]'), needs.metadata.outputs.update-type) }}
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment "$PR_URL" --body \
+            "Couldn't tell whether this is a patch, minor or major bump, so it won't merge by itself. Review and merge it by hand."
+
+      # dependabot-approve.yml approves a commit only when this step ran on it, so anything but a
+      # patch or minor bump, a human's commit, or a failure above is never approved. Renaming it
+      # means renaming it there.
       - name: Eligible for auto-merge
-        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+        if: >-
+          ${{ steps.authors.outputs.safe == 'true'
+          && contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), needs.metadata.outputs.update-type) }}
         run: echo "Approved and merged once every check on this commit passes."

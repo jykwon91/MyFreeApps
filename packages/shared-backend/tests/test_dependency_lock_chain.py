@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -174,19 +175,27 @@ class TestDependabotAutoMergeGate:
                 used = [step["uses"] for step in job["steps"] if "uses" in step]
                 assert not used, f"job {name!r} has a write token and runs {used}"
 
-    def test_the_eligible_step_is_last_and_excludes_majors_and_human_commits(self) -> None:
+    def test_the_eligible_step_is_last_and_allows_only_patch_and_minor(self) -> None:
         steps = self._steps()
         assert steps[-1]["name"] == _ELIGIBLE, "a step that fails before it must keep the commit from being approved"
-        condition = steps[-1]["if"]
-        assert condition == (
-            "${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}"
+        # An allowlist: a type that couldn't be read is held, not taken for a small bump.
+        assert steps[-1]["if"] == (
+            "${{ steps.authors.outputs.safe == 'true' && contains(fromJSON("
+            "'[\"version-update:semver-patch\", \"version-update:semver-minor\"]'), needs.metadata.outputs.update-type) }}"
         )
 
-    def test_auto_merge_is_revoked_first_on_every_commit(self) -> None:
+    def test_a_bump_it_cannot_read_is_said_to_be_held(self) -> None:
+        condition = _step(self._steps(), "Hold an unrecognised bump")["if"]
+        assert condition.startswith("${{ !contains(") and condition.count("version-update:semver-") == 3
+
+    def test_auto_merge_is_revoked_on_every_commit_whatever_else_fails(self) -> None:
         # Left on for a major or a human's commit, it would merge that on the owner's approval.
-        first = self._steps()[0]
-        assert first is _step([first], "Revoke auto-merge")
-        assert "if" not in first
+        jobs = _workflow(self._FILE)["jobs"]
+        assert "needs" not in jobs["revoke"]
+        assert jobs["revoke"]["if"] == jobs["auto-merge"]["if"]
+        [step] = jobs["revoke"]["steps"]
+        assert "--disable-auto" in step["run"] and "if" not in step
+        assert set(jobs["auto-merge"]["needs"]) == {"metadata", "revoke"}
 
     def test_nothing_waits_for_other_checks(self) -> None:
         for file in (self._FILE, "dependabot-approve.yml"):
@@ -194,182 +203,242 @@ class TestDependabotAutoMergeGate:
 
 
 _GH = """#!/usr/bin/env python3
-import json, os, subprocess, sys
+import json, os, sys
 args = sys.argv[1:]
 with open(os.environ["GH_LOG"], "a") as log:
     log.write(" ".join(args) + "\\n")
-if args[0] == "pr" or "POST" in args:
+with open(os.environ["GH_WORLD"]) as f:
+    world = json.load(f)
+for words in world["fails"]:
+    if words in " ".join(args):
+        sys.exit(1)
+if args[0] == "pr" or "PUT" in args:
     sys.exit(0)
-path = next(a for a in args if a.startswith("repos/"))
-world = json.loads(os.environ["GH_WORLD"])
-answers = {"/jobs": "jobs", "/pulls": "pulls", "/pulls/7": "pull", "/reviews": "reviews"}
-answer = json.dumps(world[next((key for end, key in answers.items() if path.endswith(end)), "runs")])
-if "--jq" in args:
-    answer = subprocess.run(["jq", "-r", args[args.index("--jq") + 1]], input=answer, capture_output=True, text=True, check=True).stdout
-print(answer)
+if "POST" in args:
+    print(json.dumps({"id": 77}))
+    sys.exit(0)
+path = args[-1]
+if path.endswith("/pulls/7"):
+    # The PR as each look in turn finds it; the last one stays.
+    answer = world["looks"].pop(0) if len(world["looks"]) > 1 else world["looks"][0]
+    with open(os.environ["GH_WORLD"], "w") as f:
+        json.dump(world, f)
+else:
+    answer = next(world[key] for part, key in (("/jobs?", "jobs"), ("/reviews?", "reviews"), ("/actions/runs?", "runs"), ("/pulls?", "pulls")) if part in path)
+print(json.dumps(answer))
 """
 
 
-@pytest.mark.skipif(shutil.which("jq") is None and "CI" not in os.environ, reason="needs jq")
 class TestDependabotApprove:
-    """Runs dependabot-approve.yml's own shell against a stand-in for gh."""
+    """Runs dependabot-approve.yml's own script against a stand-in for gh."""
 
     _FILE = "dependabot-approve.yml"
     _SHA = "a" * 40
+    _MOVED = "b" * 40
 
     def _job(self) -> dict[str, Any]:
         return _workflow(self._FILE)["jobs"]["approve"]
 
     @staticmethod
     def _run(name: str, conclusion: str | None = "success", run_id: int = 1) -> dict[str, Any]:
-        path = f".github/workflows/{name}.yml"
         return {
-            "id": run_id, "run_attempt": 1, "head_repository": {"full_name": "o/r"}, "workflow_id": path, "path": path, "conclusion": conclusion,
-            "status": "completed" if conclusion else "in_progress",
+            "id": run_id, "run_attempt": 1, "head_repository": {"full_name": "o/r"}, "path": f".github/workflows/{name}.yml",
+            "conclusion": conclusion, "status": "completed" if conclusion else "in_progress",
         }
+
+    @classmethod
+    def _pull(cls, number: int = 7, login: str = "dependabot[bot]", sha: str = _SHA, repo: str = "o/r") -> dict[str, Any]:
+        return {"number": number, "user": {"login": login}, "head": {"sha": sha, "repo": {"full_name": repo}}, "merged": False}
 
     def _world(self) -> dict[str, Any]:
+        """What GitHub answers; a list is one item per page."""
         runs = [self._run("ci"), self._run("dependabot-auto-merge", run_id=5), self._run("dependabot-relock", "skipped"), self._run("mobile-sync")]
         return {
-            "pulls": [{"number": 7, "user": {"login": "dependabot[bot]"}, "head": {"sha": self._SHA}}],
-            "pull": {"merged": False},
-            "reviews": [],
-            "runs": {"total_count": len(runs), "workflow_runs": runs},
-            "jobs": {"jobs": [{"steps": [{"name": "Hold majors", "conclusion": "skipped"}, {"name": _ELIGIBLE, "conclusion": "success"}]}]},
+            "pulls": [[self._pull()]],
+            "looks": [self._pull()],
+            "reviews": [[]],
+            "runs": [{"total_count": len(runs), "workflow_runs": runs}],
+            "jobs": [{"jobs": [{"steps": [{"name": "Hold majors", "conclusion": "skipped"}, {"name": _ELIGIBLE, "conclusion": "success"}]}]}],
+            "fails": [],
         }
 
-    def _execute(self, tmp_path: Path, world: dict[str, Any]) -> tuple[int, list[str]]:
-        """Run the job's steps as Actions would; returns the exit code and the writes made."""
+    @staticmethod
+    def _add_run(world: dict[str, Any], run: dict[str, Any]) -> None:
+        world["runs"][0]["workflow_runs"].append(run)
+        world["runs"][0]["total_count"] += 1
+
+    def _execute(self, tmp_path: Path, world: dict[str, Any], *, sweep: bool = False) -> tuple[int, list[str]]:
+        """Run the job's script; returns the exit code and the changes it asked GitHub for, in order."""
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
         (bin_dir / "gh").write_text(_GH, encoding="utf-8")
         (bin_dir / "gh").chmod(0o755)
-        output, log = tmp_path / "output", tmp_path / "log"
-        output.touch()
+        log, state = tmp_path / "log", tmp_path / "world"
         log.touch()
+        state.write_text(json.dumps(world), encoding="utf-8")
+        [step] = self._job()["steps"]
+        assert step["shell"] == "python"
         env = {
-            **os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GITHUB_OUTPUT": str(output),
-            "GH_LOG": str(log), "GH_WORLD": json.dumps(world), "REPO": "o/r", "OWNER": "o", "HEAD_SHA": self._SHA,
-            "HEAD_BRANCH": "dependabot/npm/x", "DONE_ID": "3", "DONE_ATTEMPT": "1",
+            **os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GH_LOG": str(log), "GH_WORLD": str(state),
+            "REPO": "o/r", "DONE_SHA": "" if sweep else self._SHA, "DONE_ID": "" if sweep else "3", "DONE_ATTEMPT": "" if sweep else "1",
         }
-        code = 0
-        for step in self._job()["steps"]:
-            outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
-            wanted = {
-                None: True,
-                "${{ steps.pr.outputs.number != '' }}": outputs.get("number", "") != "",
-                "${{ steps.green.outputs.ok == 'true' }}": outputs.get("ok") == "true",
-            }[step.get("if")]
-            if not wanted:
-                continue
-            env["PR_NUMBER"] = outputs.get("number", "")
-            code = subprocess.run(["bash", "-c", step["run"]], env=env, check=False, capture_output=True).returncode
-            if code:
-                break
-        return code, [line for line in log.read_text().splitlines() if "POST" in line or line.startswith("pr ")]
+        code = subprocess.run([sys.executable, "-c", step["run"]], env=env, check=False, capture_output=True).returncode
+        asked = []
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if line.startswith("pr merge --auto"):
+                assert line == f"pr merge --auto --squash --match-head-commit {self._SHA} --repo o/r 7"
+                asked.append("enable")
+            elif line.startswith("pr merge --disable-auto"):
+                asked.append("disable")
+            elif "POST" in line:
+                assert "repos/o/r/pulls/7/reviews" in line and f"commit_id={self._SHA}" in line and "event=APPROVE" in line
+                asked.append("approve")
+            elif "PUT" in line:
+                assert "repos/o/r/pulls/7/reviews/77/dismissals" in line
+                asked.append("dismiss")
+        return code, asked
 
-    def test_a_green_eligible_commit_is_approved_and_merged_at_that_commit(self, tmp_path: Path) -> None:
-        code, writes = self._execute(tmp_path, self._world())
-        assert code == 0
-        # Auto-merge first: GitHub refuses to enable it on a PR an approval has made mergeable.
-        [merge, approve] = writes
-        assert "repos/o/r/pulls/7/reviews" in approve and f"commit_id={self._SHA}" in approve and "event=APPROVE" in approve
-        assert merge == f"pr merge --auto --squash --match-head-commit {self._SHA} --repo o/r 7"
+    # Auto-merge first: GitHub refuses to enable it on a PR an approval has made mergeable.
+    _APPROVED = (0, ["enable", "approve"])
+
+    @pytest.mark.parametrize("sweep", [False, True])
+    def test_a_green_eligible_commit_is_approved_and_merged_at_that_commit(self, tmp_path: Path, sweep: bool) -> None:
+        assert self._execute(tmp_path, self._world(), sweep=sweep) == self._APPROVED
+
+    def test_a_head_that_moves_before_the_approval_is_not_approved(self, tmp_path: Path) -> None:
+        world = self._world() | {"looks": [self._pull(sha=self._MOVED)]}
+        assert self._execute(tmp_path, world) == (1, ["enable", "disable"])
+
+    def test_a_head_that_moves_during_the_approval_loses_it_again(self, tmp_path: Path) -> None:
+        world = self._world() | {"looks": [self._pull(), self._pull(sha=self._MOVED)]}
+        assert self._execute(tmp_path, world) == (1, ["enable", "approve", "disable", "dismiss"])
+
+    def test_an_approval_that_fails_leaves_no_auto_merge_behind(self, tmp_path: Path) -> None:
+        assert self._execute(tmp_path, self._world() | {"fails": ["POST"]}) == (1, ["enable", "approve", "disable"])
+
+    def test_the_approval_is_dismissed_even_if_auto_merge_cannot_be_turned_off(self, tmp_path: Path) -> None:
+        world = self._world() | {"looks": [self._pull(), self._pull(sha=self._MOVED)], "fails": ["--disable-auto"]}
+        assert self._execute(tmp_path, world) == (1, ["enable", "approve", "disable", "dismiss"])
 
     @pytest.mark.parametrize("conclusion", ["failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale", None])
     @pytest.mark.parametrize("name", ["ci", "mobile-sync", "a-workflow-added-later"])
     def test_any_run_that_is_not_green_stops_it(self, tmp_path: Path, name: str, conclusion: str | None) -> None:
         world = self._world()
-        world["runs"]["workflow_runs"].append(self._run(name, conclusion, run_id=99))
+        self._add_run(world, self._run(name, conclusion, run_id=99))
         assert self._execute(tmp_path, world) == (0, [])
+
+    def test_a_red_run_on_a_later_page_stops_it(self, tmp_path: Path) -> None:
+        world = self._world()
+        world["runs"][0]["total_count"] += 1
+        world["runs"].append({"total_count": 5, "workflow_runs": [self._run("ci", "failure", run_id=99)]})
+        assert self._execute(tmp_path, world) == (0, [])
+
+    def test_a_partial_list_of_runs_is_refused(self, tmp_path: Path) -> None:
+        world = self._world()
+        world["runs"][0]["total_count"] += 1
+        assert self._execute(tmp_path, world) == (1, [])
+
+    @pytest.mark.parametrize("path", ["/actions/runs?", "/jobs?", "/reviews?"])
+    def test_a_lookup_that_fails_is_not_taken_for_an_answer(self, tmp_path: Path, path: str) -> None:
+        assert self._execute(tmp_path, self._world() | {"fails": [path]}) == (1, [])
 
     @pytest.mark.parametrize("name", ["ci", "dependabot-auto-merge"])
     @pytest.mark.parametrize("conclusion", ["absent", "skipped"])
     def test_ci_and_the_eligibility_run_must_have_succeeded(self, tmp_path: Path, name: str, conclusion: str) -> None:
         world = self._world()
-        kept = [run for run in world["runs"]["workflow_runs"] if not run["path"].endswith(f"/{name}.yml")]
-        world["runs"]["workflow_runs"] = kept if conclusion == "absent" else [*kept, self._run(name, conclusion, run_id=5)]
+        [page] = world["runs"]
+        page["workflow_runs"] = [run for run in page["workflow_runs"] if not run["path"].endswith(f"/{name}.yml")]
+        page["total_count"] -= 1
+        if conclusion != "absent":
+            self._add_run(world, self._run(name, conclusion, run_id=5))
         assert self._execute(tmp_path, world) == (0, [])
 
     def test_a_failure_that_was_rerun_to_green_does_not_count(self, tmp_path: Path) -> None:
         world = self._world()
-        world["runs"]["workflow_runs"].append(self._run("mobile-sync", "cancelled", run_id=0))
-        assert len(self._execute(tmp_path, world)[1]) == 2
+        self._add_run(world, self._run("mobile-sync", "cancelled", run_id=0))
+        assert self._execute(tmp_path, world) == self._APPROVED
 
     def test_the_run_that_woke_it_counts_as_done_even_if_the_list_lags(self, tmp_path: Path) -> None:
-        """It may be the last to finish, and then nothing looks again."""
+        """It may be the last to finish, and then nothing looks again before the sweep."""
         world = self._world()
-        world["runs"]["workflow_runs"][0] |= {"id": 3, "status": "in_progress", "conclusion": None}
-        assert len(self._execute(tmp_path, world)[1]) == 2
+        world["runs"][0]["workflow_runs"][0] |= {"id": 3, "status": "in_progress", "conclusion": None}
+        assert self._execute(tmp_path, world) == self._APPROVED
 
     def test_a_newer_attempt_of_that_run_does_not(self, tmp_path: Path) -> None:
         world = self._world()
-        world["runs"]["workflow_runs"][0] |= {"id": 3, "run_attempt": 2, "status": "in_progress", "conclusion": None}
+        world["runs"][0]["workflow_runs"][0] |= {"id": 3, "run_attempt": 2, "status": "in_progress", "conclusion": None}
         assert self._execute(tmp_path, world) == (0, [])
 
     def test_a_forks_runs_on_the_same_commit_are_ignored(self, tmp_path: Path) -> None:
-        fork = {"head_repository": {"full_name": "x/r"}}
         world = self._world()
-        world["runs"]["workflow_runs"].append(self._run("dependabot-auto-merge", "skipped", run_id=99) | fork)
-        assert len(self._execute(tmp_path, world)[1]) == 2
+        self._add_run(world, self._run("dependabot-auto-merge", "skipped", run_id=99) | {"head_repository": {"full_name": "x/r"}})
+        self._add_run(world, self._run("ci", "failure", run_id=98) | {"head_repository": None})
+        assert self._execute(tmp_path, world) == self._APPROVED
 
-        only_the_fork = self._world()
-        only_the_fork["runs"]["workflow_runs"][0] |= fork
-        (tmp_path / "second").mkdir()
-        assert self._execute(tmp_path / "second", only_the_fork) == (0, [])
-
-    @pytest.mark.parametrize("change", [
-        {"pull": {"merged": True}},
-        {"reviews": [{"id": 1, "user": {"login": "github-actions[bot]"}, "state": "APPROVED", "commit_id": _SHA}]},
-    ])
-    def test_it_does_not_approve_a_merged_or_already_approved_commit(self, tmp_path: Path, change: dict[str, Any]) -> None:
-        code, writes = self._execute(tmp_path, self._world() | change)
-        assert code == 0
-        assert [write.split()[0] for write in writes] == ["pr"]
-
-    @pytest.mark.parametrize("review", [
-        {"id": 1, "user": {"login": "github-actions[bot]"}, "state": "APPROVED", "commit_id": "b" * 40},
-        {"id": 1, "user": {"login": "github-actions[bot]"}, "state": "DISMISSED", "commit_id": _SHA},
-    ])
-    def test_an_approval_of_another_commit_or_a_dismissed_one_does_not_count(self, tmp_path: Path, review: dict[str, Any]) -> None:
-        assert len(self._execute(tmp_path, self._world() | {"reviews": [review]})[1]) == 2
-
-    def test_a_major_or_a_human_commit_is_held(self, tmp_path: Path) -> None:
+    def test_a_forks_green_run_does_not_stand_in_for_ours(self, tmp_path: Path) -> None:
         world = self._world()
-        world["jobs"]["jobs"][0]["steps"][-1]["conclusion"] = "skipped"
+        world["runs"][0]["workflow_runs"][0] |= {"head_repository": {"full_name": "x/r"}}
         assert self._execute(tmp_path, world) == (0, [])
 
-    @pytest.mark.parametrize("pull", [
-        {"number": 7, "user": {"login": "someone"}, "head": {"sha": _SHA}},
-        {"number": 7, "user": {"login": "dependabot[bot]"}, "head": {"sha": "b" * 40}},
+    @pytest.mark.parametrize("steps", [
+        [],
+        [{"name": _ELIGIBLE, "conclusion": "skipped"}],
+        [{"name": _ELIGIBLE, "conclusion": "success"}, {"name": _ELIGIBLE, "conclusion": "skipped"}],
     ])
-    def test_another_authors_pr_or_a_newer_push_is_left_alone(self, tmp_path: Path, pull: dict[str, Any]) -> None:
-        assert self._execute(tmp_path, self._world() | {"pulls": [pull]}) == (0, [])
+    def test_a_commit_not_marked_eligible_is_held(self, tmp_path: Path, steps: list[dict[str, str]]) -> None:
+        assert self._execute(tmp_path, self._world() | {"jobs": [{"jobs": [{"steps": steps}]}]}) == (0, [])
 
-    def test_more_runs_than_one_page_is_refused(self, tmp_path: Path) -> None:
-        world = self._world()
-        world["runs"]["total_count"] = 101
-        code, writes = self._execute(tmp_path, world)
-        assert code == 1 and writes == []
+    @pytest.mark.parametrize("pull", [
+        {"login": "someone"},
+        {"repo": "x/r"},
+        {"sha": _MOVED},
+    ])
+    def test_another_authors_pr_a_fork_or_a_newer_push_is_left_alone(self, tmp_path: Path, pull: dict[str, str]) -> None:
+        assert self._execute(tmp_path, self._world() | {"pulls": [[self._pull(**pull)]]}) == (0, [])
+
+    def test_a_pr_the_owner_had_approved_is_merged_without_another_approval(self, tmp_path: Path) -> None:
+        assert self._execute(tmp_path, self._world() | {"looks": [self._pull() | {"merged": True}]}) == (0, ["enable"])
+
+    @staticmethod
+    def _review(**changes: Any) -> dict[str, Any]:
+        return {"id": 1, "user": {"login": "github-actions[bot]"}, "state": "APPROVED", "commit_id": "a" * 40, **changes}
+
+    def test_an_approved_commit_is_not_approved_twice(self, tmp_path: Path) -> None:
+        assert self._execute(tmp_path, self._world() | {"reviews": [[self._review()]]}) == (0, ["enable"])
+
+    def test_the_sweep_leaves_an_approved_commit_alone(self, tmp_path: Path) -> None:
+        """It waits for a code owner, who may have turned auto-merge off."""
+        assert self._execute(tmp_path, self._world() | {"reviews": [[self._review()]]}, sweep=True) == (0, [])
+
+    @pytest.mark.parametrize("change", [{"commit_id": _MOVED}, {"state": "DISMISSED"}, {"user": {"login": "someone"}}])
+    def test_only_its_own_standing_approval_of_this_commit_counts(self, tmp_path: Path, change: dict[str, Any]) -> None:
+        assert self._execute(tmp_path, self._world() | {"reviews": [[self._review(**change)]]}) == self._APPROVED
+
+    def test_the_sweep_goes_on_after_a_pr_that_fails(self, tmp_path: Path) -> None:
+        world = self._world() | {"pulls": [[self._pull(6, sha=self._MOVED)], [self._pull()]], "fails": ["pulls/6/"]}
+        assert self._execute(tmp_path, world, sweep=True) == (1, ["enable", "approve"])
 
     def test_every_pull_request_workflow_wakes_it(self) -> None:
-        """A workflow missing here could finish last, and then nothing would approve the PR."""
-        on = {path: _workflow(path.name) for path in _WORKFLOWS.glob("*.yml")}
+        """A workflow missing here could finish last, and then the PR would wait for the sweep."""
+        on = [_workflow(path.name) for path in _WORKFLOWS.glob("*.yml")]
         names = {
-            workflow["name"] for workflow in on.values()
+            workflow["name"] for workflow in on
             if "pull_request" in ([workflow[True]] if isinstance(workflow[True], str) else workflow[True])
         }
         assert set(_workflow(self._FILE)[True]["workflow_run"]["workflows"]) == names
 
-    def test_only_this_repositorys_dependabot_branches_reach_the_write_token(self) -> None:
-        condition = self._job()["if"]
-        assert "github.event.workflow_run.head_repository.full_name == github.repository" in condition
-        assert "startsWith(github.event.workflow_run.head_branch, 'dependabot/')" in condition
-        assert "||" not in condition
+    def test_only_the_sweep_and_this_repositorys_dependabot_branches_start_it(self) -> None:
+        assert set(_workflow(self._FILE)[True]) == {"workflow_run", "schedule"}
+        assert " ".join(self._job()["if"].split()) == (
+            "${{ github.event_name == 'schedule' || (github.event.workflow_run.event == 'pull_request' "
+            "&& github.event.workflow_run.conclusion == 'success' "
+            "&& github.event.workflow_run.head_repository.full_name == github.repository "
+            "&& startsWith(github.event.workflow_run.head_branch, 'dependabot/')) }}"
+        )
 
-    def test_text_from_the_pr_never_reaches_the_shell_as_code(self) -> None:
-        for step in self._job()["steps"]:
-            assert "${{" not in step["run"], step["name"]
+    def test_no_expression_is_pasted_into_the_script(self) -> None:
+        [step] = self._job()["steps"]
+        assert "${{" not in step["run"]
 
 
 def test_relock_guard_validates_the_token() -> None:
