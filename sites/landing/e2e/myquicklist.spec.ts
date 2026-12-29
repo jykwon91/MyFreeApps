@@ -58,7 +58,7 @@ test("the landing page links to both pages and they link to each other", async (
 
 test("the support address is a mailto link on the support page only", async ({ page }) => {
   await page.goto(`${ORIGIN}/myquicklist/support/`);
-  await expect(page.locator("a.support-email")).toHaveAttribute("href", /^mailto:.+@.+/);
+  await expect(page.locator("a.support-email")).toHaveAttribute("href", /^mailto:mybookkeeper6@gmail\.com$/);
 
   await page.goto(`${ORIGIN}/myquicklist/privacy/`);
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);

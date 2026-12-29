@@ -143,7 +143,7 @@ def test_landing_page_files_exist() -> None:
 
 
 _SUPPORT_PAGE = _PUBLIC_DIR / "myquicklist" / "support" / "index.html"
-_SUPPORT_ADDRESS = re.compile(r"mailto:([^\"?]+)")
+_SUPPORT_EMAIL = "mybookkeeper6@gmail.com"
 
 
 def _internal_target(href: str) -> Path | None:
@@ -180,9 +180,19 @@ def test_myquicklist_support_address_is_defined_once() -> None:
         page.relative_to(_REPO_ROOT).as_posix()
         for page in sorted(_PUBLIC_DIR.rglob("*.html"))
         if page != _PUBLIC_DIR / "jason" / "index.html"
-        and _SUPPORT_ADDRESS.search(page.read_text(encoding="utf-8"))
+        and "mailto:" in page.read_text(encoding="utf-8")
     ]
-    assert holders == [_SUPPORT_PAGE.relative_to(_REPO_ROOT).as_posix()], (
-        f"The MyQuickList contact address must appear (as a mailto: link) only in "
-        f"{_SUPPORT_PAGE.relative_to(_REPO_ROOT).as_posix()}; found it in {holders}."
+    support = _SUPPORT_PAGE.relative_to(_REPO_ROOT).as_posix()
+    assert holders == [support], (
+        f"The MyQuickList contact address must be a mailto: link only in {support}; "
+        f"found mailto: links in {holders}."
     )
+    assert f"mailto:{_SUPPORT_EMAIL}" in _SUPPORT_PAGE.read_text(encoding="utf-8"), (
+        f"{support} must link mailto:{_SUPPORT_EMAIL}, the support address."
+    )
+    elsewhere = [
+        page.relative_to(_REPO_ROOT).as_posix()
+        for page in sorted(_PUBLIC_DIR.rglob("*.html"))
+        if page != _SUPPORT_PAGE and _SUPPORT_EMAIL in page.read_text(encoding="utf-8")
+    ]
+    assert not elsewhere, f"{_SUPPORT_EMAIL} is defined in {support} only; also found in {elsewhere}."

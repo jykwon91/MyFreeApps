@@ -26,7 +26,7 @@
 
     <main class="doc">
       <h1>MyQuickList privacy policy</h1>
-      <p class="doc-meta">Effective December 28, 2026</p>
+      <p class="doc-meta">Effective December 29, 2026</p>
 
       <p>
         MyQuickList is a private, sign-in-only notes app. It has one owner and no public
@@ -50,13 +50,19 @@
         </li>
         <li>
           Error reports sent by the app when something breaks: the app version, the screen, and
-          the error message and stack. They are kept for 30 days.
+          the error message and stack. The phone app sends these to the app's own server, which
+          removes obvious secrets such as email addresses and tokens; they are kept for 30
+          days.
         </li>
       </ul>
       <p>
-        Your data is stored on the operator's server in the United States. On your phone, the
-        sign-in session is kept in the phone's secure storage. A note that could not be saved
-        stays in the app so you can retry it.
+        Your data is stored on the operator's server in the United States.
+      </p>
+      <p>
+        On your phone, the sign-in session is kept in the phone's secure storage. A note you
+        save with no signal is kept in a database on the phone until it reaches the server; it
+        is removed from the phone once it syncs. Signing out asks first if notes have not
+        synced yet, and signing out anyway clears them from the phone.
       </p>
 
       <h2 id="shared">Who else receives data</h2>
@@ -69,22 +75,24 @@
           this app does not use it for anything else.
         </li>
         <li>
-          <strong>Cloudflare Turnstile.</strong> A captcha on the sign-in screen. It
-          receives what a captcha normally sees, such as your network address and browser or
-          device details.
+          <strong>Cloudflare Turnstile.</strong> A captcha on the sign-in screen, shown in the
+          phone app inside a small embedded web view. It receives what a captcha normally
+          sees, such as your network address and browser or device details.
         </li>
         <li>
-          <strong>Sentry.</strong> Receives error reports from the server. The server is set up
-          to leave out request bodies (so note text), cookies and user identity.
+          <strong>Sentry.</strong> Receives error reports from the server (not from the phone
+          app). The server is set up to leave out request bodies (so note text), cookies and
+          user identity.
         </li>
         <li>
           <strong>An email delivery service.</strong> Sends account emails such as password
           reset and email verification. It receives your address and the message.
         </li>
         <li>
-          <strong>Apple and Expo.</strong> Apple distributes the app. Expo provides the build
-          and app update service and receives standard device and app-version information when
-          the app checks for updates.
+          <strong>Apple and Expo.</strong> Apple distributes the app. Expo's update service
+          (EAS Update) delivers app updates over the air: the app checks it when it opens.
+          That request carries technical details such as the app's version, platform and
+          update channel. It does not include your notes.
         </li>
       </ul>
       <p>
