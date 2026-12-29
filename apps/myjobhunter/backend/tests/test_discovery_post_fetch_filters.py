@@ -18,6 +18,7 @@ def _posting(**overrides):
         "source_publisher": "LinkedIn",
         "salary_min": None,
         "salary_period": SalaryPeriod.ANNUAL,
+        "salary_currency": "USD",
     }
     base.update(overrides)
     return base
