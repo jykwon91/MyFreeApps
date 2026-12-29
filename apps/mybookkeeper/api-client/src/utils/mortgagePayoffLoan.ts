@@ -8,10 +8,11 @@ import type { PayoffAmounts } from "../types/mortgage/payoff-amounts";
 import type { PayoffAnalysis } from "../types/mortgage/payoff-analysis";
 import type { PayoffFieldProblems } from "../types/mortgage/payoff-field-problems";
 import type { PayoffLoanFields } from "../types/mortgage/payoff-loan-fields";
+import type { PayoffLoanTerms } from "../types/mortgage/payoff-loan-terms";
 import { centsToMoneyText } from "./centsToMoneyText";
 import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { moneyTextToCents } from "./moneyTextToCents";
-import { balanceAfterPayments, comparePayoff, monthlyInterestCents } from "./mortgagePayoff";
+import { balanceAfterPayments, comparePayoff, monthlyInterestCents, simulatePayoff } from "./mortgagePayoff";
 
 /** A stored loan and what was typed over it, turned into what the payoff calculator shows. */
 
@@ -53,13 +54,12 @@ function fieldProblem(text: string, missing: string, unreadable: string): string
  * date are counted as made, so extra money starts with the next one. A balance
  * typed here is taken as today's.
  */
-export function analyzeLoanPayoff(
+export function payoffLoanTerms(
   mortgage: Mortgage,
   typed: Partial<PayoffLoanFields>,
-  amounts: PayoffAmounts,
   decimalSeparator: DecimalSeparator,
   today: string,
-): PayoffAnalysis {
+): PayoffLoanTerms {
   const fields = { ...payoffFieldsFromMortgage(mortgage, decimalSeparator), ...typed };
   const balanceCents = positiveCents(fields.balance, decimalSeparator);
   const rate = ratePct(fields.rate, decimalSeparator);
@@ -85,22 +85,53 @@ export function analyzeLoanPayoff(
   if (owedCents === 0) {
     return { kind: "incomplete", problems: { balance: "Should be paid off by now. Enter today's balance" } };
   }
-  const comparison = comparePayoff({ balanceCents: owedCents, ratePct: rate, monthlyPaymentCents, ...amounts });
-  if (comparison === null) {
+  const schedule = simulatePayoff({
+    balanceCents: owedCents,
+    ratePct: rate,
+    monthlyPaymentCents,
+    extraMonthlyCents: 0,
+    lumpSumCents: 0,
+  });
+  if (schedule === null) {
     return { kind: "payment_too_low", monthlyInterestCents: monthlyInterestCents(owedCents, rate) };
   }
+  return {
+    kind: "ready",
+    balanceCents: owedCents,
+    ratePct: rate,
+    monthlyPaymentCents,
+    paidThrough: format(addMonths(asOf, paymentsMade), "yyyy-MM-dd"),
+  };
+}
 
-  const payoffMonth = (months: number) => addMonths(asOf, paymentsMade + months);
+/** The ISO date ``months`` payments after ``paidThrough``. */
+export function payoffDate(paidThrough: string, months: number): string {
+  return format(addMonths(parseISO(paidThrough), months), "yyyy-MM-dd");
+}
+
+export function analyzeLoanPayoff(
+  mortgage: Mortgage,
+  typed: Partial<PayoffLoanFields>,
+  amounts: PayoffAmounts,
+  decimalSeparator: DecimalSeparator,
+  today: string,
+): PayoffAnalysis {
+  const terms = payoffLoanTerms(mortgage, typed, decimalSeparator, today);
+  if (terms.kind !== "ready") return terms;
+  const comparison = comparePayoff({ ...terms, ...amounts });
+  // The required payment pays this loan off, so more than it does too.
+  if (comparison === null) throw new Error("A loan that pays off as agreed has no comparison");
+
+  const payoffDateWithout = payoffDate(terms.paidThrough, comparison.without.months);
   const maturity = mortgage.maturity_date === null ? null : parseISO(mortgage.maturity_date);
   return {
     kind: "ready",
     comparison,
-    payoffDateWithout: format(payoffMonth(comparison.without.months), "yyyy-MM-dd"),
-    payoffDateWith: format(payoffMonth(comparison.with.months), "yyyy-MM-dd"),
+    payoffDateWithout,
+    payoffDateWith: payoffDate(terms.paidThrough, comparison.with.months),
     maturityMismatch:
       maturity !== null &&
-      Math.abs(differenceInCalendarMonths(payoffMonth(comparison.without.months), maturity)) >
-        PAYOFF_MATURITY_MISMATCH_MONTHS,
+      Math.abs(differenceInCalendarMonths(parseISO(payoffDateWithout), maturity)) > PAYOFF_MATURITY_MISMATCH_MONTHS,
   };
 }
 

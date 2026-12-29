@@ -69,6 +69,10 @@ test.describe("Mortgage payoff calculator", () => {
       await expect(page.getByTestId("payoff-interest-saved")).toHaveText(/^\$[\d,]+$/);
       await expect(page).toHaveURL(/extra=200/);
 
+      // All loans together: the higher rate is the one to start with.
+      await expect(page.getByTestId(`payoff-row-${highId}`)).toContainText("Best");
+      await expect(page.getByTestId(`payoff-row-${highId}`)).toContainText("Debt-free");
+
       await page.getByTestId(`payoff-row-${lowId}`).click();
       await expect(page.getByTestId("payoff-loan-select")).toHaveValue(lowId);
       const saved = await page.getByTestId("payoff-interest-saved").textContent();

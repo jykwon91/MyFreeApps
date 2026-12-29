@@ -149,7 +149,12 @@ describe("Mortgage payoff calculator", () => {
       "payoff-row-mtg-low",
       "payoff-row-mtg-none",
     ]);
-    expect(rows[0]).toHaveTextContent("Saves $");
+    expect(rows[0]).toHaveTextContent("Best");
+    expect(rows[0]).toHaveTextContent(/Saves \$[\d,]+Debt-free \w{3} \d{4}/);
+    expect(rows[1]).not.toHaveTextContent("Best");
+    expect(screen.getByTestId("payoff-baseline")).toHaveTextContent("Required payments only: debt-free");
+    expect(screen.getByTestId("payoff-left-out")).toBeInTheDocument();
+    expect(screen.getByTestId("payoff-own-note")).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent("Needs a rate");
 
     await userEvent.click(rows[2]);
@@ -160,6 +165,47 @@ describe("Mortgage payoff calculator", () => {
 
     await userEvent.type(screen.getByTestId("payoff-rate-input"), "3");
     expect(screen.getByTestId("payoff-interest-saved")).toBeInTheDocument();
+  });
+
+  it("puts the shorter, higher-rate loan first though the longer one saves more on its own", async () => {
+    const loan = (id: string, interest_rate: string, current_balance_cents: number, payment: number) => ({
+      ...LOW,
+      id,
+      interest_rate,
+      current_balance_cents,
+      monthly_principal_cents: payment,
+      monthly_interest_cents: 0,
+    });
+    mockMortgages = [
+      loan("middle", "7.125", 33_000_000, 222_327),
+      loan("high", "8.250", 18_000_000, 174_625),
+    ];
+    renderPage("/mortgages/payoff?extra=300");
+    const rows = within(screen.getByTestId("payoff-which-first")).getAllByRole("button");
+    expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual(["payoff-row-high", "payoff-row-middle"]);
+    expect(rows[0]).toHaveTextContent("Best");
+
+    const ownSaving = () => Number(screen.getByTestId("payoff-interest-saved").textContent?.replace(/\D/g, ""));
+    const high = ownSaving();
+    await userEvent.click(rows[1]);
+    expect(ownSaving()).toBeGreaterThan(high);
+  });
+
+  it("shows the rate the comparison used when one is typed", async () => {
+    renderPage("/mortgages/payoff?loan=mtg-low&extra=100");
+    const rate = screen.getByTestId("payoff-rate-input");
+    await userEvent.clear(rate);
+    await userEvent.type(rate, "4");
+    const row = screen.getByTestId("payoff-row-mtg-low");
+    expect(row).toHaveTextContent("4%");
+    expect(row).not.toHaveTextContent("2.990%");
+  });
+
+  it("marks nothing best until there is an amount", () => {
+    renderPage();
+    const list = screen.getByTestId("payoff-which-first");
+    expect(list).not.toHaveTextContent("Best");
+    expect(within(list).getAllByRole("button")[0]).toHaveTextContent("Enter an amount");
   });
 
   it("resets what was typed over a loan", async () => {

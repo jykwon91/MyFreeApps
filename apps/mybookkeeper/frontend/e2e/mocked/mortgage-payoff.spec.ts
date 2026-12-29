@@ -37,8 +37,12 @@ const LOAN: Mortgage = {
 };
 
 const LIST = {
-  items: [LOAN, { ...LOAN, id: "00000000-0000-0000-0000-0000000000f2", interest_rate: null, rate_type: "fixed" }],
-  total: 2,
+  items: [
+    LOAN,
+    { ...LOAN, id: "00000000-0000-0000-0000-0000000000f3", interest_rate: "3.000" },
+    { ...LOAN, id: "00000000-0000-0000-0000-0000000000f2", interest_rate: null, rate_type: "fixed" },
+  ],
+  total: 3,
   has_more: false,
 };
 

@@ -1369,6 +1369,8 @@
         "frontend/src/app/features/mortgage-payoff/",
         "api-client/src/utils/mortgagePayoff.ts",
         "api-client/src/utils/mortgagePayoffLoan.ts",
+        "api-client/src/utils/mortgagePayoffStarts.ts",
+        "frontend/src/shared/types/mortgage/payoff-start-row.ts",
         "api-client/src/constants/mortgagePayoff.ts",
         "api-client/src/utils/mortgageFormat.ts",
         "api-client/src/store/mortgagesApi.ts",

@@ -8,6 +8,7 @@ import {
   payoffAmountCents,
   payoffFieldsFromMortgage,
 } from "@mybookkeeper/api-client/utils/mortgagePayoffLoan";
+import { comparePayoffStarts } from "@mybookkeeper/api-client/utils/mortgagePayoffStarts";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
 import type { PayoffAmounts } from "@mybookkeeper/api-client/types/mortgage/payoff-amounts";
 import type { PayoffLoanFields } from "@mybookkeeper/api-client/types/mortgage/payoff-loan-fields";
@@ -77,6 +78,8 @@ export function usePayoffCalculator(mortgages: readonly Mortgage[]) {
         return rest;
       }),
     analysis: analyze(loan),
-    comparisons: ordered.map((mortgage) => ({ mortgage, analysis: analyze(mortgage) })),
+    loans: ordered,
+    analyze,
+    startComparison: comparePayoffStarts(mortgages, typed, amounts, NUMBER_INPUT_DECIMAL_SEPARATOR, today),
   };
 }
