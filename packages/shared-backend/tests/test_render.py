@@ -3,7 +3,7 @@ registry_images guard.
 
 These tests are intentionally narrow — they only cover the new helper, not the
 full render pipeline (that's covered by TestInfraTemplateDrift in
-test_app_conformance.py via the diff_app call).
+test_conformance_edge.py via the diff_app call).
 """
 from __future__ import annotations
 

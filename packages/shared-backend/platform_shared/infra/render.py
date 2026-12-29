@@ -3,7 +3,7 @@
 Templates live in `infra/templates/`. Per-app config in `apps/<slug>/app.yaml`.
 Rendered output is checked in alongside the template — the templates are the
 source of truth; the conformance test in
-`tests/test_app_conformance.py::TestInfraTemplateDrift` diffs rendered output
+`tests/test_conformance_edge.py::TestInfraTemplateDrift` diffs rendered output
 vs checked-in to surface drift.
 
 CLI:
@@ -68,7 +68,7 @@ Boolean flags (optional, all default false/disabled when absent):
   mobile_sign_in          bool   False for a phone app with no sign-in (MGA: a public
                                  read-only library). Default true. Only with ``mobile:
                                  true``. Without sign-in the backend needs no
-                                 /auth/mobile routes (test_app_conformance.py).
+                                 /auth/mobile routes (test_conformance_client_errors.py).
   mobile_release          bool   True to ship the phone app to installed store copies:
                                  renders mobile-update-<slug>.yml (EAS Update over the
                                  air, once the merged PR's mobile CI passed, refused when the
@@ -77,7 +77,7 @@ Boolean flags (optional, all default false/disabled when absent):
                                  Only with ``mobile: true``. The app then needs
                                  expo-updates, ``runtimeVersion`` policy fingerprint,
                                  ``updates.url`` and the eas.json channels
-                                 (test_app_conformance.py::TestMobileReleaseConfigured).
+                                 (test_conformance_mobile_release.py::TestMobileReleaseConfigured).
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.

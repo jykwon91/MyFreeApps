@@ -3,7 +3,7 @@
 A report with a token the server would refuse anywhere else (expired, a user
 who can't sign in, a phone session that was signed out) is stored as signed
 out, not refused: the error still gets seen. Every app with a phone has this file
-(``test_app_conformance.py`` keeps the tests identical).
+(``test_conformance_client_errors.py`` keeps the tests identical).
 
 App-specific: MyBookkeeper's unit tests run the app on an empty in-memory SQLite,
 so ``http`` binds the app's own sessions to ``MBK_TEST_POSTGRES_URL`` (a migrated

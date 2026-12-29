@@ -171,7 +171,7 @@ def create_app_lifespan(
             boot guards.
         audit_config: The app's ``AUDIT_CONFIG`` from ``app/core/audit.py``
             — what the audit listener masks and skips. Every app passes it
-            (tests/test_app_conformance.py enforces this). None is the
+            (tests/test_conformance_boot_guards.py enforces this). None is the
             legacy path for MGA only: the configuration is read from the
             import-time registry (``registered_audit_config``), which
             refuses to boot when nothing was registered. Either way boot
@@ -184,7 +184,7 @@ def create_app_lifespan(
             don't need error monitoring (e.g. single-user casual apps)
             omit it and the Sentry init is skipped entirely. Mirrors the
             bucket_init opt-out shape; the SENTRY_EXEMPT allowlist in
-            tests/test_app_conformance.py records which apps opt out.
+            tests/test_conformance_boot_guards.py records which apps opt out.
         bucket_init: Optional callable that verifies MinIO bucket
             existence at startup. Defaults to a no-op for apps that
             don't use object storage. Most apps pass their
@@ -219,7 +219,7 @@ def create_app_lifespan(
             (MBK, MJH, MyLanguageTutor); MGA passes ``settings.enable_classifier``.
             An app where Claude is an optional add-on that degrades to a 503
             (MyRecipes) or that never calls Claude (MyPizzaTracker) passes
-            False. tests/test_app_conformance.py makes every app state which.
+            False. tests/test_conformance_boot_guards.py makes every app state which.
         prune_client_errors: Optional. The hook from
             ``client_error_report_service.build_client_error_prune_hook`` for an
             app that mounts ``POST /errors`` (its ``app/api/client_errors.py``

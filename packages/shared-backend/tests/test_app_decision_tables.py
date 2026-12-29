@@ -10,24 +10,30 @@ from __future__ import annotations
 
 from platform_shared.infra import render as _render
 
-from tests.test_app_conformance import (
-    _ANTHROPIC_REQUIRED,
-    _BODY_LIMITED_APPS,
+from tests.conformance_support import _REPO_ROOT
+from tests.test_conformance_accounts import (
     _EXPLICIT_ENVIRONMENT_EXEMPT,
-    _FOCUS_LISTENERS_PENDING,
-    _LEGACY_AUDIT_REGISTRY_APPS,
-    _NO_AUTO_DEPLOY,
-    _OPTIONAL_SIGN_IN_ROUTES,
     _PASSWORD_RESET_HOOK_EXEMPT,
-    _POST_DEPLOY_APPS,
-    _REPO_ROOT,
-    _SENTRY_EXEMPT,
-    _SERVE_ONLY_BUNDLE_APPS,
-    _SHUTDOWN_DRAIN_EXEMPT,
+)
+from tests.test_conformance_app_pages import (
     _SUPPORT_LINK_FILE,
     _SUPPORT_ROUTING_FILE,
-    _TWO_TIER_LIMITERS,
 )
+from tests.test_conformance_boot_guards import (
+    _ANTHROPIC_REQUIRED,
+    _LEGACY_AUDIT_REGISTRY_APPS,
+    _SENTRY_EXEMPT,
+)
+from tests.test_conformance_client_errors import _OPTIONAL_SIGN_IN_ROUTES
+from tests.test_conformance_deploy_config import _POST_DEPLOY_APPS
+from tests.test_conformance_deploy_gate import _NO_AUTO_DEPLOY
+from tests.test_conformance_edge import (
+    _BODY_LIMITED_APPS,
+    _FOCUS_LISTENERS_PENDING,
+)
+from tests.test_conformance_limiters import _TWO_TIER_LIMITERS
+from tests.test_conformance_runtime_limits import _SHUTDOWN_DRAIN_EXEMPT
+from tests.test_conformance_web_bundle import _SERVE_ONLY_BUNDLE_APPS
 
 _ALL_APPS = set(_render._list_apps(_REPO_ROOT))
 
@@ -39,7 +45,7 @@ def test_every_app_is_in_every_decision_table() -> None:
     }
     missing = {name: sorted(_ALL_APPS - apps) for name, apps in tables.items() if _ALL_APPS - apps}
     stale = {name: sorted(apps - _ALL_APPS) for name, apps in tables.items() if apps - _ALL_APPS}
-    assert not missing, f"packages/shared-backend/tests/test_app_conformance.py: add the app to {missing}"
+    assert not missing, f"packages/shared-backend/tests/ (the test_conformance_*.py module that owns the table): add the app to {missing}"
     assert not stale, f"these tables name an app that no longer exists: {stale}"
 
 
@@ -58,7 +64,7 @@ def test_no_opt_out_list_names_an_app_that_no_longer_exists() -> None:
         "_OPTIONAL_SIGN_IN_ROUTES": set(_OPTIONAL_SIGN_IN_ROUTES),
     }
     stale = {name: sorted(apps - _ALL_APPS) for name, apps in opt_outs.items() if apps - _ALL_APPS}
-    assert not stale, f"these opt-out lists in test_app_conformance.py name an app that no longer exists: {stale}"
+    assert not stale, f"these opt-out lists in the test_conformance_*.py modules name an app that no longer exists: {stale}"
 
 
 def test_every_app_has_a_support_routing_and_login_file() -> None:

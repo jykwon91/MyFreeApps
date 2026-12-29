@@ -353,7 +353,7 @@ class TestSentryFirst:
 
 class TestInitSentryOptional:
     """init_sentry defaults to None. Apps that opt out of Sentry (see
-    _SENTRY_EXEMPT in tests/test_app_conformance.py) omit it entirely;
+    _SENTRY_EXEMPT in tests/test_conformance_boot_guards.py) omit it entirely;
     the Sentry init is skipped without weakening the other boot guards.
     Mirrors the bucket_init default-noop opt-out shape."""
 

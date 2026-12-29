@@ -39,7 +39,7 @@ const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 test.describe("Turnstile widget on registration", () => {
   // Skip the entire describe if the test environment doesn't have
   // Turnstile keys wired. The conformance tests in
-  // platform_shared/tests/test_app_conformance.py guard the BUILD-time
+  // platform_shared/tests/test_conformance_web_bundle.py guard the BUILD-time
   // wiring; these E2E tests guard the RUNTIME widget rendering.
   test.beforeEach(async ({ page }) => {
     await page.goto("/login");

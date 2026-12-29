@@ -1,0 +1,349 @@
+"""Conformance: rules for phone-app source (own website, dialogs, picked documents, captcha, two-step errors)."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from tests.conformance_support import (
+    _PHONE_APPS,
+    _PHONE_APP_MOBILE_DIRS,
+    _PHONE_SIGN_IN_APPS,
+    _REPO_ROOT,
+    _has_phone_sign_in,
+    _read,
+)
+
+
+# What a phone app that sends people to its own website was built from. Opening any other site is fine.
+_OWN_WEBSITE_PIECES = re.compile(r"\b(?:ComingToApp\w*|COMING_TO_APP\w*|WebLink\w*|useOpenWebsite|[wW]ebPath)\b")
+# The website's URL written straight into a call to one of the phone's browser openers. A grep: a URL
+# built into a variable first, or behind a nested call's ")", isn't seen.
+_OPENS_OWN_WEBSITE = re.compile(
+    r"\b(?:openLink|openURL|openWebsite|openBrowserAsync|openAuthSessionAsync)\s*\([^)]*\b(?:WEB_BASE_URL|webBaseUrl)\b"
+)
+# A public Turnstile site key: Cloudflare's, `0x` and then at least 16 letters, digits, - or _.
+_TURNSTILE_SITE_KEY = re.compile(r"0x[A-Za-z0-9_-]{16,}")
+# The default of the phone's site key, as written in mobile/src/constants/api.ts.
+_TURNSTILE_DEFAULT = re.compile(r'\bTURNSTILE_SITE_KEY\s*=\s*process\.env\.EXPO_PUBLIC_TURNSTILE_SITE_KEY\s*\?\?\s*"([^"]*)"')
+
+
+def _phone_source_files() -> list[Path]:
+    """Every phone app's code, the shared phone package's (its separate entries too), and the scaffold's:
+    tests left out."""
+    shared = _REPO_ROOT / "packages" / "shared-mobile"
+    roots = [
+        _REPO_ROOT.joinpath(*mobile, folder)
+        for mobile in _PHONE_APP_MOBILE_DIRS
+        for folder in ("app", "src")
+    ] + [shared / "src"]
+    nested = [
+        path
+        for root in roots
+        if root.is_dir()
+        for path in root.rglob("*.ts*")
+        if "__tests__" not in path.parts and "node_modules" not in path.parts
+    ]
+    return sorted([*nested, *shared.glob("*.ts*")])
+
+
+class TestPhoneAppsNeverOpenTheirOwnWebsite:
+    """A phone app never has a screen, tab, menu row or link that just opens that app's own website.
+
+    Every app builds the screen natively or leaves it out. ComingToAppScreen, WebLink, useOpenWebsite
+    and the `webPath` on a tab or menu row were how an app handed a page to the website, so none may
+    come back, and neither may handing the website's URL to the browser. The Turnstile WebView loading
+    the website's origin for the captcha is not a hand-off. (Sign-in's props make TypeScript refuse a
+    sign-in screen with no in-app path; that is checked by `tsc`, not here.)
+    """
+
+    _RULE = (
+        "a phone app must never have a screen, tab, menu row or link that just opens that app's own "
+        "website. Build the screen in the app, or leave the page out of the phone and say why in "
+        "screen-map.yaml. Opening another site (an authenticator app, a donation page) is fine."
+    )
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = {path.relative_to(_REPO_ROOT).parts[:2] for path in _phone_source_files()}
+        assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= scanned
+        # The package's separate entries sit beside its src folder.
+        entries = {_REPO_ROOT / "packages" / "shared-mobile" / name for name in ("captcha.ts", "documentPicker.ts")}
+        assert entries <= set(_phone_source_files())
+
+    @pytest.mark.parametrize(
+        "pattern, source",
+        [
+            (_OWN_WEBSITE_PIECES, "<ComingToAppScreen title={x} />"),
+            (_OWN_WEBSITE_PIECES, "<WebLink label={x} />"),
+            (_OWN_WEBSITE_PIECES, "const open = useOpenWebsite();"),
+            (_OWN_WEBSITE_PIECES, "{ name: 'index', title: 'Home', webPath: '/' }"),
+            (_OWN_WEBSITE_PIECES, "webPath?: WebPath;"),
+            (_OWN_WEBSITE_PIECES, '<MenuRow webPath="/x" />'),
+            (_OWN_WEBSITE_PIECES, "const { webPath } = row;"),
+            (_OPENS_OWN_WEBSITE, "await WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/settings`);"),
+            (_OPENS_OWN_WEBSITE, "await openLink(`${WEB_BASE_URL}/documents`);"),
+            (_OPENS_OWN_WEBSITE, "void Linking.openURL(buildUrl(webBaseUrl, path))"),
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, pattern: re.Pattern[str], source: str) -> None:
+        assert pattern.search(source), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "const webPaths = routes;",
+            "openLink(provider.external_url);",
+            "turnstile(TURNSTILE_SITE_KEY, WEB_BASE_URL);",
+            "const link = buildApplyUrl(WEB_BASE_URL, slug);",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _OWN_WEBSITE_PIECES.search(source)
+        assert not _OPENS_OWN_WEBSITE.search(source)
+
+    def test_no_phone_code_hands_a_page_to_the_website(self) -> None:
+        found: dict[str, list[str]] = {}
+        for path in _phone_source_files():
+            text = path.read_text(encoding="utf-8")
+            hits = sorted({m.group(0) for pattern in (_OWN_WEBSITE_PIECES, _OPENS_OWN_WEBSITE) for m in pattern.finditer(text)})
+            if hits:
+                found[path.relative_to(_REPO_ROOT).as_posix()] = hits
+        assert not found, f"{found}: {self._RULE}"
+
+
+# The native dialog reached by name, as a second guard behind the import rule below.
+_NATIVE_DIALOG_CALL = re.compile(r"\bAlert\s*(?:\.\s*alert|\[\s*[\"']alert[\"']\s*\])\s*\(")
+# `import { Alert, type AlertButton as B } from "react-native"`: what is inside the braces.
+_REACT_NATIVE_NAMED_IMPORT = re.compile(r"import\s*\{([^}]*)\}\s*from\s*[\"']react-native[\"']")
+# `Alert` taken as a value, under its own name or an alias: not `type Alert`, not `AlertButton`.
+_ALERT_VALUE_SPECIFIER = re.compile(r"(?<![\w$])(?<!type\s)Alert(?![\w$])")
+_REACT_NATIVE_NAMESPACE_ALERT = re.compile(r"\bRN\s*\.\s*Alert\b|require\(\s*[\"']react-native[\"']\s*\)\s*\.\s*Alert\b")
+_DIALOG_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "askChoice.ts"
+
+
+def _opens_native_dialog(source: str) -> bool:
+    """Whether the source takes React Native's `Alert` as a value (so can open a dialog under any name)."""
+    for named in _REACT_NATIVE_NAMED_IMPORT.finditer(source):
+        for specifier in named.group(1).split(","):
+            if _ALERT_VALUE_SPECIFIER.match(specifier.strip()):
+                return True
+    return bool(_NATIVE_DIALOG_CALL.search(source) or _REACT_NATIVE_NAMESPACE_ALERT.search(source))
+
+
+class TestPhoneDialogsGoThroughAskChoice:
+    """A phone app asks every question through `askChoice` (@platform/mobile), never `Alert.alert`.
+
+    Android dismisses a dialog with its Back key or a tap outside only when the dialog is
+    `cancelable`, which `Alert.alert` is not by default: the key did nothing, so the dialog could not be
+    left. `askChoice` makes every dialog cancelable and maps a dismissal to its first, safe button, so
+    a dismissal can never confirm what the dialog asks (a delete, a discard, a sign-out).
+    """
+
+    _RULE = (
+        "ask through askChoice(title, message, [cancelButton, ...]) from @platform/mobile: Android's Back "
+        "key and a tap outside dismiss a dialog only when it is cancelable, and askChoice also makes "
+        "that dismissal choose the cancel button, never a confirmation."
+    )
+
+    def test_the_scan_reaches_the_code_it_guards(self) -> None:
+        scanned = set(_phone_source_files())
+        assert _DIALOG_HELPER in scanned
+        assert {("apps", app) for app in _PHONE_APPS} <= {path.relative_to(_REPO_ROOT).parts[:2] for path in scanned}
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "Alert.alert('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "    Alert.alert(\n      title,",
+            "Alert . alert(title, body);",
+            "import { Alert } from 'react-native';",
+            "import { Text, Alert, View } from \"react-native\";",
+            "import {\n  Alert as RNAlert,\n  Text,\n} from 'react-native';",
+            "import { Alert as RNAlert } from 'react-native';\nRNAlert.alert(title);",
+            "import { Alert } from 'react-native';\nconst { alert } = Alert;\nalert(title);",
+            "import { Alert } from 'react-native';\nAlert['alert'](title, body);",
+            "RN.Alert.alert(title);",
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
+        assert _opens_native_dialog(source), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "askChoice('Delete?', 'Gone.', [{ text: 'Cancel', style: 'cancel' }]);",
+            "import { Text, View } from 'react-native';",
+            "import { type AlertButton, Text } from 'react-native';",
+            "import { Alert as Unused } from 'not-react-native';",
+            "import type { Alert } from 'react-native';\n",
+            "import { type Alert, Text } from 'react-native';",
+            "import { Text, type AlertOptions } from 'react-native';",
+            "const alertCount = alerts.length;",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _opens_native_dialog(source), source
+
+    def test_the_helper_is_the_only_place_that_opens_a_native_dialog(self) -> None:
+        assert _opens_native_dialog(_DIALOG_HELPER.read_text(encoding="utf-8"))
+        found = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if path != _DIALOG_HELPER and _opens_native_dialog(path.read_text(encoding="utf-8"))
+        ]
+        assert not found, f"{found}: {self._RULE}"
+
+
+_LIBRARY_DOCUMENT_PICK = re.compile(r"\bgetDocumentAsync\b")
+_DOCUMENT_PICK = re.compile(r"\bopenDocumentPicker\s*\(")
+_DOCUMENT_PICK_HELPER = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "utils" / "openDocumentPicker.ts"
+_PICKER_COPIES_AT_LAUNCH = re.compile(r"^\s+clearPickerCopies\(\);", re.MULTILINE)
+_PICKER_COPIES_AT_SIGN_OUT = re.compile(r"onAccountLeft\(session,.*?\bclearPickerCopies\b", re.DOTALL)
+
+
+def _apps_that_pick_documents() -> list[str]:
+    return [
+        app
+        for app in _PHONE_APPS
+        if any(
+            _DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
+            for path in _phone_source_files()
+            if path.relative_to(_REPO_ROOT).parts[:2] == ("apps", app)
+        )
+    ]
+
+
+class TestPhonePickedDocumentsAreNotLeftBehind:
+    """A document picked on a phone is someone's paperwork, and picking it makes copies nothing else removes.
+
+    iOS's picker copies each chosen file into tmp/<bundle id>-Inbox and expo-document-picker hands back a
+    second copy in the cache. So every pick goes through openDocumentPicker (@platform/mobile/documentPicker),
+    which keeps the second copy and removes the first, and every app that picks documents clears what's left
+    with clearPickerCopies at launch and when the account leaves the phone.
+    """
+
+    def test_the_scan_finds_the_apps_that_pick_documents(self) -> None:
+        assert {"mybookkeeper", "myjobhunter", "mygamingassistant"} <= set(_apps_that_pick_documents())
+
+    @pytest.mark.parametrize(
+        "source, is_bare",
+        [
+            ("await DocumentPicker.getDocumentAsync({ type });", True),
+            ('import { getDocumentAsync } from "expo-document-picker";', True),
+            ("await openDocumentPicker({ type });", False),
+            ('import type { DocumentPickerAsset } from "expo-document-picker";', False),
+        ],
+    )
+    def test_the_scan_recognises_a_pick_made_without_the_helper(self, source: str, is_bare: bool) -> None:
+        assert bool(_LIBRARY_DOCUMENT_PICK.search(source)) is is_bare, source
+
+    def test_only_the_shared_helper_calls_the_picker(self) -> None:
+        bare = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if path != _DOCUMENT_PICK_HELPER and _LIBRARY_DOCUMENT_PICK.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not bare, f"{bare}: pick with openDocumentPicker, from @platform/mobile/documentPicker"
+
+    def test_the_helper_takes_a_copy_and_removes_ios_own(self) -> None:
+        helper = _DOCUMENT_PICK_HELPER.read_text(encoding="utf-8")
+        assert "getDocumentAsync({ ...request, copyToCacheDirectory: true })" in helper
+        assert re.search(r"finally\s*\{\s*clearPickerInbox\(\);", helper)
+
+    @pytest.mark.parametrize("app", _apps_that_pick_documents())
+    def test_app_clears_picked_copies_at_launch_and_sign_out(self, app: str) -> None:
+        mobile = _REPO_ROOT / "apps" / app / "mobile"
+        layout = (mobile / "app" / "_layout.tsx").read_text(encoding="utf-8")
+        store = (mobile / "src" / "lib" / "store.ts").read_text(encoding="utf-8")
+        assert _PICKER_COPIES_AT_LAUNCH.search(layout), f"{app}: call clearPickerCopies() at launch, in app/_layout.tsx"
+        # An app with no sign-in has no account to leave the phone.
+        if _has_phone_sign_in(app):
+            assert _PICKER_COPIES_AT_SIGN_OUT.search(store), f"{app}: call clearPickerCopies in onAccountLeft, in src/lib/store.ts"
+
+
+def _shows_captcha(mobile_root: Path) -> bool:
+    """True when any screen or component under mobile/src or mobile/app imports the shared captcha."""
+    return any(
+        "@platform/mobile/captcha" in path.read_text(encoding="utf-8")
+        for folder in ("src", "app")
+        for path in (mobile_root / folder).rglob("*.ts*")
+    )
+
+
+class TestPhoneCaptchaAppHasItsTurnstileSiteKey:
+    """Any phone app that shows the Turnstile captcha (sign-up and password reset, or a public form such as MGA's
+    Suggest a feature) needs a real site key: an empty one sends no captcha token and the backend rejects the
+    request with a 400 in production. The scaffold ships an empty default on purpose (a new app has no key yet);
+    an app that shows the captcha must set its own."""
+
+    # Sign-in apps always show it; any other phone app is found by importing the shared captcha.
+    _CAPTCHA_APPS = [
+        app for app in _PHONE_APPS if app in _PHONE_SIGN_IN_APPS or _shows_captcha(_REPO_ROOT / "apps" / app / "mobile")
+    ]
+
+    @pytest.mark.parametrize("folder", ["src", "app"])
+    def test_a_captcha_under_either_folder_is_found(self, tmp_path: Path, folder: str) -> None:
+        for name in ("src", "app"):
+            (tmp_path / name).mkdir()
+        (tmp_path / folder / "Form.tsx").write_text('import { Turnstile } from "@platform/mobile/captcha"; // café', encoding="utf-8")
+        assert _shows_captcha(tmp_path)
+
+    def test_no_captcha_import_is_not_found(self, tmp_path: Path) -> None:
+        for name in ("src", "app"):
+            (tmp_path / name).mkdir()
+        (tmp_path / "app" / "Form.tsx").write_text("export const x = 1;", encoding="utf-8")
+        assert not _shows_captcha(tmp_path)
+
+    def test_an_app_with_the_captcha_only_under_app_and_an_empty_key_fails(self, tmp_path: Path) -> None:
+        (tmp_path / "src").mkdir()
+        (tmp_path / "app").mkdir()
+        (tmp_path / "app" / "Form.tsx").write_text('import { x } from "@platform/mobile/captcha";', encoding="utf-8")
+        api = 'export const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? "";'
+        match = _TURNSTILE_DEFAULT.search(api)
+        assert _shows_captcha(tmp_path)
+        assert match is None or not _TURNSTILE_SITE_KEY.fullmatch(match.group(1))
+
+    def test_there_are_apps_to_check(self) -> None:
+        assert self._CAPTCHA_APPS
+
+    @pytest.mark.parametrize("app", _CAPTCHA_APPS)
+    def test_the_default_is_a_real_site_key(self, app: str) -> None:
+        match = _TURNSTILE_DEFAULT.search(_read("apps", app, "mobile", "src", "constants", "api.ts"))
+        assert match, f"apps/{app}/mobile/src/constants/api.ts has no `TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? \"0x...\"`."
+        assert _TURNSTILE_SITE_KEY.fullmatch(match.group(1)), (
+            f"apps/{app}/mobile/src/constants/api.ts defaults TURNSTILE_SITE_KEY to {match.group(1)!r}. "
+            "Set it to the website's Turnstile site key (the public `0x...` value: TURNSTILE_SITE_KEY in the "
+            f"backend's apps/{app}/backend/.env.docker, or the widget in the Cloudflare dashboard). "
+            "Empty means the phone sends no captcha token and the backend rejects sign-up and password reset."
+        )
+
+    @pytest.mark.parametrize("value", ["0x4AAAAAAFKb87tduSPLSZ88", "0x4AAAAAAA_a-Bcdefgh"])
+    def test_a_site_key_is_accepted(self, value: str) -> None:
+        assert _TURNSTILE_SITE_KEY.fullmatch(value)
+
+    @pytest.mark.parametrize("value", ["", "0x", "0x1", "TODO", "1x4AAAAAAAAAAAAAAAAA"])
+    def test_anything_else_is_refused(self, value: str) -> None:
+        assert not _TURNSTILE_SITE_KEY.fullmatch(value)
+
+
+class TestPhoneTwoStepMatchesServerErrors:
+    """The phone tells these errors apart by their exact text, so a reworded server
+    message would quietly turn "no setup in progress" into "wrong code"."""
+
+    _CONSTANTS = _REPO_ROOT / "packages" / "shared-mobile" / "src" / "constants" / "twoStep.ts"
+    _SERVER_FILES = [
+        _REPO_ROOT / "packages" / "shared-backend" / "platform_shared" / "api" / "totp_router.py",
+        _REPO_ROOT / "packages" / "shared-backend" / "platform_shared" / "auth" / "require_current_password.py",
+    ]
+
+    def test_every_detail_the_phone_reads_is_one_the_server_sends(self) -> None:
+        constants = self._CONSTANTS.read_text(encoding="utf-8")
+        block = re.search(r"TWO_STEP_DETAILS = \{(.*?)\} as const", constants, re.S)
+        assert block, f"TWO_STEP_DETAILS not found in {self._CONSTANTS}"
+        details = re.findall(r':\s*"([^"]+)"', block.group(1))
+        assert details, "TWO_STEP_DETAILS is empty"
+        server = "\n".join(path.read_text(encoding="utf-8") for path in self._SERVER_FILES)
+        missing = [detail for detail in details if f'"{detail}"' not in server]
+        assert not missing, f"the server no longer sends: {missing}"

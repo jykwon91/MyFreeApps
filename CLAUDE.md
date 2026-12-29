@@ -45,7 +45,7 @@ MyFreeApps/
   for signed-out callers. Charge it in a route dependency (`make_check_client_network_limit`,
   `make_check_provider_webhook_limit`), so it runs before the endpoint reads the body or raises: the
   walk fails a route whose only limit is inside its endpoint unless the test's `_LIMITED_IN_ENDPOINT`
-  gives the reason it can't be a dependency. `test_app_conformance.py` fails a backend (or the scaffold) without the test.
+  gives the reason it can't be a dependency. `test_conformance_limiters.py` fails a backend (or the scaffold) without the test.
 - Changes to `packages/` trigger deploys for all consuming apps
 - Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Tests run once, on the pull request:
   - A workflow that a deploy or phone update follows (`workflow_run`) keeps a `push` trigger, and that run has one job, `merged-pr-passed` (`.github/scripts/merged_pr_passed.py`): it fails, and nothing deploys, unless the commit is a merged PR whose `ci-gate` passed. A commit refused that way also holds back later ones whose PR was tested before it landed. Give every other job in it `if: github.event_name != 'push'`. A CI workflow nothing follows has no `push` trigger.
@@ -85,7 +85,7 @@ app has a built screen, unless the PR also changes `apps/<slug>/mobile` or its d
 
 A phone app never has a screen, tab, menu row or link that just opens that app's own website: build the
 screen in the app, or leave the page off the phone with a `not_on_mobile:` reason. `@platform/mobile` has no
-website hand-off to import, and `test_app_conformance.py` fails if `ComingToAppScreen`, `WebLink`,
+website hand-off to import, and `test_conformance_phone_apps.py` fails if `ComingToAppScreen`, `WebLink`,
 `useOpenWebsite` or a `webPath` comes back in any phone app, the shared package or the scaffold, or if the
 website's URL is passed to `openLink`/`openURL`. Sign-in's props make `tsc` refuse a screen with no in-app
 path: `onForgotPassword` is required, plus either `onCreateAccount` or `registration="invite_only"`. Opening
@@ -96,7 +96,7 @@ test fails on an empty one.
 
 A phone app with no sign-in (MGA, a public read-only library) sets `mobile_sign_in: false` in app.yaml: its
 backend then needs no `/auth/mobile` routes, but still takes `POST /errors`, and the phone app must have no sign-in
-screen or session (`test_app_conformance.py` checks both). `RootProviders` and `installErrorReporting` take no
+screen or session (`test_conformance_client_errors.py` checks both). `RootProviders` and `installErrorReporting` take no
 `session` there.
 
 Mobile versions move only with an Expo SDK upgrade (`expo install --fix`), so CI's `expo-doctor`
@@ -123,7 +123,7 @@ device.
 refuses when the native fingerprint differs from the store build; `mobile-release-<slug>.yml` is the manual
 store build and submit (both from main only, in the `mobile-update`/`mobile-release` GitHub environments, with
 eas-cli from `infra/eas-cli`'s own lockfile). The app also needs expo-updates, `runtimeVersion` policy `fingerprint` and the
-eas.json channels (`test_app_conformance.py` checks them). Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
+eas.json channels (`test_conformance_mobile_release.py` checks them). Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
 
 An app with a mobile version keeps its API types and endpoints in `apps/<slug>/api-client`, shared by its web and mobile code and held to the same platform-neutral rules as `@platform/core`. The render step copies it into the web image when `package.json` is present.
 
