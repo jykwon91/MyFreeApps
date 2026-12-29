@@ -12,7 +12,8 @@ interface RowControlsProps {
   onRemove: () => void;
 }
 
-/** Up, Down and Remove for one editor row, as the website's arrows and cross do. */
+/** Up, Down and Remove for one editor row, as the website's arrows and cross do.
+ * Wraps, so at the largest text size the buttons stack instead of running off the left edge. */
 export default function RowControls({ name, isFirst, isLast, disabled, onMove, onRemove }: RowControlsProps) {
   const { colors, spacing, fontSize } = useTheme();
 
@@ -33,7 +34,7 @@ export default function RowControls({ name, isFirst, isLast, disabled, onMove, o
   }
 
   return (
-    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm }}>
+    <View testID="row-controls" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.sm }}>
       {control(MESSAGES.moveUp, MESSAGES.moveUpLabel(name), disabled || isFirst, () => onMove(-1))}
       {control(MESSAGES.moveDown, MESSAGES.moveDownLabel(name), disabled || isLast, () => onMove(1))}
       {control(MESSAGES.remove, MESSAGES.removeLabel(name), disabled, onRemove, colors.destructiveText)}
