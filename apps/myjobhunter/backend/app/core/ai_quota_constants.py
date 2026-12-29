@@ -30,7 +30,8 @@ DISCOVERY_BUCKET_PREFIX = "mjh:ai:discovery:user:"
 DISCOVERY_SCORE_COST_MICRO_USD = 40_000
 # One row per day, taken by whichever process logs that day's reconciliation first.
 RECONCILED_BUCKET = "mjh:ai:reconciled"
-# Today's REAL Claude spend in micro-dollars, from each reply's token usage (real_spend_ledger).
+# Today's REAL AI spend in micro-dollars: each Claude reply's token usage and each Tavily search's
+# credits (real_spend_ledger).
 REAL_SPEND_BUCKET = "mjh:ai:real"
 # The real-spend ledger and the extraction_logs total differ only by per-reply rounding to a
 # micro-dollar; a gap past this means a write was lost on one side (the reconciliation warns).
@@ -73,7 +74,8 @@ class AiCallKind(Enum):
 #   PARSE_JD 2         one parse of pasted text, up to the length cap: ~$0.10.
 #   EXTRACT_FROM_URL 2 the Claude fallback over a fetched page's visible text: ~$0.10, charged
 #                      only when it runs.
-#   COMPANY_RESEARCH 6 Tavily snippets synthesised into a record: ~$0.15 plus the search fee.
+#   COMPANY_RESEARCH 6 Tavily snippets synthesised into a record: ~$0.15, plus its two advanced
+#                      searches ($0.032 at 4 credits, ``tavily_pricing_constants``): $0.30 holds both.
 #   OUTREACH_DRAFT 2   up to two short attempts (~$0.02 each), rounded up.
 #   RESUME_UPLOAD 4    parsing a whole resume into structured data in the background: ~$0.20.
 AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
@@ -87,6 +89,9 @@ AI_CALL_WEIGHTS: dict[AiCallKind, int] = {
     AiCallKind.RESUME_UPLOAD: 4,
 }
 
+# The extraction_logs context_type of a Tavily search, counted like a Claude call (``tavily_spend``).
+TAVILY_CONTEXT_TYPE = "tavily_search"
+
 # The extraction_logs context types a charge of each kind pays for. A Claude call of one of these
 # types, made after the charge was taken, spends it; a call of another listed type (the URL
 # fallback inside an analysis) belongs to its own charge. An unlisted type spends every charge.
@@ -96,7 +101,7 @@ AI_KIND_CONTEXT_TYPES: dict[AiCallKind, frozenset[str]] = {
     AiCallKind.ANALYZE: frozenset({"job_analysis"}),
     AiCallKind.PARSE_JD: frozenset({"jd_parse"}),
     AiCallKind.EXTRACT_FROM_URL: frozenset({"jd_url_parse"}),
-    AiCallKind.COMPANY_RESEARCH: frozenset({"company_research"}),
+    AiCallKind.COMPANY_RESEARCH: frozenset({"company_research", TAVILY_CONTEXT_TYPE}),
     AiCallKind.OUTREACH_DRAFT: frozenset({"outreach_draft"}),
     AiCallKind.RESUME_UPLOAD: frozenset({"resume_parse"}),
 }
@@ -131,6 +136,7 @@ AI_RECONCILED_CONTEXT_TYPES: tuple[str, ...] = (
     "jd_parse",
     "jd_url_parse",
     "company_research",
+    TAVILY_CONTEXT_TYPE,
     "outreach_draft",
     "resume_parse",
     "discovery_score",

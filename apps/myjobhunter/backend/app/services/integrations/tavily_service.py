@@ -7,17 +7,25 @@ Fail-loud policy:
 - If empty and in development mode, returns a stub response with a warning log
   so local dev can exercise the research pipeline without a live API key.
 
-Single public entry-point: ``search_company(company_name, domain)`` — returns
+Public entry-points: ``search_company`` and ``search_company_overview`` — each returns
 a list of ``TavilyResult`` dicts suitable for building the research prompt.
+
+Every real search is paid for: it needs the request's ``AiBudget`` and is counted against the
+global AI ceiling and the real-spend ledger (``tavily_spend.metered_search``). The dev stub and a
+missing key send nothing and cost nothing.
 """
 from __future__ import annotations
 
 import logging
+import uuid
+from decimal import Decimal, InvalidOperation
 from typing import TypedDict
 
 import httpx
 
 from app.core.config import settings
+from app.services.ai_usage import tavily_spend
+from app.services.ai_usage.ai_budget import AiBudget
 
 logger = logging.getLogger(__name__)
 
@@ -90,19 +98,87 @@ def _build_overview_query(company_name: str, domain: str | None) -> str:
     return " ".join(parts)
 
 
-async def search_company(company_name: str, domain: str | None = None) -> list[TavilyResult]:
+def _measured_credits(data: dict) -> Decimal | None:
+    """The credits Tavily reports having charged (``usage.credits``), or None when it reports none."""
+    usage = data.get("usage")
+    credits = usage.get("credits") if isinstance(usage, dict) else None
+    if isinstance(credits, bool) or credits is None:
+        return None
+    try:
+        measured = Decimal(str(credits))
+    except InvalidOperation:
+        return None
+    return measured if measured >= 0 else None
+
+
+async def _search(
+    payload: dict, *, budget: AiBudget, user_id: uuid.UUID, context_id: uuid.UUID | None,
+) -> list[TavilyResult]:
+    """Send one counted search (``payload`` plus the shared options) and parse its results."""
+    async with tavily_spend.metered_search(budget, user_id=user_id, context_id=context_id) as meter:
+        async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                _TAVILY_SEARCH_URL,
+                json={
+                    "api_key": settings.tavily_api_key,
+                    "search_depth": "advanced",
+                    "include_answer": False,
+                    "include_raw_content": False,
+                    "include_usage": True,
+                    "max_results": _MAX_RESULTS,
+                    **payload,
+                },
+            )
+            response.raise_for_status()
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise TavilyInvalidResponseError(
+                    f"Tavily search returned 2xx but body could not be parsed as JSON"
+                    f" (len={len(response.content)}): {exc}"
+                ) from exc
+        credits = _measured_credits(data)
+        if credits is not None:
+            meter.measured(credits)
+
+    return [
+        TavilyResult(
+            url=r.get("url", ""),
+            title=r.get("title"),
+            content=r.get("content"),
+            score=r.get("score"),
+            source_type=_classify_source_type(r.get("url", "")),
+        )
+        for r in data.get("results", [])
+        if r.get("url")
+    ]
+
+
+async def search_company(
+    company_name: str,
+    domain: str | None = None,
+    *,
+    budget: AiBudget,
+    user_id: uuid.UUID,
+    context_id: uuid.UUID | None = None,
+) -> list[TavilyResult]:
     """Search Tavily for company research on ``company_name``.
 
     Args:
         company_name: The company name to research.
         domain: Optional primary domain; used to build a tighter query.
+        budget: The charge or allowance that pays for the search.
+        user_id: Whose spend it is; scopes the extraction_logs row.
+        context_id: The company, for the extraction_logs row.
 
     Returns:
         List of ``TavilyResult`` dicts with url, title, content, score, source_type.
 
     Raises:
         TavilyNotConfiguredError: if TAVILY_API_KEY is missing in non-dev.
-        httpx.HTTPError: on network failures.
+        AiBudgetRefused: ``budget`` does not cover the search; nothing was sent.
+        AiQuotaExceeded: real spend has reached the ceiling; nothing was sent.
+        httpx.HTTPError: on network failures (counted, see ``tavily_spend``).
         httpx.HTTPStatusError: on non-2xx responses from Tavily.
     """
     if not settings.tavily_api_key:
@@ -116,52 +192,28 @@ async def search_company(company_name: str, domain: str | None = None) -> list[T
             "Set TAVILY_API_KEY in the app's backend/.env.docker."
         )
 
-    query = _build_query(company_name, domain)
-
-    async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        response = await client.post(
-            _TAVILY_SEARCH_URL,
-            json={
-                "api_key": settings.tavily_api_key,
-                "query": query,
-                "search_depth": "advanced",
-                "include_answer": False,
-                "include_raw_content": False,
-                "max_results": _MAX_RESULTS,
-                "include_domains": [
-                    "glassdoor.com",
-                    "teamblind.com",
-                    "reddit.com",
-                    "levels.fyi",
-                    "payscale.com",
-                ],
-            },
-        )
-        response.raise_for_status()
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise TavilyInvalidResponseError(
-                f"Tavily search returned 2xx but body could not be parsed as JSON"
-                f" (len={len(response.content)}): {exc}"
-            ) from exc
-
-    results = data.get("results", [])
-    return [
-        TavilyResult(
-            url=r.get("url", ""),
-            title=r.get("title"),
-            content=r.get("content"),
-            score=r.get("score"),
-            source_type=_classify_source_type(r.get("url", "")),
-        )
-        for r in results
-        if r.get("url")
-    ]
+    return await _search(
+        {
+            "query": _build_query(company_name, domain),
+            "include_domains": [
+                "glassdoor.com",
+                "teamblind.com",
+                "reddit.com",
+                "levels.fyi",
+                "payscale.com",
+            ],
+        },
+        budget=budget, user_id=user_id, context_id=context_id,
+    )
 
 
 async def search_company_overview(
-    company_name: str, domain: str | None = None
+    company_name: str,
+    domain: str | None = None,
+    *,
+    budget: AiBudget,
+    user_id: uuid.UUID,
+    context_id: uuid.UUID | None = None,
 ) -> list[TavilyResult]:
     """Search Tavily for company description / products / business model.
 
@@ -174,7 +226,7 @@ async def search_company_overview(
     Returns the same TavilyResult shape; ``source_type`` is classified
     by URL heuristic (most will be ``official`` or ``other``).
 
-    Raises the same exceptions as ``search_company``.
+    Takes the same arguments and raises the same exceptions as ``search_company``.
     """
     if not settings.tavily_api_key:
         if _is_dev_environment():
@@ -187,41 +239,10 @@ async def search_company_overview(
             "Set TAVILY_API_KEY in the app's backend/.env.docker."
         )
 
-    query = _build_overview_query(company_name, domain)
-
-    async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        response = await client.post(
-            _TAVILY_SEARCH_URL,
-            json={
-                "api_key": settings.tavily_api_key,
-                "query": query,
-                "search_depth": "advanced",
-                "include_answer": False,
-                "include_raw_content": False,
-                "max_results": _MAX_RESULTS,
-            },
-        )
-        response.raise_for_status()
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise TavilyInvalidResponseError(
-                f"Tavily extract returned 2xx but body could not be parsed as JSON"
-                f" (len={len(response.content)}): {exc}"
-            ) from exc
-
-    results = data.get("results", [])
-    return [
-        TavilyResult(
-            url=r.get("url", ""),
-            title=r.get("title"),
-            content=r.get("content"),
-            score=r.get("score"),
-            source_type=_classify_source_type(r.get("url", "")),
-        )
-        for r in results
-        if r.get("url")
-    ]
+    return await _search(
+        {"query": _build_overview_query(company_name, domain)},
+        budget=budget, user_id=user_id, context_id=context_id,
+    )
 
 
 def _stub_results(company_name: str) -> list[TavilyResult]:
