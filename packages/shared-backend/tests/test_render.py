@@ -134,6 +134,9 @@ class TestHasPhoneSignIn:
 
 
 _REAL_ROOT = Path(__file__).resolve().parents[3]
+# Templates never render from installed packages. Copying scaffold-mobile's node_modules (TypeScript,
+# with .bin symlinks) per test is slow and races any install running in the checkout at the time.
+_NO_NODE_MODULES = shutil.ignore_patterns("node_modules")
 # Apps whose pull-request CI has jobs of its own, so it stays a hand-written workflow. A new app
 # renders its CI (`rendered_ci: true`, which new_app writes) and never joins this set.
 _HAND_WRITTEN_CI = {
@@ -146,7 +149,7 @@ _HAND_WRITTEN_CI = {
 
 @pytest.fixture
 def ci_repo(tmp_path: Path) -> Path:
-    shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+    shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates", ignore=_NO_NODE_MODULES)
     app_dir = tmp_path / "apps" / "myquicklist"
     app_dir.mkdir(parents=True)
     shutil.copy(_REAL_ROOT / "apps" / "myquicklist" / "app.yaml", app_dir / "app.yaml")
@@ -228,7 +231,7 @@ class TestRenderedCi:
         assert "ci-gate" in steps
 
     def test_a_new_app_starts_with_rendered_ci(self, tmp_path: Path) -> None:
-        shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
+        shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates", ignore=_NO_NODE_MODULES)
         new_app.scaffold_app(
             slug="ciprobe", display_name="CiProbe", api_port=18901, caddy_host_port=18902, frontend_port=15901,
             repo_root=tmp_path, skip_render=True, skip_uv=True, skip_npm=True,

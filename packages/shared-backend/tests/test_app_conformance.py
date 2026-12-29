@@ -1849,13 +1849,13 @@ class TestReleaseWorkflows:
     """The rendered OTA and store-release workflows keep their safety steps."""
 
     @staticmethod
-    def _job(name: str) -> dict[str, Any]:
-        (job,) = yaml.safe_load(_read(".github", "workflows", name))["jobs"].values()
-        return job
+    def _job(name: str, job_id: str = "") -> dict[str, Any]:
+        jobs = yaml.safe_load(_read(".github", "workflows", name))["jobs"]
+        return jobs[job_id or next(iter(jobs))]
 
     @classmethod
-    def _runs(cls, name: str) -> list[str]:
-        return [step.get("run", "") for step in cls._job(name)["steps"]]
+    def _runs(cls, name: str, job_id: str = "") -> list[str]:
+        return [step.get("run", "") for step in cls._job(name, job_id)["steps"]]
 
     @staticmethod
     def _index(runs: list[str], needle: str) -> int:
@@ -1872,11 +1872,24 @@ class TestReleaseWorkflows:
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
     def test_the_release_runs_only_from_main(self, app: str) -> None:
-        job = self._job(f"mobile-release-{app}.yml")
+        workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-release-{app}.yml"))
+        assert set(workflow["jobs"]) == {"release", "start-update"}
+        job = workflow["jobs"]["release"]
         assert job["if"] == "github.ref == 'refs/heads/main'"
-        assert job["permissions"] == {"contents": "read", "actions": "write"}
+        assert job["permissions"] == {"contents": "read", "actions": "read"}
         assert job["environment"] == "mobile-release"
         assert job["concurrency"] == {"group": f"mobile-release-{app}", "cancel-in-progress": False}
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_follow_up_update_is_its_own_job(self, app: str) -> None:
+        """A failed dispatch re-runs alone, never repeating the store build and submit."""
+        job = self._job(f"mobile-release-{app}.yml", "start-update")
+        assert job["needs"] == "release"
+        assert job["permissions"] == {"actions": "write"}
+        assert "environment" not in job and "if" not in job
+        assert self._runs(f"mobile-release-{app}.yml", "start-update") == [
+            f'gh workflow run mobile-update-{app}.yml --repo "$GITHUB_REPOSITORY" --ref main'
+        ]
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
     def test_the_fingerprint_gate_runs_before_the_publish_and_checks_it_after(self, app: str) -> None:
@@ -1909,14 +1922,14 @@ class TestReleaseWorkflows:
         assert steps[checkouts[-1]]["with"]["ref"] == "${{ steps.gate.outputs.sha }}" and choose < checkouts[-1]
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
-    def test_the_release_checks_its_setup_builds_then_starts_the_update(self, app: str) -> None:
+    def test_the_release_checks_its_setup_then_builds(self, app: str) -> None:
         workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-release-{app}.yml"))
         assert set(workflow[True]) == {"workflow_dispatch"}
-        runs = self._runs(f"mobile-release-{app}.yml")
+        runs = self._runs(f"mobile-release-{app}.yml", "release")
         preflight = self._index(runs, "eas_release_gate.py release")
         build = self._index(runs, '"$EAS_BIN" build ')
-        follow_up = self._index(runs, f"gh workflow run mobile-update-{app}.yml")
-        assert preflight < build < follow_up
+        assert preflight < build
+        assert not any("gh workflow run" in run for run in runs)
         assert "--auto-submit" in runs[build] and "--freeze-credentials" in runs[build]
 
     @pytest.mark.parametrize("workflow", ["mobile-update", "mobile-release"])
@@ -1927,6 +1940,16 @@ class TestReleaseWorkflows:
         workflow_env = yaml.safe_load(text)["env"]
         assert workflow_env["EAS_BIN"] == "${{ github.workspace }}/infra/eas-cli/node_modules/.bin/eas"
         assert "npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund" in self._runs(f"{workflow}-{app}.yml")
+
+    def test_ci_installs_and_runs_the_locked_eas_cli(self) -> None:
+        """Dependabot bumps infra/eas-cli; the release workflows only run on main, so CI runs it."""
+        job = yaml.safe_load(_read(".github", "workflows", "ci-mobile.yml"))["jobs"]["eas-cli"]
+        runs = [step.get("run", "") for step in job["steps"]]
+        assert runs[-2:] == [
+            "npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund",
+            "infra/eas-cli/node_modules/.bin/eas --version",
+        ]
+        assert not any(step.get("continue-on-error") for step in job["steps"])
 
     def test_the_locked_eas_cli_stays_out_of_the_root_workspaces(self) -> None:
         manifest = json.loads(_read("infra", "eas-cli", "package.json"))

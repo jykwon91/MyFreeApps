@@ -96,6 +96,12 @@ class TestPhoneOnlyChanges:
         assert _flags("apps/mybookkeeper/mobile/src/features/x/Row.tsx")["mobile_foundation"] == "true"
         assert _flags("apps/mybookkeeper/mobile/__tests__/Row.test.tsx")["mobile_foundation"] == "false"
 
+    @pytest.mark.parametrize("changed", ["infra/eas-cli/package.json", "infra/eas-cli/package-lock.json"])
+    def test_an_eas_cli_bump_runs_the_job_that_installs_it(self, changed: str) -> None:
+        flags = _flags(changed)
+        assert flags["mobile_foundation"] == "true"
+        assert flags["dependency_review"] == "true"
+
     def test_main_pushes_run_the_foundation_checks_on_the_same_paths_prs_do(self) -> None:
         workflow = yaml.safe_load((_WORKFLOWS / "ci-mobile.yml").read_text())
         # PyYAML reads the bare key `on` as True.

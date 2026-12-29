@@ -211,18 +211,21 @@ of the root workspaces so the other apps' installs don't carry it).
 - The `apk` profile (internal Android installs) is on channel `preview`, which nothing publishes to
   automatically; `eas update --channel preview` targets it by hand.
 
-**One-time operator setup** (no secret goes in the repo or in chat):
+**One-time operator setup** (no secret goes in the repo or in chat). The commands use the locked CLI:
+from the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
+`EAS="$PWD/infra/eas-cli/node_modules/.bin/eas"`, and run `$EAS ...` from `apps/myquicklist/mobile`.
 
-1. Create two GitHub environments (Settings > Environments): `mobile-update` and `mobile-release`. For
-   each, set Deployment branches and tags to "Selected branches" with only `main`. At expo.dev, signed
-   in as `jykwon91`, create an access token (Settings > Access tokens) and add it to both environments
-   as the secret `EXPO_TOKEN`. Until then both workflows fail on their first step. To make every store
-   release wait for approval, add yourself under "Required reviewers" on `mobile-release` only (a
-   reviewer on `mobile-update` would hold every OTA update).
-2. In `apps/myquicklist/mobile`: `npx eas-cli credentials --platform ios`, once, interactively: let
-   EAS create or reuse the distribution certificate and provisioning profile, and add an App Store
-   Connect API key. EAS stores them; GitHub never holds Apple credentials. The workflow passes
-   `--freeze-credentials`, so it never creates them.
+1. Create or edit two GitHub environments (Settings > Environments): `mobile-update` and
+   `mobile-release`. The first mobile CI run on main after this merges creates `mobile-update` by
+   itself, with no branch rule, so edit it then. For each, set Deployment branches and tags to
+   "Selected branches" with only `main`. At expo.dev, signed in as `jykwon91`, create an access token
+   (Settings > Access tokens) and add it to both environments as the secret `EXPO_TOKEN`. Until then
+   both workflows check out the repo and then fail at "Check that EXPO_TOKEN is set". To make every
+   store release wait for approval, add yourself under "Required reviewers" on `mobile-release` only
+   (a reviewer on `mobile-update` would hold every OTA update).
+2. `$EAS credentials --platform ios`, once, interactively: let EAS create or reuse the distribution
+   certificate and provisioning profile, and add an App Store Connect API key. EAS stores them; GitHub
+   never holds Apple credentials. The workflow passes `--freeze-credentials`, so it never creates them.
 3. Put the app's Apple ID (App Store Connect > the app > App Information > Apple ID, digits only) in
    `eas.json` as `submit.production.ios.ascAppId`, in a PR. The release workflow refuses to build
    without it, because a non-interactive submit needs it.
@@ -230,22 +233,22 @@ of the root workspaces so the other apps' installs don't carry it).
    a worktree's `node_modules` can differ from a clean install, and the runner's clean `npm ci` is
    what the OTA gate computes fingerprints from. That build contains expo-updates, so OTA updates can
    reach it.
-5. Android (optional): `npx eas-cli credentials --platform android`, add a Google service account key
-   for Play submissions, and upload the first build to Play by hand (Google requires it). Then tick
-   Android when running the release workflow.
+5. Android (optional): `$EAS credentials --platform android`, add a Google service account key for Play
+   submissions, and upload the first build to Play by hand (Google requires it). Then tick Android when
+   running the release workflow.
 
-**Verify the first time:** `npx eas-cli build:list --platform ios --channel production --distribution store
+**Verify the first time:** `$EAS build:list --platform ios --channel production --distribution store
 --status finished --limit 1 --json` shows the build's `runtime.version`; the OTA run's "Compare the
 native fingerprint" step logs the same value for an unchanged native tree. After the next JS-only merge,
-the OTA run's summary names the platforms published, `npx eas-cli update:list --branch production
---limit 1` lists it, and the TestFlight app shows the change after two cold starts (download, then apply).
+the OTA run's summary names the platforms published, `$EAS update:list --branch production --limit 1`
+lists it, and the TestFlight app shows the change after two cold starts (download, then apply).
 
-**Rolling back a bad update:** `npx eas-cli update:rollback` (from `mobile/`, interactive: pick the
-`production` channel; it serves the previous update, or the binary's embedded bundle) or
-`npx eas-cli update:republish --group <previous-group-id> --branch production` (group ids from
-`update:list`). Then revert the bad PR right away: otherwise the next mobile CI run on main publishes
-the bad commit again. A bad binary can't be pulled from installed phones: expire it in TestFlight
-and release a fixed one.
+**Rolling back a bad update:** `$EAS update:rollback <bad-group-id>` (the group must be the newest on its
+branch and runtime version; it republishes the group before it, or the binary's embedded bundle if
+there is none), or `$EAS update:republish --group <good-group-id>` to republish a specific earlier
+group. Group ids come from `$EAS update:list --branch production`. Then revert the bad PR right away:
+otherwise the next mobile CI run on main publishes the bad commit again. A bad binary can't be pulled
+from installed phones: expire it in TestFlight and release a fixed one.
 
 ## Deployment
 

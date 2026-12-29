@@ -128,6 +128,8 @@ PATH_RULES: dict[str, list[str]] = {
         # shared-mobile's accessibility scans read every app's phone source, so a change there must run them.
         "apps/*/mobile/src/**",
         "infra/templates/scaffold-mobile/**",
+        # The locked EAS CLI (ci-mobile.yml's eas-cli job installs and runs it).
+        "infra/eas-cli/**",
         "packages/shared-backend/platform_shared/infra/new_app.py",
         "packages/shared-backend/platform_shared/infra/mobile_lock.py",
         "packages/shared-backend/platform_shared/infra/new_mobile.py",

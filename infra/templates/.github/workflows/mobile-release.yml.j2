@@ -43,8 +43,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      # `gh run list` in the commit choice, and `gh workflow run` for the follow-up update.
-      actions: write
+      # `gh run list` in the commit choice.
+      actions: read
 
     steps:
       - name: Check out history for the commit choice
@@ -104,8 +104,17 @@ jobs:
       - name: Summarize
         run: python3 .github/scripts/eas_release_gate.py summary apps/{{ app_slug }}/mobile "$RUNNER_TEMP/builds.json"
 
-      # The build is on the store channel now: publish the JS commits made since it was chosen
-      # (the update workflow picks the newest commit that passed mobile CI and gates it).
+  # Its own job, so a failed dispatch is re-run alone ("Re-run failed jobs") without building
+  # and submitting again. The build is on the store channel now: publish the JS commits made
+  # since it was chosen (the update workflow picks the newest commit that passed mobile CI and
+  # gates it).
+  start-update:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
       - name: Start the over-the-air update for main
         env:
           GH_TOKEN: ${{ '{{' }} github.token {{ '}}' }}
