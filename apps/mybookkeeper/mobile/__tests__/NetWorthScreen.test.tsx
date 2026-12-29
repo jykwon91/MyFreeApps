@@ -7,7 +7,7 @@ import * as localeSeparator from "@platform/core/utils/localeDecimalSeparator";
 import { Provider } from "react-redux";
 import { fontSize, spacing, ToastProvider } from "@platform/mobile";
 import api from "@platform/core/lib/api";
-import { FIT_MONEY_GLYPH_WIDTH_EM, FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_MIN_FONT_SCALE, FIT_MONEY_NARROWEST_SCREEN_WIDTH, FIT_MONEY_WORST_CASE } from "../src/constants/fitMoney";
+import { FIT_MONEY_GLYPH_WIDTH_EM, FIT_MONEY_LARGEST_TEXT_SCALE, FIT_MONEY_LONG_MAX_LINES, FIT_MONEY_MIN_FONT_SCALE, FIT_MONEY_NARROWEST_SCREEN_WIDTH, FIT_MONEY_WORST_CASE } from "../src/constants/fitMoney";
 import { NET_WORTH_AXIS_MAX_FONT_SCALE, NET_WORTH_CARD_BORDER_WIDTH, NET_WORTH_LOAD_MORE_MESSAGES, NET_WORTH_SCREEN_MESSAGES as MESSAGES, NET_WORTH_SKELETON_GROUPS, NET_WORTH_VALUES_PAGE } from "../src/constants/netWorth";
 import HomeCard from "../src/features/home/HomeCard";
 import { spokenBalance } from "../src/features/money/moneySpeech";
@@ -429,14 +429,14 @@ describe("large text", () => {
     expect(widestAtFloor).toBeLessThan(room);
   });
 
-  it("wraps an amount longer than that after a comma at the floor size, so no digit is hidden", async () => {
+  it("draws an amount longer than that at full size, wrapping after a comma, so it stays readable and no digit is hidden", async () => {
     setFontScale(FIT_MONEY_LARGEST_TEXT_SCALE);
     startNetWorthServer(aNetWorth({ net_cents: -999_999_999_999_999 }));
     await loaded();
     const total = screen.getByTestId("net-worth-total");
-    expect(total.props.numberOfLines).toBeUndefined();
+    expect(total.props.numberOfLines).toBe(FIT_MONEY_LONG_MAX_LINES);
     expect(total.props.children.replaceAll("\u200B", "")).toBe("-$9,999,999,999,999.99");
-    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(fontSize.xl * FIT_MONEY_MIN_FONT_SCALE);
+    expect(StyleSheet.flatten(total.props.style).fontSize).toBe(fontSize.xl);
   });
 
   it("sizes the chart's side-label column from every label, so a narrower label of the same length can't set the width", async () => {
