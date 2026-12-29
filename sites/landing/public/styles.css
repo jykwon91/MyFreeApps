@@ -188,6 +188,94 @@ h1 {
   margin: 0;
 }
 
+.footer a,
+.doc a {
+  color: var(--primary);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.footer-links a,
+.doc-home,
+.doc-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.doc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding-block: 1rem;
+}
+
+.doc-home {
+  gap: 0.5rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.doc-nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.doc-nav a[aria-current="page"] {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.doc {
+  max-width: 44rem;
+  padding-block: 1rem 2rem;
+}
+
+.doc h1 {
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+}
+
+.doc h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.375rem;
+}
+
+.doc h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.doc p,
+.doc li {
+  overflow-wrap: anywhere;
+}
+
+.doc li + li {
+  margin-top: 0.5rem;
+}
+
+.doc-meta {
+  color: var(--muted);
+}
+
+.doc a:focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 @media (min-width: 640px) {
   body {
     padding-inline: 2rem;
