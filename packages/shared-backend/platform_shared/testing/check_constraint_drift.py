@@ -7,18 +7,22 @@ forgets a value the model allows, passes every other test and fails in productio
 The model's condition is deparsed by Postgres itself: it is added as a CHECK to a throwaway TEMP copy of the
 table (``LIKE``), inside a savepoint that is rolled back, and read back with ``pg_get_constraintdef``. Both
 sides then come from the same deparser, so only a real difference remains (a different grouping, comparison,
-cast, literal or value list), and no lock is taken on the real table.
+cast, literal or value list). ``LIKE`` takes a brief ACCESS SHARE lock on the real table; the savepoint's
+rollback releases it, and nothing is held afterwards.
+
+Tables in the default schema only: a model table with a ``schema`` is refused by ``model_check_texts``.
 """
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
 
-from sqlalchemy import CheckConstraint, MetaData, text
-from sqlalchemy.dialects import postgresql
+from sqlalchemy import CheckConstraint, Column, MetaData, column, text
+from sqlalchemy.dialects.postgresql import asyncpg
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.sql.visitors import replacement_traverse
 
 from platform_shared.testing.check_constraint_text import canonical_definition
 from platform_shared.testing.check_drift_finding import CheckDriftFinding
@@ -43,13 +47,20 @@ def model_check_texts(metadata: MetaData) -> dict[tuple[str, str], str]:
     """``(table, constraint name)`` to the condition, for every named CHECK the models declare."""
     found: dict[tuple[str, str], str] = {}
     for table in metadata.tables.values():
+        if table.schema is not None:
+            raise ValueError(f"{table.schema}.{table.name}: schema-qualified tables aren't supported by the CHECK comparison")
         for constraint in table.constraints:
             if isinstance(constraint, CheckConstraint) and constraint.name:
-                condition = constraint.sqltext.compile(
-                    dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
-                )
-                found[(table.name, str(constraint.name))] = str(condition)
+                found[(table.name, str(constraint.name))] = _condition_text(constraint)
     return found
+
+
+def _condition_text(constraint: CheckConstraint) -> str:
+    """The condition as SQL text: columns unqualified (the probe table has no other name) and values inlined."""
+    unqualified = replacement_traverse(
+        constraint.sqltext, {}, lambda element: column(element.name) if isinstance(element, Column) else None
+    )
+    return str(unqualified.compile(dialect=asyncpg.dialect(), compile_kwargs={"literal_binds": True}))
 
 
 def database_check_texts(connection: Connection) -> dict[tuple[str, str], str]:
