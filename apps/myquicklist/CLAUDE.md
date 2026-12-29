@@ -185,6 +185,49 @@ rest. So notes can reach the server out of the order they were jotted, by design
 `captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
 table's layout is `PRAGMA user_version` 1.
 
+## Phone releases (`mobile_release: true`)
+
+Installed store copies (TestFlight / App Store) get merged changes two ways, from workflows rendered
+from `infra/templates/.github/workflows/mobile-{update,release}.yml.j2`:
+
+- **JS-only changes: over the air.** "Update MyQuickList app (OTA)" (`mobile-update-myquicklist.yml`)
+  runs after "MyQuickList Mobile CI" passes on main and publishes `eas update` to channel
+  `production`. The app checks on launch (`checkAutomatically: ON_LOAD`) without waiting
+  (`fallbackToCacheTimeout: 0`): it starts from the cached or embedded bundle, offline included, and
+  a downloaded update applies on the next launch. expo-updates rolls back to the embedded bundle if
+  an update crashes on launch.
+- **Native changes: a new binary.** `runtimeVersion` is the native fingerprint (policy `fingerprint`),
+  so an update only reaches binaries with identical native code. A new native dependency, an SDK
+  upgrade or native `app.json` config changes it: the OTA run then fails with "A new binary is
+  required" and publishes nothing. Run "Release MyQuickList app" (`mobile-release-myquicklist.yml`,
+  Actions > Run workflow; tick Android to also build for Play): it builds the `production` profile
+  on EAS and submits it to App Store Connect. Once that build is on TestFlight, JS-only commits
+  update over the air again. The gate is `.github/scripts/eas_release_gate.py`.
+
+**One-time operator setup** (no secret goes in the repo or in chat):
+
+1. At expo.dev, signed in as `jykwon91`: Settings > Access tokens > create a token. Add it as the
+   repository's Actions secret `EXPO_TOKEN` (`gh secret set EXPO_TOKEN`, which prompts for it). Until
+   then both workflows fail on their first step.
+2. In `apps/myquicklist/mobile`: `npx eas-cli credentials --platform ios` and let EAS create or reuse
+   the distribution certificate and provisioning profile, and add an App Store Connect API key
+   (EAS stores it; GitHub never holds Apple credentials).
+3. Put the app's Apple ID (App Store Connect > the app > App Information > Apple ID, digits only)
+   in `eas.json` as `submit.production.ios.ascAppId`, in a PR. The release workflow refuses to build
+   without it, because a non-interactive submit needs it.
+4. First store release by hand, interactively, to confirm the credentials:
+   `npx eas-cli build --platform ios --profile production --auto-submit`. That build contains
+   expo-updates, so OTA updates can reach it. Later releases use the workflow.
+5. Android (optional): `npx eas-cli credentials --platform android` and add a Google service account
+   key for Play submissions, then upload the first build to Play by hand (Google requires it).
+
+**Verify the first time:** `npx eas-cli build:list --platform ios --channel production --distribution store
+--status finished --limit 1 --json` shows the build's `runtime.version`; `npx expo-updates
+runtimeversion:resolve --platform ios` (from `mobile/`) prints the same value for an unchanged
+commit. After the next JS-only merge, the OTA run's summary names the platforms published, `npx
+eas-cli update:list --branch production --limit 1` lists it, and the TestFlight app shows the change
+after two cold starts (download, then apply).
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

@@ -1780,6 +1780,112 @@ class TestMobileChecksWorkflow:
             )
 
 
+_RELEASE_APPS = [app for app in _PHONE_APPS if _render.has_mobile_release(_app_config(app))]
+_WORKFLOW_FILES = sorted((_REPO_ROOT / ".github" / "workflows").glob("*.yml")) + sorted(
+    (_REPO_ROOT / "infra" / "templates" / ".github" / "workflows").glob("*.j2")
+)
+_REMOTE_USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<ref>[^\s#]+)(?P<rest>.*)$", re.MULTILINE)
+_PINNED_REF = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+
+
+class TestWorkflowActionsArePinned:
+    """A tag can be moved to other code; only a full commit SHA can't. The comment names the version."""
+
+    @pytest.mark.parametrize("path", _WORKFLOW_FILES, ids=lambda p: p.name)
+    def test_every_remote_action_is_sha_pinned(self, path: Path) -> None:
+        unpinned = [
+            match.group("ref")
+            for match in _REMOTE_USES.finditer(path.read_text(encoding="utf-8"))
+            if not match.group("ref").startswith("./")
+            and not (_PINNED_REF.match(match.group("ref")) and match.group("rest").strip().startswith("#"))
+        ]
+        assert unpinned == [], f"{path.name}: pin each action to a commit SHA with a `# <version>` comment."
+
+
+class TestMobileReleaseConfigured:
+    """An app with `mobile_release: true` ships its JS over the air. That is safe only when the
+    binary checks EAS Update on its channel and the runtime version is the native fingerprint, so
+    an update never reaches a binary with other native code, and launch never waits on the network."""
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_app_json_configures_updates(self, app: str) -> None:
+        expo = json.loads(_read("apps", app, "mobile", "app.json"))["expo"]
+        assert expo["runtimeVersion"] == {"policy": "fingerprint"}
+        assert expo["updates"]["url"] == f"https://u.expo.dev/{expo['extra']['eas']['projectId']}"
+        assert expo["updates"]["checkAutomatically"] == "ON_LOAD"
+        # 0: start at once from the cached or embedded bundle; a new update applies next launch.
+        assert expo["updates"]["fallbackToCacheTimeout"] == 0
+        assert expo["updates"].get("enabled", True) is True
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_expo_updates_is_a_dependency(self, app: str) -> None:
+        manifest = json.loads(_read("apps", app, "mobile", "package.json"))
+        assert "expo-updates" in manifest["dependencies"]
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_build_profiles_set_their_channels(self, app: str) -> None:
+        profiles = json.loads(_read("apps", app, "mobile", "eas.json"))["build"]
+        assert profiles["production"]["channel"] == "production"
+        assert profiles["testflight"]["channel"] == "production"
+        assert profiles["development"]["channel"] == "development"
+
+    def test_only_listed_apps_ship_over_the_air(self) -> None:
+        assert _RELEASE_APPS == ["myquicklist"]
+
+
+class TestReleaseWorkflows:
+    """The rendered OTA and store-release workflows keep their safety steps."""
+
+    @staticmethod
+    def _steps(name: str) -> list[dict[str, Any]]:
+        jobs = yaml.safe_load(_read(".github", "workflows", name))["jobs"]
+        (job,) = jobs.values()
+        return job["steps"]
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_fingerprint_gate_runs_before_the_publish(self, app: str) -> None:
+        steps = self._steps(f"mobile-update-{app}.yml")
+        runs = [step.get("run", "") for step in steps]
+        gate = next(i for i, run in enumerate(runs) if f"eas_release_gate.py ota apps/{app}/mobile" in run)
+        (publish,) = [i for i, run in enumerate(runs) if " update " in run and "eas-cli" in run]
+        assert gate < publish
+        assert steps[gate]["id"] == "runtime" and not steps[gate].get("continue-on-error")
+        assert "${{ steps.runtime.outputs.platform }}" == steps[publish]["env"]["PLATFORM"]
+        assert "--channel production" in runs[publish]
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_update_follows_mobile_ci_on_main(self, app: str) -> None:
+        workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-update-{app}.yml"))
+        ci_name = yaml.safe_load(_read(".github", "workflows", f"ci-mobile-{app}.yml"))["name"]
+        assert workflow[True]["workflow_run"]["workflows"] == [ci_name]
+        (job,) = workflow["jobs"].values()
+        assert job["concurrency"]["cancel-in-progress"] is False
+        assert "choose_deploy_commit.py ci-mobile-" in _read(".github", "workflows", f"mobile-update-{app}.yml")
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_release_checks_its_setup_first(self, app: str) -> None:
+        workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-release-{app}.yml"))
+        assert set(workflow[True]) == {"workflow_dispatch"}
+        runs = [step.get("run", "") for step in self._steps(f"mobile-release-{app}.yml")]
+        preflight = next(i for i, run in enumerate(runs) if "eas_release_gate.py release" in run)
+        build = next(i for i, run in enumerate(runs) if " build " in run and "eas-cli" in run)
+        assert preflight < build
+        assert "--auto-submit" in runs[build] and "--freeze-credentials" in runs[build]
+
+    @pytest.mark.parametrize(
+        "path", [p for p in _WORKFLOW_FILES if "EXPO_TOKEN" in p.read_text(encoding="utf-8")], ids=lambda p: p.name
+    )
+    def test_expo_token_comes_only_from_secrets(self, path: Path) -> None:
+        """Bound only as an env var from the secret; never a literal, an input, or shell text that could print it."""
+        text = path.read_text(encoding="utf-8")
+        allowed = {"${{ secrets.EXPO_TOKEN }}", "${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}"}
+        bindings = re.findall(r"^\s*EXPO_TOKEN:\s*(.*?)\s*$", text, re.MULTILINE)
+        assert bindings and set(bindings) <= allowed, f"{path.name}: EXPO_TOKEN may only be `${{{{ secrets.EXPO_TOKEN }}}}`."
+        assert not re.search(r"\$\{?EXPO_TOKEN", text), f"{path.name}: leave EXPO_TOKEN to the tools that read it."
+        expressions = re.findall(r"\$\{\{[^}]*EXPO_TOKEN[^}]*\}\}", text.replace("{{ '{{' }}", "${{").replace("{{ '}}' }}", "}}"))
+        assert {" ".join(e.split()) for e in expressions} <= {"${{ secrets.EXPO_TOKEN }}"}
+
+
 class TestWebStaysOffSharedMobile:
     """shared-mobile isn't in the web Docker build, and that's what keeps react-native
     out of it. A web package that imported it would pass `npm ci` and fail at build."""

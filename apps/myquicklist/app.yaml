@@ -30,3 +30,4 @@ drain_on_shutdown: true
 workers: []
 post_deploy_commands: []
 mobile: true
+mobile_release: true

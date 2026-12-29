@@ -1,0 +1,101 @@
+# GENERATED FROM infra/templates/.github/workflows/mobile-update.yml.j2 — DO NOT EDIT.
+# Edit the template + apps/<app>/app.yaml; re-render via:
+#   python -m platform_shared.infra.render --app {{ app_slug }}
+
+name: Update {{ app_display_name }} app (OTA)
+
+# Publishes the phone app's JavaScript to installed store copies with EAS Update, on the
+# `production` channel. Rendered for an app with `mobile_release: true`.
+#
+# An update replaces only the JS bundle, so it may only reach a binary built from the same
+# native code. The app's runtimeVersion uses the `fingerprint` policy, and the gate step
+# (.github/scripts/eas_release_gate.py) refuses unless this commit's fingerprint equals the
+# newest store build's on every platform that has one. A commit that changes native code (a
+# native dependency, an SDK upgrade, native app.json config) fails this run and publishes
+# nothing; it ships with a new binary from "Release {{ app_display_name }} app".
+
+on:
+  # Manual: republish the commit the run was started on (main only).
+  workflow_dispatch:
+  # Like deploy-<app>.yml: only a commit that passed the app's mobile CI on main. That
+  # workflow's push `paths:` (the app's mobile/ and api-client/, packages/shared-core and
+  # shared-mobile, the root manifests) decide which commits get here.
+  workflow_run:
+    workflows: ["{{ app_display_name }} Mobile CI"]
+    types: [completed]
+    branches: [main]
+
+env:
+  EAS_CLI_VERSION: '28.5.0'
+  EXPO_NO_TELEMETRY: '1'
+  RELEASE_WORKFLOW: 'Release {{ app_display_name }} app'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # Job-level, so a run whose `if:` skips the job never takes the slot. Queued, never
+    # cancelled, so two publishes never race; the commit choice below publishes the newest.
+    concurrency:
+      group: mobile-update-{{ app_slug }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      # `gh run list` in the commit choice.
+      actions: read
+
+    steps:
+      # Full history for the commit choice (git ancestry); blob:none skips file contents.
+      - name: Check out history for the commit choice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check that EXPO_TOKEN is set
+        env:
+          EXPO_TOKEN: ${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}
+        run: python3 .github/scripts/eas_release_gate.py token
+
+      # Under workflow_run, mobile CI runs for separate commits finish in any order. Publish
+      # the newest commit that passed it and contains the tested one, so an older commit's
+      # late run never rolls installed apps back.
+      - name: Choose the commit to publish
+        id: gate
+        env:
+          GH_TOKEN: ${{ '{{' }} github.token {{ '}}' }}
+          HEAD_SHA: ${{ '{{' }} github.event.workflow_run.head_sha {{ '}}' }}
+        run: python3 .github/scripts/choose_deploy_commit.py ci-mobile-{{ app_slug }}.yml
+
+      - name: Checkout the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ '{{' }} steps.gate.outputs.sha {{ '}}' }}
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Compare the native fingerprint with the store builds
+        id: runtime
+        env:
+          EXPO_TOKEN: ${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}
+        run: python3 .github/scripts/eas_release_gate.py ota apps/{{ app_slug }}/mobile
+
+      - name: Publish the update
+        working-directory: apps/{{ app_slug }}/mobile
+        env:
+          EXPO_TOKEN: ${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}
+          PLATFORM: ${{ '{{' }} steps.runtime.outputs.platform {{ '}}' }}
+          SHA: ${{ '{{' }} steps.gate.outputs.sha {{ '}}' }}
+        run: |
+          message="$(git log -1 --format='%h %s' "$SHA")"
+          npx --yes "eas-cli@${EAS_CLI_VERSION}" update --channel production --environment production --platform "$PLATFORM" --message "$message" --non-interactive

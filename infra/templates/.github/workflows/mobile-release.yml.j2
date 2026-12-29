@@ -1,0 +1,72 @@
+# GENERATED FROM infra/templates/.github/workflows/mobile-release.yml.j2 — DO NOT EDIT.
+# Edit the template + apps/<app>/app.yaml; re-render via:
+#   python -m platform_shared.infra.render --app {{ app_slug }}
+
+name: Release {{ app_display_name }} app
+
+# Builds a new store binary on EAS Build (eas.json `production` profile, channel
+# `production`) and submits it: iOS to App Store Connect / TestFlight, Android (when asked)
+# to Google Play. Run it when "Update {{ app_display_name }} app (OTA)" says a new binary is
+# required, i.e. the native code changed. Rendered for an app with `mobile_release: true`.
+#
+# The Apple (and Google) submit credentials live in EAS, stored once with `eas credentials`;
+# GitHub holds only EXPO_TOKEN. One-time setup: apps/{{ app_slug }}/CLAUDE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Also build Android and submit it to Google Play
+        type: boolean
+        default: false
+
+env:
+  EAS_CLI_VERSION: '28.5.0'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # The build runs on EAS; this job waits for it, queue included, then for the submit.
+    timeout-minutes: 240
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: mobile-release-{{ app_slug }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the release setup
+        env:
+          EXPO_TOKEN: ${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}
+        run: python3 .github/scripts/eas_release_gate.py release apps/{{ app_slug }}/mobile
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build and submit
+        working-directory: apps/{{ app_slug }}/mobile
+        env:
+          EXPO_TOKEN: ${{ '{{' }} secrets.EXPO_TOKEN {{ '}}' }}
+          PLATFORM: ${{ '{{' }} inputs.android && 'all' || 'ios' {{ '}}' }}
+        # --freeze-credentials: the run never creates or changes signing credentials; set them
+        # up interactively with `eas credentials`.
+        run: >-
+          npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform "$PLATFORM" --profile production
+          --auto-submit --freeze-credentials --wait --non-interactive --json > "$RUNNER_TEMP/builds.json"
+
+      - name: Summarize
+        run: python3 .github/scripts/eas_release_gate.py summary apps/{{ app_slug }}/mobile "$RUNNER_TEMP/builds.json"

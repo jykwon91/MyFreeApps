@@ -67,6 +67,15 @@ Boolean flags (optional, all default false/disabled when absent):
                                  read-only library). Default true. Only with ``mobile:
                                  true``. Without sign-in the backend needs no
                                  /auth/mobile routes (test_app_conformance.py).
+  mobile_release          bool   True to ship the phone app to installed store copies:
+                                 renders mobile-update-<slug>.yml (EAS Update over the
+                                 air, on main after mobile CI passes, refused when the
+                                 native fingerprint differs from the store build) and
+                                 mobile-release-<slug>.yml (manual store build + submit).
+                                 Only with ``mobile: true``. The app then needs
+                                 expo-updates, ``runtimeVersion`` policy fingerprint,
+                                 ``updates.url`` and the eas.json channels
+                                 (test_app_conformance.py::TestMobileReleaseConfigured).
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.
@@ -265,6 +274,12 @@ MOBILE_TEMPLATE_MAP: list[tuple[str, str]] = [
     (".github/workflows/ci-mobile.yml.j2", ".github/workflows/ci-mobile-{app_slug}.yml"),
 ]
 
+# Same shape as TEMPLATE_MAP, rendered only for apps with `mobile_release: true`.
+MOBILE_RELEASE_TEMPLATE_MAP: list[tuple[str, str]] = [
+    (".github/workflows/mobile-update.yml.j2", ".github/workflows/mobile-update-{app_slug}.yml"),
+    (".github/workflows/mobile-release.yml.j2", ".github/workflows/mobile-release-{app_slug}.yml"),
+]
+
 
 SCAFFOLD_INDEX_HTML = "infra/templates/scaffold/frontend/index.html"
 
@@ -300,6 +315,16 @@ def has_phone_sign_in(config: dict[str, Any]) -> bool:
     if "mobile_sign_in" in config and not is_mobile_app(config):
         raise ValueError("mobile_sign_in is only for an app with mobile: true")
     return is_mobile_app(config) and enabled
+
+
+def has_mobile_release(config: dict[str, Any]) -> bool:
+    """Read the ``mobile_release`` flag. Absent means false; it needs ``mobile: true``."""
+    enabled = config.get("mobile_release", False)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"mobile_release must be true/false, got {enabled!r}")
+    if enabled and not is_mobile_app(config):
+        raise ValueError("mobile_release is only for an app with mobile: true")
+    return enabled
 
 
 def _load_app_config(repo_root: Path, app_slug: str) -> dict[str, Any]:
@@ -384,6 +409,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
         TEMPLATE_MAP
         + (CI_TEMPLATE_MAP if has_rendered_ci(ctx) else [])
         + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
+        + (MOBILE_RELEASE_TEMPLATE_MAP if has_mobile_release(ctx) else [])
     )
     for tmpl_rel, dest_pattern in template_map:
         dest_rel = dest_pattern.format(app_slug=app_slug)
