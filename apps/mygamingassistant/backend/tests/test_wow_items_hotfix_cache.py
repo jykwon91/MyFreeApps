@@ -96,8 +96,8 @@ def _e(record_id: int, push: int, status: int = STATUS_VALID, data: bytes = b"x"
 def test_latest_records_takes_the_newest_push_and_skips_entries_without_an_answer() -> None:
     records = latest_records([
         _e(1, 10, data=b"old"),
-        _e(1, 0x1000001, data=b"on demand"),  # an on-demand reply is the server's current answer
-        _e(1, 20, data=b"older push, read later"),
+        _e(1, 0x1000001, data=b"on demand"),
+        _e(1, 20, data=b"newest real push"),  # beats the on-demand reply: its id says nothing about age
         _e(2, 10, data=b"kept"),
         _e(2, 30, STATUS_INVALID, b""),  # "nothing to send" doesn't erase what we have
         _e(3, 10, data=b"gone soon"),
@@ -105,7 +105,7 @@ def test_latest_records_takes_the_newest_push_and_skips_entries_without_an_answe
         _e(4, 10, data=b"another table", table=OTHER_TABLE),
         _e(5, 10, 4, b""),  # not public
     ], TABLE)
-    assert records == {1: b"on demand", 2: b"kept", 3: None}
+    assert records == {1: b"newest real push", 2: b"kept", 3: None}
 
 
 # --- the layout decoder -----------------------------------------------------
