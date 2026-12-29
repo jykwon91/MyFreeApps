@@ -13,6 +13,9 @@ class SyncStats:
     error_count: int = 0
     # Listed entries YouTube marks unavailable (private, deleted, members-only).
     skipped_count: int = 0
+    # Chapters this sync used the last attempt of: no sync tries them again until an operator resets them
+    # (``python -m app.cli reset-ingestion-chapter``).
+    abandoned_count: int = 0
     errors: list[str] = field(default_factory=list)
     # Set (by ``fail``) when the sync failed as a whole: unusable hints, the
     # video list could not be fetched, the source is gone, or every new video

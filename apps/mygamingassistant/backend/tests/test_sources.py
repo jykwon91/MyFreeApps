@@ -208,7 +208,7 @@ async def test_sync_source_queues_a_job_and_runs_it(
     body = resp.json()
     assert body["source_id"] == str(existing_source.id)
     assert body["status"] == "queued"
-    assert body["stats"] == {"video_count": 0, "chapter_count": 0, "error_count": 0, "skipped_count": 0}
+    assert body["stats"] == {"video_count": 0, "chapter_count": 0, "error_count": 0, "skipped_count": 0, "abandoned_count": 0}
     assert body["error"] is None and body["error_code"] is None
     assert body["started_at"] is None and body["finished_at"] is None
     assert body["last_activity_at"]
@@ -218,7 +218,7 @@ async def test_sync_source_queues_a_job_and_runs_it(
     assert job.status_code == 200, job.text
     done = job.json()
     assert done["status"] == "succeeded"
-    assert done["stats"] == {"video_count": 2, "chapter_count": 4, "error_count": 1, "skipped_count": 0}
+    assert done["stats"] == {"video_count": 2, "chapter_count": 4, "error_count": 1, "skipped_count": 0, "abandoned_count": 0}
     assert done["started_at"] and done["finished_at"]
 
 

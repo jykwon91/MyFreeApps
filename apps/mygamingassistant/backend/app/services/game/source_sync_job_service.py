@@ -240,9 +240,9 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
     status = STATUS_FAILED if stats.failure_code else STATUS_SUCCEEDED
     await _finish(job_id, status, error_code=stats.failure_code, error=stats.failure_reason, stats=stats)
     logger.info(
-        "source_sync_job: %s: job_id=%s source_id=%s videos=%d chapters=%d errors=%d skipped=%d",
+        "source_sync_job: %s: job_id=%s source_id=%s videos=%d chapters=%d errors=%d skipped=%d abandoned=%d",
         status, job_id, source_id, stats.video_count, stats.chapter_count, stats.error_count,
-        stats.skipped_count,
+        stats.skipped_count, stats.abandoned_count,
     )
     return status
 

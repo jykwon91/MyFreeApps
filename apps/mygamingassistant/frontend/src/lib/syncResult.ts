@@ -11,6 +11,7 @@ export function formatSyncResult(s: SyncStats): string {
   const parts = [`${s.video_count ?? 0} videos`, `${s.chapter_count ?? 0} lineups`];
   if ((s.error_count ?? 0) > 0) parts.push(`${s.error_count} errors`);
   if ((s.skipped_count ?? 0) > 0) parts.push(`${s.skipped_count} unavailable skipped`);
+  if ((s.abandoned_count ?? 0) > 0) parts.push(`${s.abandoned_count} ${s.abandoned_count === 1 ? "chapter" : "chapters"} abandoned`);
   return parts.join(", ");
 }
 

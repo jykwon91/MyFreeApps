@@ -8,11 +8,12 @@ function job(overrides: Partial<SourceSyncJob>): SourceSyncJob {
   return syncJob({ status: "succeeded", started_at: "2026-12-24T10:00:01Z", finished_at: "2026-12-24T10:05:00Z", ...overrides });
 }
 
-const counts = (video_count: number, chapter_count: number, error_count: number, skipped_count = 0) => ({
+const counts = (video_count: number, chapter_count: number, error_count: number, skipped_count = 0, abandoned_count = 0) => ({
   video_count,
   chapter_count,
   error_count,
   skipped_count,
+  abandoned_count,
 });
 
 describe("syncJobOutcome", () => {
@@ -31,6 +32,15 @@ describe("syncJobOutcome", () => {
   it("includes unavailable entries it skipped", () => {
     expect(syncJobOutcome(job({ stats: counts(0, 0, 0, 3) })).msg).toBe(
       "Sync complete — 0 videos, 0 lineups, 3 unavailable skipped.",
+    );
+  });
+
+  it("says how many chapters it abandoned", () => {
+    expect(syncJobOutcome(job({ stats: counts(1, 2, 0, 0, 1) })).msg).toBe(
+      "Sync complete — 1 videos, 2 lineups, 1 chapter abandoned.",
+    );
+    expect(syncJobOutcome(job({ stats: counts(1, 2, 0, 0, 3) })).msg).toBe(
+      "Sync complete — 1 videos, 2 lineups, 3 chapters abandoned.",
     );
   });
 

@@ -36,6 +36,7 @@ from app.schemas.game.source_sync_error_code import SourceSyncErrorCode
 from app.schemas.game.source_sync_job_status import SourceSyncJobStatus
 from app.core.sync_counts import SyncCounts
 from app.services.game import source_sync_job_service
+from app.services.game.source_sync_job_mapper import source_sync_job_to_read
 from app.services.game.sync_progress_clock import ProgressClock
 from app.services.ingestion.sync_stats import SyncStats
 
@@ -112,24 +113,25 @@ async def test_run_records_progress_then_success(
     db = orchestrator_session
     started = await source_sync_job_service.start(source.id)
     assert started is not None
-    seen_while_running: list[tuple[str, int]] = []
+    seen_while_running: list[tuple[str, int, int]] = []
 
     async def _sync(source_id, sync_db, *, on_progress):
-        stats = SyncStats(source_id=source_id, chapter_count=2)
+        stats = SyncStats(source_id=source_id, chapter_count=2, abandoned_count=1)
         await on_progress(stats)
         job = await _reload(db, started.job.id)
-        seen_while_running.append((job.status, job.chapter_count))
-        stats.video_count, stats.chapter_count, stats.error_count = 1, 3, 1
+        seen_while_running.append((job.status, job.chapter_count, job.abandoned_count))
+        stats.video_count, stats.chapter_count, stats.error_count, stats.abandoned_count = 1, 3, 1, 2
         return stats
 
     monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", _sync)
 
     assert await source_sync_job_service.run(started.job.id, source.id) == "succeeded"
 
-    assert seen_while_running == [("running", 2)]
+    assert seen_while_running == [("running", 2, 1)]
     job = await _reload(db, started.job.id)
     assert job.status == "succeeded" and job.error is None
-    assert (job.video_count, job.chapter_count, job.error_count) == (1, 3, 1)
+    assert (job.video_count, job.chapter_count, job.error_count, job.abandoned_count) == (1, 3, 1, 2)
+    assert source_sync_job_to_read(job).stats.abandoned_count == 2
     assert job.started_at is not None and job.finished_at is not None
     assert job.started_at <= job.finished_at
     # Finished: the next start queues a new job.
@@ -256,7 +258,7 @@ async def test_a_job_ended_as_stale_is_not_moved_back(
     await _age(db, started.job.id, STALE_AFTER + timedelta(minutes=1))
     await source_sync_job_service.latest_by_source([source.id])
 
-    counts = SyncCounts(video_count=9, chapter_count=9, error_count=0, skipped_count=0)
+    counts = SyncCounts(video_count=9, chapter_count=9, error_count=0, skipped_count=0, abandoned_count=0)
     assert not await source_sync_job_repo.record_progress(db, started.job.id, now=now, counts=counts)
     assert not await source_sync_job_repo.finish(
         db, started.job.id, status="succeeded", now=now, error_code=None, error=None, counts=counts
@@ -437,6 +439,7 @@ async def test_the_database_allows_one_active_job_per_source(db: AsyncSession, s
         ),
         ({"status": "queued", "video_count": -1}, "ck_sourcesyncjob_counts"),
         ({"status": "queued", "skipped_count": -1}, "ck_sourcesyncjob_counts"),
+        ({"status": "queued", "abandoned_count": -1}, "ck_sourcesyncjob_counts"),
         (
             {"status": "failed", "error": "why", "finished_at": datetime.now(timezone.utc)},
             "ck_sourcesyncjob_error_code_set",
@@ -519,7 +522,7 @@ async def test_the_stale_sweep_and_finish_race_to_one_outcome(db_engine, first_w
         )
         setup.add(job)
     now = datetime.now(timezone.utc)
-    counts = SyncCounts(video_count=1, chapter_count=2, error_count=0, skipped_count=0)
+    counts = SyncCounts(video_count=1, chapter_count=2, error_count=0, skipped_count=0, abandoned_count=0)
 
     def _sweep(db: AsyncSession):
         return source_sync_job_repo.fail_stale(

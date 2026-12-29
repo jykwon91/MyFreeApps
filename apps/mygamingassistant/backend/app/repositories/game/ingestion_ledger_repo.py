@@ -32,6 +32,7 @@ from app.models.game.ingestion_chapter import IngestionChapter
 from app.models.game.ingestion_video import IngestionVideo
 from app.models.game.lineup import Lineup
 from app.repositories.game.lineup.lifecycle import add_lineup
+from app.repositories.game.chapter_abandoned_error import ChapterAbandonedError
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.repositories.game.savepoint_commit import committed_savepoint
@@ -130,8 +131,9 @@ async def claim_chapter(
     attempt failed, or takes over a claim older than ``CLAIM_LEASE`` (its sync
     died); either way the attempt is counted. A dead claim that was the
     chapter's last attempt (a chapter that kills its sync every time) is
-    abandoned instead, and None returned. A concurrent claim waits on the
-    other transaction's row and then re-checks it, so exactly one sync wins.
+    abandoned instead (the write committed), and ``ChapterAbandonedError`` raised.
+    A concurrent claim waits on the other transaction's row and then re-checks it,
+    so exactly one sync wins.
     """
     dead_last_attempt = (
         (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.attempt_count >= MAX_CHAPTER_ATTEMPTS)
@@ -173,7 +175,7 @@ async def claim_chapter(
             "Chapter abandoned: its last %d attempts each ended with the sync dying: video_id=%s chapter_start=%d",
             row.attempt_count, video_id, start_seconds,
         )
-        return None
+        raise ChapterAbandonedError(f"chapter {video_id}@{start_seconds} was abandoned")
     return ChapterClaim(chapter_id=row.id, claimed_at=row.claimed_at, attempt=row.attempt_count)
 
 

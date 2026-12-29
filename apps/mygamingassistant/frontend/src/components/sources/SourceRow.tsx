@@ -109,6 +109,14 @@ export function SourceRow({ source }: SourceRowProps) {
                       {counts.skipped_count} unavailable skipped
                     </span>
                   )}
+                  {(counts.abandoned_count ?? 0) > 0 && (
+                    <span
+                      className="text-destructive"
+                      title="Chapters that kept failing: not retried until reset (python -m app.cli reset-ingestion-chapter)"
+                    >
+                      {counts.abandoned_count} {counts.abandoned_count === 1 ? "chapter" : "chapters"} abandoned
+                    </span>
+                  )}
                 </>
               )}
               {sync.job?.status === "running" && (

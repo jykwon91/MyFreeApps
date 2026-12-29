@@ -150,7 +150,7 @@ describe("useSourceSyncJob", () => {
         ...job,
         status: "succeeded",
         finished_at: new Date().toISOString(),
-        stats: { video_count: 2, chapter_count: 4, error_count: 0, skipped_count: 1 },
+        stats: { video_count: 2, chapter_count: 4, error_count: 0, skipped_count: 1, abandoned_count: 0 },
       },
     });
     rerender({ src: syncSource({ latest_sync_job: job }) });

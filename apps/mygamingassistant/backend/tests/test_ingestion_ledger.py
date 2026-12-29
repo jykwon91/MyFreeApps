@@ -50,6 +50,7 @@ from app.services.classification.classification_result import ClassificationResu
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.ingestion import ingestion_ledger
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.chapter_run import ChapterRun
 from app.services.game.ingestion_lineup_mapper import ingestion_lineup_fields
 from app.services.game.sync_job_superseded import SyncJobSuperseded
 from app.services.ingestion import ingestion_orchestrator
@@ -434,15 +435,15 @@ async def test_a_chapter_that_always_fails_is_abandoned_and_stops_failing_the_sy
     for _ in range(MAX_CHAPTER_ATTEMPTS + 1):
         with _mocked_sync(_video(video_id), tmp_path, extract=_second_chapter_always_fails) as download:
             stats = await ingestion_orchestrator.sync_source(source.id, db)
-        failures.append((download.call_count, stats.error_count, stats.failure_code))
+        failures.append((download.call_count, stats.error_count, stats.failure_code, stats.abandoned_count))
 
     # Sync 1 makes chapter 0's lineup; syncs 2-3 retry chapter 90 alone (so the
     # sync fails: its only video failed); then it is abandoned and nothing runs.
     assert failures == [
-        (1, 1, None),
-        (1, 1, "all_videos_failed"),
-        (1, 1, "all_videos_failed"),
-        (0, 0, None),
+        (1, 1, None, 0),
+        (1, 1, "all_videos_failed", 0),
+        (1, 1, "all_videos_failed", 1),  # the third attempt is chapter 90's last: this sync abandons it
+        (0, 0, None, 0),
     ]
     assert await _ledger(db, video_id) == (True, {0: OUTCOME_LINEUP, 90: OUTCOME_ABANDONED})
 
@@ -566,7 +567,7 @@ async def test_a_chapter_that_kills_its_sync_every_time_is_abandoned(
     with caplog.at_level(logging.WARNING), _mocked_sync(_video(video_id), tmp_path, extract=_record):
         stats = await ingestion_orchestrator.sync_source(source.id, db)
 
-    assert (stats.chapter_count, stats.error_count, stats.failure_code) == (1, 0, None)
+    assert (stats.chapter_count, stats.error_count, stats.failure_code, stats.abandoned_count) == (1, 0, None, 1)
     assert all(t < 90 for t in extracted)  # chapter 90 is never framed or classified
     assert any(
         "Chapter abandoned: its last" in r.getMessage() and "chapter_start=90" in r.getMessage()
@@ -584,6 +585,7 @@ async def test_a_chapter_the_classifier_cannot_answer_is_abandoned(
     """An answer that isn't a JSON object is the chapter's fault (through the real grid
     classifier): it uses an attempt each time, so it can't cost forever."""
     video_id = _video_id()
+    counted: list[int] = []
     for _ in range(MAX_CHAPTER_ATTEMPTS):
         with (
             _mocked_sync(_video(video_id), tmp_path, extract=_frames),
@@ -598,7 +600,9 @@ async def test_a_chapter_the_classifier_cannot_answer_is_abandoned(
             client_cls.return_value.messages.create.return_value = MagicMock(content=[MagicMock(text=answer)])
             stats = await ingestion_orchestrator.sync_source(source.id, db)
         assert (stats.error_count, stats.failure_code) == (0, None)
+        counted.append(stats.abandoned_count)
 
+    assert counted == [0, 0, 2]  # both chapters are on their last attempt in the third sync
     assert await _ledger(db, video_id) == (True, {0: OUTCOME_ABANDONED, 90: OUTCOME_ABANDONED})
     assert await _lineup_starts(db, video_id) == []
 
@@ -724,7 +728,7 @@ async def test_a_chapter_skipped_after_its_claim_was_lost_is_not_counted_as_done
         )
         return ChapterOutcome.SKIPPED
 
-    assert await ingestion_ledger.run_claimed(db, video_id, chapter, _lose_claim_then_skip) is ChapterOutcome.TAKEN
+    assert await ingestion_ledger.run_claimed(db, video_id, chapter, _lose_claim_then_skip) == ChapterRun(ChapterOutcome.TAKEN)
     assert await _ledger(db, video_id) == (False, {0: OUTCOME_CLAIMED})
 
 

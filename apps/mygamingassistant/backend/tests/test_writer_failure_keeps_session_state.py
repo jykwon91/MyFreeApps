@@ -28,7 +28,7 @@ from app.repositories.game.lineup.column_write import commit_lineup_columns
 
 _TOO_LONG = "x" * 600  # past the 80-character technique column
 _NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
-_COUNTS = SyncCounts(video_count=1, chapter_count=1, error_count=0, skipped_count=0)
+_COUNTS = SyncCounts(video_count=1, chapter_count=1, error_count=0, skipped_count=0, abandoned_count=0)
 
 Write = Callable[[AsyncSession, Source, Lineup], Awaitable[object]]
 
