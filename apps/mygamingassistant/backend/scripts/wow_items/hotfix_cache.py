@@ -83,8 +83,12 @@ def parse_hotfix_cache(blob: bytes) -> HotfixCache:
     return HotfixCache(version, build, tuple(entries))
 
 
-def is_on_demand(entry: HotfixEntry) -> bool:
-    return entry.push_id >= ON_DEMAND_PUSH_BASE
+def is_real_push(entry: HotfixEntry) -> bool:
+    """A hotfix the server pushed: its id is a push number, below the on-demand range and not negative.
+
+    Entries numbered -1 (unique id 0xFFFFFFFF) carry no push number, so they rank like replies.
+    """
+    return 0 <= entry.push_id < ON_DEMAND_PUSH_BASE
 
 
 def entry_rank(entry: HotfixEntry) -> tuple[bool, int]:
@@ -92,9 +96,9 @@ def entry_rank(entry: HotfixEntry) -> tuple[bool, int]:
 
     A real push id is the server's own sequence, the same on every machine, so a higher one is newer. An on-demand
     id is only the record id plus a constant, so it cannot be ordered against a push: ranking it by its number would
-    let a reply the client asked for before a hotfix outrank that hotfix. Among replies the later one in the file wins.
+    let a reply the client asked for before a hotfix outrank that hotfix. Among entries that are not real pushes the later one wins.
     """
-    return (not is_on_demand(entry), entry.push_id)
+    return (is_real_push(entry), entry.push_id)
 
 
 def latest_records(entries: Iterable[HotfixEntry], table_hash: int) -> dict[int, bytes | None]:
@@ -120,4 +124,4 @@ def latest_records(entries: Iterable[HotfixEntry], table_hash: int) -> dict[int,
 
 def newest_push_id(entries: Iterable[HotfixEntry]) -> int:
     """The newest real hotfix push the cache holds (0 when it holds none); on-demand replies don't count."""
-    return max((entry.push_id for entry in entries if not is_on_demand(entry)), default=0)
+    return max((entry.push_id for entry in entries if is_real_push(entry)), default=0)

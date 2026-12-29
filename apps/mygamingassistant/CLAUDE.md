@@ -591,7 +591,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   most Classic gear aren't in it), so `wow_items/forever_items.py` layers the
   client file, wago.tools' hotfix export (`useHotfixes=1`) and the operator's
   own client cache `DBCache.bin` (`hotfix_cache.py` + `dbd.py`, decoded with
-  WoWDBDefs; the cache wins, being the server's newest answer). Items and gear
+  WoWDBDefs; the cache wins, being the server's newest answer. Inside the cache a real hotfix push outranks any
+  on-demand reply (their ids, 0x1000000 + record id, say nothing about age), a removal push beats a reply, and a
+  push beats a reply even one fetched later; entries numbered -1 rank like replies. Known limit: a server correction
+  fetched after a hotfix isn't seen until the next real push or a refreshed cache). Items and gear
   builds take `--hotfix-cache` / `WOW_FOREVER_HOTFIX_CACHE` and stop when it's
   missing. Items no client has seen yet stay out; never fill them from the
   Classic Era client (Forever re-itemized). Stats = `RandPropPoints[ilvl].<Quality>F_<slot>

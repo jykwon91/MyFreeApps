@@ -16,7 +16,7 @@ from scripts.wow_items.forever_items import TABLE_HASHES, cache_state
 from scripts.wow_items.hotfix_cache import (
     HotfixCache,
     HotfixEntry,
-    is_on_demand,
+    is_real_push,
     latest_records,
     newest_push_id,
     parse_hotfix_cache,
@@ -41,18 +41,18 @@ def _entries_of(cache: HotfixCache, record_id: int) -> list[HotfixEntry]:
 
 
 def _push(cache: HotfixCache, record_id: int) -> HotfixEntry:
-    return next(entry for entry in _entries_of(cache, record_id) if not is_on_demand(entry))
+    return next(entry for entry in _entries_of(cache, record_id) if is_real_push(entry))
 
 
 def _reply(cache: HotfixCache, record_id: int) -> HotfixEntry:
-    return next(entry for entry in _entries_of(cache, record_id) if is_on_demand(entry))
+    return next(entry for entry in _entries_of(cache, record_id) if not is_real_push(entry))
 
 
 def test_the_slice_is_a_real_cache(mac: HotfixCache) -> None:
     assert mac.build == 71427
     assert newest_push_id(mac.entries) == NEWEST_REAL_PUSH
     assert _push(mac, BOTH).push_id < _reply(mac, BOTH).push_id
-    assert all(is_on_demand(entry) for entry in _entries_of(mac, ON_DEMAND_ONLY))
+    assert all(not is_real_push(entry) for entry in _entries_of(mac, ON_DEMAND_ONLY))
 
 
 def test_the_real_cache_reads_the_same_whichever_way_it_is_ranked(mac: HotfixCache) -> None:
@@ -104,3 +104,23 @@ def test_the_real_cache_is_current_against_its_own_state(mac: HotfixCache) -> No
 def test_the_real_cache_is_refused_against_the_other_machines_header_by_record_count(mac: HotfixCache) -> None:
     """The committed header records no push, so the same build is dated by records: fail closed."""
     assert stale_reasons(CacheState(71427, 15_867, None), CacheState(71427, 15_418, newest_push_id(mac.entries)))
+
+
+def test_the_higher_of_two_real_pushes_wins_in_either_file_order(mac: HotfixCache) -> None:
+    new = replace(_push(mac, REAL_ONLY), record_id=BOTH, push_id=200)
+    old = replace(_push(mac, BOTH), push_id=100)
+    for order in ((new, old), (old, new)):
+        assert latest_records(order, SPARSE)[BOTH] == new.data != old.data
+
+
+def test_an_entry_with_no_push_number_ranks_like_a_reply(mac: HotfixCache) -> None:
+    """Push id -1 (unique id 0xFFFFFFFF) is no real push: a reply beats it, a real push beats it."""
+    unnumbered = replace(_push(mac, BOTH), push_id=-1, unique_id=0xFFFFFFFF, data=b"unnumbered")
+    reply = _reply(mac, BOTH)
+    push = _push(mac, BOTH)
+    for order in ((unnumbered, reply), (reply, unnumbered)):
+        assert latest_records(order, SPARSE)[BOTH] == reply.data
+    for order in ((unnumbered, push), (push, unnumbered)):
+        assert latest_records(order, SPARSE)[BOTH] == push.data
+    assert newest_push_id([unnumbered]) == 0
+    assert newest_push_id([*mac.entries, unnumbered]) == NEWEST_REAL_PUSH
