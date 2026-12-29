@@ -60,6 +60,7 @@ from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY, WORKER_CL
 from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.db.session import unit_of_work
+from app.mappers.posting_facts_mapper import extracted_jd_to_posting_facts
 from app.models.job_analysis.job_analysis import JobAnalysis
 from app.repositories.discovery import discovery_repository
 from app.repositories.job_analysis import job_analysis_repository
@@ -214,7 +215,7 @@ async def analyze(
         except ValueError as exc:
             raise JobAnalysisInvalidUrlError(str(exc)) from exc
         resolved_jd_text = join_extracted_text(extracted)
-        facts = PostingFacts(title=extracted.title, company=extracted.company, location=extracted.location)
+        facts = extracted_jd_to_posting_facts(extracted)
     else:
         assert jd_text is not None
         source_url = None

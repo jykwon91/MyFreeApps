@@ -66,6 +66,7 @@ BOUNDARIES: dict[str, Guard] = {
 
 # Services below a boundary: reached only through the routes and jobs above.
 INTERNAL = {
+    "app.mappers.posting_facts_mapper",
     "app.services.extraction.claude_service",
     "app.services.extraction.jd_url_extractor",
     "app.services.extraction.jd_url_parser",

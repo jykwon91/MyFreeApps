@@ -20,6 +20,7 @@ The existing ``test_job_analysis_service.py`` continues to cover
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -447,4 +448,30 @@ async def test_analyze_by_url_passes_the_extracted_facts_to_score() -> None:
 
     assert scored.call_args.kwargs["facts"] == PostingFacts(
         title="Backend Engineer", company="Acme", location="Austin, TX",
+    )
+
+
+@pytest.mark.asyncio
+async def test_analyze_by_url_passes_the_published_salary_date_and_remote_flag_to_score() -> None:
+    extracted = ExtractedJD(
+        title="Backend Engineer", company="Acme", company_website=None, company_logo_url=None,
+        location=None, description_html="<p>Python</p>", requirements_text=None,
+        summary=None, source_url="https://example.com/jobs/1",
+        salary_min=40000.0, salary_max=55000.0, salary_currency="GBP", salary_period="annual",
+        posted_at=datetime(2026, 5, 10, tzinfo=timezone.utc), remote_type="remote",
+    )
+    service = "app.services.job_analysis.job_analysis_service"
+    with (
+        patch(f"{service}.extract_from_url", new_callable=AsyncMock, return_value=extracted),
+        patch(f"{service}.score", new_callable=AsyncMock) as scored,
+    ):
+        await analyze(
+            uuid.uuid4(), url="https://example.com/jobs/1", jd_text=None, before_url_claude=AsyncMock(),
+            budget=charge_for(uuid.uuid4(), AiCallKind.ANALYZE),
+        )
+
+    assert scored.call_args.kwargs["facts"] == PostingFacts(
+        title="Backend Engineer", company="Acme", remote_type="remote",
+        salary_min=40000.0, salary_max=55000.0, salary_currency="GBP", salary_period="annual",
+        posted_at=datetime(2026, 5, 10, tzinfo=timezone.utc),
     )
