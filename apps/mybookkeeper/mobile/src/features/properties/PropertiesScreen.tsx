@@ -1,8 +1,9 @@
+import { PROPERTIES_INFO_MESSAGE } from "@mybookkeeper/api-client/constants/propertiesInfo";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
-import { Banner, EmptyState, LoadingButton, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, LoadingButton, StaleDataBanner, useDismissal, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { FlatList, View } from "react-native";
-import { PROPERTY_MESSAGES } from "../../constants/properties";
+import { PROPERTIES_INFO_DISMISSED_KEY, PROPERTY_MESSAGES } from "../../constants/properties";
 import { useCanWrite } from "../workspace/useCanWrite";
 import PropertiesSkeleton from "./PropertiesSkeleton";
 import { classifyPrompt, needsClassification } from "./propertyDisplay";
@@ -11,6 +12,7 @@ import PropertyRow from "./PropertyRow";
 export default function PropertiesScreen() {
   const { spacing } = useTheme();
   const canWrite = useCanWrite();
+  const info = useDismissal(PROPERTIES_INFO_DISMISSED_KEY);
   const { currentData, error, isFetching, refetch } = useGetPropertiesQuery();
   const { refresh, refreshControl } = useRefresh(async () => {
     await refetch();
@@ -36,14 +38,15 @@ export default function PropertiesScreen() {
   );
 
   const showsAdd = canWrite && properties.length > 0;
-  const hasHeader = (error && properties.length > 0) || waiting.length > 0 || showsAdd;
-
+  const showsInfo = info.isDismissed === false;
+  const hasHeader = showsInfo || (error && properties.length > 0) || waiting.length > 0 || showsAdd;
   return (
     <FlatList
       ListEmptyComponent={emptyList}
       ListHeaderComponent={
         hasHeader ? (
           <View style={{ gap: spacing.md, padding: spacing.lg }}>
+            {showsInfo ? <Banner actions={[{ label: PROPERTY_MESSAGES.dismissInfo, onPress: info.dismiss }]} message={PROPERTIES_INFO_MESSAGE} tone="info" /> : null}
             <StaleDataBanner isShown={Boolean(error && properties.length > 0)} />
             {waiting.length > 0 ? (
               <Banner

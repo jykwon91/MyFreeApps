@@ -5,6 +5,7 @@ import {
   useUpdatePropertyMutation,
   useDeletePropertyMutation,
 } from "@mybookkeeper/api-client/store/propertiesApi";
+import { PROPERTIES_INFO_MESSAGE } from "@mybookkeeper/api-client/constants/propertiesInfo";
 import type { PropertyForm } from "@mybookkeeper/api-client/types/property/PropertyForm";
 import { useToast } from "@/shared/hooks/useToast";
 import { extractErrorMessage, AlertBox, useLiveSearchParams, useDismissable, DismissButton } from "@platform/ui";
@@ -108,9 +109,7 @@ export default function Properties() {
 
       {!infoDismissed && (
         <AlertBox variant="info" className="flex items-center justify-between gap-3">
-          <span>
-            Properties let me know where each expense belongs. Assigning a property to a transaction tells me whether to put it on Schedule E (rental) or Schedule A (personal home).
-          </span>
+          <span>{PROPERTIES_INFO_MESSAGE}</span>
           <DismissButton onClick={dismissInfo} />
         </AlertBox>
       )}
