@@ -48,7 +48,7 @@ from tenacity import (
 
 from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TYPE
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
-from app.services.discovery.sources.html_text import html_to_text
+from app.services.text.html_text import html_to_text
 
 logger = logging.getLogger(__name__)
 

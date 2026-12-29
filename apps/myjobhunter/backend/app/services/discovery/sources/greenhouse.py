@@ -51,7 +51,7 @@ from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TY
 from app.schemas.discovery.greenhouse_source_config import (
     GreenhouseSourceConfig,
 )
-from app.services.discovery.sources.html_text import escaped_html_to_text
+from app.services.text.html_text import escaped_html_to_text
 
 logger = logging.getLogger(__name__)
 
