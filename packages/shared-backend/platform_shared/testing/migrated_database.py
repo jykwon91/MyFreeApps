@@ -19,6 +19,6 @@ def migrated_database_url(*env_names: str) -> str:
         if value:
             return make_url(value).set(drivername="postgresql+asyncpg").render_as_string(hide_password=False)
     message = f"none of {', '.join(env_names)} is set"
-    if os.environ.get("CI"):
+    if os.environ.get("CI", "").lower() in ("true", "1"):
         pytest.fail(message)
     pytest.skip(message)

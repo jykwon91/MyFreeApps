@@ -40,6 +40,7 @@ from platform_shared.infra.theme_bootstrap import theme_bootstrap_csp_source
 from platform_shared.testing.scrub_proof_marker import MARKER_PREFIX, scrub_proof_marker
 
 from tests.anonymous_route_walk_checks import runs_the_anonymous_route_walk
+from tests.check_constraint_test_checks import checks_the_migrated_database
 from tests.audit_config_source import audit_config_names
 from tests.client_error_marker_source import (
     WHY as MARKER_WHY,
@@ -4533,6 +4534,28 @@ class TestAnonymousRoutesAreLimited:
         assert path.is_file() and runs_the_anonymous_route_walk(path.read_text(encoding="utf-8")), (
             f"{'/'.join(backend)}/tests/test_anonymous_routes_limited.py must have a test asserting "
             "anonymous_route_problems(app, exempt=...) == [] (from platform_shared.testing.anonymous_routes)"
+        )
+
+
+class TestCheckConstraintsMatchMigrations:
+    """Every app's suite compares the CHECKs its models declare with its migrated database.
+
+    Alembic's own comparison ignores what a CHECK says. The comparison needs the app's own models and
+    database, so it runs in each app's ``tests/test_check_constraints_match_migrations.py``; this checks that
+    file is there and calls ``assert_checks_match_database`` on ``migrated_database_url(...)``.
+    """
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND],
+        ids=[*_ALL_APPS, "scaffold"],
+    )
+    def test_every_backend_compares_its_check_constraints(self, backend: tuple[str, ...]) -> None:
+        path = _REPO_ROOT.joinpath(*backend, "tests", "test_check_constraints_match_migrations.py")
+        assert path.is_file() and checks_the_migrated_database(path.read_text(encoding="utf-8")), (
+            f"{'/'.join(backend)}/tests/test_check_constraints_match_migrations.py must have a test calling "
+            "assert_checks_match_database(Base.metadata, migrated_database_url(...)) "
+            "(from platform_shared.testing.check_constraint_drift and .migrated_database)"
         )
 
 

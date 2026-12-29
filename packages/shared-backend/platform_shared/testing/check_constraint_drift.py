@@ -3,6 +3,11 @@
 Alembic's ``compare_metadata`` compares columns, indexes and foreign keys but not what a CHECK says, so a
 value added to (or dropped from) a model's ``CheckConstraint`` with no migration, or a migration that
 forgets a value the model allows, passes every other test and fails in production on the first insert.
+
+The model's condition is deparsed by Postgres itself: it is added as a CHECK to a throwaway TEMP copy of the
+table (``LIKE``), inside a savepoint that is rolled back, and read back with ``pg_get_constraintdef``. Both
+sides then come from the same deparser, so only a real difference remains (a different grouping, comparison,
+cast, literal or value list), and no lock is taken on the real table.
 """
 from __future__ import annotations
 
@@ -10,12 +15,15 @@ import asyncio
 from collections.abc import Mapping
 
 from sqlalchemy import CheckConstraint, MetaData, text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.engine import Connection
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from platform_shared.testing.check_constraint_text import normalise_check_text
+from platform_shared.testing.check_constraint_text import canonical_definition
 from platform_shared.testing.check_drift_finding import CheckDriftFinding
 
+_PROBE = "__check_probe"
 _DATABASE_CHECKS = text(
     """
     SELECT cls.relname, con.conname, pg_get_constraintdef(con.oid)
@@ -25,6 +33,10 @@ _DATABASE_CHECKS = text(
     WHERE con.contype = 'c' AND ns.nspname = current_schema()
     """
 )
+_PROBE_DEFINITION = text(
+    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+    f"WHERE conname = '{_PROBE}' AND conrelid = 'pg_temp.{_PROBE}'::regclass"
+)
 
 
 def model_check_texts(metadata: MetaData) -> dict[tuple[str, str], str]:
@@ -33,7 +45,10 @@ def model_check_texts(metadata: MetaData) -> dict[tuple[str, str], str]:
     for table in metadata.tables.values():
         for constraint in table.constraints:
             if isinstance(constraint, CheckConstraint) and constraint.name:
-                found[(table.name, str(constraint.name))] = str(constraint.sqltext)
+                condition = constraint.sqltext.compile(
+                    dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}
+                )
+                found[(table.name, str(constraint.name))] = str(condition)
     return found
 
 
@@ -42,28 +57,43 @@ def database_check_texts(connection: Connection) -> dict[tuple[str, str], str]:
     return {(table, name): definition for table, name, definition in connection.execute(_DATABASE_CHECKS)}
 
 
-def find_check_drift(
-    model: Mapping[tuple[str, str], str],
-    database: Mapping[tuple[str, str], str],
-) -> list[CheckDriftFinding]:
-    """Every model CHECK the database lacks or words differently.
+def deparsed_model_check(connection: Connection, table: str, condition: str) -> str | None:
+    """How Postgres writes ``condition`` as a CHECK on ``table``; None if it can't (no such table or column)."""
+    quoted = table.replace('"', '""')
+    savepoint = connection.begin_nested()
+    try:
+        connection.exec_driver_sql(
+            f'CREATE TEMP TABLE {_PROBE} (LIKE "{quoted}", CONSTRAINT {_PROBE} CHECK ({condition}))'
+        )
+        return str(connection.execute(_PROBE_DEFINITION).scalar_one())
+    except DBAPIError:
+        return None
+    finally:
+        savepoint.rollback()
 
-    A CHECK that only the database has (a migration-only guard such as a trigger-like rule on a JSONB column)
-    is not drift: the models make no claim about it.
+
+def find_check_drift(
+    model: Mapping[tuple[str, str], str], connection: Connection
+) -> list[CheckDriftFinding]:
+    """Every model CHECK the database lacks or words differently, or that Postgres can't read on its table.
+
+    A CHECK that only the database has (a guard a migration added) is not drift: the models make no claim about it.
     """
+    database = database_check_texts(connection)
     findings: list[CheckDriftFinding] = []
-    for key in sorted(model):
-        database_text = database.get(key)
-        if database_text is None or normalise_check_text(model[key]) != normalise_check_text(database_text):
-            findings.append(CheckDriftFinding(key[0], key[1], model[key], database_text))
+    for (table, constraint), condition in sorted(model.items()):
+        stored = database.get((table, constraint))
+        deparsed = deparsed_model_check(connection, table, condition)
+        if stored is None or deparsed is None or canonical_definition(deparsed) != canonical_definition(stored):
+            findings.append(CheckDriftFinding(table, constraint, deparsed or condition, stored))
     return findings
 
 
-async def _database_checks(url: str) -> dict[tuple[str, str], str]:
+async def _findings(metadata: MetaData, url: str) -> list[CheckDriftFinding]:
     engine = create_async_engine(url)
     try:
         async with engine.connect() as connection:
-            return await connection.run_sync(database_check_texts)
+            return await connection.run_sync(lambda sync: find_check_drift(model_check_texts(metadata), sync))
     finally:
         await engine.dispose()
 
@@ -73,7 +103,7 @@ def assert_checks_match_database(metadata: MetaData, url: str) -> None:
 
     Call it from a synchronous test: it runs its own event loop.
     """
-    found = find_check_drift(model_check_texts(metadata), asyncio.run(_database_checks(url)))
+    found = asyncio.run(_findings(metadata, url))
     assert not found, "model CHECK constraints differ from the migrated database:\n" + "\n".join(
         finding.describe() for finding in found
     )
