@@ -1,18 +1,16 @@
 import { cn } from "@platform/ui";
 import { formatRatePct } from "@mybookkeeper/api-client/utils/mortgageFormat";
-import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
-import type { PayoffAnalysis } from "@mybookkeeper/api-client/types/mortgage/payoff-analysis";
-import { payoffRowOutcome } from "./payoff-row-outcome";
+import Badge from "@/shared/components/ui/Badge";
+import type { PayoffStartRow } from "@/shared/types/mortgage/payoff-start-row";
 
 export interface PayoffWhichFirstRowProps {
-  mortgage: Mortgage;
-  analysis: PayoffAnalysis;
-  hasAmount: boolean;
+  row: PayoffStartRow;
   isSelected: boolean;
   onSelect: (id: string) => void;
 }
 
-export default function PayoffWhichFirstRow({ mortgage, analysis, hasAmount, isSelected, onSelect }: PayoffWhichFirstRowProps) {
+export default function PayoffWhichFirstRow({ row, isSelected, onSelect }: PayoffWhichFirstRowProps) {
+  const { mortgage } = row;
   return (
     <button
       type="button"
@@ -29,14 +27,18 @@ export default function PayoffWhichFirstRow({ mortgage, analysis, hasAmount, isS
         <span className="block text-xs text-muted-foreground">
           {[
             mortgage.lender,
-            mortgage.interest_rate === null ? null : formatRatePct(mortgage.interest_rate),
+            row.rate === null ? null : formatRatePct(row.rate),
             mortgage.rate_type === "arm" ? "ARM" : null,
           ]
             .filter(Boolean)
             .join(" · ")}
         </span>
       </span>
-      <span className="shrink-0">{payoffRowOutcome(analysis, hasAmount)}</span>
+      <span className="shrink-0 sm:text-right">
+        {row.isBest ? <Badge label="Best" color="green" /> : null}
+        <span className="block font-medium">{row.outcome}</span>
+        {row.debtFree ? <span className="block text-xs text-muted-foreground">{row.debtFree}</span> : null}
+      </span>
     </button>
   );
 }
