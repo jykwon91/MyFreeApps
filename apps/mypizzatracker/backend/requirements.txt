@@ -73,7 +73,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   mypizzatracker-backend
     #   pydantic
-fastapi==0.167.0
+fastapi==0.168.5
     # via
     #   fastapi-users
     #   mypizzatracker-backend
@@ -187,7 +187,7 @@ python-multipart==0.0.34
     # via fastapi-users
 pyyaml==6.0.4
     # via uvicorn
-qrcode==8.2
+qrcode==8.3.1
     # via
     #   mypizzatracker-backend
     #   platform-shared
@@ -205,7 +205,7 @@ sqlalchemy==2.0.59
     #   platform-shared
 starlette==1.10.0
     # via fastapi
-twilio==9.14.0
+twilio==9.14.1
     # via mypizzatracker-backend
 typing-extensions==4.16.0
     # via
@@ -234,7 +234,7 @@ urllib3==2.8.0
     #   platform-shared
     #   requests
     #   sentry-sdk
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via mypizzatracker-backend
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
