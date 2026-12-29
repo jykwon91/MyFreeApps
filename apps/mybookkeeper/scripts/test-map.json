@@ -1365,6 +1365,11 @@
         "backend/alembic/versions/mtg260817_create_mortgages.py",
         "frontend/src/app/pages/Mortgages.tsx",
         "frontend/src/app/features/mortgages/",
+        "frontend/src/app/pages/MortgagePayoff.tsx",
+        "frontend/src/app/features/mortgage-payoff/",
+        "api-client/src/utils/mortgagePayoff.ts",
+        "api-client/src/utils/mortgagePayoffLoan.ts",
+        "api-client/src/constants/mortgagePayoff.ts",
         "api-client/src/utils/mortgageFormat.ts",
         "api-client/src/store/mortgagesApi.ts",
         "api-client/src/store/mortgageMarketApi.ts",
@@ -1407,11 +1412,14 @@
         "mortgage-format.test.ts",
         "DocumentDraftNotices.test.tsx",
         "useMortgageRateWatchMode.test.ts",
+        "MortgagePayoff.test.tsx",
         "list-load-mode.test.ts"
       ],
       "e2e_specs": [
         "mortgages.spec.ts",
         "mocked/mortgage-rate-watch.spec.ts",
+        "mocked/mortgage-payoff.spec.ts",
+        "mortgage-payoff.spec.ts",
         "mocked/list-pages-retry-mock.spec.ts",
         "mocked/finance-lists-load-more-mock.spec.ts"
       ]

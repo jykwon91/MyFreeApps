@@ -35,6 +35,7 @@ export const Listings = lazy(() => import("@/app/pages/Listings"));
 export const Login = lazy(() => import("@/app/pages/Login"));
 export const Members = lazy(() => import("@/app/pages/Members"));
 export const MonthlyExpenses = lazy(() => import("@/app/pages/MonthlyExpenses"));
+export const MortgagePayoff = lazy(() => import("@/app/pages/MortgagePayoff"));
 export const Mortgages = lazy(() => import("@/app/pages/Mortgages"));
 export const NetWorth = lazy(() => import("@/app/pages/NetWorth"));
 export const OAuthCallback = lazy(() => import("@/app/pages/OAuthCallback"));
