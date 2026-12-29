@@ -16,9 +16,11 @@ Key design decisions
   should pause the source and surface to the operator).
 - **429 / 5xx = transient** — retried up to 3 times with exponential
   backoff via tenacity.
-- **Plain-text description** — Lever returns ``descriptionPlain`` so no
-  HTML stripping is needed.  We fall back to the HTML ``description``
-  field (stripping tags) if ``descriptionPlain`` is absent.
+- **Description text** — Lever splits a posting into an opening
+  (``descriptionPlain``, else the HTML ``description``), requirement
+  ``lists`` (a heading plus ``<li>`` HTML each) and a closing note
+  (``additionalPlain``, else the HTML ``additional``).  All three are joined
+  into one plain-text description; HTML is stripped by ``html_text``.
 - **company_name** — derived from the company_slug since the v0 postings
   endpoint doesn't return the company display name directly.  We use
   ``_humanize_slug()`` to produce a readable name (e.g. ``stripe-inc``

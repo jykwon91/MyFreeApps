@@ -419,3 +419,16 @@ async def test_fetch_postings_decodes_entities_only_after_stripping_tags() -> No
         results = await fetch_postings(company_slug="stripe")
 
     assert results[0]["description"] == "Use <div> & tags"
+
+
+@pytest.mark.asyncio
+async def test_fetch_postings_falls_back_to_html_for_the_closing_note() -> None:
+    p = _realistic_posting(descriptionPlain="Opening.", additional="<div>Equal <b>opportunity</b> employer.</div>")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[p])
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
+        results = await fetch_postings(company_slug="stripe")
+
+    assert results[0]["description"] == "Opening.\n\nEqual opportunity employer."

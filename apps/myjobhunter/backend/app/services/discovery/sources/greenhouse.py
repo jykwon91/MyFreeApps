@@ -16,11 +16,13 @@ Key design decisions
   (caller should pause the source and surface to the operator).
 - **429 / 5xx = transient** — retried up to 3 times with exponential
   backoff via tenacity.
-- **HTML description stripping** — Greenhouse returns job content as raw
-  HTML (``content`` field).  We strip tags to get plain text so Claude
-  can score without noise.  A lightweight regex-based stripper is used to
-  avoid a heavy BeautifulSoup dependency; it handles the common patterns
-  (``<br>``, ``<p>``, ``<li>``, ``<h2>``...) Greenhouse emits.
+- **Escaped HTML description** — Greenhouse returns job content as
+  entity-escaped HTML (``&lt;p&gt;...``, with the text's own entities escaped
+  a second time).  ``html_text.escaped_html_to_text`` unescapes once to
+  recover the markup, strips the tags, then decodes the text's entities.  A
+  small regex stripper is used rather than BeautifulSoup: it keeps a space
+  at block boundaries without splitting words at inline tags
+  (``<strong>engineer</strong>.`` stays ``engineer.``).
 - **company_name derivation** — the jobs feed does not include the company
   name directly.  We fetch it from the board metadata endpoint on the first
   call and cache it per-adapter-call.
