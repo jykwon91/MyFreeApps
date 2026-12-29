@@ -42,12 +42,16 @@ async def test_a_completion_the_render_never_followed_is_finished_on_the_next_ru
     db = bound_unit_of_work
     event = await _started_raid(db)
 
-    async def _never_landed(_event_id: uuid.UUID) -> bool:
+    attempts: list[uuid.UUID] = []
+
+    async def _never_landed(event_id: uuid.UUID, **_kwargs: object) -> bool:
+        attempts.append(event_id)
         return False
 
     with monkeypatch.context() as crash:
         crash.setattr(raid_publisher, "refresh_public_message", _never_landed)
         stats = await process_due_notifications(now=_NOW)
+    assert attempts == [event.id]  # the step ran and got False, it did not fail on the way
     assert (stats.completed_events, stats.finished_rendered) == (1, 0)
     await db.refresh(event)
     assert event.status == "completed" and event.finished_rendered_at is None
@@ -249,28 +253,6 @@ async def test_a_discord_outage_ends_the_step_when_its_time_is_used_and_the_data
 
     assert len(attempts) == 2
     assert (stats.completed_events, stats.finished_rendered, stats.attendance_recorded) == (raids, 0, raids)
-
-
-async def test_raids_that_keep_failing_or_raising_do_not_starve_a_newer_healthy_one(
-    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    db = bound_unit_of_work
-    poison = [await _started_raid(db, hours_ago=20 + i, message_id=f"80{i:02d}") for i in range(4)]
-    healthy = await _started_raid(db, hours_ago=8, message_id="8099")
-    real = raid_publisher.refresh_public_message
-    poison_ids = {event.id for event in poison}
-
-    async def _poison_raises(event_id: uuid.UUID, **kwargs: object) -> bool:
-        if event_id in poison_ids:
-            raise RuntimeError("a render bug on this raid")
-        return await real(event_id, **kwargs)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(raid_sweeps.raid_publisher, "refresh_public_message", _poison_raises)
-
-    first = await process_due_notifications(now=_NOW)
-
-    await db.refresh(healthy)
-    assert healthy.finished_rendered_at is not None and first.finished_rendered == 1
 
 
 async def test_raids_whose_edit_keeps_failing_do_not_starve_a_newer_healthy_one(

@@ -28,13 +28,15 @@ this tick, and the outbox drains as usual.
 3b. **Finished posts.**  Each completed raid whose post isn't shown as finished
    (``finished_rendered_at`` null) is re-rendered, and stamped only once Discord
    took the edit or there is nothing left to edit (``raid_publisher.refresh_public_message``
-   returns True: a refusal retrying can't change, such as a removed bot or a deleted
-   channel, is logged once and stamped).  A crash between step 3's commit and the edit,
-   or a timeout, 5xx or 429, is tried again next tick, logged at INFO.  A per-raid
+   returns True: a refusal retrying can't change, a 403 or a deleted channel or guild, is
+   logged once and stamped).  A crash between step 3's commit and the edit, or any other
+   failure (a timeout, 5xx, 429, 401 from a reset token, 400, 405, 410, 413 or another
+   404), is tried again next tick, logged at INFO.  A per-raid
    advisory lock (``claim_finished_render``) keeps two workers off the same post.  A raid
-   whose edit fails (or raises) is passed over for the rest of the run, so it never holds
-   up the raids behind it, and the step ends after ``FINISHED_RENDER_BUDGET`` seconds, so
-   a Discord outage doesn't spend the run's time before the database-only steps below.  Raids
+   is tried once a run, oldest first, so one whose edit fails does not block the ones
+   behind it that run; but the step ends after ``FINISHED_RENDER_BUDGET`` seconds (and
+   ``SWEEP_CAP`` raids), so slow older raids can still delay newer ones, and a Discord
+   outage doesn't spend the run's time before the database-only steps below.  Raids
    completed more than ``FINISHED_RENDER_WINDOW`` ago are given up on.
 4. **Post deletion.**  A completed or cancelled raid whose leader set its post
    to go (Raid: Edit → Advanced → Delete the post) has it deleted that long
@@ -207,12 +209,7 @@ async def _render_finished_one(
         tried.add(event_id)
         if not await wow_raid_sweep_repo.claim_finished_render(db, event_id):
             return True
-        try:
-            landed = await raid_publisher.refresh_public_message(event_id, retry_log_level=logging.INFO)
-        except Exception:
-            logger.exception("raid_notifications: showing raid %s's post as finished failed", event_id)
-            return True
-        if not landed:
+        if not await raid_publisher.refresh_public_message(event_id, retry_log_level=logging.INFO):
             logger.info("raid_notifications: raid %s's post is not shown as finished yet; trying next tick", event_id)
             return True
         await wow_raid_sweep_repo.set_finished_rendered(db, event_id, now)

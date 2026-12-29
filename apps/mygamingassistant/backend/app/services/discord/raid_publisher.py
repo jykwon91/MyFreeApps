@@ -233,9 +233,9 @@ async def refresh_public_message(event_id: uuid.UUID, *, retry_log_level: int = 
 
     True when the post now shows the raid (the edit landed), or there is nothing left to show it on: not posted
     yet, the raid gone, a post someone deleted that a finished raid doesn't get back, or a refusal that retrying
-    can't change (a 4xx other than 429: the bot was removed, lost its permissions, the channel is gone; logged
-    once, at WARNING).  False when the edit may still go through later (a timeout, a 5xx, a 429, an unexpected
-    error), so a caller that must know can try again; *retry_log_level* is where such a failure is logged, for
+    can't change (a 403: the bot was removed or lost its permissions; a 404 with code 10003 or 10004: the channel
+    or guild is gone; logged once, at WARNING).  False when the edit may still go through later (a timeout, a 5xx,
+    a 429, a 401 from a reset token, any other 4xx, an unexpected error), so a caller that must know can try again; *retry_log_level* is where such a failure is logged, for
     a caller that retries on a timer.
     """
     try:
