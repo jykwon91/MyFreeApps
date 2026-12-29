@@ -56,6 +56,7 @@ from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.company.research_already_running_error import ResearchAlreadyRunningError
 from app.services.company.research_run_claim import ResearchRunClaim
+from app.services.company.tavily_context_utils import build_tavily_context
 from app.services.company.research_search_results import ResearchSearchResults
 from app.services.extraction.prompts.company_research_prompt import COMPANY_RESEARCH_PROMPT
 from app.services.integrations.tavily_service import (
@@ -75,23 +76,6 @@ def _safe_sentiment(value: str | None) -> str:
     if value in _VALID_SENTIMENTS:
         return value
     return "unknown"
-
-
-def _build_tavily_context(company_name: str, results: list[dict]) -> str:
-    """Format Tavily results into a prompt-friendly context string."""
-    if not results:
-        return f"No search results found for {company_name}."
-
-    parts = [f"# Web research results for {company_name}\n"]
-    for i, r in enumerate(results, start=1):
-        title = r.get("title") or "Untitled"
-        url = r.get("url", "")
-        content = r.get("content") or ""
-        # Truncate long snippets to keep the prompt size bounded.
-        snippet = content[:800] if content else "(no content)"
-        parts.append(f"## Source {i}: {title}\nURL: {url}\n{snippet}\n")
-
-    return "\n".join(parts)
 
 
 _MAX_USER_BULLETS = 8        # Across all roles, not per-role
@@ -240,7 +224,7 @@ async def run_claimed_research(claim: ResearchRunClaim, *, budget: AiBudget) -> 
             the company over, so this result is not saved over that run's.
     """
     try:
-        found = await _search(claim)
+        found = await _search(claim, budget)
         renewed = await _renew_claim(claim)
         if renewed is None:
             return None
@@ -286,7 +270,7 @@ async def _renew_claim(claim: ResearchRunClaim) -> ResearchRunClaim | None:
     raise ResearchAlreadyRunningError
 
 
-async def _search(claim: ResearchRunClaim) -> ResearchSearchResults:
+async def _search(claim: ResearchRunClaim, budget: AiBudget) -> ResearchSearchResults:
     # 1. Load the user's profile context (resume summary + recent roles +
     #    top skills) in a short read. None if the user has no resume content
     #    uploaded — the prompt then skips ``products_for_you``.
@@ -300,16 +284,30 @@ async def _search(claim: ResearchRunClaim) -> ResearchSearchResults:
     #    Reddit) and have nothing concrete to say about the company's
     #    products or business model.
     fetched_at = datetime.now(timezone.utc)
-    review_results, overview_results = await asyncio.gather(
+    # Both searches finish before the outcome is decided: when one is refused or fails, the other is
+    # already sent and billed, so the charge must not be handed back while it is still running.
+    outcomes = await asyncio.gather(
         search_company(
             company_name=claim.company_name,
             domain=claim.primary_domain,
+            budget=budget,
+            user_id=claim.user_id,
+            context_id=claim.company_id,
         ),
         search_company_overview(
             company_name=claim.company_name,
             domain=claim.primary_domain,
+            budget=budget,
+            user_id=claim.user_id,
+            context_id=claim.company_id,
         ),
+        return_exceptions=True,
     )
+    review_results, overview_results = outcomes
+    if isinstance(review_results, BaseException):
+        raise review_results
+    if isinstance(overview_results, BaseException):
+        raise overview_results
     logger.info(
         "Tavily returned %d review results + %d overview results for company %s",
         len(review_results),
@@ -334,10 +332,10 @@ async def _synthesise_and_save(
     #    the same prompt so Claude can correlate review-side signals
     #    against company-info signals (e.g. comp on Glassdoor + product
     #    info from the official site → personalised recommendation).
-    review_context = _build_tavily_context(
+    review_context = build_tavily_context(
         f"{claim.company_name} (employee reviews)", list(found.review_results)
     )
-    overview_context = _build_tavily_context(
+    overview_context = build_tavily_context(
         f"{claim.company_name} (company overview)", list(found.overview_results)
     )
     context_parts = [review_context, "", overview_context]

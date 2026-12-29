@@ -18,12 +18,14 @@ from dataclasses import dataclass, field
 @dataclass(eq=False)
 class ClaudeCallTracker:
     context_types: list[str] = field(default_factory=list)
+    # Calls that turned out not to have spent anything (a search Tavily refused before running it).
+    released: set[int] = field(default_factory=set)
 
     def calls_so_far(self) -> int:
         return len(self.context_types)
 
     def types_since(self, count: int) -> list[str]:
-        return self.context_types[count:]
+        return [t for i, t in enumerate(self.context_types) if i >= count and i not in self.released]
 
 
 _current: ContextVar[ClaudeCallTracker | None] = ContextVar("claude_call_tracker", default=None)
@@ -44,7 +46,17 @@ def track_request() -> Iterator[ClaudeCallTracker]:
         _current.reset(token)
 
 
-def note_claude_call(context_type: str) -> None:
+def note_claude_call(context_type: str) -> int | None:
+    """Record a call about to be sent; returns its number for ``release_claude_call``, or None with no tracker."""
     tracker = _current.get()
-    if tracker is not None:
-        tracker.context_types.append(context_type)
+    if tracker is None:
+        return None
+    tracker.context_types.append(context_type)
+    return len(tracker.context_types) - 1
+
+
+def release_claude_call(call: int | None) -> None:
+    """Take a noted call back: it ended without spending anything, so a charge is refundable again."""
+    tracker = _current.get()
+    if tracker is not None and call is not None:
+        tracker.released.add(call)

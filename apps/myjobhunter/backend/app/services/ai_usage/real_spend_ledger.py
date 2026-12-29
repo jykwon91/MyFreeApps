@@ -1,7 +1,8 @@
-"""What Claude really cost today, counted against the global ceiling beside the estimate.
+"""What AI really cost today, counted against the global ceiling beside the estimate.
 
-Every Claude reply's cost (from its token usage, ``claude_cost_usd``) is added to
-``REAL_SPEND_BUCKET`` right after its extraction log row. ``ai_quota_service`` refuses a new
+Every Claude reply's cost (from its token usage, ``claude_cost_usd``) and every Tavily search's
+(its credits priced, ``tavily_spend``) is added to ``REAL_SPEND_BUCKET`` right after its
+extraction log row. ``ai_quota_service`` refuses a new
 reservation once today's real spend plus the call's estimate would pass the caller's share
 of the ceiling, so an estimate that runs low can't let real spend run past it by more than the
 calls already in flight.
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 async def record(cost_usd: Decimal) -> None:
-    """Add one reply's real cost to today's real-spend counter. Raises if it can't be written."""
+    """Add one reply's or search's real cost to today's real-spend counter. Raises if it can't be written."""
     amount = round(cost_usd * MICRO_USD_PER_USD)
     if amount <= 0:
         return
