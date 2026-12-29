@@ -183,6 +183,7 @@ class TestRenderedCi:
         workflow = _rendered_ci(ci_repo)["yaml"]
         assert set(workflow["jobs"]) == {
             "backend-deps-resolve", "backend-tests", "frontend-build", "frontend-layout-e2e", "caddy-image",
+            "merged-pr-passed",
         }
         assert workflow["name"] == "MyQuickList CI"
         assert workflow["jobs"]["backend-tests"]["services"]["postgres"]["image"] == "postgres:16"
@@ -199,6 +200,14 @@ class TestRenderedCi:
         paths = _rendered_ci(ci_repo)["yaml"][True]["push"]["paths"]
         assert not [p for p in paths if p.startswith("!")]
 
+    def test_an_app_that_is_deployed_by_hand_runs_nothing_on_a_push(self, ci_repo: Path) -> None:
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8").replace("automated_deploy: true", "automated_deploy: false"), "utf-8")
+        workflow = _rendered_ci(ci_repo)["yaml"]
+        assert set(workflow[True]) == {"workflow_call"}
+        assert "merged-pr-passed" not in workflow["jobs"]
+        assert not [job for job, body in workflow["jobs"].items() if "if" in body]
+
     def test_the_api_client_is_checked_when_the_app_has_one(self, ci_repo: Path) -> None:
         client = ci_repo / "apps" / "myquicklist" / "api-client"
         client.mkdir()
@@ -209,7 +218,7 @@ class TestRenderedCi:
 
     def test_github_expressions_survive_rendering(self, ci_repo: Path) -> None:
         text = _rendered_ci(ci_repo)["text"]
-        assert "${{ github.event_name == 'pull_request' && github.ref || github.sha }}" in text
+        assert "${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}" in text
         assert "${{ hashFiles('package-lock.json') }}" in text
 
     def test_a_flag_that_isnt_a_bool_fails_the_render(self, ci_repo: Path) -> None:
@@ -229,6 +238,7 @@ class TestRenderedCi:
         assert "ci-ciprobe.yml" in steps and "steps.filter.outputs.ciprobe" in steps
         assert '"ciprobe": [*_web_app_rules("ciprobe", phone_excluded=False)' in steps
         assert "ci-gate" in steps
+        assert ".github/workflows/nightly.yml" in steps
 
     def test_a_new_app_starts_with_rendered_ci(self, tmp_path: Path) -> None:
         shutil.copytree(_REAL_ROOT / "infra" / "templates", tmp_path / "infra" / "templates", ignore=_NO_NODE_MODULES)

@@ -24,12 +24,14 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mylanguagetutor-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-mylanguagetutor-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend-deps-resolve:
     name: backend-deps-resolve / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -57,6 +59,7 @@ jobs:
 
   backend-tests:
     name: backend-tests / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -122,6 +125,7 @@ jobs:
 
   frontend-build:
     name: frontend-build / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -168,6 +172,7 @@ jobs:
 
   frontend-layout-e2e:
     name: frontend-layout-e2e / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Mocked specs in e2e/mocked/ answer every API call via page.route(); no
@@ -221,6 +226,7 @@ jobs:
 
   frontend-fullstack-e2e:
     name: frontend-fullstack-e2e / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The real website against the real backend and Postgres, with only Claude replaced by the
@@ -305,6 +311,7 @@ jobs:
 
   caddy-image:
     name: caddy-image / mylanguagetutor
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -323,3 +330,10 @@ jobs:
         # inside the caddy image. If this fails, the bake step silently didn't
         # copy the dist (wrong COPY path, wrong build stage, etc.).
         run: docker run --rm mylanguagetutor-caddy:ci test -f /srv/frontend/index.html
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / mylanguagetutor
+    if: ${{ github.event_name == 'push' }}
+    uses: ./.github/workflows/_merged-pr-passed.yml

@@ -24,12 +24,14 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-myjobhunter-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-myjobhunter-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend-deps-resolve:
     name: backend-deps-resolve / myjobhunter
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -51,6 +53,7 @@ jobs:
 
   backend-tests:
     name: backend-tests / myjobhunter / ${{ matrix.shard.name }}
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -131,6 +134,7 @@ jobs:
 
   frontend-build:
     name: frontend-build / myjobhunter
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -171,6 +175,7 @@ jobs:
 
   caddy-image:
     name: caddy-image / myjobhunter
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -192,6 +197,7 @@ jobs:
 
   frontend-layout-e2e:
     name: frontend-layout-e2e / myjobhunter
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Mocked specs in e2e/mocked/ answer every API call via page.route(); no
@@ -236,3 +242,10 @@ jobs:
           name: playwright-report
           path: apps/myjobhunter/frontend/e2e/test-results-mocked/
           retention-days: 7
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / myjobhunter
+    if: ${{ github.event_name == 'push' }}
+    uses: ./.github/workflows/_merged-pr-passed.yml

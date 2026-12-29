@@ -16,6 +16,7 @@ from platform_shared.infra.new_app import ScaffoldError
 
 _CI_WORKFLOW = Path(".github/workflows/ci.yml")
 _CI_CHANGES = Path(".github/scripts/ci_changes.py")
+_NIGHTLY = Path(".github/workflows/nightly.yml")
 _DEPENDABOT = Path(".github/dependabot.yml")
 _BACKEND_TEMPLATE = Path("infra/templates/scaffold-mobile-backend")
 # Where the generated backend's files are, and the template each is copied from. The test differs by how the
@@ -71,6 +72,20 @@ def _wire_ci_changes(text: str, slug: str) -> str:
     if not flipped and f'"{slug}": _web_app_rules("{slug}")' not in text:
         raise ScaffoldError(f'{_CI_CHANGES} has no web rule for "{slug}" that new_mobile knows how to update.')
     return text
+
+
+def _wire_nightly(text: str, slug: str) -> str:
+    job = f"mobile-{slug}"
+    if f"\n  {job}:\n" in text:
+        return text
+    block = (
+        f"  {job}:\n"
+        "    needs: plan\n"
+        "    if: ${{ !cancelled() && needs.plan.outputs.run != 'false' }}\n"
+        f"    uses: ./.github/workflows/ci-mobile-{slug}.yml\n\n"
+    )
+    text = _insert_before(text, "  report:\n", block, _NIGHTLY)
+    return _insert_before(text, "    if: ${{ always() }}\n", f"      - {job}\n", _NIGHTLY)
 
 
 def _wire_dependabot(text: str, slug: str) -> str:
@@ -134,7 +149,12 @@ def wire_repo(
     Every file is recorded in ``saved`` before it is written, for ``new_mobile`` to put back on failure.
     """
     changed: list[str] = []
-    for rel, edit in ((_CI_WORKFLOW, _wire_ci_workflow), (_CI_CHANGES, _wire_ci_changes), (_DEPENDABOT, _wire_dependabot)):
+    for rel, edit in (
+        (_CI_WORKFLOW, _wire_ci_workflow),
+        (_CI_CHANGES, _wire_ci_changes),
+        (_NIGHTLY, _wire_nightly),
+        (_DEPENDABOT, _wire_dependabot),
+    ):
         if _edit(root, rel, edit, saved, slug):
             changed.append(str(rel))
     if phone_sign_in:

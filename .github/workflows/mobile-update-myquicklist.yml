@@ -19,7 +19,8 @@ on:
   # Manual (and the release workflow's follow-up): publishes the newest commit on main that
   # passed the app's mobile CI, never an untested head.
   workflow_dispatch:
-  # Like deploy-<app>.yml: only a commit that passed the app's mobile CI on main. That
+  # Like deploy-<app>.yml: only a commit that passed the app's mobile CI on main (its
+  # pull request passed: merged_pr_passed.py). That
   # workflow's push `paths:` (the app's mobile/ and api-client/, packages/shared-core and
   # shared-mobile, the root manifests) decide which commits get here.
   workflow_run:

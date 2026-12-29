@@ -190,7 +190,7 @@ Anthropic, seed admin) and the `MYJOBHUNTER_VITE_TURNSTILE_SITE_KEY` repo variab
 the "Seed VPS env files" workflow: `gh workflow run seed-env.yml -f app=myjobhunter`. The Google
 OAuth and Tavily values still go in by hand.
 
-**Day-to-day deploys:** Push to main or merge a PR — GitHub Actions deploys automatically.
+**Day-to-day deploys:** Merge a PR that passed CI (a direct push to main is not deployed) — GitHub Actions deploys automatically.
 
 **Routing:**
 - Domain: `myjobhunter.myfreeapps.org`

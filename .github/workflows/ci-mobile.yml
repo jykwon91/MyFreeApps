@@ -7,36 +7,13 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
-    paths:
-      - 'packages/shared-core/**'
-      - 'packages/shared-mobile/**'
-      # shared-mobile's accessibility scans read every app's phone source.
-      - 'apps/*/mobile/src/**'
-      - 'infra/templates/scaffold-mobile/**'
-      # The locked EAS CLI the phone release workflows run.
-      - 'infra/eas-cli/**'
-      - 'packages/shared-backend/platform_shared/infra/new_app.py'
-      - 'packages/shared-backend/platform_shared/infra/mobile_lock.py'
-      - 'packages/shared-backend/platform_shared/infra/new_mobile.py'
-      - 'packages/shared-backend/platform_shared/infra/new_mobile_single_user.py'
-      - 'packages/shared-backend/platform_shared/infra/new_mobile_wiring.py'
-      - 'packages/shared-backend/platform_shared/infra/render.py'
-      - 'packages/shared-backend/platform_shared/infra/route_source.py'
-      - 'packages/shared-backend/platform_shared/infra/screen_map.py'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/_mobile-checks.yml'
-      - '.github/workflows/ci-mobile.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
-  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mobile-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-mobile-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

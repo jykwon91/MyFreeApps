@@ -176,10 +176,10 @@ class TestRender:
         assert job["with"] == {"project": f"apps/{_SLUG}/mobile", "expo-app": True}
         # `on` parses as YAML's boolean true.
         triggers = workflow[True]
-        # Pull requests reach it through ci.yml (workflow_call); pushes keep their path filter.
-        assert "workflow_call" in triggers
-        assert "pull_request" not in triggers
-        assert f"apps/{_SLUG}/mobile/**" in triggers["push"]["paths"]
+        # Pull requests reach it through ci.yml and the nightly run through nightly.yml. Nothing
+        # follows a push run until the app has `mobile_release: true`.
+        assert set(triggers) == {"workflow_call"}
+        assert set(workflow["jobs"]) == {"mobile"}
         assert "{{" not in (repo / dest).read_text("utf-8").replace("${{", "")
 
     def test_no_mobile_workflow_without_the_flag(self, repo: Path) -> None:

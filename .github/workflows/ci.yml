@@ -30,9 +30,11 @@ name: CI
 # job in this workflow and fails unless each one passed or was skipped as unaffected.
 # Keep its `needs:` list complete: test_ci_gate_needs_every_job enforces that.
 #
-# Pushes to main do NOT go through here. Each area's workflow keeps its own `push`
-# trigger (with its path filter) because deploy-*.yml chain off those runs by workflow
-# name (`workflow_run`), and that must keep working unchanged.
+# Pushes to main do NOT go through here, and repeat no tests. A workflow that something
+# deploys from (deploy-*.yml, mobile-update-*.yml chain off its push run by workflow name,
+# `workflow_run`) keeps its own `push` trigger with its path filter, and that run has one job:
+# merged_pr_passed.py checks that the merged PR passed `ci-gate`. The others have no push
+# trigger. nightly.yml runs every suite on main, for what two PRs break only together.
 
 on:
   pull_request:

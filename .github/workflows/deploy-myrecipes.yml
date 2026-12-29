@@ -14,11 +14,13 @@ on:
   # apps/<slug>/app.yaml. A missing key defaults to enabled. Set
   # `automated_deploy: false` to make an app manual-dispatch-only.
   #
-  # Production deploys only a commit that passed this app's CI ON MAIN. PRs
-  # merge without being rebased on the latest main, so two PRs can each pass
-  # CI alone and break once combined — the main run is the first to test the
-  # combination. Triggering on `push` would ship that combination before its
-  # CI finished.
+  # Production deploys only a commit whose pull request passed CI: that is
+  # what the CI workflow's run on main checks (merged_pr_passed.py), instead
+  # of running the same tests again. PRs merge without being rebased on the
+  # latest main, so two PRs can each pass CI alone and break once combined:
+  # nightly.yml tests main for that, which can be AFTER the combination was
+  # deployed. A commit whose images don't build still never ships, because
+  # the build below runs first.
   #
   # The CI workflow's push `paths:` decide which commits get here:
   # apps/<slug>/** and packages/**, minus the app's mobile/ and
@@ -75,8 +77,8 @@ jobs:
 
       # Pick the ONE commit this run deploys; every later step uses
       # steps.gate.outputs.sha. Under workflow_run, github.sha is main's
-      # current head — possibly untested — so start from the commit the CI
-      # run tested, then move to the newest commit that has since passed the
+      # current head — possibly not checked yet — so start from the commit the CI
+      # run checked, then move to the newest commit that has since passed the
       # same CI on main and contains it. Re-running an older commit's CI
       # therefore deploys the newest passed commit instead of rolling
       # production back past migrations already applied, whatever order the

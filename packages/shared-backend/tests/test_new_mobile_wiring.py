@@ -16,6 +16,7 @@ from platform_shared.infra.new_mobile import scaffold_mobile
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SLUG = "fakeapp"
+_WIRED_FILES = (".github/workflows/ci.yml", ".github/scripts/ci_changes.py", ".github/workflows/nightly.yml", ".github/dependabot.yml")
 _REAL_SLUG = "mypizzatracker"  # its real main.py and CI rule are the shapes the generator must handle
 _SINGLE_USER_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path: "/orders" }];'
 _PYTEST_FIXTURES = {"monkeypatch", "tmp_path", "capsys", "caplog"}
@@ -25,7 +26,7 @@ _OPEN_ROUTES = 'export const routes: RouteObject[] = [{ path: "/login" }, { path
 
 def _build_repo(tmp_path: Path, routes: str) -> Path:
     shutil.copytree(_REPO_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
-    for rel in (".github/workflows/ci.yml", ".github/scripts/ci_changes.py", ".github/dependabot.yml"):
+    for rel in _WIRED_FILES:
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(_REPO_ROOT / rel, tmp_path / rel)
     # A web rule in the shape of an app that has no phone app yet, as MyPizzaTracker's is today.
@@ -43,7 +44,7 @@ def _build_repo(tmp_path: Path, routes: str) -> Path:
     app_dir = tmp_path / "apps" / _SLUG
     config = yaml.safe_load((_REPO_ROOT / "apps" / _REAL_SLUG / "app.yaml").read_text("utf-8"))
     config.pop("mobile", None)
-    config.update(app_slug=_SLUG, app_display_name="Fake App")
+    config.update(app_slug=_SLUG, app_display_name="Fake App", automated_deploy=True)  # as new_app writes it
     app_dir.mkdir(parents=True)
     (app_dir / "app.yaml").write_text(yaml.safe_dump(config, sort_keys=False), "utf-8")
     page = app_dir / "frontend" / "src" / "routes.tsx"
@@ -135,6 +136,13 @@ class TestRepoWiring:
         assert f"mobile-{_SLUG}" in workflow["jobs"]["ci-gate"]["needs"]
         assert f"mobile_{_SLUG}" in workflow["jobs"]["changes"]["outputs"]
 
+    def test_the_nightly_run_tests_the_phone_app_and_reports_it(self, single_user_repo: Path) -> None:
+        _generate(single_user_repo)
+        jobs = yaml.safe_load((single_user_repo / ".github" / "workflows" / "nightly.yml").read_text("utf-8"))["jobs"]
+
+        assert jobs[f"mobile-{_SLUG}"] == {**jobs["mobile-myquicklist"], "uses": f"./.github/workflows/ci-mobile-{_SLUG}.yml"}
+        assert f"mobile-{_SLUG}" in jobs["report"]["needs"]
+
     def test_ci_changes_runs_phone_ci_for_phone_files_and_not_web_ci(self, single_user_repo: Path) -> None:
         _generate(single_user_repo)
         compute = _ci_changes(single_user_repo).compute
@@ -185,6 +193,7 @@ class TestRepoWiring:
         [
             (".github/workflows/ci.yml", "  # The one required status check"),
             (".github/scripts/ci_changes.py", '    "mobile_foundation": ['),
+            (".github/workflows/nightly.yml", "  report:"),
             (".github/dependabot.yml", 'directory: "/infra/templates/scaffold-mobile"'),
             (f"apps/{_SLUG}/backend/app/main.py", "app.include_router(totp.router)"),
         ],
@@ -319,7 +328,7 @@ class TestTheThrowawayScaffoldCheck:
 
     def _bare_repo(self, tmp_path: Path) -> Path:
         shutil.copytree(_REPO_ROOT / "infra" / "templates", tmp_path / "infra" / "templates")
-        for rel in (".github/workflows/ci.yml", ".github/scripts/ci_changes.py", ".github/dependabot.yml"):
+        for rel in _WIRED_FILES:
             (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(_REPO_ROOT / rel, tmp_path / rel)
         app_dir = tmp_path / "apps" / self._SLUG

@@ -1,0 +1,28 @@
+name: Merged PR passed
+
+# The one job a deploying CI workflow runs on a push to main (see merged_pr_passed.py): the
+# tests ran on the pull request, and this checks that they passed. Its success is what the
+# deploy workflows' `workflow_run` follows.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: merged PR passed CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Check that the merged pull request passed ci-gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/merged_pr_passed.py
