@@ -4583,3 +4583,23 @@ def test_an_apps_daily_usage_counters_table_is_migrated_as_the_shared_model_decl
 
     assert shape(migrated) == shape(model), f"{app}: {model.name} columns differ from the shared model"
     assert [c.name for c in migrated.primary_key.columns] == [c.name for c in model.primary_key.columns]
+
+
+# MyBookkeeper's app/cli is a namespace of runnable modules (python -m app.cli.seed), not a command line.
+# An app with no app/cli has no command to run; the scaffold always has one, so a new app starts with it.
+_CLI_PACKAGE_BACKENDS = [
+    backend
+    for backend in [("apps", app, "backend") for app in _ALL_APPS if app != "mybookkeeper"] + [_SCAFFOLD_BACKEND]
+    if _REPO_ROOT.joinpath(*backend, "app", "cli").is_dir() or backend == _SCAFFOLD_BACKEND
+]
+
+
+@pytest.mark.parametrize("backend", _CLI_PACKAGE_BACKENDS, ids=lambda backend: "/".join(backend))
+def test_a_backends_cli_package_can_be_run_with_python_dash_m(backend: tuple[str, ...]) -> None:
+    """``app.cli`` is a package, so ``python -m app.cli`` (the documented command) needs ``__main__.py``."""
+    cli = _REPO_ROOT.joinpath(*backend, "app", "cli")
+    assert (cli / "__init__.py").exists(), f"{'/'.join(backend)} has no app/cli package"
+    assert (cli / "__main__.py").exists(), (
+        f"{cli} has no __main__.py, so `python -m app.cli <command>` fails with "
+        "\"'app.cli' is a package and cannot be directly executed\". Copy the scaffold's."
+    )

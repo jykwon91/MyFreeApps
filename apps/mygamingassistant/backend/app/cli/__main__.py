@@ -1,9 +1,8 @@
-"""Package entry point so ``python -m app.cli <command>`` works.
+"""Package entry point: ``python -m app.cli`` runs the package's ``main()``.
 
-``app.cli`` is a package, so ``python -m app.cli`` requires this module to
-exist — without it the documented command (CLAUDE.md, the deploy runbook's
-``docker compose ... exec api python -m app.cli load-fixtures``) fails with
-"'app.cli' is a package and cannot be directly executed".
+``app.cli`` is a package, so ``-m`` needs this module; the ``__name__`` guard in ``__init__.py``
+never fires for a package, and without this file the documented command fails with "'app.cli' is a
+package and cannot be directly executed".
 """
 from app.cli import main
 
