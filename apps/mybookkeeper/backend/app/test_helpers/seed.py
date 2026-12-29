@@ -5,10 +5,12 @@ import uuid
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
+from platform_shared.core import async_storage
 from pydantic import BaseModel, ConfigDict
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member
+from app.core.storage import get_storage
 from app.db.session import unit_of_work
 from app.models.leases.signed_lease import SignedLease
 from app.models.leases.signed_lease_attachment import SignedLeaseAttachment
@@ -24,7 +26,7 @@ from app.repositories import (
     transaction_repo,
     video_call_note_repo,
 )
-from app.repositories.leases import signed_lease_repo
+from app.repositories.leases import signed_lease_attachment_repo, signed_lease_repo
 from app.repositories.vendors import vendor_repo
 from app.schemas.inquiries.inquiry_create_request import InquiryCreateRequest
 from app.schemas.inquiries.inquiry_response import InquiryResponse
@@ -33,6 +35,8 @@ from app.services.leases import receipt_service
 from app.test_helpers.auth import _require_test_mode
 
 router = APIRouter()
+
+_SEEDED_FILE_CONTENT = b"%PDF-1.4 seeded by the e2e helper"
 
 
 # ---------------------------------------------------------------------------
@@ -433,6 +437,9 @@ class _SeedAttachmentSpec(BaseModel):
     filename: str = "seeded-lease.pdf"
     kind: str = "signed_lease"
     content_type: str = "application/pdf"
+    # Put a real object in storage. Off, the storage key points at nothing,
+    # and the app reports the file as missing (``is_available`` false).
+    stored: bool = False
 
 
 class _SeedSignedLeaseRequest(BaseModel):
@@ -462,9 +469,10 @@ async def seed_signed_lease(
 
     ``signed_at`` is stamped only when the status is ``signed``.
 
-    Bypasses MinIO — attachment storage_keys are fake paths. Suitable for
+    Attachment storage_keys are fake paths unless the spec sets ``stored``,
+    which uploads a small object so the file reads as present. Suitable for
     testing import / attachment UX (kind picker, viewer links, PATCH kind
-    endpoint) without requiring a real storage bucket.
+    endpoint); ``hard_delete_signed_lease`` removes any stored objects.
     """
     _require_test_mode()
     now = _dt.datetime.now(_dt.timezone.utc)
@@ -493,13 +501,18 @@ async def seed_signed_lease(
         specs = payload.attachments or [_SeedAttachmentSpec()]
         for spec in specs:
             att_id = uuid.uuid4()
+            storage_key = f"signed-leases/{lease_id}/{att_id}"
+            if spec.stored:
+                await async_storage.upload_file(
+                    get_storage(), storage_key, _SEEDED_FILE_CONTENT, spec.content_type,
+                )
             att = SignedLeaseAttachment(
                 id=att_id,
                 lease_id=lease_id,
-                storage_key=f"signed-leases/{lease_id}/{att_id}",
+                storage_key=storage_key,
                 filename=spec.filename,
                 content_type=spec.content_type,
-                size_bytes=1024,
+                size_bytes=len(_SEEDED_FILE_CONTENT) if spec.stored else 1024,
                 kind=spec.kind,
                 uploaded_by_user_id=ctx.user_id,
                 uploaded_at=now,
@@ -523,6 +536,9 @@ async def hard_delete_signed_lease(
     """
     _require_test_mode()
     async with unit_of_work() as db:
+        storage_keys = [
+            a.storage_key for a in await signed_lease_attachment_repo.list_by_lease(db, lease_id)
+        ]
         deleted = await signed_lease_repo.hard_delete_by_id(
             db,
             lease_id=lease_id,
@@ -531,6 +547,8 @@ async def hard_delete_signed_lease(
         )
     if not deleted:
         raise HTTPException(status_code=404, detail="Signed lease not found")
+    if storage_keys:
+        await async_storage.delete_files(get_storage(), storage_keys)
 
 
 # ---------------------------------------------------------------------------

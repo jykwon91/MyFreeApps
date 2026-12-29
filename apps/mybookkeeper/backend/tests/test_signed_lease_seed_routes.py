@@ -10,14 +10,17 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import storage as storage_module
 from app.core.config import settings
 from app.core.context import RequestContext
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
+from app.models.leases.signed_lease_attachment import SignedLeaseAttachment
 from app.models.organization.organization import Organization
 from app.models.organization.organization_member import OrganizationMember, OrgRole
 from app.models.user.user import User
 from app.test_helpers.seed import (
+    _SeedAttachmentSpec,
     _SeedSignedLeaseRequest,
     hard_delete_signed_lease,
     seed_signed_lease,
@@ -55,6 +58,21 @@ async def _seeded_lease(db: AsyncSession, org: Organization, user: User) -> uuid
     created = await seed_signed_lease(
         payload=_SeedSignedLeaseRequest(
             applicant_id=applicant.id, starts_on=dt.date(2026, 6, 1), ends_on=dt.date(2026, 12, 31),
+        ),
+        ctx=_ctx(org.id, user),
+    )
+    return created.id
+
+
+async def _seeded_lease_with_file(
+    db: AsyncSession, org: Organization, user: User, *, stored: bool,
+) -> uuid.UUID:
+    applicant = Applicant(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, stage="lead")
+    db.add(applicant)
+    await db.flush()
+    created = await seed_signed_lease(
+        payload=_SeedSignedLeaseRequest(
+            applicant_id=applicant.id, attachments=[_SeedAttachmentSpec(stored=stored)],
         ),
         ctx=_ctx(org.id, user),
     )
@@ -156,3 +174,37 @@ class TestHardDeleteSignedLease:
 
         assert exc.value.status_code == 404
         assert await _exists(db, lease_id)
+
+
+class TestSeededAttachmentStorage:
+    @pytest.mark.asyncio
+    async def test_a_stored_attachment_is_uploaded_under_its_storage_key(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        lease_id = await _seeded_lease_with_file(db, test_org, test_user, stored=True)
+
+        rows = (await db.execute(
+            select(SignedLeaseAttachment.storage_key).where(SignedLeaseAttachment.lease_id == lease_id)
+        )).scalars().all()
+        assert len(rows) == 1
+        uploaded = storage_module._client.upload_file.call_args
+        assert uploaded.args[0] == rows[0]
+
+    @pytest.mark.asyncio
+    async def test_an_attachment_not_marked_stored_uploads_nothing(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        await _seeded_lease_with_file(db, test_org, test_user, stored=False)
+
+        storage_module._client.upload_file.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_hard_delete_removes_the_stored_objects(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        lease_id = await _seeded_lease_with_file(db, test_org, test_user, stored=True)
+        key = storage_module._client.upload_file.call_args.args[0]
+
+        await hard_delete_signed_lease(lease_id=lease_id, ctx=_ctx(test_org.id, test_user))
+
+        storage_module._client.delete_files.assert_called_once_with([key])

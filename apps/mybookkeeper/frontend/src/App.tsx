@@ -5,7 +5,7 @@ import { store } from "@/shared/store";
 import { AuthPageRouteFallback, LazyRoute, StandaloneLayout, StepUpModal, Support, useIsAuthenticated } from "@platform/ui";
 import Layout from "@/app/components/Layout";
 import ShellRouteFallback from "@/shared/components/ShellRouteFallback";
-import DashboardSkeleton from "@/app/features/dashboard/DashboardSkeleton";
+import DashboardRouteFallback from "@/app/features/dashboard/DashboardRouteFallback";
 import RequireRole from "@/shared/components/RequireRole";
 import RequireOrg from "@/shared/components/RequireOrg";
 import RequireOnboardingNeeded from "@/shared/components/RequireOnboardingNeeded";
@@ -157,7 +157,7 @@ export default function App() {
               <Route
                 index
                 element={
-                  <LazyRoute fallback={<DashboardSkeleton />}>
+                  <LazyRoute fallback={<DashboardRouteFallback />}>
                     <Dashboard />
                   </LazyRoute>
                 }
