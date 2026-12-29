@@ -14,6 +14,7 @@ import type { TalentBuild } from "@mygamingassistant/api-client/wow/types/talent
 import type { TalentClassData } from "@mygamingassistant/api-client/wow/types/talents/talentClassData";
 import { act, fireEvent, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import * as IsFocused from "expo-router/build/useIsFocused";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import * as Clipboard from "expo-clipboard";
 import { AccessibilityInfo, Alert, Dimensions, Keyboard, StyleSheet } from "react-native";
@@ -23,6 +24,11 @@ import { WEB_BASE_URL } from "../src/constants/api";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+// The real hook, until a test says the screen lost focus.
+jest.mock("expo-router/build/useIsFocused", () => {
+  const actual = jest.requireActual("expo-router/build/useIsFocused");
+  return { useIsFocused: jest.fn(actual.useIsFocused) };
+});
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
@@ -500,6 +506,51 @@ describe("resetting the build", () => {
     await fireEvent.press(screen.getByRole("button", { name: TALENT_MESSAGES.undo }));
     await settle();
     expect(said()).toEqual([TALENT_MESSAGES.buildRestored]);
+  });
+
+  it("shows its Undo toast above the pinned bar, so a tap meant for Undo can't land on the bar's Remove", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent(screen.getByTestId(TALENTS_TEST_IDS.bar), "layout", { nativeEvent: { layout: { height: 220, width: 360, x: 0, y: 0 } } });
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    const toast = await screen.findByRole("alert", { name: TALENTS_COPY.resetDone("Mage") });
+    expect(StyleSheet.flatten(toast.parent?.props.style).bottom).toBeGreaterThanOrEqual(220);
+  });
+
+  it("gives the room back to its Undo toast when the keyboard opens", async () => {
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent(screen.getByTestId(TALENTS_TEST_IDS.bar), "layout", { nativeEvent: { layout: { height: 220, width: 360, x: 0, y: 0 } } });
+    await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+    await answer(TALENT_MESSAGES.reset);
+    const toast = await screen.findByRole("alert", { name: TALENTS_COPY.resetDone("Mage") });
+    expect(StyleSheet.flatten(toast.parent?.props.style).bottom).toBeGreaterThanOrEqual(220);
+    try {
+      jest.mocked(useKeyboardState).mockImplementation((selector) => selector?.({ isVisible: true } as never) as never);
+      await fireEvent.press(cell(talent.name));
+      expect(StyleSheet.flatten(screen.getByRole("alert", { name: TALENTS_COPY.resetDone("Mage") }).parent?.props.style).bottom).toBeLessThan(220);
+    } finally {
+      jest.mocked(useKeyboardState).mockReset();
+    }
+  });
+
+  it("gives no room to a toast raised while the screen is not the one showing", async () => {
+    const isFocused = jest.mocked(IsFocused.useIsFocused);
+    const actual = jest.requireActual("expo-router/build/useIsFocused").useIsFocused;
+    await open();
+    await fireEvent.press(cell(talent.name));
+    await fireEvent(screen.getByTestId(TALENTS_TEST_IDS.bar), "layout", { nativeEvent: { layout: { height: 220, width: 360, x: 0, y: 0 } } });
+    try {
+      isFocused.mockReturnValue(false);
+      await fireEvent.press(cell(talent.name));
+      await fireEvent.press(screen.getByTestId(TALENTS_TEST_IDS.reset));
+      await answer(TALENT_MESSAGES.reset);
+      const toast = await screen.findByRole("alert", { name: TALENTS_COPY.resetDone("Mage") });
+      expect(StyleSheet.flatten(toast.parent?.props.style).bottom).toBeLessThan(220);
+    } finally {
+      isFocused.mockImplementation(actual);
+    }
   });
 
   it("closes its Undo when the screen is left, so a late Undo can't write a build onto the page the player moved to", async () => {
