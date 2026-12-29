@@ -372,14 +372,45 @@ async def test_a_charge_is_not_refunded_after_a_search_was_billed(
     assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) == before
 
 
-async def test_a_charge_is_kept_once_a_request_was_sent_even_if_tavily_refused_it(
-    db: AsyncSession, user_factory: UserFactory,
+@pytest.mark.parametrize("status", [400, 401, 422, 429, 432, 433, 434])
+async def test_a_charge_is_refunded_when_tavily_refused_the_request_unbilled(
+    db: AsyncSession, user_factory: UserFactory, status: int,
 ) -> None:
-    """The call is noted before it is sent, as Claude's is: a sent request spends the charge."""
+    """A plan limit of ours (432/433) or a refused request is no loss to the user: nothing was spent."""
     user = {"id": uuid.UUID(str((await user_factory())["id"]))}
     with claude_call_tracker.track_request():
         charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
-        with _patched(_client(_response(status=432))), pytest.raises(httpx.HTTPStatusError):
+        with _patched(_client(_response(status=status))), pytest.raises(httpx.HTTPStatusError):
+            await search_company("Acme", budget=charge, user_id=user["id"], context_id=None)
+        await ai_quota_service.refund(charge)
+    assert charge.refund_state.refunded
+    assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) == 0
+
+
+async def test_a_charge_is_refunded_when_the_connection_never_opened(
+    db: AsyncSession, user_factory: UserFactory,
+) -> None:
+    user = {"id": uuid.UUID(str((await user_factory())["id"]))}
+    with claude_call_tracker.track_request():
+        charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
+        with _patched(_client(httpx.ConnectError("refused"))), pytest.raises(httpx.ConnectError):
+            await search_company("Acme", budget=charge, user_id=user["id"], context_id=None)
+        await ai_quota_service.refund(charge)
+    assert charge.refund_state.refunded
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [_response(status=503), httpx.ReadTimeout("slow"), httpx.ReadError("cut")],
+    ids=["5xx", "timeout", "dropped"],
+)
+async def test_a_charge_is_kept_when_the_search_ends_billed_or_billing_is_unknown(
+    db: AsyncSession, user_factory: UserFactory, outcome: Any,
+) -> None:
+    user = {"id": uuid.UUID(str((await user_factory())["id"]))}
+    with claude_call_tracker.track_request():
+        charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
+        with _patched(_client(outcome)), pytest.raises((httpx.HTTPStatusError, httpx.HTTPError)):
             await search_company("Acme", budget=charge, user_id=user["id"], context_id=None)
         await ai_quota_service.refund(charge)
     assert not charge.refund_state.refunded
@@ -413,6 +444,35 @@ async def test_a_second_searchs_ceiling_check_cannot_refund_the_charge_of_one_in
         release.set()
         await first
     assert await _real(db) == round(_CEILING_USD * MICRO_USD_PER_USD) + _ESTIMATE_MICRO
+
+
+async def test_an_in_flight_search_that_ends_unbilled_hands_the_charge_back(
+    db: AsyncSession, user_factory: UserFactory,
+) -> None:
+    """While it is in flight another path's refund is refused; once Tavily refuses it unbilled, a refund works."""
+    user = {"id": uuid.UUID(str((await user_factory())["id"]))}
+    sent = asyncio.Event()
+    release = asyncio.Event()
+
+    async def parked_then_refused(*_args: Any, **_kwargs: Any) -> MagicMock:
+        sent.set()
+        await release.wait()
+        return _response(status=432)
+
+    client = _client(_response())
+    client.post = AsyncMock(side_effect=parked_then_refused)
+    with claude_call_tracker.track_request(), _patched(client):
+        charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
+        first = asyncio.create_task(search_company("Acme", budget=charge, user_id=user["id"], context_id=None))
+        await sent.wait()
+        await ai_quota_service.refund(charge)
+        assert not charge.refund_state.refunded
+        release.set()
+        with pytest.raises(httpx.HTTPStatusError):
+            await first
+        await ai_quota_service.refund(charge)
+    assert charge.refund_state.refunded
+    assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) == 0
 
 
 async def test_a_failed_write_after_the_request_was_cancelled_is_still_logged(

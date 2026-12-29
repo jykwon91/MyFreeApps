@@ -12,7 +12,9 @@
   connection that never opened counts nothing;
 * a counted search writes an ``extraction_logs`` row (context ``tavily_search``, so the daily
   reconciliation sees it by type) and adds its cost to ``REAL_SPEND_BUCKET``; every sent search is
-  noted on the request's call tracker before it is sent, so its charge is not refunded.
+  noted on the request's call tracker before it is sent, so its charge is not refunded while it is in
+  flight, and stays spent when it ends billed or with billing unknown; a search that ends unbilled
+  releases the note, so the route's refund works as if it had not been sent.
 """
 from __future__ import annotations
 
@@ -71,13 +73,15 @@ async def metered_search(
     meter = TavilySearchMeter(user_id=user_id, context_id=context_id)
     # Noted before the send, as on the Claude path: from here the charge is spent, so another search's
     # ceiling check (which hands back a charge no call has spent) cannot refund it while this one is in flight.
-    claude_call_tracker.note_claude_call(TAVILY_CONTEXT_TYPE)
+    call = claude_call_tracker.note_claude_call(TAVILY_CONTEXT_TYPE)
     started_at = time.monotonic()
     try:
         yield meter
     except BaseException as exc:
         if _refused_before_searching(exc):
             meter.unbilled()
+            # Nothing was spent (and a plan limit of ours is not the user's loss): the charge is refundable again.
+            claude_call_tracker.release_claude_call(call)
         meter.error = storable_exception_text(exc)[:500]
         raise
     finally:
