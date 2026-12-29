@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -199,6 +200,12 @@ class TestTheUsersOwnDay:
     )
     def test_date_in_zone(self, zone: str | None, day: int) -> None:
         assert date_in_zone(_NOON, zone) == dt.date(2026, 12, day)
+
+    def test_unknown_zone_name_is_not_logged(self, caplog: pytest.LogCaptureFixture) -> None:
+        with caplog.at_level(logging.WARNING, logger="app.core.local_date"):
+            date_in_zone(_NOON, "Mars/Olympus")
+        assert "Unknown profile timezone" in caplog.text
+        assert "Mars" not in caplog.text
 
 
 def test_nothing_is_due_without_a_day() -> None:

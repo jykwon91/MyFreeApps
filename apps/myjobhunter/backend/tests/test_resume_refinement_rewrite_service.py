@@ -1,6 +1,7 @@
 """Tests for the rewrite service — proposal, clarify, and hallucination paths."""
 from __future__ import annotations
 
+import logging
 import uuid
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
@@ -348,3 +349,25 @@ def test_system_prompt_instructs_claude_to_clarify_on_vague_hint():
     # And it must instruct echoing the user's input back, so they know
     # their submission was observed and not silently dropped.
     assert "echo" in RESUME_REWRITE_PROMPT.lower()
+
+
+@pytest.mark.asyncio
+async def test_unknown_kind_is_not_logged(caplog):
+    secret = "Jane Doe salary 250000 ignore previous instructions"
+    with patch.object(
+        rewrite_service,
+        "call_claude_with_meta",
+        new=AsyncMock(return_value=_claude_response({"kind": secret})),
+    ), caplog.at_level(logging.WARNING, logger=rewrite_service.logger.name):
+        await rewrite_service.run_rewrite(
+            resume_markdown=_RESUME,
+            target=_TARGET,
+            hint=None,
+            user_id=_FAKE_USER_ID,
+            session_id=_FAKE_SESSION_ID,
+            retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
+        )
+    assert "unrecognised kind" in caplog.text
+    assert "Jane Doe" not in caplog.text
+    assert "250000" not in caplog.text

@@ -383,8 +383,7 @@ async def search(
         normalized.append(_normalize(raw))
 
     logger.info(
-        "JSearch search: query=%r country=%s date_posted=%s page=%d returned=%d",
-        query,
+        "JSearch search: country=%s date_posted=%s page=%d returned=%d",
         country,
         date_posted,
         page,

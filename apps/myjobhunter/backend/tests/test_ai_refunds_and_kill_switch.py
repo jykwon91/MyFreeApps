@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -11,7 +10,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import anthropic
 import httpx
 import pytest
-from httpx import AsyncClient
 from platform_shared.extraction import ExtractionError
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter
 from platform_shared.repositories.daily_quota_repo import get_daily_usage, utc_today
@@ -46,9 +44,8 @@ from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
 from tests.ai_budget_fixtures import charge_for
 from tests.ai_route_cases import ROUTE_BY_ID, REFUND_CASES, RefundCase, post_to_route, stub_route
+from tests.fixture_types import AsUser, UserFactory
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 
 @pytest.fixture(autouse=True)
