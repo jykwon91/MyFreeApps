@@ -1,0 +1,9 @@
+{
+  "name": "myfreeapps-eas-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The EAS CLI the phone release workflows run, locked here so CI installs a reviewed tree. Kept out of the root workspaces so the apps' lockfile and installs don't carry it.",
+  "dependencies": {
+    "eas-cli": "28.5.0"
+  }
+}

@@ -555,6 +555,14 @@ updates:
       - dependency-name: "@types/react"
       - dependency-name: "typescript"
 
+  # The EAS CLI the phone release workflows run (mobile-update-*.yml, mobile-release-*.yml).
+  - package-ecosystem: "npm"
+    directory: "/infra/eas-cli"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    labels: ["dependencies", "npm"]
+
   - package-ecosystem: "npm"
     directory: "/apps/mygamingassistant/sim"
     schedule:

@@ -3,7 +3,7 @@
 An over-the-air update must only reach binaries built from the same native code. These tests pin
 that the OTA gate refuses (exit 1, nothing to publish) whenever a store build's runtime fingerprint
 differs from the commit's, or no store build exists, and that a missing EXPO_TOKEN fails loudly.
-The `npx` calls are answered by a fake runner, so no network or EAS account is needed.
+The expo-updates and eas-cli calls are answered by a fake runner, so no network or EAS account is needed.
 """
 
 from __future__ import annotations
@@ -38,10 +38,13 @@ _gate = _load()
 class FakeEas:
     """Answers `expo-updates runtimeversion:resolve` and `eas build:list` like the real tools."""
 
-    def __init__(self, local: dict[str, str], builds: dict[str, list[dict[str, object]]], fail: str = "") -> None:
+    def __init__(
+        self, local: dict[str, str], builds: dict[str, list[dict[str, object]]], fail: str = "", stdout: str | None = None
+    ) -> None:
         self.local = local
         self.builds = builds
         self.fail = fail
+        self.stdout = stdout
         self.calls: list[list[str]] = []
 
     def __call__(self, command: Sequence[str], cwd: Path) -> object:
@@ -50,6 +53,8 @@ class FakeEas:
         platform = command[command.index("--platform") + 1]
         if self.fail and self.fail in command:
             return _gate.Completed(1, "", "boom: HTTP 401 Unauthorized")
+        if self.stdout is not None:
+            return _gate.Completed(0, self.stdout, "")
         if "runtimeversion:resolve" in command:
             return _gate.Completed(0, json.dumps({"runtimeVersion": self.local[platform]}), "")
         assert "build:list" in command
@@ -61,7 +66,8 @@ class FakeEas:
 def _env(tmp_path: Path, token: str = "secret") -> dict[str, str]:
     return {
         "EXPO_TOKEN": token,
-        "EAS_CLI_VERSION": "28.5.0",
+        "EAS_BIN": "/locked/eas",
+        "TOKEN_ENVIRONMENT": "mobile-update",
         "RELEASE_WORKFLOW": _RELEASE,
         "GITHUB_OUTPUT": str(tmp_path / "output"),
         "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
@@ -81,7 +87,7 @@ class TestDecideOta:
     def test_only_the_platform_with_a_build_is_published(self) -> None:
         decision = _gate.decide_ota({"ios": "a", "android": "b"}, {"ios": "a"}, _RELEASE)
         assert decision.platform == "ios"
-        assert decision.platforms == ("ios",)
+        assert decision.runtimes == {"ios": "a"}
 
     @pytest.mark.parametrize(
         "built",
@@ -101,8 +107,27 @@ class TestOtaCommand:
     def test_matching_fingerprints_write_the_platform(self, tmp_path: Path) -> None:
         fake = FakeEas({"ios": "f1", "android": "f2"}, {"ios": [{"runtime": {"version": "f1"}}]})
         assert _gate.main(["gate", "ota", str(tmp_path)], _env(tmp_path), fake) == 0
-        assert _output(tmp_path) == "platform=ios\n"
-        assert all(call[:3] == ["npx", "--yes", "eas-cli@28.5.0"] for call in fake.calls if "build:list" in call)
+        assert _output(tmp_path) == 'platform=ios\nruntimes={"ios":"f1"}\n'
+        assert all(call[0] == "/locked/eas" for call in fake.calls if "build:list" in call)
+        # expo-updates comes from the installed project; `npx --no` never downloads a package.
+        assert all(call[:2] == ["npx", "--no"] for call in fake.calls if "runtimeversion:resolve" in call)
+
+    @pytest.mark.parametrize("stdout", ["Logged in as robot\n", "", "[1, 2"])
+    def test_a_successful_exit_that_prints_no_json_refuses(self, tmp_path: Path, stdout: str) -> None:
+        fake = FakeEas({"ios": "f1", "android": "f2"}, {}, stdout=stdout)
+        assert _gate.main(["gate", "ota", str(tmp_path)], _env(tmp_path), fake) == 1
+        assert _output(tmp_path) == ""
+
+    def test_build_list_printing_an_object_refuses(self, tmp_path: Path) -> None:
+        fake = FakeEas({"ios": "f1", "android": "f2"}, {})
+        original = fake.__call__
+
+        def answer(command: Sequence[str], cwd: Path) -> object:
+            if "build:list" in command:
+                return _gate.Completed(0, "{}", "")
+            return original(command, cwd)
+
+        assert _gate.main(["gate", "ota", str(tmp_path)], _env(tmp_path), answer) == 1
 
     def test_a_native_change_refuses_and_writes_no_platform(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         fake = FakeEas({"ios": "new", "android": "f2"}, {"ios": [{"runtime": {"version": "old"}}]})
@@ -128,11 +153,45 @@ class TestOtaCommand:
         assert "EXPO_TOKEN" in (tmp_path / "summary").read_text("utf-8")
 
 
+class TestPublished:
+    @staticmethod
+    def _run(tmp_path: Path, updates: object, expected: str = '{"ios":"f1"}') -> int:
+        path = tmp_path / "update.json"
+        path.write_text(updates if isinstance(updates, str) else json.dumps(updates), "utf-8")
+        return _gate.main(["gate", "published", str(path)], {**_env(tmp_path), "EXPECTED_RUNTIMES": expected})
+
+    def test_matching_runtime_versions_pass(self, tmp_path: Path) -> None:
+        updates = [{"platform": "ios", "runtimeVersion": "f1", "group": "g"}]
+        assert self._run(tmp_path, updates) == 0
+
+    def test_both_platforms_pass(self, tmp_path: Path) -> None:
+        updates = [{"platform": "ios", "runtimeVersion": "f1"}, {"platform": "android", "runtimeVersion": "f2"}]
+        assert self._run(tmp_path, updates, '{"android":"f2","ios":"f1"}') == 0
+
+    @pytest.mark.parametrize(
+        "updates",
+        [
+            [{"platform": "ios", "runtimeVersion": "other"}],
+            [{"platform": "ios", "runtimeVersion": "f1"}, {"platform": "android", "runtimeVersion": "f2"}],
+            [],
+            {"platform": "ios", "runtimeVersion": "f1"},
+            "Published!",
+        ],
+    )
+    def test_anything_else_fails(self, tmp_path: Path, updates: object) -> None:
+        assert self._run(tmp_path, updates) == 1
+
+    def test_missing_expected_runtimes_fails(self, tmp_path: Path) -> None:
+        assert self._run(tmp_path, [{"platform": "ios", "runtimeVersion": "f1"}], expected="") == 1
+
+
 class TestToken:
     @pytest.mark.parametrize("token", ["", "   "])
     def test_empty_fails(self, tmp_path: Path, token: str, capsys: pytest.CaptureFixture[str]) -> None:
         assert _gate.main(["gate", "token"], _env(tmp_path, token=token)) == 1
-        assert "::error::The EXPO_TOKEN secret is not set" in capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert "::error::The EXPO_TOKEN secret is not set" in out
+        assert "GitHub environment 'mobile-update'" in out
 
     def test_set_passes(self, tmp_path: Path) -> None:
         assert _gate.main(["gate", "token"], _env(tmp_path)) == 0

@@ -5,12 +5,15 @@
 name: Release MyQuickList app
 
 # Builds a new store binary on EAS Build (eas.json `production` profile, channel
-# `production`) and submits it: iOS to App Store Connect / TestFlight, Android (when asked)
-# to Google Play. Run it when "Update MyQuickList app (OTA)" says a new binary is
-# required, i.e. the native code changed. Rendered for an app with `mobile_release: true`.
+# `production`) from the newest commit on main that passed the app's mobile CI, and submits
+# it: iOS to App Store Connect / TestFlight, Android (when asked) to Google Play. Run it when
+# "Update MyQuickList app (OTA)" says a new binary is required, i.e. the native code
+# changed. When the build is submitted, it starts that update workflow, so JS commits refused
+# while the native change waited for a binary reach it. Rendered for `mobile_release: true`.
 #
 # The Apple (and Google) submit credentials live in EAS, stored once with `eas credentials`;
-# GitHub holds only EXPO_TOKEN. One-time setup: apps/myquicklist/CLAUDE.md.
+# GitHub holds only EXPO_TOKEN, in the `mobile-release` environment. Setup:
+# apps/myquicklist/CLAUDE.md.
 
 on:
   workflow_dispatch:
@@ -21,8 +24,10 @@ on:
         default: false
 
 env:
-  EAS_CLI_VERSION: '28.5.0'
   EXPO_NO_TELEMETRY: '1'
+  TOKEN_ENVIRONMENT: mobile-release
+  # The locked eas-cli (infra/eas-cli/package-lock.json), installed below.
+  EAS_BIN: ${{ github.workspace }}/infra/eas-cli/node_modules/.bin/eas
 
 jobs:
   release:
@@ -30,16 +35,39 @@ jobs:
     # The build runs on EAS; this job waits for it, queue included, then for the submit.
     timeout-minutes: 240
     if: github.ref == 'refs/heads/main'
+    # EXPO_TOKEN lives in this environment, which only main may deploy from; a required
+    # reviewer on it makes every release wait for approval.
+    environment: mobile-release
     concurrency:
       group: mobile-release-myquicklist
       cancel-in-progress: false
     permissions:
       contents: read
+      # `gh run list` in the commit choice, and `gh workflow run` for the follow-up update.
+      actions: write
 
     steps:
-      - name: Checkout
+      - name: Check out history for the commit choice
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check that EXPO_TOKEN is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: python3 .github/scripts/eas_release_gate.py token
+
+      - name: Choose the commit to build
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/choose_deploy_commit.py ci-mobile-myquicklist.yml --manual-newest-passed
+
+      - name: Checkout the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.gate.outputs.sha }}
           persist-credentials: false
 
       - name: Check the release setup
@@ -52,10 +80,15 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            infra/eas-cli/package-lock.json
 
       - name: Install workspace dependencies
         run: npm ci
+
+      - name: Install the locked EAS CLI
+        run: npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund
 
       - name: Build and submit
         working-directory: apps/myquicklist/mobile
@@ -65,8 +98,15 @@ jobs:
         # --freeze-credentials: the run never creates or changes signing credentials; set them
         # up interactively with `eas credentials`.
         run: >-
-          npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform "$PLATFORM" --profile production
+          "$EAS_BIN" build --platform "$PLATFORM" --profile production
           --auto-submit --freeze-credentials --wait --non-interactive --json > "$RUNNER_TEMP/builds.json"
 
       - name: Summarize
         run: python3 .github/scripts/eas_release_gate.py summary apps/myquicklist/mobile "$RUNNER_TEMP/builds.json"
+
+      # The build is on the store channel now: publish the JS commits made since it was chosen
+      # (the update workflow picks the newest commit that passed mobile CI and gates it).
+      - name: Start the over-the-air update for main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run mobile-update-myquicklist.yml --repo "$GITHUB_REPOSITORY" --ref main

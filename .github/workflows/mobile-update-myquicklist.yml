@@ -12,10 +12,12 @@ name: Update MyQuickList app (OTA)
 # (.github/scripts/eas_release_gate.py) refuses unless this commit's fingerprint equals the
 # newest store build's on every platform that has one. A commit that changes native code (a
 # native dependency, an SDK upgrade, native app.json config) fails this run and publishes
-# nothing; it ships with a new binary from "Release MyQuickList app".
+# nothing; it ships with a new binary from "Release MyQuickList app", which runs
+# this workflow again once its build is submitted.
 
 on:
-  # Manual: republish the commit the run was started on (main only).
+  # Manual (and the release workflow's follow-up): publishes the newest commit on main that
+  # passed the app's mobile CI, never an untested head.
   workflow_dispatch:
   # Like deploy-<app>.yml: only a commit that passed the app's mobile CI on main. That
   # workflow's push `paths:` (the app's mobile/ and api-client/, packages/shared-core and
@@ -26,15 +28,19 @@ on:
     branches: [main]
 
 env:
-  EAS_CLI_VERSION: '28.5.0'
   EXPO_NO_TELEMETRY: '1'
   RELEASE_WORKFLOW: 'Release MyQuickList app'
+  TOKEN_ENVIRONMENT: mobile-update
+  # The locked eas-cli (infra/eas-cli/package-lock.json), installed below.
+  EAS_BIN: ${{ github.workspace }}/infra/eas-cli/node_modules/.bin/eas
 
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    # EXPO_TOKEN lives in this environment, which only main may deploy from.
+    environment: mobile-update
     # Job-level, so a run whose `if:` skips the job never takes the slot. Queued, never
     # cancelled, so two publishes never race; the commit choice below publishes the newest.
     concurrency:
@@ -58,15 +64,15 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: python3 .github/scripts/eas_release_gate.py token
 
-      # Under workflow_run, mobile CI runs for separate commits finish in any order. Publish
-      # the newest commit that passed it and contains the tested one, so an older commit's
-      # late run never rolls installed apps back.
+      # Under workflow_run, mobile CI runs for separate commits finish in any order: publish the
+      # newest commit that passed it and contains the tested one, so an older commit's late run
+      # never rolls installed apps back. A manual run takes the newest commit that passed it.
       - name: Choose the commit to publish
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: python3 .github/scripts/choose_deploy_commit.py ci-mobile-myquicklist.yml
+        run: python3 .github/scripts/choose_deploy_commit.py ci-mobile-myquicklist.yml --manual-newest-passed
 
       - name: Checkout the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,10 +85,15 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            infra/eas-cli/package-lock.json
 
       - name: Install workspace dependencies
         run: npm ci
+
+      - name: Install the locked EAS CLI
+        run: npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund
 
       - name: Compare the native fingerprint with the store builds
         id: runtime
@@ -98,4 +109,10 @@ jobs:
           SHA: ${{ steps.gate.outputs.sha }}
         run: |
           message="$(git log -1 --format='%h %s' "$SHA")"
-          npx --yes "eas-cli@${EAS_CLI_VERSION}" update --channel production --environment production --platform "$PLATFORM" --message "$message" --non-interactive
+          "$EAS_BIN" update --channel production --environment production --platform "$PLATFORM" --message "$message" --non-interactive --json > "$RUNNER_TEMP/update.json"
+
+      # Fails the run when eas update computed another runtime version than the gate compared.
+      - name: Check the published runtime versions
+        env:
+          EXPECTED_RUNTIMES: ${{ steps.runtime.outputs.runtimes }}
+        run: python3 .github/scripts/eas_release_gate.py published "$RUNNER_TEMP/update.json"

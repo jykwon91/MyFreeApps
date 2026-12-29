@@ -1828,49 +1828,115 @@ class TestMobileReleaseConfigured:
         assert profiles["production"]["channel"] == "production"
         assert profiles["testflight"]["channel"] == "production"
         assert profiles["development"]["channel"] == "development"
+        # Internal APKs get their own channel: a production update never reaches a test install.
+        assert profiles["apk"]["channel"] == "preview"
 
     def test_only_listed_apps_ship_over_the_air(self) -> None:
         assert _RELEASE_APPS == ["myquicklist"]
+
+
+# The update job: a manual run from main, or a SUCCESSFUL mobile CI run for a push to main. Dropping
+# any part would let a failed or PR run publish JS nobody tested.
+_UPDATE_IF = (
+    "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || "
+    "(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && "
+    "github.event.workflow_run.head_branch == 'main')"
+)
+_UNLOCKED_INSTALL = re.compile(r"npx\s+(--yes|-y)\b|npx\s+eas-cli|npm\s+(install|i)\s+(-g|--global)|eas-cli@")
 
 
 class TestReleaseWorkflows:
     """The rendered OTA and store-release workflows keep their safety steps."""
 
     @staticmethod
-    def _steps(name: str) -> list[dict[str, Any]]:
-        jobs = yaml.safe_load(_read(".github", "workflows", name))["jobs"]
-        (job,) = jobs.values()
-        return job["steps"]
+    def _job(name: str) -> dict[str, Any]:
+        (job,) = yaml.safe_load(_read(".github", "workflows", name))["jobs"].values()
+        return job
+
+    @classmethod
+    def _runs(cls, name: str) -> list[str]:
+        return [step.get("run", "") for step in cls._job(name)["steps"]]
+
+    @staticmethod
+    def _index(runs: list[str], needle: str) -> int:
+        (index,) = [i for i, run in enumerate(runs) if needle in run]
+        return index
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
-    def test_the_fingerprint_gate_runs_before_the_publish(self, app: str) -> None:
-        steps = self._steps(f"mobile-update-{app}.yml")
-        runs = [step.get("run", "") for step in steps]
-        gate = next(i for i, run in enumerate(runs) if f"eas_release_gate.py ota apps/{app}/mobile" in run)
-        (publish,) = [i for i, run in enumerate(runs) if " update " in run and "eas-cli" in run]
-        assert gate < publish
-        assert steps[gate]["id"] == "runtime" and not steps[gate].get("continue-on-error")
-        assert "${{ steps.runtime.outputs.platform }}" == steps[publish]["env"]["PLATFORM"]
-        assert "--channel production" in runs[publish]
+    def test_the_update_runs_only_for_main_after_ci_passed(self, app: str) -> None:
+        job = self._job(f"mobile-update-{app}.yml")
+        assert job["if"] == _UPDATE_IF
+        assert job["permissions"] == {"contents": "read", "actions": "read"}
+        assert job["environment"] == "mobile-update"
+        assert job["concurrency"] == {"group": f"mobile-update-{app}", "cancel-in-progress": False}
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_release_runs_only_from_main(self, app: str) -> None:
+        job = self._job(f"mobile-release-{app}.yml")
+        assert job["if"] == "github.ref == 'refs/heads/main'"
+        assert job["permissions"] == {"contents": "read", "actions": "write"}
+        assert job["environment"] == "mobile-release"
+        assert job["concurrency"] == {"group": f"mobile-release-{app}", "cancel-in-progress": False}
+
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_the_fingerprint_gate_runs_before_the_publish_and_checks_it_after(self, app: str) -> None:
+        name = f"mobile-update-{app}.yml"
+        steps, runs = self._job(name)["steps"], self._runs(name)
+        gate = self._index(runs, f"eas_release_gate.py ota apps/{app}/mobile")
+        publish = self._index(runs, '"$EAS_BIN" update ')
+        published = self._index(runs, "eas_release_gate.py published")
+        assert gate < publish < published
+        assert steps[gate]["id"] == "runtime"
+        assert not any(step.get("continue-on-error") for step in steps)
+        assert steps[publish]["env"]["PLATFORM"] == "${{ steps.runtime.outputs.platform }}"
+        assert steps[published]["env"]["EXPECTED_RUNTIMES"] == "${{ steps.runtime.outputs.runtimes }}"
+        assert "--channel production" in runs[publish] and "--json" in runs[publish]
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
     def test_the_update_follows_mobile_ci_on_main(self, app: str) -> None:
         workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-update-{app}.yml"))
         ci_name = yaml.safe_load(_read(".github", "workflows", f"ci-mobile-{app}.yml"))["name"]
-        assert workflow[True]["workflow_run"]["workflows"] == [ci_name]
-        (job,) = workflow["jobs"].values()
-        assert job["concurrency"]["cancel-in-progress"] is False
-        assert "choose_deploy_commit.py ci-mobile-" in _read(".github", "workflows", f"mobile-update-{app}.yml")
+        assert workflow[True]["workflow_run"] == {"workflows": [ci_name], "types": ["completed"], "branches": ["main"]}
+
+    @pytest.mark.parametrize("workflow", ["mobile-update", "mobile-release"])
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_a_manual_run_ships_only_a_commit_that_passed_mobile_ci(self, app: str, workflow: str) -> None:
+        runs = self._runs(f"{workflow}-{app}.yml")
+        choose = self._index(runs, "choose_deploy_commit.py")
+        assert runs[choose] == f"python3 .github/scripts/choose_deploy_commit.py ci-mobile-{app}.yml --manual-newest-passed"
+        steps = self._job(f"{workflow}-{app}.yml")["steps"]
+        checkouts = [i for i, step in enumerate(steps) if str(step.get("uses", "")).startswith("actions/checkout@")]
+        assert steps[checkouts[-1]]["with"]["ref"] == "${{ steps.gate.outputs.sha }}" and choose < checkouts[-1]
 
     @pytest.mark.parametrize("app", _RELEASE_APPS)
-    def test_the_release_checks_its_setup_first(self, app: str) -> None:
+    def test_the_release_checks_its_setup_builds_then_starts_the_update(self, app: str) -> None:
         workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-release-{app}.yml"))
         assert set(workflow[True]) == {"workflow_dispatch"}
-        runs = [step.get("run", "") for step in self._steps(f"mobile-release-{app}.yml")]
-        preflight = next(i for i, run in enumerate(runs) if "eas_release_gate.py release" in run)
-        build = next(i for i, run in enumerate(runs) if " build " in run and "eas-cli" in run)
-        assert preflight < build
+        runs = self._runs(f"mobile-release-{app}.yml")
+        preflight = self._index(runs, "eas_release_gate.py release")
+        build = self._index(runs, '"$EAS_BIN" build ')
+        follow_up = self._index(runs, f"gh workflow run mobile-update-{app}.yml")
+        assert preflight < build < follow_up
         assert "--auto-submit" in runs[build] and "--freeze-credentials" in runs[build]
+
+    @pytest.mark.parametrize("workflow", ["mobile-update", "mobile-release"])
+    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    def test_eas_cli_is_the_locked_install(self, app: str, workflow: str) -> None:
+        text = _read(".github", "workflows", f"{workflow}-{app}.yml")
+        assert not _UNLOCKED_INSTALL.search(text), "run eas-cli from infra/eas-cli's lockfile, never a download"
+        workflow_env = yaml.safe_load(text)["env"]
+        assert workflow_env["EAS_BIN"] == "${{ github.workspace }}/infra/eas-cli/node_modules/.bin/eas"
+        assert "npm ci --prefix infra/eas-cli --ignore-scripts --no-audit --no-fund" in self._runs(f"{workflow}-{app}.yml")
+
+    def test_the_locked_eas_cli_stays_out_of_the_root_workspaces(self) -> None:
+        manifest = json.loads(_read("infra", "eas-cli", "package.json"))
+        version = manifest["dependencies"]["eas-cli"]
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version), "pin eas-cli to an exact version"
+        lock = json.loads(_read("infra", "eas-cli", "package-lock.json"))
+        assert lock["packages"]["node_modules/eas-cli"]["version"] == version
+        workspaces = json.loads(_read("package.json"))["workspaces"]
+        assert not any(w.startswith("infra/eas-cli") for w in workspaces)
+        assert "node_modules/eas-cli" not in json.loads(_read("package-lock.json"))["packages"]
 
     @pytest.mark.parametrize(
         "path", [p for p in _WORKFLOW_FILES if "EXPO_TOKEN" in p.read_text(encoding="utf-8")], ids=lambda p: p.name
