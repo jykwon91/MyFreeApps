@@ -21,14 +21,16 @@ name: Dependabot Lock Sync
 #   continue to need a manual relock.
 #
 #   The PAT EXPIRES (fine-grained PATs carry an expiry). A set-but-expired token
-#   fails this job with an explicit "rejected by the GitHub API (HTTP 401)" error
+#   fails this workflow with an explicit "rejected by the GitHub API (HTTP 401)" error
 #   — rotate the PAT and update the Dependabot secret. A failed relock is never
 #   merged over: dependabot-auto-merge.yml only approves a head commit on which
 #   every workflow, this one included, finished green.
 #
-# Security: gated to the first-party dependabot[bot] actor. `uv lock` resolves the
-# PR's pyproject (which can build sdists). The dependency set is your own
-# Dependabot-managed config, so this is bounded; do not widen the actor gate.
+# Security: gated to the first-party dependabot[bot] actor; do not widen that gate.
+# Two jobs, so that resolving packages and holding the PAT never share a runner:
+# `relock` runs uv with no secrets and a read-only token, and hands over files; `push`
+# has the PAT, runs nothing from the PR, and accepts only the lock files it expects.
+# The files are kept for a day: to retry a failed push after that, re-run all jobs.
 
 on:
   pull_request:
@@ -51,12 +53,78 @@ concurrency:
 jobs:
   relock:
     name: relock backends
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # First-party Dependabot PRs only. A push by this workflow is authenticated
     # as the PAT owner (not dependabot[bot]), so the re-triggered run fails this
     # gate and skips — that is what prevents an infinite relock loop.
     if: ${{ github.actor == 'dependabot[bot]' }}
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Relock every backend (idempotent)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for d in apps/*/backend packages/shared-backend; do
+            [ -f "$d/pyproject.toml" ] || continue
+            echo "::group::relock $d"
+            ( cd "$d" && uv lock )
+            # Regenerate requirements.txt with the canonical export command (every
+            # app + the scaffold template use this exact form — see each file's
+            # header). Hardcoded rather than parsed from the header: the previous
+            # sed + `bash -c` approach mis-handled the command on the runner and
+            # streamed the export to stdout instead of the file, failing the job.
+            if [ -f "$d/requirements.txt" ]; then
+              ( cd "$d" && uv export --format requirements-txt --no-hashes --no-emit-project --output-file requirements.txt )
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Collect the lock files that changed
+        id: collect
+        env:
+          LOCKS: ${{ runner.temp }}/locks
+        run: |
+          set -euo pipefail
+          mkdir -p "$LOCKS"
+          CHANGED="$(git diff --name-only -- ':(glob)**/uv.lock' ':(glob)**/requirements.txt')"
+          if [ -z "$CHANGED" ]; then
+            echo "Lockfiles already consistent — nothing to push."
+            exit 0
+          fi
+          xargs -d '\n' cp --parents -t "$LOCKS" <<< "$CHANGED"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Hand them to the push job
+        if: steps.collect.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relocked
+          path: ${{ runner.temp }}/locks
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    name: push the lock files
+    needs: relock
+    if: ${{ needs.relock.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check relock token is configured and valid
         id: guard
@@ -90,50 +158,54 @@ jobs:
         if: steps.guard.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.head_ref }}
-          token: ${{ secrets.DEPENDABOT_RELOCK_TOKEN }}
-          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
-      - name: Set up uv
+      - name: Download the lock files
         if: steps.guard.outputs.enabled == 'true'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-
-      - name: Set up Python
-        if: steps.guard.outputs.enabled == 'true'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          python-version: "3.12"
+          name: relocked
+          path: ${{ runner.temp }}/locks
 
-      - name: Relock every backend (idempotent)
+      - name: Accept only the lock files this repository already has
         if: steps.guard.outputs.enabled == 'true'
+        env:
+          LOCKS: ${{ runner.temp }}/locks
+        shell: python
+        run: |
+          import os, re, subprocess, sys
+          from pathlib import Path
+
+          LOCK_FILE = re.compile(r"(apps/[a-z0-9-]+/backend|packages/shared-backend)/(uv\.lock|requirements\.txt)")
+          locks = Path(os.environ["LOCKS"])
+          listed = subprocess.run(["git", "ls-files", "-s", "-z"], check=True, stdout=subprocess.PIPE, text=True).stdout
+          # Regular files only: writing to a tracked symlink would write somewhere else.
+          tracked = {entry.split("\t", 1)[1] for entry in listed.split("\0") if entry.startswith("100644 ")}
+          accepted = {}
+          for found in sorted(locks.rglob("*")):
+              name = found.relative_to(locks).as_posix()
+              if found.is_symlink() or not (found.is_dir() or (found.is_file() and LOCK_FILE.fullmatch(name) and name in tracked)):
+                  sys.exit(f"::error::The relock job handed over {name!r}, which isn't one of the lock files.")
+              if found.is_file():
+                  accepted[name] = found.read_bytes()
+          for name, content in accepted.items():
+              Path(name).write_bytes(content)
+              print(name)
+
+      - name: Commit and push
+        if: steps.guard.outputs.enabled == 'true'
+        env:
+          RELOCK_TOKEN: ${{ secrets.DEPENDABOT_RELOCK_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          for d in apps/*/backend packages/shared-backend; do
-            [ -f "$d/pyproject.toml" ] || continue
-            echo "::group::relock $d"
-            ( cd "$d" && uv lock )
-            # Regenerate requirements.txt with the canonical export command (every
-            # app + the scaffold template use this exact form — see each file's
-            # header). Hardcoded rather than parsed from the header: the previous
-            # sed + `bash -c` approach mis-handled the command on the runner and
-            # streamed the export to stdout instead of the file, failing the job.
-            if [ -f "$d/requirements.txt" ]; then
-              ( cd "$d" && uv export --format requirements-txt --no-hashes --no-emit-project --output-file requirements.txt )
-            fi
-            echo "::endgroup::"
-          done
-
-      - name: Commit and push if the lockfiles changed
-        if: steps.guard.outputs.enabled == 'true'
-        run: |
-          set -euo pipefail
-          if git diff --quiet; then
-            echo "Lockfiles already consistent — nothing to push."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore(deps): sync uv.lock + requirements.txt [dependabot-relock]"
-          git push origin "HEAD:${{ github.head_ref }}"
+          git commit -am "chore(deps): sync uv.lock + requirements.txt [dependabot-relock]"
+          # The lease: only onto the commit that was relocked. If the branch moved, the newer
+          # commit's run relocks it; if it was deleted, this doesn't bring it back.
+          git -c credential.helper='!f() { echo username=x-access-token; echo "password=$RELOCK_TOKEN"; }; f' \
+            push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" "https://github.com/$REPO.git" "HEAD:refs/heads/$HEAD_REF"

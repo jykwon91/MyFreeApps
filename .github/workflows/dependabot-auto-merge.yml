@@ -102,21 +102,43 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: python
         run: |
-          set -euo pipefail
-          # Only dependabot[bot]'s own commits and the relock workflow's
-          # github-actions[bot] lockfile-sync commit may be auto-approved.
-          # Anything else means a human pushed to this branch — never
-          # rubber-stamp that, which is the risk author-gating would otherwise
-          # introduce over the old actor gate.
-          FOREIGN="$(gh api "repos/$REPO/pulls/$PR_NUMBER/commits" --paginate --jq '.[] | select((.commit.author.name // "") as $n | $n != "dependabot[bot]" and $n != "github-actions[bot]") | .sha[0:8] + " " + (.commit.author.name // "?")')"
-          if [ -n "$FOREIGN" ]; then
-            echo "::warning::Non-bot commits on this PR — skipping auto-approve:"
-            echo "$FOREIGN"
-            echo "safe=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "safe=true" >> "$GITHUB_OUTPUT"
-          fi
+          import json, os, re, subprocess
+
+          REPO = os.environ["REPO"]
+          LOCK_FILE = re.compile(r"(apps/[a-z0-9-]+/backend|packages/shared-backend)/(uv\.lock|requirements\.txt)")
+
+
+          def pages(path):
+              out = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/{path}"], check=True, stdout=subprocess.PIPE, text=True).stdout
+              return json.loads(out)
+
+
+          def is_ours(commit):
+              """Dependabot's own signed commit, or the relock workflow's. Anything else means someone
+              else pushed to this branch: never rubber-stamp that. The account is the one GitHub
+              matched to the commit, not the name written in it."""
+              account = (commit["author"] or {}).get("login")
+              if account == "dependabot[bot]":
+                  # The signature is the committer's: GitHub's own, for a commit Dependabot makes.
+                  return commit["commit"]["verification"]["verified"] and (commit["committer"] or {}).get("login") == "web-flow"
+              # For a merge commit, the files below are only the changes from its first parent.
+              if account != "github-actions[bot]" or len(commit["parents"]) != 1:
+                  return False
+              # The relock workflow's commits are unsigned, so they are held to what they may change.
+              files = [file for page in pages(f"commits/{commit['sha']}?per_page=100") for file in page["files"]]
+              return bool(files) and all(file["status"] == "modified" and LOCK_FILE.fullmatch(file["filename"]) for file in files)
+
+
+          commits = [commit for page in pages(f"pulls/{os.environ['PR_NUMBER']}/commits?per_page=100") for commit in page]
+          foreign = [commit["sha"][:8] for commit in commits if not is_ours(commit)]
+          # GitHub lists at most 250 commits of a PR.
+          safe = bool(commits) and len(commits) < 250 and not foreign
+          if not safe:
+              print(f"::warning::Skipping auto-approve: {', '.join(foreign) or f'{len(commits)} commits listed'} not made by Dependabot or the relock workflow.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"safe={str(safe).lower()}\n")
 
       - name: Hold majors for manual review
         if: ${{ needs.metadata.outputs.update-type == 'version-update:semver-major' }}

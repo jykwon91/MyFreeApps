@@ -109,6 +109,29 @@ def test_uv_lock_satisfies_pyproject(project: Path) -> None:
     )
 
 
+_REQUIREMENT = re.compile(r"\s*(#.*)?|-e \.\./\.\./\.\./packages/shared-backend|[A-Za-z0-9._-]+(\[[a-z0-9,_-]+\])?==[^\s;@]+( ; [^@#]+)?")
+
+
+@pytest.mark.parametrize("project", _EXPORTED_PROJECTS, ids=_rel)
+def test_requirements_txt_holds_only_pins(project: Path) -> None:
+    """The image runs `pip install -r` on it, so an index option or a URL would install from there."""
+    lines = (project / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if not _REQUIREMENT.fullmatch(line)] == []
+
+
+@pytest.mark.parametrize("line", ["evil @ https://example.com/x.whl", "--extra-index-url https://example.com", "evil", "evil>=1", "-r other.txt", "-e ../elsewhere"])
+def test_anything_but_a_pin_is_noticed(line: str) -> None:
+    assert not _REQUIREMENT.fullmatch(line)
+
+
+@pytest.mark.parametrize("project", _UV_PROJECTS, ids=_rel)
+def test_uv_lock_takes_every_package_from_pypi_or_this_repository(project: Path) -> None:
+    lock = (project / "uv.lock").read_text(encoding="utf-8")
+    sources = set(re.findall(r"^source = \{ (.*) \}$", lock, re.MULTILINE))
+    assert sources <= {'registry = "https://pypi.org/simple"', 'editable = "."', 'virtual = "."', 'editable = "../../../packages/shared-backend"'}
+    assert set(re.findall(r"""url = "(https?://[^/"]+/)""", lock)) <= {"https://files.pythonhosted.org/"}
+
+
 @pytest.mark.parametrize("project", _EXPORTED_PROJECTS, ids=_rel)
 def test_requirements_txt_matches_uv_lock(project: Path) -> None:
     # The backend image installs requirements.txt, not uv.lock, so a drift here
@@ -205,7 +228,7 @@ def test_relock_guard_validates_the_token() -> None:
     workflow = yaml.safe_load(
         (_REPO_ROOT / ".github" / "workflows" / "dependabot-relock.yml").read_text(encoding="utf-8")
     )
-    steps: list[dict[str, Any]] = workflow["jobs"]["relock"]["steps"]
+    steps: list[dict[str, Any]] = workflow["jobs"]["push"]["steps"]
     guard = next(step for step in steps if step.get("id") == "guard")
     assert steps.index(guard) == 0
     assert "https://api.github.com/repos/$REPO" in guard["run"]
