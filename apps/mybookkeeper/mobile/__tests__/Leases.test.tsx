@@ -224,7 +224,7 @@ describe("leases", () => {
     it("opens a lease", async () => {
       startServer([aLease()]);
       await renderIn(<LeasesScreen />);
-      await fireEvent.press(await screen.findByRole("button", { name: /Dana Reed/ }));
+      await fireEvent.press(await screen.findByRole("button", { name: /^Dana Reed, / }));
       expect(mockPush).toHaveBeenCalledWith("/leases/l1");
     });
 

@@ -217,6 +217,10 @@ export function deleteLeaseLabel(name: string | null): string {
   return `Delete lease for ${name ?? "this tenant"}`;
 }
 
+export function addFilesLabel(name: string | null): string {
+  return `Add files to lease for ${name ?? "this tenant"}`;
+}
+
 export function deleteLeaseTitle(name: string | null): string {
   return `Delete this lease for ${name ?? "this tenant"}?`;
 }
