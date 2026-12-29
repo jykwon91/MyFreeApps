@@ -201,6 +201,12 @@ class WowRaidEvent(Base):
             "starts_at",
             postgresql_where=text("status = 'completed' AND attendance_recorded_at IS NULL"),
         ),
+        # Completed raids whose post isn't shown as finished yet (the worker's sweep).
+        Index(
+            "ix_wowraidevent_finished_render_due",
+            "starts_at",
+            postgresql_where=text("status = 'completed' AND finished_rendered_at IS NULL"),
+        ),
         # Raids whose post is still to be deleted after the raid (the worker's sweep).
         Index(
             "ix_wowraidevent_post_delete_due",
@@ -342,6 +348,9 @@ class WowRaidEvent(Base):
     attendance_counted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     # When its sign-ups were frozen as its attendance (the sweep or [Record now]).
     attendance_recorded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When Discord took the edit that shows the raid as finished (0073); null while a completed raid's
+    # post still awaits it.  Stamped only after the edit lands, so a crash or a refusal is retried.
+    finished_rendered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # The roles Raid: Unsigned checks for this raid; null = the server's raider
     # roles (0040).  Read through raid_unsigned.pool_for.  None is SQL NULL.
     raider_role_ids: Mapped[Optional[list[Any]]] = mapped_column(JSONB(none_as_null=True), nullable=True)

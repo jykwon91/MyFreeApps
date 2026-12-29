@@ -20,13 +20,19 @@ this tick, and the outbox drains as usual.
    undone.  No DMs.  Sign-ups still open close here, so a raid short of its
    minimum is cancelled as at the deadline.
 3. **Completion.**  A ``scheduled`` raid ``COMPLETE_AFTER`` past its start is
-   marked ``completed`` (``wow_raid_event_repo.lock_complete_due``), one raid at a
-   time, and its post re-rendered once as finished, after the commit.  A raid the
-   run's time budget cuts off stays ``scheduled`` for the next tick, so none is
-   completed without its turn to be re-rendered.  A process dying between a
-   raid's commit and its re-render, or Discord refusing the edit, still leaves
-   that one post stale until its next refresh: closing that gap needs a
-   rendered-as-finished marker column.
+   marked ``completed`` (``wow_raid_sweep_repo.lock_complete_due``), one raid at a
+   time, then its post is re-rendered as finished (step 3b).  A raid the run's
+   time budget cuts off stays ``scheduled`` for the next tick.  A raid whose
+   completion raises is skipped for the rest of the run, so it can't starve the
+   raids behind it.
+3b. **Finished posts.**  Each completed raid whose post isn't shown as finished
+   (``finished_rendered_at`` null) is re-rendered, and stamped only once Discord
+   took the edit (``raid_publisher.refresh_public_message`` returns True), so a
+   crash between step 3's commit and the edit, or a refused or unanswered edit,
+   is tried again next tick.  Not row-locked (Discord is slow): two workers may
+   both edit a post, which is harmless.  Raids that started more than
+   ``FINISHED_RENDER_WINDOW`` ago are given up on, so a post that can never be
+   edited doesn't make every tick retry it.
 4. **Post deletion.**  A completed or cancelled raid whose leader set its post
    to go (Raid: Edit → Advanced → Delete the post) has it deleted that long
    after its end, once: the stamp (``post_deleted_at``) lands first, the
@@ -61,14 +67,14 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.wow_raid_event import WowRaidEvent
 from app.models.wow.wow_raid_guild import WowRaidGuild
-from app.repositories.wow import wow_raid_advanced_repo, wow_raid_event_repo, wow_raid_guild_repo
+from app.repositories.wow import wow_raid_advanced_repo, wow_raid_event_repo, wow_raid_guild_repo, wow_raid_sweep_repo
 from app.services.discord import raid_deadline_copy, raid_extras, raid_pin, raid_publisher, raid_repeat_publisher, rest
 from app.services.wow import raid_advanced_service, raid_attendance_service, raid_consumables_round, raid_event_service
 from app.services.wow.raid_deadline import COMPLETE_AFTER
@@ -80,6 +86,9 @@ logger = logging.getLogger(__name__)
 
 # The most raids each sweep takes a tick; the rest wait for the next.
 SWEEP_CAP: Final = 25
+
+# A completed raid that started longer ago than this is no longer retried when its post can't be edited.
+FINISHED_RENDER_WINDOW: Final = timedelta(days=3)
 
 SessionScope = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 Clock = Callable[[], datetime]
@@ -104,9 +113,14 @@ async def run_before_claims(scope: SessionScope, clock: Clock, stats: RunStats, 
         logger.exception("raid_notifications: the start sweep failed")
 
     try:
-        await _sweep(_complete_one, scope, clock, stats, stop_at)
+        await _sweep(functools.partial(_complete_one, failed=set()), scope, clock, stats, stop_at)
     except Exception:
         logger.exception("raid_notifications: completing finished raids failed")
+
+    try:
+        await _sweep(functools.partial(_render_finished_one, tried=set()), scope, clock, stats, stop_at)
+    except Exception:
+        logger.exception("raid_notifications: showing finished raids' posts as finished failed")
 
     try:
         await _sweep(_delete_post_one, scope, clock, stats, stop_at)
@@ -138,23 +152,56 @@ async def _sweep(step: _Step, scope: SessionScope, clock: Clock, stats: RunStats
             return
 
 
-async def _complete_one(scope: SessionScope, now: datetime, stats: RunStats) -> bool:
-    """Mark one raid ``COMPLETE_AFTER`` past its start completed, then show it on its post."""
-    async with scope() as db:
-        event = await wow_raid_event_repo.lock_complete_due(db, started_before=now - COMPLETE_AFTER)
-        if event is None:
-            return False
-        await wow_raid_event_repo.mark_completed(db, event)
-        event_id = event.id
-    await raid_publisher.refresh_public_message(event_id)
+async def _complete_one(scope: SessionScope, now: datetime, stats: RunStats, *, failed: set[uuid.UUID]) -> bool:
+    """Mark one raid ``COMPLETE_AFTER`` past its start completed; its post is shown as finished by the next step.
+
+    *failed* holds the raids whose completion raised this run: they are passed over, the error logged.
+    """
+    event_id: uuid.UUID | None = None
+    try:
+        async with scope() as db:
+            event = await wow_raid_sweep_repo.lock_complete_due(db, started_before=now - COMPLETE_AFTER, skip=failed)
+            if event is None:
+                return False
+            event_id = event.id
+            await wow_raid_event_repo.mark_completed(db, event)
+    except Exception:
+        if event_id is None:
+            raise
+        failed.add(event_id)
+        logger.exception("raid_notifications: completing raid %s failed; skipping it this run", event_id)
+        return True
     stats.completed_events += 1
+    return True
+
+
+async def _render_finished_one(scope: SessionScope, now: datetime, stats: RunStats, *, tried: set[uuid.UUID]) -> bool:
+    """Show one completed raid's post as finished, then stamp it; *tried* holds this run's attempts.
+
+    One transaction holds the raid's render claim (another worker's claim means it is theirs this tick) across the
+    edit, and the stamp lands in it only once Discord took the edit.
+    """
+    async with scope() as db:
+        event_id = await wow_raid_sweep_repo.next_unrendered_finished(
+            db, now, started_after=now - FINISHED_RENDER_WINDOW, skip=tried
+        )
+        if event_id is None:
+            return False
+        tried.add(event_id)
+        if not await wow_raid_sweep_repo.claim_finished_render(db, event_id):
+            return True
+        if not await raid_publisher.refresh_public_message(event_id):
+            logger.warning("raid_notifications: raid %s's post is not shown as finished yet; trying next tick", event_id)
+            return True
+        await wow_raid_sweep_repo.set_finished_rendered(db, event_id, now)
+    stats.finished_rendered += 1
     return True
 
 
 async def _close_one(scope: SessionScope, now: datetime, stats: RunStats) -> bool:
     """Record one raid's passed deadline; a close greys the post and DMs the leader, or cancels a short raid."""
     async with scope() as db:
-        event = await wow_raid_event_repo.lock_deadline_due(db, now)
+        event = await wow_raid_sweep_repo.lock_deadline_due(db, now)
         if event is None:
             return False
         if await raid_event_service.apply_deadline(db, event, now) != "closed":
@@ -190,7 +237,7 @@ async def _leader_dm(db: AsyncSession, event: WowRaidEvent, guild: WowRaidGuild 
 async def _start_one(scope: SessionScope, now: datetime, stats: RunStats) -> bool:
     """Grey one started raid's post: every button off, "This raid has started." — unless sign-ups close short."""
     async with scope() as db:
-        event = await wow_raid_event_repo.lock_start_due(db, now)
+        event = await wow_raid_sweep_repo.lock_start_due(db, now)
         if event is None:
             return False
         cancelled = None
@@ -240,7 +287,7 @@ async def _delete_post_one(scope: SessionScope, now: datetime, stats: RunStats) 
 async def _record_one(scope: SessionScope, now: datetime, stats: RunStats) -> bool:
     """Freeze one finished raid's sign-ups as its attendance."""
     async with scope() as db:
-        event = await wow_raid_event_repo.lock_attendance_due(db, now)
+        event = await wow_raid_sweep_repo.lock_attendance_due(db, now)
         if event is None:
             return False
         await raid_attendance_service.record(db, event, now)

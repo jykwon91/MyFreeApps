@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import settings
 from app.models.wow.wow_raid_event import WowRaidEvent
 from app.models.wow.wow_raid_guild import WowRaidGuild
-from app.repositories.wow import wow_raid_event_repo
+from app.repositories.wow import wow_raid_event_repo, wow_raid_sweep_repo
 from app.services.discord import raid_publisher
 from app.services.wow import raid_sweeps
 from app.services.wow.raid_deadline import COMPLETE_AFTER, FINISHED_HINT
@@ -66,16 +66,16 @@ async def test_skip_locked_second_worker_takes_the_next_raid_without_waiting(db_
         ids = await _seed(scope, gid, 2)
         oldest, newer = ids[1], ids[0]  # i=1 starts a minute earlier
         async with scope() as a:
-            held = await wow_raid_event_repo.lock_complete_due(a, started_before=_NOW - COMPLETE_AFTER)
+            held = await wow_raid_sweep_repo.lock_complete_due(a, started_before=_NOW - COMPLETE_AFTER)
             assert held is not None and held.id == oldest
             async with scope() as b:
                 other = await asyncio.wait_for(
-                    wow_raid_event_repo.lock_complete_due(b, started_before=_NOW - COMPLETE_AFTER), timeout=3
+                    wow_raid_sweep_repo.lock_complete_due(b, started_before=_NOW - COMPLETE_AFTER), timeout=3
                 )
                 assert other is not None and other.id == newer
                 async with scope() as c:
                     none = await asyncio.wait_for(
-                        wow_raid_event_repo.lock_complete_due(c, started_before=_NOW - COMPLETE_AFTER), timeout=3
+                        wow_raid_sweep_repo.lock_complete_due(c, started_before=_NOW - COMPLETE_AFTER), timeout=3
                     )
                     # Every due row of ours is held; a third worker sees none of them.
                     assert none is None or none.id not in ids

@@ -1,0 +1,163 @@
+"""A completed raid's post is stamped as shown-finished only after Discord took the edit, and retried until then.
+
+Every timestamp is in 2001, so no real row in the shared local test database is ever due.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.models.wow.wow_raid_event import WowRaidEvent
+from app.repositories.wow import wow_raid_event_repo, wow_raid_sweep_repo
+from app.services.discord import raid_publisher
+from app.services.wow import raid_sweeps
+from app.services.wow.raid_deadline import FINISHED_HINT
+from app.services.wow.raid_notification_worker import process_due_notifications
+
+from discord_raid_harness import CHANNEL, FakeDiscord
+from test_wow_raid_sweeps_db import _NOW, _POST, _raid
+
+
+@pytest.fixture(autouse=True)
+def _discord_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "discord_enabled", True)
+
+
+async def _started_raid(db: AsyncSession, *, hours_ago: float = 7, message_id: str = _POST) -> WowRaidEvent:
+    event = await _raid(db, starts_at=_NOW - timedelta(hours=hours_ago), message_id=message_id)
+    await wow_raid_event_repo.set_start_applied(db, event, _NOW - timedelta(hours=hours_ago))
+    return event
+
+
+async def test_a_completion_the_render_never_followed_is_finished_on_the_next_run(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The process dying (or Discord refusing) between the completion's commit and the edit leaves it unstamped."""
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+
+    async def _never_landed(_event_id: uuid.UUID) -> bool:
+        return False
+
+    with monkeypatch.context() as crash:
+        crash.setattr(raid_publisher, "refresh_public_message", _never_landed)
+        stats = await process_due_notifications(now=_NOW)
+    assert (stats.completed_events, stats.finished_rendered) == (1, 0)
+    await db.refresh(event)
+    assert event.status == "completed" and event.finished_rendered_at is None
+
+    caught_up = await process_due_notifications(now=_NOW + timedelta(minutes=1))
+    assert (caught_up.completed_events, caught_up.finished_rendered) == (0, 1)
+    await db.refresh(event)
+    assert event.finished_rendered_at is not None
+    (edit,) = fake_discord.public_edits()
+    assert edit.body is not None and edit.body["embeds"][0]["footer"]["text"].endswith(FINISHED_HINT)
+
+    fake_discord.clear()
+    again = await process_due_notifications(now=_NOW + timedelta(minutes=2))
+    assert again.finished_rendered == 0 and fake_discord.public_edits() == []
+
+
+async def test_an_edit_discord_refuses_leaves_the_raid_unstamped_and_the_others_stamped(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    refused = await _started_raid(db, hours_ago=8, message_id="9001")
+    shown = await _started_raid(db, hours_ago=7, message_id="9002")
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/9001", 500, 0)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert (stats.completed_events, stats.finished_rendered) == (2, 1)
+    await db.refresh(refused)
+    await db.refresh(shown)
+    assert refused.finished_rendered_at is None and shown.finished_rendered_at is not None
+    # The refused raid is tried once a run: the next one gets its edit through.
+    fake_discord.clear()
+    assert (await process_due_notifications(now=_NOW + timedelta(minutes=1))).finished_rendered == 1
+    await db.refresh(refused)
+    assert refused.finished_rendered_at is not None
+
+
+async def test_a_raid_whose_completion_raises_does_not_block_the_raids_behind_it(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = bound_unit_of_work
+    poison = await _started_raid(db, hours_ago=8, message_id="9001")
+    healthy = await _started_raid(db, hours_ago=7, message_id="9002")
+    real_mark = wow_raid_event_repo.mark_completed
+
+    async def _mark(session: AsyncSession, event: WowRaidEvent) -> WowRaidEvent:
+        if event.id == poison.id:
+            raise RuntimeError("poison row")
+        return await real_mark(session, event)
+
+    monkeypatch.setattr(wow_raid_event_repo, "mark_completed", _mark)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert (stats.completed_events, stats.finished_rendered) == (1, 1)
+    await db.refresh(poison)
+    await db.refresh(healthy)
+    assert poison.status == "scheduled" and healthy.status == "completed" and healthy.finished_rendered_at is not None
+
+
+async def test_a_raid_that_started_before_the_window_is_not_retried(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db, hours_ago=raid_sweeps.FINISHED_RENDER_WINDOW.total_seconds() / 3600 + 1)
+    await wow_raid_event_repo.mark_completed(db, event)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert stats.finished_rendered == 0 and fake_discord.public_edits() == []
+
+
+async def test_a_completed_raid_with_no_post_is_stamped_without_an_edit(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+    await wow_raid_event_repo.clear_message_id(db, event)
+    await wow_raid_event_repo.mark_completed(db, event)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert stats.finished_rendered == 1 and fake_discord.public_edits() == []
+
+
+async def test_refresh_says_whether_the_edit_landed(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+    assert await raid_publisher.refresh_public_message(event.id) is True
+
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", 403, 50013)
+    assert await raid_publisher.refresh_public_message(event.id) is False
+
+    assert await raid_publisher.refresh_public_message(uuid.uuid4()) is True  # no such raid: nothing to show
+
+
+async def test_the_migration_left_the_column_and_the_partial_index(db: AsyncSession) -> None:
+    index = (
+        await db.execute(text("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_wowraidevent_finished_render_due'"))
+    ).scalar_one()
+    assert "WHERE" in index and "finished_rendered_at IS NULL" in index and "'completed'" in index
+
+
+async def test_a_raid_another_worker_already_stamped_is_not_claimed_again(bound_unit_of_work: AsyncSession) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+    await wow_raid_event_repo.mark_completed(db, event)
+    assert await wow_raid_sweep_repo.claim_finished_render(db, event.id) is True
+
+    await wow_raid_sweep_repo.set_finished_rendered(db, event.id, _NOW)
+
+    assert await wow_raid_sweep_repo.claim_finished_render(db, event.id) is False

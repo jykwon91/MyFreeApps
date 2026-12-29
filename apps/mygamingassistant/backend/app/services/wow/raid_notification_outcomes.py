@@ -62,6 +62,7 @@ class RunStats:
     given_up: int = 0
     deferred: int = 0
     completed_events: int = 0
+    finished_rendered: int = 0
     repeats_posted: int = 0
     repeats_stopped: int = 0
     attendance_recorded: int = 0

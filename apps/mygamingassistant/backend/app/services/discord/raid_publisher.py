@@ -228,27 +228,35 @@ async def _post_failed(
 # ---------------------------------------------------------------------------
 
 
-async def refresh_public_message(event_id: uuid.UUID) -> None:
-    """Re-render the public post after a change made outside it (picker, edit, cancel)."""
+async def refresh_public_message(event_id: uuid.UUID) -> bool:
+    """Re-render the public post after a change made outside it (picker, edit, cancel).
+
+    True when the post now shows the raid (the edit landed), or there is no post to show it on: not posted
+    yet, the raid gone, or a post someone deleted that a finished raid doesn't get back.  False when the
+    edit may not have landed (Discord refused it or didn't answer), so a caller that must know can try again.
+    """
     try:
         async with unit_of_work() as db:
             snapshot = await _load(db, event_id)
         if snapshot is None or snapshot.message_id is None:
             # Not posted yet (or post in flight) — post_raid owns the first post.
-            return
+            return True
         async with rest.make_rest_client() as client:
-            await _edit_or_repost(client, snapshot)
+            shown = await _edit_or_repost(client, snapshot)
             await raid_extras.sync(client, event_id)
             await raid_pin.sync(client, event_id)
+        return shown
     except Exception:
         logger.exception("Raid bot: refresh_public_message failed for event %s", event_id)
+        return False
 
 
-async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> None:
+async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> bool:
+    """Put the raid on its post: True when it shows the raid now, False when that may not have happened."""
     assert snapshot.message_id is not None
     try:
         await rest.bounded(client.edit_message(snapshot.channel_id, snapshot.message_id, snapshot.message))
-        return
+        return True
     except DiscordApiError as exc:
         if exc.code != UNKNOWN_MESSAGE:
             # The post keeps what it showed before; say which raid it is.
@@ -258,12 +266,12 @@ async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> Non
                 exc.status,
                 exc.code,
             )
-            return
+            return False
     except (TimeoutError, httpx.HTTPError) as exc:
         logger.warning(
             "Raid bot: editing raid post %s got no answer from Discord (%s)", snapshot.event_id, type(exc).__name__
         )
-        return
+        return False
 
     # 10008 — someone deleted the public post.  Decide on the raid as it is
     # now: deleted meanwhile (Raid: Edit → Delete raid takes its post with it)
@@ -271,23 +279,24 @@ async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> Non
     async with unit_of_work() as db:
         event = await wow_raid_event_repo.get_for_update(db, snapshot.event_id)
         if event is None:
-            return
+            return True
         if event.status != "scheduled" or event.start_applied_at is not None:
             await wow_raid_event_repo.clear_message_id(db, event)
-            return
+            return True  # a final post is not reposted: there is nothing left to show
     logger.info("Raid bot: raid post for %s was deleted; reposting", snapshot.event_id)
     try:
         message_id = await create_post(client, snapshot.channel_id, snapshot.message)
     except (DiscordApiError, TimeoutError, httpx.HTTPError) as exc:
         logger.warning("Raid bot: reposting raid %s failed (%s)", snapshot.event_id, type(exc).__name__)
-        return
+        return False
     async with unit_of_work() as db:
         event = await wow_raid_event_repo.get_for_update(db, snapshot.event_id)
         if event is not None:
             await wow_raid_event_repo.set_message_id(db, event, message_id)
-            return
+            return True
     # Deleted while the repost was on its way: take the new post down too.
     await delete_message(client, snapshot.channel_id, message_id)
+    return True
 
 
 async def delete_post(
