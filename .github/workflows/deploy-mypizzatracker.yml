@@ -37,6 +37,9 @@ jobs:
   # than the deploy's actual work). Keeping it one job pays the queue once.
   deploy:
     runs-on: ubuntu-latest
+    # Longer than the build plus the VPS deploy lock wait (25m) plus the SSH command (30m),
+    # far under the 6h default: a hung run holds this app's deploy group and blocks every later deploy.
+    timeout-minutes: 90
     # Manual runs deploy only from main: the VPS fetches main, so a commit from
     # another branch would fail there AFTER its images (and :latest) were pushed.
     if: github.ref == 'refs/heads/main'
