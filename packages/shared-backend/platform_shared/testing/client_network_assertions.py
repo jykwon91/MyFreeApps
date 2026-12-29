@@ -71,7 +71,7 @@ def assert_client_network_limiters(limiters: Mapping[str, object]) -> None:
     """Assert each limiter, keyed by its name, is a ``ClientNetworkLimiter``.
 
     A plain ``RateLimiter`` charged with ``client_network_key`` caps one /64
-    but not the /48 around it. ``test_app_conformance`` requires every app to
+    but not the /48 around it. ``test_conformance_limiters`` requires every app to
     run this over its sign-in and anonymous public limiters.
     """
     plain = sorted(name for name, limiter in limiters.items() if not isinstance(limiter, ClientNetworkLimiter))

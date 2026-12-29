@@ -1,7 +1,7 @@
 name: Shared Backend CI
 
 # Runs the platform_shared package's own unit tests AND the cross-app
-# conformance suite (tests/test_app_conformance.py) on EVERY pull request to
+# conformance suite (tests/test_conformance_*.py) on EVERY pull request to
 # main, and nightly on main. The conformance suite reads app + template
 # source as text to enforce structural parity, so almost any change can affect
 # it — which is why there is deliberately NO `paths:` filter here.

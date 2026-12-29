@@ -3369,7 +3369,7 @@ EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
 ```
 The phone app is the public library with **no sign-in** (`mobile_sign_in: false` in `app.yaml`), like the
 production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-in.tsx`, no session, and
-`test_app_conformance.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
+`test_conformance_client_errors.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
 pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and zone editors, the CS2 setup pages)
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.

@@ -266,7 +266,7 @@ def _cli() -> int:
     print(f"Next: fill in apps/{args.slug}/mobile/screen-map.yaml as screens get built.")
     print(
         "The phone app reports errors to POST /errors, so the backend needs the shared client-error wiring the "
-        "scaffold has; test_app_conformance.py::TestClientErrorReportingIsShared checks each part: the "
+        "scaffold has; test_conformance_client_errors.py::TestClientErrorReportingIsShared checks each part: the "
         "ClientErrorReport model (registered in app/models/__init__.py), its migration with the indexes, "
         "app/api/client_errors.py mounted in main.py with prune_client_errors=client_errors.prune_on_startup, "
         "tests/test_client_errors_auth.py, and the edge body cap in the Caddyfile."
@@ -275,7 +275,7 @@ def _cli() -> int:
     print(
         f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
         f"0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): {reasons} need it, "
-        "and test_app_conformance.py fails until it's set."
+        "and test_conformance_phone_apps.py fails until it's set."
     )
     print(
         "Before the first TestFlight build: add a 1024x1024 assets/icon.png with no "
