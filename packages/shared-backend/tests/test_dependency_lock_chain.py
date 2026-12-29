@@ -248,7 +248,7 @@ class TestDependabotApprove:
 
     @classmethod
     def _pull(cls, number: int = 7, login: str = "dependabot[bot]", sha: str = _SHA, repo: str = "o/r") -> dict[str, Any]:
-        return {"number": number, "user": {"login": login}, "head": {"sha": sha, "repo": {"full_name": repo}}, "merged": False}
+        return {"number": number, "user": {"login": login}, "head": {"sha": sha, "repo": {"full_name": repo}}, "merged": False, "auto_merge": {}}
 
     def _world(self) -> dict[str, Any]:
         """What GitHub answers; a list is one item per page."""
@@ -282,7 +282,8 @@ class TestDependabotApprove:
             **os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GH_LOG": str(log), "GH_WORLD": str(state),
             "REPO": "o/r", "DONE_SHA": "" if sweep else self._SHA, "DONE_ID": "" if sweep else "3", "DONE_ATTEMPT": "" if sweep else "1",
         }
-        code = subprocess.run([sys.executable, "-c", step["run"]], env=env, check=False, capture_output=True).returncode
+        result = subprocess.run([sys.executable, "-c", step["run"]], env=env, check=False, capture_output=True, text=True)
+        self._printed = result.stdout
         asked = []
         for line in log.read_text(encoding="utf-8").splitlines():
             if line.startswith("pr merge --auto"):
@@ -296,7 +297,7 @@ class TestDependabotApprove:
             elif "PUT" in line:
                 assert "repos/o/r/pulls/7/reviews/77/dismissals" in line
                 asked.append("dismiss")
-        return code, asked
+        return result.returncode, asked
 
     # Auto-merge first: GitHub refuses to enable it on a PR an approval has made mergeable.
     _APPROVED = (0, ["enable", "approve"])
@@ -405,6 +406,28 @@ class TestDependabotApprove:
 
     def test_an_approved_commit_is_not_approved_twice(self, tmp_path: Path) -> None:
         assert self._execute(tmp_path, self._world() | {"reviews": [[self._review()]]}) == (0, ["enable"])
+
+    def test_an_approval_on_a_later_page_counts(self, tmp_path: Path) -> None:
+        assert self._execute(tmp_path, self._world() | {"reviews": [[], [self._review()]]}) == (0, ["enable"])
+
+    def test_a_failed_call_leaves_an_approved_commit_its_auto_merge(self, tmp_path: Path) -> None:
+        """Turning it off would strand the PR: the sweep doesn't take an approved commit up again."""
+        world = self._world() | {"reviews": [[self._review()]], "fails": ["--auto"]}
+        assert self._execute(tmp_path, world) == (1, ["enable"])
+
+    def test_an_approved_commit_whose_branch_moved_does_lose_it(self, tmp_path: Path) -> None:
+        world = self._world() | {"reviews": [[self._review()]], "looks": [self._pull(sha=self._MOVED)]}
+        assert self._execute(tmp_path, world) == (1, ["enable", "disable"])
+
+    @pytest.mark.parametrize(("auto_merge", "warns"), [({"merge_method": "squash"}, False), (None, True)])
+    def test_the_sweep_says_so_when_an_approved_pr_will_not_merge(self, tmp_path: Path, auto_merge: dict[str, str] | None, warns: bool) -> None:
+        world = self._world() | {"reviews": [[self._review()]], "pulls": [[self._pull() | {"auto_merge": auto_merge}]]}
+        assert self._execute(tmp_path, world, sweep=True) == (0, [])
+        assert ("::warning::#7" in self._printed) is warns
+
+    def test_only_pull_requests_into_main_are_listed(self) -> None:
+        [step] = self._job()["steps"]
+        assert 'pages("pulls?state=open&base=main&per_page=100")' in step["run"]
 
     def test_the_sweep_leaves_an_approved_commit_alone(self, tmp_path: Path) -> None:
         """It waits for a code owner, who may have turned auto-merge off."""

@@ -9,8 +9,8 @@ name: Dependabot approve
 #
 # Security: `workflow_run` always runs this file from main, with a write token, whoever opened
 # the PR. So it must never run anything from the PR: no checkout, no actions, no artifact, and
-# text from the PR (branch name, commit messages) reaches the shell only through `env`. A PR
-# can't change this file's behaviour before it is merged. The job is skipped for a fork's PR.
+# no expression pasted into the script. A PR can't change this file's behaviour before it is
+# merged. A fork's PR is skipped.
 
 on:
   workflow_run:
@@ -134,7 +134,7 @@ jobs:
                                "-f", "message=The branch moved while this commit was being approved.", "--silent"])
               for command in undo:
                   if subprocess.run(["gh", *command], check=False).returncode:
-                      print(f"::error::Could not undo the approval of #{number}: gh {command[0]} {command[1]} failed.")
+                      print(f"::error::Could not take back what was set on #{number}: gh {command[0]} {command[1]} failed.")
 
 
           def approve(number, sha, approved):
@@ -155,12 +155,15 @@ jobs:
                   review_id = json.loads(gh("api", "-X", "POST", f"repos/{REPO}/pulls/{number}/reviews",
                                             "-f", f"commit_id={sha}", "-f", "event=APPROVE"))["id"]
                   is_merged(number, sha)
-              except BaseException:
-                  withdraw(number, review_id)
+              except BaseException as exc:
+                  # A commit approved earlier keeps its auto-merge unless the branch moved: the approval
+                  # stays, so without it nothing would merge the PR or look at it again.
+                  if isinstance(exc, Refused) or not approved:
+                      withdraw(number, review_id)
                   raise
 
 
-          def consider(number, sha):
+          def consider(number, sha, auto_merge):
               print(f"#{number} at {sha}")
               approved = any(
                   review["state"] == "APPROVED" and review["commit_id"] == sha and (review["user"] or {}).get("login") == "github-actions[bot]"
@@ -169,6 +172,9 @@ jobs:
               # The sweep leaves these alone: they wait for a code owner, who may have turned auto-merge off.
               if approved and not DONE_SHA:
                   print("  approved already")
+                  if not auto_merge:
+                      print(f"::warning::#{number} is approved, but auto-merge is off, so it won't merge by itself. "
+                            "Merge it by hand, or re-run its Dependabot auto-merge workflow to turn it back on.")
                   return
               reason = why_not(sha)
               if reason:
@@ -185,7 +191,7 @@ jobs:
                   if not ours or (DONE_SHA and sha != DONE_SHA):
                       continue
                   try:
-                      consider(pull["number"], sha)
+                      consider(pull["number"], sha, pull["auto_merge"])
                   except (Refused, subprocess.CalledProcessError) as exc:
                       print(f"::error::#{pull['number']}: {exc}")
                       failed = True
