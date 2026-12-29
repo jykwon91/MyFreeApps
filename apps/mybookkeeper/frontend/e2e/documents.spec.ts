@@ -10,7 +10,10 @@ test.describe.configure({ mode: "default" });
 async function openDocuments(page: Page, search: string): Promise<void> {
   await page.goto("/documents");
   await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
-  await expect(page.locator("table").or(page.getByText(/no documents found/i)).first()).toBeVisible({ timeout: 15000 });
+  // The count under the list is empty until the first page arrives. (The empty
+  // message can't be the signal: the phone card list renders one too, hidden
+  // at this width, and comes first in the page.)
+  await expect(page.getByTestId("documents-shown-count")).not.toBeEmpty({ timeout: 15000 });
   await page.getByPlaceholder("Search by file name...").fill(search);
 }
 
