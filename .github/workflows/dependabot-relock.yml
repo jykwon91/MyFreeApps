@@ -23,7 +23,7 @@ name: Dependabot Lock Sync
 #   The PAT EXPIRES (fine-grained PATs carry an expiry). A set-but-expired token
 #   fails this job with an explicit "rejected by the GitHub API (HTTP 401)" error
 #   — rotate the PAT and update the Dependabot secret. A failed relock is never
-#   merged over: dependabot-auto-merge.yml only approves a head commit on which
+#   merged over: dependabot-approve.yml only approves a head commit on which
 #   every workflow, this one included, finished green.
 #
 # Security: gated to the first-party dependabot[bot] actor. `uv lock` resolves the

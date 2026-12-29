@@ -1,0 +1,154 @@
+name: Dependabot approve
+
+# The second half of dependabot-auto-merge.yml (read its header first): enables auto-merge
+# for a Dependabot PR's head commit and approves it, once EVERY workflow run on that commit is green.
+#
+# Runs each time one of the PR's workflows succeeds, looks once and exits. The last one to
+# finish finds nothing pending. A check that failed never gets here; re-running it to green does.
+#
+# Security: `workflow_run` always runs this file from main, with a write token, whoever opened
+# the PR. So it must never run anything from the PR: no checkout, no actions, no artifact, and
+# text from the PR (branch name, commit messages) reaches the shell only through `env`. A PR
+# can't change this file's behaviour before it is merged. The job is skipped for a fork's PR.
+
+on:
+  workflow_run:
+    # Every workflow with a `pull_request` trigger (test_dependency_lock_chain.py checks).
+    workflows: ["CI", "Dependabot auto-merge", "Dependabot Lock Sync", "Mobile Sync"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# One at a time per commit. A waiting run that a newer one replaces isn't missed: the newer one
+# sees everything it would have. A run whose job is skipped (the job's `if`) would see nothing, so it
+# gets a group of its own.
+concurrency:
+  group: >-
+    dependabot-approve-${{ github.event.workflow_run.conclusion == 'success'
+    && github.event.workflow_run.head_repository.full_name == github.repository
+    && github.event.workflow_run.head_sha || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    name: approve
+    # Cheap filter only; the steps below establish whose PR this is. `skipped` runs (the lock
+    # sync on most PRs) end in seconds, long before CI does.
+    if: >-
+      ${{ github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && startsWith(github.event.workflow_run.head_branch, 'dependabot/') }}
+    permissions:
+      contents: write
+      pull-requests: write
+      # Read the workflow runs on the head commit, and the eligibility step's result.
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Find Dependabot's open PR at this commit
+        id: pr
+        run: |
+          set -euo pipefail
+          NUMBER="$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base=main -f head="$OWNER:$HEAD_BRANCH" \
+            | jq -r '.[] | select(.user.login == "dependabot[bot]" and .head.sha == env.HEAD_SHA) | .number')"
+          if [ -z "$NUMBER" ]; then
+            echo "No open Dependabot PR has $HEAD_SHA as its head: merged, closed, or a newer push replaced it."
+          fi
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Verify every workflow on this commit finished green
+        id: green
+        if: ${{ steps.pr.outputs.number != '' }}
+        env:
+          DONE_ID: ${{ github.event.workflow_run.id }}
+          DONE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          RESP="$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
+          TOTAL="$(jq '.total_count' <<< "$RESP")"
+          if [ "$TOTAL" -gt 100 ]; then
+            echo "::error::More than 100 workflow runs on $HEAD_SHA; this gate reads one page. Refusing to approve on a partial view."
+            exit 1
+          fi
+          # Latest run per workflow on the head commit. Older runs of the same workflow were
+          # superseded (concurrency cancels them), so only the newest one decides. A fork's PR can
+          # carry the same commit, so its runs don't count. The run that woke this one succeeded:
+          # the list can still call it in progress, and nothing would look again after the last one.
+          # path<TAB>status<TAB>conclusion<TAB>id. This workflow's own runs belong to main's commit.
+          ROWS="$(jq -r '[.workflow_runs[] | select(.head_repository.full_name == env.REPO)
+            | if (.id | tostring) == env.DONE_ID and (.run_attempt | tostring) == env.DONE_ATTEMPT then .status = "completed" | .conclusion = "success" else . end]
+            | group_by(.workflow_id) | map(max_by(.id)) | .[] | [.path, .status, (.conclusion // "none"), .id] | @tsv' <<< "$RESP")"
+          printf '%s\n' "$ROWS"
+          FAILED="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" && $3 != "neutral"')"
+          PENDING="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 != "completed"')"
+          if [ -n "$FAILED" ]; then
+            echo "::warning::Not approving: a workflow on $HEAD_SHA did not pass. This runs again when it is re-run to green."
+            exit 0
+          fi
+          if [ -n "$PENDING" ]; then
+            echo "Not finished yet; the next workflow to finish runs this again."
+            exit 0
+          fi
+          # Both must have succeeded, not merely be absent. CI runs on every PR and takes minutes, so
+          # by the time it is done every run the same push created is on the list.
+          for REQUIRED in ci dependabot-auto-merge; do
+            if ! printf '%s\n' "$ROWS" | awk -F'\t' -v path=".github/workflows/$REQUIRED.yml" '$1 == path && $3 == "success" { found = 1 } END { exit !found }'; then
+              echo "::warning::Not approving: $REQUIRED.yml has no successful run on $HEAD_SHA."
+              exit 0
+            fi
+          done
+          # Majors and human commits: dependabot-auto-merge.yml's last step ran only if there were none.
+          RUN_ID="$(printf '%s\n' "$ROWS" | awk -F'\t' '$1 == ".github/workflows/dependabot-auto-merge.yml" { print $4 }')"
+          ELIGIBLE="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '[.jobs[].steps[] | select(.name == "Eligible for auto-merge" and .conclusion == "success")] | length')"
+          if [ "$ELIGIBLE" != "1" ]; then
+            echo "Held for manual review: a major bump, or a commit no bot made."
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Enable auto-merge for the verified commit
+        if: ${{ steps.green.outputs.ok == 'true' }}
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        # Before the approval, on purpose: GitHub refuses to enable auto-merge on a PR that could
+        # merge already, and right after an approval it can report either state (#3537 failed that
+        # way). Here the PR is normally still blocked on review, and the approval below releases it.
+        # If the owner approved it already, gh merges it now, at this commit.
+        # --match-head-commit: refuse if the branch moved since verification. If it moves
+        # later, dependabot-auto-merge.yml revokes this, and the approval doesn't carry over.
+        run: gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" --repo "$REPO" "$PR_NUMBER"
+
+      - name: Approve the verified commit
+        if: ${{ steps.green.outputs.ok == 'true' }}
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          # main requires 1 approving review and Dependabot can't approve its own
+          # PR. github-actions[bot] is neither the author nor the last pusher, so
+          # require_last_push_approval is met. The approval is bound to the
+          # commit verified above (commit_id): if the branch moved meanwhile it is
+          # stale, dismiss_stale_reviews discards it, and the run for the new
+          # commit decides. Errors deliberately propagate: a swallowed failure on
+          # this step once hid a repo-settings block for months.
+          # Nothing to do if gh merged it above, or an earlier run approved this commit.
+          if [ "$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.merged')" = "true" ]; then
+            exit 0
+          fi
+          APPROVED="$(gh api "repos/$REPO/pulls/$PR_NUMBER/reviews" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "APPROVED" and .commit_id == env.HEAD_SHA) | .id')"
+          if [ -n "$APPROVED" ]; then
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/pulls/$PR_NUMBER/reviews" \
+            -f commit_id="$HEAD_SHA" -f event=APPROVE --silent
