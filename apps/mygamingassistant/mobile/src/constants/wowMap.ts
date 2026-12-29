@@ -40,6 +40,7 @@ export const MAP_TEST_IDS = {
   routeEnd: "wow-map-route-end",
   zoomButtons: "wow-map-zoom-buttons",
   chrome: "wow-map-chrome",
+  tabs: "wow-map-tabs",
   mapTab: "wow-map-tab",
   mapHeader: "wow-map-header",
   mapHeaderRow: "wow-map-header-row",

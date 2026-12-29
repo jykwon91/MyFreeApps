@@ -136,6 +136,15 @@ describe("opening the World Map", () => {
     expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabList }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it("keeps the Map and List tabs outside the scrolling chrome, so a large text size can't push them out of reach", async () => {
+    await renderApp(PAGE);
+    const tabs = await screen.findByTestId(T.tabs, HIDDEN);
+    const chrome = screen.getByTestId(T.chrome, HIDDEN);
+    expect(within(chrome).queryByTestId(T.tabs, HIDDEN)).toBeNull();
+    expect(within(tabs).getByRole("tab", { name: MAP_MESSAGES.tabList })).toBeTruthy();
+    expect(within(chrome).getByLabelText(MAP_MESSAGES.searchLabel)).toBeTruthy();
+  });
+
   it.each([`${PAGE}?m=${ELWYNN}`, `${PAGE}?npc=448`, `${PAGE}?to=pt:${ELWYNN},42.1,65.9`, `${PAGE}?view=map`])(
     "outlines the Map tab while the data loads for %s, which opens on it",
     async (path) => {
@@ -503,7 +512,7 @@ describe("the map", () => {
       const HEADER_HEIGHT = 120;
       await fireEvent(screen.getByTestId(T.mapHeader, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: HEADER_HEIGHT } } });
       const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, HIDDEN).props.style) ?? {};
-      // The where row, Find and the tabs give way (and scroll) before the map goes under its least height.
+      // The where row and Find give way (and scroll) before the map goes under its least height; the tabs sit outside that scroll.
       expect(screen.getByTestId(T.chrome, HIDDEN).type).toBe("RCTScrollView");
       expect(style(T.chrome)).toEqual(expect.objectContaining({ flexGrow: 0, flexShrink: 1 }));
       expect(style(T.mapTab).minHeight).toBe(HEADER_HEIGHT + mapCanvasMinHeight(spacing));

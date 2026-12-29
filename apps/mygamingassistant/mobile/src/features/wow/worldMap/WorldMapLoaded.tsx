@@ -167,7 +167,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
 
   return (
     <View style={{ flex: 1 }}>
-      {/* At large text sizes these give way, and scroll, before the map goes under its least height. */}
+      {/* At large text sizes these give way, and scroll, before the map goes under its least height; the tabs below stay put. */}
       <ScrollView
         contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}
         keyboardShouldPersistTaps="handled"
@@ -181,8 +181,13 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           </View>
         )}
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
-        {isTyping || isDirectionsShown ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
       </ScrollView>
+      {/* Outside the scroll: at the largest text sizes the chrome above scrolls, and the tabs must not be what it hides. */}
+      {isTyping || isDirectionsShown ? null : (
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }} testID={MAP_TEST_IDS.tabs}>
+          <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />
+        </View>
+      )}
       {isTyping && !results ? (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
           <MapSearchBusy />
