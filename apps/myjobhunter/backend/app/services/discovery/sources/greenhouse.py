@@ -35,7 +35,6 @@ failure reason without needing a debug endpoint.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 
 import httpx
@@ -50,6 +49,7 @@ from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TY
 from app.schemas.discovery.greenhouse_source_config import (
     GreenhouseSourceConfig,
 )
+from app.services.discovery.sources.html_text import escaped_html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -60,13 +60,6 @@ USER_AGENT = "MyJobHunter/1.0 (+https://myjobhunter.myfreeapps.org)"
 
 # HTTP statuses that warrant exponential backoff + retry.
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
-
-# Greenhouse JD HTML is well-structured but may contain inline styles,
-# scripts (rare), and nested tags.  This stripper handles the common
-# patterns; it is intentionally minimal so we don't take on BeautifulSoup
-# as a dep for a secondary concern.
-_HTML_TAG_RE = re.compile(r"<[^>]+>", re.IGNORECASE)
-_WHITESPACE_RE = re.compile(r"\s{2,}")
 
 # Cap description length consistent with jsearch.py.
 _MAX_DESCRIPTION_CHARS = 12_000
@@ -280,7 +273,7 @@ async def _fetch_company_name(board_token: str, headers: dict) -> str:
 def _normalize(raw: dict, *, company_name: str) -> dict:
     """Map one Greenhouse job object to the DiscoveredJob column shape."""
     description_html = raw.get("content") or ""
-    description = _strip_html(description_html)
+    description = escaped_html_to_text(description_html)
     if len(description) > _MAX_DESCRIPTION_CHARS:
         description = description[: _MAX_DESCRIPTION_CHARS - 1] + "…"
     description = description or None
@@ -320,19 +313,6 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         "salary_period": None,
         "raw_payload": raw,
     }
-
-
-def _strip_html(html: str) -> str:
-    """Remove HTML tags and normalize whitespace to plain text."""
-    # Replace block-level closing tags with newlines so paragraphs
-    # become separate lines of plain text.
-    text = re.sub(r"</?(p|br|li|h[1-6]|div|section|article)[^>]*>",
-                  " ", html, flags=re.IGNORECASE)
-    # Remove remaining tags.
-    text = _HTML_TAG_RE.sub("", text)
-    # Collapse multiple whitespace characters.
-    text = _WHITESPACE_RE.sub(" ", text)
-    return text.strip()
 
 
 def _infer_remote_type(location: str | None) -> str:

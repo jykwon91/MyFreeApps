@@ -379,3 +379,43 @@ def test_lever_source_config_parse_or_default_accepts_excluded_keywords() -> Non
     raw = {"company_slug": "openai", "excluded_keywords": ["junior"]}
     cfg = LeverSourceConfig.parse_or_default(raw)
     assert cfg.excluded_keywords == ["junior"]
+
+
+@pytest.mark.asyncio
+async def test_fetch_postings_keeps_the_requirement_lists_and_closing_note() -> None:
+    # Shape of a live api.lever.co posting: the opening is ``descriptionPlain``;
+    # requirements live in ``lists`` and the closing note in ``additionalPlain``.
+    p = _realistic_posting(
+        descriptionPlain="Palantir builds software.",
+        lists=[
+            {"text": "What you will do", "content": "\n<li>Support teams &amp; calendars</li>\n<li>Book travel</li>\n"},
+            {"text": "What we need", "content": "<li>5+ years Python</li>"},
+        ],
+        additionalPlain="Palantir is an equal opportunity employer.",
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[p])
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
+        results = await fetch_postings(company_slug="palantir")
+
+    assert results[0]["description"] == (
+        "Palantir builds software."
+        "\n\nWhat you will do Support teams & calendars Book travel"
+        "\n\nWhat we need 5+ years Python"
+        "\n\nPalantir is an equal opportunity employer."
+    )
+
+
+@pytest.mark.asyncio
+async def test_fetch_postings_decodes_entities_only_after_stripping_tags() -> None:
+    p = _realistic_posting(descriptionPlain=None, description="<p>Use &lt;div&gt; &amp; &nbsp;tags</p>")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[p])
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
+        results = await fetch_postings(company_slug="stripe")
+
+    assert results[0]["description"] == "Use <div> & tags"

@@ -34,7 +34,6 @@ the failure reason without a debug endpoint.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime, timezone
 
 import httpx
@@ -47,6 +46,7 @@ from tenacity import (
 
 from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TYPE
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
+from app.services.discovery.sources.html_text import html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +57,6 @@ USER_AGENT = "MyJobHunter/1.0 (+https://myjobhunter.myfreeapps.org)"
 
 # HTTP statuses that warrant exponential backoff + retry.
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
-
-# Lightweight HTML tag stripper for the fallback ``description`` field.
-_HTML_TAG_RE = re.compile(r"<[^>]+>", re.IGNORECASE)
-_WHITESPACE_RE = re.compile(r"\s{2,}")
 
 # Cap description length consistent with jsearch.py and greenhouse.py.
 _MAX_DESCRIPTION_CHARS = 12_000
@@ -217,14 +213,36 @@ async def fetch_postings(
 # ---------------------------------------------------------------------------
 
 
+def _plain_or_html(raw: dict, plain_key: str, html_key: str) -> str | None:
+    """Lever's plain-text field, else its HTML twin stripped to text."""
+    plain = _str_or_none(raw.get(plain_key))
+    if plain is not None:
+        return plain
+    markup = _str_or_none(raw.get(html_key))
+    return html_to_text(markup) if markup else None
+
+
+def _description_text(raw: dict) -> str | None:
+    """The posting's opening, its requirement lists and its closing note, as plain text.
+
+    Lever puts the requirements and responsibilities in ``lists`` (a heading
+    and an HTML ``<li>`` run each), outside ``description``/``descriptionPlain``.
+    """
+    parts = [_plain_or_html(raw, "descriptionPlain", "description")]
+    for section in raw.get("lists") or []:
+        if not isinstance(section, dict):
+            continue
+        heading = _str_or_none(section.get("text"))
+        items = _str_or_none(section.get("content"))
+        body = html_to_text(items) if items else None
+        parts.append(" ".join(p for p in (heading, body) if p))
+    parts.append(_plain_or_html(raw, "additionalPlain", "additional"))
+    return "\n\n".join(p for p in parts if p) or None
+
+
 def _normalize(raw: dict, *, company_name: str) -> dict:
     """Map one Lever posting object to the DiscoveredJob column shape."""
-    # Prefer the plain-text description; fall back to stripped HTML.
-    description: str | None = _str_or_none(raw.get("descriptionPlain"))
-    if description is None:
-        html = _str_or_none(raw.get("description"))
-        if html:
-            description = _strip_html(html) or None
+    description = _description_text(raw)
 
     if description and len(description) > _MAX_DESCRIPTION_CHARS:
         description = description[: _MAX_DESCRIPTION_CHARS - 1] + "…"
@@ -274,19 +292,6 @@ def _humanize_slug(slug: str) -> str:
     the job to a Company record that has the canonical name.
     """
     return " ".join(word.capitalize() for word in slug.split("-"))
-
-
-def _strip_html(html: str) -> str:
-    """Remove HTML tags and normalize whitespace to plain text."""
-    text = re.sub(
-        r"</?(p|br|li|h[1-6]|div|section|article)[^>]*>",
-        " ",
-        html,
-        flags=re.IGNORECASE,
-    )
-    text = _HTML_TAG_RE.sub("", text)
-    text = _WHITESPACE_RE.sub(" ", text)
-    return text.strip()
 
 
 def _infer_remote_type(location: str | None) -> str:
