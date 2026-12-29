@@ -11,6 +11,10 @@ export const OUTBOX_COPY = {
   /** Said aloud after an offline Save: the screen shows it on the row. */
   savedOffline: "Saved on this phone. It will sync when you're back online.",
   couldntSync: "Couldn't sync",
+  /** Above the notes on Capture when the server's couldn't load: the ones on the phone still show. */
+  refreshFailed: "Couldn't refresh from the server.",
+  /** Lists, offline, with nothing loaded yet. */
+  listsOffline: "You're offline, so your lists can't load. Notes you capture stay on this phone.",
   failedHint: "The server wouldn't take this note. Try again, copy it, or delete it.",
   tryAgain: "Try again",
   retrying: "Sending…",

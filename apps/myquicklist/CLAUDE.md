@@ -181,7 +181,8 @@ keep it; the words stay in the box (taking no typing) until the server answers. 
 backoff on the next use; signing out is still allowed then, with a confirm saying the notes couldn't be
 checked. One capture (`client_id` + `captured_at`) belongs to the words in the box until it's stored or
 confirmed sent, whichever path Save takes, so a send whose answer was lost is never a second note. Each note backs off on its own: one the server keeps failing doesn't hold the
-rest. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
+rest. So notes can reach the server out of the order they were jotted, by design: each carries its
+`captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
 table's layout is `PRAGMA user_version` 1.
 
 ## Deployment

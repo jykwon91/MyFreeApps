@@ -100,10 +100,13 @@ export default function CaptureScreen() {
   const loaded = listsQuery.data === undefined ? undefined : recentQuery.data?.items;
   const unsortedId = lists.find((list) => list.is_system)?.id ?? "";
   const waiting = useMemo(() => outbox.entries.map((entry) => outboxRowEntry(entry, unsortedId)), [outbox.entries, unsortedId]);
-  const shown = useMemo(
-    () => (loaded === undefined ? undefined : withOutboxRows(loaded, waiting).filter((entry) => !isHiddenEntry(entry, hiddenIds))),
-    [loaded, waiting, hiddenIds],
-  );
+  // Notes on the phone come from the phone, not the server: they show whether or not the server's notes and lists loaded.
+  const shown = useMemo(() => {
+    const rows = withOutboxRows(loaded ?? NO_ENTRIES, waiting).filter((entry) => !isHiddenEntry(entry, hiddenIds));
+    // With the server's notes not in, no rows isn't "nothing captured yet": keep the skeleton or the failure.
+    if (loaded === undefined && rows.length === 0) return undefined;
+    return rows;
+  }, [loaded, waiting, hiddenIds]);
   const listsFailed = listsQuery.data === undefined && listsQuery.isError;
 
   return (

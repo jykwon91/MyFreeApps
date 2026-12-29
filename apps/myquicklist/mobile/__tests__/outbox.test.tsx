@@ -380,7 +380,48 @@ describe("saving with the outbox", () => {
   });
 });
 
+describe("opening the app with the server out of reach", () => {
+  it("still shows every note waiting on the phone, with the banner and a notice that leaves the rows alone", async () => {
+    serve({
+      "GET /lists": () => Promise.reject(new Error("Network Error")),
+      "GET /entries": () => Promise.reject(new Error("Network Error")),
+      "POST /entries": () => Promise.reject(new Error("Network Error")),
+    });
+    await seed(note("c1", { text: "milk" }), note("c2", { text: "tent" }), note("c3", { text: "eggs" }));
+    await renderScreen(<CaptureScreen />, memoryOutboxStore(data));
+
+    expect(await screen.findByText("milk")).toBeTruthy();
+    expect(screen.getByText("tent")).toBeTruthy();
+    expect(screen.getByText("eggs")).toBeTruthy();
+    expect(screen.getAllByLabelText(QUEUED_CHIP)).toHaveLength(3);
+    expect(screen.getByTestId("offline-banner")).toBeTruthy();
+    expect(await screen.findByTestId("refresh-notice")).toBeTruthy();
+    expect(screen.getByText("Couldn't refresh from the server.")).toBeTruthy();
+    // Not the full panel that would stand in for the rows.
+    expect(screen.queryByText("Couldn't load your lists.")).toBeNull();
+    expect(data.rows.size).toBe(3);
+  });
+
+  it("says Lists can't load offline, and that notes still save", async () => {
+    serve({ "GET /lists": () => Promise.reject(new Error("Network Error")), "GET /entries": () => Promise.reject(new Error("Network Error")) });
+    isConnected = false;
+    await renderScreen(<ListsScreen />, memoryOutboxStore(data));
+
+    expect(await screen.findByText("You're offline, so your lists can't load. Notes you capture stay on this phone.")).toBeTruthy();
+  });
+});
+
 describe("waiting to sync", () => {
+  it("says Waiting to sync once every note's send has failed, even with the phone online and the waits short", async () => {
+    saveReply = () => ({ status: 503, data: {} });
+    await seed(note("c1"), note("c2"), note("c3"));
+    await showCapture();
+
+    await waitFor(() => expect(posts()).toHaveLength(3));
+    expect(await screen.findByText("Waiting to sync 3…")).toBeTruthy();
+    expect(screen.queryByText("Syncing 3…")).toBeNull();
+  });
+
   it("says Waiting to sync while every note waits out a long Retry-After", async () => {
     saveReply = () => ({ status: 429, data: {}, headers: { "retry-after": "60" } });
     await seed(note("c1"));

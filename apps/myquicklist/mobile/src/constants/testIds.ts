@@ -5,6 +5,7 @@ export const TEST_IDS = {
   captureNotice: "capture-notice",
   captureRefusal: "capture-refusal",
   offlineBanner: "offline-banner",
+  refreshNotice: "refresh-notice",
   outboxRowFailed: "outbox-row-failed",
   outboxRetry: "outbox-retry",
   outboxCopy: "outbox-copy",

@@ -83,10 +83,13 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     const now = Date.now();
     const waiting = next.filter((entry) => entry.state === OUTBOX_STATE.QUEUED && !held.current.has(entry.client_id));
     const isPaused = drainer?.isPaused() ?? false;
-    const isBackingOff = sending === null && waiting.length > 0 && waiting.every((entry) => outboxWaitMs(entry.next_at, now) > OUTBOX_SYNCING_WAIT_MS);
+    // By what the sends came to, not what NetInfo says (a phone can be "online" with the server out of reach): every
+    // waiting note has failed at least once and none has got through since, or each is waiting out a long backoff.
+    const isFailing = waiting.every((entry) => entry.attempts > 0);
+    const isBackingOff = sending === null && waiting.every((entry) => outboxWaitMs(entry.next_at, now) > OUTBOX_SYNCING_WAIT_MS);
     setEntries(next);
     setSendingId(sending);
-    setIsWaitingToSync(waiting.length > 0 && (isPaused || isBackingOff));
+    setIsWaitingToSync(waiting.length > 0 && (isPaused || isFailing || isBackingOff));
   }, []);
 
   // A failed read never fails what asked for it: it's reported (by kind only) and tried again shortly.

@@ -11,9 +11,10 @@ import type { EntryRowContext } from "../../types/EntryRowContext";
 import EntryRow from "../entries/EntryRow";
 import OutboxFailedRow from "../outbox/OutboxFailedRow";
 import RecentBody from "./RecentBody";
+import RefreshNotice from "./RefreshNotice";
 
 interface RecentEntriesProps {
-  /** Undefined until both the notes and the lists (the chips need them) have loaded. */
+  /** Undefined until both the notes and the lists (the chips need them) have loaded, unless notes are waiting on the phone: those always show. */
   entries: readonly Entry[] | undefined;
   context: EntryRowContext;
   isLoading: boolean;
@@ -34,15 +35,19 @@ interface RecentEntriesProps {
  */
 export default function RecentEntries({ entries, context, isLoading, loadFailedMessage, isRetrying, onRetry, refreshControl, listRef, onRetryWaiting }: RecentEntriesProps) {
   const { colors, spacing, fontSize } = useTheme();
+  const hasRows = entries !== undefined && entries.length > 0;
   return (
     <FlatList
       ListEmptyComponent={
         <RecentBody isEmpty={entries !== undefined} isLoading={isLoading} isRetrying={isRetrying} loadFailedMessage={loadFailedMessage} onRetry={onRetry} />
       }
       ListHeaderComponent={
-        <Text accessibilityRole="header" style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
-          {CAPTURE_COPY.recentHeading}
-        </Text>
+        <>
+          <Text accessibilityRole="header" style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
+            {CAPTURE_COPY.recentHeading}
+          </Text>
+          {hasRows && loadFailedMessage !== null ? <RefreshNotice isRetrying={isRetrying} onRetry={onRetry} /> : null}
+        </>
       }
       contentContainerStyle={{ paddingVertical: spacing.md, flexGrow: 1 }}
       data={entries}

@@ -26,7 +26,11 @@ export default function ListingSectionFooter({ section, list, query, listings }:
   if (!section.isExpanded) return null;
   if (listing.entries === undefined) {
     if (listing.isError) {
-      return <SectionError isRetrying={listing.isRetrying} message={LISTS_COPY.notesLoadFailed} onRetry={listing.retry} retryLabel={LISTS_COPY.tryAgain} />;
+      return (
+        <View style={{ paddingHorizontal: spacing.lg }}>
+          <SectionError isRetrying={listing.isRetrying} message={LISTS_COPY.notesLoadFailed} onRetry={listing.retry} retryLabel={LISTS_COPY.tryAgain} />
+        </View>
+      );
     }
     return <EntryRowsSkeleton rows={SKELETON_ROWS} />;
   }

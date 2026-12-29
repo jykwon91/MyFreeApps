@@ -13,8 +13,9 @@ import type { OutboxDrainerDeps } from "../../types/OutboxDrainerDeps";
  * The outbox's sender. It sends the signed-in account's notes one at a time, oldest first, each with its own
  * client_id every time, so the server keeps one note however often one arrives: a send that got through but whose
  * answer was lost, or one cut off by the app closing, is just sent again. Each note waits out its own backoff, and
- * the ones behind it go on meanwhile (the server orders notes by when they were jotted, not when they arrived);
- * a wake-up is set for the soonest wait to end.
+ * the ones behind it go on meanwhile; a wake-up is set for the soonest wait to end. So notes can reach the server
+ * out of the order they were jotted, by design: each is sent with its captured_at, and the server lists notes by
+ * captured_at DESC, id DESC (entry_repository.py), so they show in the order they were jotted all the same.
  *
  * Got through: the row goes. No answer, a server error, 408 or 429: the note waits 2 s, doubling to 5 min, jittered,
  * and at least as long as a Retry-After (up to an hour). 401: it stops, notes kept, until resume. Any other refusal: the note is marked failed
