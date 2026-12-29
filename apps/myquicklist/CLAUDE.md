@@ -155,6 +155,36 @@ again. A call that crashes (any exception, or a failed result write) settles the
 `unknown_failure`. The manual claim takes only that queued state, so repeated "Try sorting again" taps
 on any worker make one call.
 
+## Phone outbox (offline saving)
+
+On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outbox/outboxDb.ts`, the only
+module with SQL) before anything is sent; `drainOutbox.ts` sends one note at a time, oldest first, always
+with the note's own `client_id` and `captured_at`, so the server dedupes a resend. Sent: the row goes. No
+answer, 5xx, 408, 429: exponential backoff (2 s doubling to 5 min, jittered, at least Retry-After); a
+reconnect sends at once. 401 with the sign-in over: pause until the next sign-in or the app's return to the
+foreground (a 401 the sign-in couldn't be renewed for, server unreachable, reads as no answer and backs off). Any other 4xx: the row
+is marked `failed` and only the owner's Try again sends it again. The cap is `OUTBOX_LIMIT` (500).
+Edits (move, tick, tag) are never queued; a note still on the phone can only be deleted.
+
+**Privacy:** the outbox is the note text, unencrypted, in the app's private storage on the phone,
+keyed by the account (`account_id` = the signed-in email). That's acceptable for a single-user phone:
+only the account that wrote a note ever sends it, and signing out (after a confirm that says how many
+notes will be lost) clears that account's rows. Never log note text from the outbox: error types only.
+Notes from a session the server ended stay on the phone (readable by anyone with the unlocked phone and
+the app's data) until the same account signs in again, when they sync, or someone signs out and confirms
+clearing them. A separate "discard unsynced notes" control is out of scope for now. The account key is
+the email trimmed and lowercased (the phone's session has no server user id), so signing back in with
+different capitals finds the same notes.
+
+If the store can't be opened or written, Save sends the note straight away and says the phone couldn't
+keep it; the words stay in the box (taking no typing) until the server answers. The open is retried with
+backoff on the next use; signing out is still allowed then, with a confirm saying the notes couldn't be
+checked. One capture (`client_id` + `captured_at`) belongs to the words in the box until it's stored or
+confirmed sent, whichever path Save takes, so a send whose answer was lost is never a second note. Each note backs off on its own: one the server keeps failing doesn't hold the
+rest. So notes can reach the server out of the order they were jotted, by design: each carries its
+`captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
+table's layout is `PRAGMA user_version` 1.
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

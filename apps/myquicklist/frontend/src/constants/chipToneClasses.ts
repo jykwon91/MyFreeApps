@@ -6,4 +6,6 @@ export const CHIP_TONE_CLASSES: Readonly<Record<ChipTone, string>> = {
   filed: "bg-primary/10 text-primary",
   unsorted: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100",
   stalled: "bg-muted text-muted-foreground",
+  // Only the phone keeps notes to send later; the web never shows this.
+  queued: "bg-muted text-muted-foreground",
 };

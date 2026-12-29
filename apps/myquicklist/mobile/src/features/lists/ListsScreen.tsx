@@ -25,6 +25,8 @@ import { listsSections } from "../../utils/listsSections";
 import EntryRow from "../entries/EntryRow";
 import EntrySheets from "../entries/EntrySheets";
 import ListingSectionFooter from "./ListingSectionFooter";
+import OfflineBanner from "../outbox/OfflineBanner";
+import { useOutbox } from "../outbox/useOutbox";
 import ListingSectionHeader from "./ListingSectionHeader";
 import ListsHeader from "./ListsHeader";
 
@@ -55,12 +57,13 @@ export default function ListsScreen() {
   const announce = useAnnouncer(isActive);
   const listings = useListsListings(selected, query, byId, { announce, isActive });
   const { hiddenIds, requestDelete } = useDeferredDelete();
+  const { waitingStates } = useOutbox();
   const actions = useEntryActions(byId);
   const sheet = useEntrySheet();
   const stalledIds = query === "" ? listings.open.stalledIds : listings.search.stalledIds;
   const context: EntryRowContext = useMemo(
-    () => ({ lists, listsById: byId, stalledIds, actions, requestDelete, openSheet: sheet.open }),
-    [lists, byId, stalledIds, actions, requestDelete, sheet.open],
+    () => ({ lists, listsById: byId, stalledIds, waitingStates, actions, requestDelete, openSheet: sheet.open }),
+    [lists, byId, stalledIds, waitingStates, actions, requestDelete, sheet.open],
   );
   const sections = listsSections(listsQuery.data !== undefined, query, selected, listings, hiddenIds);
   const rows = sections.flatMap((section) => section.data);
@@ -92,11 +95,11 @@ export default function ListsScreen() {
 
   return (
     <>
+      <OfflineBanner />
       <SectionList<Entry, ListingSection>
         ListHeaderComponent={
           <ListsHeader
             isError={listsQuery.isError}
-            isLoading={listsQuery.isLoading}
             isRetrying={listsQuery.isFetching}
             isSearching={query !== ""}
             lists={listsQuery.data}

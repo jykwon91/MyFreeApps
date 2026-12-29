@@ -9,7 +9,8 @@ import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { QuickList } from "@myquicklist/api-client/types/quick-list/quick-list";
 import { isSortPending } from "@myquicklist/api-client/utils/isSortPending";
 import { listsById } from "@myquicklist/api-client/utils/listsById";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { withOutboxRows } from "@myquicklist/api-client/utils/withOutboxRows";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useActiveScreen } from "../../hooks/useActiveScreen";
 import { useAnnouncer } from "../../hooks/useAnnouncer";
@@ -21,10 +22,13 @@ import { useKeyboardOnShow } from "../../hooks/useKeyboardOnShow";
 import type { EntryListRef } from "../../types/EntryListRef";
 import type { EntryRowContext } from "../../types/EntryRowContext";
 import type { TextInputRef } from "../../types/TextInputRef";
+import { isHiddenEntry } from "../../utils/isHiddenEntry";
+import { outboxRowEntry } from "../../utils/outboxRowEntry";
 import { recentLoadFailedMessage } from "../../utils/recentLoadFailedMessage";
 import EntrySheets from "../entries/EntrySheets";
+import OfflineBanner from "../outbox/OfflineBanner";
+import { useOutbox } from "../outbox/useOutbox";
 import CaptureComposer from "./CaptureComposer";
-import FailedCaptures from "./FailedCaptures";
 import RecentEntries from "./RecentEntries";
 
 const NO_ENTRIES: readonly Entry[] = [];
@@ -33,9 +37,10 @@ const RECENT_LISTING = { listing: {}, limit: RECENT_ENTRIES_LIMIT };
 
 /**
  * The first tab: jot a note, see it filed. The keyboard opens whenever the
- * tab shows and comes back after a sheet. Save clears the box at once (the
- * note's row shows straight away), so the next note can go while the last
- * is still sending; one that fails comes back (useCaptureSave) with a toast.
+ * tab shows and comes back after a sheet. Save keeps the note on the phone
+ * first and clears the box at once (its row shows straight away), so the next
+ * note can go while the last is still sending, or while there's no signal:
+ * notes still on the phone show among the rest until they sync.
  * The chips need the lists, so if those don't load it says so (with Try
  * again) instead of showing every note as Unsorted. While a note is being
  * sorted, and the tab and app are showing, it looks again every 2 s.
@@ -60,11 +65,13 @@ export default function CaptureScreen() {
   const stalledIds = usePollPendingEntries(entries, poll, isActive);
   useSortAnnouncements(entries, byId, announce);
   const { hiddenIds, requestDelete } = useDeferredDelete();
+  const outbox = useOutbox();
+  const { waitingStates, subscribeSent } = outbox;
   const actions = useEntryActions(byId);
   const sheet = useEntrySheet();
   const context: EntryRowContext = useMemo(
-    () => ({ lists, listsById: byId, stalledIds, actions, requestDelete, openSheet: sheet.open }),
-    [lists, byId, stalledIds, actions, requestDelete, sheet.open],
+    () => ({ lists, listsById: byId, stalledIds, waitingStates, actions, requestDelete, openSheet: sheet.open }),
+    [lists, byId, stalledIds, waitingStates, actions, requestDelete, sheet.open],
   );
 
   const { refetch: refetchLists } = listsQuery;
@@ -74,10 +81,14 @@ export default function CaptureScreen() {
   const refocus = useCallback(() => fieldRef.current?.focus(), []);
 
   // A note being sorted is announced where it was filed; saying "Saved." first would only talk over it.
-  const onSaved = useCallback((saved: Entry) => {
-    if (!isSortPending(saved)) announce(CAPTURE_COPY.saved);
-  }, [announce]);
-  const capture = useCaptureSave(onSaved);
+  useEffect(
+    () =>
+      subscribeSent((saved: Entry) => {
+        if (!isSortPending(saved)) announce(CAPTURE_COPY.saved);
+      }),
+    [subscribeSent, announce],
+  );
+  const capture = useCaptureSave(announce);
   const { saveDraft } = capture;
   const saveFromBox = useCallback((): void => {
     if (!saveDraft()) return;
@@ -87,11 +98,20 @@ export default function CaptureScreen() {
 
   // The chips need the lists: until they load (or if they don't) the rows wait.
   const loaded = listsQuery.data === undefined ? undefined : recentQuery.data?.items;
-  const shown = useMemo(() => loaded?.filter((entry) => !hiddenIds.has(entry.id)), [loaded, hiddenIds]);
+  const unsortedId = lists.find((list) => list.is_system)?.id ?? "";
+  const waiting = useMemo(() => outbox.entries.map((entry) => outboxRowEntry(entry, unsortedId)), [outbox.entries, unsortedId]);
+  // Notes on the phone come from the phone, not the server: they show whether or not the server's notes and lists loaded.
+  const shown = useMemo(() => {
+    const rows = withOutboxRows(loaded ?? NO_ENTRIES, waiting).filter((entry) => !isHiddenEntry(entry, hiddenIds));
+    // With the server's notes not in, no rows isn't "nothing captured yet": keep the skeleton or the failure.
+    if (loaded === undefined && rows.length === 0) return undefined;
+    return rows;
+  }, [loaded, waiting, hiddenIds]);
   const listsFailed = listsQuery.data === undefined && listsQuery.isError;
 
   return (
     <HeaderKeyboardAvoidingView>
+      <OfflineBanner />
       <RecentEntries
         context={context}
         entries={shown}
@@ -100,12 +120,12 @@ export default function CaptureScreen() {
         listRef={listRef}
         loadFailedMessage={recentLoadFailedMessage(listsFailed, recentQuery.isError)}
         onRetry={() => void reload()}
+        onRetryWaiting={outbox.retry}
         refreshControl={refreshControl}
       />
-      {/* The toast sits above this whole bar: the notes that didn't save and the box. */}
+      {/* The toast sits above the box. */}
       <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
-        <FailedCaptures notes={capture.failedNotes} onRetry={capture.retry} retryingNotes={capture.retryingNotes} />
-        <CaptureComposer fieldRef={fieldRef} onChangeText={capture.changeDraft} onSave={saveFromBox} text={capture.draft} />
+        <CaptureComposer fieldRef={fieldRef} onChangeText={capture.changeDraft} onSave={saveFromBox} isLocked={capture.isLocked} isSaving={capture.isSendingNow} refusal={capture.refusal} text={capture.draft} />
       </View>
       <EntrySheets context={context} entries={shown ?? NO_ENTRIES} isOpen={sheet.isOpen} onClose={sheet.close} onClosed={refocus} target={sheet.target} />
     </HeaderKeyboardAvoidingView>

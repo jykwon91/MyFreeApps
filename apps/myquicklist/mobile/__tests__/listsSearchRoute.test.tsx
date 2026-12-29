@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Provider } from "react-redux";
 import TabsLayout from "../app/(app)/(tabs)/_layout";
 import DeferredDeleteProvider from "../src/features/entries/DeferredDeleteProvider";
+import OutboxProvider from "../src/features/outbox/OutboxProvider";
 import ListsScreen from "../src/features/lists/ListsScreen";
 import { makeStore } from "../src/lib/store";
 import { entryPage } from "./support/entryPage";
@@ -23,7 +24,9 @@ function Providers({ children }: { children: ReactNode }) {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Provider store={makeStore()}>
         <ToastProvider bottomOffset={0}>
-          <DeferredDeleteProvider>{children}</DeferredDeleteProvider>
+          <OutboxProvider>
+            <DeferredDeleteProvider>{children}</DeferredDeleteProvider>
+          </OutboxProvider>
         </ToastProvider>
       </Provider>
     </GestureHandlerRootView>

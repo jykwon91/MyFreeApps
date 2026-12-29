@@ -5,4 +5,5 @@ export const CHIP_TONE = {
   FILED: "filed",
   UNSORTED: "unsorted",
   STALLED: "stalled",
+  QUEUED: "queued",
 } as const satisfies Record<string, ChipTone>;

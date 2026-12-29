@@ -15,7 +15,6 @@ interface ListsHeaderProps {
   tabs: readonly QuickList[];
   selected: QuickList | undefined;
   isSearching: boolean;
-  isLoading: boolean;
   isError: boolean;
   isRetrying: boolean;
   onRetry: () => void;
@@ -23,7 +22,7 @@ interface ListsHeaderProps {
 }
 
 /** Above the notes: the search field, then the skeleton, the lists' load error, their stale note, and the segments. */
-export default function ListsHeader({ searchText, onSearchText, lists, tabs, selected, isSearching, isLoading, isError, isRetrying, onRetry, onSelect }: ListsHeaderProps) {
+export default function ListsHeader({ searchText, onSearchText, lists, tabs, selected, isSearching, isError, isRetrying, onRetry, onSelect }: ListsHeaderProps) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
@@ -36,7 +35,7 @@ export default function ListsHeader({ searchText, onSearchText, lists, tabs, sel
           value={searchText}
         />
       </View>
-      <ListsState isError={isError} isLoading={isLoading} isRetrying={isRetrying} lists={lists} onRetry={onRetry} />
+      <ListsState isError={isError} isRetrying={isRetrying} lists={lists} onRetry={onRetry} />
       {lists !== undefined && !isSearching && selected !== undefined ? <ListTabs onSelect={onSelect} selectedId={selected.id} tabs={tabs} /> : null}
     </View>
   );

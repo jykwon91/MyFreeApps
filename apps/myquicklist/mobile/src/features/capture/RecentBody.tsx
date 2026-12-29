@@ -1,6 +1,6 @@
 import { SectionError, useTheme } from "@platform/mobile";
 import { CAPTURE_COPY, LISTS_COPY } from "@myquicklist/api-client/constants/copy";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { SKELETON_ROWS } from "../../constants/entryRow";
 import EntryRowsSkeleton from "../entries/EntryRowsSkeleton";
 
@@ -18,5 +18,9 @@ export default function RecentBody({ isEmpty, isLoading, loadFailedMessage, isRe
   const { colors, spacing, fontSize } = useTheme();
   if (isEmpty) return <Text style={{ paddingHorizontal: spacing.lg, fontSize: fontSize.sm, color: colors.mutedForeground }}>{CAPTURE_COPY.recentEmpty}</Text>;
   if (isLoading || loadFailedMessage === null) return <EntryRowsSkeleton rows={SKELETON_ROWS} />;
-  return <SectionError isRetrying={isRetrying} message={loadFailedMessage} onRetry={onRetry} retryLabel={LISTS_COPY.tryAgain} />;
+  return (
+    <View style={{ paddingHorizontal: spacing.lg }}>
+      <SectionError isRetrying={isRetrying} message={loadFailedMessage} onRetry={onRetry} retryLabel={LISTS_COPY.tryAgain} />
+    </View>
+  );
 }

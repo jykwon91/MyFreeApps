@@ -5,7 +5,8 @@ import { CONSUME_TAG_LABELS } from "@myquicklist/api-client/constants/consumeTag
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import { LIST_KIND } from "@myquicklist/api-client/constants/listKind";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
-import { entryChip } from "@myquicklist/api-client/utils/chipLabel";
+import { OUTBOX_STATE } from "@myquicklist/api-client/constants/outbox";
+import { entryChip, queuedChip } from "@myquicklist/api-client/utils/chipLabel";
 import { isUnsaved } from "@myquicklist/api-client/utils/isUnsaved";
 import { memo } from "react";
 import { Text, View, type AccessibilityActionEvent, type TextStyle, type ViewStyle } from "react-native";
@@ -27,14 +28,16 @@ interface EntryRowProps {
  * One note: its words, its chip (opens the screen's move sheet), the done box
  * on a checklist and the tag on a watch-and-listen list. Swipe left to delete.
  * Everything the buttons and the swipe do is also on the words' screen-reader
- * actions. Until the server has the note, its controls are disabled. It holds
+ * actions. Until the server has the note, its controls are disabled; one still
+ * on the phone says so on its chip and can be deleted, nothing else. It holds
  * no state or requests of its own: the screen's actions and sheet serve every row.
  */
 function EntryRow({ entry, context }: EntryRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
-  const { listsById, stalledIds, requestDelete, actions, openSheet } = context;
-  const chip = entryChip(entry, listsById, stalledIds.has(entry.client_id));
+  const { listsById, stalledIds, waitingStates, requestDelete, actions, openSheet } = context;
+  const isQueued = waitingStates.get(entry.client_id) === OUTBOX_STATE.QUEUED;
+  const chip = isQueued ? queuedChip() : entryChip(entry, listsById, stalledIds.has(entry.client_id));
   const unsaved = isUnsaved(entry);
   const kind = listsById.get(entry.list_id)?.kind;
   const isChecklist = kind === LIST_KIND.CHECKLIST;
@@ -57,6 +60,7 @@ function EntryRow({ entry, context }: EntryRowProps) {
     : { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm };
   const accessibilityActions = rowAccessibilityActions({
     isUnsaved: unsaved,
+    isQueued,
     confirmLabel: confirm === null ? null : confirm.ariaLabel,
     canRetry: retry !== null || isStalled,
     isChecklist,
@@ -88,7 +92,7 @@ function EntryRow({ entry, context }: EntryRowProps) {
   }
 
   return (
-    <SwipeToDelete enabled={!unsaved} onDelete={deleteEntry}>
+    <SwipeToDelete enabled={!unsaved || isQueued} onDelete={deleteEntry}>
       <View
         style={{
           flexDirection: "row",

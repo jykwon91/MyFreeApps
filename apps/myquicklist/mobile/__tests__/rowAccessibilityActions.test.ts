@@ -1,6 +1,6 @@
 import { rowAccessibilityActions } from "../src/utils/rowAccessibilityActions";
 
-const PLAIN = { isUnsaved: false, confirmLabel: null, canRetry: false, isChecklist: false, isConsume: false, isDone: false };
+const PLAIN = { isUnsaved: false, isQueued: false, confirmLabel: null, canRetry: false, isChecklist: false, isConsume: false, isDone: false };
 
 function labels(row: Parameters<typeof rowAccessibilityActions>[0]): (string | undefined)[] {
   return rowAccessibilityActions(row).map((action) => action.label);
@@ -22,7 +22,11 @@ describe("rowAccessibilityActions", () => {
     expect(labels({ ...PLAIN, isConsume: true })).toEqual(["Move", "Choose what this is", "Delete"]);
   });
 
-  it("offers nothing on a note the server doesn't have yet", () => {
+  it("offers nothing on a note on its way to the server", () => {
     expect(labels({ ...PLAIN, isUnsaved: true })).toEqual([]);
+  });
+
+  it("offers only Delete on a note still on the phone: it can't be moved or tagged until it syncs", () => {
+    expect(labels({ ...PLAIN, isUnsaved: true, isQueued: true, isChecklist: true, isConsume: true })).toEqual(["Delete"]);
   });
 });

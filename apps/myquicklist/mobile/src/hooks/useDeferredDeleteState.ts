@@ -1,8 +1,10 @@
 import { useToast } from "@platform/mobile";
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import { useDeleteEntryMutation } from "@myquicklist/api-client/store/entriesApi";
+import { clientIdOfUnsaved } from "@myquicklist/api-client/utils/unsavedId";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { useOutbox } from "../features/outbox/useOutbox";
 import type { DeferredDelete } from "../types/DeferredDelete";
 import { errorHaptic } from "../utils/haptics";
 import { isForeground } from "../utils/isForeground";
@@ -23,9 +25,14 @@ function without(ids: ReadonlySet<string>, entryId: string): ReadonlySet<string>
  * replaced it, such as the next delete's. It also goes when the app is
  * backgrounded, before signing out, or when the signed-in screens close. If
  * the server refuses, the note comes back with a toast.
+ *
+ * A note still on the phone is held back from sending while its Undo shows,
+ * and then only leaves the phone; if it got through just before (it was on
+ * its way when Delete was pressed), its server copy is deleted instead.
  */
 export function useDeferredDeleteState(): DeferredDelete {
   const [deleteEntry] = useDeleteEntryMutation();
+  const { hold, release, discard } = useOutbox();
   const { showToast, dismissToast } = useToast();
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(NONE);
   const pendingId = useRef<string | null>(null);
@@ -37,8 +44,12 @@ export function useDeferredDeleteState(): DeferredDelete {
     if (entryId === null) return Promise.resolve();
     pendingId.current = null;
     dismissToast(ENTRY_COPY.deleted);
-    const request = deleteEntry(entryId)
-      .unwrap()
+    const remove = async (): Promise<void> => {
+      const clientId = clientIdOfUnsaved(entryId);
+      const serverId = clientId === null ? entryId : await discard(clientId);
+      if (serverId !== null) await deleteEntry(serverId).unwrap();
+    };
+    const request = remove()
       .then(() => setHiddenIds((ids) => without(ids, entryId)))
       .catch(() => {
         setHiddenIds((ids) => without(ids, entryId));
@@ -48,7 +59,7 @@ export function useDeferredDeleteState(): DeferredDelete {
       .finally(() => inFlight.current.delete(request));
     inFlight.current.add(request);
     return request;
-  }, [deleteEntry, dismissToast, showToast]);
+  }, [deleteEntry, discard, dismissToast, showToast]);
 
   // Sends a waiting delete, and waits for every one already sent: sign-out must not end the session under one.
   const flush = useCallback(async (): Promise<void> => {
@@ -60,13 +71,17 @@ export function useDeferredDeleteState(): DeferredDelete {
     const entryId = pendingId.current;
     if (entryId === null) return;
     pendingId.current = null;
+    const clientId = clientIdOfUnsaved(entryId);
+    if (clientId !== null) release(clientId);
     setHiddenIds((ids) => without(ids, entryId));
-  }, []);
+  }, [release]);
 
   const requestDelete = useCallback(
     (entryId: string): void => {
       if (pendingId.current === entryId) return;
       void commit();
+      const clientId = clientIdOfUnsaved(entryId);
+      if (clientId !== null) hold(clientId);
       pendingId.current = entryId;
       setHiddenIds((ids) => new Set([...ids, entryId]));
       showToast(ENTRY_COPY.deleted, "success", {
@@ -76,7 +91,7 @@ export function useDeferredDeleteState(): DeferredDelete {
         accessibilityHint: ENTRY_COPY.undoDeleteHint,
       });
     },
-    [commit, showToast, undo],
+    [commit, hold, showToast, undo],
   );
 
   // Subscribed once, so a new `commit` never sends a delete early; it always calls the latest one.

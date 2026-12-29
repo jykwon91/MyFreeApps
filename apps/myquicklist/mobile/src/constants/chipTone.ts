@@ -7,4 +7,5 @@ export const CHIP_TONE_COLORS: Readonly<Record<ChipTone, MobileChipTone>> = {
   filed: "info",
   unsorted: "warning",
   stalled: "neutral",
+  queued: "neutral",
 };
