@@ -4,7 +4,7 @@
 
 - ``RateLimiter.try_acquire`` (every charge goes through it, ``check`` included),
   noting the limiter, the key and whether it let the attempt in;
-- the engine's ``do_connect`` and ``before_cursor_execute`` events, noting that the
+- the engine's ``do_connect`` and ``before_cursor_execute`` events and the pool's ``checkout``, noting that the
   database was reached (opening a session alone does nothing: it connects on first use);
 - unless ``run_endpoint=True``, FastAPI's ``run_endpoint_function`` so the endpoint
   itself never runs: the probe notes it was reached and answers 200. Whatever
@@ -20,6 +20,7 @@ import fastapi.routing as fastapi_routing
 from fastapi import Response
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from sqlalchemy.pool import Pool
 
 from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.testing.probe_charge import ProbeCharge
@@ -59,6 +60,7 @@ class ProbeRecorder:
 
         event.listen(Engine, "do_connect", database_reached)
         event.listen(Engine, "before_cursor_execute", database_reached)
+        event.listen(Pool, "checkout", database_reached)
         try:
             with patch.object(RateLimiter, "try_acquire", try_acquire):
                 if self._run_endpoint:
@@ -69,3 +71,4 @@ class ProbeRecorder:
         finally:
             event.remove(Engine, "do_connect", database_reached)
             event.remove(Engine, "before_cursor_execute", database_reached)
+            event.remove(Pool, "checkout", database_reached)

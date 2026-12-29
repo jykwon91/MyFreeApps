@@ -15,7 +15,6 @@ from httpx import ASGITransport, AsyncClient
 from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
 from platform_shared.testing.anonymous_routes import AnonymousRouteWalk, anonymous_route_problems, route_verdict
-
 from platform_shared.testing.client_error_not_probed import CLIENT_ERRORS_NOT_PROBED
 from platform_shared.testing.client_request import client_request
 from platform_shared.testing.login_refusal_not_driven import login_routes_not_driven
@@ -74,6 +73,9 @@ def test_every_anonymous_route_is_rate_limited(
 async def test_every_anonymous_route_limits_its_network_first_and_refuses_with_429(
     monkeypatch: pytest.MonkeyPatch, serve_only: bool, discord: bool,
 ) -> None:
+    # The paid public routes answer 503 before their limit without these; the probe never reaches Claude or Turnstile.
+    monkeypatch.setattr(settings, "anthropic_api_key", "probe-placeholder")
+    monkeypatch.setattr(settings, "turnstile_secret_key", "probe-placeholder")
     app = _app(monkeypatch, serve_only=serve_only, discord=discord)
     assert await anonymous_route_probe_problems(
         app,

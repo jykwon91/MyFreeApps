@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import pytest
+from types import SimpleNamespace
+
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
 from pydantic import BaseModel
@@ -25,6 +27,10 @@ _SESSION_ONLY = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
 _IN_ENDPOINT = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
 _SWALLOWED = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
 _PARSED_FIRST = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
+_MIXED = RateLimiter(max_attempts=3, window_seconds=60)
+_FIRST_OF_TWO = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_SECOND_OF_TWO = RateLimiter(max_attempts=3, window_seconds=60)
+_AFTER_CHECKOUT = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
 _GLOBAL = RateLimiter(max_attempts=3, window_seconds=60)
 _CALLER_CHOSEN = RateLimiter(max_attempts=3, window_seconds=60)
 _PLAIN_ON_NETWORK = RateLimiter(max_attempts=3, window_seconds=60)
@@ -40,6 +46,29 @@ async def _session() -> AsyncIterator[AsyncSession]:
 
 class _Body(BaseModel):
     name: str
+
+
+ENDPOINT_RUNS: list[str] = []
+ADDRESSES: dict[str, str] = {}
+
+
+def _charge_mixed(request: Request) -> None:
+    _MIXED.check(f"{request.headers.get('x-device', '')}:{client_network_key(request)}")
+
+
+def _charge_two(request: Request) -> None:
+    _FIRST_OF_TWO.check(request)
+    _SECOND_OF_TWO.try_acquire(client_network_key(request))
+
+
+async def _charge_after_a_checkout(request: Request) -> None:
+    async with _ENGINE.connect():
+        pass
+    _AFTER_CHECKOUT.check(request)
+
+
+def _remember_the_address(request: Request) -> None:
+    ADDRESSES[request.url.path] = request.headers["x-forwarded-for"]
 
 
 def _charge_global() -> None:
@@ -90,7 +119,23 @@ def _app() -> FastAPI:
     async def caller_chosen() -> None: ...
 
     @app.get("/never-refuses", dependencies=[Depends(_charge_and_ignore_the_refusal)])
-    async def never_refuses() -> None: ...
+    async def never_refuses() -> None:
+        ENDPOINT_RUNS.append("never-refuses")
+
+    @app.get("/mixed-key", dependencies=[Depends(_charge_mixed)])
+    async def mixed_key() -> None: ...
+
+    @app.get("/second-limit-never-refuses", dependencies=[Depends(_charge_two)])
+    async def second_limit_never_refuses() -> None: ...
+
+    @app.get("/after-a-checkout", dependencies=[Depends(_charge_after_a_checkout)])
+    async def after_a_checkout() -> None: ...
+
+    @app.get("/records-its-address", dependencies=[Depends(_remember_the_address), Depends(make_check_client_network_limit(_GOOD, "Address"))])
+    async def records_its_address() -> None: ...
+
+    @app.get("/records-another-address", dependencies=[Depends(_remember_the_address), Depends(make_check_client_network_limit(_GOOD, "Address2"))])
+    async def records_another_address() -> None: ...
 
     @app.get("/swallowed", dependencies=[Depends(_charge_and_swallow_the_refusal)])
     async def swallowed() -> None: ...
@@ -146,7 +191,7 @@ async def _problems(
 
 
 _NO_CHARGE = (
-    "{name}: no limiter was charged a key holding the caller's network ({seen}; answered 200); "
+    "{name}: no limiter was charged the caller's network as its key ({seen}; answered 200); "
     "key it on client_network_key, or give the probe a request that reaches the limit"
 )
 _BODY = {"POST /needs-a-body": ProbeRequest(params={"token": "x"})}
@@ -161,12 +206,15 @@ async def test_each_way_a_limit_can_be_hollow_is_a_problem(app: FastAPI) -> None
         not_probed={**_SOCKET, "POST /limited-in-the-endpoint": "skipped here"},
         requests=_BODY,
     )
-    assert problems == [
+    assert [problem for problem in problems if not problem.startswith("GET /mixed-key:")] == [
+        "GET /after-a-checkout: charged its network limit only after the database access (move it first)",
         "GET /after-a-query: charged its network limit only after the database access (move it first)",
         _NO_CHARGE.format(name="GET /caller-chosen", seen="it charged only 'a@example.com'"),
         _NO_CHARGE.format(name="GET /global-key", seen="it charged only 'everyone'"),
         "GET /never-refuses: answered 200, not 429, with its network limit spent",
-        "GET /swallowed: answered 200, not 429, with its network limit spent",
+        "GET /second-limit-never-refuses: answered 200, not 429, with its network limit spent (network limit 3 of 3 charged)",
+        "GET /swallowed: answered 200, not 429, with its network limit spent (network limit 1 of 2 charged)",
+        "GET /swallowed: answered 200, not 429, with its network limit spent (network limit 2 of 2 charged)",
     ]
 
 
@@ -187,9 +235,10 @@ async def test_a_refusal_that_needs_a_database_can_be_listed_and_is_then_not_dri
         requests=_BODY,
         refusal_not_driven={"GET /never-refuses": "the 429 is audited first", "GET /swallowed": "likewise"},
     )
-    assert [p for p in without if p not in with_it] == [
+    assert [p for p in without if p not in with_it and not p.startswith("GET /mixed-key:")] == [
         "GET /never-refuses: answered 200, not 429, with its network limit spent",
-        "GET /swallowed: answered 200, not 429, with its network limit spent",
+        "GET /swallowed: answered 200, not 429, with its network limit spent (network limit 1 of 2 charged)",
+        "GET /swallowed: answered 200, not 429, with its network limit spent (network limit 2 of 2 charged)",
     ]
 
 
@@ -252,3 +301,49 @@ async def test_a_body_is_read_before_any_dependency_so_no_limit_can_come_first_a
     assert broken.status_code == 422
     assert not any("parses-a-body" in problem for problem in await _problems(app, not_probed=_SOCKET))
     assert _PARSED_FIRST.retry_after_seconds(client_request(forwarded_for="2001:db8:aaaa::1")) is None
+
+
+async def test_the_mixed_key_names_a_header_the_caller_picks(app: FastAPI) -> None:
+    """A key that joins a header to the network is a fresh budget per header value, so it is not the caller's network."""
+    problems = await _problems(app, not_probed=_SOCKET)
+    mixed = next(problem for problem in problems if problem.startswith("GET /mixed-key:"))
+    assert "no limiter was charged the caller's network as its key" in mixed
+
+
+async def test_each_limiter_a_route_charges_on_the_network_is_driven_to_a_429(app: FastAPI) -> None:
+    """The first limiter spent would refuse before the second is charged: each gets a network of its own."""
+    problems = await _problems(app, not_probed=_SOCKET)
+    assert [p for p in problems if p.startswith("GET /second-limit-never-refuses")] == [
+        "GET /second-limit-never-refuses: answered 200, not 429, with its network limit spent (network limit 3 of 3 charged)",
+    ]
+
+
+async def test_the_endpoint_never_runs_even_when_the_limit_never_refuses(app: FastAPI) -> None:
+    ENDPOINT_RUNS.clear()
+    await _problems(app, not_probed=_SOCKET)
+    assert ENDPOINT_RUNS == []
+
+
+async def test_a_route_listed_for_refusal_not_driven_still_gets_its_key_and_order_checked(app: FastAPI) -> None:
+    problems = await _problems(
+        app,
+        not_probed=_SOCKET,
+        refusal_not_driven={name: "scratch" for name in ("GET /global-key", "GET /after-a-query", "GET /after-a-checkout", "GET /never-refuses")},
+    )
+    assert any(p.startswith("GET /global-key: no limiter was charged the caller's network") for p in problems)
+    assert "GET /after-a-query: charged its network limit only after the database access (move it first)" in problems
+    assert "GET /after-a-checkout: charged its network limit only after the database access (move it first)" in problems
+    assert not any(p.startswith("GET /never-refuses") for p in problems)
+
+
+async def test_each_route_is_probed_from_a_network_of_its_own(app: FastAPI) -> None:
+    ADDRESSES.clear()
+    await _problems(app, not_probed=_SOCKET)
+    assert len(ADDRESSES) == 2
+    assert len(set(ADDRESSES.values())) == 2
+
+
+async def test_a_fastapi_that_never_calls_the_endpoint_stand_in_fails_loudly(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("platform_shared.testing.route_probe_recorder.fastapi_routing", SimpleNamespace(run_endpoint_function=None))
+    with pytest.raises(RuntimeError, match="stand-in for the endpoint was not used"):
+        await _problems(app, not_probed=_SOCKET)

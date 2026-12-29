@@ -5,11 +5,11 @@ route that is not exempt, ``anonymous_route_probe_problems`` sends one request
 from a network of its own and records, in order, what the app did
 (``route_probe_recorder``). It then asks three things the code reading can't:
 
-1. **Keyed on the caller's network.** Some limiter was charged a key that holds
-   the caller's network (``client_network_key`` or ``client_wide_network_key``).
+1. **Keyed on the caller's network.** Some limiter was charged a key that is
+   exactly the caller's network (``client_network_key`` or ``client_wide_network_key``).
    A plain ``RateLimiter`` charged one global string, or a value the caller picks
-   (an email, a token), is a limit the walk counts but one caller can't be
-   told apart by, so it does not satisfy this.
+   (an email, a token, a header joined to the network), is a limit the walk counts but
+   one caller can't be told apart by, so it does not satisfy this.
 2. **Charged first.** That charge came before the database was touched (a
    connection made or a statement run; opening a session does neither) and before
    the endpoint ran. The endpoint is not run for real: the probe
@@ -19,8 +19,10 @@ from a network of its own and records, in order, what the app did
    isn't seen. A route whose limit is charged inside its endpoint
    (``limited_in_endpoint``) skips this and runs its endpoint for real, so it
    needs a ``requests`` entry the endpoint accepts.
-3. **Refuses with 429.** Spend that limiter's budget for the same network (the
-   limiter and key the request charged), send the request again, and expect 429.
+3. **Refuses with 429.** For each limiter the request charged on the caller's network
+   (a route can charge several, and the first one spent would hide the rest), on a network of
+   its own: spend that limiter's budget for the key it charged, send the request again, and
+   expect 429. The endpoint is stubbed on this request too.
 
 A route the probe can't drive at all is listed in ``not_probed`` with a reason. One
 that answers 429 only with a database behind it (a login refusal is written to
@@ -29,11 +31,13 @@ apply, question 3 is skipped. A stale entry is a problem, as is one without a re
 """
 from __future__ import annotations
 
+import itertools
 from collections.abc import Mapping
 
 import httpx
 from fastapi import FastAPI, status
 
+from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.core.client_network import client_network_key, client_wide_network_key
 from platform_shared.testing.anonymous_routes import AnonymousRouteWalk
 from platform_shared.testing.client_request import client_request
@@ -41,15 +45,19 @@ from platform_shared.testing.limiter_charges import DEFAULT_OWN_PACKAGES
 from platform_shared.testing.probe_charge import ProbeCharge
 from platform_shared.testing.probe_milestone import ProbeMilestone
 from platform_shared.testing.probe_request import ProbeRequest
-from platform_shared.testing.route_probe_recorder import ProbeRecorder
+from platform_shared.testing.route_probe_recorder import ENDPOINT_REACHED_HEADER, ProbeRecorder
 from platform_shared.testing.route_url import url_for_pattern
 
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 
 
-def _address(number: int) -> str:
-    """A network of its own per probe: ``2001:db8:<n>::1``, so no two share a /64 or a /48."""
-    return f"2001:db8:{number:x}::1"
+# Counted across calls, so a limiter that outlives one call (a module-level one) never has the next probe's network spent.
+_PROBES = itertools.count(1)
+
+
+def _address(route_number: int, limiter_index: int = 0) -> str:
+    """A network of its own per route and limiter: ``2001:db8:<n>::1``, so no two share a /64 or a /48."""
+    return f"2001:db8:{route_number * 256 + limiter_index:x}::1"
 
 
 def _request_for(method: str, pattern: str, probe: ProbeRequest | None, address: str) -> httpx.Request:
@@ -65,8 +73,9 @@ def _request_for(method: str, pattern: str, probe: ProbeRequest | None, address:
 
 
 def _on_the_callers_network(charge: ProbeCharge, address: str) -> bool:
+    """The key is the caller's network and nothing else: a key that also holds a header or a token is not one."""
     request = client_request(forwarded_for=address)
-    return any(network in charge.key for network in (client_network_key(request), client_wide_network_key(request)))
+    return charge.key in (client_network_key(request), client_wide_network_key(request))
 
 
 def _describe(charges: list[ProbeCharge]) -> str:
@@ -74,20 +83,42 @@ def _describe(charges: list[ProbeCharge]) -> str:
     return f"it charged only {', '.join(keys)}" if keys else "no limiter was charged"
 
 
+async def _sent(
+    client: httpx.AsyncClient, request: httpx.Request, *, in_endpoint: bool,
+) -> tuple[ProbeRecorder, httpx.Response]:
+    """Send ``request`` with a recorder around it: the endpoint is stubbed unless the route is listed for it."""
+    recorder = ProbeRecorder(run_endpoint=in_endpoint)
+    with recorder.recording():
+        response = await client.send(request)
+    return recorder, response
+
+
+def _distinct_limiters(charges: list[ProbeCharge]) -> list[RateLimiter]:
+    found: list[RateLimiter] = []
+    for charge in charges:
+        if not any(charge.limiter is seen for seen in found):
+            found.append(charge.limiter)
+    return found
+
+
 async def _probe_one(
-    app: FastAPI, name: str, probe: ProbeRequest | None, *, in_endpoint: bool, drive_refusal: bool, address: str,
+    app: FastAPI,
+    name: str,
+    probe: ProbeRequest | None,
+    *,
+    in_endpoint: bool,
+    drive_refusal: bool,
+    route_number: int,
 ) -> list[str]:
     method, pattern = name.split(" ", 1)
-    request = _request_for(method, pattern, probe, address)
-    recorder = ProbeRecorder(run_endpoint=in_endpoint)
+    address = _address(route_number)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://probe") as client:
-        with recorder.recording():
-            first = await client.send(request)
+        recorder, first = await _sent(client, _request_for(method, pattern, probe, address), in_endpoint=in_endpoint)
         on_network = [charge for charge in recorder.charges() if _on_the_callers_network(charge, address)]
         if not on_network:
             return [
-                f"{name}: no limiter was charged a key holding the caller's network ({_describe(recorder.charges())}; "
+                f"{name}: no limiter was charged the caller's network as its key ({_describe(recorder.charges())}; "
                 f"answered {first.status_code}); key it on client_network_key, or give the probe a request that reaches the limit"
             ]
         problems: list[str] = []
@@ -101,13 +132,44 @@ async def _probe_one(
             problems.append(f"{name}: charged its network limit only after the {' and '.join(late)} (move it first)")
         if not drive_refusal:
             return problems
-        spent = on_network[0]
-        for _ in range(spent.limiter.max_attempts):
-            recorder.original_try_acquire(spent.limiter, spent.key)
-        again = await client.send(request)
-        if again.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
-            problems.append(f"{name}: answered {again.status_code}, not 429, with its network limit spent")
+        limiters = _distinct_limiters(on_network)
+        for index, limiter in enumerate(limiters):
+            # Each limiter gets a network of its own: the first one spent would refuse before the next is charged.
+            spent_address = address if index == 0 else _address(route_number, index)
+            request = _request_for(method, pattern, probe, spent_address)
+            if index:
+                recorder, _ = await _sent(client, request, in_endpoint=in_endpoint)
+            spent = next(
+                charge for charge in recorder.charges() if charge.limiter is limiter and _on_the_callers_network(charge, spent_address)
+            )
+            for _ in range(limiter.max_attempts):
+                recorder.original_try_acquire(limiter, spent.key)
+            _, again = await _sent(client, request, in_endpoint=in_endpoint)
+            if again.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
+                which = f" (network limit {index + 1} of {len(limiters)} charged)" if len(limiters) > 1 else ""
+                problems.append(f"{name}: answered {again.status_code}, not 429, with its network limit spent{which}")
         return problems
+
+
+async def _check_the_endpoint_is_stubbed() -> None:
+    """Fail loudly if FastAPI stops calling ``run_endpoint_function``: the probe would then run real endpoints."""
+    app = FastAPI()
+    reached: list[bool] = []
+
+    @app.get("/probe")
+    async def probe() -> None:
+        reached.append(True)
+
+    recorder = ProbeRecorder(run_endpoint=False)
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://probe") as client:
+        with recorder.recording():
+            response = await client.get("/probe")
+    if reached or response.headers.get(ENDPOINT_REACHED_HEADER) != "1":
+        raise RuntimeError(
+            "the probe's stand-in for the endpoint was not used: this FastAPI no longer calls "
+            "fastapi.routing.run_endpoint_function, so a probed route would run its real endpoint",
+        )
 
 
 async def anonymous_route_probe_problems(
@@ -134,15 +196,16 @@ async def anonymous_route_probe_problems(
     anonymous = sorted(
         name for name, verdict in verdicts.items() if not verdict.signed_in and verdict.readable and name not in exempt
     )
+    await _check_the_endpoint_is_stubbed()
     problems: list[str] = []
-    for number, name in enumerate(anonymous, start=1):
+    for name in anonymous:
         if name in not_probed:
             continue
         if name.startswith("WEBSOCKET "):
             problems.append(f"{name}: a WebSocket route can't be probed over HTTP (list it in not_probed with a reason)")
             continue
         problems += await _probe_one(
-            app, name, given.get(name), in_endpoint=name in in_endpoint, drive_refusal=name not in no_refusal, address=_address(number),
+            app, name, given.get(name), in_endpoint=name in in_endpoint, drive_refusal=name not in no_refusal, route_number=next(_PROBES),
         )
     driven = [name for name in anonymous if name not in not_probed]
     for label, listed, valid in (
