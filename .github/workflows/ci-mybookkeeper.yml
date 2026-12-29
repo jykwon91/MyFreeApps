@@ -24,12 +24,14 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mybookkeeper-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-mybookkeeper-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend-deps-resolve:
     name: backend-deps-resolve / mybookkeeper
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -57,6 +59,7 @@ jobs:
 
   backend-tests:
     name: backend-tests / mybookkeeper
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The suite runs on in-memory SQLite. Tests of what only Postgres has (the
@@ -139,6 +142,7 @@ jobs:
 
   frontend-checks:
     name: frontend-checks / mybookkeeper
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -183,6 +187,7 @@ jobs:
 
   frontend-tests:
     name: frontend-tests / mybookkeeper (${{ matrix.shard }}/2)
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -211,7 +216,7 @@ jobs:
   frontend-build:
     # The required check: passes only when the checks and both test halves pass (or were skipped as irrelevant).
     needs: [frontend-checks, frontend-tests]
-    if: ${{ always() }}
+    if: ${{ always() && github.event_name != 'push' }}
     name: frontend-build / mybookkeeper
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -237,6 +242,7 @@ jobs:
 
   frontend-layout-e2e:
     name: frontend-layout-e2e / mybookkeeper (${{ matrix.shard }}/3)
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Layout tests fully mock their API surface via page.route() and read
@@ -288,3 +294,15 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: apps/mybookkeeper/frontend/e2e/test-results-mocked/
           retention-days: 7
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / mybookkeeper
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml

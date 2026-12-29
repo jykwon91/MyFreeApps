@@ -4,6 +4,11 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
+    inputs:
+      full-layout:
+        description: Run the whole mocked browser suite instead of the short list (frontend-layout-pr).
+        type: boolean
+        default: false
   # A successful push run is what deploys this app (deploy-mygamingassistant.yml runs on
   # workflow_run of this workflow), so mobile-only changes are excluded here:
   # they cannot change the web bundle or API image. Mobile has its own CI.
@@ -26,12 +31,14 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mygamingassistant-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-mygamingassistant-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend-deps-resolve:
     name: backend-deps-resolve / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -59,6 +66,7 @@ jobs:
 
   backend-tests:
     name: backend-tests / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -132,6 +140,7 @@ jobs:
 
   frontend-lint:
     name: frontend-lint / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -170,6 +179,7 @@ jobs:
 
   frontend-test:
     name: frontend-test / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -200,6 +210,7 @@ jobs:
 
   frontend-build:
     name: frontend-build / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -226,10 +237,64 @@ jobs:
       - name: Build frontend
         run: npm run build --workspace=mygamingassistant-frontend
 
+  frontend-layout-pr:
+    name: frontend-layout-pr / mygamingassistant
+    if: ${{ github.event_name != 'push' && !inputs.full-layout }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # For a pull request that changes nothing the website is built from (a backend change, say):
+    # one spec per area (e2e/constants/prLayoutSpecs.ts) and the serve-only suite. Any other
+    # runs the whole suite below: ci_changes.py's `mygamingassistant_layout` decides.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: apps/mygamingassistant/frontend
+        timeout-minutes: 4
+        run: npx playwright install chromium
+
+      - name: Run the pull request's mocked E2E tests (no backend)
+        working-directory: apps/mygamingassistant/frontend
+        run: npx playwright test --config=playwright.layout.pr.config.ts
+
+      - name: Run serve-only mocked E2E tests (no backend)
+        if: ${{ !cancelled() }}
+        working-directory: apps/mygamingassistant/frontend
+        run: npx playwright test --config=playwright.layout.serve-only.config.ts
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-pr
+          path: |
+            apps/mygamingassistant/frontend/e2e/test-results-mocked/
+            apps/mygamingassistant/frontend/e2e/test-results-mocked-serve-only/
+          retention-days: 7
+
   frontend-layout-e2e:
     name: frontend-layout-e2e / mygamingassistant / shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+    if: ${{ github.event_name != 'push' && inputs.full-layout }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # For nightly.yml, and pull requests that change what the website is built from.
     # The mocked suite is ~680 tests; on two runners each shard took 11-18
     # minutes. Four shards split the tests between them, and the small
     # serve-only suite runs on shard 1.
@@ -288,6 +353,7 @@ jobs:
 
   caddy-image:
     name: caddy-image / mygamingassistant
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -306,3 +372,15 @@ jobs:
         # inside the caddy image. If this fails, the bake step silently didn't
         # copy the dist (wrong COPY path, wrong build stage, etc.).
         run: docker run --rm mygamingassistant-caddy:ci test -f /srv/frontend/index.html
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / mygamingassistant
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml

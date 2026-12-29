@@ -8,6 +8,8 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
+  # A successful push run is what publishes this app's update (mobile-update-myquicklist.yml
+  # runs on workflow_run of this workflow).
   push:
     branches: [main]
     paths:
@@ -26,13 +28,27 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mobile-myquicklist-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-mobile-myquicklist-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   mobile:
     name: mobile-checks / myquicklist
+    if: ${{ github.event_name != 'push' }}
     uses: ./.github/workflows/_mobile-checks.yml
     with:
       project: apps/myquicklist/mobile
       expo-app: true
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / myquicklist
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml

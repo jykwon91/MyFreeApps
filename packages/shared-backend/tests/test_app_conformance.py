@@ -3009,6 +3009,8 @@ _AUTO_DEPLOY_APPS = sorted(set(_ALL_APPS) - _NO_AUTO_DEPLOY)
 # Every production deploy that runs on its own: each auto-deploy app plus the
 # static landing page. Maps the deploy workflow to the CI workflow it waits on.
 _AUTO_DEPLOYS = {f"deploy-{app}": f"ci-{app}" for app in _AUTO_DEPLOY_APPS} | {"deploy-landing": "ci-landing"}
+# The CI workflows whose push run starts something: a deploy, or a phone app's over-the-air update.
+_FOLLOWED_CIS = sorted({*_AUTO_DEPLOYS.values(), *(f"ci-mobile-{app}" for app in _RELEASE_APPS)})
 _ALL_DEPLOYS = sorted({f"deploy-{app}" for app in _ALL_APPS} | {"deploy-landing"})
 # A manual run deploys only from main: the VPS fetches main, so another branch's commit would fail
 # there only AFTER its images (and :latest) were pushed.
@@ -3033,10 +3035,29 @@ def _code_lines(text: str) -> list[str]:
 
 
 class TestDeployRunsOnlyAfterMainCiPasses:
-    """PRs merge without being rebased on the latest main, so two PRs can each
-    pass CI alone and break once combined. The CI run on main is the first to
-    test the combination, so production may deploy a commit only after that
-    run passed, and must deploy exactly a commit that passed it."""
+    """The tests run on the pull request; the CI run on main only checks that the
+    merged pull request passed them (merged_pr_passed.py). Production may deploy
+    a commit only after that run passed, and must deploy exactly such a commit.
+    Two PRs that pass alone and break together are nightly.yml's to find."""
+
+    @pytest.mark.parametrize("ci", _FOLLOWED_CIS)
+    def test_a_push_to_main_runs_only_the_merged_pr_check(self, ci: str) -> None:
+        """Every other job would test the same change twice; without this one, a push nobody tested deploys."""
+        jobs = dict(_workflow(ci)["jobs"])
+        check = jobs.pop("merged-pr-passed")
+        assert check["uses"] == "./.github/workflows/_merged-pr-passed.yml"
+        assert check["if"] == "${{ github.event_name == 'push' }}"
+        for job_id, job in jobs.items():
+            assert "github.event_name != 'push'" in str(job.get("if")), f"{ci}.yml: {job_id} also runs on a push to main."
+
+    def test_only_a_ci_something_follows_runs_on_a_push(self) -> None:
+        pushed = {
+            path.stem
+            for path in (_REPO_ROOT / ".github" / "workflows").glob("*.yml")
+            if {"push", "workflow_call"} <= set(_workflow(path.stem)["on"] or {})
+        }
+        # Pull-request alerts are compared with main's scan, so CodeQL still scans every push.
+        assert pushed == {*_FOLLOWED_CIS, "codeql"}
 
     @pytest.mark.parametrize(("deploy", "ci"), sorted(_AUTO_DEPLOYS.items()))
     def test_deploy_waits_for_the_apps_ci_on_main(self, deploy: str, ci: str) -> None:

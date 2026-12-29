@@ -15,11 +15,11 @@ Optional flags::
 
     --skip-render   Don't render the mobile CI workflow (needs a complete app.yaml).
     --skip-npm      Don't touch the root lockfile.
-    --skip-wiring   Don't edit ci.yml, ci_changes.py, dependabot.yml or the backend (see new_mobile_wiring).
+    --skip-wiring   Don't edit ci.yml, ci_changes.py, nightly.yml, dependabot.yml or the backend (see new_mobile_wiring).
 
 An app whose website has no /register route is single-user: its phone app gets no sign-up screen
 (see new_mobile_single_user). An app with phone sign-in gets the backend's mobile_auth.py, its test and the
-route mount, and every new phone app gets its ci.yml job, ci_changes rule and Dependabot entry.
+route mount, and every new phone app gets its ci.yml and nightly.yml jobs, ci_changes rule and Dependabot entry.
 """
 
 from __future__ import annotations
@@ -245,7 +245,7 @@ def _cli() -> int:
     parser.add_argument("--skip-npm", action="store_true",
                         help="Don't touch the root lockfile.")
     parser.add_argument("--skip-wiring", action="store_true",
-                        help="Don't edit ci.yml, ci_changes.py, dependabot.yml or the backend.")
+                        help="Don't edit ci.yml, ci_changes.py, nightly.yml, dependabot.yml or the backend.")
     args = parser.parse_args()
 
     try:

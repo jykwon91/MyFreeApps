@@ -34,8 +34,10 @@ Boolean flags (optional, all default false/disabled when absent):
   joins_minio_network     bool   True when docker-compose joins the shared minio network.
   block_api_docs          bool   True to serve 404 for /api/docs* in the Caddyfile.
   include_bundle_tripwire bool   True to enable the post-deploy bundle freshness check.
-  automated_deploy        bool   True (default) to deploy automatically once the app's
-                                 CI passes on main (workflow_run trigger).
+  automated_deploy        bool   True (default) to deploy automatically once a merged
+                                 pull request that passed CI is on main (workflow_run
+                                 trigger). False also leaves the push trigger out of
+                                 the app's rendered CI: nothing follows that run.
   registry_images         bool   Must be true: images are built in CI and pushed to GHCR,
                                  and the VPS only pulls them. An on-VPS build would
                                  read its build context from the shared /srv/myfreeapps
@@ -69,7 +71,7 @@ Boolean flags (optional, all default false/disabled when absent):
                                  /auth/mobile routes (test_app_conformance.py).
   mobile_release          bool   True to ship the phone app to installed store copies:
                                  renders mobile-update-<slug>.yml (EAS Update over the
-                                 air, on main after mobile CI passes, refused when the
+                                 air, once the merged PR's mobile CI passed, refused when the
                                  native fingerprint differs from the store build) and
                                  mobile-release-<slug>.yml (manual store build + submit).
                                  Only with ``mobile: true``. The app then needs

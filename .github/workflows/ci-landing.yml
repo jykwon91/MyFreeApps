@@ -36,12 +36,14 @@ permissions:
 concurrency:
   # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-landing-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+  group: ci-landing-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   e2e:
     name: e2e / landing
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -84,6 +86,7 @@ jobs:
 
   log-search:
     name: log search stack (${{ matrix.os }})
+    if: ${{ github.event_name != 'push' }}
     # The server's Docker version isn't pinned: 24.04 has Engine 28, 26.04 has 29.
     strategy:
       fail-fast: false
@@ -111,3 +114,15 @@ jobs:
 
       - name: Run the stack and check it
         run: bash infra/logging/smoke.sh
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / landing
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml

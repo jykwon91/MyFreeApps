@@ -2,12 +2,17 @@
 # Edit the template + apps/<app>/app.yaml; re-render via:
 #   python -m platform_shared.infra.render --app {{ app_slug }}
 
+{%- set deploys = automated_deploy | default(true) %}
+{%- set not_on_push = "\n    if: ${{ github.event_name != 'push' }}" if deploys else "" %}
+
 name: {{ app_display_name }} CI
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
+{% if deploys %}  # A successful push run is what deploys this app (deploy-{{ app_slug }}.yml runs on
+  # workflow_run of this workflow).
   push:
     branches: [main]
     paths:
@@ -18,19 +23,21 @@ on:
 {% endif %}      - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/ci-{{ app_slug }}.yml'
-
+{% endif %}
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
+{% if deploys %}  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-{{ app_slug }}-{% raw %}${{ github.event_name == 'pull_request' && github.ref || github.sha }}{% endraw %}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+{% else %}  # nightly.yml calls this too: each of its runs gets a group of its own.
+{% endif %}  group: ci-{{ app_slug }}-{% raw %}${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}{% endraw %}
   cancel-in-progress: {% raw %}${{ github.event_name == 'pull_request' }}{% endraw %}
 
 jobs:
   backend-deps-resolve:
-    name: backend-deps-resolve / {{ app_slug }}
+    name: backend-deps-resolve / {{ app_slug }}{{ not_on_push }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -57,7 +64,7 @@ jobs:
         run: uv sync --frozen
 
   backend-tests:
-    name: backend-tests / {{ app_slug }}
+    name: backend-tests / {{ app_slug }}{{ not_on_push }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -121,7 +128,7 @@ jobs:
         run: PYTHONPATH=. uv run pytest -q --timeout=60
 
   frontend-build:
-    name: frontend-build / {{ app_slug }}
+    name: frontend-build / {{ app_slug }}{{ not_on_push }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -167,7 +174,7 @@ jobs:
         run: npm test --workspace={{ app_slug }}-frontend
 {% endif %}
   frontend-layout-e2e:
-    name: frontend-layout-e2e / {{ app_slug }}
+    name: frontend-layout-e2e / {{ app_slug }}{{ not_on_push }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Mocked specs in e2e/mocked/ answer every API call via page.route(); no
@@ -210,7 +217,7 @@ jobs:
           retention-days: 7
 
   caddy-image:
-    name: caddy-image / {{ app_slug }}
+    name: caddy-image / {{ app_slug }}{{ not_on_push }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -229,3 +236,17 @@ jobs:
         # inside the caddy image. If this fails, the bake step silently didn't
         # copy the dist (wrong COPY path, wrong build stage, etc.).
         run: docker run --rm {{ app_slug }}-caddy:ci test -f /srv/frontend/index.html
+{%- if deploys %}
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / {{ app_slug }}
+    if: {% raw %}${{ github.event_name == 'push' }}{% endraw %}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml
+{%- endif %}

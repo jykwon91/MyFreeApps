@@ -3,7 +3,7 @@ name: Deploy landing page
 # Deploys the static myfreeapps.org landing page (sites/landing/public/) and
 # the shared host Caddyfile. Host Caddy serves the page directly from the
 # /srv/myfreeapps checkout, so a deploy is just: fast-forward that checkout to
-# the commit Landing CI tested, sync + reload host Caddy if infra/Caddyfile
+# the commit Landing CI checked, sync + reload host Caddy if infra/Caddyfile
 # changed, then verify the page serves over TLS. The page needs no images or
 # containers; where log search is installed (infra/logging/README.md), this also
 # updates that stack.
@@ -16,8 +16,9 @@ name: Deploy landing page
 on:
   workflow_dispatch:
   # Auto-deploy only after Landing CI passes on main, never straight off a
-  # push: PRs merge without being rebased on the latest main, so the main run
-  # is the first to test the combination. Landing CI's push `paths:` decide
+  # push: that run checks that the merged pull request passed CI. It doesn't
+  # repeat the tests; nightly.yml tests main itself, for two pull requests that
+  # break only together. Landing CI's push `paths:` decide
   # which commits get here. A commit pushed with `[skip ci]` skips CI, so it no
   # longer deploys either; the next commit that passes CI ships it. The manual
   # button deploys the commit it was started on, not retargeted.
@@ -56,7 +57,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      # Pick the ONE commit this run deploys: the commit Landing CI tested,
+      # Pick the ONE commit this run deploys: the commit Landing CI checked,
       # moved to the newest commit that has since passed Landing CI on main
       # and contains it, so re-running an older run never ships older files.
       # Same logic as the app deploys (infra/templates/.github/workflows/

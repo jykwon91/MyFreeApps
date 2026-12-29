@@ -102,12 +102,6 @@ class TestPhoneOnlyChanges:
         assert flags["mobile_foundation"] == "true"
         assert flags["dependency_review"] == "true"
 
-    def test_main_pushes_run_the_foundation_checks_on_the_same_paths_prs_do(self) -> None:
-        workflow = yaml.safe_load((_WORKFLOWS / "ci-mobile.yml").read_text())
-        # PyYAML reads the bare key `on` as True.
-        push_paths = workflow[True]["push"]["paths"]
-        assert sorted(push_paths) == sorted(_ci.PATH_RULES["mobile_foundation"])
-
 
 class TestGitHubPathSemantics:
     def test_a_later_negation_carves_a_file_out(self) -> None:
@@ -128,8 +122,26 @@ class TestMgaFrontendOnlyPr:
     def test_only_mga_and_the_always_checks_are_called(self) -> None:
         flags = _flags("apps/mygamingassistant/frontend/src/App.tsx")
         on = {name for name, value in flags.items() if value not in ("false", "[]")}
-        assert on == {"mygamingassistant", "shared_backend", "codeql_languages"}
+        assert on == {"mygamingassistant", "mygamingassistant_layout", "shared_backend", "codeql_languages"}
         assert json.loads(flags["codeql_languages"]) == ["javascript-typescript"]
+
+
+_PUSHED_CIS = {
+    path.stem: workflow[True]["push"]["paths"]
+    for path in sorted(_WORKFLOWS.glob("ci-*.yml"))
+    if "push" in (workflow := yaml.safe_load(path.read_text(encoding="utf-8")))[True]
+}
+
+
+@pytest.mark.parametrize("ci", _PUSHED_CIS)
+def test_every_path_that_deploys_is_tested_on_the_pull_request(ci: str) -> None:
+    """The run on main tests nothing itself, so a path only its trigger lists would deploy untested."""
+    rules = _ci.PATH_RULES[ci.removeprefix("ci-").replace("-", "_")]
+    missing = set(_PUSHED_CIS[ci]) - set(rules)
+    assert not missing, f"{ci}.yml deploys on {sorted(missing)}, which ci_changes.py doesn't test"
+    # A carve-out only the pull request has would skip the tests of something that deploys.
+    carved = {rule for rule in rules if rule.startswith("!")} - set(_PUSHED_CIS[ci])
+    assert not carved, f"{ci}.yml deploys on {sorted(carved)}, which ci_changes.py leaves out"
 
 
 class TestMgaSim:
@@ -169,13 +181,6 @@ class TestMgaSim:
     def test_a_website_change_does_not_start_the_sim_ci(self) -> None:
         assert _flags("apps/mygamingassistant/frontend/src/App.tsx")["mygamingassistant_sim"] == "false"
 
-    @pytest.mark.parametrize(
-        ("workflow", "area"),
-        [("ci-mygamingassistant.yml", "mygamingassistant"), ("ci-mygamingassistant-sim.yml", "mygamingassistant_sim")],
-    )
-    def test_main_pushes_use_the_paths_prs_do(self, workflow: str, area: str) -> None:
-        push_paths = yaml.safe_load((_WORKFLOWS / workflow).read_text(encoding="utf-8"))[True]["push"]["paths"]
-        assert sorted(push_paths) == sorted(_ci.PATH_RULES[area])
 
 
 class TestSharedPackageChange:
@@ -188,7 +193,7 @@ class TestSharedPackageChange:
 
 class TestBackendScaffold:
     """The backend-scaffold job installs a generated app with no lockfile, so a pull request
-    runs it only where it can break; pushes to main and a weekly schedule cover the rest."""
+    runs it only where it can break; the nightly run and a weekly schedule cover the rest."""
 
     @pytest.mark.parametrize(
         "changed",
@@ -220,6 +225,43 @@ class TestBackendScaffold:
 
     def test_the_action_both_scaffold_jobs_use_starts_the_web_one_too(self) -> None:
         assert _flags(".github/actions/generate-scaffold-app/action.yml")["shared_frontend"] == "true"
+
+
+class TestMyGamingAssistantLayout:
+    """Which pull requests run the whole mocked browser suite. Playwright can't tell: a spec doesn't
+    import the app code it tests."""
+
+    @pytest.mark.parametrize(
+        "changed",
+        [
+            "apps/mygamingassistant/frontend/src/App.tsx",
+            "apps/mygamingassistant/frontend/src/hooks/useTheme.ts",
+            "apps/mygamingassistant/frontend/e2e/mocked/theme-tokens.spec.ts",
+            "apps/mygamingassistant/frontend/package.json",
+            "apps/mygamingassistant/frontend/playwright.layout.config.ts",
+            "apps/mygamingassistant/api-client/src/wow/data/items/items.json",
+            "apps/mygamingassistant/backend/data/discord_emojis/tank.png",
+            "apps/mygamingassistant/backend/data/raid_banners/banner.png",
+            "packages/shared-frontend/src/index.ts",
+            "packages/shared-core/src/index.ts",
+            "package.json",
+            "package-lock.json",
+            ".github/workflows/ci-mygamingassistant.yml",
+            ".github/workflows/ci.yml",
+        ],
+    )
+    def test_what_the_website_is_built_from_runs_the_whole_suite(self, changed: str) -> None:
+        flags = _flags(changed, "apps/mygamingassistant/backend/app/main.py")
+        assert flags["mygamingassistant"] == flags["mygamingassistant_layout"] == "true"
+
+    @pytest.mark.parametrize(
+        "changed",
+        ["apps/mygamingassistant/backend/app/main.py", "apps/mygamingassistant/docker-compose.yml", "packages/shared-backend/uv.lock"],
+    )
+    def test_any_other_change_to_the_area_runs_the_short_list(self, changed: str) -> None:
+        flags = _flags(changed)
+        assert flags["mygamingassistant"] == "true"
+        assert flags["mygamingassistant_layout"] == "false"
 
 
 class TestDocsOnlyPr:
@@ -294,7 +336,8 @@ class TestCiYmlWiring:
     def _callable_workflows() -> list[str]:
         callable_names = []
         for path in sorted(_WORKFLOWS.glob("*.yml")):
-            if path.name in {"ci.yml", "_mobile-checks.yml"}:
+            # A leading underscore marks a part the area workflows share.
+            if path.name == "ci.yml" or path.name.startswith("_"):
                 continue
             if "workflow_call" in yaml.safe_load(path.read_text(encoding="utf-8"))[True]:
                 callable_names.append(path.name)

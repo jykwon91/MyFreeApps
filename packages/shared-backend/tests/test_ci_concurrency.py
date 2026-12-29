@@ -2,7 +2,8 @@
 
 * A push to main must never cancel another: deploys follow a successful CI run, and GitHub
   cancels both a running run (``cancel-in-progress``) and a *pending* one when a newer run
-  joins the same group. Only a per-commit group on pushes stops the second.
+  joins the same group. Only a per-commit group on pushes stops the second. The event is in the
+  group too: nightly.yml calls the same workflows, and must not hold up a push run's deploy.
 * Every job that runs on a runner sets ``timeout-minutes``: the 6 hour default lets one hung
   deploy hold its serialised deploy group and block every later deploy.
 * A sharded Playwright or Vitest job must split by the size of its own matrix, or specs
@@ -17,7 +18,7 @@ import pytest
 import yaml
 
 WORKFLOWS_DIR = Path(__file__).resolve().parents[3] / ".github" / "workflows"
-PER_COMMIT_GROUP = "${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
+PER_COMMIT_GROUP = "${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}"
 CANCEL_PRS_ONLY = "${{ github.event_name == 'pull_request' }}"
 JOB_TOTAL = "${{ matrix.shard }}/${{ strategy.job-total }}"
 
@@ -39,7 +40,7 @@ MAIN_PUSH_WORKFLOWS = sorted(
 
 def test_the_app_workflows_are_covered() -> None:
     names = {path.name for path in MAIN_PUSH_WORKFLOWS}
-    assert {"ci-mybookkeeper.yml", "ci-mygamingassistant.yml", "ci-mobile-myrecipes.yml"} <= names
+    assert {"ci-mybookkeeper.yml", "ci-mygamingassistant.yml", "ci-mobile-myquicklist.yml"} <= names
 
 
 @pytest.mark.parametrize("path", MAIN_PUSH_WORKFLOWS, ids=lambda p: p.name)
@@ -47,6 +48,15 @@ def test_a_newer_push_to_main_never_cancels_an_older_run(path: Path) -> None:
     concurrency = _load(path)["concurrency"]
     assert concurrency["group"].endswith(f"-{PER_COMMIT_GROUP}")
     assert concurrency["cancel-in-progress"] in (False, CANCEL_PRS_ONLY)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [p for p in sorted(WORKFLOWS_DIR.glob("*.yml")) if "workflow_call" in (_load(p).get(True) or {}) and "concurrency" in _load(p)],
+    ids=lambda p: p.name,
+)
+def test_a_workflow_the_nightly_calls_has_a_group_per_event(path: Path) -> None:
+    assert _load(path)["concurrency"]["group"].endswith(f"-{PER_COMMIT_GROUP}")
 
 
 def _sharded_commands() -> list[tuple[str, str]]:

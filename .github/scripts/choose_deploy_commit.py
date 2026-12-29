@@ -4,8 +4,9 @@ Run by the first real step of every auto-deploying workflow (deploy-<app>.yml, r
 from infra/templates/.github/workflows/deploy.yml.j2, and deploy-landing.yml); every later
 step uses the `sha` this writes to $GITHUB_OUTPUT.
 
-Under `workflow_run`, github.sha is main's current head, which may not have passed CI yet. So
-start from the commit the CI run tested (HEAD_SHA), then move to the newest commit that has
+Under `workflow_run`, github.sha is main's current head, which may not have passed CI yet. "Passed"
+means the app's CI workflow succeeded on a push to main, where its one job checks that the merged
+pull request passed (merged_pr_passed.py). So start from the commit that run was for (HEAD_SHA), then move to the newest commit that has
 since passed the same CI on main and contains it. Re-running an older commit's CI therefore
 deploys the newest passed commit instead of rolling production back past migrations already
 applied, whatever order the runs are listed in. A manual run deploys the commit it was
@@ -76,7 +77,7 @@ def is_transient(stderr: str) -> bool:
     return _TRANSIENT.search(stderr) is not None
 
 
-def _annotate(level: str, message: str) -> None:
+def annotate(level: str, message: str) -> None:
     print(f"::{level}::{' '.join(message.split())}", flush=True)
 
 
@@ -96,7 +97,7 @@ def run_with_retry(command: Sequence[str], failure: str) -> str:
             raise GateError(f"{failure} Last error: {detail}")
         delay = RETRY_DELAYS_SECONDS[attempt]
         attempt += 1
-        _annotate("warning", f"`{' '.join(command[:3])}` hit a transient error ({detail}); retry {attempt}/{len(RETRY_DELAYS_SECONDS)} in {delay}s.")
+        annotate("warning", f"`{' '.join(command[:3])}` hit a transient error ({detail}); retry {attempt}/{len(RETRY_DELAYS_SECONDS)} in {delay}s.")
         time.sleep(delay)
 
 
@@ -152,12 +153,12 @@ def _newest_containing(target: str, runs: list[str]) -> str:
         if not _on_main(sha):
             # A run for a commit that is not on main (main was rewritten) can't be deployed: the
             # VPS fetches main.
-            _annotate("warning", f"Skipping {sha}: not in main's history.")
+            annotate("warning", f"Skipping {sha}: not in main's history.")
             continue
         if is_ancestor(target, sha):
             target = sha
     if target != start:
-        _annotate("notice", f"{target} passed CI after {start} and contains it; deploying {target}.")
+        annotate("notice", f"{target} passed CI after {start} and contains it; deploying {target}.")
     return target
 
 
@@ -177,7 +178,7 @@ def choose_newest_passed(ci_workflow: str, repository: str) -> str:
     if not on_main:
         raise GateError(f"No commit on main has passed {ci_workflow}; not deploying.")
     chosen = _newest_containing(on_main[0], on_main)
-    _annotate("notice", f"Manual run: {chosen} is the newest commit that passed {ci_workflow} on main.")
+    annotate("notice", f"Manual run: {chosen} is the newest commit that passed {ci_workflow} on main.")
     return chosen
 
 
@@ -193,7 +194,7 @@ def main(argv: Sequence[str], env: Mapping[str, str]) -> int:
         elif newest_passed:
             target = choose_newest_passed(argv[1], env["GITHUB_REPOSITORY"])
     except GateError as exc:
-        _annotate("error", str(exc))
+        annotate("error", str(exc))
         return 1
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write(f"sha={target}\n")

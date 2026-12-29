@@ -355,7 +355,7 @@ cd /root && sudo bash setup.sh
 ```
 This installs everything (PostgreSQL, Python, Node, Caddy), clones the repo, writes `.env`, sets up systemd services, and installs management scripts to `/usr/local/sbin/`.
 
-**Day-to-day deploys**: Push to main or merge a PR — GitHub Actions SSHs into the server and deploys automatically. No need to SSH in manually.
+**Day-to-day deploys**: Merge a PR that passed CI (a direct push to main is not deployed) — GitHub Actions SSHs into the server and deploys automatically. No need to SSH in manually.
 
 **Manual deploy** (if needed):
 ```bash

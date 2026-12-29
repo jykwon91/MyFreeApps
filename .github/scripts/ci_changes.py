@@ -81,6 +81,10 @@ PATH_RULES: dict[str, list[str]] = {
         "sites/landing/**",
         "infra/Caddyfile",
         "infra/logging/**",
+        # Its deploy runs for these too, and only what a pull request tested may deploy.
+        "infra/backup/**",
+        "infra/sync-host-caddyfile.sh",
+        ".github/workflows/deploy-landing.yml",
         "scripts/logs.py",
         "scripts/tests/test_log*.py",
         ".github/workflows/ci-landing.yml",
@@ -142,6 +146,20 @@ PATH_RULES: dict[str, list[str]] = {
         ".github/workflows/_mobile-checks.yml",
         ".github/workflows/ci-mobile.yml",
     ],
+    # What the MyGamingAssistant website is built from: a pull request that changes any of it runs
+    # the whole mocked browser suite, the rest of that area's pull requests a short list of it. The
+    # two backend folders are pictures the specs serve (e2e/fixtures/raidPage.ts).
+    "mygamingassistant_layout": [
+        "apps/mygamingassistant/frontend/**",
+        "apps/mygamingassistant/api-client/**",
+        "apps/mygamingassistant/backend/data/discord_emojis/**",
+        "apps/mygamingassistant/backend/data/raid_banners/**",
+        "packages/shared-core/**",
+        "packages/shared-frontend/**",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/ci-mygamingassistant.yml",
+    ],
     # Not required checks, so these may be narrower than "always": the shared web
     # packages' own tests, and the scaffold the web-scaffold job renders.
     "shared_frontend": [
@@ -153,7 +171,7 @@ PATH_RULES: dict[str, list[str]] = {
     ],
     # The backend-scaffold job of ci-shared-backend.yml, the one job there that is not always
     # run: it generates an app from the template and installs it with no lockfile, so it is
-    # kept to the changes that can break it. A schedule and every push to main cover the rest.
+    # kept to the changes that can break it. A weekly schedule and nightly.yml cover the rest.
     "backend_scaffold": [
         "packages/shared-backend/**",
         "infra/templates/scaffold/backend/**",

@@ -74,6 +74,8 @@ asyncio_mode = "auto"
 # different event loops (asyncpg: "attached to a different loop"). With the plugin off, --strict-markers
 # makes an anyio mark a collection error. tests/test_pytest_loop_plugins.py.
 addopts = "-p no:anyio --strict-markers"
+# The workflow scripts import one another as siblings, as they do when Actions runs them.
+pythonpath = ["../../.github/scripts"]
 
 # Empty on purpose: the table makes ruff (which CI runs from the repo root) read
 # this file, and so take its target version from requires-python. Without it,
