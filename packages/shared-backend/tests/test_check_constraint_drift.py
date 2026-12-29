@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Numeric, String, Table, text
+from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Numeric, String, Table
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from platform_shared.testing.check_constraint_drift import assert_checks_match_database, model_check_texts
