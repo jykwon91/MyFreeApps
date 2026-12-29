@@ -349,7 +349,8 @@ class WowRaidEvent(Base):
     # When its sign-ups were frozen as its attendance (the sweep or [Record now]).
     attendance_recorded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # When Discord took the edit that shows the raid as finished (0073); null while a completed raid's
-    # post still awaits it.  Stamped only after the edit lands, so a crash or a refusal is retried.
+    # post still awaits it.  Stamped once the edit lands or can never land (a 403, a deleted channel); a crash,
+    # timeout, 5xx, 429 or 401 is retried.
     finished_rendered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # The roles Raid: Unsigned checks for this raid; null = the server's raider
     # roles (0040).  Read through raid_unsigned.pool_for.  None is SQL NULL.

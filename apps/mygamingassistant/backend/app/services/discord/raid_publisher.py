@@ -28,7 +28,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 import httpx
 from platform_shared.services.discord import (
@@ -254,9 +254,16 @@ async def refresh_public_message(event_id: uuid.UUID, *, retry_log_level: int = 
         return False
 
 
+# Refusals no retry can change: the bot lost its access or permissions (any 403, such as 50001 and 50013) or the
+# channel or guild is gone (404 with 10003 or 10004).  Everything else, a 401 (a reset bot token, which the operator
+# fixes) included, is tried again.
+_UNKNOWN_CHANNEL_CODES: Final = frozenset({10003, 10004})
+
+
 def _worth_retrying(exc: DiscordApiError) -> bool:
-    """Whether a refused edit may succeed later: a rate limit or a Discord-side error, never a 4xx about us."""
-    return exc.status == 429 or exc.status >= 500
+    """Whether a refused edit may succeed later: everything but the refusals listed as permanent."""
+    permanent = exc.status == 403 or (exc.status == 404 and exc.code in _UNKNOWN_CHANNEL_CODES)
+    return not permanent
 
 
 async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot, retry_log_level: int = logging.WARNING) -> bool:

@@ -31,9 +31,10 @@ this tick, and the outbox drains as usual.
    returns True: a refusal retrying can't change, such as a removed bot or a deleted
    channel, is logged once and stamped).  A crash between step 3's commit and the edit,
    or a timeout, 5xx or 429, is tried again next tick, logged at INFO.  A per-raid
-   advisory lock (``claim_finished_render``) keeps two workers off the same post.  The step
-   stops after ``FINISHED_RENDER_MAX_FAILURES`` failed edits in a run, so a Discord
-   outage doesn't spend the run's budget before the database-only steps below.  Raids
+   advisory lock (``claim_finished_render``) keeps two workers off the same post.  A raid
+   whose edit fails (or raises) is passed over for the rest of the run, so it never holds
+   up the raids behind it, and the step ends after ``FINISHED_RENDER_BUDGET`` seconds, so
+   a Discord outage doesn't spend the run's time before the database-only steps below.  Raids
    completed more than ``FINISHED_RENDER_WINDOW`` ago are given up on.
 4. **Post deletion.**  A completed or cancelled raid whose leader set its post
    to go (Raid: Edit → Advanced → Delete the post) has it deleted that long
@@ -66,6 +67,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
@@ -91,8 +93,8 @@ SWEEP_CAP: Final = 25
 
 # A raid completed longer ago than this is no longer retried when its post can't be edited.
 FINISHED_RENDER_WINDOW: Final = timedelta(days=3)
-# Failed finished-post edits after which a run stops re-rendering (each can wait out the REST timeout).
-FINISHED_RENDER_MAX_FAILURES: Final = 3
+# Seconds a run spends re-rendering finished posts (a failing edit can wait out the REST timeout).
+FINISHED_RENDER_BUDGET: Final = 60.0
 
 SessionScope = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 Clock = Callable[[], datetime]
@@ -122,7 +124,7 @@ async def run_before_claims(scope: SessionScope, clock: Clock, stats: RunStats, 
         logger.exception("raid_notifications: completing finished raids failed")
 
     try:
-        await _sweep(functools.partial(_render_finished_one, tried=set(), failed=set()), scope, clock, stats, stop_at)
+        await _sweep(functools.partial(_render_finished_one, tried=set(), give_up_at=_monotonic() + FINISHED_RENDER_BUDGET), scope, clock, stats, stop_at)
     except Exception:
         logger.exception("raid_notifications: showing finished raids' posts as finished failed")
 
@@ -179,17 +181,22 @@ async def _complete_one(scope: SessionScope, now: datetime, stats: RunStats, *, 
     return True
 
 
+def _monotonic() -> float:
+    return time.monotonic()
+
+
 async def _render_finished_one(
-    scope: SessionScope, now: datetime, stats: RunStats, *, tried: set[uuid.UUID], failed: set[uuid.UUID]
+    scope: SessionScope, now: datetime, stats: RunStats, *, tried: set[uuid.UUID], give_up_at: float
 ) -> bool:
     """Show one completed raid's post as finished, then stamp it.
 
-    *tried* holds this run's attempts and *failed* the ones that did not land; the step ends at
-    ``FINISHED_RENDER_MAX_FAILURES`` of them.  One transaction holds the raid's render claim across the edit
-    (another worker's claim means the raid is theirs this tick), and the stamp lands in it.
+    *tried* holds this run's attempts, landed or not: a raid is attempted once a run, so one that keeps failing
+    (or raising) never holds up the raids behind it.  The step ends at *give_up_at* (a ``_monotonic`` time).  One
+    transaction holds the raid's render claim across the edit (another worker's claim means the raid is theirs
+    this tick), and the stamp lands in it.
     """
-    if len(failed) >= FINISHED_RENDER_MAX_FAILURES:
-        logger.info("raid_notifications: %d finished-post edits failed this run; the rest wait for the next", len(failed))
+    if _monotonic() >= give_up_at:
+        logger.info("raid_notifications: finished-post edits used their %.0f s; the rest wait for the next run", FINISHED_RENDER_BUDGET)
         return False
     async with scope() as db:
         event_id = await wow_raid_sweep_repo.next_unrendered_finished(
@@ -200,8 +207,12 @@ async def _render_finished_one(
         tried.add(event_id)
         if not await wow_raid_sweep_repo.claim_finished_render(db, event_id):
             return True
-        if not await raid_publisher.refresh_public_message(event_id, retry_log_level=logging.INFO):
-            failed.add(event_id)
+        try:
+            landed = await raid_publisher.refresh_public_message(event_id, retry_log_level=logging.INFO)
+        except Exception:
+            logger.exception("raid_notifications: showing raid %s's post as finished failed", event_id)
+            return True
+        if not landed:
             logger.info("raid_notifications: raid %s's post is not shown as finished yet; trying next tick", event_id)
             return True
         await wow_raid_sweep_repo.set_finished_rendered(db, event_id, now)

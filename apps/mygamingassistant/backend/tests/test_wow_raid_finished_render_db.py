@@ -227,17 +227,72 @@ async def test_the_retry_window_counts_from_completion_not_from_the_start(
     assert (await process_due_notifications(now=_NOW)).finished_rendered == 1
 
 
-async def test_a_discord_outage_ends_the_step_after_a_few_failures_and_the_database_steps_still_run(
-    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+async def test_a_discord_outage_ends_the_step_when_its_time_is_used_and_the_database_steps_still_run(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db = bound_unit_of_work
     raids = 5
     for i in range(raids):
         await _started_raid(db, hours_ago=8 + i, message_id=f"90{i:02d}")
-        fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/90{i:02d}", 500, 0)
+    clock = [0.0]
+    attempts: list[uuid.UUID] = []
+
+    async def _each_attempt_waits_out_the_timeout(event_id: uuid.UUID, **_kwargs: object) -> bool:
+        attempts.append(event_id)
+        clock[0] += raid_sweeps.FINISHED_RENDER_BUDGET / 2
+        return False
+
+    monkeypatch.setattr(raid_sweeps, "_monotonic", lambda: clock[0])
+    monkeypatch.setattr(raid_sweeps.raid_publisher, "refresh_public_message", _each_attempt_waits_out_the_timeout)
 
     stats = await process_due_notifications(now=_NOW)
 
-    patches = [call for call in fake_discord.calls if call.method == "PATCH"]
-    assert len(patches) == raid_sweeps.FINISHED_RENDER_MAX_FAILURES
+    assert len(attempts) == 2
     assert (stats.completed_events, stats.finished_rendered, stats.attendance_recorded) == (raids, 0, raids)
+
+
+async def test_raids_that_keep_failing_or_raising_do_not_starve_a_newer_healthy_one(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = bound_unit_of_work
+    poison = [await _started_raid(db, hours_ago=20 + i, message_id=f"80{i:02d}") for i in range(4)]
+    healthy = await _started_raid(db, hours_ago=8, message_id="8099")
+    real = raid_publisher.refresh_public_message
+    poison_ids = {event.id for event in poison}
+
+    async def _poison_raises(event_id: uuid.UUID, **kwargs: object) -> bool:
+        if event_id in poison_ids:
+            raise RuntimeError("a render bug on this raid")
+        return await real(event_id, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(raid_sweeps.raid_publisher, "refresh_public_message", _poison_raises)
+
+    first = await process_due_notifications(now=_NOW)
+
+    await db.refresh(healthy)
+    assert healthy.finished_rendered_at is not None and first.finished_rendered == 1
+
+
+async def test_raids_whose_edit_keeps_failing_do_not_starve_a_newer_healthy_one(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    for i in range(4):
+        await _started_raid(db, hours_ago=20 + i, message_id=f"80{i:02d}")
+        fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/80{i:02d}", 500, 0)
+    healthy = await _started_raid(db, hours_ago=8, message_id="8099")
+
+    first = await process_due_notifications(now=_NOW)
+
+    await db.refresh(healthy)
+    assert healthy.finished_rendered_at is not None and first.finished_rendered == 1
+
+
+async def test_a_reset_bot_token_is_retried_not_stamped(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", 401, 0)
+
+    assert await raid_publisher.refresh_public_message(event.id) is False
