@@ -5,7 +5,7 @@ import {
 } from "@/app/features/calendar/calendar-utils";
 import { timeSince } from "@platform/core/utils/timeSince";
 import { CALENDAR_UNASSIGNED_LISTING_LABEL, getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 import AttachmentsSection from "@/app/features/calendar/CalendarEventAttachmentsSection";
 import NotesSection from "@/app/features/calendar/CalendarEventNotesSection";

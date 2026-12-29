@@ -3,7 +3,7 @@ import { MENU_ITEM_FOCUS_CLASS } from "@platform/ui";
 import { ChevronDown } from "lucide-react";
 import { getSourceLabel } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import type { CalendarSource } from "@mybookkeeper/api-client/types/calendar/calendar-source";
 
 export interface CalendarSourceFilterProps {

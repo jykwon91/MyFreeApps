@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import { formatDayLabel } from "@/app/features/calendar/calendar-utils";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 

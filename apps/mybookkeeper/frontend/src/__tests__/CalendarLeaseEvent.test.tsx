@@ -17,7 +17,7 @@ import CalendarEventDetail from "@/app/features/calendar/CalendarEventDetail";
 import CalendarEventBar from "@/app/features/calendar/CalendarEventBar";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 
 function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
