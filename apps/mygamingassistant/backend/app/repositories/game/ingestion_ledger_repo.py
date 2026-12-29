@@ -266,8 +266,8 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
     number the claim was given is touched: the fence is the attempt number, not who owns the
     claim. A chapter another sync has claimed or failed since has moved on and is left alone; one
     whose claim was taken over and then handed back by an outage is back at that number and can
-    be refunded to N-1, which is harmless. Both writes commit together. How many
-    of the chapters were abandoned and are failed again.
+    be refunded to N-1, which is harmless. Both writes commit together.
+    Returns how many of them were abandoned and are failed again.
     """
     if not claims:
         return 0

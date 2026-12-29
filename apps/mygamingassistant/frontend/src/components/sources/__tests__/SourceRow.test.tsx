@@ -187,6 +187,13 @@ describe("SourceRow sync", () => {
     expect(screen.queryByText("0 videos")).toBeNull();
   });
 
+  it("shows no abandoned line when the sync abandoned none", () => {
+    m.sync.job = syncJob({ status: "succeeded", started_at: now(), finished_at: now() });
+    render(<SourceRow source={SOURCE} />);
+    expect(screen.queryByText(/abandoned/)).toBeNull();
+    expect(screen.queryByText(/reset-ingestion-chapter/)).toBeNull();
+  });
+
   it("shows no counts beside a failed job", () => {
     m.sync.job = syncJob({ status: "failed", error_code: "stale", error: "x", finished_at: now() });
     const stored = syncSource({

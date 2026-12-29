@@ -19,7 +19,7 @@ export function formatSyncResult(s: SyncStats): string {
 /** The toast for a sync job that just finished: a failed job says why, by its code. */
 export function syncJobOutcome(job: SourceSyncJob): { ok: boolean; msg: string } {
   if (job.status === "failed") {
-    const abandoned = job.stats.abandoned_count > 0 ? ` (${abandonedChaptersLabel(job.stats.abandoned_count)})` : "";
+    const abandoned = job.stats.abandoned_count > 0 ? ` ${abandonedChaptersLabel(job.stats.abandoned_count)}.` : "";
     return { ok: false, msg: `Sync failed — ${syncFailureDisplay(job.error_code).message}${abandoned}` };
   }
   return { ok: true, msg: `Sync complete — ${formatSyncResult(job.stats)}.` };

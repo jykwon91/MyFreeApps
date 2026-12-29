@@ -236,6 +236,7 @@ async def test_a_failed_refund_does_not_replace_the_stop(
 
     assert stats.failure_code == "classifier_unavailable"
     assert "invalid_request_error" in stats.failure_reason
+    assert stats.abandoned_count == 0  # the failed refund leaves nothing abandoned or un-abandoned: no delta
 
 
 @pytest.mark.asyncio
