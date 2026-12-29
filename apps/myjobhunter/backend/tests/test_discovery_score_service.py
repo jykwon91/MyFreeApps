@@ -740,11 +740,11 @@ class TestPrefilterIntegration:
 
     @pytest.mark.asyncio
     async def test_score_loop_caps_top_n_to_batch(self) -> None:
-        """A misconfigured DISCOVERY_SCORE_TOP_N can't exceed the batch ceiling.
+        """A caller's smaller ``batch`` caps ``discovery_score_top_n``.
 
-        Defense in depth: even if env sets top_n=10000, the per-pass
-        safety cap (``batch``) still applies. ``_resolve_top_n`` returns
-        ``min(top_n, batch)``.
+        ``Settings`` bounds the env value to 1..1000, so the cap is exercised by
+        patching the setting past that bound (as the settings object is mutable
+        at runtime). ``_resolve_top_n`` returns ``min(top_n, batch)``.
         """
         user_id = uuid.uuid4()
         job = _make_job(user_id)
@@ -774,7 +774,7 @@ class TestPrefilterIntegration:
             from app.services.discovery import discovery_score_service
             await discovery_score_service.score_user_inbox(user_id, batch=20)
 
-        # 10000 misconfigured top_n is clamped down to batch=20.
+        # A top_n of 10000 is clamped down to batch=20.
         assert mock_prefilter.await_args.kwargs["top_n"] == 20
 
     @pytest.mark.asyncio
