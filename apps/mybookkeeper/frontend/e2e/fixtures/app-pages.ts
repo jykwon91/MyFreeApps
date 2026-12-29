@@ -23,6 +23,7 @@ export const APP_PAGES = [
   "/listings",
   "/members",
   "/mortgages",
+  "/mortgages/payoff",
   "/net-worth",
   "/payment-review",
   "/plaid-oauth",

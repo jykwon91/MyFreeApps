@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
+import { Link } from "react-router-dom";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import AddMortgageDialog from "@/app/features/mortgages/AddMortgageDialog";
 import EditMortgageDialog from "@/app/features/mortgages/EditMortgageDialog";
@@ -33,17 +34,28 @@ export default function Mortgages() {
       <SectionHeader
         title="Mortgages"
         subtitle="Track what you owe on each property, and whether a better rate exists."
-        actions={canWrite ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={() => setShowAddDialog(true)}
-            data-testid="add-mortgage-button"
-          >
-            Add mortgage
-          </Button>
-        ) : null}
+        actions={
+          <>
+            <Link
+              to="/mortgages/payoff"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
+              data-testid="payoff-calculator-link"
+            >
+              Payoff calculator
+            </Link>
+            {canWrite ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => setShowAddDialog(true)}
+                data-testid="add-mortgage-button"
+              >
+                Add mortgage
+              </Button>
+            ) : null}
+          </>
+        }
       />
 
       <ListPagesErrorAlert pages={pages} noun="mortgages" loadMessage="Couldn't load mortgages." />

@@ -49,6 +49,7 @@ import {
   Login,
   Members,
   MonthlyExpenses,
+  MortgagePayoff,
   Mortgages,
   NetWorth,
   OAuthCallback,
@@ -186,6 +187,7 @@ export default function App() {
               <Route path="insurance-policies" element={inShell(<InsurancePolicies />)} />
               <Route path="insurance-policies/:policyId" element={inShell(<InsurancePolicyDetail />)} />
               <Route path="mortgages" element={inShell(<Mortgages />)} />
+              <Route path="mortgages/payoff" element={inShell(<MortgagePayoff />)} />
               <Route path="financial-accounts" element={inShell(<FinancialAccounts />)} />
               <Route path="net-worth" element={inShell(<NetWorth />)} />
               <Route path="investments" element={inShell(<Investments />)} />
