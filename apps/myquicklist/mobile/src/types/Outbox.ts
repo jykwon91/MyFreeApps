@@ -15,6 +15,8 @@ export interface Outbox {
   isOnline: boolean;
   /** Notes wait but none will go for a while: stopped until signed in again, or every one waiting out a backoff. */
   isWaitingToSync: boolean;
+  /** The phone's store of notes wouldn't open, so what it holds can't be read: `entries` says nothing. */
+  isStoreUnavailable: boolean;
   /** At the cap: Save would be refused. */
   isFull: boolean;
   /**

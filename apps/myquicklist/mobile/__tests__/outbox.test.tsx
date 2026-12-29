@@ -300,6 +300,75 @@ describe("saving with the outbox", () => {
     expect(posts()).toHaveLength(1);
   });
 
+  it("never makes a second note when a straight-away send's answer was lost and the same words are saved once storage opens", async () => {
+    jest.useFakeTimers();
+    let isAnswerLost = true;
+    saveReply = (body) => {
+      const reply = savedReply(body);
+      // The server keeps it, but the answer never reaches the phone.
+      if (isAnswerLost) throw new Error("Network Error");
+      return { ...reply, status: 200 };
+    };
+    let opens = 0;
+    const store = memoryOutboxStore(data);
+    const openStore = () => (++opens === 1 ? Promise.reject(new Error("can't open")) : Promise.resolve(store));
+    await renderScreen(<CaptureScreen />, store, openStore);
+    await screen.findByText("Just captured");
+
+    await save("oat milk");
+    expect(await screen.findByRole("alert", { name: "Couldn't store this note on the phone or send it. It's still in the box, so press Save to try again." })).toBeTruthy();
+    expect(field().props.value).toBe("oat milk");
+    expect(onServer).toHaveLength(1);
+
+    // The open's backoff ends; Save again, the same words: storage opens and keeps the note.
+    isAnswerLost = false;
+    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    await waitFor(() => expect(field().props.value).toBe(""));
+    expect(opens).toBe(2);
+    const [firstId] = posts().map((request) => request.body.client_id);
+    expect(data.writes[0]).toBe(`add ${String(firstId)}`);
+
+    await waitFor(() => expect(data.rows.size).toBe(0));
+    expect(posts().map((request) => request.body.client_id)).toEqual([firstId, firstId]);
+    expect(posts()[1]?.body.captured_at).toBe(posts()[0]?.body.captured_at);
+    expect(onServer).toHaveLength(1);
+  });
+
+  it("keeps the words in the box, taking no typing, while a note the phone couldn't store is sent", async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    saveReply = async (body) => {
+      await answered;
+      return savedReply(body);
+    };
+    const broken: OutboxStore = { ...memoryOutboxStore(data), add: () => Promise.reject(new Error("disk full")) };
+    await showCapture(broken);
+
+    await save("oat milk");
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(field().props.value).toBe("oat milk");
+    await fireEvent.changeText(field(), "oat milk and eggs");
+    expect(field().props.value).toBe("oat milk");
+    expect(screen.getByText("Saving…")).toBeTruthy();
+
+    await act(async () => answer());
+    await waitFor(() => expect(field().props.value).toBe(""));
+  });
+
+  it("makes a new capture when the words change after a failed send", async () => {
+    saveReply = () => ({ status: 503, data: {} });
+    const broken: OutboxStore = { ...memoryOutboxStore(data), add: () => Promise.reject(new Error("disk full")) };
+    await showCapture(broken);
+    await save("oat milk");
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    await screen.findByRole("alert");
+
+    await save("oat milk and eggs");
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect(posts()[1]?.body.client_id).not.toBe(posts()[0]?.body.client_id);
+  });
+
   it("says aloud that an offline note is on the phone", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
     await showCapture();
@@ -529,6 +598,26 @@ describe("signing out with notes waiting", () => {
     expect(await screen.findByRole("alert", { name: "Couldn't clear the notes waiting on this phone, so you're still signed in. Try again." })).toBeTruthy();
     expect(signOut).not.toHaveBeenCalled();
     expect(data.rows.size).toBe(1);
+  });
+
+  it("lets the user sign out when the phone's store won't open, saying the notes couldn't be checked", async () => {
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    isConnected = false;
+    await renderScreen(
+      <SessionProvider session={SESSION}>
+        <MoreScreen />
+      </SessionProvider>,
+      memoryOutboxStore(data),
+      () => Promise.reject(new Error("can't open")),
+    );
+
+    await waitFor(async () => {
+      await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+      expect(Alert.alert).toHaveBeenLastCalledWith(expect.any(String), "Notes saved on this phone couldn't be checked. Sign out anyway?", expect.any(Array), expect.anything());
+    });
+    await act(async () => pressInAlert("Sign out"));
+
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
   });
 
   it("clears only this account's notes when signing out anyway", async () => {

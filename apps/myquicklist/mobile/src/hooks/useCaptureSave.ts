@@ -1,90 +1,107 @@
 import { useToast } from "@platform/mobile";
-import { useCaptureEntry } from "@myquicklist/api-client/hooks/useCaptureEntry";
 import { ENQUEUE_RESULT } from "@myquicklist/api-client/constants/outbox";
+import { useCaptureEntryMutation } from "@myquicklist/api-client/store/entriesApi";
+import type { EntryCreateRequest } from "@myquicklist/api-client/types/entry/entry-create-request";
 import { useCallback, useRef, useState } from "react";
 import { OUTBOX_COPY } from "../constants/outbox";
 import { useOutbox } from "../features/outbox/useOutbox";
 import type { CaptureSave } from "../types/CaptureSave";
+import type { PendingCapture } from "../types/PendingCapture";
 import { errorHaptic, successHaptic } from "../utils/haptics";
 import { newClientId } from "../utils/newClientId";
 
 /**
  * The Capture box's text and its saves. Save puts the note in the phone's outbox before anything is sent, so it
  * is kept with no signal and through the app closing; the outbox sends it (always as the same capture, so never
- * twice) when it can. The box clears at once, so the next note can go straight away; offline, a screen reader
- * hears that the note is on the phone. With the outbox full, Save is refused, the words stay where they are and
- * the box says why.
+ * twice) when it can. The words stay in the box, which takes no typing, only until the note is stored (a moment),
+ * then the box clears; offline, a screen reader hears that the note is on the phone. With the outbox full, Save
+ * is refused, the words stay and the box says why.
  *
- * If the phone's storage can't take the note at all, it's sent straight away instead, as the website does (a
- * retry of the same words is the same capture), and a toast says the phone couldn't keep it; if that send fails
- * too, the words come back to the box.
+ * If the phone can't store the note, it's sent straight away instead, the words still in the box and Save saying
+ * "Saving…" until the server answers, and a toast says the phone couldn't keep it. One capture belongs to the words
+ * until it's stored or the server confirms it: saving the same words again, by either path, sends that capture
+ * (same client_id and capture time), so a send whose answer was lost is never a second note. Changing the words
+ * makes a new capture.
  */
 export function useCaptureSave(announce: (message: string) => void): CaptureSave {
   const { enqueue, isFull, isOnline } = useOutbox();
-  const { save: sendNow } = useCaptureEntry(newClientId);
+  const [capture] = useCaptureEntryMutation();
   const { showToast } = useToast();
   const [draft, setDraft] = useState("");
-  // The box as typed, read when the phone has answered (which may be after more typing).
-  const latestDraft = useRef("");
+  const [isLocked, setIsLocked] = useState(false);
+  const [isSendingNow, setIsSendingNow] = useState(false);
   const [isRefused, setIsRefused] = useState(false);
+  const isBusy = useRef(false);
+  const pending = useRef<PendingCapture | null>(null);
 
   const changeDraft = useCallback((text: string): void => {
-    latestDraft.current = text;
+    if (isBusy.current) return;
+    if (pending.current !== null && pending.current.text !== text.trim()) pending.current = null;
     setDraft(text);
   }, []);
 
-  // Words that never reached the outbox go back to the box, before any typed since.
-  const putBack = useCallback(
-    (text: string): void => {
-      const current = latestDraft.current;
-      changeDraft(current.trim() === "" ? text : `${text}\n${current}`);
-    },
-    [changeDraft],
-  );
+  const finish = useCallback((clearBox: boolean): void => {
+    isBusy.current = false;
+    setIsLocked(false);
+    setIsSendingNow(false);
+    if (clearBox) {
+      pending.current = null;
+      setDraft("");
+    }
+  }, []);
 
-  const sendWithoutStore = useCallback(
-    async (text: string): Promise<void> => {
-      const saved = await sendNow(text);
-      if (saved !== null) {
-        successHaptic();
-        showToast(OUTBOX_COPY.storeUnavailableSent, "success");
+  const sendNow = useCallback(
+    async (request: EntryCreateRequest): Promise<void> => {
+      setIsSendingNow(true);
+      try {
+        await capture(request).unwrap();
+      } catch {
+        finish(false);
+        errorHaptic();
+        showToast(OUTBOX_COPY.storeUnavailableKept, "error");
         return;
       }
-      putBack(text);
-      errorHaptic();
-      showToast(OUTBOX_COPY.storeUnavailableKept, "error");
+      finish(true);
+      successHaptic();
+      showToast(OUTBOX_COPY.storeUnavailableSent, "success");
     },
-    [sendNow, putBack, showToast],
+    [capture, finish, showToast],
   );
 
   const saveDraft = useCallback((): boolean => {
-    const text = latestDraft.current.trim();
-    if (text === "") return false;
+    const text = draft.trim();
+    if (text === "" || isBusy.current) return false;
     if (isFull) {
       setIsRefused(true);
       errorHaptic();
       return false;
     }
     setIsRefused(false);
-    changeDraft("");
+    const kept = pending.current;
+    const request: EntryCreateRequest =
+      kept !== null && kept.text === text ? kept.request : { text, client_id: newClientId(), captured_at: new Date().toISOString() };
+    pending.current = { text, request };
+    isBusy.current = true;
+    setIsLocked(true);
     // enqueue answers as soon as the note is stored, and rejects only when it wasn't.
-    enqueue(text, newClientId(), new Date().toISOString()).then(
+    enqueue(request.text, request.client_id, request.captured_at).then(
       (result) => {
         if (result === ENQUEUE_RESULT.QUEUED) {
+          finish(true);
           successHaptic();
           if (!isOnline) announce(OUTBOX_COPY.savedOffline);
           return;
         }
-        putBack(text);
+        finish(false);
         setIsRefused(true);
         errorHaptic();
       },
-      () => void sendWithoutStore(text),
+      () => void sendNow(request),
     );
     return true;
-  }, [isFull, isOnline, changeDraft, enqueue, putBack, announce, sendWithoutStore]);
+  }, [draft, isFull, isOnline, enqueue, announce, finish, sendNow]);
 
   // Once notes have gone and there's room again, the refusal no longer holds.
   const refusal = isRefused && isFull ? OUTBOX_COPY.full : null;
-  return { draft, changeDraft, saveDraft, refusal };
+  return { draft, changeDraft, saveDraft, refusal, isLocked, isSendingNow };
 }

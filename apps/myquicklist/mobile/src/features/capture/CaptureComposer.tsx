@@ -20,6 +20,10 @@ interface CaptureComposerProps {
   onSave: () => void;
   /** Why the last Save was refused (the phone's outbox is full), or null. */
   refusal: string | null;
+  /** A save is going: the words stay, dimmed, and take no typing (the keyboard stays up). */
+  isLocked: boolean;
+  /** Sent straight away because the phone couldn't store it: Save says "Saving…". */
+  isSaving: boolean;
 }
 
 /**
@@ -29,7 +33,7 @@ interface CaptureComposerProps {
  * paste that didn't fit says it was cut; a Save refused (the phone is holding
  * as many unsynced notes as it can) says why, under the words it left there.
  */
-export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, refusal }: CaptureComposerProps) {
+export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, refusal, isLocked, isSaving }: CaptureComposerProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [pasteCut, setPasteCut] = useState(false);
@@ -74,7 +78,7 @@ export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, 
           borderColor: colors.inputBorder,
           borderRadius: radius.md,
           backgroundColor: colors.input,
-          color: colors.foreground,
+          color: isLocked ? colors.mutedForeground : colors.foreground,
           fontSize: fontSize.md,
           lineHeight: COMPOSER_LINE_HEIGHT,
           textAlignVertical: "top",
@@ -94,7 +98,14 @@ export default function CaptureComposer({ fieldRef, text, onChangeText, onSave, 
       )}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
         <CharacterCounter counter={counter} isOver={isOver} />
-        <LoadingButton disabled={text.trim() === "" || isOver} onPress={save} style={{ minWidth: SAVE_BUTTON_MIN_WIDTH }} testID={TEST_IDS.captureSave}>
+        <LoadingButton
+          disabled={text.trim() === "" || isOver || isLocked}
+          isLoading={isSaving}
+          loadingText={CAPTURE_COPY.saving}
+          onPress={save}
+          style={{ minWidth: SAVE_BUTTON_MIN_WIDTH }}
+          testID={TEST_IDS.captureSave}
+        >
           {CAPTURE_COPY.save}
         </LoadingButton>
       </View>

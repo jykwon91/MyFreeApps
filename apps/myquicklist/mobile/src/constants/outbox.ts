@@ -25,6 +25,7 @@ export const OUTBOX_COPY = {
   full: `This phone is holding ${formatCount(OUTBOX_LIMIT)} notes that haven't synced. Get a signal to send them, then save this one.`,
   storeUnavailableSent: "Couldn't store this note on the phone, so it was sent straight away.",
   storeUnavailableKept: "Couldn't store this note on the phone or send it. It's still in the box, so press Save to try again.",
+  signOutUnchecked: "Notes saved on this phone couldn't be checked. Sign out anyway?",
   signOutFailed: "Couldn't clear the notes waiting on this phone, so you're still signed in. Try again.",
   signOutWaiting: (count: number) => {
     const verb = count === 1 ? "hasn't" : "haven't";

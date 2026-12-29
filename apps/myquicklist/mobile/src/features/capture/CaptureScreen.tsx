@@ -122,7 +122,7 @@ export default function CaptureScreen() {
       />
       {/* The toast sits above the box. */}
       <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
-        <CaptureComposer fieldRef={fieldRef} onChangeText={capture.changeDraft} onSave={saveFromBox} refusal={capture.refusal} text={capture.draft} />
+        <CaptureComposer fieldRef={fieldRef} onChangeText={capture.changeDraft} onSave={saveFromBox} isLocked={capture.isLocked} isSaving={capture.isSendingNow} refusal={capture.refusal} text={capture.draft} />
       </View>
       <EntrySheets context={context} entries={shown ?? NO_ENTRIES} isOpen={sheet.isOpen} onClose={sheet.close} onClosed={refocus} target={sheet.target} />
     </HeaderKeyboardAvoidingView>

@@ -34,9 +34,6 @@ export const OUTBOX_MAX_RETRY_AFTER_MS = 3_600_000;
 /** The longest any note waits, by both rules above: a wait longer than this means the clock went back. */
 export const OUTBOX_MAX_WAIT_MS = Math.max(OUTBOX_MAX_BACKOFF_MS, OUTBOX_MAX_RETRY_AFTER_MS);
 
-/** After this many sends of one note fail in one run of the app, it is tried only every 5 minutes. */
-export const OUTBOX_FAILURES_BEFORE_CAP = 8;
-
 /** A wait longer than this is "waiting to sync", not "syncing". */
 export const OUTBOX_SYNCING_WAIT_MS = 5_000;
 

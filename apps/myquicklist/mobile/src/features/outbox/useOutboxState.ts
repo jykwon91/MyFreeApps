@@ -1,5 +1,5 @@
 import { reportClientError } from "@platform/mobile";
-import { ENQUEUE_RESULT, OUTBOX_FIRST_BACKOFF_MS, OUTBOX_LIMIT, OUTBOX_STATE, OUTBOX_SYNCING_WAIT_MS } from "@myquicklist/api-client/constants/outbox";
+import { ENQUEUE_RESULT, OUTBOX_LIMIT, OUTBOX_STATE, OUTBOX_SYNCING_WAIT_MS } from "@myquicklist/api-client/constants/outbox";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue-result";
 import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-entry";
@@ -63,6 +63,9 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const sentListeners = useRef(new Set<(saved: Entry) => void>());
   const reads = useRef(0);
   const refreshRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Reads in a row that failed: retried backing off, and reported once per streak.
+  const refreshFailures = useRef(0);
+  const [isStoreUnavailable, setIsStoreUnavailable] = useState(false);
 
   // Reads the account's rows again; an answer overtaken by a later read is dropped. Throws if the store does.
   const refresh = useCallback(async (): Promise<void> => {
@@ -89,14 +92,22 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   // A failed read never fails what asked for it: it's reported (by kind only) and tried again shortly.
   const refreshSafely = useCallback((): void => {
     const attempt = (): void => {
-      refresh().catch((error: unknown) => {
-        reportClientError({ description: "Couldn't read the notes waiting on this phone", code: errorName(error) });
-        if (refreshRetry.current !== null || !isMounted.current) return;
-        refreshRetry.current = setTimeout(() => {
-          refreshRetry.current = null;
-          attempt();
-        }, OUTBOX_FIRST_BACKOFF_MS);
-      });
+      refresh().then(
+        () => {
+          refreshFailures.current = 0;
+        },
+        (error: unknown) => {
+          refreshFailures.current += 1;
+          if (refreshFailures.current === 1) {
+            reportClientError({ description: "Couldn't read the notes waiting on this phone", code: errorName(error) });
+          }
+          if (refreshRetry.current !== null || !isMounted.current) return;
+          refreshRetry.current = setTimeout(() => {
+            refreshRetry.current = null;
+            attempt();
+          }, backoffDelay(refreshFailures.current, Math.random(), null));
+        },
+      );
     };
     attempt();
   }, [refresh]);
@@ -131,15 +142,17 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     const attempt = opener().then(
       (store) => {
         openFailures.current = 0;
+        if (isMounted.current) setIsStoreUnavailable(false);
         attach(store);
         return store;
       },
       (error: unknown) => {
         opening.current = null;
         openFailures.current += 1;
+        if (isMounted.current) setIsStoreUnavailable(true);
         lastOpenError.current = error;
         nextOpenAt.current = Date.now() + backoffDelay(openFailures.current, Math.random(), null);
-        reportClientError({ description: "Couldn't open the phone's store of unsynced notes", code: errorName(error) });
+        if (openFailures.current === 1) reportClientError({ description: "Couldn't open the phone's store of unsynced notes", code: errorName(error) });
         throw error;
       },
     );
@@ -280,6 +293,7 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       queuedCount,
       isOnline,
       isWaitingToSync,
+      isStoreUnavailable,
       isFull: entries.length >= OUTBOX_LIMIT,
       enqueue,
       retry,
@@ -289,6 +303,6 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       clearAccount,
       subscribeSent,
     }),
-    [entries, waitingStates, queuedCount, isOnline, isWaitingToSync, enqueue, retry, hold, release, discard, clearAccount, subscribeSent],
+    [entries, waitingStates, queuedCount, isOnline, isWaitingToSync, isStoreUnavailable, enqueue, retry, hold, release, discard, clearAccount, subscribeSent],
   );
 }

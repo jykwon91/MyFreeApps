@@ -149,7 +149,7 @@ describe("the outbox drainer", () => {
     expect(data.rows.size).toBe(0);
   });
 
-  it("lets later notes go past one the server keeps failing, and caps that one's wait after 8 failures", async () => {
+  it("lets later notes go past one the server keeps failing, whose own waits double to 5 minutes", async () => {
     const data = memoryOutboxRows();
     await seed(data, note("bad"));
     const h = harness(data, 0.5);
@@ -172,9 +172,10 @@ describe("the outbox drainer", () => {
       // The wake-up's send settles a few promises later.
       while ((row(data, "bad")?.next_at ?? 0) <= Date.now()) await jest.advanceTimersByTimeAsync(0);
     }
-    // Three quarters (the jitter at 0.5) of 2, 4, 8 ... s as the failures mount, then of the full 5 minutes from the 8th on.
+    // Three quarters (the jitter at 0.5) of 2, 4, 8 ... s as the failures mount, up to the 5 minute cap.
     expect(waits.slice(0, 4)).toEqual([1_500, 3_000, 6_000, 12_000]);
-    expect(waits.slice(6)).toEqual([96_000, 225_000, 225_000]);
+    expect(waits.slice(6)).toEqual([96_000, 192_000, 225_000]);
+    expect(row(data, "bad")?.attempts).toBe(10);
     expect(row(data, "bad")?.state).toBe("queued");
   });
 
@@ -419,15 +420,22 @@ describe("the outbox drainer", () => {
     expect(h.sends).toEqual(["b", "a"]);
   });
 
-  it("comes back shortly when the store fails under it, and never drops the note", async () => {
+  it("comes back, backing off, when the store fails under it, and never drops the note", async () => {
     const data = memoryOutboxRows();
     await seed(data, note("a"));
     const store = memoryOutboxStore(data);
     let isBroken = true;
+    let listCalls = 0;
     const errors: unknown[] = [];
     const sends: string[] = [];
     const drainer = createOutboxDrainer({
-      store: { ...store, list: (accountId) => (isBroken ? Promise.reject(new Error("disk I/O")) : store.list(accountId)) },
+      store: {
+        ...store,
+        list: (accountId) => {
+          listCalls += 1;
+          return isBroken ? Promise.reject(new Error("disk I/O")) : store.list(accountId);
+        },
+      },
       send: async (entry) => {
         sends.push(entry.client_id);
         return sentOf(entry);
@@ -447,8 +455,16 @@ describe("the outbox drainer", () => {
     expect(errors).toHaveLength(1);
     expect(sends).toEqual([]);
 
+    // Still failing: it comes back after 1 s, then 2 s, then 4 s (random 0, half of each step), reporting the streak once.
+    await jest.advanceTimersByTimeAsync(1_000);
+    await jest.advanceTimersByTimeAsync(1_999);
+    expect(errors).toHaveLength(1);
+    const listsBefore = listCalls;
+    await jest.advanceTimersByTimeAsync(1);
+    expect(listCalls).toBe(listsBefore + 1);
+
     isBroken = false;
-    await jest.advanceTimersByTimeAsync(2_000);
+    await jest.advanceTimersByTimeAsync(4_000);
     expect(sends).toEqual(["a"]);
     expect(data.rows.size).toBe(0);
   });

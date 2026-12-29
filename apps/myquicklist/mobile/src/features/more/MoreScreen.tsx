@@ -4,6 +4,7 @@ import { ScrollView } from "react-native";
 import { MORE_COPY } from "../../constants/more";
 import { TEST_IDS } from "../../constants/testIds";
 import { OUTBOX_COPY } from "../../constants/outbox";
+import { signOutConfirmBody } from "../../utils/signOutConfirmBody";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
 import { useOutbox } from "../outbox/useOutbox";
 
@@ -11,26 +12,31 @@ import { useOutbox } from "../outbox/useOutbox";
  * The third tab: sign out (after a confirm), and which version this is. A
  * delete still waiting on its Undo is sent first, while the session can. With
  * notes still on the phone, the confirm says how many will be lost; signing
- * out anyway clears them, so the next account never sends them.
+ * out anyway clears them. If the phone's store of notes won't open, the confirm
+ * says they couldn't be checked, and signing out is still allowed.
  */
 export default function MoreScreen() {
   const { colors, spacing } = useTheme();
   const { showToast } = useToast();
   const { flush } = useDeferredDelete();
-  const { entries: unsynced, clearAccount } = useOutbox();
+  const { entries: unsynced, clearAccount, isStoreUnavailable } = useOutbox();
   const signOutThisPhone = useSignOutThisPhone(({ message, variant }) => showToast(message, variant));
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  async function signOut(): Promise<void> {
+  // `isUnchecked`: the confirm said the phone's notes couldn't be checked, and the user chose to sign out anyway.
+  async function signOut(isUnchecked: boolean): Promise<void> {
     setIsSigningOut(true);
     try {
       await flush();
       try {
         await clearAccount();
       } catch {
-        // Signed out with them still there, the next account could find them: stay signed in, notes intact.
-        showToast(OUTBOX_COPY.signOutFailed, "error");
-        return;
+        // They were counted and couldn't be cleared: stay signed in, notes intact. (They stay this account's
+        // either way: no other account ever reads or sends them.)
+        if (!isUnchecked) {
+          showToast(OUTBOX_COPY.signOutFailed, "error");
+          return;
+        }
       }
       await signOutThisPhone();
     } finally {
@@ -39,10 +45,10 @@ export default function MoreScreen() {
   }
 
   function confirmSignOut(): void {
-    const body = unsynced.length === 0 ? MORE_COPY.confirmBody : OUTBOX_COPY.signOutWaiting(unsynced.length);
-    askChoice(MORE_COPY.confirmTitle, body, [
+    const isUnchecked = isStoreUnavailable;
+    askChoice(MORE_COPY.confirmTitle, signOutConfirmBody(isUnchecked, unsynced.length), [
       { text: MORE_COPY.cancel, style: "cancel" },
-      { text: MORE_COPY.signOut, style: "destructive", onPress: () => void signOut() },
+      { text: MORE_COPY.signOut, style: "destructive", onPress: () => void signOut(isUnchecked) },
     ]);
   }
 

@@ -176,9 +176,11 @@ clearing them. A separate "discard unsynced notes" control is out of scope for n
 the email trimmed and lowercased (the phone's session has no server user id), so signing back in with
 different capitals finds the same notes.
 
-If the store can't be opened or written, Save sends the note straight away (the website's path, same
-`client_id` on a retry of the same words) and says the phone couldn't keep it; the open is retried with
-backoff on the next use. Each note backs off on its own: one the server keeps failing doesn't hold the
+If the store can't be opened or written, Save sends the note straight away and says the phone couldn't
+keep it; the words stay in the box (taking no typing) until the server answers. The open is retried with
+backoff on the next use; signing out is still allowed then, with a confirm saying the notes couldn't be
+checked. One capture (`client_id` + `captured_at`) belongs to the words in the box until it's stored or
+confirmed sent, whichever path Save takes, so a send whose answer was lost is never a second note. Each note backs off on its own: one the server keeps failing doesn't hold the
 rest. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
 table's layout is `PRAGMA user_version` 1.
 

@@ -1,4 +1,4 @@
-import { OUTBOX_FAILURES_BEFORE_CAP, OUTBOX_FIRST_BACKOFF_MS, OUTBOX_STATE, SEND_OUTCOME } from "@myquicklist/api-client/constants/outbox";
+import { OUTBOX_STATE, SEND_OUTCOME } from "@myquicklist/api-client/constants/outbox";
 import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-entry";
 import type { SendOutcome } from "@myquicklist/api-client/types/outbox/send-outcome";
 import { backoffDelay } from "@myquicklist/api-client/utils/backoffDelay";
@@ -17,8 +17,7 @@ import type { OutboxDrainerDeps } from "../../types/OutboxDrainerDeps";
  * a wake-up is set for the soonest wait to end.
  *
  * Got through: the row goes. No answer, a server error, 408 or 429: the note waits 2 s, doubling to 5 min, jittered,
- * and at least as long as a Retry-After (up to an hour); after 8 failures of one note in one run of the app it waits
- * the full 5 min every time. 401: it stops, notes kept, until resume. Any other refusal: the note is marked failed
+ * and at least as long as a Retry-After (up to an hour). 401: it stops, notes kept, until resume. Any other refusal: the note is marked failed
  * and never sent again unless the owner asks. When the network comes back, every note goes once at once, whatever
  * its wait. Only one run at a time: a drain asked for while one runs is folded into it. It sends nothing while the
  * phone says it's offline, or for another account.
@@ -35,8 +34,8 @@ export function createOutboxDrainer(deps: OutboxDrainerDeps): OutboxDrainer {
   let isPassWaived = false;
   // Notes sent in this pass: none goes twice in one.
   const tried = new Set<string>();
-  // Failed sends of each note in this run of the app.
-  const failures = new Map<string, number>();
+  // Runs in a row the store failed in, for its own backoff; reported once per streak.
+  let storeFailures = 0;
   let wake: ReturnType<typeof setTimeout> | null = null;
 
   function clearWake(): void {
@@ -71,23 +70,20 @@ export function createOutboxDrainer(deps: OutboxDrainerDeps): OutboxDrainer {
   async function settle(entry: OutboxEntry, outcome: SendOutcome): Promise<DrainStep> {
     switch (outcome.kind) {
       case SEND_OUTCOME.SENT:
-        failures.delete(entry.client_id);
         await deps.store.remove(entry.client_id);
         deps.onSent(outcome.entry);
         return DRAIN_STEP.NEXT;
       case SEND_OUTCOME.RETRY: {
-        const failed = (failures.get(entry.client_id) ?? 0) + 1;
-        failures.set(entry.client_id, failed);
-        const steps = failed >= OUTBOX_FAILURES_BEFORE_CAP ? Number.POSITIVE_INFINITY : failed;
-        const nextAt = deps.now() + backoffDelay(steps, deps.random(), outcome.retryAfterMs);
-        await deps.store.update(entry.client_id, { attempts: entry.attempts + 1, next_at: nextAt });
+        // The note's own count, kept on the phone, so a relaunch doesn't start its backoff over.
+        const attempts = entry.attempts + 1;
+        const nextAt = deps.now() + backoffDelay(attempts, deps.random(), outcome.retryAfterMs);
+        await deps.store.update(entry.client_id, { attempts, next_at: nextAt });
         return DRAIN_STEP.NEXT;
       }
       case SEND_OUTCOME.PAUSE:
         isPaused = true;
         return DRAIN_STEP.WAIT;
       case SEND_OUTCOME.POISON:
-        failures.delete(entry.client_id);
         await deps.store.update(entry.client_id, { state: OUTBOX_STATE.FAILED });
         return DRAIN_STEP.NEXT;
     }
@@ -128,11 +124,12 @@ export function createOutboxDrainer(deps: OutboxDrainerDeps): OutboxDrainer {
     wake = setTimeout(() => void drain(), soonest);
   }
 
-  // The store failed mid-run: whatever was sent is safe (the server dedupes), so just come back shortly.
+  // The store failed mid-run: whatever was sent is safe (the server dedupes), so come back later, backing off.
   function retrySoon(error: unknown): void {
-    deps.onStoreError(error);
+    storeFailures += 1;
+    if (storeFailures === 1) deps.onStoreError(error);
     clearWake();
-    if (!isStopped) wake = setTimeout(() => void drain(), OUTBOX_FIRST_BACKOFF_MS);
+    if (!isStopped) wake = setTimeout(() => void drain(), backoffDelay(storeFailures, deps.random(), null));
   }
 
   async function run(): Promise<void> {
@@ -146,6 +143,7 @@ export function createOutboxDrainer(deps: OutboxDrainerDeps): OutboxDrainer {
         isPassWaived = false;
       } while (isAskedAgain && canSend());
       await scheduleWake();
+      storeFailures = 0;
     } catch (error: unknown) {
       retrySoon(error);
       return;
