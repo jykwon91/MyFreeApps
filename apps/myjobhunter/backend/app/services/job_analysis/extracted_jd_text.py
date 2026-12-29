@@ -4,9 +4,8 @@ Split out of ``job_analysis_service`` (no-growth split).
 """
 from __future__ import annotations
 
-import re
-
 from app.services.extraction.jd_url_extractor import ExtractedJD
+from app.services.text.html_text import html_to_text
 
 
 def join_extracted_text(extracted: ExtractedJD) -> str:
@@ -28,25 +27,7 @@ def join_extracted_text(extracted: ExtractedJD) -> str:
     if extracted.summary:
         parts.append(f"Summary:\n{extracted.summary}")
     if extracted.description_html:
-        parts.append(f"Description:\n{_strip_html(extracted.description_html)}")
+        parts.append(f"Description:\n{html_to_text(extracted.description_html, keep_line_breaks=True)}")
     if extracted.requirements_text:
         parts.append(f"Requirements:\n{extracted.requirements_text}")
     return "\n\n".join(parts).strip()
-
-
-def _strip_html(html: str) -> str:
-    """Best-effort HTML → text. Mirrors the AddApplicationDialog's
-    ``stripHtml`` so the prompt sees the same text body the form would."""
-    text = re.sub(r"<\s*br\s*/?\s*>", "\n", html, flags=re.I)
-    text = re.sub(r"<\s*/?\s*(p|li|div|h[1-6])[^>]*>", "\n", text, flags=re.I)
-    text = re.sub(r"<[^>]+>", "", text)
-    text = (
-        text.replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", '"')
-        .replace("&#39;", "'")
-    )
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip()
