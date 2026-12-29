@@ -9,6 +9,7 @@ import type { SignedLeaseAttachment } from "@mybookkeeper/api-client/types/lease
 import type { SignedLeaseSummary } from "@mybookkeeper/api-client/types/lease/signed-lease-summary";
 import SignedLeaseStatusBadge from "@/app/features/leases/SignedLeaseStatusBadge";
 import AttachmentViewer from "@/app/features/leases/AttachmentViewer";
+import { leaseDocuments } from "@mybookkeeper/api-client/utils/leaseDocuments";
 import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
 import LinkedLeaseDocumentsBody from "./LinkedLeaseDocumentsBody";
 import { useLinkedLeaseDocumentsMode } from "./useLinkedLeaseDocumentsMode";
@@ -17,8 +18,6 @@ export interface LinkedLeaseDocumentsProps {
   lease: SignedLeaseSummary;
   canWrite?: boolean;
 }
-
-const RECEIPT_KIND = "rent_receipt";
 
 /**
  * Lists a single linked lease's NON-RECEIPT attachments inline on the
@@ -43,9 +42,7 @@ export default function LinkedLeaseDocuments({ lease, canWrite = false }: Linked
           lease.ends_on ? formatLongDate(lease.ends_on) : "—"
         }`
       : null;
-  const attachments = (detail?.attachments ?? []).filter(
-    (att) => att.kind !== RECEIPT_KIND,
-  );
+  const attachments = leaseDocuments(detail?.attachments);
 
   const mode = useLinkedLeaseDocumentsMode({ isLoading, attachments });
 
