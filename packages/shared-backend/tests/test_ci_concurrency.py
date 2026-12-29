@@ -78,6 +78,18 @@ def _runner_jobs() -> list[tuple[str, dict[Any, Any]]]:
     ]
 
 
+def _has_timeout(job: dict[Any, Any]) -> bool:
+    timeout = job.get("timeout-minutes")
+    return isinstance(timeout, int) or (isinstance(timeout, str) and timeout.startswith("${{"))
+
+
 @pytest.mark.parametrize(("name", "job"), _runner_jobs(), ids=lambda v: v if isinstance(v, str) else "")
 def test_every_runner_job_has_a_timeout(name: str, job: dict[Any, Any]) -> None:
-    assert isinstance(job.get("timeout-minutes"), int), name
+    assert _has_timeout(job), f"{name}: set timeout-minutes"
+
+
+def test_a_timeout_expression_counts_and_a_missing_one_does_not() -> None:
+    assert _has_timeout({"timeout-minutes": "${{ inputs.minutes }}"})
+    assert _has_timeout({"timeout-minutes": 5})
+    assert not _has_timeout({})
+    assert not _has_timeout({"timeout-minutes": "soon"})

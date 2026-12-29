@@ -29,8 +29,10 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # A hung run holds the deploy-landing group and blocks every later deploy; the default is 6h.
-    timeout-minutes: 20
+    # Longer than the 30m SSH command limit (which holds the lock wait), so the clear
+    # 'earlier deploy is wedged' error fires first. A hung run holds the deploy-landing group;
+    # the default is 6h.
+    timeout-minutes: 35
     # Only a CI run for a push to main that SUCCEEDED, or a manual run from
     # main (the VPS fetches main; another branch's commit would fail there).
     if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
