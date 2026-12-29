@@ -276,7 +276,7 @@ class TestFailOpenIsVisible:
         assert "skipped for 1 of 1 postings" in caplog.text
         assert f"['{label}']" in caplog.text
 
-    def test_non_dollar_skips_are_counted_by_currency_in_their_own_line(
+    def test_non_dollar_skips_are_counted_by_kind_in_their_own_line(
         self, caplog: pytest.LogCaptureFixture,
     ) -> None:
         source_id = uuid.uuid4()
@@ -296,7 +296,7 @@ class TestFailOpenIsVisible:
         lines = [r.getMessage() for r in caplog.records if r.name == self._LOGGER]
         assert lines == [
             f"salary floor skipped for 5 of 7 postings (not a USD salary) source={source_id} "
-            "currencies=['CAD', 'GBP', 'missing', 'unrecognised']",
+            "currencies=['missing', 'other', 'unrecognised']",
         ]
         assert "script" not in lines[0]
 

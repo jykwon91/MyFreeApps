@@ -23,10 +23,10 @@ def _period_label(period: object) -> str:
 
 
 def _currency_label(currency: object) -> str:
-    """The currency's ISO code, or a fixed label when it has none, so the log never echoes posting data."""
+    """A fixed label for a currency that can't meet the dollar floor, so the log never echoes posting data."""
     if currency is None:
         return "missing"
-    return normalize_currency_code(currency) or "unrecognised"
+    return "other" if normalize_currency_code(currency) else "unrecognised"
 
 
 def apply_post_fetch_filters(
