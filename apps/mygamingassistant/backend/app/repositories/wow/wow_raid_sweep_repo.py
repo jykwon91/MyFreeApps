@@ -25,9 +25,11 @@ _FINISHED_RENDER_LOCK_NAMESPACE: Final = lock_int(b"wow_raid_event.finished_rend
 
 
 async def next_unrendered_finished(
-    db: AsyncSession, now: datetime, *, started_after: datetime, skip: Collection[uuid.UUID]
+    db: AsyncSession, now: datetime, *, completed_after: datetime, skip: Collection[uuid.UUID]
 ) -> uuid.UUID | None:
-    """The id of the earliest completed raid whose post isn't shown as finished yet, started in ``(started_after, now]``.
+    """The id of the earliest started, completed raid whose post isn't shown as finished yet and whose row last
+    changed after *completed_after* (completing it is the last change before its first render, so this is "completed
+    since": a raid completed late, after an outage or a fixed poison row, still gets its attempts).
 
     Not row-locked (see :func:`claim_finished_render`).  *skip* holds the raids this run already tried, so one whose
     edit keeps failing doesn't block the raids behind it.
@@ -38,7 +40,7 @@ async def next_unrendered_finished(
             WowRaidEvent.status == "completed",
             WowRaidEvent.finished_rendered_at.is_(None),
             WowRaidEvent.starts_at <= now,
-            WowRaidEvent.starts_at > started_after,
+            WowRaidEvent.updated_at > completed_after,
             WowRaidEvent.id.not_in(skip),
         )
         .order_by(WowRaidEvent.starts_at, WowRaidEvent.id)

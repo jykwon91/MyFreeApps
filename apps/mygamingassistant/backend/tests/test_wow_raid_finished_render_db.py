@@ -5,10 +5,11 @@ Every timestamp is in 2001, so no real row in the shared local test database is 
 from __future__ import annotations
 
 import uuid
+import logging
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -107,18 +108,6 @@ async def test_a_raid_whose_completion_raises_does_not_block_the_raids_behind_it
     assert poison.status == "scheduled" and healthy.status == "completed" and healthy.finished_rendered_at is not None
 
 
-async def test_a_raid_that_started_before_the_window_is_not_retried(
-    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
-) -> None:
-    db = bound_unit_of_work
-    event = await _started_raid(db, hours_ago=raid_sweeps.FINISHED_RENDER_WINDOW.total_seconds() / 3600 + 1)
-    await wow_raid_event_repo.mark_completed(db, event)
-
-    stats = await process_due_notifications(now=_NOW)
-
-    assert stats.finished_rendered == 0 and fake_discord.public_edits() == []
-
-
 async def test_a_completed_raid_with_no_post_is_stamped_without_an_edit(
     bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
 ) -> None:
@@ -139,8 +128,11 @@ async def test_refresh_says_whether_the_edit_landed(
     event = await _started_raid(db)
     assert await raid_publisher.refresh_public_message(event.id) is True
 
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", 500, 0)
+    assert await raid_publisher.refresh_public_message(event.id) is False  # Discord's own error: may work later
+
     fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", 403, 50013)
-    assert await raid_publisher.refresh_public_message(event.id) is False
+    assert await raid_publisher.refresh_public_message(event.id) is True  # refused for good: nothing left to show
 
     assert await raid_publisher.refresh_public_message(uuid.uuid4()) is True  # no such raid: nothing to show
 
@@ -161,3 +153,91 @@ async def test_a_raid_another_worker_already_stamped_is_not_claimed_again(bound_
     await wow_raid_sweep_repo.set_finished_rendered(db, event.id, _NOW)
 
     assert await wow_raid_sweep_repo.claim_finished_render(db, event.id) is False
+
+
+@pytest.mark.parametrize(("status", "code"), [(403, 50013), (403, 50001), (404, 10003), (404, 10004)])
+async def test_a_refusal_retrying_cannot_change_is_stamped_and_logged_once(
+    status: int, code: int, bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, caplog: pytest.LogCaptureFixture
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db)
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", status, code)
+
+    with caplog.at_level(logging.INFO):
+        first = await process_due_notifications(now=_NOW)
+        again = await process_due_notifications(now=_NOW + timedelta(minutes=1))
+
+    assert (first.finished_rendered, again.finished_rendered) == (1, 0)
+    await db.refresh(event)
+    assert event.finished_rendered_at is not None
+    patches = [call for call in fake_discord.calls if call.method == "PATCH"]
+    assert len(patches) == 1
+    refusals = [r for r in caplog.records if "refused the edit" in r.getMessage()]
+    assert len(refusals) == 1 and refusals[0].levelno == logging.WARNING
+
+
+async def test_a_retried_edit_is_logged_below_warning(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord, caplog: pytest.LogCaptureFixture
+) -> None:
+    await _started_raid(bound_unit_of_work)
+    fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/{_POST}", 500, 0)
+
+    with caplog.at_level(logging.INFO):
+        await process_due_notifications(now=_NOW)
+
+    # (The shared Discord client logs its own line for every failed call; the sweep and the publisher stay quiet.)
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING and r.name.startswith("app.")] == []
+
+
+async def test_a_raid_completed_late_still_gets_its_post_edited(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    """A worker outage, or a fixed poison row, completes a raid days after it started."""
+    db = bound_unit_of_work
+    event = await _started_raid(db, hours_ago=80)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    assert (stats.completed_events, stats.finished_rendered) == (1, 1)
+    await db.refresh(event)
+    assert event.finished_rendered_at is not None and len(fake_discord.public_edits()) == 1
+
+
+async def test_the_retry_window_counts_from_completion_not_from_the_start(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    event = await _started_raid(db, hours_ago=8)
+    await wow_raid_event_repo.mark_completed(db, event)
+    await db.flush()
+    await db.execute(
+        update(WowRaidEvent).where(WowRaidEvent.id == event.id).values(
+            updated_at=_NOW - raid_sweeps.FINISHED_RENDER_WINDOW - timedelta(hours=1)
+        )
+    )
+
+    assert (await process_due_notifications(now=_NOW)).finished_rendered == 0
+    assert fake_discord.public_edits() == []
+
+    await db.execute(
+        update(WowRaidEvent).where(WowRaidEvent.id == event.id).values(
+            updated_at=_NOW - raid_sweeps.FINISHED_RENDER_WINDOW + timedelta(hours=1)
+        )
+    )
+    assert (await process_due_notifications(now=_NOW)).finished_rendered == 1
+
+
+async def test_a_discord_outage_ends_the_step_after_a_few_failures_and_the_database_steps_still_run(
+    bound_unit_of_work: AsyncSession, fake_discord: FakeDiscord
+) -> None:
+    db = bound_unit_of_work
+    raids = 5
+    for i in range(raids):
+        await _started_raid(db, hours_ago=8 + i, message_id=f"90{i:02d}")
+        fake_discord.fail("PATCH", f"/channels/{CHANNEL}/messages/90{i:02d}", 500, 0)
+
+    stats = await process_due_notifications(now=_NOW)
+
+    patches = [call for call in fake_discord.calls if call.method == "PATCH"]
+    assert len(patches) == raid_sweeps.FINISHED_RENDER_MAX_FAILURES
+    assert (stats.completed_events, stats.finished_rendered, stats.attendance_recorded) == (raids, 0, raids)

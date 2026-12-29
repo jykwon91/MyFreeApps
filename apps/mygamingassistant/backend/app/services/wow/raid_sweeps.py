@@ -27,12 +27,14 @@ this tick, and the outbox drains as usual.
    raids behind it.
 3b. **Finished posts.**  Each completed raid whose post isn't shown as finished
    (``finished_rendered_at`` null) is re-rendered, and stamped only once Discord
-   took the edit (``raid_publisher.refresh_public_message`` returns True), so a
-   crash between step 3's commit and the edit, or a refused or unanswered edit,
-   is tried again next tick.  Not row-locked (Discord is slow): two workers may
-   both edit a post, which is harmless.  Raids that started more than
-   ``FINISHED_RENDER_WINDOW`` ago are given up on, so a post that can never be
-   edited doesn't make every tick retry it.
+   took the edit or there is nothing left to edit (``raid_publisher.refresh_public_message``
+   returns True: a refusal retrying can't change, such as a removed bot or a deleted
+   channel, is logged once and stamped).  A crash between step 3's commit and the edit,
+   or a timeout, 5xx or 429, is tried again next tick, logged at INFO.  A per-raid
+   advisory lock (``claim_finished_render``) keeps two workers off the same post.  The step
+   stops after ``FINISHED_RENDER_MAX_FAILURES`` failed edits in a run, so a Discord
+   outage doesn't spend the run's budget before the database-only steps below.  Raids
+   completed more than ``FINISHED_RENDER_WINDOW`` ago are given up on.
 4. **Post deletion.**  A completed or cancelled raid whose leader set its post
    to go (Raid: Edit → Advanced → Delete the post) has it deleted that long
    after its end, once: the stamp (``post_deleted_at``) lands first, the
@@ -87,8 +89,10 @@ logger = logging.getLogger(__name__)
 # The most raids each sweep takes a tick; the rest wait for the next.
 SWEEP_CAP: Final = 25
 
-# A completed raid that started longer ago than this is no longer retried when its post can't be edited.
+# A raid completed longer ago than this is no longer retried when its post can't be edited.
 FINISHED_RENDER_WINDOW: Final = timedelta(days=3)
+# Failed finished-post edits after which a run stops re-rendering (each can wait out the REST timeout).
+FINISHED_RENDER_MAX_FAILURES: Final = 3
 
 SessionScope = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 Clock = Callable[[], datetime]
@@ -118,7 +122,7 @@ async def run_before_claims(scope: SessionScope, clock: Clock, stats: RunStats, 
         logger.exception("raid_notifications: completing finished raids failed")
 
     try:
-        await _sweep(functools.partial(_render_finished_one, tried=set()), scope, clock, stats, stop_at)
+        await _sweep(functools.partial(_render_finished_one, tried=set(), failed=set()), scope, clock, stats, stop_at)
     except Exception:
         logger.exception("raid_notifications: showing finished raids' posts as finished failed")
 
@@ -175,23 +179,30 @@ async def _complete_one(scope: SessionScope, now: datetime, stats: RunStats, *, 
     return True
 
 
-async def _render_finished_one(scope: SessionScope, now: datetime, stats: RunStats, *, tried: set[uuid.UUID]) -> bool:
-    """Show one completed raid's post as finished, then stamp it; *tried* holds this run's attempts.
+async def _render_finished_one(
+    scope: SessionScope, now: datetime, stats: RunStats, *, tried: set[uuid.UUID], failed: set[uuid.UUID]
+) -> bool:
+    """Show one completed raid's post as finished, then stamp it.
 
-    One transaction holds the raid's render claim (another worker's claim means it is theirs this tick) across the
-    edit, and the stamp lands in it only once Discord took the edit.
+    *tried* holds this run's attempts and *failed* the ones that did not land; the step ends at
+    ``FINISHED_RENDER_MAX_FAILURES`` of them.  One transaction holds the raid's render claim across the edit
+    (another worker's claim means the raid is theirs this tick), and the stamp lands in it.
     """
+    if len(failed) >= FINISHED_RENDER_MAX_FAILURES:
+        logger.info("raid_notifications: %d finished-post edits failed this run; the rest wait for the next", len(failed))
+        return False
     async with scope() as db:
         event_id = await wow_raid_sweep_repo.next_unrendered_finished(
-            db, now, started_after=now - FINISHED_RENDER_WINDOW, skip=tried
+            db, now, completed_after=now - FINISHED_RENDER_WINDOW, skip=tried
         )
         if event_id is None:
             return False
         tried.add(event_id)
         if not await wow_raid_sweep_repo.claim_finished_render(db, event_id):
             return True
-        if not await raid_publisher.refresh_public_message(event_id):
-            logger.warning("raid_notifications: raid %s's post is not shown as finished yet; trying next tick", event_id)
+        if not await raid_publisher.refresh_public_message(event_id, retry_log_level=logging.INFO):
+            failed.add(event_id)
+            logger.info("raid_notifications: raid %s's post is not shown as finished yet; trying next tick", event_id)
             return True
         await wow_raid_sweep_repo.set_finished_rendered(db, event_id, now)
     stats.finished_rendered += 1

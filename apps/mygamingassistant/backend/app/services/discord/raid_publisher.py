@@ -228,12 +228,15 @@ async def _post_failed(
 # ---------------------------------------------------------------------------
 
 
-async def refresh_public_message(event_id: uuid.UUID) -> bool:
+async def refresh_public_message(event_id: uuid.UUID, *, retry_log_level: int = logging.WARNING) -> bool:
     """Re-render the public post after a change made outside it (picker, edit, cancel).
 
-    True when the post now shows the raid (the edit landed), or there is no post to show it on: not posted
-    yet, the raid gone, or a post someone deleted that a finished raid doesn't get back.  False when the
-    edit may not have landed (Discord refused it or didn't answer), so a caller that must know can try again.
+    True when the post now shows the raid (the edit landed), or there is nothing left to show it on: not posted
+    yet, the raid gone, a post someone deleted that a finished raid doesn't get back, or a refusal that retrying
+    can't change (a 4xx other than 429: the bot was removed, lost its permissions, the channel is gone; logged
+    once, at WARNING).  False when the edit may still go through later (a timeout, a 5xx, a 429, an unexpected
+    error), so a caller that must know can try again; *retry_log_level* is where such a failure is logged, for
+    a caller that retries on a timer.
     """
     try:
         async with unit_of_work() as db:
@@ -242,7 +245,7 @@ async def refresh_public_message(event_id: uuid.UUID) -> bool:
             # Not posted yet (or post in flight) — post_raid owns the first post.
             return True
         async with rest.make_rest_client() as client:
-            shown = await _edit_or_repost(client, snapshot)
+            shown = await _edit_or_repost(client, snapshot, retry_log_level)
             await raid_extras.sync(client, event_id)
             await raid_pin.sync(client, event_id)
         return shown
@@ -251,8 +254,13 @@ async def refresh_public_message(event_id: uuid.UUID) -> bool:
         return False
 
 
-async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> bool:
-    """Put the raid on its post: True when it shows the raid now, False when that may not have happened."""
+def _worth_retrying(exc: DiscordApiError) -> bool:
+    """Whether a refused edit may succeed later: a rate limit or a Discord-side error, never a 4xx about us."""
+    return exc.status == 429 or exc.status >= 500
+
+
+async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot, retry_log_level: int = logging.WARNING) -> bool:
+    """Put the raid on its post: True when it shows the raid now or nothing more can be done, False to try again."""
     assert snapshot.message_id is not None
     try:
         await rest.bounded(client.edit_message(snapshot.channel_id, snapshot.message_id, snapshot.message))
@@ -260,16 +268,19 @@ async def _edit_or_repost(client: DiscordRestClient, snapshot: _Snapshot) -> boo
     except DiscordApiError as exc:
         if exc.code != UNKNOWN_MESSAGE:
             # The post keeps what it showed before; say which raid it is.
-            logger.warning(
+            retry = _worth_retrying(exc)
+            logger.log(
+                retry_log_level if retry else logging.WARNING,
                 "Raid bot: Discord refused the edit of raid %s's post (status %s, code %s)",
                 snapshot.event_id,
                 exc.status,
                 exc.code,
             )
-            return False
+            return not retry
     except (TimeoutError, httpx.HTTPError) as exc:
-        logger.warning(
-            "Raid bot: editing raid post %s got no answer from Discord (%s)", snapshot.event_id, type(exc).__name__
+        logger.log(
+            retry_log_level,
+            "Raid bot: editing raid post %s got no answer from Discord (%s)", snapshot.event_id, type(exc).__name__,
         )
         return False
 
