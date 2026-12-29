@@ -72,6 +72,7 @@ INTERNAL = {
     "app.services.application.jd_parsing_service",
     "app.services.company.company_research_service",
     "app.services.people.outreach_draft_service",
+    "app.services.job_analysis.extracted_jd_facts",
     "app.services.job_analysis.extracted_jd_text",
     "app.services.job_analysis.job_analysis_service",
     "app.services.resume_refinement.critique_service",

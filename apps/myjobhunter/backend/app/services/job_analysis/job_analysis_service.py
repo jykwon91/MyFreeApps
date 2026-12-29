@@ -82,6 +82,7 @@ from app.services.job_analysis.analysis_reply_fields import (
     validate_dimensions,
     validate_extracted,
 )
+from app.services.job_analysis.extracted_jd_facts import extracted_jd_to_posting_facts
 from app.services.job_analysis.extracted_jd_text import join_extracted_text
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.job_analysis.job_analysis_url_read_error import JobAnalysisUrlReadError
@@ -214,7 +215,7 @@ async def analyze(
         except ValueError as exc:
             raise JobAnalysisInvalidUrlError(str(exc)) from exc
         resolved_jd_text = join_extracted_text(extracted)
-        facts = PostingFacts(title=extracted.title, company=extracted.company, location=extracted.location)
+        facts = extracted_jd_to_posting_facts(extracted)
     else:
         assert jd_text is not None
         source_url = None
