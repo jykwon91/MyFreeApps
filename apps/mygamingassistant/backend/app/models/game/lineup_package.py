@@ -34,7 +34,7 @@ class LineupPackage(Base):
     __table_args__ = (
         CheckConstraint(
             f"side IN {_PACKAGE_SIDES!r}",
-            name="ck_lineuppackage_side",
+            name="ck_lineup_package_side",
         ),
         Index("ix_lineuppackage_game_id", "game_id"),
         Index("ix_lineuppackage_map_id", "map_id"),

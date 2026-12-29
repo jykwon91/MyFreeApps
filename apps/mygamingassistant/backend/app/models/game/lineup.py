@@ -48,8 +48,9 @@ class Lineup(Base):
             name="ck_lineup_status",
         ),
         CheckConstraint(
-            # NULL side is allowed for pending_review/hidden only.
-            f"side IS NULL OR side IN {_LINEUP_SIDES!r}",
+            # A NULL side passes (a CHECK only rejects false); ck_lineup_accepted_classified
+            # requires it for accepted lineups.
+            f"side IN {_LINEUP_SIDES!r}",
             name="ck_lineup_side",
         ),
         CheckConstraint(
