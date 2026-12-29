@@ -69,10 +69,14 @@ export default function TalentCalculator({ data }: { data: TalentClassData }) {
         onPress: () => {
           reset();
           setPicked(null);
-          showUndo(TALENTS_COPY.resetDone(className), () => {
-            // Points spent since the Reset are the player's: only an untouched reset is undone.
-            if (restore(before)) say(TALENT_MESSAGES.buildRestored);
-          });
+          showUndo(
+            TALENTS_COPY.resetDone(className),
+            () => {
+              // Points spent since the Reset are the player's: only an untouched reset is undone.
+              if (restore(before)) say(TALENT_MESSAGES.buildRestored);
+            },
+            TALENT_MESSAGES.undoHint,
+          );
         },
       },
     ]);
