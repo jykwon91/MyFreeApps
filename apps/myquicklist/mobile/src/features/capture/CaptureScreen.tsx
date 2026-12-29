@@ -88,7 +88,7 @@ export default function CaptureScreen() {
       }),
     [subscribeSent, announce],
   );
-  const capture = useCaptureSave();
+  const capture = useCaptureSave(announce);
   const { saveDraft } = capture;
   const saveFromBox = useCallback((): void => {
     if (!saveDraft()) return;

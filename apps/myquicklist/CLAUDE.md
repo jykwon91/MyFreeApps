@@ -161,7 +161,8 @@ On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outb
 module with SQL) before anything is sent; `drainOutbox.ts` sends one note at a time, oldest first, always
 with the note's own `client_id` and `captured_at`, so the server dedupes a resend. Sent: the row goes. No
 answer, 5xx, 408, 429: exponential backoff (2 s doubling to 5 min, jittered, at least Retry-After); a
-reconnect sends at once. 401 with the sign-in over: pause until the next sign-in. Any other 4xx: the row
+reconnect sends at once. 401 with the sign-in over: pause until the next sign-in or the app's return to the
+foreground (a 401 the sign-in couldn't be renewed for, server unreachable, reads as no answer and backs off). Any other 4xx: the row
 is marked `failed` and only the owner's Try again sends it again. The cap is `OUTBOX_LIMIT` (500).
 Edits (move, tick, tag) are never queued; a note still on the phone can only be deleted.
 
@@ -169,6 +170,17 @@ Edits (move, tick, tag) are never queued; a note still on the phone can only be 
 keyed by the account (`account_id` = the signed-in email). That's acceptable for a single-user phone:
 only the account that wrote a note ever sends it, and signing out (after a confirm that says how many
 notes will be lost) clears that account's rows. Never log note text from the outbox: error types only.
+Notes from a session the server ended stay on the phone (readable by anyone with the unlocked phone and
+the app's data) until the same account signs in again, when they sync, or someone signs out and confirms
+clearing them. A separate "discard unsynced notes" control is out of scope for now. The account key is
+the email trimmed and lowercased (the phone's session has no server user id), so signing back in with
+different capitals finds the same notes.
+
+If the store can't be opened or written, Save sends the note straight away (the website's path, same
+`client_id` on a retry of the same words) and says the phone couldn't keep it; the open is retried with
+backoff on the next use. Each note backs off on its own: one the server keeps failing doesn't hold the
+rest. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
+table's layout is `PRAGMA user_version` 1.
 
 ## Deployment
 

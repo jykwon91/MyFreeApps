@@ -15,9 +15,14 @@ let current: ReturnType<typeof makeStore> | null = null;
 
 /**
  * Renders a screen as the app does: under the gesture root, with its own store, the toast host, the outbox (in
- * memory: pass `outbox` to keep its rows across renders, or to look at them) and the shared delete-with-Undo.
+ * memory: pass `outbox` to keep its rows across renders, or to look at them, or `openStore` to open it another way)
+ * and the shared delete-with-Undo.
  */
-export async function renderScreen(screenElement: ReactElement, outbox: OutboxStore = memoryOutboxStore()): Promise<ReturnType<typeof makeStore>> {
+export async function renderScreen(
+  screenElement: ReactElement,
+  outbox: OutboxStore = memoryOutboxStore(),
+  openStore: () => Promise<OutboxStore> = () => Promise.resolve(outbox),
+): Promise<ReturnType<typeof makeStore>> {
   // Jest's AppState mock has no state of its own; a phone opening the app is "active".
   Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
   current = makeStore();
@@ -25,7 +30,7 @@ export async function renderScreen(screenElement: ReactElement, outbox: OutboxSt
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Provider store={current}>
         <ToastProvider bottomOffset={0}>
-          <OutboxProvider openStore={() => Promise.resolve(outbox)}>
+          <OutboxProvider openStore={openStore}>
             <DeferredDeleteProvider>{screenElement}</DeferredDeleteProvider>
           </OutboxProvider>
         </ToastProvider>

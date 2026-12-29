@@ -10,7 +10,7 @@ import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Alert, type AlertButton } from "react-native";
+import { AccessibilityInfo, Alert, AppState, type AlertButton, type AppStateStatus } from "react-native";
 import CaptureScreen from "../src/features/capture/CaptureScreen";
 import ListsScreen from "../src/features/lists/ListsScreen";
 import MoreScreen from "../src/features/more/MoreScreen";
@@ -35,13 +35,15 @@ jest.mock("expo-haptics", () => ({
 // The signed-in account, which a test can change, as signing in as someone else does. The store subscribes as it's
 // imported, before this file's own variables exist, so the listeners live in the mock.
 let mockAccount: string | null = "a@example.com";
+// What renewing the sign-in after a 401 comes to: "signed_out" makes the 401 stand.
+let mockRefresh = "unavailable";
 jest.mock("../src/lib/session", () => {
   const listeners = new Set<() => void>();
   return {
     sessionListeners: listeners,
     session: {
       tokenStore: { get: () => null, set: () => {}, clear: () => {} },
-      refreshSession: () => Promise.resolve("unavailable"),
+      refreshSession: () => Promise.resolve(mockRefresh),
       currentAccount: () => mockAccount,
       getState: () => ({ status: "signedIn", email: mockAccount, sessionId: "s" }),
       subscribe: (listener: () => void) => {
@@ -113,6 +115,7 @@ async function showCapture(store: OutboxStore = memoryOutboxStore(data)): Promis
 beforeEach(() => {
   mockIds = 0;
   mockAccount = ALICE;
+  mockRefresh = "unavailable";
   data = memoryOutboxRows();
   saveReply = savedReply;
   onServer = [];
@@ -223,15 +226,148 @@ describe("saving with the outbox", () => {
     expect(posts()).toHaveLength(0);
   });
 
-  it("puts the words back in the box when the phone couldn't keep the note", async () => {
+  it("never fails a save the phone stored: a read of the outbox failing afterwards still leaves one note, sent once", async () => {
+    let isReadBroken = false;
+    const real = memoryOutboxStore(data);
+    const flaky: OutboxStore = {
+      ...real,
+      list: (accountId) => (isReadBroken ? Promise.reject(new Error("disk I/O")) : real.list(accountId)),
+    };
+    await showCapture(flaky);
+    isReadBroken = true;
+
+    await save("oat milk");
+
+    expect(field().props.value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+    expect(data.rows.size).toBe(1);
+    // Pressing Save again on an empty box makes nothing; reads come back and the one note goes.
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    isReadBroken = false;
+    await waitFor(() => expect(posts()).toHaveLength(1), { timeout: 5_000 });
+    expect(posts()[0]?.body.client_id).toBe("uuid-1");
+    await waitFor(() => expect(data.rows.size).toBe(0));
+  });
+
+  it("sends the note straight away when the phone can't store it, and says so", async () => {
     const broken: OutboxStore = { ...memoryOutboxStore(data), add: () => Promise.reject(new Error("disk full")) };
     await showCapture(broken);
 
     await save("oat milk");
 
-    expect(await screen.findByRole("alert", { name: "Couldn't keep this note on the phone. It's still in the box, so press Save to try again." })).toBeTruthy();
+    expect(await screen.findByRole("alert", { name: "Couldn't store this note on the phone, so it was sent straight away." })).toBeTruthy();
+    expect(posts()).toHaveLength(1);
+    expect(field().props.value).toBe("");
+  });
+
+  it("puts the words back when the phone can't store the note and sending it fails too, and a retry is the same note", async () => {
+    saveReply = () => ({ status: 503, data: {} });
+    const broken: OutboxStore = { ...memoryOutboxStore(data), add: () => Promise.reject(new Error("disk full")) };
+    await showCapture(broken);
+
+    await save("oat milk");
+
+    expect(await screen.findByRole("alert", { name: "Couldn't store this note on the phone or send it. It's still in the box, so press Save to try again." })).toBeTruthy();
     expect(field().props.value).toBe("oat milk");
-    expect(posts()).toHaveLength(0);
+    saveReply = savedReply;
+    await fireEvent.press(screen.getByTestId("capture-save"));
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    const [first, again] = posts().map((request) => request.body.client_id);
+    expect(again).toBe(first);
+  });
+
+  it("tries opening storage that failed to open again, after a wait, and then keeps notes on the phone", async () => {
+    jest.useFakeTimers();
+    let opens = 0;
+    const store = memoryOutboxStore(data);
+    const openStore = () => (++opens === 1 ? Promise.reject(new Error("can't open")) : Promise.resolve(store));
+    await renderScreen(<CaptureScreen />, store, openStore);
+    await screen.findByText("Just captured");
+
+    // Not open: the note is sent straight away, and the open isn't tried again at once.
+    await save("milk");
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(opens).toBe(1);
+    expect(data.writes).toEqual([]);
+
+    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    await setNetwork(false);
+    await save("eggs");
+    await waitFor(() => expect(data.writes).toHaveLength(1));
+    expect(data.writes[0]).toMatch(/^add /);
+    expect(opens).toBe(2);
+    expect(posts()).toHaveLength(1);
+  });
+
+  it("says aloud that an offline note is on the phone", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    await showCapture();
+    await setNetwork(false);
+
+    await save("oat milk");
+
+    await waitFor(() => expect(announce.mock.calls.some(([text]) => text === "Saved on this phone. It will sync when you're back online.")).toBe(true));
+  });
+});
+
+describe("waiting to sync", () => {
+  it("says Waiting to sync while every note waits out a long Retry-After", async () => {
+    saveReply = () => ({ status: 429, data: {}, headers: { "retry-after": "60" } });
+    await seed(note("c1"));
+    await showCapture();
+
+    expect(await screen.findByText("Waiting to sync 1…")).toBeTruthy();
+  });
+
+  it("doesn't count a note waiting on its delete's Undo", async () => {
+    await showCapture();
+    await setNetwork(false);
+    await save("oat milk");
+    expect(await screen.findByText("You're offline. New notes stay on this phone and sync when you're back · 1 waiting.")).toBeTruthy();
+
+    await act(async () => fireEvent(screen.getByText("oat milk"), "accessibilityAction", { nativeEvent: { actionName: "delete" } }));
+    expect(await screen.findByText(OFFLINE_EMPTY)).toBeTruthy();
+  });
+
+  it("stops on a 401 with the sign-in over, says Waiting to sync, and tries again back from the background", async () => {
+    mockRefresh = "signed_out";
+    let refuse = true;
+    saveReply = (body) => (refuse ? { status: 401, data: {} } : savedReply(body));
+    await seed(note("c1"));
+    await showCapture();
+
+    expect(await screen.findByText("Waiting to sync 1…")).toBeTruthy();
+    expect(data.rows.size).toBe(1);
+
+    refuse = false;
+    await act(async () => {
+      for (const [type, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+        if (type === "change") (listener as (next: AppStateStatus) => void)("active");
+      }
+    });
+    await waitFor(() => expect(data.rows.size).toBe(0));
+    expect(posts().map((request) => request.body.client_id)).toEqual(["c1", "c1"]);
+  });
+});
+
+describe("account keys", () => {
+  it("finds the notes again when signing back in with different capitals", async () => {
+    await seed(note("c1", { account_id: "jason@x.com" }));
+    mockAccount = " Jason@X.com";
+    await showCapture();
+
+    await waitFor(() => expect(data.rows.size).toBe(0));
+    expect(posts().map((request) => request.body.client_id)).toEqual(["c1"]);
+  });
+
+  it("writes new notes under the trimmed, lowercased email", async () => {
+    mockAccount = "Jason@X.com";
+    await showCapture();
+    await setNetwork(false);
+    await save("oat milk");
+
+    await waitFor(() => expect(data.rows.get("uuid-1")?.account_id).toBe("jason@x.com"));
   });
 });
 
@@ -370,6 +506,29 @@ describe("signing out with notes waiting", () => {
     await act(async () => pressInAlert("Cancel"));
     expect(signOut).not.toHaveBeenCalled();
     expect(data.rows.size).toBe(3);
+  });
+
+  it("stays signed in, notes intact, when the notes can't be cleared", async () => {
+    await seed(note("c1"));
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    isConnected = false;
+    const store: OutboxStore = { ...memoryOutboxStore(data), clearAccount: () => Promise.reject(new Error("disk I/O")) };
+    await renderScreen(
+      <SessionProvider session={SESSION}>
+        <MoreScreen />
+      </SessionProvider>,
+      store,
+    );
+
+    await waitFor(async () => {
+      await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+      expect(Alert.alert).toHaveBeenLastCalledWith(expect.any(String), "1 note hasn't synced and will be lost if you sign out. Sign out anyway?", expect.any(Array), expect.anything());
+    });
+    await act(async () => pressInAlert("Sign out"));
+
+    expect(await screen.findByRole("alert", { name: "Couldn't clear the notes waiting on this phone, so you're still signed in. Try again." })).toBeTruthy();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(data.rows.size).toBe(1);
   });
 
   it("clears only this account's notes when signing out anyway", async () => {

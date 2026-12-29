@@ -1,9 +1,12 @@
-import { ENQUEUE_RESULT, OUTBOX_LIMIT, OUTBOX_STATE } from "@myquicklist/api-client/constants/outbox";
+import { reportClientError } from "@platform/mobile";
+import { ENQUEUE_RESULT, OUTBOX_FIRST_BACKOFF_MS, OUTBOX_LIMIT, OUTBOX_STATE, OUTBOX_SYNCING_WAIT_MS } from "@myquicklist/api-client/constants/outbox";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue-result";
 import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-entry";
 import type { OutboxState } from "@myquicklist/api-client/types/outbox/outbox-state";
 import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import { backoffDelay } from "@myquicklist/api-client/utils/backoffDelay";
+import { outboxWaitMs } from "@myquicklist/api-client/utils/outboxWaitMs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useDispatch } from "react-redux";
@@ -12,30 +15,46 @@ import type { AppDispatch } from "../../lib/store";
 import type { Outbox } from "../../types/Outbox";
 import type { OutboxDrainer } from "../../types/OutboxDrainer";
 import { createMutex } from "../../utils/createMutex";
+import { errorName } from "../../utils/errorName";
 import { isForeground } from "../../utils/isForeground";
-import { signedInAccount } from "../../utils/signedInAccount";
+import { outboxAccount, signedInAccount } from "../../utils/outboxAccount";
 import { createOutboxDrainer } from "./drainOutbox";
 import { sendCaptureWith } from "./sendCapture";
 import { watchNetwork } from "./watchNetwork";
 
 const NO_ENTRIES: readonly OutboxEntry[] = [];
+const NO_IDS: ReadonlySet<string> = new Set();
+
+function without(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(ids);
+  next.delete(id);
+  return next;
+}
 
 /**
  * The outbox behind OutboxProvider: opens the store, runs the one drainer, and sends on launch, on each save, on
  * coming back to the app and on the network coming back. Everything it reads and changes is the signed-in account's
- * alone, so a note is only ever sent as the account that wrote it.
+ * alone, so a note is only ever sent as the account that wrote it. Storage that won't open is tried again, backing
+ * off, on the next use; meanwhile enqueue rejects, so Save can send the note straight away instead.
  */
 export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const dispatch = useDispatch<AppDispatch>();
   const [entries, setEntries] = useState<readonly OutboxEntry[]>(NO_ENTRIES);
   const [isOnline, setIsOnline] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isWaitingToSync, setIsWaitingToSync] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(NO_IDS);
   // Sends, deletes and sign-out's clear take turns, so a delete knows whether its note got through first.
   const [exclusive] = useState(createMutex);
   // Saves take turns among themselves only, for the cap: a save never waits for a send.
   const [saveLock] = useState(createMutex);
-  const storeRef = useRef<Promise<OutboxStore> | null>(null);
+  // The first opener: a new function each render never restarts the outbox.
+  const [opener] = useState(() => openStore);
+  const opening = useRef<Promise<OutboxStore> | null>(null);
+  const openFailures = useRef(0);
+  const nextOpenAt = useRef(0);
+  const lastOpenError = useRef<unknown>(null);
+  const isMounted = useRef(true);
   const drainerRef = useRef<OutboxDrainer | null>(null);
   const isOnlineRef = useRef(true);
   const held = useRef(new Set<string>());
@@ -43,74 +62,136 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const sentIds = useRef(new Map<string, string>());
   const sentListeners = useRef(new Set<(saved: Entry) => void>());
   const reads = useRef(0);
+  const refreshRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const ready = useCallback((): Promise<OutboxStore> => {
-    storeRef.current ??= openStore();
-    return storeRef.current;
-  }, [openStore]);
-
-  // Reads the account's rows again; an answer overtaken by a later read is dropped.
+  // Reads the account's rows again; an answer overtaken by a later read is dropped. Throws if the store does.
   const refresh = useCallback(async (): Promise<void> => {
     const read = ++reads.current;
-    const accountId = session.currentAccount();
-    const store = await ready();
+    const accountId = outboxAccount();
+    const pending = opening.current;
+    if (pending === null) return;
+    // A store that won't open has been reported where it was opened.
+    const store = await pending.catch(() => null);
+    if (store === null) return;
     const next = accountId === null ? NO_ENTRIES : await store.list(accountId);
-    if (read !== reads.current) return;
-    setEntries(next);
+    if (read !== reads.current || !isMounted.current) return;
     const drainer = drainerRef.current;
-    setIsSyncing(drainer?.isDraining() ?? false);
-    setSendingId(drainer?.sendingId() ?? null);
-  }, [ready]);
-
-  const drain = useCallback((): void => {
-    void drainerRef.current?.drain();
+    const sending = drainer?.sendingId() ?? null;
+    const now = Date.now();
+    const waiting = next.filter((entry) => entry.state === OUTBOX_STATE.QUEUED && !held.current.has(entry.client_id));
+    const isPaused = drainer?.isPaused() ?? false;
+    const isBackingOff = sending === null && waiting.length > 0 && waiting.every((entry) => outboxWaitMs(entry.next_at, now) > OUTBOX_SYNCING_WAIT_MS);
+    setEntries(next);
+    setSendingId(sending);
+    setIsWaitingToSync(waiting.length > 0 && (isPaused || isBackingOff));
   }, []);
 
-  useEffect(() => {
-    let isOpen = true;
-    void ready().then((store) => {
-      if (!isOpen) return;
+  // A failed read never fails what asked for it: it's reported (by kind only) and tried again shortly.
+  const refreshSafely = useCallback((): void => {
+    const attempt = (): void => {
+      refresh().catch((error: unknown) => {
+        reportClientError({ description: "Couldn't read the notes waiting on this phone", code: errorName(error) });
+        if (refreshRetry.current !== null || !isMounted.current) return;
+        refreshRetry.current = setTimeout(() => {
+          refreshRetry.current = null;
+          attempt();
+        }, OUTBOX_FIRST_BACKOFF_MS);
+      });
+    };
+    attempt();
+  }, [refresh]);
+
+  const attach = useCallback(
+    (store: OutboxStore): void => {
+      if (drainerRef.current !== null || !isMounted.current) return;
       drainerRef.current = createOutboxDrainer({
         store,
         send: sendCaptureWith(dispatch, Date.now),
         exclusive,
-        accountId: session.currentAccount,
+        accountId: outboxAccount,
         isOnline: () => isOnlineRef.current,
         isHeld: (clientId) => held.current.has(clientId),
         now: Date.now,
         random: Math.random,
-        onChange: () => void refresh(),
+        onChange: refreshSafely,
+        onStoreError: (error) => reportClientError({ description: "Couldn't read or update the notes waiting on this phone", code: errorName(error) }),
         onSent: (saved) => {
           sentIds.current.set(saved.client_id, saved.id);
           for (const listener of sentListeners.current) listener(saved);
         },
       });
-      void refresh();
-      drain();
-    });
+    },
+    [dispatch, exclusive, refreshSafely],
+  );
+
+  // The store, opened once. One that wouldn't open is tried again on the next use, once its backoff is over.
+  const ready = useCallback((): Promise<OutboxStore> => {
+    if (opening.current !== null) return opening.current;
+    if (Date.now() < nextOpenAt.current) return Promise.reject(lastOpenError.current);
+    const attempt = opener().then(
+      (store) => {
+        openFailures.current = 0;
+        attach(store);
+        return store;
+      },
+      (error: unknown) => {
+        opening.current = null;
+        openFailures.current += 1;
+        lastOpenError.current = error;
+        nextOpenAt.current = Date.now() + backoffDelay(openFailures.current, Math.random(), null);
+        reportClientError({ description: "Couldn't open the phone's store of unsynced notes", code: errorName(error) });
+        throw error;
+      },
+    );
+    opening.current = attempt;
+    return attempt;
+  }, [opener, attach]);
+
+  const drain = useCallback(
+    (isReconnect = false): void => {
+      ready().then(
+        (store) => {
+          // Again after a remount: the drainer stops with the screens, the store stays open.
+          attach(store);
+          refreshSafely();
+          void drainerRef.current?.drain({ isReconnect });
+        },
+        () => undefined,
+      );
+    },
+    [ready, attach, refreshSafely],
+  );
+
+  useEffect(() => {
+    isMounted.current = true;
+    drain();
     const appState = AppState.addEventListener("change", (state) => {
-      if (isForeground(state)) drain();
+      if (!isForeground(state)) return;
+      // Back in the app is when a renewed sign-in is likeliest: a 401's stop gets another try.
+      drainerRef.current?.resume();
+      drain();
     });
     const stopWatching = watchNetwork((isConnected) => {
       const wasOnline = isOnlineRef.current;
       isOnlineRef.current = isConnected;
       setIsOnline(isConnected);
-      if (isConnected && !wasOnline) void drainerRef.current?.drain({ isReconnect: true });
+      if (isConnected && !wasOnline) drain(true);
     });
     const stopSession = session.subscribe(() => {
-      if (session.currentAccount() !== null) drainerRef.current?.resume();
-      void refresh();
+      if (outboxAccount() !== null) drainerRef.current?.resume();
       drain();
     });
     return () => {
-      isOpen = false;
+      isMounted.current = false;
       drainerRef.current?.stop();
       drainerRef.current = null;
+      if (refreshRetry.current !== null) clearTimeout(refreshRetry.current);
+      refreshRetry.current = null;
       appState.remove();
       stopWatching();
       stopSession();
     };
-  }, [dispatch, exclusive, ready, refresh, drain]);
+  }, [drain]);
 
   const enqueue = useCallback(
     async (text: string, clientId: string, capturedAt: string): Promise<EnqueueResult> => {
@@ -118,15 +199,15 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       const store = await ready();
       const result = await saveLock(async (): Promise<EnqueueResult> => {
         if ((await store.count(accountId)) >= OUTBOX_LIMIT) return ENQUEUE_RESULT.FULL;
-        const entry = { client_id: clientId, account_id: accountId, text, captured_at: capturedAt, attempts: 0, next_at: 0, state: OUTBOX_STATE.QUEUED };
-        await store.add(entry);
+        await store.add({ client_id: clientId, account_id: accountId, text, captured_at: capturedAt, attempts: 0, next_at: 0, state: OUTBOX_STATE.QUEUED });
         return ENQUEUE_RESULT.QUEUED;
       });
+      // Stored: from here nothing fails the save, or Save would put the words back and make a second note.
       if (result === ENQUEUE_RESULT.QUEUED) drain();
-      await refresh();
+      else refreshSafely();
       return result;
     },
-    [saveLock, ready, refresh, drain],
+    [ready, saveLock, drain, refreshSafely],
   );
 
   const retry = useCallback(
@@ -135,19 +216,20 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       drainerRef.current?.resume();
       // Not under the send lock: a refused note is never the one on its way.
       await store.update(clientId, { state: OUTBOX_STATE.QUEUED, attempts: 0, next_at: 0 });
-      await refresh();
       drain();
     },
-    [ready, refresh, drain],
+    [ready, drain],
   );
 
   const hold = useCallback((clientId: string): void => {
     held.current.add(clientId);
+    setHeldIds((ids) => new Set([...ids, clientId]));
   }, []);
 
   const release = useCallback(
     (clientId: string): void => {
       held.current.delete(clientId);
+      setHeldIds((ids) => without(ids, clientId));
       drain();
     },
     [drain],
@@ -158,20 +240,21 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       const store = await ready();
       const wasWaiting = await exclusive(() => store.remove(clientId));
       held.current.delete(clientId);
-      await refresh();
+      setHeldIds((ids) => without(ids, clientId));
+      refreshSafely();
       if (wasWaiting) return null;
       return sentIds.current.get(clientId) ?? null;
     },
-    [exclusive, ready, refresh],
+    [exclusive, ready, refreshSafely],
   );
 
   const clearAccount = useCallback(async (): Promise<void> => {
-    const accountId = session.currentAccount();
+    const accountId = outboxAccount();
     if (accountId === null) return;
     const store = await ready();
     await exclusive(() => store.clearAccount(accountId));
-    await refresh();
-  }, [exclusive, ready, refresh]);
+    refreshSafely();
+  }, [exclusive, ready, refreshSafely]);
 
   const subscribeSent = useCallback((listener: (saved: Entry) => void): (() => void) => {
     sentListeners.current.add(listener);
@@ -185,7 +268,10 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     for (const entry of entries) if (entry.client_id !== sendingId) states.set(entry.client_id, entry.state);
     return states;
   }, [entries, sendingId]);
-  const queuedCount = useMemo(() => entries.filter((entry) => entry.state === OUTBOX_STATE.QUEUED).length, [entries]);
+  const queuedCount = useMemo(
+    () => entries.filter((entry) => entry.state === OUTBOX_STATE.QUEUED && !heldIds.has(entry.client_id)).length,
+    [entries, heldIds],
+  );
 
   return useMemo(
     () => ({
@@ -193,7 +279,7 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       waitingStates,
       queuedCount,
       isOnline,
-      isSyncing,
+      isWaitingToSync,
       isFull: entries.length >= OUTBOX_LIMIT,
       enqueue,
       retry,
@@ -203,6 +289,6 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       clearAccount,
       subscribeSent,
     }),
-    [entries, waitingStates, queuedCount, isOnline, isSyncing, enqueue, retry, hold, release, discard, clearAccount, subscribeSent],
+    [entries, waitingStates, queuedCount, isOnline, isWaitingToSync, enqueue, retry, hold, release, discard, clearAccount, subscribeSent],
   );
 }

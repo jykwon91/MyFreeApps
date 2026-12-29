@@ -8,7 +8,7 @@
 import { isAxiosError } from "axios";
 import api from "@/lib/api";
 import { TRIAGE_API_BASE } from "@/games/wow-forever/data/featureRequests/triage/triageConfig";
-import { parseRetryAfter } from "@/games/wow-forever/lib/featureRequests/triage/retryAfter";
+import { retryAfterSeconds } from "@platform/core/utils/retryAfterSeconds";
 import { triageErrorFrom } from "@/games/wow-forever/lib/featureRequests/triage/triageErrors";
 import type { TriageRequestArgs } from "@/games/wow-forever/types/featureRequests/triage/triageRequestArgs";
 import type { TriageResult } from "@/games/wow-forever/types/featureRequests/triage/triageResult";
@@ -17,7 +17,7 @@ const RETRY_AFTER_HEADER = "retry-after";
 
 function retryAfterFrom(headers: unknown): number | null {
   const value = typeof headers === "object" && headers !== null ? (headers as Record<string, unknown>)[RETRY_AFTER_HEADER] : null;
-  return parseRetryAfter(typeof value === "string" ? value : null);
+  return retryAfterSeconds(typeof value === "string" ? value : null);
 }
 
 export async function triageRequest<T>(args: TriageRequestArgs): Promise<TriageResult<T>> {

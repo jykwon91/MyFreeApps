@@ -25,7 +25,13 @@ export default function MoreScreen() {
     setIsSigningOut(true);
     try {
       await flush();
-      await clearAccount();
+      try {
+        await clearAccount();
+      } catch {
+        // Signed out with them still there, the next account could find them: stay signed in, notes intact.
+        showToast(OUTBOX_COPY.signOutFailed, "error");
+        return;
+      }
       await signOutThisPhone();
     } finally {
       setIsSigningOut(false);

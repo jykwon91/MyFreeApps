@@ -6,7 +6,8 @@
  * short to understand; no answer at all (offline, timeout) — network; anything else — server.
  */
 import { SUBMIT_PROBLEM } from "../../data/featureRequests/suggestCopy";
-import { parseRetryAfter, readHttpError } from "../http/httpError";
+import { retryAfterSeconds } from "@platform/core/utils/retryAfterSeconds";
+import { readHttpError } from "../http/httpError";
 import type { SubmitFailure } from "../../types/featureRequests/submitFailure";
 
 const UNAVAILABLE_STATUS = 503;
@@ -20,7 +21,7 @@ export function submitFailureFrom(err: unknown, now: number = Date.now()): Submi
   const failure = (kind: SubmitFailure["kind"]): SubmitFailure => ({ kind, retryAfterSeconds: null });
   if (status === undefined) return failure(SUBMIT_PROBLEM.network);
   if (status === RATE_LIMITED_STATUS) {
-    return { kind: SUBMIT_PROBLEM.rateLimited, retryAfterSeconds: parseRetryAfter(retryAfter, now) };
+    return { kind: SUBMIT_PROBLEM.rateLimited, retryAfterSeconds: retryAfterSeconds(retryAfter, now) };
   }
   if (status === UNAVAILABLE_STATUS) return failure(SUBMIT_PROBLEM.unavailable);
   if (detail !== null && HUMAN_CHECK_DETAIL.test(detail)) return failure(SUBMIT_PROBLEM.humanCheck);

@@ -34,6 +34,8 @@ interface Harness {
   setOnline: (isOnline: boolean) => void;
   held: Set<string>;
   maxInFlight: () => number;
+  /** Answers every send by what's sent, instead of the queued answers. */
+  sendWith: (answer: (entry: OutboxEntry) => SendOutcome) => void;
 }
 
 function harness(data: MemoryOutboxRows = memoryOutboxRows(), random = 0): Harness {
@@ -45,6 +47,7 @@ function harness(data: MemoryOutboxRows = memoryOutboxRows(), random = 0): Harne
   const saved: Entry[] = [];
   const answers: Answer[] = [];
   const held = new Set<string>();
+  let answerFor: ((entry: OutboxEntry) => SendOutcome) | null = null;
   const drainer = createOutboxDrainer({
     store: memoryOutboxStore(data),
     send: async (entry) => {
@@ -52,6 +55,7 @@ function harness(data: MemoryOutboxRows = memoryOutboxRows(), random = 0): Harne
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       try {
+        if (answerFor !== null) return answerFor(entry);
         const next = answers.shift();
         if (next === undefined) return sentOf(entry);
         return await (typeof next === "function" ? next() : next);
@@ -66,6 +70,7 @@ function harness(data: MemoryOutboxRows = memoryOutboxRows(), random = 0): Harne
     now: Date.now,
     random: () => random,
     onChange: () => undefined,
+    onStoreError: () => undefined,
     onSent: (entry) => saved.push(entry),
   });
   return {
@@ -82,6 +87,9 @@ function harness(data: MemoryOutboxRows = memoryOutboxRows(), random = 0): Harne
       online = isOnline;
     },
     maxInFlight: () => peak,
+    sendWith: (answer) => {
+      answerFor = answer;
+    },
   };
 }
 
@@ -126,19 +134,48 @@ describe("the outbox drainer", () => {
     h.answers.push(answer);
 
     await h.drainer.drain();
-    // The ones behind it wait their turn.
-    expect(h.sends).toEqual(["a"]);
+    // The note behind it doesn't wait for it.
+    expect(h.sends).toEqual(["a", "b"]);
     // random 0 gives the bottom of the jitter: half the 2 s step.
     expect(row(data, "a")).toMatchObject({ state: "queued", attempts: 1, next_at: START + 1_000 });
 
-    // Nothing is sent before the wait is over, however often it's asked.
+    // Nothing is sent again before the wait is over, however often it's asked.
     await h.drainer.drain();
     await jest.advanceTimersByTimeAsync(999);
-    expect(h.sends).toEqual(["a"]);
+    expect(h.sends).toEqual(["a", "b"]);
 
     await jest.advanceTimersByTimeAsync(1);
-    expect(h.sends).toEqual(["a", "a", "b"]);
+    expect(h.sends).toEqual(["a", "b", "a"]);
     expect(data.rows.size).toBe(0);
+  });
+
+  it("lets later notes go past one the server keeps failing, and caps that one's wait after 8 failures", async () => {
+    const data = memoryOutboxRows();
+    await seed(data, note("bad"));
+    const h = harness(data, 0.5);
+    // "bad" always gets a 500; anything else gets through.
+    h.answers.length = 0;
+    const failBad = (entry: OutboxEntry): SendOutcome => (entry.client_id === "bad" ? RETRY : sentOf(entry));
+    h.sendWith(failBad);
+
+    await h.drainer.drain();
+    await memoryOutboxStore(data).add(note("good"));
+    await h.drainer.drain();
+    expect(h.sends).toEqual(["bad", "good"]);
+    expect([...data.rows.keys()]).toEqual(["bad"]);
+
+    const waits: number[] = [];
+    for (let failure = 1; failure < 10; failure += 1) {
+      const wait = (row(data, "bad")?.next_at ?? 0) - Date.now();
+      waits.push(wait);
+      await jest.advanceTimersByTimeAsync(wait);
+      // The wake-up's send settles a few promises later.
+      while ((row(data, "bad")?.next_at ?? 0) <= Date.now()) await jest.advanceTimersByTimeAsync(0);
+    }
+    // Three quarters (the jitter at 0.5) of 2, 4, 8 ... s as the failures mount, then of the full 5 minutes from the 8th on.
+    expect(waits.slice(0, 4)).toEqual([1_500, 3_000, 6_000, 12_000]);
+    expect(waits.slice(6)).toEqual([96_000, 225_000, 225_000]);
+    expect(row(data, "bad")?.state).toBe("queued");
   });
 
   it("counts a send that throws as one that didn't get through", async () => {
@@ -165,6 +202,52 @@ describe("the outbox drainer", () => {
     expect(h.sends).toEqual(["a"]);
     await jest.advanceTimersByTimeAsync(1);
     expect(h.sends).toEqual(["a", "a"]);
+  });
+
+  it("waits an hour at most, whatever Retry-After says", async () => {
+    const data = memoryOutboxRows();
+    await seed(data, note("a"));
+    const h = harness(data);
+    h.answers.push({ kind: "retry", retryAfterMs: 86_400_000 });
+
+    await h.drainer.drain();
+    expect(row(data, "a")?.next_at).toBe(START + 3_600_000);
+    await jest.advanceTimersByTimeAsync(3_600_000);
+    expect(h.sends).toEqual(["a", "a"]);
+  });
+
+  it("sends a note at once when the clock has gone back past its wait, rather than leaving it stuck", async () => {
+    const data = memoryOutboxRows();
+    // Set to wait until a time far beyond any wait the outbox sets: the clock was later when it was set.
+    await seed(data, note("a", { attempts: 3, next_at: START + 10 * 86_400_000 }));
+    const h = harness(data);
+
+    await h.drainer.drain();
+    expect(h.sends).toEqual(["a"]);
+  });
+
+  it("leaves no waiver behind after a reconnect that found nothing to send", async () => {
+    const data = memoryOutboxRows();
+    const h = harness(data);
+    await h.drainer.drain({ isReconnect: true });
+
+    await seed(data, note("a"));
+    h.answers.push(RETRY);
+    await h.drainer.drain();
+    expect(h.sends).toEqual(["a"]);
+    // A plain drain respects the wait.
+    await h.drainer.drain();
+    expect(h.sends).toEqual(["a"]);
+  });
+
+  it("sends each note once on a reconnect, however many fail", async () => {
+    const data = memoryOutboxRows();
+    await seed(data, note("a", { next_at: START + 60_000 }), note("b", { next_at: START + 60_000 }));
+    const h = harness(data);
+    h.answers.push(RETRY, RETRY);
+
+    await h.drainer.drain({ isReconnect: true });
+    expect(h.sends).toEqual(["a", "b"]);
   });
 
   it("backs off longer each time, jittered, never past 5 minutes", async () => {
@@ -334,6 +417,40 @@ describe("the outbox drainer", () => {
     h.held.delete("a");
     await h.drainer.drain();
     expect(h.sends).toEqual(["b", "a"]);
+  });
+
+  it("comes back shortly when the store fails under it, and never drops the note", async () => {
+    const data = memoryOutboxRows();
+    await seed(data, note("a"));
+    const store = memoryOutboxStore(data);
+    let isBroken = true;
+    const errors: unknown[] = [];
+    const sends: string[] = [];
+    const drainer = createOutboxDrainer({
+      store: { ...store, list: (accountId) => (isBroken ? Promise.reject(new Error("disk I/O")) : store.list(accountId)) },
+      send: async (entry) => {
+        sends.push(entry.client_id);
+        return sentOf(entry);
+      },
+      exclusive: createMutex(),
+      accountId: () => ALICE,
+      isOnline: () => true,
+      isHeld: () => false,
+      now: Date.now,
+      random: () => 0,
+      onChange: () => undefined,
+      onStoreError: (error) => errors.push(error),
+      onSent: () => undefined,
+    });
+
+    await expect(drainer.drain()).resolves.toBeUndefined();
+    expect(errors).toHaveLength(1);
+    expect(sends).toEqual([]);
+
+    isBroken = false;
+    await jest.advanceTimersByTimeAsync(2_000);
+    expect(sends).toEqual(["a"]);
+    expect(data.rows.size).toBe(0);
   });
 
   it("stops for good, wake-up and all", async () => {

@@ -4,7 +4,7 @@ import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-en
 import type { SendOutcome } from "@myquicklist/api-client/types/outbox/send-outcome";
 import { apiErrorParts } from "@myquicklist/api-client/utils/apiErrorParts";
 import { failureOutcome } from "@myquicklist/api-client/utils/failureOutcome";
-import { parseRetryAfter } from "@myquicklist/api-client/utils/parseRetryAfter";
+import { outboxRetryAfterMs } from "@myquicklist/api-client/utils/outboxRetryAfterMs";
 import type { AppDispatch } from "../../lib/store";
 
 /**
@@ -19,7 +19,7 @@ export function sendCaptureWith(dispatch: AppDispatch, now: () => number): (entr
       return { kind: SEND_OUTCOME.SENT, entry: saved };
     } catch (error) {
       const { status, retryAfter } = apiErrorParts(error);
-      return failureOutcome(status, parseRetryAfter(retryAfter, now()));
+      return failureOutcome(status, outboxRetryAfterMs(retryAfter, now()));
     }
   };
 }

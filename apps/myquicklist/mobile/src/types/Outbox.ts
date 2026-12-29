@@ -9,15 +9,18 @@ export interface Outbox {
   entries: readonly OutboxEntry[];
   /** client_id to state for those notes, leaving out the one on its way now (its row is the request's). */
   waitingStates: ReadonlyMap<string, OutboxState>;
-  /** Notes waiting to be sent: not the ones the server refused. */
+  /** Notes waiting to be sent: not the ones the server refused, nor one waiting on its delete's Undo. */
   queuedCount: number;
   /** False once the phone says it has no network. */
   isOnline: boolean;
-  /** A send is going on, or about to. */
-  isSyncing: boolean;
+  /** Notes wait but none will go for a while: stopped until signed in again, or every one waiting out a backoff. */
+  isWaitingToSync: boolean;
   /** At the cap: Save would be refused. */
   isFull: boolean;
-  /** Puts a note on the phone, before anything is sent. Throws if the phone couldn't store it. */
+  /**
+   * Puts a note on the phone, before anything is sent, and answers as soon as it's stored. Rejects only when it
+   * wasn't stored (the phone's storage couldn't be opened or written), so the caller may send it another way.
+   */
   enqueue: (text: string, clientId: string, capturedAt: string) => Promise<EnqueueResult>;
   /** Sends a refused note again, from the start of its backoff. */
   retry: (clientId: string) => Promise<void>;

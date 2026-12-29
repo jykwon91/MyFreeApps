@@ -1,6 +1,6 @@
 import type { NewOutboxEntry } from "@myquicklist/api-client/types/outbox/new-outbox-entry";
 import { openOutboxDb } from "../src/features/outbox/outboxDb";
-import { deleteNodeSqliteDatabases } from "./support/nodeSqliteDatabase";
+import { deleteNodeSqliteDatabases, openNodeSqliteDatabase } from "./support/nodeSqliteDatabase";
 
 jest.unmock("../src/features/outbox/outboxDb");
 jest.mock("expo-sqlite", () => ({
@@ -68,6 +68,16 @@ describe("the outbox's SQLite store", () => {
     await store.clearAccount(ALICE);
     expect(await store.count(ALICE)).toBe(0);
     expect((await store.list(BOB)).map((entry) => entry.client_id)).toEqual(["b"]);
+  });
+
+  it("records the table's layout as user_version 1, and opening again changes nothing", async () => {
+    const store = await openOutboxDb();
+    await store.add(note("a"));
+    await openOutboxDb();
+
+    const file = openNodeSqliteDatabase("outbox.db");
+    expect(await file.getFirstAsync<{ user_version: number }>("PRAGMA user_version", [])).toEqual({ user_version: 1 });
+    expect(await store.count(ALICE)).toBe(1);
   });
 
   it("refuses a state that isn't one", async () => {

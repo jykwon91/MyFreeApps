@@ -7,6 +7,9 @@ export const OUTBOX_COPY = {
   offline: "You're offline. New notes stay on this phone and sync when you're back",
   offlineWaiting: (count: number) => `You're offline. New notes stay on this phone and sync when you're back · ${formatCount(count)} waiting.`,
   syncing: (count: number) => `Syncing ${formatCount(count)}…`,
+  waitingToSync: (count: number) => `Waiting to sync ${formatCount(count)}…`,
+  /** Said aloud after an offline Save: the screen shows it on the row. */
+  savedOffline: "Saved on this phone. It will sync when you're back online.",
   couldntSync: "Couldn't sync",
   failedHint: "The server wouldn't take this note. Try again, copy it, or delete it.",
   tryAgain: "Try again",
@@ -20,7 +23,9 @@ export const OUTBOX_COPY = {
   copyLabel: (text: string) => `Copy: ${text}`,
   deleteLabel: (text: string) => `Delete: ${text}`,
   full: `This phone is holding ${formatCount(OUTBOX_LIMIT)} notes that haven't synced. Get a signal to send them, then save this one.`,
-  storeFailed: "Couldn't keep this note on the phone. It's still in the box, so press Save to try again.",
+  storeUnavailableSent: "Couldn't store this note on the phone, so it was sent straight away.",
+  storeUnavailableKept: "Couldn't store this note on the phone or send it. It's still in the box, so press Save to try again.",
+  signOutFailed: "Couldn't clear the notes waiting on this phone, so you're still signed in. Try again.",
   signOutWaiting: (count: number) => {
     const verb = count === 1 ? "hasn't" : "haven't";
     return `${notesCount(count)} ${verb} synced and will be lost if you sign out. Sign out anyway?`;

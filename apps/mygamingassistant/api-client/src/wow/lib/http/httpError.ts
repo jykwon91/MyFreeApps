@@ -21,13 +21,3 @@ function retryAfterHeader(headers: unknown): string | null {
   if (typeof value === "number") return String(value);
   return null;
 }
-
-/** Seconds to wait from a Retry-After value (delta-seconds or an HTTP date), or null when unusable. */
-export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
-  if (value === null || value.trim() === "") return null;
-  const trimmed = value.trim();
-  if (/^\d+$/.test(trimmed)) return Number(trimmed);
-  const at = Date.parse(trimmed);
-  if (Number.isNaN(at)) return null;
-  return Math.max(0, Math.ceil((at - now) / 1000));
-}

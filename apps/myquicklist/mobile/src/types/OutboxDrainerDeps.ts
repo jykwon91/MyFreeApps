@@ -21,6 +21,8 @@ export interface OutboxDrainerDeps {
   random: () => number;
   /** The store or the drainer's state changed: read them again. */
   onChange: () => void;
+  /** The store failed under a send (read or write): reported by kind, and the drainer tries again shortly. */
+  onStoreError: (error: unknown) => void;
   /** A note reached the server: the server's copy of it. */
   onSent: (saved: Entry) => void;
 }

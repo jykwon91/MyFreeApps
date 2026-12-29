@@ -4,10 +4,11 @@ import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-en
 import type { OutboxEntryChanges } from "@myquicklist/api-client/types/outbox/outbox-entry-changes";
 import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
 import { openDatabaseAsync } from "expo-sqlite";
-import { OUTBOX_DB_NAME } from "../../constants/outboxDb";
+import { OUTBOX_DB_NAME, OUTBOX_SCHEMA_VERSION } from "../../constants/outboxDb";
 
 const COLUMNS = "seq, client_id, account_id, text, captured_at, attempts, next_at, state";
 
+// Safe to run on every open. A later change to the table reads user_version first and migrates from it.
 const CREATE = `
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS outbox (
@@ -21,6 +22,7 @@ const CREATE = `
     state TEXT NOT NULL CHECK (state IN ('${OUTBOX_STATE.QUEUED}', '${OUTBOX_STATE.FAILED}'))
   );
   CREATE INDEX IF NOT EXISTS outbox_account_seq ON outbox (account_id, seq);
+  PRAGMA user_version = ${OUTBOX_SCHEMA_VERSION};
 `;
 
 /**
