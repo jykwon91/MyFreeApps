@@ -141,6 +141,19 @@ class TestAnEarlierRefusedCommit:
         after_a_red_merge.earlier[self._BAD][1][0]["conclusion"] = "success"
         assert gate.main(_ENV) == 0
 
+    def test_github_not_answering_is_reported_as_that(
+        self, after_a_red_merge: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        def get(path: str) -> Any:
+            if self._BAD in path:
+                raise gate.GateError("Could not read it")
+            return after_a_red_merge.get(path)
+
+        monkeypatch.setattr(gate, "_get", get)
+        assert gate.main(_ENV) == 1
+        out = capsys.readouterr().out
+        assert "Could not read it" in out and "didn't pass" not in out
+
     def test_one_from_before_the_last_success_is_already_settled(self, after_a_red_merge: World) -> None:
         after_a_red_merge.pushes.insert(1, _push(499, "success"))
         after_a_red_merge.pushes[2]["id"] = 497

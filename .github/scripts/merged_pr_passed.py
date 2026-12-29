@@ -7,7 +7,10 @@ around `ci-gate`, fails here and is not deployed.
 
 A deploy ships the whole tree, so a commit refused here would go out with the next one that passes.
 That one is therefore refused too, unless its pull request's CI started after the refused commit
-landed: a pull request is tested merged into main, so that CI tested the refused change as well.
+landed: a pull request is tested merged into main, so that CI ran with the refused change in it.
+Two things still get past this. CI runs the suites the later pull request affects, which need not
+include the check that refused the earlier one (MyGamingAssistant's PRs run part of its browser
+suite); nightly.yml finds that. And a commit with `[skip ci]` has no run here to be refused by.
 
 It does NOT prove that two pull requests merged one after the other work together: main doesn't
 require a branch to be up to date, so that is what nightly.yml is for.
@@ -33,8 +36,12 @@ GATE = "ci-gate"
 ACTIONS_APP_ID = 15368
 RECOVERY = (
     "Nothing was deployed. If the pull request's CI was red, fix it with a new pull request, or re-run "
-    "that CI and then this run. To deploy anyway, start the deploy workflow by hand."
+    "that CI and then this run. To deploy a website anyway, start its deploy workflow by hand."
 )
+
+
+class NotPassed(GateError):
+    """The commit didn't pass, as opposed to GitHub not answering."""
 
 
 @dataclass(frozen=True)
@@ -66,21 +73,21 @@ def find_pull(repository: str, sha: str, delays: tuple[int, ...]) -> dict[str, A
         if delay is not None:
             annotate("notice", f"No merged pull request listed for {sha} yet; asking again in {delay}s.")
             time.sleep(delay)
-    raise GateError(f"{sha} was not merged through a pull request, so no CI tested it. {RECOVERY}")
+    raise NotPassed(f"{sha} was not merged through a pull request, so no CI tested it. {RECOVERY}")
 
 
 def passed_pull(repository: str, sha: str, delays: tuple[int, ...] = ()) -> PassedPull:
-    """The pull request that merged `sha` with a green `ci-gate`; GateError when there is none."""
+    """The pull request that merged `sha` with a green `ci-gate`; NotPassed when there is none."""
     pull = find_pull(repository, sha, delays)
     number, head = pull["number"], pull["head"]["sha"]
     listed = _get(f"repos/{repository}/commits/{head}/check-runs?check_name={GATE}&per_page=100")["check_runs"]
     gates = [run for run in listed if run["name"] == GATE and run["app"]["id"] == ACTIONS_APP_ID]
     if not gates:
-        raise GateError(f"#{number} was merged without a {GATE} result on {head}. {RECOVERY}")
+        raise NotPassed(f"#{number} was merged without a {GATE} result on {head}. {RECOVERY}")
     newest = max(gates, key=lambda run: run["id"])
     if newest["conclusion"] != "success":
         result = newest["conclusion"] or newest["status"]
-        raise GateError(f"#{number} was merged with {GATE} {result} on {head}. {RECOVERY}")
+        raise NotPassed(f"#{number} was merged with {GATE} {result} on {head}. {RECOVERY}")
     run_id = re.search(r"/actions/runs/(\d+)", newest["details_url"])
     if run_id is None:
         raise GateError(f"Could not tell which run posted {GATE} on {head}: {newest['details_url']}. {RECOVERY}")
@@ -106,7 +113,7 @@ def check(repository: str, sha: str, run_id: int) -> str:
     for run in undeployed_pushes(repository, run_id):
         try:
             passed_pull(repository, run["head_sha"])
-        except GateError:
+        except NotPassed:
             refused.append(run)
     if refused:
         # A re-run keeps its creation time, and tests the same merge into main as the first try.
@@ -115,8 +122,9 @@ def check(repository: str, sha: str, run_id: int) -> str:
         if untested:
             raise GateError(
                 f"#{pull.number} passed {GATE}, but deploying it would also ship {', '.join(untested)}, which didn't "
-                f"pass and landed after that CI started. Nothing was deployed. Merge a pull request whose CI starts "
-                f"now, or start the deploy workflow by hand."
+                f"pass and landed after that CI started. Nothing was deployed. Merge a pull request opened or pushed "
+                f"to from now on (re-running an older CI isn't enough). To deploy a website anyway, start its "
+                f"deploy workflow by hand."
             )
     return f"#{pull.number} passed {GATE} on {pull.head}."
 
