@@ -4,14 +4,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from datetime import date, datetime, timezone
-from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,14 +43,13 @@ from app.services.user import account_deletion_service
 from tests.ai_budget_fixtures import allowance_for
 from tests.ai_route_cases import PLAIN_PAGE_HTML, ROUTES, QuotaRoute, post_to_route, stub_route
 from tests.refinement_session_support import fresh_rewrite, make_session, patch_rewrite, setup, two_targets
+from tests.fixture_types import AsUser, UserFactory
 
 _DAY_ONE = date(2030, 1, 1)
 _DAY_TWO = date(2030, 1, 2)
 _TURN = AI_CALL_WEIGHTS[AiCallKind.TURN]
 _UNIT_MICRO_USD = 50_000  # $0.05, the default cost of one unit
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 
 @pytest.fixture(autouse=True)

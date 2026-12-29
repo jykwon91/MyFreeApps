@@ -18,7 +18,7 @@ tests do not depend on the production budgets.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from types import ModuleType
@@ -36,6 +36,7 @@ from app.services.extraction.jd_url_extractor import JDFetchError
 from app.services.jobs.resume_validator import ResumeRejected
 from app.services.people.outreach_draft_error import OutreachDraftError
 from app.services.resume_refinement.errors import SessionNotFound, SourceJobNotFound
+from tests.fixture_types import AsUser, UserFactory
 
 _BUDGET = 2
 _ROOMY = 1000  # a window that cannot fire during a test
@@ -171,8 +172,6 @@ _ENDPOINT_PARAMS = [pytest.param(e, id=e.id) for e in ENDPOINTS]
 _UPLOAD_FILES = {"file": ("resume.pdf", b"%PDF-1.4 stub", "application/pdf")}
 
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 
 @pytest.fixture(autouse=True)

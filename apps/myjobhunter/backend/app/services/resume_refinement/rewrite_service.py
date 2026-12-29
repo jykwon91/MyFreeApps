@@ -151,9 +151,10 @@ async def run_rewrite(
         return response
 
     # Unknown kind — treat as clarification request to keep the loop safe.
+    # The kind is model output: log its type, never its text.
     logger.warning(
-        "Rewrite returned unknown kind=%r for session %s; treating as clarify.",
-        kind,
+        "Rewrite returned an unrecognised kind (%s) for session %s; treating as clarify.",
+        type(kind).__name__,
         session_id,
     )
     response["question"] = (

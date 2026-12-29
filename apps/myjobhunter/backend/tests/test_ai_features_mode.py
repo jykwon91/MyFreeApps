@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -37,12 +36,11 @@ from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
 from tests.ai_route_cases import ROUTES, QuotaRoute, post_to_route, stub_route
 from tests.refinement_session_support import setup, two_targets
+from tests.fixture_types import AsUser, UserFactory
 
 # Captured before conftest's autouse fixture swaps the scoring task for a no-op.
 _REAL_SCORE_USER_INBOX = discovery_score_service.score_user_inbox
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 # (mode, is_superuser, allowed)
 MATRIX = [
