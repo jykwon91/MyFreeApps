@@ -1,80 +1,71 @@
 import { useToast } from "@platform/mobile";
-import { CAPTURE_COPY } from "@myquicklist/api-client/constants/copy";
-import { useCaptureEntry } from "@myquicklist/api-client/hooks/useCaptureEntry";
-import type { Entry } from "@myquicklist/api-client/types/entry/entry";
+import { ENQUEUE_RESULT } from "@myquicklist/api-client/constants/outbox";
 import { useCallback, useRef, useState } from "react";
+import { OUTBOX_COPY } from "../constants/outbox";
+import { useOutbox } from "../features/outbox/useOutbox";
 import type { CaptureSave } from "../types/CaptureSave";
 import { errorHaptic, successHaptic } from "../utils/haptics";
 import { newClientId } from "../utils/newClientId";
 
 /**
- * The Capture box's text and its saves. Save clears the box at once, so the next note can go while the
- * last is still sending. A save that fails may still have reached the server (a timeout, or a lost reply),
- * so the failed note is never folded into other words: that would make a new capture and drop the one that
- * may already exist. It keeps its own words, and so its client_id (useCaptureEntry), so trying again gets
- * that entry back instead of a duplicate. If the box is empty it goes back in the box; if newer words are
- * there it waits above the box with its own Try again.
+ * The Capture box's text and its saves. Save puts the note in the phone's outbox before anything is sent, so it
+ * is kept with no signal and through the app closing; the outbox sends it (always as the same capture, so never
+ * twice) when it can. The box clears at once, so the next note can go straight away. If the phone couldn't keep
+ * it, the words come back to the box. With the outbox full, Save is refused, the words stay where they are and the
+ * box says why.
  */
-export function useCaptureSave(onSaved: (entry: Entry) => void): CaptureSave {
-  const { save } = useCaptureEntry(newClientId);
+export function useCaptureSave(): CaptureSave {
+  const { enqueue, isFull } = useOutbox();
   const { showToast } = useToast();
   const [draft, setDraft] = useState("");
-  // The box as typed, read when a save comes back (which may be after more typing).
+  // The box as typed, read when the phone has answered (which may be after more typing).
   const latestDraft = useRef("");
-  const [failedNotes, setFailedNotes] = useState<readonly string[]>([]);
-  const [retryingNotes, setRetryingNotes] = useState<ReadonlySet<string>>(new Set());
+  const [isRefused, setIsRefused] = useState(false);
 
   const changeDraft = useCallback((text: string): void => {
     latestDraft.current = text;
     setDraft(text);
   }, []);
 
-  const send = useCallback(
-    async (text: string): Promise<boolean> => {
-      const saved = await save(text);
-      if (saved !== null) {
-        setFailedNotes((notes) => notes.filter((note) => note !== text));
-        successHaptic();
-        onSaved(saved);
-        return true;
-      }
-      errorHaptic();
-      return false;
+  // The note never left the phone, so putting it back with newer words can't make a second capture.
+  const putBack = useCallback(
+    (text: string): void => {
+      const current = latestDraft.current;
+      changeDraft(current.trim() === "" ? text : `${text}\n${current}`);
     },
-    [save, onSaved],
+    [changeDraft],
   );
 
   const saveDraft = useCallback((): boolean => {
-    const sent = latestDraft.current.trim();
-    if (sent === "") return false;
+    const text = latestDraft.current.trim();
+    if (text === "") return false;
+    if (isFull) {
+      setIsRefused(true);
+      errorHaptic();
+      return false;
+    }
+    setIsRefused(false);
     changeDraft("");
-    void send(sent).then((isSaved) => {
-      if (isSaved) return;
-      if (latestDraft.current.trim() === "") {
-        changeDraft(sent);
-        showToast(CAPTURE_COPY.saveFailed, "error");
-        return;
-      }
-      setFailedNotes((notes) => (notes.includes(sent) ? notes : [...notes, sent]));
-      showToast(CAPTURE_COPY.saveFailedKept, "error");
-    });
+    enqueue(text, newClientId(), new Date().toISOString()).then(
+      (result) => {
+        if (result === ENQUEUE_RESULT.QUEUED) {
+          successHaptic();
+          return;
+        }
+        putBack(text);
+        setIsRefused(true);
+        errorHaptic();
+      },
+      () => {
+        putBack(text);
+        errorHaptic();
+        showToast(OUTBOX_COPY.storeFailed, "error");
+      },
+    );
     return true;
-  }, [changeDraft, send, showToast]);
+  }, [isFull, changeDraft, enqueue, putBack, showToast]);
 
-  const retry = useCallback(
-    (text: string): void => {
-      setRetryingNotes((notes) => new Set(notes).add(text));
-      void send(text).then((isSaved) => {
-        setRetryingNotes((notes) => {
-          const next = new Set(notes);
-          next.delete(text);
-          return next;
-        });
-        if (!isSaved) showToast(CAPTURE_COPY.saveFailedKept, "error");
-      });
-    },
-    [send, showToast],
-  );
-
-  return { draft, changeDraft, saveDraft, failedNotes, retryingNotes, retry };
+  // Once notes have gone and there's room again, the refusal no longer holds.
+  const refusal = isRefused && isFull ? OUTBOX_COPY.full : null;
+  return { draft, changeDraft, saveDraft, refusal };
 }

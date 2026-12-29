@@ -1,9 +1,14 @@
-/** testIDs the device tester's flows find things by (capture, move, swipe delete, lists search). */
+/** testIDs the device tester's flows find things by (capture, offline saving, move, swipe delete, lists search). */
 export const TEST_IDS = {
   captureField: "capture-field",
   captureSave: "capture-save",
   captureNotice: "capture-notice",
-  failedCaptures: "failed-captures",
+  captureRefusal: "capture-refusal",
+  offlineBanner: "offline-banner",
+  outboxRowFailed: "outbox-row-failed",
+  outboxRetry: "outbox-retry",
+  outboxCopy: "outbox-copy",
+  outboxDelete: "outbox-delete",
   recentList: "recent-entries",
   entryRow: "entry-row",
   entryChip: "entry-chip",

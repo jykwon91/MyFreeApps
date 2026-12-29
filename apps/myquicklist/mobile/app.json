@@ -23,7 +23,8 @@
     },
     "plugins": [
       "expo-router",
-      "@platform/mobile"
+      "@platform/mobile",
+      "expo-sqlite"
     ],
     "extra": {
       "router": {

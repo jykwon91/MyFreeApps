@@ -2,10 +2,8 @@
 export interface CaptureSave {
   draft: string;
   changeDraft: (text: string) => void;
-  /** Sends what's in the box and clears it at once; false if there was nothing to send. */
+  /** Puts what's in the box on the phone and clears it at once; false if nothing was saved (an empty box, or the outbox full). */
   saveDraft: () => boolean;
-  /** Notes that failed while the box held newer words, oldest first. */
-  failedNotes: readonly string[];
-  retryingNotes: ReadonlySet<string>;
-  retry: (text: string) => void;
+  /** Why Save was refused, shown under the box with the words left in it; null when it wasn't. */
+  refusal: string | null;
 }

@@ -155,6 +155,21 @@ again. A call that crashes (any exception, or a failed result write) settles the
 `unknown_failure`. The manual claim takes only that queued state, so repeated "Try sorting again" taps
 on any worker make one call.
 
+## Phone outbox (offline saving)
+
+On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outbox/outboxDb.ts`, the only
+module with SQL) before anything is sent; `drainOutbox.ts` sends one note at a time, oldest first, always
+with the note's own `client_id` and `captured_at`, so the server dedupes a resend. Sent: the row goes. No
+answer, 5xx, 408, 429: exponential backoff (2 s doubling to 5 min, jittered, at least Retry-After); a
+reconnect sends at once. 401 with the sign-in over: pause until the next sign-in. Any other 4xx: the row
+is marked `failed` and only the owner's Try again sends it again. The cap is `OUTBOX_LIMIT` (500).
+Edits (move, tick, tag) are never queued; a note still on the phone can only be deleted.
+
+**Privacy:** the outbox is the note text, unencrypted, in the app's private storage on the phone,
+keyed by the account (`account_id` = the signed-in email). That's acceptable for a single-user phone:
+only the account that wrote a note ever sends it, and signing out (after a confirm that says how many
+notes will be lost) clears that account's rows. Never log note text from the outbox: error types only.
+
 ## Deployment
 
 **VPS path:** `/srv/myfreeapps/apps/myquicklist`

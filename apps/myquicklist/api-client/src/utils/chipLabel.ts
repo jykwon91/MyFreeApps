@@ -49,3 +49,8 @@ export function entryChip(entry: Entry, listsById: ReadonlyMap<string, QuickList
   if (onUnsorted(list)) return { label: CHIP_COPY.unsorted, tone: CHIP_TONE.UNSORTED, action: null };
   return { label: list?.name ?? CHIP_COPY.unsorted, tone: CHIP_TONE.FILED, action: null };
 }
+
+/** The chip of a note still on the phone: it can't be moved until the server has it, so it offers nothing. */
+export function queuedChip(): EntryChip {
+  return { label: CHIP_COPY.savedOnPhone, tone: CHIP_TONE.QUEUED, action: null };
+}

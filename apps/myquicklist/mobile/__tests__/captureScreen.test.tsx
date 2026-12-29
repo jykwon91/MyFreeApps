@@ -118,20 +118,23 @@ describe("CaptureScreen", () => {
     expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   });
 
-  it("keeps the words after a failed save, says so, and sends the same capture again", async () => {
+  it("keeps a note the server couldn't take on the phone, says so on its row, and sends it again as the same capture", async () => {
+    jest.useFakeTimers();
     saveStatus = 500;
     await renderScreen(<CaptureScreen />);
     await screen.findByText("oat milk");
     await fireEvent.changeText(field(), "eggs");
     await fireEvent.press(screen.getByTestId("capture-save"));
 
-    expect(await screen.findByRole("alert", { name: "Couldn't save. Your note is still in the box, so press Save to try again." })).toBeTruthy();
-    expect(field().props.value).toBe("eggs");
-    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
+    // Nothing is lost and nothing to retype: the box is free for the next note, and this one waits on the phone.
+    expect(field().props.value).toBe("");
+    expect(await screen.findByLabelText("Saved on this phone, will sync: move to another list")).toBeTruthy();
+    expect(screen.getByText("eggs")).toBeTruthy();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
 
     saveStatus = 201;
-    await fireEvent.press(screen.getByTestId("capture-save"));
-    await waitFor(() => expect(field().props.value).toBe(""));
+    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await waitFor(() => expect(screen.queryByLabelText("Saved on this phone, will sync: move to another list")).toBeNull());
     const ids = sent.filter((request) => request.route === "POST /entries").map((request) => request.body.client_id);
     expect(ids).toEqual(["uuid-1", "uuid-1"]);
   });
@@ -201,7 +204,7 @@ describe("CaptureScreen", () => {
     await waitFor(() => expect(sent.some((request) => request.route === "DELETE /entries/e1")).toBe(true));
   });
 
-  it("clears the box at once, so the next note can go while the first is still sending", async () => {
+  it("clears the box at once, so the next note can go while the first is still sending, and sends them in order", async () => {
     let answerSaves = () => {};
     saveAnswered = new Promise((resolve) => {
       answerSaves = resolve;
@@ -216,41 +219,17 @@ describe("CaptureScreen", () => {
     await fireEvent.changeText(field(), "eggs");
     await fireEvent.press(screen.getByTestId("capture-save"));
     expect(field().props.value).toBe("");
+    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2));
     const posts = () => sent.filter((request) => request.route === "POST /entries");
+    // One at a time: the second waits for the first's answer.
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(screen.getByText("eggs")).toBeTruthy();
+
+    await act(async () => answerSaves());
     await waitFor(() => expect(posts()).toHaveLength(2));
     expect(posts().map((request) => request.body.text)).toEqual(["milk", "eggs"]);
     expect(posts()[1]?.body.client_id).not.toBe(posts()[0]?.body.client_id);
-
-    await act(async () => answerSaves());
-    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2));
     expect(field().props.value).toBe("");
-  });
-
-  it("keeps a note that failed while newer words were typed apart from them, and tries it again as the same capture", async () => {
-    saveStatus = 500;
-    let answerSave = () => {};
-    saveAnswered = new Promise((resolve) => {
-      answerSave = resolve;
-    });
-    await renderScreen(<CaptureScreen />);
-    await screen.findByText("oat milk");
-    await fireEvent.changeText(field(), "milk");
-    await fireEvent.press(screen.getByTestId("capture-save"));
-    await fireEvent.changeText(field(), "eggs");
-    forgetFocusedFields();
-
-    await act(async () => answerSave());
-    expect(await screen.findByRole("alert", { name: "Couldn't save. It's waiting above the box, so tap Try again." })).toBeTruthy();
-    // Merged into "eggs" it would be a new capture, and the one that may have reached the server would be lost.
-    expect(field().props.value).toBe("eggs");
-    expect(lastFocusedField()).toBeUndefined();
-
-    saveStatus = 201;
-    await fireEvent.press(screen.getByRole("button", { name: "Try saving again: milk" }));
-    await waitFor(() => expect(screen.queryByTestId("failed-captures")).toBeNull());
-    const ids = sent.filter((request) => request.route === "POST /entries").map((request) => request.body.client_id);
-    expect(ids).toEqual(["uuid-1", "uuid-1"]);
-    expect(field().props.value).toBe("eggs");
   });
 
   it("shows the note as it is now in an open sheet: one sorted while it's open shows its new list", async () => {
