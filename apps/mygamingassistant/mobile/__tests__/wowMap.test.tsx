@@ -512,7 +512,7 @@ describe("the map", () => {
       const HEADER_HEIGHT = 120;
       await fireEvent(screen.getByTestId(T.mapHeader, HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: HEADER_HEIGHT } } });
       const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id, HIDDEN).props.style) ?? {};
-      // The where row, Find and the tabs give way (and scroll) before the map goes under its least height.
+      // The where row and Find give way (and scroll) before the map goes under its least height; the tabs sit outside that scroll.
       expect(screen.getByTestId(T.chrome, HIDDEN).type).toBe("RCTScrollView");
       expect(style(T.chrome)).toEqual(expect.objectContaining({ flexGrow: 0, flexShrink: 1 }));
       expect(style(T.mapTab).minHeight).toBe(HEADER_HEIGHT + mapCanvasMinHeight(spacing));
