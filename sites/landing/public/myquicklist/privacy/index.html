@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MyQuickList privacy policy — MyFreeApps</title>
+    <meta
+      name="description"
+      content="What MyQuickList stores, who it is shared with, and how to export or delete your data."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <a class="doc-home" href="/">
+        <img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32" />
+        MyFreeApps
+      </a>
+      <nav class="doc-nav" aria-label="MyQuickList pages">
+        <a href="/myquicklist/privacy/" aria-current="page">Privacy policy</a>
+        <a href="/myquicklist/support/">Support</a>
+      </nav>
+    </header>
+
+    <main class="doc">
+      <h1>MyQuickList privacy policy</h1>
+      <p class="doc-meta">Effective December 28, 2026</p>
+
+      <p>
+        MyQuickList is a private, sign-in-only notes app. It has one owner and no public
+        sign-up: accounts are created by the operator. This page says what the app stores, who
+        else receives any of it, and how to get your data out or deleted.
+      </p>
+
+      <h2 id="stored">What the app stores</h2>
+      <ul>
+        <li>Your account: email address, display name, and a one-way hash of your password (never the password itself).</li>
+        <li>Your notes: the text, the list each one is on, when it was captured, whether it is done, and an optional tag.</li>
+        <li>Your lists: their names and descriptions.</li>
+        <li>
+          When you move a note to a different list, that choice is saved so the app can sort
+          similar notes the same way later.
+        </li>
+        <li>If you turn on two-step sign-in, its secret and recovery codes, stored encrypted.</li>
+        <li>
+          A record of sign-in activity (time, network address and device type) used to protect
+          the account.
+        </li>
+        <li>
+          Error reports sent by the app when something breaks: the app version, the screen, and
+          the error message and stack. They are kept for 30 days.
+        </li>
+      </ul>
+      <p>
+        Your data is stored on the operator's server in the United States. On your phone, the
+        sign-in session is kept in the phone's secure storage. A note that could not be saved
+        stays in the app so you can retry it.
+      </p>
+
+      <h2 id="shared">Who else receives data</h2>
+      <p>The app uses a few services to work. We do not sell your data, show ads, or track you.</p>
+      <ul>
+        <li>
+          <strong>Anthropic (the Claude API).</strong> The text of each new note, along with
+          your list names and descriptions and some of your recent list corrections (the note and the list you moved it to), is sent to
+          Claude so it can pick the list the note belongs on. It is used for that purpose only;
+          this app does not use it for anything else.
+        </li>
+        <li>
+          <strong>Cloudflare Turnstile.</strong> A captcha on the sign-in screen. It
+          receives what a captcha normally sees, such as your network address and browser or
+          device details.
+        </li>
+        <li>
+          <strong>Sentry.</strong> Receives error reports from the server. The server is set up
+          to leave out request bodies (so note text), cookies and user identity.
+        </li>
+        <li>
+          <strong>An email delivery service.</strong> Sends account emails such as password
+          reset and email verification. It receives your address and the message.
+        </li>
+        <li>
+          <strong>Apple and Expo.</strong> Apple distributes the app. Expo provides the build
+          and app update service and receives standard device and app-version information when
+          the app checks for updates.
+        </li>
+      </ul>
+      <p>
+        The app has no advertising or analytics. The only reporting is the error reporting
+        described above.
+      </p>
+
+      <h2 id="control">Export and delete your data</h2>
+      <ul>
+        <li>
+          <strong>Export.</strong> The app's server can produce a JSON file of your profile,
+          lists, notes and list corrections. It leaves out your password hash and two-step
+          secrets.
+        </li>
+        <li>
+          <strong>Delete.</strong> Deleting the account permanently removes your account, lists,
+          notes and list corrections, and blanks your content in the change history. A
+          record that the account was deleted is kept.
+        </li>
+        <li>
+          The phone app does not have export or delete screens yet. To export or delete,
+          contact us using the address on the <a href="/myquicklist/support/">Support page</a>
+          from your account's email address.
+        </li>
+      </ul>
+
+      <h2 id="changes">Changes</h2>
+      <p>
+        If this policy changes, this page is updated and the effective date above changes with
+        it.
+      </p>
+
+      <h2 id="contact">Contact</h2>
+      <p>
+        Questions about this policy: see the <a href="/myquicklist/support/">Support page</a>.
+      </p>
+    </main>
+
+    <footer class="footer">
+      <p><a href="/">MyFreeApps</a> — a small set of apps, built and hosted by one person.</p>
+    </footer>
+  </body>
+</html>
