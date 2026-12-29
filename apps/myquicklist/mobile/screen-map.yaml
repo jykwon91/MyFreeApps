@@ -11,8 +11,10 @@ routes:
     screen: sign-in
   /reset-password:
     not_on_mobile: Not built yet.
+  # Only the account half is on the phone: Export my data (a button on More, to the share sheet) and Delete
+  # account (this screen, opened from More). Two-step sign-in isn't built yet.
   /security:
-    not_on_mobile: Not built yet.
+    screen: (app)/delete-account
   /settings:
     not_on_mobile: Not built yet.
   /support-myfreeapps:

@@ -9,11 +9,12 @@ interface SecondFactorCodeFieldProps {
   secondFactor: ReturnType<typeof useSecondFactorCode>;
   error?: string;
   autoFocus?: boolean;
+  testID?: string;
   onToggle?: () => void;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export default function SecondFactorCodeField({ secondFactor, error, autoFocus, onToggle, ref }: SecondFactorCodeFieldProps) {
+export default function SecondFactorCodeField({ secondFactor, error, autoFocus, onToggle, ref, testID }: SecondFactorCodeFieldProps) {
   const { colors, fontSize } = useTheme();
   const { code, usesRecoveryCode, change, toggleRecoveryCode } = secondFactor;
 
@@ -29,6 +30,7 @@ export default function SecondFactorCodeField({ secondFactor, error, autoFocus, 
         label={usesRecoveryCode ? "Recovery code" : "Authentication code"}
         onChangeText={change}
         ref={ref}
+        testID={testID}
         textContentType={usesRecoveryCode ? "none" : "oneTimeCode"}
         value={code}
       />

@@ -32,8 +32,11 @@ export interface Outbox {
   release: (clientId: string) => void;
   /** Deletes a note from the phone. If it reached the server first, the server's id, for deleting it there. */
   discard: (clientId: string) => Promise<string | null>;
-  /** Drops every note the signed-in account has waiting: on signing out. */
-  clearAccount: () => Promise<void>;
+  /**
+   * Drops every note an account has waiting: on signing out, or deleting the account. The signed-in account's,
+   * unless given an email: a session that has already ended no longer says whose they were.
+   */
+  clearAccount: (accountEmail?: string) => Promise<void>;
   /** Told of each note as it reaches the server, with the server's copy. */
   subscribeSent: (listener: (saved: Entry) => void) => () => void;
 }
