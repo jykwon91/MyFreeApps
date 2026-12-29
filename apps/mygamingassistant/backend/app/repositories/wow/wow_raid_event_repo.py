@@ -9,13 +9,11 @@ import uuid
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import ColumnElement, Interval, literal_column, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.wow_raid_event import WowRaidEvent
 
-# A sign-up deadline is stored in minutes: it falls at starts_at - minutes * this.
-_MINUTE: Final = literal_column("interval '1 minute'", Interval())
 # What a copy of a raid keeps (Copy raid): its settings.  Never its sign-ups, post,
 # start, status or state (closed, cancelled, the sweeps' stamps), nor who made it.
 COPIED: Final = (
@@ -358,74 +356,6 @@ async def mark_completed(
     event.status = "completed"
     await db.flush()
     return event
-
-
-async def lock_complete_due(db: AsyncSession, *, started_before: datetime) -> WowRaidEvent | None:
-    """The soonest ``scheduled`` raid that started before *started_before*; row-locked.
-
-    The notification worker's completion sweep (``raid_sweeps``) takes them one at a time, so a
-    raid the run's time budget cuts off stays ``scheduled`` for the next tick instead of being
-    completed with its post still showing it as started.
-    """
-    return await _lock_first_scheduled(db, WowRaidEvent.starts_at < started_before)
-
-
-async def lock_deadline_due(db: AsyncSession, now: datetime) -> WowRaidEvent | None:
-    """The soonest scheduled raid whose sign-up deadline has passed unapplied, before its start; row-locked.
-
-    The notification worker's deadline sweep (``raid_sweeps``) takes them one at a time.
-    """
-    deadline = WowRaidEvent.starts_at - WowRaidEvent.signup_deadline_minutes * _MINUTE
-    return await _lock_first_scheduled(
-        db,
-        WowRaidEvent.signup_deadline_minutes.is_not(None),
-        WowRaidEvent.deadline_applied_at.is_(None),
-        WowRaidEvent.starts_at > now,
-        deadline <= now,
-    )
-
-
-async def lock_start_due(db: AsyncSession, now: datetime) -> WowRaidEvent | None:
-    """The soonest scheduled raid that has started but whose post isn't shown as started yet; row-locked."""
-    return await _lock_first_scheduled(db, WowRaidEvent.start_applied_at.is_(None), WowRaidEvent.starts_at <= now)
-
-
-async def _lock_first_scheduled(db: AsyncSession, *where: ColumnElement[bool]) -> WowRaidEvent | None:
-    """The soonest-starting ``scheduled`` event matching *where* (ties by id), FOR UPDATE SKIP LOCKED.
-
-    A row another transaction holds (a sign-up, another worker) is skipped and
-    taken on a later tick.  ``populate_existing`` refreshes a loaded instance.
-    """
-    result = await db.execute(
-        select(WowRaidEvent)
-        .where(WowRaidEvent.status == "scheduled", *where)
-        .order_by(WowRaidEvent.starts_at, WowRaidEvent.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-        .execution_options(populate_existing=True)
-    )
-    return result.scalar_one_or_none()
-
-
-async def lock_attendance_due(db: AsyncSession, now: datetime) -> WowRaidEvent | None:
-    """The earliest completed raid whose attendance isn't recorded yet (ties by id), FOR UPDATE SKIP LOCKED.
-
-    The notification worker's attendance sweep (``raid_sweeps``) takes them one at a time.  Like every
-    sweep's lock it only sees raids due by *now* (here: started by then).
-    """
-    result = await db.execute(
-        select(WowRaidEvent)
-        .where(
-            WowRaidEvent.status == "completed",
-            WowRaidEvent.attendance_recorded_at.is_(None),
-            WowRaidEvent.starts_at <= now,
-        )
-        .order_by(WowRaidEvent.starts_at, WowRaidEvent.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-        .execution_options(populate_existing=True)
-    )
-    return result.scalar_one_or_none()
 
 
 async def set_attendance_recorded(db: AsyncSession, event: WowRaidEvent, at: datetime) -> WowRaidEvent:
