@@ -28,10 +28,17 @@ logger = logging.getLogger(__name__)
 
 
 async def backfill_ledger(db: AsyncSession, *, dry_run: bool = False) -> LedgerBackfillStats:
-    """Adopt every provably sync-made video (``dry_run``: only count them)."""
+    """Adopt every provably sync-made video (``dry_run``: only count them, and never commit).
+
+    Either way the session's transaction ends after the read, as the lookups below go to YouTube. A real run commits
+    it; a dry run rolls it back, so changes the caller had pending on ``db`` are discarded, never committed.
+    """
     stats = LedgerBackfillStats()
     candidates = await ingestion_backfill_repo.unledgered_source_lineups(db)
-    await db.commit()  # the lookups below go to YouTube: don't hold a transaction open across them
+    if dry_run:
+        await db.rollback()
+    else:
+        await db.commit()
     for video_id, lineups in candidates.items():
         if not all(lineup.source_synced for lineup in lineups):
             stats.skipped[video_id] = "a lineup is not source-synced"
