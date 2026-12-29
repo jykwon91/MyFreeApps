@@ -1,3 +1,4 @@
+import { LISTS_COPY } from "@myquicklist/api-client/constants/copy";
 import { OUTBOX_LIMIT } from "@myquicklist/api-client/constants/outbox";
 import { formatCount } from "@myquicklist/api-client/utils/formatCount";
 import { notesCount } from "../utils/notesCount";
@@ -13,8 +14,8 @@ export const OUTBOX_COPY = {
   couldntSync: "Couldn't sync",
   /** Above the notes on Capture when the server's couldn't load: the ones on the phone still show. */
   refreshFailed: "Couldn't refresh from the server.",
-  /** Lists, offline, with nothing loaded yet. */
-  listsOffline: "You're offline, so your lists can't load. Notes you capture stay on this phone.",
+  /** Lists, with nothing loaded: the load failed, or the phone says it's offline. */
+  listsUnreachable: `${LISTS_COPY.loadFailed} New notes still save and sync when the server is back.`,
   failedHint: "The server wouldn't take this note. Try again, copy it, or delete it.",
   tryAgain: "Try again",
   retrying: "Sending…",

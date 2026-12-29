@@ -380,6 +380,8 @@ describe("saving with the outbox", () => {
   });
 });
 
+const LISTS_UNREACHABLE = "Couldn't load your lists. New notes still save and sync when the server is back.";
+
 describe("opening the app with the server out of reach", () => {
   it("still shows every note waiting on the phone, with the banner and a notice that leaves the rows alone", async () => {
     serve({
@@ -402,12 +404,34 @@ describe("opening the app with the server out of reach", () => {
     expect(data.rows.size).toBe(3);
   });
 
-  it("says Lists can't load offline, and that notes still save", async () => {
+  it("on Lists, says a failed load can't show the lists and that notes still save, with the phone saying it's online", async () => {
     serve({ "GET /lists": () => Promise.reject(new Error("Network Error")), "GET /entries": () => Promise.reject(new Error("Network Error")) });
+    await renderScreen(<ListsScreen />, memoryOutboxStore(data));
+
+    expect(await screen.findByText(LISTS_UNREACHABLE)).toBeTruthy();
+    expect(screen.getByText("Try again")).toBeTruthy();
+  });
+
+  it("on Lists, says the same at once when the phone says it's offline, while the load is still out", async () => {
+    serve({ "GET /lists": () => new Promise(() => undefined), "GET /entries": () => new Promise(() => undefined) });
     isConnected = false;
     await renderScreen(<ListsScreen />, memoryOutboxStore(data));
 
-    expect(await screen.findByText("You're offline, so your lists can't load. Notes you capture stay on this phone.")).toBeTruthy();
+    expect(await screen.findByText(LISTS_UNREACHABLE)).toBeTruthy();
+  });
+
+  it("on Capture, a load that fails for want of a network still gets the notice with the phone offline", async () => {
+    serve({
+      "GET /lists": () => Promise.reject(new Error("Network Error")),
+      "GET /entries": () => Promise.reject(new Error("Network Error")),
+    });
+    isConnected = false;
+    await seed(note("c1", { text: "milk" }));
+    await renderScreen(<CaptureScreen />, memoryOutboxStore(data));
+
+    expect(await screen.findByText("milk")).toBeTruthy();
+    expect(await screen.findByTestId("refresh-notice")).toBeTruthy();
+    expect(screen.getByText(/You're offline/)).toBeTruthy();
   });
 });
 

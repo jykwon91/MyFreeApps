@@ -136,7 +136,7 @@ describe("ListsScreen", () => {
   it("says when the lists won't load, with Try again", async () => {
     listsStatus = 500;
     await renderScreen(<ListsScreen />);
-    expect(await screen.findByText("Couldn't load your lists.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load your lists. New notes still save and sync when the server is back.")).toBeTruthy();
 
     listsStatus = 200;
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Try again" })));
@@ -171,7 +171,7 @@ describe("ListsScreen", () => {
   it("pulls to refresh on the lists' load error without trying to reload a list it never opened", async () => {
     listsStatus = 500;
     await renderScreen(<ListsScreen />);
-    expect(await screen.findByText("Couldn't load your lists.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load your lists. New notes still save and sync when the server is back.")).toBeTruthy();
     await act(async () => {
       await expect(screen.getByTestId("list-entries").props.refreshControl.props.onRefresh()).resolves.toBeUndefined();
     });

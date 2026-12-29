@@ -46,6 +46,9 @@ export default function RecentEntries({ entries, context, isLoading, loadFailedM
           <Text accessibilityRole="header" style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
             {CAPTURE_COPY.recentHeading}
           </Text>
+          {/* Shown when a load failed, a network failure included: one isn't retried quietly, it fails the query. With the
+              phone saying it's offline and nothing failed (the loads came back, as an emulator in airplane mode still reaches
+              a server on the host), there's nothing to say here; the offline banner says the phone is offline. */}
           {hasRows && loadFailedMessage !== null ? <RefreshNotice isRetrying={isRetrying} onRetry={onRetry} /> : null}
         </>
       }

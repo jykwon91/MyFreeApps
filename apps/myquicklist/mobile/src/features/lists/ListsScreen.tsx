@@ -100,7 +100,6 @@ export default function ListsScreen() {
         ListHeaderComponent={
           <ListsHeader
             isError={listsQuery.isError}
-            isLoading={listsQuery.isLoading}
             isRetrying={listsQuery.isFetching}
             isSearching={query !== ""}
             lists={listsQuery.data}
