@@ -1850,6 +1850,29 @@ def _mounts_a_register_router(backend: tuple[str, ...]) -> bool:
     )
 
 
+def _registration_email_bindings(tree: ast.Module) -> list[str]:
+    """Each place the module binds ``RegistrationEmail``: the module it is imported from, or a ``<kind>`` marker.
+
+    Walks nested statements too, so a rebinding inside a ``try`` or ``if`` block counts, and any import,
+    assignment, class or function of that name (aliased or not) is a binding.
+    """
+    bindings: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom | ast.Import):
+            for alias in node.names:
+                if (alias.asname or alias.name.split(".")[0]) != "RegistrationEmail":
+                    continue
+                plain = isinstance(node, ast.ImportFrom) and alias.asname is None
+                bindings.append(str(node.module) if plain else "<aliased import>")
+        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and node.name == "RegistrationEmail":
+            bindings.append(f"<{type(node).__name__}>")
+        elif isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "RegistrationEmail" for t in node.targets):
+            bindings.append("<assignment>")
+        elif isinstance(node, ast.AnnAssign | ast.AugAssign) and getattr(node.target, "id", None) == "RegistrationEmail":
+            bindings.append("<assignment>")
+    return bindings
+
+
 def _user_create_email_problem(backend: tuple[str, ...]) -> str | None:
     """Why ``UserCreate.email`` doesn't run the shared disposable-inbox check, or None when it does.
 
@@ -1867,19 +1890,7 @@ def _user_create_email_problem(backend: tuple[str, ...]) -> str | None:
         )
         if email is None or ast.unparse(email.annotation) != "RegistrationEmail":
             return "UserCreate.email is not annotated RegistrationEmail"
-        imported = any(
-            isinstance(n, ast.ImportFrom)
-            and n.module == _REGISTRATION_EMAIL_MODULE
-            and any(alias.name == "RegistrationEmail" and alias.asname is None for alias in n.names)
-            for n in tree.body
-        )
-        rebound = any(
-            (isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "RegistrationEmail" for t in n.targets))
-            or (isinstance(n, ast.AnnAssign) and getattr(n.target, "id", None) == "RegistrationEmail")
-            or (isinstance(n, ast.ClassDef) and n.name == "RegistrationEmail")
-            for n in tree.body
-        )
-        if not imported or rebound:
+        if _registration_email_bindings(tree) != [_REGISTRATION_EMAIL_MODULE]:
             return f"{path.name} doesn't import RegistrationEmail from {_REGISTRATION_EMAIL_MODULE}, or rebinds it"
         return None
     pytest.fail(f"{'/'.join(backend)} has no UserCreate schema.")

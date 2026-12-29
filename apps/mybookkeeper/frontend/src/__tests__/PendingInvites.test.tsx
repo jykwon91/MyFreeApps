@@ -261,6 +261,16 @@ describe("PendingInvites", () => {
       expect(onError).toHaveBeenCalledWith("User is already a member of this organization");
     });
 
+    it("says a temporary inbox can't be invited when the resend is refused for one", async () => {
+      showInvites([makeInvite({ email: "old@mailinator.com" })]);
+      resendAnswers(() => Promise.reject({ status: 422, data: { detail: [{ loc: ["body", "email"], type: "disposable_email", msg: "Use a permanent email address." }] } }));
+      render(<PendingInvites onSuccess={onSuccess} onError={onError} />);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Send the invite to old@mailinator.com again" }));
+
+      expect(onError).toHaveBeenCalledWith("That address can't receive an invite: temporary inbox services aren't accepted.");
+    });
+
     it("asks to try again when the resend fails for another reason", async () => {
       showInvites([makeInvite({ email: "flaky@test.com" })]);
       resendAnswers(() => Promise.reject({ status: "FETCH_ERROR", error: "Network Error" }));

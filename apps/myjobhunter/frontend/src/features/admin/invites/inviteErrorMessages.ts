@@ -5,6 +5,9 @@
  * operator can take the right action immediately.
  */
 
+import { DISPOSABLE_INVITE_MESSAGE } from "@platform/core/constants/disposableInvite";
+import { isDisposableEmailRefusal } from "@platform/core/utils/isDisposableEmailRefusal";
+
 const INVITE_EMAIL_UNCONFIRMED = "invite_email_unconfirmed";
 
 const INVITE_ERROR_MESSAGES: Record<string, string> = {
@@ -39,6 +42,7 @@ export function isInviteEmailUnconfirmed(err: unknown): boolean {
 }
 
 export function extractInviteCreateErrorMessage(err: unknown): string {
+  if (isDisposableEmailRefusal(err)) return DISPOSABLE_INVITE_MESSAGE;
   const code = extractDetailCode(err);
   if (code !== undefined && code in INVITE_ERROR_MESSAGES) {
     return INVITE_ERROR_MESSAGES[code];

@@ -517,6 +517,17 @@ describe("inviting someone", () => {
     expect(calledWith(server, "POST")).toEqual([]);
   });
 
+  it("says a temporary inbox can't be invited, rather than that the address looks wrong", async () => {
+    const server = serve();
+    server.refuse[`POST /organizations/${ORG}/invites`] = { status: 422, detail: [{ loc: ["body", "email"], type: "disposable_email", msg: "Use a permanent email address." }] };
+    await show();
+    await screen.findByText(MESSAGES.people(2));
+    await fillIn("new@mailinator.com");
+    await press(MESSAGES.sendInvite);
+    expect(await screen.findByText(MESSAGES.disposableEmail, SHOWN)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.invalidEmail)).toBeNull();
+  });
+
   it("says when the server knows they've joined", async () => {
     const server = serve();
     server.refuse[`POST /organizations/${ORG}/invites`] = { status: 400, detail: ALREADY_MEMBER_DETAIL };
