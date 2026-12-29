@@ -29,7 +29,8 @@ ENTRY = struct.Struct("<4siiIIIIB3x")
 # Entry status. Only these two carry an answer about the record; "invalid" and
 # "not public" entries say the server had nothing to send, so the client keeps
 # what its own file says.
-# On-demand replies are numbered 0x1000000 + record id, above every real hotfix push.
+# On-demand replies are numbered 0x1000000 + record id: a number above every real hotfix push that says
+# nothing about when the reply came, so it is never compared with a real push id (see ``entry_rank``).
 ON_DEMAND_PUSH_BASE = 0x1000000
 STATUS_VALID = 1
 STATUS_RECORD_REMOVED = 2
@@ -82,20 +83,34 @@ def parse_hotfix_cache(blob: bytes) -> HotfixCache:
     return HotfixCache(version, build, tuple(entries))
 
 
+def is_on_demand(entry: HotfixEntry) -> bool:
+    return entry.push_id >= ON_DEMAND_PUSH_BASE
+
+
+def entry_rank(entry: HotfixEntry) -> tuple[bool, int]:
+    """Which of two entries about one record is newer: a real hotfix push beats any on-demand reply.
+
+    A real push id is the server's own sequence, the same on every machine, so a higher one is newer. An on-demand
+    id is only the record id plus a constant, so it cannot be ordered against a push: ranking it by its number would
+    let a reply the client asked for before a hotfix outrank that hotfix. Among replies the later one in the file wins.
+    """
+    return (not is_on_demand(entry), entry.push_id)
+
+
 def latest_records(entries: Iterable[HotfixEntry], table_hash: int) -> dict[int, bytes | None]:
     """Each record of one table as the newest entry about it left it.
 
     The value is the record's bytes, or None when the server removed it.
-    Entries that carry no answer are skipped. "Newest" is the highest push id:
-    on-demand replies use ``0x1000000 + record id``, above every real push, and
-    are the server's current answer.
+    Entries that carry no answer are skipped. "Newest" is ``entry_rank``'s: the highest real push, else the
+    latest on-demand reply. ``newest_push_id`` dates a cache by the same real pushes, so the merged view and the
+    freshness guard agree.
     """
     newest: dict[int, HotfixEntry] = {}
     for entry in entries:
         if entry.table_hash != table_hash or entry.status not in (STATUS_VALID, STATUS_RECORD_REMOVED):
             continue
         seen = newest.get(entry.record_id)
-        if seen is None or entry.push_id >= seen.push_id:
+        if seen is None or entry_rank(entry) >= entry_rank(seen):
             newest[entry.record_id] = entry
     return {
         record_id: entry.data if entry.status == STATUS_VALID else None
@@ -105,4 +120,4 @@ def latest_records(entries: Iterable[HotfixEntry], table_hash: int) -> dict[int,
 
 def newest_push_id(entries: Iterable[HotfixEntry]) -> int:
     """The newest real hotfix push the cache holds (0 when it holds none); on-demand replies don't count."""
-    return max((entry.push_id for entry in entries if entry.push_id < ON_DEMAND_PUSH_BASE), default=0)
+    return max((entry.push_id for entry in entries if not is_on_demand(entry)), default=0)
