@@ -35,8 +35,10 @@ export const MOCK_ROUTER = {
     useEffect(() => (focused ? effect() : undefined), [effect, focused]);
   },
   useLocalSearchParams: () => useSyncExternalStore(subscribe, () => params),
+  useRouter: () => MOCK_ROUTER.router,
   router: {
     navigate: jest.fn(),
+    push: jest.fn(),
     setParams: jest.fn((next: Params) => {
       params = { ...params, ...next };
       changed();

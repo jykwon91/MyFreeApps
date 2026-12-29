@@ -1,0 +1,49 @@
+# Delete account, end to end, on a development build signed in as the account under test.
+# Run: maestro test -e EMAIL=<account email> -e PASSWORD=<password> .maestro/delete-account.yaml
+# The account is DELETED by this flow: use a throwaway account on a local backend, never the owner's.
+# Airplane mode needs an Android emulator (setAirplaneMode); on iOS, turn the network off by hand before the note step.
+appId: org.myfreeapps.myquicklist
+---
+- launchApp
+# 1. Save a note while offline, so it waits on the phone.
+- setAirplaneMode: enabled
+- tapOn:
+    id: capture-field
+- inputText: "milk, eggs"
+- tapOn:
+    id: capture-save
+- assertVisible:
+    id: offline-banner
+- setAirplaneMode: disabled
+# 2. Delete account shows the count of notes that will be lost.
+- tapOn: "More"
+- assertVisible: "Signed in as ${EMAIL}"
+- scrollUntilVisible:
+    element:
+      id: more-delete-account
+- tapOn:
+    id: more-delete-account
+- assertVisible: "Delete your account"
+- assertVisible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
+# 3. Delete.
+- tapOn:
+    id: delete-account-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: delete-account-password
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: delete-account-submit
+# 4. Back on sign-in, with the success banner.
+- assertVisible: "Your account has been deleted."
+- assertVisible: "Sign in"
+# 5. Signing in again (the backend recreates the owner's account empty) shows none of the old notes.
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- tapOn: "Lists"
+- assertNotVisible: "milk, eggs"

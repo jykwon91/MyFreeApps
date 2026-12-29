@@ -5,6 +5,7 @@ import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue
 import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-entry";
 import type { OutboxState } from "@myquicklist/api-client/types/outbox/outbox-state";
 import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import { outboxAccountKey } from "@myquicklist/api-client/utils/outboxAccountKey";
 import { backoffDelay } from "@myquicklist/api-client/utils/backoffDelay";
 import { outboxWaitMs } from "@myquicklist/api-client/utils/outboxWaitMs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -264,8 +265,8 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     [exclusive, ready, refreshSafely],
   );
 
-  const clearAccount = useCallback(async (): Promise<void> => {
-    const accountId = outboxAccount();
+  const clearAccount = useCallback(async (accountEmail?: string): Promise<void> => {
+    const accountId = accountEmail === undefined ? outboxAccount() : outboxAccountKey(accountEmail);
     if (accountId === null) return;
     const store = await ready();
     await exclusive(() => store.clearAccount(accountId));

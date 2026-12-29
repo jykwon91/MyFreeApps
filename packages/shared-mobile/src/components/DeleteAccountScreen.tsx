@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { fetchDevices } from "@platform/core/auth/deviceSessions";
 import { requestDeleteAccount } from "../auth/mobileAuthApi";
+import { reportClientError } from "../errorReporting/errorReporter";
 import { useFieldChain } from "../hooks/useFieldChain";
 import { useSecondFactorCode } from "../hooks/useSecondFactorCode";
 import { useSession } from "../hooks/useSession";
 import { useTwoStepStatus } from "../hooks/useTwoStepStatus";
 import { FIELD_PRESETS } from "../constants/fieldPresets";
 import { SECURITY_MESSAGES } from "../constants/security";
+import type { DeleteAccountScreenProps } from "../types/DeleteAccountScreenProps";
 import { useTheme } from "../theme/useTheme";
 import Banner from "./Banner";
 import FormField from "./FormField";
@@ -19,12 +21,13 @@ import Skeleton from "./Skeleton";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
 const NOT_DELETED = "Your account wasn't deleted.";
+const OFFLINE = "You're offline. Connect to the internet to delete your account.";
 const UNCONFIRMED = "We couldn't confirm whether your account was deleted. Check again once you're connected.";
 
 type FieldErrors = { email?: string; password?: string; code?: string };
 
 /** `warning` says what this app's account holds, since that differs between apps. */
-export default function DeleteAccountScreen({ warning }: { warning: string }) {
+export default function DeleteAccountScreen({ warning, onLeaving, isOffline = false }: DeleteAccountScreenProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { session, state } = useSession();
   const twoFactor = useTwoStepStatus();
@@ -43,6 +46,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
   const accountEmail = state.email;
 
   const canSubmit =
+    !isOffline &&
     twoFactor.enabled !== null &&
     !isUnconfirmed &&
     email.trim().toLowerCase() === accountEmail.toLowerCase() &&
@@ -50,8 +54,21 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
     (!showsCode || secondFactor.isComplete);
 
   /** A deleted account's session stops working, and what's left of it shouldn't stay on this phone. */
-  function leaveIfSessionEnded(): void {
-    if (session.getState().status === "signedOut") session.accountDeleted("unconfirmed");
+  async function leaveIfSessionEnded(): Promise<void> {
+    if (session.getState().status === "signedOut") {
+      await clearThisPhone();
+      session.accountDeleted("unconfirmed");
+    }
+  }
+
+  /** The app drops what it keeps for this account first, so none of it reaches whoever signs in next. */
+  async function clearThisPhone(): Promise<void> {
+    try {
+      await onLeaving?.(accountEmail);
+    } catch (error) {
+      // Signing out still goes ahead: the account is gone either way.
+      reportClientError({ description: "Couldn't clear this phone after the account was deleted", error, code: "account_deleted_cleanup_failed" });
+    }
   }
 
   async function submit(): Promise<void> {
@@ -64,10 +81,11 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
     });
     switch (result.outcome) {
       case "deleted":
+        await clearThisPhone();
         session.accountDeleted("confirmed");
         return;
       case "unknown":
-        leaveIfSessionEnded();
+        await leaveIfSessionEnded();
         setIsUnconfirmed(true);
         return;
       case "refused":
@@ -111,7 +129,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
       setBanner(`${NOT_DELETED} You can try again.`);
     } catch {
       // Otherwise there's still no answer, so what's on screen is still true.
-      leaveIfSessionEnded();
+      await leaveIfSessionEnded();
     }
   }
 
@@ -131,6 +149,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
           {...fields.field("email")}
           autoFocus
           error={fieldErrors.email}
+          testID="delete-account-email"
           label="Type your email to confirm"
           onChangeText={setEmail}
           value={email}
@@ -141,13 +160,14 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
           autoComplete="current-password"
           autoCorrect={false}
           error={fieldErrors.password}
+          testID="delete-account-password"
           label="Password"
           onChangeText={setPassword}
           secureTextEntry
           textContentType="password"
           value={password}
         />
-        {showsCode ? <SecondFactorCodeField {...fields.target("code")} error={fieldErrors.code} secondFactor={secondFactor} /> : null}
+        {showsCode ? <SecondFactorCodeField {...fields.target("code")} error={fieldErrors.code} secondFactor={secondFactor} testID="delete-account-code" /> : null}
         {twoFactor.enabled === null && twoFactor.failure === null ? (
           <LoadingRegion label={SECURITY_MESSAGES.loadingTwoStep}>
             <Skeleton height={MIN_TOUCH_TARGET} testID="two-factor-skeleton" />
@@ -161,6 +181,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
             </LoadingButton>
           </View>
         ) : null}
+        {isOffline ? <Banner message={OFFLINE} tone="warning" /> : null}
         {banner ? <Banner message={banner} /> : null}
         {isUnconfirmed ? (
           <View style={{ gap: spacing.sm }}>
@@ -171,7 +192,7 @@ export default function DeleteAccountScreen({ warning }: { warning: string }) {
           </View>
         ) : (
           // The keyboard never submits: this can't be undone, so it takes a press.
-          <LoadingButton disabled={!canSubmit} loadingText="Deleting..." onPress={submit} variant="destructive">
+          <LoadingButton disabled={!canSubmit} loadingText="Deleting..." onPress={submit} testID="delete-account-submit" variant="destructive">
             Delete my account forever
           </LoadingButton>
         )}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { fetchDevices } from "@platform/core/auth/deviceSessions";
 import { fetchTwoFactorEnabled, requestDeleteAccount } from "../auth/mobileAuthApi";
+import { reportClientError } from "../errorReporting/errorReporter";
 import { SessionContext } from "../auth/SessionContext";
 import DeleteAccountScreen from "../components/DeleteAccountScreen";
 import type { MobileSession } from "../types/MobileSession";
@@ -11,6 +12,7 @@ import { fieldLabel } from "../../test-support/fieldLabelPattern";
 
 jest.mock("../auth/mobileAuthApi");
 jest.mock("@platform/core/auth/deviceSessions");
+jest.mock("../errorReporting/errorReporter");
 
 const SIGNED_IN: SessionState = { status: "signedIn", email: "me@example.com", sessionId: "mine" };
 const twoFactorEnabled = jest.mocked(fetchTwoFactorEnabled);
@@ -236,4 +238,94 @@ it("won't guess whether two-factor is on", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() => expect(isDisabled()).toBe(false));
   expect(screen.queryByText(/couldn't check your account's security/)).toBeNull();
+});
+
+describe("clearing what the app keeps on the phone", () => {
+  async function openWith(props: { onLeaving?: (email: string) => Promise<void>; isOffline?: boolean }, getState = () => SIGNED_IN as SessionState, twoFactor = false) {
+    twoFactorEnabled.mockResolvedValue(twoFactor);
+    const accountDeleted = jest.fn();
+    const session = { accountDeleted, getState, subscribe: () => () => {} } as unknown as MobileSession;
+    await render(
+      <SessionContext.Provider value={session}>
+        <DeleteAccountScreen warning="w" {...props} />
+      </SessionContext.Provider>,
+    );
+    await waitFor(() => expect(screen.queryByTestId("two-factor-skeleton")).toBeNull());
+    return accountDeleted;
+  }
+
+  it("clears first, with the account's email, then ends the session", async () => {
+    const order: string[] = [];
+    const onLeaving = jest.fn(async () => {
+      order.push("clear");
+    });
+    const accountDeleted = await openWith({ onLeaving });
+    accountDeleted.mockImplementation(() => order.push("signed out"));
+    deleteAccount.mockResolvedValue({ outcome: "deleted" });
+    await fillIn();
+    await press();
+    expect(onLeaving).toHaveBeenCalledWith("me@example.com");
+    expect(order).toEqual(["clear", "signed out"]);
+  });
+
+  it("still signs out, and reports it, when clearing fails", async () => {
+    const accountDeleted = await openWith({ onLeaving: () => Promise.reject(new Error("disk")) });
+    deleteAccount.mockResolvedValue({ outcome: "deleted" });
+    await fillIn();
+    await press();
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "account_deleted_cleanup_failed" }));
+    expect(accountDeleted).toHaveBeenCalledWith("confirmed");
+  });
+
+  it.each(["wrong_password", "rate_limited", "failed", "email_mismatch", "invalid_code"] as const)("never clears on %s", async (outcome) => {
+    const onLeaving = jest.fn(async () => {});
+    const accountDeleted = await openWith({ onLeaving });
+    deleteAccount.mockResolvedValue({ outcome });
+    await fillIn();
+    await press();
+    expect(onLeaving).not.toHaveBeenCalled();
+    expect(accountDeleted).not.toHaveBeenCalled();
+  });
+
+  it("clears before the unconfirmed sign-out when the answer was lost and the session ended", async () => {
+    const order: string[] = [];
+    let state: SessionState = SIGNED_IN;
+    const onLeaving = jest.fn(async () => {
+      order.push("clear");
+    });
+    const accountDeleted = await openWith({ onLeaving }, () => state);
+    accountDeleted.mockImplementation(() => order.push("signed out"));
+    deleteAccount.mockImplementation(async () => {
+      state = { status: "signedOut", endedByServer: true, lastEmail: "me@example.com" };
+      return { outcome: "unknown" };
+    });
+    await fillIn();
+    await press();
+    expect(order).toEqual(["clear", "signed out"]);
+    expect(accountDeleted).toHaveBeenCalledWith("unconfirmed");
+  });
+
+  it("doesn't clear when the answer was lost but the session still works", async () => {
+    const onLeaving = jest.fn(async () => {});
+    await openWith({ onLeaving });
+    deleteAccount.mockResolvedValue({ outcome: "unknown" });
+    await fillIn();
+    await press();
+    expect(onLeaving).not.toHaveBeenCalled();
+  });
+
+  it("says when offline and keeps Delete off", async () => {
+    await openWith({ isOffline: true });
+    await fillIn();
+    expect(screen.getByText(/You're offline/)).toBeTruthy();
+    expect(isDisabled()).toBe(true);
+  });
+
+  it("gives the fields and button test ids", async () => {
+    await openWith({}, () => SIGNED_IN, true);
+    expect(screen.getByTestId("delete-account-email")).toBeTruthy();
+    expect(screen.getByTestId("delete-account-password")).toBeTruthy();
+    expect(screen.getByTestId("delete-account-code")).toBeTruthy();
+    expect(screen.getByTestId("delete-account-submit")).toBeTruthy();
+  });
 });
