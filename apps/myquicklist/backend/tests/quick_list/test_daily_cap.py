@@ -16,7 +16,9 @@ from app.core.categorizer_constants import MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
 from app.core.category_status import CategoryStatus
 from app.core.config import Settings, settings
+from app.core.permissions import current_strict_superuser
 from app.db.session import unit_of_work
+from app.main import app
 from app.models.quick_list.entry import Entry
 from app.services.categorizer import categorizer_service, daily_cap_service
 
@@ -127,6 +129,24 @@ async def test_deleting_the_account_through_the_route_removes_its_daily_counter(
     assert await _used(owner) == 0
 
 
+async def test_an_admin_deleting_the_account_removes_its_daily_counter(
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeClaude,
+) -> None:
+    claude.reply = lambda _body: api_error(500, "api_error")
+    await _capture_and_wait(http, stranger, "oat milk")
+    assert await _used(stranger) == 1
+
+    # The route's gate wants a fresh sign-in and a TOTP code; the deletion is what is under test.
+    app.dependency_overrides[current_strict_superuser] = lambda: owner.user
+    try:
+        response = await http.delete(f"/users/{stranger.user.id}", headers=owner.headers)
+    finally:
+        app.dependency_overrides.pop(current_strict_superuser, None)
+
+    assert response.status_code == 204, response.text
+    assert await _used(stranger) == 0
+
+
 async def _age_claims(user: SignedIn) -> None:
     """Make the entries' last claim old enough for the sweep to take them again."""
     async with unit_of_work() as db:
@@ -171,7 +191,10 @@ async def test_sweeps_against_a_spent_cap_use_no_attempts_and_the_note_sorts_the
 
 
 def test_a_cap_below_one_stops_the_app_booting() -> None:
+    valid = Settings()
+    assert valid.daily_categorize_cap >= 1 and valid.review_user_daily_cap >= 1
     for field in ("daily_categorize_cap", "review_user_daily_cap"):
         for value in (0, -5):
-            with pytest.raises(ValidationError):
+            with pytest.raises(ValidationError) as raised:
                 Settings(**{field: value})
+            assert [error["loc"] for error in raised.value.errors()] == [(field,)]

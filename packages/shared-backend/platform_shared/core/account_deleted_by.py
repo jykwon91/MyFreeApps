@@ -4,3 +4,5 @@
 class AccountDeletedBy:
     SELF = "self"
     ADMIN = "admin"
+    # An operator on the server console (an app's CLI), with no signed-in actor.
+    OPERATOR_CLI = "operator_cli"

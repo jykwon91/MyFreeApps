@@ -78,8 +78,8 @@ async def create_review_user(email: str, password: str) -> ReviewUserOutcome:
     if existing is not None:
         user_id, outcome = existing.id, ReviewUserOutcome.EXISTS if existing.is_active else ReviewUserOutcome.EXISTS_DISABLED
     else:
-        # The manager commits its own session, so it gets one apart from the unit of work; the
-        # review marker joins it, so the account is never left without one.
+        # One transaction for the account and its marker: the manager's database only flushes, so
+        # a failure before the commit leaves neither behind.
         async with AsyncSessionLocal() as session:
             created = await review_user_manager.build(session).create(
                 UserCreate(email=email, password=password, is_verified=True, display_name="App Review"),
@@ -105,7 +105,8 @@ async def enable_review_user(email: str) -> None:
 async def _set_active(email: str, *, active: bool) -> None:
     async with unit_of_work() as db:
         user = await _require_review_user(db, _normalized(email))
-        await review_account_repo.set_active(db, user.id, active=active)
+        if not await review_account_repo.set_active(db, user.id, active=active):
+            raise ReviewUserNotFoundError("No review account has that email.")
 
 
 async def delete_review_user(email: str) -> None:
@@ -117,8 +118,8 @@ async def delete_review_user(email: str) -> None:
             user,
             account_service.prepare_deletion,
             request=None,
-            # Run from the server console: there is no signed-in actor, so the account stands in as its own.
-            deleted_by=AccountDeletedBy.ADMIN,
+            # No signed-in actor at the server console, so the account's own id fills the actor slot.
+            deleted_by=AccountDeletedBy.OPERATOR_CLI,
             actor_id=user.id,
         )
 

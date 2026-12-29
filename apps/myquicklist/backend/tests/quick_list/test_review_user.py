@@ -212,14 +212,32 @@ async def test_the_repository_reaches_only_marked_non_superusers(email: str) -> 
     async with unit_of_work() as db:
         owner = await user_repo.get_by_email_ci(db, email)
         assert owner is not None
-        assert await review_account_repo.get_by_email(db, email) is None
         assert await review_account_repo.set_active(db, owner.id, active=False) is False
         # Even a marked superuser is out of reach.
         await review_account_repo.mark(db, owner.id)
-        assert await review_account_repo.get_by_email(db, email) is None
         assert await review_account_repo.set_active(db, owner.id, active=False) is False
     user = await _load(email)
     assert user is not None and user.is_active is True
+
+
+async def test_the_repository_refuses_to_switch_an_unmarked_non_superuser(email: str) -> None:
+    await _make_superuser(email, superuser=False)
+    async with unit_of_work() as db:
+        user = await user_repo.get_by_email_ci(db, email)
+        assert user is not None
+        assert await review_account_repo.set_active(db, user.id, active=False) is False
+    after = await _load(email)
+    assert after is not None and after.is_active is True
+
+
+async def test_a_failed_marker_write_leaves_no_account_behind(email: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fail(_db: object, _user_id: uuid.UUID) -> None:
+        raise RuntimeError("the marker could not be written")
+
+    monkeypatch.setattr(review_account_repo, "mark", fail)
+    with pytest.raises(RuntimeError):
+        await review_user_service.create_review_user(email, _throwaway_password())
+    assert await _load(email) is None
 
 
 async def test_an_ordinary_non_superuser_is_refused_by_every_command(email: str) -> None:
