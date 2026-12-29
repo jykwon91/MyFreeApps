@@ -1951,6 +1951,19 @@ class TestReleaseWorkflows:
         ]
         assert not any(step.get("continue-on-error") for step in job["steps"])
 
+    def test_the_lockfile_node_matches_every_job_that_installs_it(self) -> None:
+        """npm resolves overrides differently across versions: the lockfile is written with Node 22's
+        npm (infra/eas-cli/README.md), so every job that runs `npm ci` on it uses Node 22."""
+        assert "Node 22" in _read("infra", "eas-cli", "README.md")
+        workflows = ["ci-mobile.yml", *[f"{w}-{app}.yml" for app in _RELEASE_APPS for w in ("mobile-update", "mobile-release")]]
+        for name in workflows:
+            for job_id, job in yaml.safe_load(_read(".github", "workflows", name))["jobs"].items():
+                steps = job.get("steps") or []
+                if not any("--prefix infra/eas-cli" in step.get("run", "") for step in steps):
+                    continue
+                nodes = [s["with"]["node-version"] for s in steps if str(s.get("uses", "")).startswith("actions/setup-node@")]
+                assert nodes == ["22"], f"{name}:{job_id} installs infra/eas-cli on Node {nodes}"
+
     # Patched floors for advisories in eas-cli's own tree (tar, node-forge, ws, ...), forced with npm
     # `overrides`: eas-cli 28.5.0 pins the vulnerable versions. A relock that drops one fails here.
     _EAS_CLI_PATCHED = {

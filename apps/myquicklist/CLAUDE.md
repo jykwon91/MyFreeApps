@@ -194,7 +194,7 @@ run takes the newest such commit), and run eas-cli from its own lockfile in `inf
 of the root workspaces so the other apps' installs don't carry it). Its `overrides` lift packages eas-cli 28.5.0 pins
 at vulnerable versions (tar, node-forge, ws, semver, uuid, glob, ts-deepmerge) to patched ones; the
 `ts-deepmerge` 8 override breaks `eas new`, which nothing here runs. Drop an override when an eas-cli
-bump ships the fix itself.
+bump ships the fix itself. Regenerate its lockfile with Node 22: `infra/eas-cli/README.md`.
 
 - **JS-only changes: over the air.** "Update MyQuickList app (OTA)" (`mobile-update-myquicklist.yml`)
   runs after mobile CI passes on main and publishes `eas update` to channel `production`. The app
