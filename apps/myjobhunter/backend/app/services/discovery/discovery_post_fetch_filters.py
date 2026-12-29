@@ -5,11 +5,13 @@ import logging
 import uuid
 from typing import Any
 
+from app.core.currency_code import normalize_currency_code
 from app.services.discovery.industry_denylists import expand_excluded_keywords
 from app.services.discovery.salary_annualizer import (
     has_convertible_period,
     has_usable_amount,
     is_below_annual_floor,
+    is_floor_currency,
 )
 
 logger = logging.getLogger(__name__)
@@ -18,6 +20,13 @@ logger = logging.getLogger(__name__)
 def _period_label(period: object) -> str:
     """A fixed label for a period that can't be converted, so the log never echoes posting data."""
     return "missing" if period is None else "unrecognised"
+
+
+def _currency_label(currency: object) -> str:
+    """A fixed label for a currency that can't meet the dollar floor, so the log never echoes posting data."""
+    if currency is None:
+        return "missing"
+    return "other" if normalize_currency_code(currency) else "unrecognised"
 
 
 def apply_post_fetch_filters(
@@ -32,10 +41,12 @@ def apply_post_fetch_filters(
 
     1. ``min_salary_usd`` (int, optional) — drop postings whose
        ``salary_min``, converted to a yearly amount using
-       ``salary_period``, is below the floor. Postings with no salary,
-       or a salary whose period is missing or unrecognised, pass through
-       (we can't tell what it pays, and dropping a valid job is the
-       worse error).
+       ``salary_period``, is below the floor. The floor is a dollar
+       amount, so only a ``USD`` salary is compared. Postings with no
+       salary, a salary in another or an unstated currency, or a salary
+       whose period is missing or unrecognised, pass through (we can't
+       tell what it pays, and dropping a valid job is the worse error);
+       each such skip is counted in the log.
 
     2. ``excluded_keywords`` (list[str], optional) — case-insensitive
        substring match against title + company_name + description +
@@ -66,19 +77,24 @@ def apply_post_fetch_filters(
 
     kept: list[dict] = []
     floor_skipped_periods: list[str] = []
+    floor_skipped_currencies: list[str] = []
     for p in postings:
         # Salary floor: skip only when the min, as a yearly amount, is
         # below the floor. Anything unknown (no min, no usable period)
         # = pass-through.
         if min_salary is not None:
-            below = is_below_annual_floor(p.get("salary_min"), p.get("salary_period"), min_salary)
+            currency = p.get("salary_currency")
+            below = is_below_annual_floor(p.get("salary_min"), p.get("salary_period"), currency, min_salary)
             if below:
                 continue
-            # Counted only when the PERIOD alone is why the floor was skipped:
-            # the amount is usable, the period is not.
+            # Counted only when the amount is usable and the floor still couldn't
+            # be applied: the currency first (nothing converts it), else the period.
             period = p.get("salary_period")
-            if below is None and has_usable_amount(p.get("salary_min")) and not has_convertible_period(period):
-                floor_skipped_periods.append(_period_label(period))
+            if below is None and has_usable_amount(p.get("salary_min")):
+                if not is_floor_currency(currency):
+                    floor_skipped_currencies.append(_currency_label(currency))
+                elif not has_convertible_period(period):
+                    floor_skipped_periods.append(_period_label(period))
 
         # Excluded keywords: substring match in any of the visible
         # text fields. A single match is enough to drop the posting.
@@ -99,6 +115,15 @@ def apply_post_fetch_filters(
             len(postings),
             source_id,
             sorted(set(floor_skipped_periods)),
+        )
+
+    if floor_skipped_currencies:
+        logger.info(
+            "salary floor skipped for %d of %d postings (not a USD salary) source=%s currencies=%s",
+            len(floor_skipped_currencies),
+            len(postings),
+            source_id,
+            sorted(set(floor_skipped_currencies)),
         )
 
     return kept
