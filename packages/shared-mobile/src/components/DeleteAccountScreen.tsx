@@ -21,7 +21,6 @@ import Skeleton from "./Skeleton";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 
 const NOT_DELETED = "Your account wasn't deleted.";
-const OFFLINE = "You're offline. Connect to the internet to delete your account.";
 const UNCONFIRMED = "We couldn't confirm whether your account was deleted. Check again once you're connected.";
 
 type FieldErrors = { email?: string; password?: string; code?: string };
@@ -54,14 +53,14 @@ export default function DeleteAccountScreen({ warning, onLeaving, isOffline = fa
     (!showsCode || secondFactor.isComplete);
 
   /** A deleted account's session stops working, and what's left of it shouldn't stay on this phone. */
-  async function leaveIfSessionEnded(): Promise<void> {
-    if (session.getState().status === "signedOut") {
-      await clearThisPhone();
-      session.accountDeleted("unconfirmed");
-    }
+  function leaveIfSessionEnded(): void {
+    if (session.getState().status === "signedOut") session.accountDeleted("unconfirmed");
   }
 
-  /** The app drops what it keeps for this account first, so none of it reaches whoever signs in next. */
+  /**
+   * Only once the server has said the account is deleted: a session also ends for reasons that leave the account
+   * (an expired sign-in, a password change), and then what the app keeps for it is still the user's.
+   */
   async function clearThisPhone(): Promise<void> {
     try {
       await onLeaving?.(accountEmail);
@@ -85,7 +84,7 @@ export default function DeleteAccountScreen({ warning, onLeaving, isOffline = fa
         session.accountDeleted("confirmed");
         return;
       case "unknown":
-        await leaveIfSessionEnded();
+        leaveIfSessionEnded();
         setIsUnconfirmed(true);
         return;
       case "refused":
@@ -129,7 +128,7 @@ export default function DeleteAccountScreen({ warning, onLeaving, isOffline = fa
       setBanner(`${NOT_DELETED} You can try again.`);
     } catch {
       // Otherwise there's still no answer, so what's on screen is still true.
-      await leaveIfSessionEnded();
+      leaveIfSessionEnded();
     }
   }
 
@@ -181,7 +180,7 @@ export default function DeleteAccountScreen({ warning, onLeaving, isOffline = fa
             </LoadingButton>
           </View>
         ) : null}
-        {isOffline ? <Banner message={OFFLINE} tone="warning" /> : null}
+        {isOffline ? <Banner message={SECURITY_MESSAGES.deleteAccountOffline} tone="warning" /> : null}
         {banner ? <Banner message={banner} /> : null}
         {isUnconfirmed ? (
           <View style={{ gap: spacing.sm }}>

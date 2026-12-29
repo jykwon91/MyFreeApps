@@ -1,21 +1,32 @@
-# Delete account, end to end, on a development build signed in as the account under test.
-# Run: maestro test -e EMAIL=<account email> -e PASSWORD=<password> .maestro/delete-account.yaml
-# The account is DELETED by this flow: use a throwaway account on a local backend, never the owner's.
-# Airplane mode needs an Android emulator (setAirplaneMode); on iOS, turn the network off by hand before the note step.
+# Delete account on a SCRATCH backend. It permanently deletes the account it signs in as.
+#
+# NEVER run this against production: MyQuickList has one account (seeded from SEED_USER_EMAIL), and the phone talks to
+# https://myquicklist.myfreeapps.org/api unless the app was built or started with EXPO_PUBLIC_API_BASE_URL.
+#
+# Setup (scratch only):
+#   1. A local backend on a scratch database, seeded with a throwaway account (SEED_USER_EMAIL / SEED_USER_PASSWORD_HASH
+#      in a scratch .env, never the owner's). The seed runs only when the backend starts.
+#   2. The phone app started with EXPO_PUBLIC_API_BASE_URL=<that backend> (Android emulator: http://10.0.2.2:8012/api),
+#      signed in as the throwaway account.
+#   3. Optional, for the count: run delete-account-queue-note.yaml first, with the scratch backend stopped, so a note waits
+#      on the phone; then start the backend again and run this flow quickly. If the note has already synced there is no
+#      count to see and the flow skips that check (the count is covered by jest).
+#
+# maestro test -e ALLOW_DESTRUCTIVE=1 -e API_BASE_URL=<same url> -e EMAIL=<throwaway email> -e PASSWORD=<its password> \
+#   apps/myquicklist/mobile/.maestro/delete-account.yaml
 appId: org.myfreeapps.myquicklist
 ---
+# Refuse to run unless it was asked to, and against a local or private-network backend.
+- assertTrue:
+    condition: ${ALLOW_DESTRUCTIVE == '1'}
+    label: "Set ALLOW_DESTRUCTIVE=1: this deletes the account"
+- assertTrue:
+    condition: ${/^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?\//.test(API_BASE_URL)}
+    label: "API_BASE_URL must be a local scratch backend, never production"
+- assertTrue:
+    condition: ${!/myfreeapps\.org/.test(API_BASE_URL)}
+    label: "Never the production host"
 - launchApp
-# 1. Save a note while offline, so it waits on the phone.
-- setAirplaneMode: enabled
-- tapOn:
-    id: capture-field
-- inputText: "milk, eggs"
-- tapOn:
-    id: capture-save
-- assertVisible:
-    id: offline-banner
-- setAirplaneMode: disabled
-# 2. Delete account shows the count of notes that will be lost.
 - tapOn: "More"
 - assertVisible: "Signed in as ${EMAIL}"
 - scrollUntilVisible:
@@ -24,8 +35,11 @@ appId: org.myfreeapps.myquicklist
 - tapOn:
     id: more-delete-account
 - assertVisible: "Delete your account"
-- assertVisible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
-# 3. Delete.
+- runFlow:
+    when:
+      visible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
+    commands:
+      - assertVisible: ".* on this phone (hasn't|haven't) synced and will be lost\\."
 - tapOn:
     id: delete-account-email
 - inputText: ${EMAIL}
@@ -35,15 +49,6 @@ appId: org.myfreeapps.myquicklist
 - hideKeyboard
 - tapOn:
     id: delete-account-submit
-# 4. Back on sign-in, with the success banner.
+# Signed out, on sign-in, with the success banner.
 - assertVisible: "Your account has been deleted."
 - assertVisible: "Sign in"
-# 5. Signing in again (the backend recreates the owner's account empty) shows none of the old notes.
-- tapOn: "Email"
-- inputText: ${EMAIL}
-- tapOn: "Password"
-- inputText: ${PASSWORD}
-- hideKeyboard
-- tapOn: "Sign in"
-- tapOn: "Lists"
-- assertNotVisible: "milk, eggs"

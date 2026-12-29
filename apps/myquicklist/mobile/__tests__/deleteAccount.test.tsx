@@ -135,7 +135,7 @@ describe("the Delete account screen", () => {
     expect(accountDeleted).not.toHaveBeenCalled();
   });
 
-  it("clears the notes, then signs out unconfirmed, when the answer was lost and the session ended", async () => {
+  it("keeps the notes, and signs out unconfirmed, when the answer was lost and the session ended: the account may be alive", async () => {
     const data = seeded(1);
     routes(() => {
       state = { status: "signedOut", endedByServer: true, lastEmail: ALICE };
@@ -144,7 +144,7 @@ describe("the Delete account screen", () => {
     await openScreen(memoryOutboxStore(data));
     await submit();
     await waitFor(() => expect(accountDeleted).toHaveBeenCalledWith("unconfirmed"));
-    expect(data.rows.size).toBe(0);
+    expect(data.rows.size).toBe(1);
   });
 
   it("says it's offline and keeps Delete off", async () => {

@@ -287,21 +287,33 @@ describe("clearing what the app keeps on the phone", () => {
     expect(accountDeleted).not.toHaveBeenCalled();
   });
 
-  it("clears before the unconfirmed sign-out when the answer was lost and the session ended", async () => {
-    const order: string[] = [];
+  it("never clears when the answer was lost, even if the session ended: the account may be alive", async () => {
     let state: SessionState = SIGNED_IN;
-    const onLeaving = jest.fn(async () => {
-      order.push("clear");
-    });
+    const onLeaving = jest.fn(async () => {});
     const accountDeleted = await openWith({ onLeaving }, () => state);
-    accountDeleted.mockImplementation(() => order.push("signed out"));
     deleteAccount.mockImplementation(async () => {
       state = { status: "signedOut", endedByServer: true, lastEmail: "me@example.com" };
       return { outcome: "unknown" };
     });
     await fillIn();
     await press();
-    expect(order).toEqual(["clear", "signed out"]);
+    expect(onLeaving).not.toHaveBeenCalled();
+    expect(accountDeleted).toHaveBeenCalledWith("unconfirmed");
+  });
+
+  it("never clears on Check again, even when the session ended while checking", async () => {
+    let state: SessionState = SIGNED_IN;
+    const onLeaving = jest.fn(async () => {});
+    const accountDeleted = await openWith({ onLeaving }, () => state);
+    deleteAccount.mockResolvedValue({ outcome: "unknown" });
+    await fillIn();
+    await press();
+    devices.mockImplementationOnce(async () => {
+      state = { status: "signedOut", endedByServer: true, lastEmail: "me@example.com" };
+      throw new Error("401");
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Check again" }));
+    expect(onLeaving).not.toHaveBeenCalled();
     expect(accountDeleted).toHaveBeenCalledWith("unconfirmed");
   });
 

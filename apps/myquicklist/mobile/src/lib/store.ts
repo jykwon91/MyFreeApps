@@ -1,7 +1,7 @@
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@platform/core/constants/requestTimeouts";
 import { configurePlatform } from "@platform/core/platform/configurePlatform";
 import { baseApi } from "@platform/core/store/baseApi";
-import { assertSecureApiUrl, installErrorReporting, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
+import { assertSecureApiUrl, clearDataExportFiles, installErrorReporting, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
 import { session } from "./session";
@@ -35,6 +35,10 @@ resetCacheOnAccountChange(session, () => store.dispatch(baseApi.util.resetApiSta
 
 // Back from the background (or back online), what's on screen loads again.
 refetchOnForeground(store.dispatch);
+
+// A data export on the way to the share sheet is the whole account: it goes when the account leaves the phone.
+// (The outbox is keyed per account, so notes need nothing here.)
+onAccountLeft(session, clearDataExportFiles);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type AppDispatch = AppStore["dispatch"];

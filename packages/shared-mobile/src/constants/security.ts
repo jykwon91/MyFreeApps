@@ -12,6 +12,7 @@ export const SECURITY_MESSAGES = {
   saving: "Saving…",
   displayNameSaved: "Display name saved.",
   displayNameSaveFailed: "Couldn't save your name. Try again.",
+  deleteAccountOffline: "You're offline. Connect to the internet to delete your account.",
   displayNameSaveUnsure: unsureRepeatableMessage("your name saved"),
   displayNameLoadFailed: "I couldn't load your display name.",
   tryAgain: "Try again",
