@@ -162,6 +162,19 @@ describe("Calendar page", () => {
     expect(screen.getByTestId("calendar-view-toggle")).toBeInTheDocument();
   });
 
+  it("hatches the manual source in the legend and on its bars, and no other, so it reads without colour", () => {
+    renderCalendar(TIMELINE_URL);
+    const legend = screen.getByTestId("calendar-legend");
+    const swatches = Array.from(legend.querySelectorAll<HTMLElement>("li")).map((item) => ({
+      label: item.textContent,
+      hatched: (item.querySelector<HTMLElement>("span[aria-hidden]")?.style.backgroundImage ?? "").includes("repeating-linear-gradient"),
+    }));
+    expect(swatches.filter((swatch) => swatch.hatched).map((swatch) => swatch.label)).toEqual(["Manual"]);
+    const hatchedBars = screen.getAllByTestId("calendar-event-bar").filter((bar) => bar.style.backgroundImage.includes("repeating-linear-gradient"));
+    expect(hatchedBars.length).toBeGreaterThan(0);
+    expect(hatchedBars.every((bar) => bar.getAttribute("data-source") === "manual")).toBe(true);
+  });
+
   it("swaps in the window nav when the timeline is selected", () => {
     renderCalendar(TIMELINE_URL);
     expect(screen.getByTestId("calendar-window-nav")).toBeInTheDocument();

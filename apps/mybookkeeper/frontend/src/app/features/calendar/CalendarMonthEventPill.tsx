@@ -1,5 +1,6 @@
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_MONTH_DAY_HEADER_PX, CALENDAR_MONTH_LANE_GAP_PX, CALENDAR_MONTH_LANE_HEIGHT_PX, CALENDAR_WEEK_LENGTH } from "@/shared/lib/calendar-constants";
+import { hatchBackgroundImage } from "./calendar-hatch";
 import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 import type { MonthEventSegment } from "@/shared/types/calendar/month-event-segment";
@@ -23,7 +24,6 @@ export default function CalendarMonthEventPill({
 }: CalendarMonthEventPillProps) {
   const { event, startCol, span, continuesBefore, continuesAfter, lane } = segment;
 
-  const isManual = event.source === "manual";
   const sourceLabel = getSourceLabel(event.source);
   // A channel booking can only name its channel — iCal carries no guest.
   // A tenancy knows exactly who lives there, which is the point of the row.
@@ -49,9 +49,7 @@ export default function CalendarMonthEventPill({
           lane * (CALENDAR_MONTH_LANE_HEIGHT_PX + CALENDAR_MONTH_LANE_GAP_PX),
         height: CALENDAR_MONTH_LANE_HEIGHT_PX,
         backgroundColor: getSourceColor(event.source),
-        backgroundImage: isManual
-          ? "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.18) 4px, rgba(255,255,255,0.18) 8px)"
-          : undefined,
+        backgroundImage: hatchBackgroundImage(event.source),
       }}
       title={`${sourceLabel}\n${event.starts_on} → ${event.ends_on}${event.summary ? `\n${event.summary}` : ""}`}
       aria-label={`${pillLabel} ${kindWord} from ${event.starts_on} to ${event.ends_on}. Click for details.`}
