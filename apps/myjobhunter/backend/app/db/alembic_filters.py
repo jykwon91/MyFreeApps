@@ -9,10 +9,7 @@ def include_object(
 ) -> bool:
     """Skip the APScheduler job store: its library creates and owns that table, so it has no model.
 
-    A reflected index on it is skipped with it.
+    Skipping the table is enough: Alembic compares a table's indexes only for tables it compares, so
+    the store's reflected index needs no rule of its own.
     """
-    if type_ == "table" and name == JOBSTORE_TABLE_NAME:
-        return False
-    if type_ == "index" and getattr(getattr(obj, "table", None), "name", None) == JOBSTORE_TABLE_NAME:
-        return False
-    return True
+    return not (type_ == "table" and name == JOBSTORE_TABLE_NAME)

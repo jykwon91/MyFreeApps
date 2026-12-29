@@ -11,12 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.db.alembic_filters import include_object
 from app.db.base import Base
 
-# Drift that exists on purpose until its model change lands: the pgvector index on
-# discovered_jobs.embedding is in the migrations but not in the model, and the model file is being
-# changed by the open posting-deduplication work. Remove this entry when that lands.
-KNOWN_DRIFT = {("remove_index", "ix_discovered_jobs_embedding")}
-
-
 def _differences(connection: Connection) -> list[tuple[str, str | None]]:
     context = MigrationContext.configure(connection, opts={"include_object": include_object})
     found: list[tuple[str, str | None]] = []
@@ -29,5 +23,4 @@ def _differences(connection: Connection) -> list[tuple[str, str | None]]:
 async def test_models_and_migrations_agree(db_engine: AsyncEngine) -> None:
     async with db_engine.connect() as connection:
         found = await connection.run_sync(_differences)
-    assert set(found) - KNOWN_DRIFT == set(), f"models and migrations disagree: {sorted(set(found) - KNOWN_DRIFT, key=str)}"
-    assert KNOWN_DRIFT <= set(found), "a known drift is gone: drop it from KNOWN_DRIFT"
+    assert found == [], f"models and migrations disagree: {sorted(found, key=str)}"
