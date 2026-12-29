@@ -97,6 +97,7 @@ permissions: {}
 jobs:
   seed:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Main only: the VPS fetches main, so another branch's commit isn't there.
     if: github.ref == 'refs/heads/main'
     steps:
