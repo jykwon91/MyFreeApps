@@ -191,7 +191,10 @@ Installed store copies (TestFlight / App Store) get merged changes two ways, fro
 from `infra/templates/.github/workflows/mobile-{update,release}.yml.j2`. Both run only from main, only
 on a commit that passed "MyQuickList Mobile CI" on main (`choose_deploy_commit.py`, which on a manual
 run takes the newest such commit), and run eas-cli from its own lockfile in `infra/eas-cli/` (kept out
-of the root workspaces so the other apps' installs don't carry it).
+of the root workspaces so the other apps' installs don't carry it). Its `overrides` lift packages eas-cli 28.5.0 pins
+at vulnerable versions (tar, node-forge, ws, semver, uuid, glob, ts-deepmerge) to patched ones; the
+`ts-deepmerge` 8 override breaks `eas new`, which nothing here runs. Drop an override when an eas-cli
+bump ships the fix itself.
 
 - **JS-only changes: over the air.** "Update MyQuickList app (OTA)" (`mobile-update-myquicklist.yml`)
   runs after mobile CI passes on main and publishes `eas update` to channel `production`. The app

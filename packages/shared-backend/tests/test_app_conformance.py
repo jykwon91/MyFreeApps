@@ -1951,6 +1951,22 @@ class TestReleaseWorkflows:
         ]
         assert not any(step.get("continue-on-error") for step in job["steps"])
 
+    # Patched floors for advisories in eas-cli's own tree (tar, node-forge, ws, ...), forced with npm
+    # `overrides`: eas-cli 28.5.0 pins the vulnerable versions. A relock that drops one fails here.
+    _EAS_CLI_PATCHED = {
+        "glob": (14, 0, 6), "node-forge": (1, 5, 0), "semver": (7, 8, 6), "tar": (8, 0, 0),
+        "ts-deepmerge": (8, 0, 0), "uuid": (11, 1, 1), "ws": (8, 23, 0),
+    }
+
+    def test_the_locked_eas_cli_keeps_its_security_overrides(self) -> None:
+        overrides = json.loads(_read("infra", "eas-cli", "package.json"))["overrides"]
+        assert {key.split("@")[0] for key in overrides} == set(self._EAS_CLI_PATCHED)
+        packages = json.loads(_read("infra", "eas-cli", "package-lock.json"))["packages"]
+        for name, floor in self._EAS_CLI_PATCHED.items():
+            entry = packages[f"node_modules/{name}"]
+            version = tuple(int(part) for part in entry["version"].split("-")[0].split("."))
+            assert version >= floor, f"infra/eas-cli locks {name} {entry['version']}, below the patched {floor}"
+
     def test_the_locked_eas_cli_stays_out_of_the_root_workspaces(self) -> None:
         manifest = json.loads(_read("infra", "eas-cli", "package.json"))
         version = manifest["dependencies"]["eas-cli"]
