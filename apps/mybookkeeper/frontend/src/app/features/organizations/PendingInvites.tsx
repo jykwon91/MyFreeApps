@@ -6,6 +6,8 @@ import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { inviteAgainRole } from "@mybookkeeper/api-client/utils/inviteAgainRole";
 import { isInviteExpired } from "@mybookkeeper/api-client/utils/isInviteExpired";
 import { useActiveOrgId } from "@/shared/hooks/useCurrentOrg";
+import { DISPOSABLE_INVITE_MESSAGE } from "@platform/core/constants/disposableInvite";
+import { isDisposableEmailRefusal } from "@platform/core/utils/isDisposableEmailRefusal";
 import { LoadingButton, extractErrorMessage } from "@platform/ui";
 import { formatDistanceToNow } from "date-fns";
 import { Loader2, X } from "lucide-react";
@@ -78,6 +80,10 @@ export default function PendingInvites({ onSuccess, onError }: PendingInvitesPro
       } catch (err) {
         const status = httpStatus(err);
         // 400 is "already a member", 403 a role change: both carry a reason worth reading.
+        if (isDisposableEmailRefusal(err)) {
+          onError?.(DISPOSABLE_INVITE_MESSAGE);
+          return;
+        }
         onError?.(status === 400 || status === 403 ? extractErrorMessage(err) : INVITE_MESSAGES.couldntSendAgain);
       }
     });

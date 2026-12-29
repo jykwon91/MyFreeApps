@@ -3,7 +3,8 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr
+from platform_shared.schemas.registration_email import RegistrationEmail
+from pydantic import BaseModel
 
 from app.schemas.organization.organization_name import OrganizationName
 
@@ -49,7 +50,8 @@ class MemberRead(BaseModel):
 
 
 class InviteCreate(BaseModel):
-    email: EmailStr
+    # An invitee on a throwaway inbox couldn't register, so the invite would be a dead end.
+    email: RegistrationEmail
     org_role: Literal["admin", "user", "viewer"]
 
 

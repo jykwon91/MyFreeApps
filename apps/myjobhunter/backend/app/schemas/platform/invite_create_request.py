@@ -1,8 +1,10 @@
 """Request body for ``POST /admin/invites``."""
 from __future__ import annotations
 
-from pydantic import BaseModel, EmailStr
+from platform_shared.schemas.registration_email import RegistrationEmail
+from pydantic import BaseModel
 
 
 class InviteCreateRequest(BaseModel):
-    email: EmailStr
+    # An invitee on a throwaway inbox couldn't register, so the invite would be a dead end.
+    email: RegistrationEmail

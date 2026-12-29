@@ -12,6 +12,8 @@ export function authFormFailureMessage(failure: AuthFormFailure, appName: string
       return unavailable;
     case "invalid_email":
       return AUTH_FORM_COPY.emailInvalid;
+    case "disposable_email":
+      return AUTH_FORM_COPY.emailDisposable;
     case "rate_limited":
       return AUTH_FORM_COPY.rateLimited;
     case "unreachable":

@@ -213,6 +213,8 @@ describe("requestRegister", () => {
     [429, {}, { outcome: "failed", failure: "rate_limited" }],
     [500, {}, { outcome: "failed", failure: "unreachable" }],
     [422, { detail: [{ loc: ["body", "email"] }] }, { outcome: "failed", failure: "invalid_email" }],
+    [422, { detail: [{ loc: ["body", "email"], type: "disposable_email" }] }, { outcome: "failed", failure: "disposable_email" }],
+    [422, { detail: [{ loc: ["body", "password"], type: "disposable_email" }] }, { outcome: "failed", failure: "unexpected" }],
     [400, { detail: "NEW_CODE" }, { outcome: "failed", failure: "unexpected" }],
   ])("maps %i %j", async (status, data, expected) => {
     api.defaults.adapter = answering(status, data);

@@ -1839,6 +1839,91 @@ class TestDisplayNameValidation:
             )
 
 
+_REGISTRATION_EMAIL_MODULE = "platform_shared.schemas.registration_email"
+
+
+def _mounts_a_register_router(backend: tuple[str, ...]) -> bool:
+    """Whether any module of the backend calls fastapi-users' ``get_register_router``."""
+    return any(
+        "get_register_router" in path.read_text(encoding="utf-8")
+        for path in _REPO_ROOT.joinpath(*backend, "app").rglob("*.py")
+    )
+
+
+def _registration_email_bindings(tree: ast.Module) -> list[str]:
+    """Each place the module binds ``RegistrationEmail``: the module it is imported from, or a ``<kind>`` marker.
+
+    Walks every nested statement, so a binding inside a ``try`` or ``if`` block counts. A binding is an import
+    (a second plain import or an alias), a class or function, any store or delete of the name (assignment, unpacking,
+    ``for``, ``with ... as``, walrus, augmented assignment, ``del``), a ``type`` alias, an ``except ... as`` name
+    and a ``match`` capture.
+    """
+    name = "RegistrationEmail"
+    bindings: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom | ast.Import):
+            for alias in node.names:
+                if (alias.asname or alias.name.split(".")[0]) != name:
+                    continue
+                plain = isinstance(node, ast.ImportFrom) and alias.asname is None
+                bindings.append(str(node.module) if plain else "<aliased import>")
+        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
+            bindings.append(f"<{type(node).__name__}>")
+        elif isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Store | ast.Del):
+            bindings.append("<store or del>")
+        elif isinstance(node, ast.ExceptHandler) and node.name == name:
+            bindings.append("<except as>")
+        elif isinstance(node, ast.MatchAs | ast.MatchStar) and node.name == name:
+            bindings.append("<match capture>")
+    return bindings
+
+
+def _user_create_email_problem(backend: tuple[str, ...]) -> str | None:
+    """Why ``UserCreate.email`` doesn't run the shared disposable-inbox check, or None when it does.
+
+    The annotation must be ``RegistrationEmail`` as imported from the shared module, and the module
+    must not rebind that name (``RegistrationEmail = EmailStr`` would pass a text match and refuse nothing).
+    """
+    for path in sorted(_REPO_ROOT.joinpath(*backend, "app", "schemas").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        user_create = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "UserCreate"), None)
+        if user_create is None:
+            continue
+        email = next(
+            (n for n in user_create.body if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", None) == "email"),
+            None,
+        )
+        if email is None or ast.unparse(email.annotation) != "RegistrationEmail":
+            return "UserCreate.email is not annotated RegistrationEmail"
+        if _registration_email_bindings(tree) != [_REGISTRATION_EMAIL_MODULE]:
+            return f"{path.name} doesn't import RegistrationEmail from {_REGISTRATION_EMAIL_MODULE}, or rebinds it"
+        return None
+    pytest.fail(f"{'/'.join(backend)} has no UserCreate schema.")
+
+
+class TestSignUpRefusesDisposableEmail:
+    """Every app with a public /auth/register types the email as the shared RegistrationEmail.
+
+    A throwaway inbox would otherwise mint unlimited accounts, each with its own AI budget.
+    An app that calls no ``get_register_router`` (single-user: the operator is seeded, nobody
+    signs up) has no sign-up to protect and is exempt; mounting one later makes the rule apply.
+    """
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
+        ids="/".join,
+    )
+    def test_a_public_register_route_uses_registration_email(self, backend: tuple[str, ...]) -> None:
+        if not _mounts_a_register_router(backend):
+            pytest.skip("no /auth/register route is mounted: nobody can sign up")
+        problem = _user_create_email_problem(backend)
+        assert problem is None, (
+            f"{problem}. UserCreate.email must be platform_shared.schemas.registration_email.RegistrationEmail, "
+            "or a disposable inbox can sign up."
+        )
+
+
 class TestSessionInvalidation:
     """Token checks read ``auth_valid_after``, so every user model and schema needs it."""
 
