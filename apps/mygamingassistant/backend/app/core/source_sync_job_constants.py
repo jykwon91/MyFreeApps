@@ -35,7 +35,8 @@ STALE_AFTER: Final = timedelta(minutes=10)
 # A sync stuck in one blocking step (a download, an ffmpeg merge) still has a live
 # heartbeat. Once it has gone MAX_QUIET without a progress point (counted from its
 # last one, so a long sync that keeps moving is never cut off) the heartbeat stops
-# touching the job: it goes stale STALE_AFTER later and frees its source.
+# touching the job (and starts again if a progress point lands): it goes stale
+# STALE_AFTER later and frees its source.
 MAX_QUIET: Final = timedelta(hours=3)
 
 # A finished job older than this is deleted by the daily purge, except each source's newest

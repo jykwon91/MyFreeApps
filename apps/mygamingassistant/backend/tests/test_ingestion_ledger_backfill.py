@@ -110,6 +110,21 @@ async def test_a_dry_run_changes_nothing(db: AsyncSession, source: Source) -> No
 
 
 @pytest.mark.asyncio
+async def test_a_dry_run_never_commits_what_the_caller_had_pending(db: AsyncSession, source: Source) -> None:
+    video_id = _video_id()
+    await _lineup(db, video_id, 0, source=source)
+    pending = Source(kind="youtube_playlist", config_json={"url": "https://www.youtube.com/playlist?list=PLpending"})
+    db.add(pending)
+    await db.flush()  # the caller's pending change: written to the transaction, not committed
+
+    with _fetch(video_id):
+        await ingestion_ledger_backfill.backfill_ledger(db, dry_run=True)
+
+    still_there = await db.execute(select(Source.id).where(Source.id == pending.id))
+    assert still_there.scalar_one_or_none() is None
+
+
+@pytest.mark.asyncio
 async def test_running_it_twice_changes_nothing_the_second_time(db: AsyncSession, source: Source) -> None:
     video_id = _video_id()
     await _lineup(db, video_id, 0, source=source)

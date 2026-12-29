@@ -588,35 +588,59 @@ async def test_stopping_the_heartbeat_swallows_only_its_own_cancel() -> None:
 
 
 class _ScriptedQuiet:
-    """A progress clock that reports no quiet time for *moving* touches, then a stuck one."""
+    """A progress clock whose quiet time per beat is scripted."""
 
-    def __init__(self, moving_for: int) -> None:
+    def __init__(self, quiet: list[float]) -> None:
+        self.quiet = quiet
         self.calls = 0
-        self.moving_for = moving_for
 
     def quiet_for(self) -> float:
+        value = self.quiet[self.calls]
         self.calls += 1
-        return 0.0 if self.calls <= self.moving_for else 10.0
+        return value
 
 
 @pytest.mark.asyncio
-async def test_the_heartbeat_keeps_a_moving_sync_alive_past_the_maximum_and_stops_for_a_stuck_one(
+async def test_the_heartbeat_skips_the_touch_while_quiet_and_resumes_when_progress_returns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """MAX_QUIET counts from the last progress point, not from the sync's start."""
-    touches: list[uuid.UUID] = []
+    """MAX_QUIET counts from the last progress point; passing it pauses the touch, never ends the loop."""
+    max_quiet = source_sync_job_service.MAX_QUIET.total_seconds()
+    # moving, two beats past the limit (a step stuck), then the step recovers and progress lands again
+    clock = _ScriptedQuiet([0.0, max_quiet, max_quiet + 600, 0.0, 0.0])
+    touches: list[int] = []
 
     async def _touch(db, job_id, *, now):
-        touches.append(job_id)
-        return True
+        touches.append(clock.calls)
+        return clock.calls < len(clock.quiet)  # on the last scripted beat the job reads as ended
 
-    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=2))
-    monkeypatch.setattr(source_sync_job_service, "MAX_QUIET", timedelta(milliseconds=5))  # passed after ~3 beats
+    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=1))
     monkeypatch.setattr(source_sync_job_service.source_sync_job_repo, "touch", _touch)
 
-    await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4(), _ScriptedQuiet(moving_for=12)), timeout=5)
+    await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4(), clock), timeout=5)
 
-    assert len(touches) == 12
+    assert touches == [1, 4, 5]  # beats 2 and 3 were quiet: no touch, and the loop went on to beat 4
+
+
+@pytest.mark.asyncio
+async def test_the_quiet_warning_is_logged_once_per_quiet_episode(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    max_quiet = source_sync_job_service.MAX_QUIET.total_seconds()
+    # quiet for 4 beats, recovers, quiet for 3 more beats, then a beat that ends the loop
+    clock = _ScriptedQuiet([max_quiet] * 4 + [0.0] + [max_quiet] * 3 + [0.0])
+
+    async def _touch(db, job_id, *, now):
+        return clock.calls < len(clock.quiet)
+
+    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=1))
+    monkeypatch.setattr(source_sync_job_service.source_sync_job_repo, "touch", _touch)
+
+    with caplog.at_level("WARNING", logger=source_sync_job_service.logger.name):
+        await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4(), clock), timeout=5)
+
+    warnings = [r for r in caplog.records if "no progress for MAX_QUIET" in r.getMessage()]
+    assert len(warnings) == 2  # one per quiet episode, not one per beat
 
 
 @pytest.mark.asyncio

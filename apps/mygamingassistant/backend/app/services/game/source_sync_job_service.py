@@ -150,16 +150,22 @@ async def _finish(
 
 
 async def _keep_alive(job_id: uuid.UUID, progress: ProgressClock) -> None:
-    """Touch the running job every HEARTBEAT_INTERVAL until cancelled, it stops running or it is stuck.
+    """Touch the running job every HEARTBEAT_INTERVAL until cancelled or the job is found no longer running.
 
-    Stuck: no progress point for MAX_QUIET (the sync is taken to be blocked in a step that never returns).
-    The job is then left to go stale, unless the sync's own progress points start touching it again.
+    While the sync has made no progress point for MAX_QUIET (taken to be blocked in a step that never returns) the
+    touch is skipped, so the job goes stale, and one warning is logged per quiet episode. The loop goes on: if the
+    step recovers and a progress point lands, the next beat touches the job again. Because the touch is skipped
+    while quiet, a job reaped meanwhile is not noticed: the loop then ends only on cancel, once the step returns.
     """
+    warned = False
     while True:
         await asyncio.sleep(HEARTBEAT_INTERVAL.total_seconds())
         if progress.quiet_for() >= MAX_QUIET.total_seconds():
-            logger.warning("source_sync_job: no progress for MAX_QUIET, no longer kept alive: job_id=%s", job_id)
-            return
+            if not warned:
+                logger.warning("source_sync_job: no progress for MAX_QUIET, not kept alive: job_id=%s", job_id)
+                warned = True
+            continue
+        warned = False
         try:
             async with unit_of_work() as db:
                 alive = await source_sync_job_repo.touch(db, job_id, now=_now())
