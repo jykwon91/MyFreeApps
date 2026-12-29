@@ -41,7 +41,13 @@ from app.core.tavily_pricing_constants import TAVILY_ADVANCED_SEARCH_CREDITS, TA
 from app.db.session import unit_of_work
 from app.models.system.extraction_log import ExtractionLog
 from app.repositories.system import extraction_log_repository
-from app.services.ai_usage import ai_quota_service, ai_spend_reconciliation, claude_call_tracker
+from app.services.ai_usage import (
+    ai_quota_service,
+    ai_spend_reconciliation,
+    claude_call_tracker,
+    real_spend_ledger,
+    tavily_spend,
+)
 from app.services.ai_usage.ai_budget_refused import AiBudgetRefused
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.extraction.claude_service import _MAX_TOKENS, MAX_TEXT_CHARS  # noqa: PLC2701
@@ -366,16 +372,75 @@ async def test_a_charge_is_not_refunded_after_a_search_was_billed(
     assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) == before
 
 
-async def test_a_charge_is_refunded_when_tavily_refused_the_request_unbilled(
+async def test_a_charge_is_kept_once_a_request_was_sent_even_if_tavily_refused_it(
     db: AsyncSession, user_factory: UserFactory,
 ) -> None:
+    """The call is noted before it is sent, as Claude's is: a sent request spends the charge."""
     user = {"id": uuid.UUID(str((await user_factory())["id"]))}
     with claude_call_tracker.track_request():
         charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
         with _patched(_client(_response(status=432))), pytest.raises(httpx.HTTPStatusError):
             await search_company("Acme", budget=charge, user_id=user["id"], context_id=None)
         await ai_quota_service.refund(charge)
-    assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) == 0
+    assert not charge.refund_state.refunded
+    assert await get_daily_usage(db, bucket="mjh:ai:global", today=utc_today()) > 0
+
+
+async def test_a_second_searchs_ceiling_check_cannot_refund_the_charge_of_one_in_flight(
+    db: AsyncSession, user_factory: UserFactory,
+) -> None:
+    """Real spend crosses the ceiling between the two searches' checks: the second is refused, and the
+    first (already sent, about to be billed) keeps the charge it runs under."""
+    user = {"id": uuid.UUID(str((await user_factory())["id"]))}
+    sent = asyncio.Event()
+    release = asyncio.Event()
+
+    async def parked(*_args: Any, **_kwargs: Any) -> MagicMock:
+        sent.set()
+        await release.wait()
+        return _response()
+
+    client = _client(_response())
+    client.post = AsyncMock(side_effect=parked)
+    with claude_call_tracker.track_request(), _patched(client):
+        charge = await ai_quota_service.reserve(user["id"], AiCallKind.COMPANY_RESEARCH)
+        first = asyncio.create_task(search_company("Acme", budget=charge, user_id=user["id"], context_id=None))
+        await sent.wait()
+        await _spend(round(_CEILING_USD * MICRO_USD_PER_USD))
+        with pytest.raises(AiQuotaExceeded):
+            await search_company_overview("Acme", budget=charge, user_id=user["id"], context_id=None)
+        assert not charge.refund_state.refunded
+        release.set()
+        await first
+    assert await _real(db) == round(_CEILING_USD * MICRO_USD_PER_USD) + _ESTIMATE_MICRO
+
+
+async def test_a_failed_write_after_the_request_was_cancelled_is_still_logged(
+    db: AsyncSession, user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A search that succeeded is being counted when its request is cancelled and the ledger write fails:
+    nobody awaits the count any more, so its failure is logged at ERROR rather than lost."""
+    paid = await _paid(user_factory)
+    writing = asyncio.Event()
+
+    async def failing_record(_cost: Decimal) -> None:
+        writing.set()
+        await asyncio.sleep(0.05)  # long enough for the cancellation to land while the write is in flight
+        raise RuntimeError("ledger down")
+
+    monkeypatch.setattr(real_spend_ledger, "record", failing_record)
+    with _patched(_client(_response())), caplog.at_level(logging.ERROR, logger=tavily_spend.logger.name):
+        task = asyncio.create_task(search_company("Acme", **paid))
+        await writing.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        while tavily_spend._pending_counts:  # noqa: SLF001
+            await asyncio.gather(*list(tavily_spend._pending_counts), return_exceptions=True)
+        await asyncio.sleep(0)  # the task's done callbacks run on the next loop turn
+
+    [record] = [r for r in caplog.records if "write failed after the request was cancelled" in r.getMessage()]
+    assert record.exc_info is not None and "ledger down" in str(record.exc_info[1])
 
 
 def test_a_company_research_estimate_holds_both_searches_and_a_claude_call() -> None:

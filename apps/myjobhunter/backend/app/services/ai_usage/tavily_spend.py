@@ -11,8 +11,8 @@
   an answer that proves Tavily refused the request first (``TAVILY_UNBILLED_STATUS_CODES``) or a
   connection that never opened counts nothing;
 * a counted search writes an ``extraction_logs`` row (context ``tavily_search``, so the daily
-  reconciliation sees it by type) and adds its cost to ``REAL_SPEND_BUCKET``, and is noted on the
-  request's call tracker so its charge is not refunded (the money is spent).
+  reconciliation sees it by type) and adds its cost to ``REAL_SPEND_BUCKET``; every sent search is
+  noted on the request's call tracker before it is sent, so its charge is not refunded.
 """
 from __future__ import annotations
 
@@ -69,6 +69,9 @@ async def metered_search(
     check_budget(budget, user_id=user_id, context_type=TAVILY_CONTEXT_TYPE)
     await ai_quota_service.refuse_past_real_ceiling(budget)
     meter = TavilySearchMeter(user_id=user_id, context_id=context_id)
+    # Noted before the send, as on the Claude path: from here the charge is spent, so another search's
+    # ceiling check (which hands back a charge no call has spent) cannot refund it while this one is in flight.
+    claude_call_tracker.note_claude_call(TAVILY_CONTEXT_TYPE)
     started_at = time.monotonic()
     try:
         yield meter
@@ -94,14 +97,23 @@ async def _count_despite_cancellation(meter: TavilySearchMeter, *, duration_ms: 
     _pending_counts.add(task)
     task.add_done_callback(_pending_counts.discard)
     with anyio.CancelScope(shield=True):
-        await asyncio.shield(task)
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # The count goes on without a caller to see it fail; a failed write must not vanish.
+            task.add_done_callback(_log_detached_failure)
+            raise
+
+
+def _log_detached_failure(task: asyncio.Task[None]) -> None:
+    if not task.cancelled() and (exc := task.exception()) is not None:
+        logger.error("tavily spend write failed after the request was cancelled", exc_info=exc)
 
 
 async def _count(meter: TavilySearchMeter, *, duration_ms: int) -> None:
     """Write the search's log row and ledger entry; a write failure never replaces the search's own error."""
     if meter.credits <= 0:
         return
-    claude_call_tracker.note_claude_call(TAVILY_CONTEXT_TYPE)
     if meter.error is None:
         await _write(meter, duration_ms=duration_ms)
         return
