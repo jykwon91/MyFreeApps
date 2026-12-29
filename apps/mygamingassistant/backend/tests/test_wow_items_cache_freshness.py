@@ -11,11 +11,23 @@ from scripts.wow_items.cache_freshness import (
     committed_state,
     describe,
     parse_source,
+    refuse_dropped_items,
     refuse_stale_cache,
     stale_reasons,
 )
 from scripts.wow_items.forever_items import COMMITTED_ITEMS
-from scripts.wow_items.hotfix_cache import ON_DEMAND_PUSH_BASE, STATUS_VALID, HotfixCache, HotfixEntry, newest_push_id
+from scripts.wow_items.hotfix_cache import (
+    ENTRY,
+    HEADER,
+    MAGIC,
+    ON_DEMAND_PUSH_BASE,
+    STATUS_RECORD_REMOVED,
+    STATUS_VALID,
+    SUPPORTED_VERSION,
+    HotfixCache,
+    HotfixEntry,
+    newest_push_id,
+)
 
 COMMITTED = CacheState(build=71427, records=15_867, newest_push=4521)
 
@@ -52,7 +64,6 @@ def test_newest_push_ignores_on_demand_replies() -> None:
 @pytest.mark.parametrize(
     ("local", "mentions"),
     [
-        (CacheState(71427, 15_866, 4521), "fewer than the committed 15,867"),
         (CacheState(71427, 15_867, 4520), "newest hotfix 4520 is older than the committed 4521"),
         (CacheState(71400, 15_867, 4521), "build 71400 is older than the committed 71427"),
     ],
@@ -61,7 +72,15 @@ def test_an_older_cache_is_named_by_what_is_older(local: CacheState, mentions: s
     assert any(mentions in reason for reason in stale_reasons(COMMITTED, local))
 
 
-@pytest.mark.parametrize("local", [COMMITTED, CacheState(71500, 16_000, 4600)])
+@pytest.mark.parametrize(
+    "local",
+    [
+        COMMITTED,
+        CacheState(71500, 16_000, 4600),
+        CacheState(71427, 100, 4521),  # fewer records is no evidence of age: two machines' caches hold different ones
+        CacheState(71500, 100, 1),  # a newer build may number its pushes afresh
+    ],
+)
 def test_a_cache_as_new_as_the_committed_one_passes(local: CacheState) -> None:
     assert stale_reasons(COMMITTED, local) == []
 
@@ -77,9 +96,9 @@ def test_a_cache_without_a_recorded_push_is_stale_against_a_header_that_has_one(
 def test_refusing_names_every_stale_reason(tmp_path: Path) -> None:
     path = _items_file(tmp_path, f"cache {describe(COMMITTED)}")
     with pytest.raises(SystemExit) as stopped:
-        refuse_stale_cache(path, CacheState(71427, 100, 1))
+        refuse_stale_cache(path, CacheState(71400, 100, 1))
     message = str(stopped.value)
-    assert "fewer than the committed 15,867" in message and "newest hotfix 1 is older" in message
+    assert "build 71400 is older" in message and "may be refused" not in message and "log in on the current build" in message
 
 
 def test_no_committed_list_means_nothing_to_compare(tmp_path: Path) -> None:
@@ -113,7 +132,7 @@ def _use_cache(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cache: HotfixCac
 def test_every_table_loader_refuses_a_stale_cache_before_it_decodes_anything(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _use_cache(monkeypatch, tmp_path, _cache(2))
+    _use_cache(monkeypatch, tmp_path, _cache(2, push_id=4520))
     monkeypatch.setattr(forever_items, "wago_table", lambda *_a, **_k: pytest.fail("loaded tables from a stale cache"))
 
     with pytest.raises(SystemExit, match="older than the one the committed item list"):
@@ -121,7 +140,7 @@ def test_every_table_loader_refuses_a_stale_cache_before_it_decodes_anything(
 
 
 def test_the_refresh_preflight_names_the_reset_and_how_to_recover(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _use_cache(monkeypatch, tmp_path, _cache(2))
+    _use_cache(monkeypatch, tmp_path, _cache(2, push_id=4520))
 
     with pytest.raises(SystemExit) as stopped:
         forever_items.refuse_stale_hotfix_cache(tmp_path / "DBCache.bin")
@@ -131,5 +150,78 @@ def test_the_refresh_preflight_names_the_reset_and_how_to_recover(tmp_path: Path
 
 
 def test_a_cache_as_new_as_the_committed_list_passes_the_preflight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _use_cache(monkeypatch, tmp_path, _cache(5))
+    _use_cache(monkeypatch, tmp_path, _cache(1))
     forever_items.refuse_stale_hotfix_cache(tmp_path / "DBCache.bin")
+
+
+# Two machines' caches, as real cache files: each holds on-demand records the other lacks.
+_SPARSE = forever_items.TABLE_HASHES["ItemSparse"]
+
+
+def _cache_file(path: Path, records: dict[int, int]) -> Path:
+    """A real DBCache.bin holding ItemSparse records; the value is the entry's status (valid or removed)."""
+    blob = HEADER.pack(MAGIC, SUPPORTED_VERSION, 71427, bytes(32))
+    for record_id, status in records.items():
+        blob += ENTRY.pack(MAGIC, 0, ON_DEMAND_PUSH_BASE + record_id, 0, _SPARSE, record_id, 0, status)
+    path.write_bytes(blob)
+    return path
+
+
+def _committed_list(tmp_path: Path, ids: list[int]) -> Path:
+    rows = ",\n".join(f"[{item_id},\"item {item_id}\"]" for item_id in ids)
+    path = tmp_path / "items.json"
+    path.write_text(
+        f'{{"source":"cache {describe(CacheState(71427, len(ids), 0))}","clientBuild":"1.60.1.71427","columns":[],"items":[\n{rows}\n]}}\n',
+        encoding="utf-8",
+    )
+    return path
+
+
+def _load_with(monkeypatch: pytest.MonkeyPatch, committed: Path, cache_file: Path, base_ids: list[int]) -> None:
+    monkeypatch.setattr(forever_items, "COMMITTED_ITEMS", committed)
+    monkeypatch.setattr(forever_items, "CACHE_DIR", cache_file.parent / "copy")
+    monkeypatch.setattr(forever_items, "wago_table", lambda *_a, **_k: [{"ID": item_id} for item_id in base_ids])
+    monkeypatch.setattr(forever_items, "wowdbdefs_definition", lambda *_a, **_k: "")
+    monkeypatch.setattr(
+        forever_items,
+        "cache_overlay",
+        lambda cache, table, _definition: {
+            record_id: None if data is None else {"ID": record_id}
+            for record_id, data in forever_items.latest_records(cache.entries, forever_items.TABLE_HASHES[table]).items()
+        },
+    )
+    forever_items.load_forever_tables(cache_file, ("ItemSparse",))
+
+
+def test_a_cache_with_more_records_but_other_items_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    committed = _committed_list(tmp_path, [1, 2, 3, 100, 101])
+    other_machine = _cache_file(tmp_path / "pc.bin", {200: STATUS_VALID, 201: STATUS_VALID, 202: STATUS_VALID, 203: STATUS_VALID})
+
+    with pytest.raises(SystemExit) as stopped:
+        _load_with(monkeypatch, committed, other_machine, base_ids=[1, 2, 3])
+
+    assert "lacks 2 items" in str(stopped.value) and "ids 100, 101" in str(stopped.value)
+
+
+def test_a_cache_that_holds_every_committed_item_passes_even_with_fewer_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    committed = _committed_list(tmp_path, [1, 2, 3, 100, 101])
+    this_machine = _cache_file(tmp_path / "mac.bin", {100: STATUS_VALID, 101: STATUS_VALID})
+    _load_with(monkeypatch, committed, this_machine, base_ids=[1, 2, 3])
+
+
+def test_an_item_the_cache_marks_removed_may_leave_the_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    committed = _committed_list(tmp_path, [1, 100])
+    removed = _cache_file(tmp_path / "removed.bin", {100: STATUS_RECORD_REMOVED})
+    _load_with(monkeypatch, committed, removed, base_ids=[1, 100])
+
+
+def test_a_removal_the_cache_does_not_record_is_not_assumed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    committed = _committed_list(tmp_path, [1, 100])
+    with pytest.raises(SystemExit, match="lacks 1 items"):
+        _load_with(monkeypatch, committed, _cache_file(tmp_path / "empty.bin", {}), base_ids=[1])
+
+
+def test_the_refusal_lists_a_few_ids_and_counts_the_rest() -> None:
+    with pytest.raises(SystemExit) as stopped:
+        refuse_dropped_items(range(1, 31), set(), set())
+    assert "lacks 30 items" in str(stopped.value) and "and 20 more" in str(stopped.value)

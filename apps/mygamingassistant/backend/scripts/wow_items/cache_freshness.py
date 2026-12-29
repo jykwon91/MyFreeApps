@@ -1,21 +1,29 @@
-"""Refuse to build from a hotfix cache older than the one the committed item list came from.
+"""Refuse to build from a hotfix cache that would drop items the committed item list already holds.
 
-The client cache only ever grows while the game is played, so a copy with fewer records, or a
-newest hotfix push below the committed one, is an old copy (a backup, a reinstalled client). A
-build from it would silently drop every item the newer cache carried.
+Two checks, because two machines' caches cannot be ranked by size: each holds on-demand records the
+other lacks, so a cache with more records can still lack committed items.
+
+* Age: the client build and the newest real hotfix push are the server's own numbers, the same on
+  every machine, so a lower build, or (on the same build) a lower newest push, is an old copy (a
+  backup, a reinstalled client).
+* Coverage: every item id in the committed ``items.json`` must still be in the merged item tables,
+  unless the cache marks it removed. This is what actually protects the committed items.
 
 The committed ``items.json`` header records what it was built from, in its ``source`` text:
-``... hotfix cache (build 71427, 15,867 records, newest hotfix 4521)``.
+``... hotfix cache (build 71427, 15,867 records, newest hotfix 4521)``. The record count is kept
+there for the reader; it is not compared.
 """
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 _STATE = re.compile(r"\(build (?P<build>\d+), (?P<records>[\d,]+) records(?:, newest hotfix (?P<push>\d+))?\)")
 _HEADER_BYTES = 4096
+_SHOWN_IDS = 10
 
 
 @dataclass(frozen=True)
@@ -56,11 +64,33 @@ def stale_reasons(committed: CacheState, local: CacheState) -> list[str]:
     reasons = []
     if local.build < committed.build:
         reasons.append(f"build {local.build} is older than the committed {committed.build}")
-    if local.records < committed.records:
-        reasons.append(f"{local.records:,} records, fewer than the committed {committed.records:,}")
-    if committed.newest_push is not None and (local.newest_push or 0) < committed.newest_push:
+    same_build = local.build == committed.build
+    if same_build and committed.newest_push is not None and (local.newest_push or 0) < committed.newest_push:
         reasons.append(f"newest hotfix {local.newest_push or 0} is older than the committed {committed.newest_push}")
     return reasons
+
+
+def committed_item_ids(items_path: Path) -> frozenset[int]:
+    """Every item id in the committed list; empty when there is no list yet."""
+    if not items_path.is_file():
+        return frozenset()
+    return frozenset(int(row[0]) for row in json.loads(items_path.read_text(encoding="utf-8"))["items"])
+
+
+def refuse_dropped_items(committed_ids: Iterable[int], present_ids: Collection[int], removed_ids: Collection[int]) -> None:
+    """Stop the run when a committed item is neither in the new tables nor marked removed by the cache."""
+    dropped = sorted(item_id for item_id in committed_ids if item_id not in present_ids and item_id not in removed_ids)
+    if dropped:
+        shown = ", ".join(str(item_id) for item_id in dropped[:_SHOWN_IDS])
+        more = "" if len(dropped) <= _SHOWN_IDS else f" and {len(dropped) - _SHOWN_IDS:,} more"
+        raise SystemExit(
+            f"The WoW Forever hotfix cache lacks {len(dropped):,} items the committed item list holds (ids {shown}{more}), "
+            "and it does not mark them removed.\n"
+            "Another machine's cache holds items this one has not seen, so a cache with more records can still lack some. "
+            "Building from it would silently drop them.\n"
+            "To recover: log in on the current build and play until the client has requested those items (bags, vendors, "
+            "the auction house, loot), or point --hotfix-cache / WOW_FOREVER_HOTFIX_CACHE at the cache that has them."
+        )
 
 
 def refuse_stale_cache(items_path: Path, local: CacheState) -> None:
@@ -74,8 +104,8 @@ def refuse_stale_cache(items_path: Path, local: CacheState) -> None:
             "The WoW Forever hotfix cache is older than the one the committed item list was built from: "
             + "; ".join(reasons)
             + ".\nBuilding from it would silently undo hotfixes already committed.\n"
-            "The client may reset DBCache.bin when it moves to a new build, so a refresh right after a patch is refused "
-            "until the cache has grown back past the committed record count.\n"
+            "The client may reset DBCache.bin when it moves to a new build, so a refresh right after a patch can be "
+            "refused until the client is on the current build.\n"
             "To recover: log in on the current build and play (open bags, vendors, the auction house, loot) so the client "
             "re-requests the items it sees, then run again; or point --hotfix-cache / WOW_FOREVER_HOTFIX_CACHE at a "
             "newer saved copy of DBCache.bin."

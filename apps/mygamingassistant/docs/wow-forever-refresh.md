@@ -120,13 +120,19 @@ item layout differs from the pinned one: log into the game once on the new build
 and run it again. The game only caches items it has seen, so playing (opening
 vendors, loot, the auction house) is what fills the item list in.
 
-A cache older than the one the committed item list was built from is refused: `apply` (before it
-repins anything) and every generator that reads the cache stop when it holds fewer Item/ItemSparse
-records, or a lower build or newest hotfix push, than the header of `items.json` records. The client
-may reset `DBCache.bin` when it moves to a new build, so a refresh right after a patch can be refused
-until the cache has grown back past the committed count. Log in on the current build and play (bags,
-vendors, the auction house, loot) until it has, or point `--hotfix-cache` at a newer saved copy. There
-is no override: building from the older file would silently drop hotfix items already committed. A generator failing stops the run: fix the cause or leave
+A cache that would drop items the committed item list holds is refused: `apply` (before it
+repins anything) and every generator that reads the cache stop on two checks. Age: a lower client
+build, or on the same build a lower newest hotfix push, than the header of `items.json` records
+(both are the server's numbers, the same on every machine). Coverage: any item id in `items.json`
+missing from the merged item tables, unless the cache marks it removed. Record counts are not
+compared, because two machines' caches each hold on-demand records the other lacks. The client may
+reset `DBCache.bin` when it moves to a new build, so a refresh right after a patch can be refused
+until the client is on the current build. Log in on the current build and play (bags, vendors, the
+auction house, loot) until the named items are requested again, or point `--hotfix-cache` at the
+cache that has them. There is no override: building from a cache that lacks them would silently drop
+hotfix items already committed. The coverage check runs inside the item generators, after `apply`
+has repinned, so a refusal there leaves the worktree for a person (as any failing generator does).
+A generator failing stops the run: fix the cause or leave
 it for a person, and never hand-edit generated JSON.
 
 Recipes get the same treatment from wago.tools alone: every table the Professions build

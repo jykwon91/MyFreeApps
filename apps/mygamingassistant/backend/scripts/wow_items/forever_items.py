@@ -28,11 +28,28 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from scripts.wow_client_paths import default_hotfix_cache
+from scripts.wow_items.cache_freshness import (
+    CacheState,
+    committed_item_ids,
+    describe,
+    refuse_dropped_items,
+    refuse_stale_cache,
+)
 from scripts.wow_items.dbd import decode_record, layout_for, parse_dbd
-from scripts.wow_items.cache_freshness import CacheState, describe, refuse_stale_cache
-from scripts.wow_items.hotfix_cache import HotfixCache, latest_records, newest_push_id, parse_hotfix_cache
+from scripts.wow_items.hotfix_cache import (
+    HotfixCache,
+    latest_records,
+    newest_push_id,
+    parse_hotfix_cache,
+)
 from scripts.wow_paths import WOW_DATA_DIR
-from scripts.wow_world_map.sources import CACHE_DIR, WAGO_BRANCH, WAGO_BUILD, wago_table, wowdbdefs_definition
+from scripts.wow_world_map.sources import (
+    CACHE_DIR,
+    WAGO_BRANCH,
+    WAGO_BUILD,
+    wago_table,
+    wowdbdefs_definition,
+)
 
 # ItemSparse.Bonding: the item binds to whoever loots it.
 BIND_ON_PICKUP = 1
@@ -182,6 +199,11 @@ def cache_overlay(cache: HotfixCache, table: str, definition: str) -> dict[int, 
     }
 
 
+def removed_ids(cache: HotfixCache, table: str) -> set[int]:
+    """The records of *table* the server removed, per the newest cache entry about each."""
+    return {record_id for record_id, data in latest_records(cache.entries, TABLE_HASHES[table]).items() if data is None}
+
+
 def cache_state(cache: HotfixCache) -> CacheState:
     """What the cache holds, as the committed item list's header records it: Item/ItemSparse records, newest push.
 
@@ -206,6 +228,8 @@ def load_forever_tables(cache_path: Path, tables: Iterable[str]) -> ForeverTable
         overlay = cache_overlay(cache, table, wowdbdefs_definition(table, cache.build))
         merged[table] = merge_rows(wago_table(table, hotfixes=True), overlay)
         from_cache += len(overlay)
+        if table == "ItemSparse":
+            refuse_dropped_items(committed_item_ids(COMMITTED_ITEMS), merged[table], removed_ids(cache, table))
     return ForeverTables(merged, cache.build, from_cache, newest_push_id(cache.entries))
 
 
