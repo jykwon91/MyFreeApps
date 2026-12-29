@@ -38,6 +38,15 @@ class Settings(BaseAppSettings):
     seed_user_password_hash: str = ""
 
     # ------------------------------------------------------------------
+    # Daily cap on categorizer (Claude) calls per user, counted in the database
+    # (platform_shared daily_usage_counters), so it holds across workers and restarts.
+    # The operator is the superuser; every other account is a review account (the
+    # only way one exists is the CLI). 0 turns the categorizer off for that group.
+    # ------------------------------------------------------------------
+    daily_categorize_cap: int = 300
+    review_user_daily_cap: int = 25
+
+    # ------------------------------------------------------------------
     # Test-only helpers — never set in production.
     # When true, /api/_test/* endpoints are mounted (rate-limit reset).
     # ------------------------------------------------------------------

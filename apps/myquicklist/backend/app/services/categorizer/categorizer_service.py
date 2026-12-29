@@ -47,7 +47,12 @@ from app.repositories.quick_list import (
     entry_repository,
     quick_list_repository,
 )
-from app.services.categorizer import categorizer_client, categorizer_decision, categorizer_prompt
+from app.services.categorizer import (
+    categorizer_client,
+    categorizer_decision,
+    categorizer_prompt,
+    daily_cap_service,
+)
 from app.services.categorizer.categorizer_reply_parser import parse_reply
 
 logger = logging.getLogger(__name__)
@@ -132,6 +137,9 @@ async def _run_claimed(
         entry = await entry_repository.get_for_user(db, user_id, entry_id)
         if entry is None:
             return
+        # Charged after the claim and before the call: one unit per call made, none for
+        # an entry the cap refuses, so a swept retry of a capped entry costs nothing.
+        within_cap = await daily_cap_service.try_charge(db, user_id)
         note = entry.text
         attempt = entry.category_attempts
         options = [
@@ -146,7 +154,10 @@ async def _run_claimed(
         ]
 
     try:
-        outcome = await _ask_claude(entry_id, attempt, note, options, examples)
+        if within_cap:
+            outcome = await _ask_claude(entry_id, attempt, note, options, examples)
+        else:
+            outcome = categorizer_decision.failed(CategorizerErrorCode.DAILY_CAP_REACHED.value)
         applied = await _apply(user_id, entry_id, claimed_version, outcome)
     except Exception as exc:
         # Any crash (an unwrapped transport error, a failed result write) settles the entry as

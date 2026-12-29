@@ -155,6 +155,13 @@ again. A call that crashes (any exception, or a failed result write) settles the
 `unknown_failure`. The manual claim takes only that queued state, so repeated "Try sorting again" taps
 on any worker make one call.
 
+**Daily cap.** Each categorizer call spends one unit of the user's day (UTC) in `daily_usage_counters`
+(bucket `myquicklist:user:<id>`), charged after the claim and before the call (`daily_cap_service`). The
+operator (superuser) gets `DAILY_CATEGORIZE_CAP` (300), every other account `REVIEW_USER_DAILY_CAP` (25); 0
+turns the categorizer off for that group. A spent day leaves the entry `failed` + `daily_cap_reached` (chip
+"Daily limit reached, try tomorrow", no retry button); a refused charge changes nothing, so sweeps and
+manual retries of a capped entry cost nothing and make no call. Deleting the account deletes the counter.
+
 ## Phone outbox (offline saving)
 
 On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outbox/outboxDb.ts`, the only
@@ -252,6 +259,25 @@ there is none), or `$EAS update:republish --group <good-group-id>` to republish 
 group. Group ids come from `$EAS update:list --branch production`. Then revert the bad PR right away:
 otherwise the next mobile CI run on main publishes the bad commit again. A bad binary can't be pulled
 from installed phones: expire it in TestFlight and release a fixed one.
+
+## Review account (App Store review)
+
+Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is
+verified, has no 2FA, gets sample notes already sorted (no Claude call; running create again adds
+nothing) and the lower `REVIEW_USER_DAILY_CAP`. Every command refuses `SEED_USER_EMAIL` and any
+superuser. Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
+
+```bash
+docker compose exec api python -m app.cli create-review-user --email <an address you control>
+docker compose exec api python -m app.cli disable-review-user --email <same address>   # after approval
+docker compose exec api python -m app.cli delete-review-user --email <same address>    # afterwards
+```
+
+`create-review-user` asks for the password at a hidden prompt, twice (at least 12 characters, not
+breached). Type it there and enter it ONLY in App Store Connect's review fields: never in chat, git, an
+argument or an env var. To change it, delete the account and create it again. Five failed sign-ins
+lock the account (`LOCKOUT_THRESHOLD`). Disable it once the app is approved, delete it when it is no
+longer needed (this removes its lists, notes, sessions, error reports and daily counter).
 
 ## Deployment
 

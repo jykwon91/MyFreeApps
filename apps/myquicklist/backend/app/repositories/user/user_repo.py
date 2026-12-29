@@ -4,6 +4,7 @@ Mirrors apps/myjobhunter/backend/app/repositories/user/user_repo.py.
 """
 import uuid
 
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.repositories.user_repo import (
@@ -45,3 +46,35 @@ async def create_seed_user(
     db.add(user)
     await db.flush()
     return user
+
+
+async def get_non_superuser_by_email(db: AsyncSession, email: str) -> User | None:
+    """The account with this email (any capitals), unless it is a superuser, which is never returned."""
+    result = await db.execute(
+        select(User).where(func.lower(User.email) == email.lower(), User.is_superuser.is_(False))
+    )
+    return result.scalar_one_or_none()
+
+
+async def set_non_superuser_active(db: AsyncSession, email: str, *, active: bool) -> bool:
+    """Switch the account on or off; False when there is no such non-superuser account."""
+    result = await db.execute(
+        update(User)
+        .where(func.lower(User.email) == email.lower(), User.is_superuser.is_(False))
+        .values(is_active=active)
+        .returning(User.id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def delete_non_superuser(db: AsyncSession, email: str) -> uuid.UUID | None:
+    """Delete the account (its lists, entries, corrections, sessions and error reports cascade).
+
+    Returns its id, or None when there is no such non-superuser account.
+    """
+    result = await db.execute(
+        delete(User)
+        .where(func.lower(User.email) == email.lower(), User.is_superuser.is_(False))
+        .returning(User.id)
+    )
+    return result.scalar_one_or_none()

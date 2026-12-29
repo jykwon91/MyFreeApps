@@ -13,5 +13,6 @@ from app.models.quick_list.category_correction import CategoryCorrection  # noqa
 # platform_shared is canonical -- the app does not own these tables.
 from platform_shared.db.models.audit_log import AuditLog  # noqa: F401
 from platform_shared.db.models.auth_event import AuthEvent  # noqa: F401
+from platform_shared.db.models.daily_usage_counter import DailyUsageCounter  # noqa: F401
 
 # Add app-specific domain model imports below as you create them.

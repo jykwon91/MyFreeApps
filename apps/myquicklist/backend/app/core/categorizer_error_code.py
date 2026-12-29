@@ -12,3 +12,4 @@ class CategorizerErrorCode(StrEnum):
     UNPARSEABLE_REPLY = "unparseable_reply"
     UNKNOWN_LIST = "unknown_list"
     UNKNOWN_FAILURE = "unknown_failure"
+    DAILY_CAP_REACHED = "daily_cap_reached"

@@ -25,7 +25,7 @@ from app.core.categorizer_constants import CATEGORIZER_MODEL
 from app.db.session import unit_of_work
 from app.main import app
 from app.models.user.user import User
-from app.services.categorizer import categorizer_client
+from app.services.categorizer import categorizer_client, daily_cap_service
 
 
 @pytest.fixture()
@@ -51,14 +51,15 @@ async def http() -> AsyncIterator[AsyncClient]:
     await drain_tracked()
 
 
-async def _make_user() -> User:
+async def _make_user(*, superuser: bool = True) -> User:
     user = User(
         id=uuid.uuid4(),
         email=f"ql-{uuid.uuid4().hex[:12]}@example.com",
         hashed_password=hash_test_password(PASSWORD),
         is_active=True,
         is_verified=True,
-        is_superuser=False,
+        # The operator is the superuser; only review accounts are not (and they get the lower daily cap).
+        is_superuser=superuser,
     )
     async with unit_of_work() as db:
         db.add(user)
@@ -70,6 +71,7 @@ async def _delete_user(user: User) -> None:
     async with unit_of_work() as db:
         await db.execute(text("DELETE FROM auth_events WHERE user_id = :uid"), {"uid": user.id})
         await db.execute(delete(User).where(User.id == user.id))
+        await daily_cap_service.delete_for_user(db, user.id)
 
 
 async def _sign_in(http: AsyncClient, user: User) -> SignedIn:
@@ -81,6 +83,16 @@ async def _sign_in(http: AsyncClient, user: User) -> SignedIn:
 @pytest_asyncio.fixture()
 async def owner(http: AsyncClient) -> AsyncIterator[SignedIn]:
     user = await _make_user()
+    try:
+        yield await _sign_in(http, user)
+    finally:
+        await _delete_user(user)
+
+
+@pytest_asyncio.fixture()
+async def reviewer(http: AsyncClient) -> AsyncIterator[SignedIn]:
+    """A signed-in review account: not a superuser, so it gets the lower daily cap."""
+    user = await _make_user(superuser=False)
     try:
         yield await _sign_in(http, user)
     finally:

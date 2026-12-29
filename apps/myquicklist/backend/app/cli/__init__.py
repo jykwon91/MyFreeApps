@@ -1,23 +1,87 @@
 """CLI entry point for MyQuickList backend.
 
-Add app-specific commands below.
-
 Usage:
-    python -m app.cli <command>
+    python -m app.cli create-review-user --email <address>
+    python -m app.cli disable-review-user --email <address>
+    python -m app.cli delete-review-user --email <address>
+
+The review account is the one Apple's App Review signs in with (see CLAUDE.md, "Review
+account"). create-review-user asks for the password at a hidden prompt, twice: it is never an
+argument or an environment variable, and nothing here prints or logs it.
 """
+import argparse
+import asyncio
+import getpass
 import sys
+from collections.abc import Callable, Sequence
+
+from fastapi_users.exceptions import InvalidPasswordException, UserAlreadyExists
+
+from app.core.review_user_not_found_error import ReviewUserNotFoundError
+from app.core.review_user_refused_error import ReviewUserRefusedError
+from app.services.user import review_user_service
+
+CREATE = "create-review-user"
+DISABLE = "disable-review-user"
+DELETE = "delete-review-user"
+
+PasswordPrompt = Callable[[str], str]
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    commands = parser.add_subparsers(dest="command")
+    for name, summary in (
+        (CREATE, "create the App Review account with sample notes (idempotent)"),
+        (DISABLE, "switch the review account off"),
+        (DELETE, "delete the review account and everything it owns"),
+    ):
+        command = commands.add_parser(name, help=summary)
+        command.add_argument("--email", required=True, help="an address you control")
+    return parser
+
+
+def _read_new_password(prompt: PasswordPrompt) -> str | None:
+    password = prompt("Review account password: ")
+    if prompt("Type it again: ") != password:
+        print("The two entries differ; nothing was created.")
+        return None
+    return password
+
+
+async def run(argv: Sequence[str], prompt: PasswordPrompt = getpass.getpass) -> int:
+    """Run one command and return the exit status; ``prompt`` reads a hidden line."""
+    args = _parser().parse_args(argv)
+    if args.command is None:
+        print("Available commands: " + ", ".join((CREATE, DISABLE, DELETE)))
+        return 0
+    try:
+        if args.command == CREATE:
+            password = _read_new_password(prompt)
+            if password is None:
+                return 1
+            created = await review_user_service.create_review_user(args.email, password)
+            print("Created the review account." if created else "The review account already exists; its sample notes are in place.")
+        elif args.command == DISABLE:
+            await review_user_service.disable_review_user(args.email)
+            print("The review account is switched off.")
+        else:
+            await review_user_service.delete_review_user(args.email)
+            print("The review account and its data are deleted.")
+    except (ReviewUserRefusedError, ReviewUserNotFoundError) as exc:
+        print(str(exc))
+        return 1
+    except InvalidPasswordException as exc:
+        print(f"That password was refused: {exc.reason}")
+        return 1
+    except UserAlreadyExists:
+        print("That address belongs to another account.")
+        return 1
+    return 0
 
 
 def main() -> None:
-    command = sys.argv[1] if len(sys.argv) > 1 else ""
-
-    if not command:
-        print("Available commands: (none yet)")
-        print("Add commands in app/cli/__init__.py")
-        sys.exit(0)
-
-    print(f"Unknown command: {command!r}")
-    sys.exit(1)
+    sys.exit(asyncio.run(run(sys.argv[1:])))
 
 
 if __name__ == "__main__":
