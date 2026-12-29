@@ -98,4 +98,3 @@ async def run(argv: Sequence[str], prompt: PasswordPrompt = getpass.getpass) -> 
 
 def main() -> None:
     sys.exit(asyncio.run(run(sys.argv[1:])))
-
