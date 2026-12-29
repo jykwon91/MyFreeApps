@@ -58,13 +58,14 @@ _LOCKS = [_file("apps/myrecipes/backend/uv.lock"), _file("apps/myrecipes/backend
 
 
 class TestWhoseCommits:
-    def _safe(self, tmp_path: Path, commits: list[list[dict[str, Any]]], files: list[list[dict[str, str]]] | None = None) -> str:
+    def _safe(self, tmp_path: Path, commits: list[list[dict[str, Any]]], files: list[list[dict[str, str]]] | None = None, head: str | None = None) -> str:
         (tmp_path / "gh").write_text(_GH, encoding="utf-8")
         (tmp_path / "gh").chmod(0o755)
         output = tmp_path / "output"
         env = {
             **os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}", "GITHUB_OUTPUT": str(output),
             "GH_WORLD": json.dumps({"commits": commits, "files": {"b" * 40: files or [[]]}}), "REPO": "o/r", "PR_NUMBER": "7",
+            "HEAD_SHA": head or next((commit["sha"] for page in reversed(commits) for commit in reversed(page)), "f" * 40),
         }
         subprocess.run([sys.executable, "-c", _script(_AUTO_MERGE["auto-merge"], "Verify every commit")], env=env, check=True, capture_output=True)
         return output.read_text(encoding="utf-8").strip()
@@ -105,6 +106,13 @@ class TestWhoseCommits:
     def test_a_commit_on_a_later_page_is_checked_too(self, tmp_path: Path) -> None:
         assert self._safe(tmp_path, [[_BUMP], [_commit("c", "someone", verified=True)]]) == "safe=false"
 
+    def test_a_list_without_the_commit_just_pushed_is_held(self, tmp_path: Path) -> None:
+        assert self._safe(tmp_path, [[_BUMP]], head="c" * 40) == "safe=false"
+
+    def test_the_head_it_looks_for_is_the_one_that_started_the_run(self) -> None:
+        [step] = [step for step in _AUTO_MERGE["auto-merge"]["steps"] if step.get("id") == "authors"]
+        assert step["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha }}"
+
     @pytest.mark.parametrize("count", [0, 250])
     def test_a_list_that_may_be_incomplete_is_held(self, tmp_path: Path, count: int) -> None:
         assert self._safe(tmp_path, [[_BUMP] * count]) == "safe=false"
@@ -113,7 +121,8 @@ class TestWhoseCommits:
 class TestRelockJobs:
     def test_the_job_that_resolves_packages_has_no_secret(self) -> None:
         relock = _RELOCK["relock"]
-        assert "uv lock" in str(relock)
+        [script] = [step["run"] for step in relock["steps"] if step["name"].startswith("Relock every backend")]
+        assert script.count("uv lock") == script.count("uv lock --no-build") == 1
         assert "secrets" not in str(relock) and "github.token" not in str(relock)
         assert "permissions" not in relock
         # What the job inherits.

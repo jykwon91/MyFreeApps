@@ -102,6 +102,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: python
         run: |
           import json, os, re, subprocess
@@ -133,10 +134,13 @@ jobs:
 
           commits = [commit for page in pages(f"pulls/{os.environ['PR_NUMBER']}/commits?per_page=100") for commit in page]
           foreign = [commit["sha"][:8] for commit in commits if not is_ours(commit)]
-          # GitHub lists at most 250 commits of a PR.
-          safe = bool(commits) and len(commits) < 250 and not foreign
-          if not safe:
-              print(f"::warning::Skipping auto-approve: {', '.join(foreign) or f'{len(commits)} commits listed'} not made by Dependabot or the relock workflow.")
+          # GitHub lists at most 250 commits of a PR, and right after a push the list can lack the new one.
+          complete = len(commits) < 250 and os.environ["HEAD_SHA"] in [commit["sha"] for commit in commits]
+          safe = complete and not foreign
+          if foreign:
+              print(f"::warning::Skipping auto-approve: {', '.join(foreign)} not made by Dependabot or the relock workflow.")
+          elif not complete:
+              print(f"::warning::Skipping auto-approve: the {len(commits)} commits GitHub listed may not be all of them. Re-run this workflow.")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"safe={str(safe).lower()}\n")
 

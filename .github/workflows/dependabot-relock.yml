@@ -83,7 +83,8 @@ jobs:
           for d in apps/*/backend packages/shared-backend; do
             [ -f "$d/pyproject.toml" ] || continue
             echo "::group::relock $d"
-            ( cd "$d" && uv lock )
+            # --no-build: read published metadata only, never run a package's build code.
+            ( cd "$d" && uv lock --no-build )
             # Regenerate requirements.txt with the canonical export command (every
             # app + the scaffold template use this exact form — see each file's
             # header). Hardcoded rather than parsed from the header: the previous
