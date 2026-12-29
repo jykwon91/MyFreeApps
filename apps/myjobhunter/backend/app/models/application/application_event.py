@@ -67,7 +67,7 @@ class ApplicationEvent(Base):
             name="chk_appevent_event_type",
         ),
         CheckConstraint(
-            "source IN ('manual','gmail','calendar','extension','system')",
+            "source IN ('manual','gmail','calendar','extension','system','discovery')",
             name="chk_appevent_source",
         ),
         Index(

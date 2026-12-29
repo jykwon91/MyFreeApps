@@ -18,7 +18,7 @@ _NOT_RUNNING_MARKS = frozenset({"skip", "skipif", "xfail"})
 _NOT_RUNNING_CALLS = frozenset({"pytest.skip", "pytest.importorskip"})
 
 
-def _pytest_names(tree: ast.Module) -> dict[str, str]:
+def pytest_names(tree: ast.Module) -> dict[str, str]:
     """Local name -> the pytest dotted name it stands for, from ``import pytest as pt`` / ``from pytest import mark``."""
     names: dict[str, str] = {}
     for node in ast.walk(tree):
@@ -50,7 +50,7 @@ def _calls_a_skip(node: ast.AST, names: dict[str, str]) -> bool:
     return any(isinstance(part, ast.Call) and _dotted(part.func, names) in _NOT_RUNNING_CALLS for part in ast.walk(node))
 
 
-def _module_is_marked(tree: ast.Module, names: dict[str, str]) -> bool:
+def module_is_marked(tree: ast.Module, names: dict[str, str]) -> bool:
     """A module ``pytestmark`` (plain or annotated) holding a skip mark, or a module-level skip call."""
     for node in tree.body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
@@ -68,7 +68,7 @@ def _module_is_marked(tree: ast.Module, names: dict[str, str]) -> bool:
     return False
 
 
-def _is_skipped(function: ast.FunctionDef | ast.AsyncFunctionDef, names: dict[str, str]) -> bool:
+def is_skipped(function: ast.FunctionDef | ast.AsyncFunctionDef, names: dict[str, str]) -> bool:
     return any(_keeps_it_from_running(decorator, names) for decorator in function.decorator_list) or _calls_a_skip(function, names)
 
 
@@ -88,17 +88,17 @@ def _asserts_no_problems(node: ast.Assert) -> bool:
 
 def runs_the_anonymous_route_walk(test_source: str) -> bool:
     tree = ast.parse(test_source)
-    names = _pytest_names(tree)
+    names = pytest_names(tree)
     imported = any(
         isinstance(node, ast.ImportFrom)
         and node.module == _HELPER_MODULE
         and any(alias.name == _HELPER and alias.asname is None for alias in node.names)
         for node in tree.body
     )
-    return imported and not _module_is_marked(tree, names) and any(
+    return imported and not module_is_marked(tree, names) and any(
         isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef)
         and function.name.startswith("test_")
-        and not _is_skipped(function, names)
+        and not is_skipped(function, names)
         and any(isinstance(node, ast.Assert) and _asserts_no_problems(node) for node in ast.walk(function))
         for function in tree.body
     )
