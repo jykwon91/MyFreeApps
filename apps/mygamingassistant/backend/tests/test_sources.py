@@ -13,6 +13,7 @@ Tests verify:
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -632,3 +633,18 @@ async def test_cancelling_a_job_that_is_not_the_sources_is_404(auth_client: Asyn
 async def test_cancelling_a_sync_needs_sign_in(client: AsyncClient, existing_source: Source):
     resp = await client.post(f"/api/sources/{existing_source.id}/sync-jobs/{uuid.uuid4()}/cancel")
     assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_a_job_of_a_source_deleted_meanwhile_can_still_be_cancelled(
+    auth_client: AsyncClient, existing_source: Source, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(source_sync_job_service, "run", AsyncMock())
+    job_id = (await auth_client.post(f"/api/sources/{existing_source.id}/sync")).json()["id"]
+    existing_source.deleted_at = datetime.now(timezone.utc)
+    await db.flush()
+
+    resp = await auth_client.post(f"/api/sources/{existing_source.id}/sync-jobs/{job_id}/cancel")
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["error_code"] == "cancelled"

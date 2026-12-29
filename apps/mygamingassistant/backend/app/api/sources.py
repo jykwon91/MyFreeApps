@@ -167,7 +167,7 @@ async def cancel_sync_job(
 
     The running sync stops at its next progress point; a step blocked in a long download or merge finishes first.
     """
-    if await source_sync_job_service.get_job(source_id, job_id) is None:
+    if not await source_sync_job_service.job_exists(source_id, job_id):
         raise HTTPException(status_code=404, detail="Sync job not found")
     job = await source_sync_job_service.cancel(source_id, job_id)
     if job is None:

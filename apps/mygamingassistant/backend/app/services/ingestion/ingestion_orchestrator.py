@@ -19,6 +19,7 @@ runs sync_source and records each run as a source_sync_job row.
 from __future__ import annotations
 
 import logging
+import shutil
 import uuid
 from functools import partial
 from pathlib import Path
@@ -393,14 +394,21 @@ async def _process_video(
 
 
 async def sync_source(
-    source_id: uuid.UUID,
-    db: AsyncSession,
-    *,
-    on_progress: SyncProgressCallback = ignore_progress,
+    source_id: uuid.UUID, db: AsyncSession, *, on_progress: SyncProgressCallback = ignore_progress
 ) -> SyncStats:
-    """Run a full sync for one Source.
+    """Run a full sync (below) downloading into a directory of its own, so no other run, a cancelled one still
+    blocked in a download included, shares or deletes its files; removed when the run ends."""
+    download_dir = Path(settings.ingestion_download_dir) / uuid.uuid4().hex
+    try:
+        return await _sync_source(source_id, db, download_dir, on_progress)
+    finally:
+        shutil.rmtree(download_dir, ignore_errors=True)
 
-    ``source_sync_job_service`` runs it, for the API's sync button (a FastAPI
+
+async def _sync_source(
+    source_id: uuid.UUID, db: AsyncSession, download_dir: Path, on_progress: SyncProgressCallback
+) -> SyncStats:
+    """``source_sync_job_service`` runs it, for the API's sync button (a FastAPI
     BackgroundTask) and for the scheduler's sync_all_sources.
 
     Per-video errors are caught and logged; the sync continues past them.
@@ -431,8 +439,6 @@ async def sync_source(
         model=settings.claude_classifier_model,
     ):
         return stats
-
-    download_dir = Path(settings.ingestion_download_dir)
 
     # List videos
     try:

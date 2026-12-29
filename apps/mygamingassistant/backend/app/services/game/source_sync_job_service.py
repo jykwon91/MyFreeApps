@@ -35,7 +35,7 @@ from app.core.source_sync_job_constants import (
     ERROR_MAX_LENGTH,
     HEARTBEAT_INTERVAL,
     JOB_RETENTION,
-    MAX_RUN,
+    MAX_QUIET,
     OPERATOR_CANCELLED_ERROR,
     STALE_AFTER,
     STALE_JOB_ERROR,
@@ -50,6 +50,7 @@ from app.repositories.game.source_repo import get_source
 from app.services.game.source_sync_job_mapper import sync_stats_to_counts
 from app.services.game.source_sync_job_start import SourceSyncJobStart
 from app.services.game.sync_job_superseded import SyncJobSuperseded
+from app.services.game.sync_progress_clock import ProgressClock
 from app.services.ingestion import ingestion_orchestrator
 from app.services.ingestion.sync_stats import SyncStats
 
@@ -148,18 +149,16 @@ async def _finish(
         logger.warning("source_sync_job: job was no longer running when it ended (marked stale?): job_id=%s", job_id)
 
 
-async def _keep_alive(job_id: uuid.UUID) -> None:
-    """Touch the running job every HEARTBEAT_INTERVAL until cancelled, it stops running or it has run MAX_RUN.
+async def _keep_alive(job_id: uuid.UUID, progress: ProgressClock) -> None:
+    """Touch the running job every HEARTBEAT_INTERVAL until cancelled, it stops running or it is stuck.
 
-    Past MAX_RUN the sync is taken to be stuck in a blocking step: the job is left to go stale unless the sync's
-    own progress points keep touching it.
+    Stuck: no progress point for MAX_QUIET (the sync is taken to be blocked in a step that never returns).
+    The job is then left to go stale, unless the sync's own progress points start touching it again.
     """
-    loop = asyncio.get_running_loop()
-    give_up_at = loop.time() + MAX_RUN.total_seconds()
     while True:
         await asyncio.sleep(HEARTBEAT_INTERVAL.total_seconds())
-        if loop.time() >= give_up_at:
-            logger.warning("source_sync_job: ran past MAX_RUN, no longer kept alive: job_id=%s", job_id)
+        if progress.quiet_for() >= MAX_QUIET.total_seconds():
+            logger.warning("source_sync_job: no progress for MAX_QUIET, no longer kept alive: job_id=%s", job_id)
             return
         try:
             async with unit_of_work() as db:
@@ -198,10 +197,13 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
         logger.warning("source_sync_job: job was no longer queued, not run: job_id=%s", job_id)
         return STATUS_FAILED
 
+    progress = ProgressClock(asyncio.get_running_loop().time)
+
     async def on_progress(stats: SyncStats) -> None:
         await _record_progress(job_id, stats)
+        progress.mark()
 
-    heartbeat = asyncio.create_task(_keep_alive(job_id))
+    heartbeat = asyncio.create_task(_keep_alive(job_id, progress))
     try:
         async with AsyncSessionLocal() as sync_db:
             stats = await ingestion_orchestrator.sync_source(source_id, sync_db, on_progress=on_progress)
@@ -237,6 +239,12 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
         stats.skipped_count,
     )
     return status
+
+
+async def job_exists(source_id: uuid.UUID, job_id: uuid.UUID) -> bool:
+    """Whether the job is the source's, whether or not the source has since been deleted (its sync may still run)."""
+    async with unit_of_work() as db:
+        return await source_sync_job_repo.get_for_source(db, source_id, job_id) is not None
 
 
 async def cancel(source_id: uuid.UUID, job_id: uuid.UUID) -> SourceSyncJob | None:
