@@ -333,22 +333,12 @@ def _emit_circuit_break_warning(
 
 
 def _resolve_top_n(batch: int) -> int:
-    """Resolve the effective prefilter top-N for this pass.
+    """The prefilter top-N for this pass: ``settings.discovery_score_top_n`` capped at ``batch``.
 
-    The prefilter respects ``settings.discovery_score_top_n`` (default
-    20) but never exceeds the legacy ``batch`` ceiling — so a misconfigured
-    env (e.g. ``DISCOVERY_SCORE_TOP_N=10000``) can't bypass the per-pass
-    safety cap. Returns the smaller of the two, clamped to >= 1 so an
-    operator setting 0 or negative doesn't silently disable scoring.
+    ``Settings`` range-checks the value when the app boots, so a bad one never
+    reaches here; ``batch`` is the per-pass safety ceiling.
     """
-    raw = getattr(settings, "discovery_score_top_n", 20)
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        value = 20
-    if value < 1:
-        value = 20
-    return min(value, batch)
+    return min(settings.discovery_score_top_n, batch)
 
 
 def _resolve_daily_budget() -> float:

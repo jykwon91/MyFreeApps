@@ -143,6 +143,9 @@ def test_the_ceiling_plus_one_largest_call_must_fit_the_counter_column() -> None
         {"discovery_daily_budget_usd_hard_cap": float("nan")},
         {"discovery_daily_budget_usd_hard_cap": float("inf")},
         {"discovery_daily_budget_usd_hard_cap": 2001},
+        {"discovery_score_top_n": 0},
+        {"discovery_score_top_n": -5},
+        {"discovery_score_top_n": 1001},
     ],
 )
 def test_out_of_range_discovery_budgets_stop_the_boot(bad: dict[str, float]) -> None:

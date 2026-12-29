@@ -84,7 +84,7 @@ class Settings(BaseAppSettings):
     # rarely runs out of fresh high-relevance scored rows. Tune up if
     # the budget headroom is available and the operator wants more
     # scored rows per pass; tune down if Anthropic latency dominates.
-    discovery_score_top_n: int = 20
+    discovery_score_top_n: int = Field(default=20, ge=1, le=1000)
 
     # /discover refresh rate-limit (per user). JSearch is paid; cap how
     # often an operator can hit /refresh in a window to bound runaway
