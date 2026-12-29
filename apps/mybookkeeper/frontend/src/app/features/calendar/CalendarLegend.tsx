@@ -1,6 +1,7 @@
 import { getSourceLabel } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
 import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
+import { hatchBackgroundImage } from "./calendar-hatch";
 
 /**
  * Compact legend showing each known source's color.
@@ -19,7 +20,7 @@ export default function CalendarLegend() {
         <li key={source} className="flex items-center gap-1.5">
           <span
             className="inline-block h-3 w-3 rounded-sm"
-            style={{ backgroundColor: getSourceColor(source) }}
+            style={{ backgroundColor: getSourceColor(source), backgroundImage: hatchBackgroundImage(source) }}
             aria-hidden="true"
           />
           <span>{getSourceLabel(source)}</span>

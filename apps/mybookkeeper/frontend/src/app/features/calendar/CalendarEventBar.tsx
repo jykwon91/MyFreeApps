@@ -1,5 +1,6 @@
 import { formatCount } from "@/shared/utils/count";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
+import { hatchBackgroundImage } from "./calendar-hatch";
 import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import { CALENDAR_DAY_CELL_PX } from "@/shared/lib/calendar-constants";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
@@ -24,7 +25,6 @@ export interface CalendarEventBarProps {
  * (📝) or file attachments (📎). Clicking still opens the detail dialog.
  */
 export default function CalendarEventBar({ event, startCol, span, onClick }: CalendarEventBarProps) {
-  const isManual = event.source === "manual";
   const color = getSourceColor(event.source);
   const label = getSourceLabel(event.source);
   // A channel bar can only say which channel it came from — iCal sends no
@@ -56,9 +56,7 @@ export default function CalendarEventBar({ event, startCol, span, onClick }: Cal
         left: startCol * CALENDAR_DAY_CELL_PX + 2,
         width: Math.max(0, span * CALENDAR_DAY_CELL_PX - 4),
         backgroundColor: color,
-        backgroundImage: isManual
-          ? "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.18) 4px, rgba(255,255,255,0.18) 8px)"
-          : undefined,
+        backgroundImage: hatchBackgroundImage(event.source),
       }}
       title={tooltip}
       aria-label={`${barLabel} ${kindWord} from ${event.starts_on} to ${event.ends_on}. Click for details.`}

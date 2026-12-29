@@ -199,6 +199,14 @@ describe("CalendarScreen source legend", () => {
     expect(legend.props.accessibilityLabel).toBe(`Source colors: ${shown.join(", ")}`);
   });
 
+  it("hatches the manual swatch and no other, so a source reads without its color", async () => {
+    startServer();
+    await renderScreen();
+    await screen.findByTestId("calendar-legend");
+    const hatched = CALENDAR_FILTER_SOURCES.filter((source) => screen.queryAllByTestId(`calendar-swatch-hatch-${source}`, { includeHiddenElements: true }).length > 0);
+    expect(hatched).toEqual(["manual"]);
+  });
+
   it("is there while the month loads, and when it has no bookings", async () => {
     startServer();
     holdEvents();
