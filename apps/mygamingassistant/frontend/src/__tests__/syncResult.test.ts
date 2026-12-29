@@ -44,6 +44,15 @@ describe("syncJobOutcome", () => {
     );
   });
 
+  it("says how many chapters a failed job abandoned", () => {
+    expect(
+      syncJobOutcome(job({ status: "failed", error_code: "all_videos_failed", error: "x", stats: counts(0, 0, 1, 0, 2) })).msg,
+    ).toMatch(/\(2 chapters abandoned\)$/);
+    expect(
+      syncJobOutcome(job({ status: "failed", error_code: "all_videos_failed", error: "x", stats: counts(0, 0, 1) })).msg,
+    ).not.toMatch(/abandoned/);
+  });
+
   it("says why a failed job failed from its code", () => {
     const out = syncJobOutcome(
       job({ status: "failed", error_code: "all_videos_failed", error: "None of the 2 new videos could be fetched." }),

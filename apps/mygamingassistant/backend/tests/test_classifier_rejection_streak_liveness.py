@@ -13,6 +13,7 @@ from __future__ import annotations
 import itertools
 import uuid
 from contextlib import ExitStack
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -235,3 +236,42 @@ async def test_a_failed_refund_does_not_replace_the_stop(
 
     assert stats.failure_code == "classifier_unavailable"
     assert "invalid_request_error" in stats.failure_reason
+
+
+@pytest.mark.asyncio
+async def test_the_stop_that_abandons_the_chapter_it_charged_reports_it(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    first, second = _video_id(), _video_id()
+    videos = {first: _layout_video(first, "BB"), second: _layout_video(second, "BB")}
+    counted = []
+    for _ in range(MAX_CHAPTER_ATTEMPTS):
+        stats = await _sync(db, source, tmp_path, videos, rejected_prefix=_BAD)
+        counted.append((stats.failure_code, stats.abandoned_count))
+
+    assert await _chapters(db, second) == [(0, OUTCOME_ABANDONED, MAX_CHAPTER_ATTEMPTS)]
+    assert counted == [("classifier_unavailable", 0)] * (MAX_CHAPTER_ATTEMPTS - 1) + [("classifier_unavailable", 1)]
+    assert source.config_json["last_sync_stats"]["abandoned_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_chapter_the_stop_refunds_back_from_abandoned_is_not_reported(
+    db: AsyncSession, source: Source, tmp_path: Path
+) -> None:
+    """Chapter 0 is rejected on its last attempt and abandoned; the stop then refunds it, so nothing is abandoned."""
+    video_id = _video_id()
+    await ingestion_ledger_repo.start_video(db, video_id)
+    db.add(IngestionChapter(
+        youtube_video_id=video_id, chapter_start_seconds=0, outcome=OUTCOME_FAILED,
+        attempt_count=MAX_CHAPTER_ATTEMPTS - 1, claimed_at=datetime.now(timezone.utc),
+    ))
+    await db.flush()
+
+    stats = await _sync(db, source, tmp_path, {video_id: _layout_video(video_id, "BBB")}, rejected_prefix=_BAD)
+
+    assert stats.failure_code == "classifier_unavailable"
+    rows = await _chapters(db, video_id)
+    assert all(outcome != OUTCOME_ABANDONED for _, outcome, _ in rows)
+    assert rows[0] == (0, OUTCOME_FAILED, MAX_CHAPTER_ATTEMPTS - 1)
+    assert stats.abandoned_count == 0
+    assert source.config_json["last_sync_stats"]["abandoned_count"] == 0

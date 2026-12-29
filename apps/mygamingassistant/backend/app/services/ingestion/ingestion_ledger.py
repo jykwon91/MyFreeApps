@@ -114,10 +114,10 @@ async def run_claimed(
         return ChapterRun(_lost(video_id, start))
     except ClassifierUnavailableError as stopped:
         if stopped.charges_chapter:
-            await _fail(db, claim, video_id, start)
+            stopped.abandoned_delta += await _fail(db, claim, video_id, start) == OUTCOME_ABANDONED
         else:
             await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
-        await _refund_rejected(db, stopped)
+        stopped.abandoned_delta -= await _refund_rejected(db, stopped)
         raise
     except Exception:
         await _fail(db, claim, video_id, start)
@@ -137,19 +137,24 @@ async def run_claimed(
     return ChapterRun(outcome, abandoned) if held else ChapterRun(_lost(video_id, start))
 
 
-async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> None:
-    """Hand back the attempts the stop names; a failure here is logged, never replacing the stop."""
+async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> int:
+    """Hand back the attempts the stop names; how many abandoned chapters that undid.
+
+    A failure here is logged, never replacing the stop (0 then).
+    """
     try:
-        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
+        unabandoned = await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
         logger.info(
             "Handed back the attempt of %d chapters rejected before the sync stopped: chapter_ids=%s",
             len(stopped.rejected_claims), [c.chapter_id for c in stopped.rejected_claims],
         )
+        return unabandoned
     except Exception:
         logger.exception(
             "Could not hand back attempts for chapters rejected before the sync stopped: chapter_ids=%s",
             [c.chapter_id for c in stopped.rejected_claims],
         )
+        return 0
 
 
 async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> str | None:

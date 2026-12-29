@@ -29,3 +29,6 @@ class ClassifierUnavailableError(Exception):
         self.error_codes = error_codes
         self.rejected_claims = tuple(rejected_claims)
         self.charges_chapter = charges_chapter
+        # Set by ``run_claimed`` when it settles the stop: the net change the stop made to the number of
+        # abandoned chapters (+1 for the chapter charged its last attempt, -1 for each one refunded back).
+        self.abandoned_delta = 0

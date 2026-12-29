@@ -257,7 +257,7 @@ async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: 
     return (await _write(db, stmt)).scalar_one_or_none()
 
 
-async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> None:
+async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> int:
     """Hand back the attempt each of ``claims`` was charged, for chapters that are failed or abandoned.
 
     For chapters a sync charged an attempt before it found the fault was not theirs. A chapter
@@ -266,10 +266,11 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
     number the claim was given is touched: the fence is the attempt number, not who owns the
     claim. A chapter another sync has claimed or failed since has moved on and is left alone; one
     whose claim was taken over and then handed back by an outage is back at that number and can
-    be refunded to N-1, which is harmless. Both writes commit together.
+    be refunded to N-1, which is harmless. Both writes commit together. How many
+    of the chapters were abandoned and are failed again.
     """
     if not claims:
-        return
+        return 0
     keys = tuple_(IngestionChapter.id, IngestionChapter.attempt_count).in_(
         [(claim.chapter_id, claim.attempt) for claim in claims]
     )
@@ -283,15 +284,17 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
                     IngestionChapter.attempt_count > 0,
                 )
                 .values(outcome=OUTCOME_FAILED, attempt_count=IngestionChapter.attempt_count - 1, updated_at=now)
-                .returning(IngestionChapter.youtube_video_id)
+                .returning(IngestionChapter.youtube_video_id, IngestionChapter.attempt_count)
             )
-        ).scalars().all()
+        ).all()
         if refunded:
             await db.execute(
                 update(IngestionVideo)
-                .where(IngestionVideo.youtube_video_id.in_(set(refunded)))
+                .where(IngestionVideo.youtube_video_id.in_({video_id for video_id, _ in refunded}))
                 .values(completed_at=None, updated_at=now)
             )
+    # Only an abandoned chapter has used every attempt: its refunded count is now one short of the limit.
+    return sum(1 for _, attempts in refunded if attempts == MAX_CHAPTER_ATTEMPTS - 1)
 
 
 async def reset_abandoned_chapters(

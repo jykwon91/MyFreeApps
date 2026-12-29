@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -108,7 +109,10 @@ async def test_start_for_a_missing_or_deleted_source_is_none(
 
 @pytest.mark.asyncio
 async def test_run_records_progress_then_success(
-    orchestrator_session: AsyncSession, source: Source, monkeypatch: pytest.MonkeyPatch
+    orchestrator_session: AsyncSession,
+    source: Source,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     db = orchestrator_session
     started = await source_sync_job_service.start(source.id)
@@ -125,8 +129,10 @@ async def test_run_records_progress_then_success(
 
     monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", _sync)
 
-    assert await source_sync_job_service.run(started.job.id, source.id) == "succeeded"
+    with caplog.at_level(logging.INFO, logger=source_sync_job_service.logger.name):
+        assert await source_sync_job_service.run(started.job.id, source.id) == "succeeded"
 
+    assert any("errors=1 skipped=0 abandoned=2" in record.getMessage() for record in caplog.records)
     assert seen_while_running == [("running", 2, 1)]
     job = await _reload(db, started.job.id)
     assert job.status == "succeeded" and job.error is None

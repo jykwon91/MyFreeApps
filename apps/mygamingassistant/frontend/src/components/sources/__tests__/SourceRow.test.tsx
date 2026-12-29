@@ -173,6 +173,20 @@ describe("SourceRow sync", () => {
     expect(screen.getByText("2 chapters abandoned")).toBeInTheDocument();
   });
 
+  it("shows the chapters a failed job abandoned, and nothing else of its counts", () => {
+    m.sync.job = syncJob({
+      status: "failed",
+      error_code: "all_videos_failed",
+      error: "x",
+      finished_at: now(),
+      stats: { video_count: 0, chapter_count: 0, error_count: 1, skipped_count: 0, abandoned_count: 1 },
+    });
+    render(<SourceRow source={SOURCE} />);
+    expect(screen.getByText("1 chapter abandoned")).toBeInTheDocument();
+    expect(screen.getByText(/retry with reset-ingestion-chapter/)).toBeInTheDocument();
+    expect(screen.queryByText("0 videos")).toBeNull();
+  });
+
   it("shows no counts beside a failed job", () => {
     m.sync.job = syncJob({ status: "failed", error_code: "stale", error: "x", finished_at: now() });
     const stored = syncSource({

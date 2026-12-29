@@ -481,7 +481,7 @@ async def _sync_source(
                 failed_videos += 1
             await on_progress(stats)
     except ClassifierUnavailableError as exc:
-        await sync_preflight.fail_classifier_unavailable(db, source, stats, exc.error_codes)
+        await sync_preflight.fail_classifier_stopped(db, source, stats, exc)
         return stats
 
     if new_videos and failed_videos == len(new_videos):
