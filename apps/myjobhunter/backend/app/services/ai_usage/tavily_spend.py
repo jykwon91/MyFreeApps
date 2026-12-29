@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -41,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 _MODEL_LABEL = "tavily-search-advanced"
 _NEVER_SENT = (httpx.ConnectError, httpx.ConnectTimeout)
+_pending_counts: set[asyncio.Task[None]] = set()
 
 
 def search_cost_usd(credits: Decimal) -> Decimal:
@@ -77,9 +79,22 @@ async def metered_search(
         raise
     finally:
         duration_ms = int((time.monotonic() - started_at) * 1000)
-        # A client that disconnects cancels the request; the search was sent and is billed anyway.
-        with anyio.CancelScope(shield=True):
-            await _count(meter, duration_ms=duration_ms)
+        await _count_despite_cancellation(meter, duration_ms=duration_ms)
+
+
+async def _count_despite_cancellation(meter: TavilySearchMeter, *, duration_ms: int) -> None:
+    """Count the search as a task of its own that a cancellation of the caller cannot kill.
+
+    A client that disconnects cancels the request, and the search was sent and is billed anyway. The
+    anyio scope is shielded from anyio's cancellation, but ``asyncio.gather`` cancels its children
+    with a native ``Task.cancel()``, which only ``asyncio.shield`` on a separate task survives. The
+    task is kept in ``_pending_counts`` so it is not garbage collected before it finishes.
+    """
+    task = asyncio.create_task(_count(meter, duration_ms=duration_ms))
+    _pending_counts.add(task)
+    task.add_done_callback(_pending_counts.discard)
+    with anyio.CancelScope(shield=True):
+        await asyncio.shield(task)
 
 
 async def _count(meter: TavilySearchMeter, *, duration_ms: int) -> None:

@@ -108,7 +108,10 @@ def _measured_credits(data: dict) -> Decimal | None:
         measured = Decimal(str(credits))
     except InvalidOperation:
         return None
-    return measured if measured >= 0 else None
+    # NaN and infinity (also 1e400, which is finite as text but overflows the price) are not credits.
+    if not measured.is_finite() or measured < 0:
+        return None
+    return measured
 
 
 async def _search(

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import anthropic
 import anyio
 import httpx
 import pytest
@@ -33,6 +35,7 @@ from app.core.ai_quota_constants import (
     TAVILY_CONTEXT_TYPE,
     AiCallKind,
 )
+from app.core.claude_cost import claude_cost_usd
 from app.core.config import settings
 from app.core.tavily_pricing_constants import TAVILY_ADVANCED_SEARCH_CREDITS, TAVILY_USD_PER_CREDIT
 from app.db.session import unit_of_work
@@ -41,6 +44,7 @@ from app.repositories.system import extraction_log_repository
 from app.services.ai_usage import ai_quota_service, ai_spend_reconciliation, claude_call_tracker
 from app.services.ai_usage.ai_budget_refused import AiBudgetRefused
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
+from app.services.extraction.claude_service import _MAX_TOKENS, MAX_TEXT_CHARS  # noqa: PLC2701
 from app.services.integrations import tavily_service
 from app.services.integrations.tavily_service import search_company, search_company_overview
 from tests.ai_budget_fixtures import charge_for
@@ -145,7 +149,12 @@ async def test_a_reply_without_usage_counts_the_two_credit_estimate(
 
 
 @pytest.mark.parametrize(
-    "usage", [None, {}, {"credits": None}, {"credits": "many"}, {"credits": True}, {"credits": -1}, "x"],
+    "usage",
+    [
+        None, {}, {"credits": None}, {"credits": "many"}, {"credits": True}, {"credits": -1}, "x",
+        {"credits": float("nan")}, {"credits": float("inf")}, {"credits": 1e400}, {"credits": "NaN"},
+        {"credits": "Infinity"}, {"credits": "-Infinity"},
+    ],
 )
 async def test_an_unreadable_usage_block_falls_back_to_the_estimate(
     db: AsyncSession, user_factory: UserFactory, usage: Any,
@@ -371,10 +380,12 @@ async def test_a_charge_is_refunded_when_tavily_refused_the_request_unbilled(
 
 def test_a_company_research_estimate_holds_both_searches_and_a_claude_call() -> None:
     """The reservation (weight x unit cost) is what the ceiling holds before anything runs."""
-    reserved = AI_CALL_WEIGHTS[AiCallKind.COMPANY_RESEARCH] * 0.05
+    reserved = AI_CALL_WEIGHTS[AiCallKind.COMPANY_RESEARCH] * settings.ai_estimated_cost_usd_per_unit
     searches = float(2 * TAVILY_ADVANCED_SEARCH_CREDITS * TAVILY_USD_PER_CREDIT)
-    claude_worst_case = 0.16  # 8192 output tokens ($0.12) plus a long input
-    assert searches + claude_worst_case <= reserved
+    # The worst Claude call: the longest input the service sends (a pessimistic 3 characters a token)
+    # and a reply that fills the model's output limit.
+    worst = anthropic.types.Usage(input_tokens=MAX_TEXT_CHARS // 3, output_tokens=_MAX_TOKENS)
+    assert searches + float(claude_cost_usd(worst)) <= reserved
 
 
 # --- the reconciliation -------------------------------------------------------------------
@@ -411,10 +422,14 @@ async def test_the_reconciliation_counts_searches_by_type_without_flagging_them(
     assert "unreconciled=" in record.getMessage()
 
 
-def test_only_the_tavily_service_talks_to_tavily() -> None:
-    """A second caller would send searches no budget pays for."""
+def _app_files_matching(pattern: str) -> set[str]:
     app_dir = Path(__file__).resolve().parents[1] / "app"
-    callers = {
-        str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py") if "api.tavily.com" in p.read_text()
-    }
-    assert callers == {"services/integrations/tavily_service.py"}
+    return {str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py") if re.search(pattern, p.read_text(), re.M)}
+
+
+def test_only_the_tavily_service_talks_to_tavily() -> None:
+    """A second caller would send searches no budget pays for: no other module names the host, reads the
+    key (the settings field aside), or imports a Tavily client."""
+    assert _app_files_matching(r"api\.tavily\.com") == {"services/integrations/tavily_service.py"}
+    assert _app_files_matching(r"tavily_api_key") == {"services/integrations/tavily_service.py", "core/config.py"}
+    assert _app_files_matching(r"^\s*(import|from)\s+tavily\b") == set()

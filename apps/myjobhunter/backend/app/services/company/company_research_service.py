@@ -284,7 +284,9 @@ async def _search(claim: ResearchRunClaim, budget: AiBudget) -> ResearchSearchRe
     #    Reddit) and have nothing concrete to say about the company's
     #    products or business model.
     fetched_at = datetime.now(timezone.utc)
-    review_results, overview_results = await asyncio.gather(
+    # Both searches finish before the outcome is decided: when one is refused or fails, the other is
+    # already sent and billed, so the charge must not be handed back while it is still running.
+    outcomes = await asyncio.gather(
         search_company(
             company_name=claim.company_name,
             domain=claim.primary_domain,
@@ -299,7 +301,13 @@ async def _search(claim: ResearchRunClaim, budget: AiBudget) -> ResearchSearchRe
             user_id=claim.user_id,
             context_id=claim.company_id,
         ),
+        return_exceptions=True,
     )
+    review_results, overview_results = outcomes
+    if isinstance(review_results, BaseException):
+        raise review_results
+    if isinstance(overview_results, BaseException):
+        raise overview_results
     logger.info(
         "Tavily returned %d review results + %d overview results for company %s",
         len(review_results),
