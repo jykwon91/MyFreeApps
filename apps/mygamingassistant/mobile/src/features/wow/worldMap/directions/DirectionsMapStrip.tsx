@@ -4,12 +4,13 @@ import { WALK_STATUS, type WalkStatus } from "@mygamingassistant/api-client/wow/
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import type { Directions } from "@mygamingassistant/api-client/wow/worldMap/directions";
 import type { ResolvedEnd } from "@mygamingassistant/api-client/wow/worldMap/trip";
-import { Banner, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useLargeText, useTheme } from "@platform/mobile";
+import { LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useLargeText, useTheme } from "@platform/mobile";
 import type { ComponentRef, Ref } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { DIRECTIONS_MESSAGES, DIRECTIONS_STRIP_LINE_HEIGHT, DIRECTIONS_STRIP_MAX_SHARE, DIRECTIONS_STRIP_TEXT_LINES, DIRECTIONS_TEST_IDS } from "../../../../constants/wowDirections";
 import TextLink from "../../shared/TextLink";
+import DirectionsWalkBanners from "./DirectionsWalkBanners";
 
 interface DirectionsMapStripProps {
   faction: PlayerFaction;
@@ -66,12 +67,17 @@ export default function DirectionsMapStrip({ faction, from, to, directions, walk
         </View>
       </LoadingRegion>
     );
-  } else if (!directions) body = <Text style={text}>{DIRECTIONS_COPY.noRoute(from.title, to.title, FACTION_NAME[faction])}</Text>;
-  else {
+  } else if (!directions) {
     body = (
       <View style={{ gap: spacing.sm }}>
-        {walkStatus === WALK_STATUS.outdated ? <Banner message={DIRECTIONS_COPY.walkAppOutdated} tone="warning" /> : null}
-        {walkStatus === WALK_STATUS.error ? <Banner actions={[{ label: DIRECTIONS_COPY.retry, onPress: onRetryWalk }]} message={DIRECTIONS_COPY.walkLoadFailed} tone="warning" /> : null}
+        <DirectionsWalkBanners onRetryWalk={onRetryWalk} walkStatus={walkStatus} />
+        <Text style={text}>{DIRECTIONS_COPY.noRoute(from.title, to.title, FACTION_NAME[faction])}</Text>
+      </View>
+    );
+  } else {
+    body = (
+      <View style={{ gap: spacing.sm }}>
+        <DirectionsWalkBanners onRetryWalk={onRetryWalk} walkStatus={walkStatus} />
         <View style={{ gap: spacing.sm }}>
           <View accessible={picked !== null} accessibilityLabel={picked && step !== null ? DIRECTIONS_MESSAGES.stepLabel(step, total, picked.text) : undefined} ref={stepLineRef} style={textBlock}>
             <Text style={{ fontSize: fontSize.sm, lineHeight: headingLineHeight, color: colors.mutedForeground }}>{picked && step !== null ? DIRECTIONS_MESSAGES.stepOfTotal(step, total) : DIRECTIONS_MESSAGES.stepCount(total)}</Text>
