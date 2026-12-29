@@ -5,13 +5,15 @@ other lacks, so a cache with more records can still lack committed items.
 
 * Age: the client build and the newest real hotfix push are the server's own numbers, the same on
   every machine, so a lower build, or (on the same build) a lower newest push, is an old copy (a
-  backup, a reinstalled client).
+  backup, a reinstalled client). A header that records no push (every header written before the push
+  was recorded) can only be dated by its record count, so on the same build that count still has to
+  be matched: fail closed.
 * Coverage: every item id in the committed ``items.json`` must still be in the merged item tables,
   unless the cache marks it removed. This is what actually protects the committed items.
 
 The committed ``items.json`` header records what it was built from, in its ``source`` text:
 ``... hotfix cache (build 71427, 15,867 records, newest hotfix 4521)``. The record count is kept
-there for the reader; it is not compared.
+there for the reader; it is compared only when the header records no push.
 """
 from __future__ import annotations
 
@@ -64,9 +66,13 @@ def stale_reasons(committed: CacheState, local: CacheState) -> list[str]:
     reasons = []
     if local.build < committed.build:
         reasons.append(f"build {local.build} is older than the committed {committed.build}")
-    same_build = local.build == committed.build
-    if same_build and committed.newest_push is not None and (local.newest_push or 0) < committed.newest_push:
-        reasons.append(f"newest hotfix {local.newest_push or 0} is older than the committed {committed.newest_push}")
+    if local.build == committed.build:
+        if committed.newest_push is not None:
+            if (local.newest_push or 0) < committed.newest_push:
+                reasons.append(f"newest hotfix {local.newest_push or 0} is older than the committed {committed.newest_push}")
+        elif local.records < committed.records:
+            # A header with no recorded push has nothing but the record count to date it by: fail closed.
+            reasons.append(f"{local.records:,} records, fewer than the committed {committed.records:,} (it records no newest hotfix)")
     return reasons
 
 
@@ -77,19 +83,23 @@ def committed_item_ids(items_path: Path) -> frozenset[int]:
     return frozenset(int(row[0]) for row in json.loads(items_path.read_text(encoding="utf-8"))["items"])
 
 
-def refuse_dropped_items(committed_ids: Iterable[int], present_ids: Collection[int], removed_ids: Collection[int]) -> None:
-    """Stop the run when a committed item is neither in the new tables nor marked removed by the cache."""
+def refuse_dropped_items(
+    committed_ids: Iterable[int], present_ids: Collection[int], removed_ids: Collection[int], table: str = "ItemSparse"
+) -> None:
+    """Stop the run when a committed item is neither in the new *table* nor marked removed by the cache."""
     dropped = sorted(item_id for item_id in committed_ids if item_id not in present_ids and item_id not in removed_ids)
     if dropped:
         shown = ", ".join(str(item_id) for item_id in dropped[:_SHOWN_IDS])
         more = "" if len(dropped) <= _SHOWN_IDS else f" and {len(dropped) - _SHOWN_IDS:,} more"
         raise SystemExit(
-            f"The WoW Forever hotfix cache lacks {len(dropped):,} items the committed item list holds (ids {shown}{more}), "
-            "and it does not mark them removed.\n"
+            f"The WoW Forever hotfix cache leaves {len(dropped):,} item(s) the committed item list holds out of {table} "
+            f"(ids {shown}{more}), and it does not mark them removed.\n"
             "Another machine's cache holds items this one has not seen, so a cache with more records can still lack some. "
             "Building from it would silently drop them.\n"
             "To recover: log in on the current build and play until the client has requested those items (bags, vendors, "
-            "the auction house, loot), or point --hotfix-cache / WOW_FOREVER_HOTFIX_CACHE at the cache that has them."
+            "the auction house, loot), or point --hotfix-cache / WOW_FOREVER_HOTFIX_CACHE at the cache that has them.\n"
+            "This stop can come from a late generator (food), after `apply` repinned sources.py and rewrote earlier "
+            "generators' output: re-run `apply` once the cache is fixed, or discard the worktree."
         )
 
 

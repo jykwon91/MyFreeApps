@@ -228,8 +228,8 @@ def load_forever_tables(cache_path: Path, tables: Iterable[str]) -> ForeverTable
         overlay = cache_overlay(cache, table, wowdbdefs_definition(table, cache.build))
         merged[table] = merge_rows(wago_table(table, hotfixes=True), overlay)
         from_cache += len(overlay)
-        if table == "ItemSparse":
-            refuse_dropped_items(committed_item_ids(COMMITTED_ITEMS), merged[table], removed_ids(cache, table))
+        if table in ITEM_TABLES:  # build_items needs both an Item and an ItemSparse row
+            refuse_dropped_items(committed_item_ids(COMMITTED_ITEMS), merged[table], removed_ids(cache, table), table)
     return ForeverTables(merged, cache.build, from_cache, newest_push_id(cache.entries))
 
 

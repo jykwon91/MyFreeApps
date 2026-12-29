@@ -177,10 +177,22 @@ def _committed_list(tmp_path: Path, ids: list[int]) -> Path:
     return path
 
 
-def _load_with(monkeypatch: pytest.MonkeyPatch, committed: Path, cache_file: Path, base_ids: list[int]) -> None:
+def _load_with(
+    monkeypatch: pytest.MonkeyPatch,
+    committed: Path,
+    cache_file: Path,
+    base_ids: list[int],
+    *,
+    tables: tuple[str, ...] = ("ItemSparse",),
+    item_base_ids: list[int] | None = None,
+) -> None:
     monkeypatch.setattr(forever_items, "COMMITTED_ITEMS", committed)
     monkeypatch.setattr(forever_items, "CACHE_DIR", cache_file.parent / "copy")
-    monkeypatch.setattr(forever_items, "wago_table", lambda *_a, **_k: [{"ID": item_id} for item_id in base_ids])
+    monkeypatch.setattr(
+        forever_items,
+        "wago_table",
+        lambda table, **_k: [{"ID": item_id} for item_id in (item_base_ids if table == "Item" and item_base_ids is not None else base_ids)],
+    )
     monkeypatch.setattr(forever_items, "wowdbdefs_definition", lambda *_a, **_k: "")
     monkeypatch.setattr(
         forever_items,
@@ -190,7 +202,7 @@ def _load_with(monkeypatch: pytest.MonkeyPatch, committed: Path, cache_file: Pat
             for record_id, data in forever_items.latest_records(cache.entries, forever_items.TABLE_HASHES[table]).items()
         },
     )
-    forever_items.load_forever_tables(cache_file, ("ItemSparse",))
+    forever_items.load_forever_tables(cache_file, tables)
 
 
 def test_a_cache_with_more_records_but_other_items_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -200,7 +212,7 @@ def test_a_cache_with_more_records_but_other_items_is_refused(tmp_path: Path, mo
     with pytest.raises(SystemExit) as stopped:
         _load_with(monkeypatch, committed, other_machine, base_ids=[1, 2, 3])
 
-    assert "lacks 2 items" in str(stopped.value) and "ids 100, 101" in str(stopped.value)
+    assert "leaves 2 item(s)" in str(stopped.value) and "ids 100, 101" in str(stopped.value)
 
 
 def test_a_cache_that_holds_every_committed_item_passes_even_with_fewer_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -217,11 +229,43 @@ def test_an_item_the_cache_marks_removed_may_leave_the_list(tmp_path: Path, monk
 
 def test_a_removal_the_cache_does_not_record_is_not_assumed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     committed = _committed_list(tmp_path, [1, 100])
-    with pytest.raises(SystemExit, match="lacks 1 items"):
+    with pytest.raises(SystemExit, match=r"leaves 1 item\(s\)"):
         _load_with(monkeypatch, committed, _cache_file(tmp_path / "empty.bin", {}), base_ids=[1])
 
 
 def test_the_refusal_lists_a_few_ids_and_counts_the_rest() -> None:
     with pytest.raises(SystemExit) as stopped:
         refuse_dropped_items(range(1, 31), set(), set())
-    assert "lacks 30 items" in str(stopped.value) and "and 20 more" in str(stopped.value)
+    assert "leaves 30 item(s)" in str(stopped.value) and "and 20 more" in str(stopped.value)
+
+
+def test_an_item_with_no_item_row_is_refused_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The item build needs an Item and an ItemSparse row for every item."""
+    committed = _committed_list(tmp_path, [1, 100])
+    cache = _cache_file(tmp_path / "sparse-only.bin", {100: STATUS_VALID})
+    with pytest.raises(SystemExit) as stopped:
+        _load_with(monkeypatch, committed, cache, base_ids=[1], tables=("Item", "ItemSparse"), item_base_ids=[1])
+    assert "out of Item (ids 100)" in str(stopped.value)
+
+
+def test_the_coverage_stop_says_what_it_leaves_behind() -> None:
+    with pytest.raises(SystemExit, match="re-run `apply`"):
+        refuse_dropped_items([1], set(), set())
+
+
+# The committed header's real shape: the build and record count, and no newest hotfix push.
+_REAL_HEADER = CacheState(build=71427, records=15_867, newest_push=None)
+
+
+def test_this_macs_cache_is_refused_against_the_real_committed_header(tmp_path: Path) -> None:
+    """Build 71427, 15,418 records, newest push 115062: the same build, no push to compare, fewer records."""
+    path = _items_file(tmp_path, f"cache {describe(_REAL_HEADER)}")
+    with pytest.raises(SystemExit) as stopped:
+        refuse_stale_cache(path, CacheState(71427, 15_418, 115_062))
+    assert "15,418 records, fewer than the committed 15,867" in str(stopped.value)
+
+
+def test_a_header_with_no_push_still_refuses_fewer_records_on_the_same_build_only() -> None:
+    assert stale_reasons(_REAL_HEADER, CacheState(71427, 15_866, 115_062))
+    assert stale_reasons(_REAL_HEADER, CacheState(71427, 15_867, None)) == []
+    assert stale_reasons(_REAL_HEADER, CacheState(71500, 100, 1)) == []  # a newer build is newer whatever it holds
