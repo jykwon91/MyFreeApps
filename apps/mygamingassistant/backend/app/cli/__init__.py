@@ -22,6 +22,7 @@ import asyncio
 import sys
 from pathlib import Path
 
+from app.cli.backfill_ingestion_ledger import run_backfill_ingestion_ledger
 from app.cli.reset_ingestion_chapter import run_reset_ingestion_chapter
 from app.services.wow.feature_requests.feature_retention_service import purge_feature_request_data
 from app.services.wow.prices.house_price_survey import survey_item
@@ -455,6 +456,8 @@ def main() -> None:
         sys.exit(asyncio.run(_run_backfill_posters()))
     elif command == "widen-source":
         sys.exit(asyncio.run(_run_widen_source()))
+    elif command == "backfill-ingestion-ledger" and sys.argv[2:] in ([], ["--dry-run"]):
+        sys.exit(asyncio.run(run_backfill_ingestion_ledger(dry_run=bool(sys.argv[2:]))))
     elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or (sys.argv[3].isdecimal() and sys.argv[3].isascii())):
         sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
     elif command == "discord-register-commands":
@@ -480,6 +483,8 @@ def main() -> None:
         print("  backfill-micro-clips   — generate stand + aim micro-clips for accepted lineups missing one")
         print("  backfill-posters       — generate stand + landing poster stills for accepted lineups missing one")
         print("  widen-source           — replace tight=wide pairs with a wider trim-editor source")
+        print("  backfill-ingestion-ledger [--dry-run]  (authoring database only)")
+        print("                         — adopt videos the sync half-ingested before the ledger, so the next sync finishes them")
         print("  reset-ingestion-chapter <video id> [chapter start seconds]")
         print("                         — retry a video's abandoned chapter(s) on the next sync")
         print("  discord-register-commands [--guild GUILD_ID]")
