@@ -1853,23 +1853,28 @@ def _mounts_a_register_router(backend: tuple[str, ...]) -> bool:
 def _registration_email_bindings(tree: ast.Module) -> list[str]:
     """Each place the module binds ``RegistrationEmail``: the module it is imported from, or a ``<kind>`` marker.
 
-    Walks nested statements too, so a rebinding inside a ``try`` or ``if`` block counts, and any import,
-    assignment, class or function of that name (aliased or not) is a binding.
+    Walks every nested statement, so a binding inside a ``try`` or ``if`` block counts. A binding is an import
+    (a second plain import or an alias), a class or function, any store or delete of the name (assignment, unpacking,
+    ``for``, ``with ... as``, walrus, augmented assignment, ``del``), a ``type`` alias, an ``except ... as`` name
+    and a ``match`` capture.
     """
+    name = "RegistrationEmail"
     bindings: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom | ast.Import):
             for alias in node.names:
-                if (alias.asname or alias.name.split(".")[0]) != "RegistrationEmail":
+                if (alias.asname or alias.name.split(".")[0]) != name:
                     continue
                 plain = isinstance(node, ast.ImportFrom) and alias.asname is None
                 bindings.append(str(node.module) if plain else "<aliased import>")
-        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and node.name == "RegistrationEmail":
+        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
             bindings.append(f"<{type(node).__name__}>")
-        elif isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "RegistrationEmail" for t in node.targets):
-            bindings.append("<assignment>")
-        elif isinstance(node, ast.AnnAssign | ast.AugAssign) and getattr(node.target, "id", None) == "RegistrationEmail":
-            bindings.append("<assignment>")
+        elif isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Store | ast.Del):
+            bindings.append("<store or del>")
+        elif isinstance(node, ast.ExceptHandler) and node.name == name:
+            bindings.append("<except as>")
+        elif isinstance(node, ast.MatchAs | ast.MatchStar) and node.name == name:
+            bindings.append("<match capture>")
     return bindings
 
 

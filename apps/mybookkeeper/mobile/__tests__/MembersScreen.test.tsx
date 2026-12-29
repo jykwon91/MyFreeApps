@@ -528,6 +528,17 @@ describe("inviting someone", () => {
     expect(screen.queryByText(MESSAGES.invalidEmail)).toBeNull();
   });
 
+  it("still says the address looks wrong for an ordinary email 422", async () => {
+    const server = serve();
+    server.refuse[`POST /organizations/${ORG}/invites`] = { status: 422, detail: [{ loc: ["body", "email"], type: "value_error", msg: "not an email" }] };
+    await show();
+    await screen.findByText(MESSAGES.people(2));
+    await fillIn("new@example.com");
+    await press(MESSAGES.sendInvite);
+    expect(await screen.findByText(MESSAGES.invalidEmail, SHOWN)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.disposableEmail)).toBeNull();
+  });
+
   it("says when the server knows they've joined", async () => {
     const server = serve();
     server.refuse[`POST /organizations/${ORG}/invites`] = { status: 400, detail: ALREADY_MEMBER_DETAIL };

@@ -271,6 +271,16 @@ describe("PendingInvites", () => {
       expect(onError).toHaveBeenCalledWith("That address can't receive an invite: temporary inbox services aren't accepted.");
     });
 
+    it("asks to try again when the resend is refused for any other 422", async () => {
+      showInvites([makeInvite({ email: "odd@test.com" })]);
+      resendAnswers(() => Promise.reject({ status: 422, data: { detail: [{ loc: ["body", "email"], type: "value_error", msg: "not an email" }] } }));
+      render(<PendingInvites onSuccess={onSuccess} onError={onError} />);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Send the invite to odd@test.com again" }));
+
+      expect(onError).toHaveBeenCalledWith("I couldn't send that invite again. Try again.");
+    });
+
     it("asks to try again when the resend fails for another reason", async () => {
       showInvites([makeInvite({ email: "flaky@test.com" })]);
       resendAnswers(() => Promise.reject({ status: "FETCH_ERROR", error: "Network Error" }));

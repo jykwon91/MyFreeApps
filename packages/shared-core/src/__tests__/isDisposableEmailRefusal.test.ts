@@ -10,6 +10,7 @@ describe("isDisposableEmailRefusal", () => {
 
   it.each([
     ["a plain invalid email", refusal({ loc: ["body", "email"], type: "value_error" })],
+    ["email inside another field's path", refusal({ loc: ["body", "email", "x"], type: "disposable_email" })],
     ["another field", refusal({ loc: ["body", "org_role"], type: "disposable_email" })],
     ["a string detail", { status: 400, data: { detail: "disposable_email" } }],
     ["no body", { status: 500 }],
