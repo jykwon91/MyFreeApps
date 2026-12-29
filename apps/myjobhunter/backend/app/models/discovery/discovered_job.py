@@ -78,6 +78,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.pgvector_constants import IVFFLAT_LISTS
 from app.db.base import Base
 
 # Embedding dimensionality — matches the all-MiniLM-L6-v2 model wired in
@@ -255,6 +256,13 @@ class DiscoveredJob(Base):
             name="chk_discovered_promoted",
         ),
         Index("ix_discovered_user_id", "user_id"),
+        Index(
+            "ix_discovered_jobs_embedding",
+            "embedding",
+            postgresql_using="ivfflat",
+            postgresql_with={"lists": IVFFLAT_LISTS},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
         Index(
             "uq_discovered_user_source_extid",
             "user_id",
