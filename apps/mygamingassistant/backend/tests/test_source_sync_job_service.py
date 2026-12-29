@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.source_sync_job_constants import (
     CANCELLED_ERROR,
     ERROR_MAX_LENGTH,
+    OPERATOR_CANCELLED_ERROR,
     SOURCE_SYNC_ERROR_CODES,
     SOURCE_SYNC_JOB_STATUSES,
     STALE_AFTER,
@@ -35,6 +36,7 @@ from app.schemas.game.source_sync_error_code import SourceSyncErrorCode
 from app.schemas.game.source_sync_job_status import SourceSyncJobStatus
 from app.core.sync_counts import SyncCounts
 from app.services.game import source_sync_job_service
+from app.services.game.sync_progress_clock import ProgressClock
 from app.services.ingestion.sync_stats import SyncStats
 
 
@@ -583,3 +585,138 @@ async def test_stopping_the_heartbeat_swallows_only_its_own_cancel() -> None:
     release.set()
     with pytest.raises(asyncio.CancelledError):
         await stopper
+
+
+class _ScriptedQuiet:
+    """A progress clock that reports no quiet time for *moving* touches, then a stuck one."""
+
+    def __init__(self, moving_for: int) -> None:
+        self.calls = 0
+        self.moving_for = moving_for
+
+    def quiet_for(self) -> float:
+        self.calls += 1
+        return 0.0 if self.calls <= self.moving_for else 10.0
+
+
+@pytest.mark.asyncio
+async def test_the_heartbeat_keeps_a_moving_sync_alive_past_the_maximum_and_stops_for_a_stuck_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MAX_QUIET counts from the last progress point, not from the sync's start."""
+    touches: list[uuid.UUID] = []
+
+    async def _touch(db, job_id, *, now):
+        touches.append(job_id)
+        return True
+
+    monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=2))
+    monkeypatch.setattr(source_sync_job_service, "MAX_QUIET", timedelta(milliseconds=5))  # passed after ~3 beats
+    monkeypatch.setattr(source_sync_job_service.source_sync_job_repo, "touch", _touch)
+
+    await asyncio.wait_for(source_sync_job_service._keep_alive(uuid.uuid4(), _ScriptedQuiet(moving_for=12)), timeout=5)
+
+    assert len(touches) == 12
+
+
+@pytest.mark.asyncio
+async def test_each_recorded_progress_point_restarts_the_quiet_clock(
+    orchestrator_session: AsyncSession, source: Source, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = [0.0]
+    clocks: list[ProgressClock] = []
+    quiet: list[float] = []
+
+    def _clock(_loop_time) -> ProgressClock:
+        clocks.append(ProgressClock(lambda: now[0]))
+        return clocks[0]
+
+    async def _idle(job_id, progress):
+        return None
+
+    async def _sync(source_id, sync_db, *, on_progress):
+        now[0] = 100.0
+        quiet.append(clocks[0].quiet_for())
+        await on_progress(SyncStats(source_id=source_id))
+        quiet.append(clocks[0].quiet_for())
+        return SyncStats(source_id=source_id)
+
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    monkeypatch.setattr(source_sync_job_service, "ProgressClock", _clock)
+    monkeypatch.setattr(source_sync_job_service, "_keep_alive", _idle)
+    monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", _sync)
+
+    await source_sync_job_service.run(started.job.id, source.id)
+
+    assert quiet == [100.0, 0.0]
+
+
+@pytest.mark.asyncio
+async def test_a_running_job_cancelled_by_an_operator_ends_failed_and_the_source_syncs_again(
+    bound_unit_of_work: AsyncSession, source: Source
+) -> None:
+    db = bound_unit_of_work
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    assert await source_sync_job_repo.mark_running(db, started.job.id, now=datetime.now(timezone.utc))
+
+    cancelled = await source_sync_job_service.cancel(source.id, started.job.id)
+
+    assert cancelled is not None and cancelled.status == "failed" and cancelled.finished_at is not None
+    assert (cancelled.error_code, cancelled.error) == ("cancelled", OPERATOR_CANCELLED_ERROR)
+    again = await source_sync_job_service.start(source.id)
+    assert again is not None and again.created and again.job.id != started.job.id
+
+
+@pytest.mark.asyncio
+async def test_the_sync_of_a_cancelled_job_stops_at_its_next_progress_point(
+    orchestrator_session: AsyncSession, source: Source, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    reached_after_cancel = False
+
+    async def _sync(source_id, sync_db, *, on_progress):
+        nonlocal reached_after_cancel
+        await on_progress(SyncStats(source_id=source_id, video_count=1))
+        assert await source_sync_job_service.cancel(source_id, started.job.id) is not None
+        await on_progress(SyncStats(source_id=source_id, video_count=2))
+        reached_after_cancel = True
+        return SyncStats(source_id=source_id)
+
+    monkeypatch.setattr(source_sync_job_service.ingestion_orchestrator, "sync_source", _sync)
+
+    assert await source_sync_job_service.run(started.job.id, source.id) == "failed"
+    assert not reached_after_cancel
+    job = await _reload(orchestrator_session, started.job.id)
+    assert job.status == "failed" and job.error_code == "cancelled" and job.video_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_job_that_has_ended_or_belongs_to_another_source_cannot_be_cancelled(
+    db: AsyncSession, bound_unit_of_work: AsyncSession, source: Source
+) -> None:
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    other = Source(kind="youtube_playlist", config_json={"url": "https://www.youtube.com/playlist?list=PLother"})
+    db.add(other)
+    await db.flush()
+
+    assert await source_sync_job_service.cancel(other.id, started.job.id) is None
+    assert await source_sync_job_service.cancel(source.id, started.job.id) is not None
+    assert await source_sync_job_service.cancel(source.id, started.job.id) is None
+
+
+@pytest.mark.asyncio
+async def test_a_source_deleted_while_its_sync_runs_can_still_have_the_job_cancelled(
+    bound_unit_of_work: AsyncSession, source: Source
+) -> None:
+    started = await source_sync_job_service.start(source.id)
+    assert started is not None
+    source.deleted_at = datetime.now(timezone.utc)
+    await bound_unit_of_work.flush()
+
+    assert await source_sync_job_service.get_job(source.id, started.job.id) is None
+    assert await source_sync_job_service.job_exists(source.id, started.job.id) is True
+    assert await source_sync_job_service.cancel(source.id, started.job.id) is not None

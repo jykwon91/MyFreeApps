@@ -131,6 +131,22 @@ async def fail_stale(
     return result.rowcount
 
 
+async def cancel_active(
+    db: AsyncSession, job_id: uuid.UUID, source_id: uuid.UUID, *, now: datetime, error_code: str, error: str
+) -> bool:
+    """queued/running → failed for the source's job; False if it is missing or no longer active."""
+    result = await db.execute(
+        update(SourceSyncJob)
+        .where(
+            SourceSyncJob.id == job_id,
+            SourceSyncJob.source_id == source_id,
+            SourceSyncJob.status.in_(ACTIVE_STATUSES),
+        )
+        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=now, updated_at=now)
+    )
+    return result.rowcount == 1
+
+
 async def delete_finished_before(db: AsyncSession, *, before: datetime) -> int:
     """Delete finished jobs that ended before ``before``, never a source's newest job; returns how many."""
     newest = (

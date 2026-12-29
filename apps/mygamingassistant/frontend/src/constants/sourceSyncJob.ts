@@ -63,7 +63,7 @@ export const SYNC_FAILURE_DISPLAY: Record<SourceSyncErrorCode, SyncFailureDispla
     action: "none",
   },
   stale: { message: "The sync stopped without finishing (the server restarted).", action: "retry" },
-  cancelled: { message: "The sync was stopped when the server shut down.", action: "retry" },
+  cancelled: { message: "The sync was stopped: the server shut down, or an operator cancelled it.", action: "retry" },
   unexpected: { message: "The sync stopped on an unexpected error.", action: "retry" },
 };
 

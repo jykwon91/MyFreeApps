@@ -147,3 +147,22 @@ async def test_cleanup_with_a_zero_cap_deletes_everything(tmp_path: Path, monkey
     monkeypatch.setattr(settings, "ingestion_download_dir_max_gb", 0)
     await scheduled_jobs.run_cleanup_downloads()
     assert not any(f.exists() for f in files)
+
+
+@pytest.mark.asyncio
+async def test_cleanup_reaches_into_each_runs_directory_and_removes_it_once_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = tmp_path / uuid.uuid4().hex
+    run_dir.mkdir()
+    old = _aged_file(run_dir / "v.mp4", 7200)
+    other_dir = tmp_path / uuid.uuid4().hex
+    other_dir.mkdir()
+    new = _aged_file(other_dir / "w.mp4", 60)
+    monkeypatch.setattr(settings, "ingestion_download_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "ingestion_download_dir_max_gb", 150 / 1024**3)
+
+    await scheduled_jobs.run_cleanup_downloads()
+
+    assert not old.exists() and not run_dir.exists()
+    assert new.exists()

@@ -6,6 +6,7 @@ it; the next run retries. They run only in the scheduler process
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections import Counter
 from pathlib import Path
@@ -182,7 +183,7 @@ async def run_cleanup_downloads() -> None:
     files: list[tuple[float, int, Path]] = []  # (mtime, size_bytes, path)
     total_bytes = 0
     try:
-        for entry in download_dir.iterdir():
+        for entry in download_dir.rglob("*"):  # each sync downloads into a directory of its own
             if entry.is_file():
                 stat = entry.stat()
                 files.append((stat.st_mtime, stat.st_size, entry))
@@ -212,6 +213,9 @@ async def run_cleanup_downloads() -> None:
             break
         try:
             path.unlink(missing_ok=True)
+            if path.parent != download_dir:
+                with contextlib.suppress(OSError):  # a run's directory goes with its last file; a busy one is left
+                    path.parent.rmdir()
             total_bytes -= size
             freed_bytes += size
             deleted_count += 1
