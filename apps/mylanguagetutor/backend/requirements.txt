@@ -64,7 +64,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   mylanguagetutor-backend
     #   pydantic
-fastapi==0.168.4
+fastapi==0.168.5
     # via
     #   fastapi-users
     #   mylanguagetutor-backend
