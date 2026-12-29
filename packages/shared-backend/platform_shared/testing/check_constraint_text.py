@@ -7,16 +7,61 @@ Nothing else is rewritten, so a different grouping, comparison, cast or literal 
 """
 from __future__ import annotations
 
-import re
 from typing import Final
 
-_ARRAY: Final = re.compile(r"ARRAY\[((?:'(?:[^']|'')*'(?:::[a-z ]+)?|[^\]'])*)\]")
-_ITEM: Final = re.compile(r"'(?:[^']|'')*'(?:::[a-z ]+)?|[^,]+")
+_ARRAY_OPEN: Final = "ARRAY["
 
 
 def canonical_definition(definition: str) -> str:
     """``definition`` without ``NOT VALID`` and with the items of every ``ARRAY[...]`` sorted."""
-    return _ARRAY.sub(
-        lambda match: "ARRAY[" + ", ".join(sorted(item.strip() for item in _ITEM.findall(match.group(1)))) + "]",
-        definition.removesuffix(" NOT VALID"),
-    )
+    remaining = definition.removesuffix(" NOT VALID")
+    out: list[str] = []
+    while (start := _find_array(remaining)) >= 0:
+        body_start = start + len(_ARRAY_OPEN)
+        end = _closing_bracket(remaining, body_start)
+        if end < 0:
+            break
+        items = sorted(item.strip() for item in _split_items(remaining[body_start:end]))
+        out.append(remaining[:body_start] + ", ".join(items) + "]")
+        remaining = remaining[end + 1 :]
+    return "".join(out) + remaining
+
+
+def _find_array(text: str) -> int:
+    """Index of the first ``ARRAY[`` that is not inside a string literal, else -1."""
+    quoted = False
+    for index, char in enumerate(text):
+        if char == "'":
+            quoted = not quoted
+        elif not quoted and text.startswith(_ARRAY_OPEN, index):
+            return index
+    return -1
+
+
+def _closing_bracket(text: str, start: int) -> int:
+    """Index of the ``]`` that closes an array whose body starts at ``start``, skipping string literals."""
+    quoted = False
+    for index in range(start, len(text)):
+        char = text[index]
+        if char == "'":
+            quoted = not quoted
+        elif char == "]" and not quoted:
+            return index
+    return -1
+
+
+def _split_items(body: str) -> list[str]:
+    """The comma-separated items of an array body; a comma inside a string literal doesn't split."""
+    items: list[str] = []
+    quoted = False
+    current: list[str] = []
+    for char in body:
+        if char == "'":
+            quoted = not quoted
+        if char == "," and not quoted:
+            items.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    items.append("".join(current))
+    return items
