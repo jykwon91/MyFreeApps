@@ -18,7 +18,6 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
-    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -36,8 +35,8 @@ class LineupPackage(Base):
             f"side IN {_PACKAGE_SIDES!r}",
             name="ck_lineup_package_side",
         ),
-        Index("ix_lineuppackage_game_id", "game_id"),
-        Index("ix_lineuppackage_map_id", "map_id"),
+        Index("ix_lineup_package_game_id", "game_id"),
+        Index("ix_lineup_package_map_id", "map_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -64,6 +63,13 @@ class LineupPackage(Base):
         default=lambda: datetime.now(timezone.utc),
         server_default=func.now(),
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     package_lineups: Mapped[list["LineupPackageLineup"]] = relationship(
         "LineupPackageLineup",
@@ -78,8 +84,6 @@ class LineupPackageLineup(Base):
 
     __tablename__ = "lineup_package_lineup"
     __table_args__ = (
-        UniqueConstraint("package_id", "lineup_id", name="uq_pkglineup_pkg_lineup"),
-        Index("ix_pkglineup_package_id", "package_id"),
     )
 
     package_id: Mapped[uuid.UUID] = mapped_column(

@@ -108,7 +108,6 @@ def cmd_sheet():
     refb, k = _refb_k()
     ref0 = np.asarray(Image.open(REF).convert("RGB"))
     H, W, _ = ref0.shape
-    cents = _zone_centroids()
     cell = 260
     cols = 5
     rows = math.ceil(len(zp) / cols)
@@ -118,8 +117,7 @@ def cmd_sheet():
     for i, e in enumerate(zp):
         tgt, mode, _, _ = localize_target(e["landing_frame"], refb, k)
         ref = ref0.copy()
-        # show old centroid (orange hollow) vs new knife target (red solid)
-        sc = cents.get(e.get("_tzid"))
+        # show the knife target (red solid)
         if tgt and 0 <= tgt[0] <= 1 and 0 <= tgt[1] <= 1:
             ok += 1
             cv2.circle(ref, (int(tgt[0] * W), int(tgt[1] * H)), 22, (255, 40, 40), -1)
@@ -132,22 +130,6 @@ def cmd_sheet():
     out = os.path.join(TMP, "_kayo_knife_sheet.png")
     sheet.save(out)
     print(f"knife target localized (in-bounds) for {ok}/{len(zp)} -> {out}")
-
-
-def _zone_centroids():
-    import psycopg2
-    conn = psycopg2.connect(DSN)
-    cur = conn.cursor()
-    cur.execute("SELECT id, polygon_points FROM map_zone")
-    out = {}
-    for zid, pts in cur.fetchall():
-        if pts:
-            xs = [p["x"] for p in pts]
-            ys = [p["y"] for p in pts]
-            out[str(zid)] = (sum(xs) / len(xs), sum(ys) / len(ys))
-    cur.close()
-    conn.close()
-    return out
 
 
 def cmd_debug(id8):

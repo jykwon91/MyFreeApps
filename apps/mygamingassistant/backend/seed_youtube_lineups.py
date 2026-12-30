@@ -16,7 +16,6 @@ from datetime import datetime, timezone
 
 import yt_dlp
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal as async_session_maker
 from app.models.game.game import Game

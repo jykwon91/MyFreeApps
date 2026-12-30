@@ -39,6 +39,10 @@ dependencies = [
     "ijson==3.6.0",
 ]
 
+# ruff reads the target from here, not requires-python: without it `anext` (3.10+) reads as undefined.
+[tool.ruff]
+target-version = "py312"
+
 [tool.uv]
 package = false
 

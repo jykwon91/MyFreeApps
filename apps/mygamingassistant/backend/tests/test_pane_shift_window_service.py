@@ -20,7 +20,6 @@ import pytest
 from fastapi import HTTPException
 
 from app.schemas.game.pane_shift_window_schemas import PaneShiftWindowRequest
-from app.services.game import pane_shift_window_service
 from app.services.game.pane_shift_window_service import shift_pane_window
 from app.services.ingestion.frame_extractor import ClipCutError, ProbeError
 

@@ -18,7 +18,6 @@ Satellite toggle. A partial run (map ids given) leaves it untouched.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Final
 

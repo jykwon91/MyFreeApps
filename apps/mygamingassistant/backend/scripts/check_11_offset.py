@@ -42,9 +42,9 @@ async def main() -> None:
             # offset_s is "where within the clip stand_ts lies"
             # End-anchored should produce offset_s ≈ 3.0 (stand_ts is at the END)
             # Old centered: offset_s would be near 1.0 (stand_ts in middle of 2s clip)
-            print(f"Interpretation:")
-            print(f"  offset≈3.0 => END-anchored (PR #778 NEW prompt working — walk-up shown)")
-            print(f"  offset≈1.0 => CENTER-anchored (OLD PR #773 prompt — would mean #778 didn't take effect)")
+            print("Interpretation:")
+            print("  offset≈3.0 => END-anchored (PR #778 NEW prompt working — walk-up shown)")
+            print("  offset≈1.0 => CENTER-anchored (OLD PR #773 prompt — would mean #778 didn't take effect)")
             if abs(offset - 3.0) < 0.5:
                 print(f"  >>> END-ANCHORED ({offset:.2f}s) — new prompt active <<<")
             elif abs(offset - 1.0) < 0.5:

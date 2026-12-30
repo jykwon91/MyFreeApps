@@ -524,7 +524,6 @@ class TestDisenchantSources:
             ],
         }
         import scripts.wow_professions.build as build_module
-        from scripts.wow_world_map.sql_dump import read_dump as real_read_dump
 
         def fake_read_dump(path: object, tables: set[str]) -> dict:
             return {t: dump.get(t, []) for t in tables}

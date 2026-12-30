@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from pathlib import Path
 from typing import Mapping, Sequence
 
 from scripts.wow_world_map import sources

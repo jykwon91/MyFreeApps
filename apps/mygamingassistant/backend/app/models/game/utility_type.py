@@ -36,8 +36,8 @@ from app.db.base import Base
 class UtilityType(Base):
     __tablename__ = "utility_type"
     __table_args__ = (
-        UniqueConstraint("game_id", "slug", name="uq_utilitytype_game_slug"),
-        Index("ix_utilitytype_game_id", "game_id"),
+        UniqueConstraint("game_id", "slug", name="uq_utility_type_game_slug"),
+        Index("ix_utility_type_game_id", "game_id"),
         Index("ix_utilitytype_agent_id", "agent_id"),
         # String + CheckConstraint rather than a SQLAlchemy/PG Enum, per the schema
         # convention: adding a value later is an ALTER of this constraint, not an
@@ -80,6 +80,13 @@ class UtilityType(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
     )
 
     game: Mapped["Game"] = relationship("Game", back_populates="utility_types")

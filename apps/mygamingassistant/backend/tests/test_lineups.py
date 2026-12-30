@@ -666,7 +666,6 @@ async def test_classifier_suggestions_never_overwrite_operator_anchors(
     includes stand_anchor_*/target_anchor_* — this test guards that invariant.
     """
     from app.repositories.game.lineup_repo import write_classifier_suggestions
-    from app.services.classification.classification_result import ClassificationResult
 
     seeded = seeded_with_polygons
 
