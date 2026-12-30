@@ -8,10 +8,10 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from platform_shared.db.models.operator_seed import OperatorSeed
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.dialects import postgresql
 
-from app.models.system.operator_seed import OperatorSeed
 from test_migrations import _alembic, _tables, scratch_database  # noqa: F401
 
 _MIGRATION = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0006_add_operator_seed.py"

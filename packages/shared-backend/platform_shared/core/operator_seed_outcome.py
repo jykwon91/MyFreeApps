@@ -1,8 +1,8 @@
-"""What the operator seed found or did."""
+"""What the single-user operator seed found or did."""
 from enum import StrEnum
 
 
-class SeedOutcome(StrEnum):
+class OperatorSeedOutcome(StrEnum):
     CREATED = "created"
     ADOPTED_EXISTING = "adopted_existing"
     ALREADY_SEEDED = "already_seeded"
