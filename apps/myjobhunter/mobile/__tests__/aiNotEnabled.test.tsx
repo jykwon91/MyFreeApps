@@ -62,6 +62,19 @@ describe("for a user outside private testing", () => {
     expect(sent.filter(({ route }) => route.includes("/jobs/analyze"))).toEqual([]);
   });
 
+  it("disables reading a link when adding an application, and says why, sending nothing", async () => {
+    const sent = serve({ ...analyzeRoutes(NOT_ENABLED), "GET /companies": (): FakeReply => ({ status: 200, data: { items: [], total: 0 } }) });
+    await renderApp("/applications/new");
+    await screen.findByTestId("add-application");
+    await fireEvent.changeText(screen.getByLabelText(new RegExp(ADD.linkLabel)), "https://jobs.example.com/posting/1");
+    await fireEvent(screen.getByLabelText(new RegExp(ADD.linkLabel)), "submitEditing");
+
+    expect(await screen.findByText(NOTICE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: ADD.pasteLink })).toBeDisabled();
+    expect(screen.getByRole("button", { name: ADD.autoFill })).toBeDisabled();
+    expect(sent.filter(({ route }) => route.includes("/applications/extract-from-url"))).toEqual([]);
+  });
+
   it("disables reading a pasted description when adding an application, and says why", async () => {
     serve({ ...analyzeRoutes(NOT_ENABLED), "GET /companies": (): FakeReply => ({ status: 200, data: { items: [], total: 0 } }) });
     await renderApp("/applications/new");

@@ -5,7 +5,8 @@ import { rateLimitedMessage } from "./rateLimitedMessage";
 /**
  * What to say when reading a job-posting link failed for a reason other than a sign-in wall.
  * POST /applications/extract-from-url answers 504 (timed out), 502 (upstream or AI failure),
- * 429 (rate limited) or 400 (malformed URL). No answer at all (offline, dropped, timed out) says so.
+ * 429 (rate limited), 400 (malformed URL) or 403 (AI refused: off, not open to this user, or a spent
+ * daily cap, said in the server's words by rateLimitedMessage). No answer at all (offline, dropped, timed out) says so.
  */
 export function describeExtractError(err: unknown): string {
   if (isNoResponse(err)) return JOB_ANALYSIS_NO_CONNECTION;
