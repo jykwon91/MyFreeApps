@@ -16,7 +16,7 @@ export default function ReviewStep({ review, values, errors, onEdit, onChangeCom
   const [isRemoteOpen, setIsRemoteOpen] = useState(false);
   const locked = isSaving || isLocked;
   const remoteLabel = REMOTE_TYPE_OPTIONS.find((option) => option.value === values.remote_type)?.label ?? "";
-  const counters = addApplicationFormCounters(values);
+  const counters = addApplicationFormCounters(values, "always");
   const showSummary = review.sourceUrl !== null || review.summary !== null;
   const fields = useFieldChain<keyof AddApplicationFormValues>(["role_title", "location", "posted_salary_min", "posted_salary_max", "notes"]);
 

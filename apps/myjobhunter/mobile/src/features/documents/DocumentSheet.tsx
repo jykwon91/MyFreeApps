@@ -2,7 +2,7 @@ import { DOCUMENT_TITLE_MAX_LENGTH } from "@myjobhunter/api-client/constants/doc
 import { DOCUMENT_KIND_OPTIONS } from "@myjobhunter/api-client/constants/documentKindOptions";
 import { useCreateDocumentMutation, useUpdateDocumentMutation } from "@myjobhunter/api-client/store/documentsApi";
 import type { DocumentKind } from "@myjobhunter/api-client/types/document/document-kind";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { documentChangesRequest } from "@myjobhunter/api-client/utils/documentChangesRequest";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { ChoiceGroup, FormField, FormSheet, useFieldChain, useTheme, useToast } from "@platform/mobile";
@@ -60,7 +60,7 @@ export default function DocumentSheet({ applicationId, document, onClose }: Docu
 
   return (
     <FormSheet failure={failure} hasUnsavedChanges={hasUnsavedChanges} isBusy={isBusy} isOpen onRequestClose={onClose} title={document ? MESSAGES.editTitle : MESSAGES.addTitle}>
-      <FormField {...fields.field("title")} counter={characterCounter(title, DOCUMENT_TITLE_MAX_LENGTH)} editable={!isBusy} error={titleError} label={MESSAGES.titleLabel} onChangeText={setTitle} placeholder={MESSAGES.titlePlaceholder} required value={title} />
+      <FormField {...fields.field("title")} counter={characterCount(title, DOCUMENT_TITLE_MAX_LENGTH)} editable={!isBusy} error={titleError} label={MESSAGES.titleLabel} onChangeText={setTitle} placeholder={MESSAGES.titlePlaceholder} required value={title} />
       <ChoiceGroup disabled={isBusy} label={MESSAGES.kindLabel} onChange={setKind} options={DOCUMENT_KIND_OPTIONS} required value={kind} />
       {hasFile ? (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{`${document?.filename ?? ""} — ${MESSAGES.fileContent}`}</Text>

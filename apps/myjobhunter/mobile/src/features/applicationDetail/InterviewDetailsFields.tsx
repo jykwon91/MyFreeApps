@@ -1,5 +1,5 @@
 import { INTERVIEW_LOCATION_MAX_LENGTH } from "@myjobhunter/api-client/constants/interviewDetailLimits";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { ChoiceGroup, FIELD_PRESETS, FormField, useFieldChain, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { APPLICATION_EVENT_MESSAGES as MESSAGES } from "../../constants/applicationEvents";
@@ -40,7 +40,7 @@ export default function InterviewDetailsFields({ values, onChange, errors, disab
         {...fields.field("location")}
         autoCapitalize="none"
         editable={!disabled}
-        counter={characterCounter(values.interview_location_or_link.trim(), INTERVIEW_LOCATION_MAX_LENGTH)}
+        counter={characterCount(values.interview_location_or_link.trim(), INTERVIEW_LOCATION_MAX_LENGTH)}
         error={errors.interview_location_or_link}
         label={MESSAGES.locationLabel}
         onChangeText={(next) => onChange("interview_location_or_link", next)}

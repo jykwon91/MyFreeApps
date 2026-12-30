@@ -5,7 +5,7 @@ import {
 } from "@myjobhunter/api-client/constants/profileFieldLimits";
 import { useCreateEducationMutation, useUpdateEducationMutation } from "@myjobhunter/api-client/store/educationApi";
 import type { EducationFormValues } from "@myjobhunter/api-client/types/education/education-form-values";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { educationFormProblems } from "@myjobhunter/api-client/utils/educationFormProblems";
 import { educationFormValues } from "@myjobhunter/api-client/utils/educationFormValues";
@@ -56,7 +56,7 @@ export default function EducationSheet({ existing, onClose }: EducationSheetProp
       <FormField
         {...fields.field("school")}
         autoCapitalize="words"
-        counter={characterCounter(values.school.trim(), EDUCATION_SCHOOL_MAX_LENGTH)}
+        counter={characterCount(values.school.trim(), EDUCATION_SCHOOL_MAX_LENGTH)}
         editable={!isSaving}
         error={problems.school}
         label={MESSAGES.schoolLabel}
@@ -67,7 +67,7 @@ export default function EducationSheet({ existing, onClose }: EducationSheetProp
       />
       <FormField
         {...fields.field("degree")}
-        counter={characterCounter(values.degree.trim(), EDUCATION_DEGREE_MAX_LENGTH)}
+        counter={characterCount(values.degree.trim(), EDUCATION_DEGREE_MAX_LENGTH)}
         editable={!isSaving}
         error={problems.degree}
         label={MESSAGES.degreeLabel}
@@ -78,7 +78,7 @@ export default function EducationSheet({ existing, onClose }: EducationSheetProp
       <FormField
         {...fields.field("field")}
         autoCapitalize="words"
-        counter={characterCounter(values.field.trim(), EDUCATION_FIELD_MAX_LENGTH)}
+        counter={characterCount(values.field.trim(), EDUCATION_FIELD_MAX_LENGTH)}
         editable={!isSaving}
         error={problems.field}
         label={MESSAGES.fieldLabel}

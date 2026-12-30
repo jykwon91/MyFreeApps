@@ -3,7 +3,7 @@ import { DOCUMENT_KIND_OPTIONS } from "@myjobhunter/api-client/constants/documen
 import { DOCUMENT_UPLOAD_MIME_TYPES } from "@myjobhunter/api-client/constants/documentUploadLimits";
 import { useUploadDocumentMutation } from "@myjobhunter/api-client/store/documentsApi";
 import type { DocumentKind } from "@myjobhunter/api-client/types/document/document-kind";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { documentUploadProblem } from "@myjobhunter/api-client/utils/documentUploadProblem";
 import { fillDocumentUploadForm } from "@myjobhunter/api-client/utils/fillDocumentUploadForm";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
@@ -105,7 +105,7 @@ export default function DocumentUploadSheet({ applicationId, onClose }: Document
         </LoadingButton>
         <FieldError message={fileError} name={MESSAGES.fileLabel} />
       </View>
-      <FormField {...fields.field("title")} counter={characterCounter(title.trim(), DOCUMENT_TITLE_MAX_LENGTH)} editable={!isBusy} error={titleError} label={MESSAGES.titleLabel} onChangeText={setTitle} placeholder={MESSAGES.titlePlaceholder} required value={title} />
+      <FormField {...fields.field("title")} counter={characterCount(title.trim(), DOCUMENT_TITLE_MAX_LENGTH)} editable={!isBusy} error={titleError} label={MESSAGES.titleLabel} onChangeText={setTitle} placeholder={MESSAGES.titlePlaceholder} required value={title} />
       <ChoiceGroup disabled={isBusy} label={MESSAGES.kindLabel} onChange={setKind} options={DOCUMENT_KIND_OPTIONS} required value={kind} />
       {/* Nothing to press while the picker is up; Cancel also waits out an upload, as closing the sheet does. */}
       <SheetButtons
