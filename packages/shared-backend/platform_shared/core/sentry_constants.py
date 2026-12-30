@@ -34,7 +34,11 @@ SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
     # 2.x sent no cookies. A denylist would send every cookie it doesn't
     # name, such as Cloudflare's _cfuvid, cf_clearance and __cf_bm.
     "cookies": {"mode": "off"},
-    "url_query_params": {"mode": "denylist", "terms": _IDENTITY_KEY_TERMS},
+    # No term is allowed, so every value is "[Filtered]" and the names stay:
+    # an outgoing call's URL (a job search's terms), an inbound request's
+    # query_string and the spans carry what a user typed. The SDK's own
+    # sensitive-key list filtered only the names that look secret.
+    "url_query_params": {"mode": "allowlist", "terms": []},
     "stack_frame_variables": False,
 }
 

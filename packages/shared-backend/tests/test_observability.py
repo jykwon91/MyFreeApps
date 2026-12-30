@@ -215,8 +215,7 @@ class TestWhatReachesSentry:
         request_headers = collected["http_headers"]["request"]
         assert request_headers["mode"] == "denylist"
         assert set(request_headers["terms"]) >= {*identity_terms, "referer"}
-        assert collected["url_query_params"]["mode"] == "denylist"
-        assert set(collected["url_query_params"]["terms"]) >= set(identity_terms)
+        assert collected["url_query_params"] == {"mode": "allowlist", "terms": []}
 
     def test_frame_locals_are_not_sent(self) -> None:
         def _fails(token: str) -> None:
