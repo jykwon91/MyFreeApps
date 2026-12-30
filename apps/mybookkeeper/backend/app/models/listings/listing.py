@@ -66,9 +66,7 @@ class Listing(Base):
 
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft", server_default="draft")
 
-    # JSONB array of amenity strings. The "is array" CheckConstraint lives in the
-    # Alembic migration only because `jsonb_typeof()` is PostgreSQL-specific and
-    # would break SQLite-backed unit tests. Production DDL is the source of truth.
+    # JSONB array of amenity strings (the CHECK below is created on PostgreSQL only).
     amenities: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
 
     pets_on_premises: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
@@ -90,6 +88,10 @@ class Listing(Base):
     )
 
     __table_args__ = (
+        # jsonb_typeof() is PostgreSQL-only: the SQLite-backed unit tests skip this CHECK.
+        CheckConstraint(
+            "jsonb_typeof(amenities) = 'array'", name="chk_listing_amenities_is_array"
+        ).ddl_if(dialect="postgresql"),
         CheckConstraint(
             f"room_type IN {LISTING_ROOM_TYPES_SQL}",
             name="chk_listing_room_type",

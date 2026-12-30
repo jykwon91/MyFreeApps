@@ -1,7 +1,7 @@
-"""Each CHECK the models declare is in the migrated database with the same condition.
+"""The models and the migrated database have the same CHECK constraints, each with the same condition.
 
 Alembic's autogenerate comparison ignores what a CHECK says, so a value added to a model's list with no
-migration (or the reverse) passes every other test. Reads the database CI migrates with alembic upgrade head.
+migration (or the reverse) passes every other test. Reads the database CI migrates with alembic upgrade head. A CHECK only the database has fails too.
 """
 import app.models
 from app.db.base import Base

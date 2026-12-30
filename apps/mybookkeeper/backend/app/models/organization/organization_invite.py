@@ -1,11 +1,12 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import String, DateTime, ForeignKey, Index
+from sqlalchemy import CheckConstraint, String, DateTime, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.base import Base
+from app.core.org_role_enums import ORG_ROLES_SQL
 
 
 class OrganizationInvite(Base):
@@ -25,6 +26,7 @@ class OrganizationInvite(Base):
     __table_args__ = (
         Index("ix_invites_token", "token", postgresql_where="status = 'pending'"),
         Index("ix_invites_org", "organization_id", "status"),
+        CheckConstraint(f"org_role IN {ORG_ROLES_SQL}", name="ck_invite_org_role_valid"),
     )
 
     organization = relationship("Organization", back_populates="invites")

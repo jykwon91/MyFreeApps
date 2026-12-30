@@ -10,6 +10,9 @@ sides then come from the same deparser, so only a real difference remains (a dif
 cast, literal or value list). ``LIKE`` takes a brief ACCESS SHARE lock on the real table; the savepoint's
 rollback releases it, and nothing is held afterwards.
 
+A CHECK only the database has fails too, unless the caller lists it with a reason: a guard added by a migration
+and never put on the model is invisible to a suite that builds its tables from the models.
+
 Tables in the default schema only: a model table with a ``schema`` is refused by ``model_check_texts``.
 """
 from __future__ import annotations
@@ -84,14 +87,30 @@ def deparsed_model_check(connection: Connection, table: str, condition: str) -> 
 
 
 def find_check_drift(
-    model: Mapping[tuple[str, str], str], connection: Connection
+    model: Mapping[tuple[str, str], str],
+    connection: Connection,
+    database_only: Mapping[tuple[str, str], str] | None = None,
 ) -> list[CheckDriftFinding]:
-    """Every model CHECK the database lacks or words differently, or that Postgres can't read on its table.
+    """Every model CHECK the database lacks or words differently, or that Postgres can't read on its table,
+    and every database CHECK the models don't declare.
 
-    A CHECK that only the database has (a guard a migration added) is not drift: the models make no claim about it.
+    ``database_only`` names the CHECKs that deliberately live only in a migration, each with its reason. An entry
+    the database no longer has, or that a model now declares, is a finding too, so the list can't go stale. A blank
+    reason is a ``ValueError``.
     """
+    allowed = database_only or {}
+    unexplained = sorted(key for key, reason in allowed.items() if not reason.strip())
+    if unexplained:
+        raise ValueError(f"database-only CHECKs need a reason: {unexplained}")
     database = database_check_texts(connection)
     findings: list[CheckDriftFinding] = []
+    for key, stored in sorted(database.items()):
+        if key not in model and key not in allowed:
+            findings.append(CheckDriftFinding(key[0], key[1], None, stored))
+    for key in sorted(allowed):
+        if key not in database or key in model:
+            reason = "the models now declare it" if key in model else "the database no longer has it"
+            findings.append(CheckDriftFinding(key[0], key[1], None, database.get(key), f"listed as database-only, but {reason}"))
     for (table, constraint), condition in sorted(model.items()):
         stored = database.get((table, constraint))
         deparsed = deparsed_model_check(connection, table, condition)
@@ -100,21 +119,28 @@ def find_check_drift(
     return findings
 
 
-async def _findings(metadata: MetaData, url: str) -> list[CheckDriftFinding]:
+async def _findings(
+    metadata: MetaData, url: str, database_only: Mapping[tuple[str, str], str] | None
+) -> list[CheckDriftFinding]:
     engine = create_async_engine(url)
     try:
         async with engine.connect() as connection:
-            return await connection.run_sync(lambda sync: find_check_drift(model_check_texts(metadata), sync))
+            return await connection.run_sync(lambda sync: find_check_drift(model_check_texts(metadata), sync, database_only))
     finally:
         await engine.dispose()
 
 
-def assert_checks_match_database(metadata: MetaData, url: str) -> None:
-    """Fail, naming each table, constraint and both texts, unless every model CHECK is in the database as written.
+def assert_checks_match_database(
+    metadata: MetaData, url: str, database_only: Mapping[tuple[str, str], str] | None = None
+) -> None:
+    """Fail, naming each table, constraint and both texts, unless the models and the database have the same CHECKs.
+
+    Every model CHECK must be in the database as written, and every database CHECK on the models or in
+    ``database_only`` (``(table, constraint)`` to why only a migration has it).
 
     Call it from a synchronous test: it runs its own event loop.
     """
-    found = asyncio.run(_findings(metadata, url))
+    found = asyncio.run(_findings(metadata, url, database_only))
     assert not found, "model CHECK constraints differ from the migrated database:\n" + "\n".join(
         finding.describe() for finding in found
     )

@@ -15,8 +15,9 @@ Modules
 - ``account_deletion_schema`` / ``account_deletion_assertions``: pure schema
   checks and the one-call assertions that keep account deletion from leaving
   user data behind. Works on code metadata or a reflected migrated database.
-- ``check_constraint_drift`` / ``check_constraint_text`` / ``migrated_database``: compare each CHECK a model
-  declares with the one in a database migrated to ``head`` (alembic's own comparison ignores CHECK bodies).
+- ``check_constraint_drift`` / ``check_constraint_text`` / ``migrated_database``: compare the CHECKs the models
+  declare with the ones in a database migrated to ``head``, both ways: each model CHECK is there as written, and
+  each database CHECK is on a model or listed with a reason (alembic's own comparison ignores CHECK bodies).
   Every app backend calls ``assert_checks_match_database`` from ``tests/test_check_constraints_match_migrations.py``.
 - ``sqlite_metadata``: makes PostgreSQL-only column types work in SQLite tests.
 - ``audited_write_case``: runs a repository write on a seeded row and checks
