@@ -14,8 +14,9 @@ import re
 import uuid
 from collections.abc import Iterable, Sequence
 
-from app.core.address_utils import location_without_street
+from app.core.address_utils import address_pattern, location_without_street, street_parts
 from app.core.pii import PII_FIELD_IDS, redact_identifiers
+from app.core.property_labels import property_labels, stable_order
 from app.core.tax_advisor_excluded_fields import ADVISOR_EXCLUDED_FIELD_IDS
 from app.core.tax_form_fields import TAX_FORM_FIELD_DEFINITIONS
 from app.models.properties.property import Property
@@ -30,8 +31,9 @@ from app.schemas.tax.advisor_payload.text_replacements import TextReplacements
 from app.schemas.tax.advisor_payload.unassigned_expense import AdvisorUnassignedExpense
 from app.schemas.tax.tax_advisor import TaxAdvisorResponse, TaxSuggestion
 
-_STARTS_WITH_HOUSE_NUMBER = re.compile(r"^\s*\d+\s+\S")
-_ALIAS_PREFIX = "Property"
+_HOUSE_NUMBER_THEN_WORD = re.compile(r"(?<!\w)\d+\s+[A-Za-z]")
+_SHARED_STREET_NAME = "a property address"
+_FALLBACK_LABEL = "Address-named property {number}"
 
 
 def scrub_text(value: str | None, replacements: TextReplacements = ()) -> str | None:
@@ -40,50 +42,77 @@ def scrub_text(value: str | None, replacements: TextReplacements = ()) -> str | 
     if value is None:
         return None
     for old, new in replacements:
-        value = re.sub(re.escape(old), lambda _match, new=new: new, value, flags=re.IGNORECASE)
+        value = address_pattern(old).sub(lambda _match, new=new: new, value)
     return redact_identifiers(value)
 
 
-def _street_parts(address: str | None) -> list[str]:
-    """The street line(s) of an address: its segments that start with a house
-    number, or its first segment when none does (``"Test Plaza, Austin, TX"``)."""
-    segments = [segment.strip() for segment in (address or "").split(",") if segment.strip()]
-    numbered = [segment for segment in segments if _STARTS_WITH_HOUSE_NUMBER.match(segment)]
-    return numbered or segments[:1]
-
-
 def _name_is_street(prop: Property) -> bool:
-    name = (prop.name or "").strip().lower()
-    if _STARTS_WITH_HOUSE_NUMBER.match(name):
+    """True when the name carries a street address: a house number followed by
+    a word anywhere in it, or any street line of the property's address."""
+    name = prop.name or ""
+    if _HOUSE_NUMBER_THEN_WORD.search(name):
         return True
-    return name in {street.lower() for street in _street_parts(prop.address)}
+    return any(address_pattern(street).search(name) for street in street_parts(prop.address))
+
+
+def _collides(alias: str, names: Iterable[str]) -> bool:
+    """True when ``alias`` is, or is a whole-word start of, one of the names."""
+    pattern = re.compile(rf"{re.escape(alias)}(?!\w)", re.IGNORECASE)
+    return any(pattern.match(name) for name in names)
 
 
 def advisor_property_names(properties: Sequence[Property]) -> dict[uuid.UUID, str]:
     """Each property's name for the advisor: its own, or ``Property N`` (N is its
-    place when ordered by id) when its name is a street address."""
+    place when ordered by id, as savings numbers them) when its name carries a
+    street address. An alias that is, or starts, another property's name would
+    be restored to the wrong property, so it gets a different label instead."""
+    labels = property_labels(properties)
+    street_named = {prop.id for prop in properties if _name_is_street(prop)}
+    plain_names = [
+        redact_identifiers(prop.name or "") for prop in properties if prop.id not in street_named
+    ]
     names: dict[uuid.UUID, str] = {}
-    for position, prop in enumerate(sorted(properties, key=lambda p: str(p.id)), start=1):
-        if _name_is_street(prop):
-            names[prop.id] = f"{_ALIAS_PREFIX} {position}"
-        else:
+    for number, prop in enumerate(stable_order(properties), start=1):
+        if prop.id not in street_named:
             names[prop.id] = redact_identifiers(prop.name or "")
+            continue
+        alias = labels[prop.id]
+        if _collides(alias, plain_names):
+            alias = _FALLBACK_LABEL.format(number=number)
+        names[prop.id] = alias
     return names
+
+
+def _address_key(text: str) -> str:
+    return " ".join(text.lower().replace(",", " ").split())
 
 
 def property_text_replacements(
     properties: Sequence[Property], names: dict[uuid.UUID, str],
 ) -> TextReplacements:
-    """Longest first, so a full address is replaced before its street part."""
-    pairs: list[tuple[str, str]] = []
+    """Address text to its property's advisor name, longest first so a full
+    address goes before its street line. A street shared by several properties
+    (units at one address) gets one neutral name, not a unit's."""
+    owners: dict[str, set[uuid.UUID]] = {}
+    spellings: dict[str, str] = {}
+    for prop in properties:
+        for text in (prop.address, *street_parts(prop.address)):
+            if text:
+                key = _address_key(text)
+                owners.setdefault(key, set()).add(prop.id)
+                spellings.setdefault(key, text)
+    pairs: dict[str, str] = {}
     for prop in properties:
         advisor_name = names[prop.id]
-        for text in (prop.address, *_street_parts(prop.address)):
+        for text in (prop.address, *street_parts(prop.address)):
             if text:
-                pairs.append((text, advisor_name))
+                key = _address_key(text)
+                pairs[spellings[key]] = (
+                    advisor_name if len(owners[key]) == 1 else _SHARED_STREET_NAME
+                )
         if advisor_name != prop.name and prop.name:
-            pairs.append((prop.name, advisor_name))
-    return tuple(sorted(pairs, key=lambda pair: len(pair[0]), reverse=True))
+            pairs[prop.name] = advisor_name
+    return tuple(sorted(pairs.items(), key=lambda pair: len(pair[0]), reverse=True))
 
 
 def alias_to_name(
@@ -102,7 +131,7 @@ def restore_property_names(
 
     def restore(text: str) -> str:
         for alias, name in aliases.items():
-            text = re.sub(rf"\b{re.escape(alias)}\b", lambda _m, name=name: name, text)
+            text = re.sub(rf"(?<!\w){re.escape(alias)}(?!\w)", lambda _m, name=name: name, text)
         return text
 
     def restore_suggestion(s: TaxSuggestion) -> TaxSuggestion:

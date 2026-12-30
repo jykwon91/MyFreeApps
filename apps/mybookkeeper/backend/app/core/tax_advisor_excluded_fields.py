@@ -3,6 +3,7 @@ or an address, and no advisor rule reads them. The advisor gets only boxes
 defined in ``TAX_FORM_FIELD_DEFINITIONS`` minus these."""
 
 ADVISOR_EXCLUDED_FIELD_IDS: dict[str, frozenset[str]] = {
+    "w2": frozenset({"box_15_state"}),  # the state, and on a real W-2 the employer state ID with it
     "1098": frozenset({"box_8"}),  # address of the property securing the mortgage
     "1095_a": frozenset({
         "box_1",  # marketplace identifier

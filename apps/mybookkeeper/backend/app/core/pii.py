@@ -31,15 +31,34 @@ _MASK_TOKEN_PATTERN = re.compile(r"\*\*\*-\*\*-\d{4}|\*{5}\d{4}")
 
 REDACTED = "[redacted]"
 
-# Identifier shapes redact_identifiers removes. Every quantifier is bounded.
+# What can sit between the digit groups of an identifier: hyphens and the dashes
+# and minus signs PDFs and OCR produce (U+2010 to U+2015, U+2212), whitespace,
+# dots and slashes. Up to three, so "123 - 45 - 6789" is one.
+_SEP = r"[-\u2010-\u2015\u2212\s./]"
+
+# Identifier shapes redact_identifiers removes (SSNs and EINs are the last
+# pattern's 9-digit case). Each quantifier is bounded or starts at a digit, so
+# matching is linear.
 _IDENTIFIER_PATTERNS = (
     re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}"),  # email
-    re.compile(r"(?<!\d)\d{3}[-\s.]\d{2}[-\s.]\d{4}(?!\d)"),  # SSN / ITIN
-    re.compile(r"(?<!\d)\(?\d{3}\)?[-\s.]\d{3}[-\s.]\d{4}(?!\d)"),  # phone
-    # 9 to 17 digits, with a space or dash between any: EINs, TINs, account and
-    # card numbers. Only digits bound it, so letters or "_" beside it don't hide it.
-    re.compile(r"(?<!\d)\d(?:[-\s]?\d){8,16}(?!\d)"),
+    re.compile(rf"(?<!\d)\(?\d{{3}}\)?{_SEP}{{1,3}}\d{{3}}{_SEP}{{1,3}}\d{{4}}(?!\d)"),  # phone
+    # 9 or more digits, with separators between any: EINs, TINs, account and
+    # card numbers of any length. Only digits bound it, so letters or "_" beside
+    # it don't hide it.
+    re.compile(rf"(?<!\d)\d(?:{_SEP}{{0,3}}\d){{8,}}(?!\d)"),
 )
+
+# Four or more digits in a row: an account tail ("...4821"), a street number, a policy number.
+_LONG_NUMBER = re.compile(r"\d{4,}")
+_EXTRA_SPACE = re.compile(r"\s{2,}")
+
+
+def without_long_numbers(text: str | None) -> str | None:
+    """``text`` with every run of 4+ digits removed; None when nothing is left."""
+    if text is None:
+        return None
+    cleaned = _EXTRA_SPACE.sub(" ", _LONG_NUMBER.sub("", text)).strip(" -–·.#")
+    return cleaned or None
 
 
 def redact_identifiers(value: str) -> str:

@@ -3,6 +3,8 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from app.mappers import tax_advisor_payload_mapper as mapper
 from app.models.properties.property import Property, PropertyType
 from app.models.tax.tax_form_field import TaxFormField
@@ -176,7 +178,7 @@ class TestTaxFormEntry:
         ])
         assert mapper.to_tax_form_entry(inst, ())["fields"] == {"box_1": 1200.5}
 
-    def test_pii_ids_stay_out_even_if_a_form_defined_them(self, monkeypatch) -> None:
+    def test_pii_ids_stay_out_even_if_a_form_defined_them(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setitem(
             mapper.TAX_FORM_FIELD_DEFINITIONS, "1099_nec", [("box_1", "x"), ("recipient_tin", "y")],
         )
@@ -228,20 +230,27 @@ class TestTaxFormEntry:
 
     def test_names_and_labels_are_redacted_and_addresses_replaced(self) -> None:
         inst = _instance(
-            [], issuer_name="Test Payer 000-00-1234", instance_label="Unit 100 Test St",
+            [], issuer_name="Test Payer 000-00-1234", instance_label="Rent for 100 Test St.",
         )
         entry = mapper.to_tax_form_entry(inst, (("100 Test St", "Property 1"),))
         assert entry["issuer_name"] == "Test Payer [redacted]"
-        assert entry["instance_label"] == "Unit Property 1"
+        assert entry["instance_label"] == "Rent for Property 1"
+
+    def test_the_w2_state_box_is_not_sent(self) -> None:
+        inst = _instance([
+            _field("box_15_state", value_text="CA 123-4567-8"),
+            _field("box_1", value_numeric=Decimal("10")),
+        ], form_name="w2")
+        assert mapper.to_tax_form_entry(inst, ())["fields"] == {"box_1": 10.0}
 
     def test_numeric_text_and_boolean_values_survive(self) -> None:
         inst = _instance([
             _field("box_1", value_numeric=Decimal("0")),
-            _field("box_15_state", value_text="TX"),
+            _field("box_20", value_text="Testville"),
             _field("box_13_retirement", value_boolean=False),
         ], form_name="w2")
         assert mapper.to_tax_form_entry(inst, ())["fields"] == {
-            "box_1": 0.0, "box_15_state": "TX", "box_13_retirement": False,
+            "box_1": 0.0, "box_20": "Testville", "box_13_retirement": False,
         }
 
 
@@ -254,3 +263,74 @@ class TestKnownIssue:
         )
         assert issue["message"] == "Possible duplicate: EIN [redacted] on Property 1"
         assert issue["form_name"] == "w2"
+
+
+class TestAddressMatching:
+    REPLACEMENTS = (("100 Main St", "Property 1"),)
+
+    @pytest.mark.parametrize(("text", "expected"), [
+        ("at 100 Main St", "at Property 1"),
+        ("at 100  main street.", "at Property 1"),
+        ("at 100 MAIN ST.", "at Property 1"),
+        ("at 1100 Main St", "at 1100 Main St"),
+        ("at 100 Main Streets", "at 100 Main Streets"),
+        ("at 2100 Main St", "at 2100 Main St"),
+        ("100 Main St, Austin", "Property 1, Austin"),
+    ])
+    def test_matches_whole_words_only_and_any_spelling(self, text: str, expected: str) -> None:
+        assert mapper.scrub_text(text, self.REPLACEMENTS) == expected
+
+    def test_a_trailing_dot_after_any_word_goes_with_the_address(self) -> None:
+        text = mapper.scrub_text("at 100 Test Bldg. now", (("100 Test Bldg", "Property 1"),))
+        assert text == "at Property 1 now"
+
+    def test_a_shorter_number_inside_a_longer_one_is_left_alone(self) -> None:
+        assert mapper.scrub_text("110 Main St", (("10 Main St", "Property 1"),)) == "110 Main St"
+        assert mapper.scrub_text("10 Main Street", (("10 Main St", "Property 1"),)) == "Property 1"
+
+    def test_a_street_name_with_a_longer_suffix_word_is_left_alone(self) -> None:
+        assert mapper.scrub_text("10 Main Streeter", (("10 Main Street", "P"),)) == "10 Main Streeter"
+
+
+class TestStreetNamedProperties:
+    @pytest.mark.parametrize("name", ["Unit B, 100 Test St", "Duplex @ 100 Test St", "100 test street unit B"])
+    def test_a_name_holding_the_street_is_aliased_and_replaced_everywhere(self, name: str) -> None:
+        prop = _prop(name=name, address="100 Test St, Testville, TX 78701")
+        names = mapper.advisor_property_names([prop])
+        assert names[prop.id] == "Property 1"
+        replacements = mapper.property_text_replacements([prop], names)
+        assert mapper.to_property_data(prop, names[prop.id])["name"] == "Property 1"
+        assert mapper.scrub_text(f"paid for {name}", replacements) == "paid for Property 1"
+        assert "Test St" not in str(mapper.to_property_data(prop, names[prop.id]))
+
+    def test_an_alias_that_starts_another_propertys_name_is_not_used(self) -> None:
+        street = _prop(id=uuid.UUID(int=2), name="100 Test St")
+        clash = _prop(id=uuid.UUID(int=1), name="Property 2 (Annex)")
+        assert mapper.advisor_property_names([street])[street.id] == "Property 1"
+        names = mapper.advisor_property_names([clash, street])
+        assert names[street.id] == "Address-named property 2"
+        reply = TaxAdvisorResponse(disclaimer="d", suggestions=[TaxSuggestion(
+            id="r", category="c", severity="low", title="t", description="d", action="a",
+            confidence="high", affected_properties=["Property 2 (Annex)", names[street.id]],
+        )])
+        restored = mapper.restore_property_names(reply, mapper.alias_to_name([clash, street], names))
+        assert restored.suggestions[0].affected_properties == ["Property 2 (Annex)", "100 Test St"]
+
+    def test_units_sharing_a_street_get_one_neutral_name(self) -> None:
+        unit_a = _prop(id=uuid.UUID(int=1), name="Test Unit A", address="Unit A, 100 Test St, Testville, TX 78701")
+        unit_b = _prop(id=uuid.UUID(int=2), name="Test Unit B", address="Unit B, 100 Test St, Testville, TX 78701")
+        names = mapper.advisor_property_names([unit_a, unit_b])
+        replacements = mapper.property_text_replacements([unit_a, unit_b], names)
+        assert mapper.scrub_text("fix at 100 Test St", replacements) == "fix at a property address"
+        assert mapper.scrub_text("Unit B, 100 Test St, Testville, TX 78701", replacements) == "Test Unit B"
+
+    def test_a_city_only_address_does_not_rewrite_city_words(self) -> None:
+        prop = _prop(name="Austin", address="Austin, TX 78701")
+        names = mapper.advisor_property_names([prop])
+        assert names[prop.id] == "Austin"
+        replacements = mapper.property_text_replacements([prop], names)
+        assert mapper.scrub_text("Austin Energy bill", replacements) == "Austin Energy bill"
+
+    def test_a_streetless_first_segment_is_the_street(self) -> None:
+        prop = _prop(name="Test Plaza", address="Test Plaza, Testville, TX 78701")
+        assert mapper.advisor_property_names([prop])[prop.id] == "Property 1"

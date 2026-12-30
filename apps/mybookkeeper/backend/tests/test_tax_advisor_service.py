@@ -185,7 +185,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert "tax_year" in data
         assert data["tax_year"] == 2025
@@ -233,7 +233,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert len(data["unassigned_expenses"]) == 2
         amounts = {e["amount"] for e in data["unassigned_expenses"]}
@@ -256,7 +256,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert data["properties"] == []
         assert data["schedule_e"] == []
@@ -335,7 +335,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert data["summary"]["w2_wages"] == 75000.0
         assert data["summary"]["total_rental_revenue"] == 50000.0
@@ -606,3 +606,68 @@ class TestPayloadSentToClaude:
         suggestion = result.suggestions[0]
         assert suggestion.affected_properties == [_STREET]
         assert suggestion.title == f"Review {_STREET}"
+
+
+class TestInactivePropertiesAndAliases:
+    @pytest.mark.asyncio
+    async def test_a_sold_propertys_address_never_reaches_the_client(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        sold = _make_property(
+            test_org, test_user, name="Sold Test House", address=_FULL_ADDRESS, is_active=False,
+        )
+        db.add(sold)
+        await db.flush()
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, description=f"final repair at {_STREET}",
+        ))
+        db.add(_form(
+            tax_return, "schedule_e", source_type="computed",
+            property_id=sold.id, instance_label=_FULL_ADDRESS,
+        ))
+        await db.commit()
+
+        sent, _ = await _generate_and_capture(db, test_user, test_org, tax_return)
+
+        assert _STREET not in sent
+        assert "final repair at Sold Test House" in sent
+
+    @pytest.mark.asyncio
+    async def test_aliases_come_back_from_the_same_load_as_the_payload(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(test_org, test_user, name=_STREET, address=_FULL_ADDRESS))
+        await db.commit()
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+
+        with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
+            payload, aliases = await _assemble_tax_data(db, tax_return)
+
+        assert aliases == {payload["properties"][0]["name"]: _STREET}
+
+    @pytest.mark.asyncio
+    async def test_an_inactive_property_is_not_listed_but_its_name_is_still_used(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(
+            test_org, test_user, name="Sold Test House", address=_FULL_ADDRESS, is_active=False,
+        ))
+        await db.commit()
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+
+        with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
+            payload, _ = await _assemble_tax_data(db, tax_return)
+
+        assert payload["properties"] == []

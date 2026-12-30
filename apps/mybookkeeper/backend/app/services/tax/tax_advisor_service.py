@@ -93,8 +93,7 @@ async def generate_advice(
 
         await _check_rate_limit(db, organization_id, tax_return_id, user_id)
 
-        tax_data = await _assemble_tax_data(db, tax_return)
-        aliases = await _load_property_aliases(db, organization_id)
+        tax_data, aliases = await _assemble_tax_data(db, tax_return)
 
     message = await tax_advisor_claude.ask_tax_advisor(
         model=MODEL_VERSION, tax_data_json=json.dumps(tax_data, cls=_DecimalEncoder, indent=2),
@@ -189,17 +188,25 @@ async def _check_rate_limit(
 async def _assemble_tax_data(
     db: AsyncSession,
     tax_return: TaxReturn,
-) -> _TaxDataPayload:
-    """Load all relevant data for the tax year and assemble into a typed dict."""
+) -> tuple[_TaxDataPayload, dict[str, str]]:
+    """Load all relevant data for the tax year and assemble into a typed dict.
+
+    Also returns the ``Property N`` aliases sent in place of street-address
+    names, for mapping the reply back. Names and address text come from every
+    property of the organization, sold or inactive ones included: their
+    Schedule E rows and expenses still reach the payload.
+    """
     org_id = tax_return.organization_id
     tax_year = tax_return.tax_year
 
-    property_models = await property_repo.list_active(db, org_id)
+    property_models = await property_repo.list_by_org(db, org_id)
     names = tax_advisor_payload_mapper.advisor_property_names(property_models)
     replacements = tax_advisor_payload_mapper.property_text_replacements(property_models, names)
 
     properties = [
-        tax_advisor_payload_mapper.to_property_data(p, names[p.id]) for p in property_models
+        tax_advisor_payload_mapper.to_property_data(p, names[p.id])
+        for p in property_models
+        if p.is_active
     ]
     schedule_e = await _load_schedule_e(db, tax_return, names)
     unassigned = await _load_unassigned_expenses(db, org_id, tax_year, replacements)
@@ -210,7 +217,7 @@ async def _assemble_tax_data(
     summary = _build_summary(schedule_e, tax_forms)
     known_issues = await _load_known_issues(org_id, tax_return.id, replacements)
 
-    return _TaxDataPayload(
+    payload = _TaxDataPayload(
         tax_year=tax_year,
         filing_status=tax_return.filing_status,
         taxpayer_profile=taxpayer_profile,
@@ -223,6 +230,7 @@ async def _assemble_tax_data(
         summary=summary,
         known_issues=known_issues,
     )
+    return payload, tax_advisor_payload_mapper.alias_to_name(property_models, names)
 
 
 async def _load_taxpayer_profile(
@@ -265,15 +273,6 @@ async def _load_investment_summary(
         total_long_term_losses=float(lt_losses),
         lot_count=len(lots),
     )
-
-
-async def _load_property_aliases(
-    db: AsyncSession, organization_id: uuid.UUID,
-) -> dict[str, str]:
-    """``Property N`` aliases sent in place of street-address names, to map back."""
-    properties = await property_repo.list_active(db, organization_id)
-    names = tax_advisor_payload_mapper.advisor_property_names(properties)
-    return tax_advisor_payload_mapper.alias_to_name(properties, names)
 
 
 async def _load_schedule_e(

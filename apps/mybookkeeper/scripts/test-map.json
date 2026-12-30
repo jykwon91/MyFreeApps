@@ -2131,6 +2131,8 @@
         "backend/app/mappers/tax_advisor_payload_mapper.py",
         "backend/app/core/address_utils.py",
         "backend/app/core/tax_advisor_excluded_fields.py",
+        "backend/app/core/property_labels.py",
+        "backend/app/core/us_address_constants.py",
         "backend/app/core/tax_return_enums.py",
         "backend/app/schemas/tax/",
         "backend/app/api/tax_documents.py",
