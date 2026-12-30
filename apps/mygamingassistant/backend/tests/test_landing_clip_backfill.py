@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.services.ingestion.landing_clip_backfill import (
-    LandingClipBackfillStats,
     backfill_landing_clips,
 )
 from app.services.ingestion.landing_clip_generation_result import LandingClipGenerationResult

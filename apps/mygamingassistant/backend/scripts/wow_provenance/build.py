@@ -220,7 +220,6 @@ def build_record(
     datasets = []
     for name, paths in grouped.items():
         facts = [_file_facts(_read(data_dir / p), pinned) for p in paths]
-        sources = sorted({f["source"] for f in facts if f["source"]})
         kinds = {k for p, f in zip(paths, facts, strict=True) if (k := _kind_of(p, f["source"]))}
         reason = None
         if name in UNDECLARED_SOURCES:

@@ -10,10 +10,6 @@ name: Python Lint CI
 # The ruff version is pinned to the one in .pre-commit-config.yaml; a test in
 # packages/shared-backend (test_python_lint_gate.py) fails if they drift apart or
 # if a backend is neither linted here nor listed there as exempt.
-#
-# apps/mygamingassistant/backend is not linted yet: it still has pyflakes errors
-# that need their own cleanup PR. Add it to the paths below (and drop it from
-# the exempt list in the test) once it is clean.
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
@@ -50,6 +46,7 @@ jobs:
           ruff check --select F,E9 \
             packages/shared-backend \
             apps/mybookkeeper/backend \
+            apps/mygamingassistant/backend \
             apps/myjobhunter/backend \
             apps/mylanguagetutor/backend \
             apps/myrecipes/backend \

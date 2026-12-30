@@ -38,7 +38,7 @@ class Game(Base):
         default=uuid.uuid4,
         server_default=func.gen_random_uuid(),
     )
-    slug: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    slug: Mapped[str] = mapped_column(String(50), nullable=False, unique=True, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     kind: Mapped[str] = mapped_column(
         String(20), nullable=False, default="lineups", server_default="lineups"
@@ -50,6 +50,13 @@ class Game(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
     )
 
     maps: Mapped[list["Map"]] = relationship("Map", back_populates="game", lazy="select")

@@ -11,10 +11,8 @@ from typing import Any
 
 import pytest
 
-from scripts.wow_dungeons.build import forever_quest_sides
 from scripts.wow_dungeons.quests import (
     QUEST_COLUMNS,
-    QuestRow,
     QuestSources,
     SeenRow,
 )
@@ -98,9 +96,6 @@ def test_dungeon_ids_empty_when_no_dungeons() -> None:
 
 
 def test_quest_zone_map_maps_quests_to_their_first_givers_zone() -> None:
-    at_zone = WORLD_GIVER_COLUMNS.index("zone")
-    at_quests = WORLD_GIVER_COLUMNS.index("quests")
-
     def row(**kw: Any) -> list[Any]:
         r: list[Any] = [None] * len(WORLD_GIVER_COLUMNS)
         for k, v in kw.items():
@@ -122,9 +117,6 @@ def test_quest_zone_map_maps_quests_to_their_first_givers_zone() -> None:
 
 
 def test_quest_zone_map_first_giver_wins_for_a_quest_in_multiple_rows() -> None:
-    at_zone = WORLD_GIVER_COLUMNS.index("zone")
-    at_quests = WORLD_GIVER_COLUMNS.index("quests")
-
     def row(**kw: Any) -> list[Any]:
         r: list[Any] = [None] * len(WORLD_GIVER_COLUMNS)
         for k, v in kw.items():

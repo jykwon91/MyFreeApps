@@ -35,7 +35,6 @@ from app.services.wow.raid_catalog import (
     column_tag,
     effective_spec,
     is_dungeon,
-    raid_name,
     search_instances,
     find_specs,
     raid_name,

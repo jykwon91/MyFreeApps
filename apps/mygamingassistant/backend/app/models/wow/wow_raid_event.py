@@ -215,6 +215,7 @@ class WowRaidEvent(Base):
         ),
         # The raid's public web page (``raid_web_links``): a random capability id.
         UniqueConstraint("web_id", name="uq_wowraidevent_web_id"),
+        Index("ix_wowraidevent_guild_id", "guild_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -234,7 +235,6 @@ class WowRaidEvent(Base):
         UUID(as_uuid=True),
         ForeignKey("wow_raid_guild.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     # Short instance slug — validated by ck_wowraidevent_raid_key.
     raid_key: Mapped[str] = mapped_column(String(20), nullable=False)

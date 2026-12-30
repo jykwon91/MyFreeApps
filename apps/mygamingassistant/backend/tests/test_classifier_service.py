@@ -10,10 +10,9 @@ All Anthropic SDK calls are mocked. Tests verify:
 """
 from __future__ import annotations
 
-import base64
 import json
 import uuid
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 import pytest_asyncio

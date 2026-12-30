@@ -149,6 +149,7 @@ class WowRaidSignup(Base):
             unique=True,
             postgresql_where=text("raid_group IS NOT NULL"),
         ),
+        Index("ix_wowraidsignup_event_id", "event_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -161,7 +162,6 @@ class WowRaidSignup(Base):
         UUID(as_uuid=True),
         ForeignKey("wow_raid_event.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     # Discord snowflake — stored as String(32).
     discord_user_id: Mapped[str] = mapped_column(String(32), nullable=False)

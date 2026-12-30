@@ -8,7 +8,7 @@ WoW item reader (both modes).
 Mirrors apps/myjobhunter/backend/app/core/rate_limit.py (name + thresholds only).
 """
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 

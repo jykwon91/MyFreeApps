@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from collections import defaultdict
 
 from scripts.wow_paths import WOW_DATA_DIR
 from scripts.wow_professions.trainer_npc_recipes import (

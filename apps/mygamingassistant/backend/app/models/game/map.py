@@ -46,6 +46,13 @@ class Map(Base):
         default=lambda: datetime.now(timezone.utc),
         server_default=func.now(),
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     game: Mapped["Game"] = relationship("Game", back_populates="maps")
     zones: Mapped[list["MapZone"]] = relationship("MapZone", back_populates="map", lazy="select")

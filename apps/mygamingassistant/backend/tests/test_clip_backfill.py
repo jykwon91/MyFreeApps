@@ -48,8 +48,6 @@ def _meta():
 def _patches(tmp_path, *, lineups, chapters, generate, fetch=None, download=None):
     """Compose the backfill patch set; download writes a real temp file so
     the unlink-cleanup assertion is meaningful."""
-    dl_path = tmp_path / "video.mp4"
-
     async def _dl(video_id, ddir):
         p = Path(ddir) / f"{video_id}.mp4"
         p.write_bytes(b"src")

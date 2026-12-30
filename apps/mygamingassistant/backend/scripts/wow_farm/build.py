@@ -15,7 +15,6 @@ import json
 import shutil
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from pathlib import Path
 from typing import Any
 
 from scripts.wow_farm.farm_drops import (

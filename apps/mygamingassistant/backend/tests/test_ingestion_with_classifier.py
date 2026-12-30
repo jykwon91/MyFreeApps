@@ -25,7 +25,6 @@ from app.models.game.map_zone import MapZone
 from app.models.game.source import Source
 from app.models.game.lineup import Lineup
 from app.models.game.utility_type import UtilityType
-from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 from app.services.classification.classification_result import ClassificationResult
 from app.services.ingestion.clip_generation_result import ClipGenerationResult
