@@ -39,8 +39,8 @@ def register_secret_path_routes(app: FastAPI) -> None:
 
     Raises:
         UnsafeSecretPathRouteError: a route has a secret parameter whose pattern would match
-            unrelated text (see ``unsafe_secret_template_reason``). Give the route literal
-            text before the parameter, or a name that isn't a secret's.
+            unrelated text (see ``unsafe_secret_template_reason``). Give the route a whole
+            literal path segment before the parameter, or a name that isn't a secret's.
     """
     global _registered
     templates = {path for route in flat_routes(app) if isinstance(path := getattr(route, "path", None), str)}

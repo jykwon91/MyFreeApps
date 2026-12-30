@@ -9,8 +9,8 @@ from platform_shared.core.route_template import (
     parameter_converters,
     parameter_names,
     secret_search_pattern,
-    unsafe_secret_template_reason,
     spellings,
+    unsafe_secret_template_reason,
 )
 from platform_shared.core.secret_path_registry import (
     UnsafeSecretPathRouteError,
@@ -101,7 +101,20 @@ def test_map_strings_rewrites_nested_values_and_keys_and_keeps_other_values() ->
 
 @pytest.mark.parametrize(
     "template",
-    ["/{token}", "/{key}/{secret}", "/{org_id}/{token}", "/{token:path}", "/files/{secret_path:path}", "/{token}/info"],
+    [
+        "/{token}",
+        "/{key}/{secret}",
+        "/{org_id}/{token}",
+        "/{token:path}",
+        "/files/{secret_path:path}",
+        "/{token}/info",
+        "/{org_id}-{token}",
+        "/{org_id}.{token}",
+        "/x{token}",
+        "/v{api_key}",
+        "/{org_id}/v{api_key}",
+        "/{org_id}/x{token}.ics",
+    ],
 )
 def test_a_template_that_would_match_unrelated_text_is_unsafe(template: str) -> None:
     assert unsafe_secret_template_reason(template) is not None
@@ -109,13 +122,13 @@ def test_a_template_that_would_match_unrelated_text_is_unsafe(template: str) -> 
 
 @pytest.mark.parametrize(
     "template",
-    ["/calendar/{token}.ics", "/invites/{token}/info", "/{org_id}/invites/{token}", "/orgs/{org_id}", "/health", "/v{api_key}"],
+    ["/calendar/{token}.ics", "/invites/{token}/info", "/{org_id}/invites/{token}", "/orgs/{org_id}", "/health", "/files/v{api_key}"],
 )
-def test_a_template_with_literal_text_before_its_secret_is_safe(template: str) -> None:
+def test_a_template_with_a_whole_literal_segment_before_its_secret_is_safe(template: str) -> None:
     assert unsafe_secret_template_reason(template) is None
 
 
-@pytest.mark.parametrize("template", ["/{token}", "/{key}/{secret}", "/{token:path}"])
+@pytest.mark.parametrize("template", ["/{token}", "/{key}/{secret}", "/{token:path}", "/v{api_key}", "/{org_id}-{token}"])
 def test_registering_an_unsafe_route_fails_the_boot_and_names_it(template: str) -> None:
     app = FastAPI()
     app.add_api_route("/calendar/{token}.ics", lambda: None)
