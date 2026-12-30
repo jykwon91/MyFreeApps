@@ -2,7 +2,13 @@ import { getDefaultHeaderHeight, getHeaderTitle } from "expo-router/react-naviga
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ClampedText from "./ClampedText";
-import { TAB_HEADER_ANDROID_ELEVATION, TAB_HEADER_TITLE_MARGIN, TAB_HEADER_TITLE_SIZE } from "../constants/tabScreenHeader";
+import {
+  TAB_HEADER_ANDROID_ELEVATION,
+  TAB_HEADER_TITLE_MARGIN,
+  TAB_HEADER_TITLE_SIZE,
+  TAB_HEADER_WIDE_FRAME_INSET,
+  TAB_HEADER_WIDE_FRAME_WIDTH,
+} from "../constants/tabScreenHeader";
 import { useLargeText } from "../hooks/useLargeText";
 import { useTheme } from "../theme/useTheme";
 import type { TabScreenHeaderProps } from "../types/TabScreenHeaderProps";
@@ -67,7 +73,7 @@ export default function TabScreenHeader({ options, route }: TabScreenHeaderProps
           {right ? <View style={styles.wrapRow}>{right}</View> : null}
         </View>
       ) : (
-        <View style={styles.content}>
+        <View style={[styles.content, ios && frame.width >= TAB_HEADER_WIDE_FRAME_WIDTH && { marginHorizontal: TAB_HEADER_WIDE_FRAME_INSET }]}>
           <View style={[styles.slot, { marginStart: insets.left }, ios && styles.slotGrow]}>{left}</View>
           <View style={{ flexShrink: 1, marginHorizontal: TAB_HEADER_TITLE_MARGIN }}>{titleText}</View>
           <View style={[styles.slot, styles.slotEnd, styles.slotGrow, { marginEnd: insets.right }]}>{right}</View>

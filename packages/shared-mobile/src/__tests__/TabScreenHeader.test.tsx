@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { PixelRatio, Platform, StyleSheet, Text, useColorScheme } from "react-native";
+import { Dimensions, PixelRatio, Platform, StyleSheet, Text, useColorScheme } from "react-native";
 import { setFontScale } from "../../test-support/fontScale";
 import TabScreenHeader from "../components/TabScreenHeader";
-import { TAB_HEADER_TITLE_MARGIN } from "../constants/tabScreenHeader";
+import { TAB_HEADER_TITLE_MARGIN, TAB_HEADER_TITLE_SIZE, TAB_HEADER_WIDE_FRAME_INSET } from "../constants/tabScreenHeader";
 import { darkColors, lightColors } from "../theme/colors";
 import type { TabScreenHeaderProps } from "../types/TabScreenHeaderProps";
 
@@ -62,8 +62,13 @@ function isWithin(text: string, ancestor: unknown): boolean {
   return false;
 }
 
-function setUp({ os, scheme, fontScale = 1, top = 0 }: { os: "ios" | "android"; scheme: "light" | "dark"; fontScale?: number; top?: number }) {
+function setWidth(width: number) {
+  Dimensions.set({ window: { ...Dimensions.get("window"), width }, screen: { ...Dimensions.get("screen"), width } });
+}
+
+function setUp({ os, scheme, fontScale = 1, top = 0, width = 390 }: { os: "ios" | "android"; scheme: "light" | "dark"; fontScale?: number; top?: number; width?: number }) {
   jest.replaceProperty(Platform, "OS", os);
+  setWidth(width);
   jest.mocked(useColorScheme).mockReturnValue(scheme);
   setFontScale(fontScale);
   mockInsets.current = { top, left: 0, right: 0, bottom: 0 };
@@ -79,6 +84,14 @@ describe("TabScreenHeader", () => {
       expect(frameStyle().backgroundColor).toBe(colors.card);
       expect(styleOf(screen.getByText("Recipes")).color).toBe(colors.foreground);
       expect(headerRight).toHaveBeenCalledWith(expect.objectContaining({ tintColor: colors.foreground }));
+    });
+
+    it("tints a left button with the foreground colour", async () => {
+      setUp({ os: "ios", scheme });
+      const headerLeft = jest.fn(actions);
+      await render(<TabScreenHeader {...propsFor({ title: "Recipes", headerLeft })} />);
+
+      expect(headerLeft).toHaveBeenCalledWith(expect.objectContaining({ tintColor: colors.foreground }));
     });
 
     it("draws the border colour as a bottom line on iOS", async () => {
@@ -178,5 +191,43 @@ describe("TabScreenHeader", () => {
     await render(<TabScreenHeader {...propsFor({ title: "Discover" })} />);
 
     expect(screen.getByRole("header", { name: "Discover" })).toBeTruthy();
+  });
+
+  it.each([
+    ["ios", TAB_HEADER_TITLE_SIZE.ios],
+    ["android", TAB_HEADER_TITLE_SIZE.android],
+  ] as const)("draws the title at the stock size on %s", async (os, size) => {
+    setUp({ os, scheme: "light" });
+    await render(<TabScreenHeader {...propsFor({ title: "Recipes" })} />);
+
+    expect(styleOf(screen.getByText("Recipes")).fontSize).toBe(size);
+  });
+
+  it("lets the title follow the phone's text size unless the screen turns that off", async () => {
+    setUp({ os: "ios", scheme: "light" });
+    const off = await render(<TabScreenHeader {...propsFor({ title: "Recipes", headerTitleAllowFontScaling: false })} />);
+    expect(screen.getByText("Recipes").props.allowFontScaling).toBe(false);
+    await off.unmount();
+
+    await render(<TabScreenHeader {...propsFor({ title: "Recipes" })} />);
+    expect(screen.getByText("Recipes").props.allowFontScaling).not.toBe(false);
+  });
+
+  it("pads the title the same distance from the edge at a large text size as at the default", async () => {
+    setUp({ os: "ios", scheme: "light", fontScale: 3.1 });
+    await render(<TabScreenHeader {...propsFor({ title: "Recipes" })} />);
+
+    expect(everyStyleAbove("Recipes").some((style) => style.paddingHorizontal === TAB_HEADER_TITLE_MARGIN)).toBe(true);
+  });
+
+  it.each([
+    ["a Plus or Max iPhone on iOS", "ios", 430, TAB_HEADER_WIDE_FRAME_INSET],
+    ["a standard iPhone on iOS", "ios", 390, undefined],
+    ["a wide Android phone", "android", 430, undefined],
+  ] as const)("insets the row as the stock header does on %s", async (_name, os, width, inset) => {
+    setUp({ os, scheme: "light", width });
+    await render(<TabScreenHeader {...propsFor({ title: "Recipes" })} />);
+
+    expect(styleOf(rowOf("Recipes")).marginHorizontal).toBe(inset);
   });
 });

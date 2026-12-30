@@ -6,3 +6,9 @@ export const TAB_HEADER_TITLE_MARGIN = 16;
 
 /** The Android header's shadow. */
 export const TAB_HEADER_ANDROID_ELEVATION = 4;
+
+/** From this width (a Plus or Max iPhone, an iPad) the stock iOS header insets its content row. */
+export const TAB_HEADER_WIDE_FRAME_WIDTH = 414;
+
+/** That inset, in points. */
+export const TAB_HEADER_WIDE_FRAME_INSET = 5;
