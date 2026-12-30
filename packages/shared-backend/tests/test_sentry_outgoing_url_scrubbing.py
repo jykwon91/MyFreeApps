@@ -27,7 +27,12 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.types import Event
 
 from platform_shared.core.http_client_logging import HTTP_CLIENT_LOGGER_NAMES
-from tests.sentry_capture import CapturingTransport, captured_sentry, sent_bytes, sent_events
+from tests.sentry_capture import (
+    CapturingTransport,
+    captured_sentry,
+    sent_bytes,
+    sent_events,
+)
 
 _SECRET = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 _TERMS = "oncology-nurse-jane-doe"

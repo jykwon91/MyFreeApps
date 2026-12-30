@@ -31,8 +31,9 @@ out with their scheme, and scheme-relative ones (``//cdn.example.com/x``, ``///c
 two or more slashes, then a hostname of dotted labels or ``localhost`` with an optional ``user@``
 and ``:port``, then a path, query, fragment or the end), wherever they sit in a string. A URL
 longer than ``URL_MAX_LENGTH`` keeps only its scheme and, when it is a plain hostname, its host
-(``https://h.example/[Filtered]``); every URL in text longer than ``URL_TEXT_MAX_LENGTH`` keeps only
-its scheme (``https://[Filtered]``); a calendar import accepts
+(``https://h.example/[Filtered]``); every URL in text longer than ``URL_TEXT_MAX_LENGTH``, or past
+``URL_SCRUB_BUDGET_PER_CALL`` in one hook call, keeps only its scheme (``https://[Filtered]``), and
+past ``URL_SCAN_BUDGET_PER_CALL`` a string holding a ``//`` is ``[Filtered]`` whole; a calendar import accepts
 only ``http`` and ``https`` (``url_safety``). Every span's name and attributes get the rule
 (``sentry_url_scrubbing``), an app's own spans included. Not covered: a URL with no scheme
 (``www.vrbo.com/icalendar/<secret>.ics``), a scheme-relative one with an IPv6 or single-label
@@ -72,16 +73,20 @@ joined to a word is read as one run, so a ``+``-joined slug over 16 characters
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from urllib.parse import SplitResult, urlsplit
 
 from platform_shared.core.percent_decoding import fully_unquoted
 from platform_shared.core.sentry_constants import (
     URL_FILTERED_VALUE,
+    URL_MATCH_COST,
     URL_MAX_LENGTH,
-    URL_TEXT_MAX_LENGTH,
     URL_MIXED_TOKEN_MIN_LENGTH,
     URL_REDACTED_SEGMENT,
+    URL_SCAN_BUDGET_PER_CALL,
+    URL_SCRUB_BUDGET_PER_CALL,
     URL_SEGMENT_MAX_LENGTH,
+    URL_TEXT_MAX_LENGTH,
     URL_TOKEN_MIN_LENGTH,
 )
 
@@ -99,7 +104,10 @@ _URL = re.compile(
 # Group 1 is the scheme, empty for a scheme-relative URL.
 # The scheme and slashes a scheme-relative URL is read with; they are taken off again.
 _RELATIVE_PREFIX = "http://"
-# What each URL in text over ``URL_TEXT_MAX_LENGTH`` becomes.
+# What ``withhold_urls_in_text`` looks for: ``_URL`` without its hostname check, so it finds every
+# URL ``_URL`` does (and a regex or an XPath too), at half the cost. Group 1 is the scheme.
+_ANY_URL = re.compile(r"((?:https?|webcals?|ftps?):(?=//)|(?<![\w:/]))/{2,}[^\s'\"<>`]+", re.IGNORECASE)
+# What each URL ``withhold_urls_in_text`` finds becomes.
 _WITHHELD_URL = rf"\1//{URL_FILTERED_VALUE}"
 # A matched URL's scheme and slashes, then the address up to its path, query or fragment.
 _PREFIX_AND_AUTHORITY = re.compile(r"([^/]*/+)([^/?#]*)")
@@ -211,36 +219,78 @@ def _scrub_relative(url: str) -> str:
 
 def _withheld(url: str) -> str:
     """``url``, too long to judge, as its scheme and slashes, and its host when that is a plain
-    hostname: ``https://h.example/[Filtered]``. Credentials, or anything that isn't plainly a host,
-    take the host with them."""
+    hostname no longer than ``URL_SEGMENT_MAX_LENGTH``: ``https://h.example/[Filtered]``. Credentials,
+    or anything that isn't plainly a host, take the host with them."""
     parts = _PREFIX_AND_AUTHORITY.match(url)
     if parts is None:
         return URL_FILTERED_VALUE
     prefix, authority = parts.groups()
-    if authority and _is_plain_host(authority):
+    if authority and len(authority) <= URL_SEGMENT_MAX_LENGTH and _is_plain_host(authority):
         return f"{prefix}{authority}/{URL_FILTERED_VALUE}"
     return f"{prefix}{URL_FILTERED_VALUE}"
 
 
-def _scrub_match(match: re.Match[str]) -> str:
-    text = match.group()
-    url = text.rstrip(_TRAILING)
+def _scrubbed(url: str) -> str:
     if len(url) > URL_MAX_LENGTH:  # judging it all would cost a pass per segment
-        scrubbed = _withheld(url)
-    elif url.startswith("/"):
-        scrubbed = _scrub_relative(url)
-    else:
-        scrubbed = scrub_url(url)
-    return scrubbed + text[len(url):]
+        return _withheld(url)
+    if url.startswith("/"):
+        return _scrub_relative(url)
+    return scrub_url(url)
+
+
+def withhold_urls_in_text(text: str) -> str:
+    """``text`` with every URL in it replaced by its scheme and ``//[Filtered]``, the text around
+    them kept, in one pass the regex engine makes on its own (no Python call per URL).
+
+    Anything a ``//`` starts is withheld, a regex or an XPath included: this is for text whose
+    URLs are too many to judge, where losing such text is cheaper than judging it."""
+    return _ANY_URL.sub(_WITHHELD_URL, text)
+
+
+def url_scrubber_for_one_call() -> Callable[[str], str]:
+    """A ``scrub_urls_in_text`` for every string of one hook call (an event, a span, a breadcrumb,
+    a log), sharing one budget of per-URL work between them.
+
+    Reducing a URL costs a pass per segment, and the hooks run on the request's event loop, so
+    a caller's span with many headers each packed with URLs must not cost that per header. Each
+    URL reduced spends its length plus ``URL_MATCH_COST`` of ``URL_SCRUB_BUDGET_PER_CALL``; text
+    without a URL spends nothing. A URL the budget can't pay for, every URL in later strings, and
+    every URL in a string longer than ``URL_TEXT_MAX_LENGTH`` are withheld
+    (``withhold_urls_in_text``) instead. Even finding URLs costs a regex pass, so a string with no
+    ``//`` is returned unread, and once ``URL_SCAN_BUDGET_PER_CALL`` characters of strings holding
+    one have been read, each further such string is ``[Filtered]`` whole. Within budget, which an
+    ordinary event's few URLs are, the result is exactly ``scrub_urls_in_text``'s.
+    """
+    remaining = URL_SCRUB_BUDGET_PER_CALL
+    unscanned = URL_SCAN_BUDGET_PER_CALL
+
+    def scrub_match(match: re.Match[str]) -> str:
+        nonlocal remaining
+        text = match.group()
+        url = text.rstrip(_TRAILING)
+        # A URL too long to judge is withheld reading its host alone (``_withheld``).
+        cost = (len(url) if len(url) <= URL_MAX_LENGTH else URL_SEGMENT_MAX_LENGTH) + URL_MATCH_COST
+        if cost > remaining:
+            remaining = 0
+            return match.expand(_WITHHELD_URL)
+        remaining -= cost
+        return _scrubbed(url) + text[len(url):]
+
+    def scrub(text: str) -> str:
+        nonlocal unscanned
+        if "//" not in text:  # every URL has one; finding none costs far less than the regex
+            return text
+        unscanned -= len(text)
+        if unscanned < 0:
+            return URL_FILTERED_VALUE
+        if remaining <= 0 or len(text) > URL_TEXT_MAX_LENGTH:
+            return withhold_urls_in_text(text)
+        return _URL.sub(scrub_match, text)
+
+    return scrub
 
 
 def scrub_urls_in_text(text: str) -> str:
-    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``.
-
-    Text longer than ``URL_TEXT_MAX_LENGTH`` (a header packed with URLs) has each URL replaced by
-    its scheme and ``//[Filtered]`` instead, in one pass the regex engine makes on its own: reducing
-    them one by one costs a pass per segment, on the event loop. The text around them is kept.
-    """
-    if len(text) > URL_TEXT_MAX_LENGTH:
-        return _URL.sub(_WITHHELD_URL, text)
-    return _URL.sub(_scrub_match, text)
+    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``, within
+    one call's budget (see ``url_scrubber_for_one_call``)."""
+    return url_scrubber_for_one_call()(text)

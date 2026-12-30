@@ -15,6 +15,10 @@ rule of ``url_text_scrubbing``:
   URL. The incoming request's own URL is left to ``sentry_path_scrubbing``, and
   breadcrumbs to their own hook.
 
+Each hook call shares one budget of per-URL work across all its strings
+(``url_scrubber_for_one_call``), so its cost on the event loop is bounded however the caller
+splits its URLs between headers, breadcrumbs or messages.
+
 Each runs after the other scrubbers: it only removes text, so it can't bring back what
 they took out, and what they re-format from a log record is covered too.
 """
@@ -36,11 +40,15 @@ from platform_shared.core.sentry_constants import (
     URL_FRAGMENT_KEYS,
     URL_PATH_SPAN_ATTRIBUTES,
     URL_REPR_MAX_LENGTH,
+    URL_TEXT_MAX_LENGTH,
     URL_TRUNCATED_MARKER,
 )
 from platform_shared.core.sentry_span_failsafe import withhold_span_urls
 from platform_shared.core.string_replacement import map_strings
-from platform_shared.core.url_text_scrubbing import scrub_path, scrub_urls_in_text
+from platform_shared.core.url_text_scrubbing import (
+    scrub_path,
+    url_scrubber_for_one_call,
+)
 
 _Value = TypeVar("_Value")
 _EVENT_FIELDS_SCRUBBED_ELSEWHERE = UNSCRUBBED_EVENT_FIELDS | {"request", "breadcrumbs"}
@@ -78,7 +86,7 @@ def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrum
             _drop_fragments(data)
         if "data" in crumb:
             crumb["data"] = _as_scrubbable(crumb["data"])
-        map_strings(crumb, scrub_urls_in_text)
+        map_strings(crumb, url_scrubber_for_one_call())
     except Exception:
         capture_internal_exception(sys.exc_info())
         return None
@@ -103,9 +111,10 @@ def scrub_event_urls(event: Event, _hint: Hint) -> Event:
     """
     logentry = event.get("logentry")
     formatted = logentry.get("formatted") if isinstance(logentry, dict) else None
+    scrub = url_scrubber_for_one_call()
     for field in list(event):
         if field not in _EVENT_FIELDS_SCRUBBED_ELSEWHERE:
-            event[field] = map_strings(event[field], scrub_urls_in_text)  # type: ignore[literal-required]
+            event[field] = map_strings(event[field], scrub)  # type: ignore[literal-required]
     if isinstance(logentry, dict) and logentry.get("formatted") != formatted:
         logentry["params"] = _withheld(logentry.get("params"))
     return event
@@ -113,7 +122,7 @@ def scrub_event_urls(event: Event, _hint: Hint) -> Event:
 
 def scrub_log_urls(log: Log, _hint: Hint) -> Log:
     """``before_send_log``: a Sentry log with the URLs in it reduced."""
-    map_strings(log, scrub_urls_in_text)
+    map_strings(log, url_scrubber_for_one_call())
     return log
 
 
@@ -128,7 +137,8 @@ def scrub_span_urls(span: SpanJSON, _hint: Hint) -> SpanJSON:
     try:
         attributes = span.get("attributes", {})
         _drop_fragments(attributes)
-        span["name"] = scrub_urls_in_text(span["name"])
+        scrub = url_scrubber_for_one_call()
+        span["name"] = scrub(span["name"])
         own_url: dict[str, object] = {}
         if attributes.get("sentry.op") in INBOUND_REQUEST_SPAN_OPS:
             if INBOUND_REQUEST_URL_ATTRIBUTE in attributes:
@@ -136,8 +146,8 @@ def scrub_span_urls(span: SpanJSON, _hint: Hint) -> SpanJSON:
         else:
             for name in URL_PATH_SPAN_ATTRIBUTES:
                 if isinstance(path := attributes.get(name), str):
-                    attributes[name] = scrub_path(path)
-        span["attributes"] = {**map_strings(attributes, scrub_urls_in_text), **own_url}  # type: ignore[typeddict-item]
+                    attributes[name] = scrub_path(path) if len(path) <= URL_TEXT_MAX_LENGTH else URL_FILTERED_VALUE
+        span["attributes"] = {**map_strings(attributes, scrub), **own_url}  # type: ignore[typeddict-item]
     except Exception:
         capture_internal_exception(sys.exc_info())
         withhold_span_urls(span)

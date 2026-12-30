@@ -143,5 +143,5 @@ def test_a_hostile_url_in_a_span_name_and_attribute_is_withheld_whole() -> None:
             pass
 
     transport = _serve(handler)
-    attributes = _attributes(_named(transport, "poll https://[Filtered]"))
-    assert attributes["feed.url"] == "https://[Filtered]"
+    attributes = _attributes(_named(transport, "[Filtered]"))
+    assert attributes["feed.url"] == "[Filtered]"

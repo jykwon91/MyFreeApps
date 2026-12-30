@@ -105,6 +105,18 @@ URL_MAX_LENGTH: Final = 16384
 # which costs a pass per segment: a header packed with URLs just under the caps above would
 # otherwise hold the event loop for a third of a second per megabyte.
 URL_TEXT_MAX_LENGTH: Final = 65536
+# The per-URL work one hook call (an event, a span, a breadcrumb, a log) may do across all its
+# strings, in characters of URL: reducing a URL costs up to ~0.3 us a character (a path of
+# 8-times-encoded segments), so this is ~5 ms. A span with 16 headers of 64 KB each would
+# otherwise cost ~20 ms a header. Each URL also costs ``URL_MATCH_COST`` for the call it takes
+# (~1 us, a short URL's own length), so a run of tiny URLs is paid for too. An ordinary event's
+# few URLs use a few hundred characters of it, a long one's a few thousand.
+URL_SCRUB_BUDGET_PER_CALL: Final = 16384
+URL_MATCH_COST: Final = 16
+# The characters of text holding a ``//`` one hook call may search for URLs: the search alone
+# costs ~25 ms a megabyte, so this is ~6 ms. Past it, each further such string is ``[Filtered]``
+# whole. An error event's strings with a URL in them come to a few kilobytes.
+URL_SCAN_BUDGET_PER_CALL: Final = 262144
 URL_REDACTED_SEGMENT: Final = "{redacted}"
 URL_FILTERED_VALUE: Final = "[Filtered]"
 # A breadcrumb's non-JSON value is scrubbed as its repr, cut to this many characters.

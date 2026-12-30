@@ -5,7 +5,12 @@ from __future__ import annotations
 import pytest
 
 from platform_shared.core.sentry_constants import URL_MAX_LENGTH, URL_SEGMENT_MAX_LENGTH
-from platform_shared.core.url_text_scrubbing import is_token_like, scrub_path, scrub_url, scrub_urls_in_text
+from platform_shared.core.url_text_scrubbing import (
+    is_token_like,
+    scrub_path,
+    scrub_url,
+    scrub_urls_in_text,
+)
 
 _TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 _HEX = "3f2a9b7c1d4e5f60718293a4b5c6d7e8"
