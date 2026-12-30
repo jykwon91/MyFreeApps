@@ -31,6 +31,7 @@ _USES_SHARED_DATABASE = re.compile(r"MBK_TEST_POSTGRES_URL|\bPOSTGRES_URL\b|tran
 RUNS_DDL_IN_A_PRIVATE_DATABASE = frozenset({
     # The splitconsist261201 upgrade/downgrade tests. On the shared database they only
     # hold transactions IN ROW EXCLUSIVE MODE, as another worker's writer would.
+    "test_email_queue_attachment_text_migration_postgres.py",
     "test_split_consistency_migration_postgres.py",
 })
 
