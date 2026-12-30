@@ -1,4 +1,5 @@
 """Shared-backend test config — registers asyncio mode and a fresh in-memory DB."""
+import logging
 import threading
 from collections.abc import AsyncGenerator, Iterator
 
@@ -93,6 +94,17 @@ def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorageClient:
     transparency_store.reset_shared_storage_cache()
     donation_store.reset_donation_cache()
     return fake
+
+
+@pytest.fixture(autouse=True)
+def _isolate_http_client_logger_levels() -> Iterator[None]:
+    """``init_sentry`` raises the HTTP client loggers to WARNING for the process; a test that
+    starts it must not silence the ones after it that read httpx's INFO line."""
+    names = ("httpx", "httpx2", "httpcore")
+    saved = {name: logging.getLogger(name).level for name in names}
+    yield
+    for name, level in saved.items():
+        logging.getLogger(name).setLevel(level)
 
 
 @pytest.fixture(autouse=True)

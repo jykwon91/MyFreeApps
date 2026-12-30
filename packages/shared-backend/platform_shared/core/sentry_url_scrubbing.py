@@ -1,0 +1,95 @@
+"""Sentry hooks that keep the secrets and user input in URLs out of Sentry.
+
+``data_collection``'s ``url_query_params`` filters the query values of the fields the
+SDK owns, and ``sentry_path_scrubbing`` the paths of this app's own routes. Neither
+reaches a URL the app *called* or a URL written into text. These hooks do, with the
+rule of ``url_text_scrubbing``:
+
+- ``scrub_breadcrumb_urls``: every URL in a breadcrumb's message and data (httpx's
+  ``HTTP Request:`` line, the HTTP client's ``url``), and its fragment fields;
+- ``scrub_span_urls``: the name and attributes of an outgoing request's span (the name
+  is ``GET https://host/path``), and the fragment of any span;
+- ``scrub_event_urls`` and ``scrub_log_urls``: every URL in an event or a Sentry log,
+  which catches ``raise_for_status``'s exception text and a log line that formats a
+  URL. The incoming request's own URL is left to ``sentry_path_scrubbing``, and
+  breadcrumbs to their own hook.
+
+Each runs after the other scrubbers: it only removes text, so it can't bring back what
+they took out, and what they re-format from a log record is covered too.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import MutableMapping
+from typing import TypeVar
+
+from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint, Log, SpanJSON
+from sentry_sdk.utils import capture_internal_exception
+
+from platform_shared.core.sentry_constants import (
+    HTTP_CLIENT_SPAN_OP,
+    UNSCRUBBED_EVENT_FIELDS,
+    URL_FRAGMENT_KEYS,
+)
+from platform_shared.core.sentry_span_failsafe import withhold_span_urls
+from platform_shared.core.string_replacement import map_strings
+from platform_shared.core.url_text_scrubbing import scrub_path, scrub_urls_in_text
+
+_Value = TypeVar("_Value")
+_EVENT_FIELDS_SCRUBBED_ELSEWHERE = UNSCRUBBED_EVENT_FIELDS | {"request", "breadcrumbs"}
+
+
+def _drop_fragments(mapping: MutableMapping[str, _Value]) -> None:
+    for key in URL_FRAGMENT_KEYS:
+        mapping.pop(key, None)
+
+
+def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrumb | None:
+    """``before_breadcrumb``: the breadcrumb with its URLs reduced, or None, which drops it, if that failed."""
+    try:
+        data = crumb.get("data")
+        if isinstance(data, dict):
+            _drop_fragments(data)
+        map_strings(crumb, scrub_urls_in_text)
+    except Exception:
+        capture_internal_exception(sys.exc_info())
+        return None
+    return crumb
+
+
+def scrub_event_urls(event: Event, _hint: Hint) -> Event:
+    """``before_send``: an event with the URLs in its text reduced."""
+    for field in list(event):
+        if field not in _EVENT_FIELDS_SCRUBBED_ELSEWHERE:
+            event[field] = map_strings(event[field], scrub_urls_in_text)  # type: ignore[literal-required]
+    return event
+
+
+def scrub_log_urls(log: Log, _hint: Hint) -> Log:
+    """``before_send_log``: a Sentry log with the URLs in it reduced."""
+    map_strings(log, scrub_urls_in_text)
+    return log
+
+
+def scrub_span_urls(span: SpanJSON, _hint: Hint) -> SpanJSON:
+    """``before_send_span``: a span with no URL fragment, and an outgoing request's URLs reduced.
+
+    Sentry keeps the span as it was if this raises, so a failure drops what holds a URL instead.
+    """
+    try:
+        attributes = span.get("attributes", {})
+        _drop_fragments(attributes)
+        if attributes.get("sentry.op") == HTTP_CLIENT_SPAN_OP:
+            span["name"] = scrub_urls_in_text(span["name"])
+            for name in ("url.path", "http.target"):
+                if isinstance(path := attributes.get(name), str):
+                    attributes[name] = scrub_path(path)
+            span["attributes"] = map_strings(attributes, scrub_urls_in_text)  # type: ignore[typeddict-item]
+    except Exception:
+        capture_internal_exception(sys.exc_info())
+        withhold_span_urls(span)
+    return span
+
+
+__all__ = ["scrub_breadcrumb_urls", "scrub_event_urls", "scrub_log_urls", "scrub_span_urls"]

@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 import app.main
-from app.core.http_client_logging import quiet_http_client_loggers
+from platform_shared.core.http_client_logging import quiet_http_client_loggers
 from app.services.discovery.sources.jsearch import search
 from app.workers import discovery_scheduler_worker
 from tests.http_support import client_with_handler

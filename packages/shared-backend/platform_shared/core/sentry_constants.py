@@ -82,3 +82,27 @@ SECRET_PATH_VALUE_MIN_LENGTH: Final = 8
 SECRET_TEXT_VALUE_MIN_LENGTH: Final = 12
 # Event fields that hold deployment names, never request data.
 UNSCRUBBED_EVENT_FIELDS: Final = frozenset({"environment", "server_name", "release", "dist", "platform", "sdk"})
+
+# What a request URL keeps of its path when it goes to Sentry (see url_text_scrubbing):
+# a path segment is replaced when it looks like a capability token, never because of
+# where it sits. A piece of a segment (split at dots, so a feed's ``.ics`` and a JWT's
+# three parts are judged apart) is a token when it is made of token characters and is
+# at least this long and not a readable slug (words of letters or of digits joined by
+# hyphens)...
+URL_TOKEN_MIN_LENGTH: Final = 16
+# ...or when it is at least this long and plain letters and digits with both kinds
+# in it (``a8K2m9Qx``): a short token, where a numeric id or a word is not one.
+URL_MIXED_TOKEN_MIN_LENGTH: Final = 8
+URL_REDACTED_SEGMENT: Final = "{redacted}"
+URL_FILTERED_VALUE: Final = "[Filtered]"
+
+# What a span keeps nothing of when its scrub failed: the URL, the name copied from it,
+# the request's headers (the Referer holds a page's URL).
+FAILED_SPAN_NAME: Final = "[Filtered]"
+UNSAFE_SPAN_ATTRIBUTE_PREFIXES: Final = (
+    "url.", "http.request.header.", "http.url", "http.target", "http.route", "sentry.segment.name",
+)
+# Names whose value is a URL fragment: it never reaches a server, so only a user's own
+# pasted link or a client-side router holds one, and none of it is worth sending.
+URL_FRAGMENT_KEYS: Final = frozenset({"http.fragment", "url.fragment"})
+HTTP_CLIENT_SPAN_OP: Final = "http.client"
