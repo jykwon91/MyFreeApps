@@ -13,6 +13,7 @@ Usage:
     python -m app.cli backfill-landing-clips
     python -m app.cli backfill-micro-clips
     python -m app.cli backfill-posters
+    python -m app.cli sweep-abandoned-frames [--delete]
     python -m app.cli widen-source
     python -m app.cli discord-register-commands [--guild GUILD_ID]
     python -m app.cli discord-sync-emojis [--dry-run]
@@ -25,6 +26,7 @@ from pathlib import Path
 from app.cli.backfill_ingestion_ledger import run_backfill_ingestion_ledger
 from app.cli.command_help import print_commands
 from app.cli.reset_ingestion_chapter import run_reset_ingestion_chapter
+from app.cli.sweep_abandoned_frames import run_sweep_abandoned_frames
 from app.services.wow.feature_requests.feature_retention_service import purge_feature_request_data
 from app.services.wow.prices.house_price_survey import survey_item
 from app.services.wow.prices.price_fetch_error import PriceFetchError
@@ -461,6 +463,11 @@ def main() -> None:
         sys.exit(asyncio.run(run_backfill_ingestion_ledger(dry_run=bool(sys.argv[2:]))))
     elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or (sys.argv[3].isdecimal() and sys.argv[3].isascii())):
         sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
+    elif command == "sweep-abandoned-frames" and sys.argv[2:] in ([], ["--delete"]):
+        sys.exit(asyncio.run(run_sweep_abandoned_frames(delete=bool(sys.argv[2:]))))
+    elif command == "sweep-abandoned-frames":
+        print(f"Unknown argument(s) {sys.argv[2:]!r}. Usage: python -m app.cli sweep-abandoned-frames [--delete]")
+        sys.exit(1)
     elif command == "discord-register-commands":
         sys.exit(_run_discord_register_commands())
     elif command == "discord-sync-emojis":

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, DateTime, Result, case, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
@@ -306,6 +306,35 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
             )
     # Only an abandoned chapter has used every attempt: its refunded count is now one short of the limit.
     return sum(1 for _, attempts in refunded if attempts == MAX_CHAPTER_ATTEMPTS - 1)
+
+
+async def idle_abandoned_chapters(db: AsyncSession, *, idle_for: timedelta) -> list[tuple[str, int]]:
+    """(video id, chapter start) of the abandoned chapters nothing has touched for ``idle_for``.
+
+    Left out: a chapter some lineup row names (its objects are in use), however it came about.
+    Judged on the database clock. The rows come back locked (``FOR UPDATE``) until the caller's
+    transaction ends: a reset or a claim of one of them waits, so it can't re-ingest the chapter
+    between this read and the caller's delete.
+    """
+    has_lineup = (
+        select(Lineup.id)
+        .where(
+            Lineup.youtube_video_id == IngestionChapter.youtube_video_id,
+            Lineup.chapter_start_seconds == IngestionChapter.chapter_start_seconds,
+        )
+        .exists()
+    )
+    rows = await db.execute(
+        select(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
+        .where(
+            IngestionChapter.outcome == OUTCOME_ABANDONED,
+            IngestionChapter.updated_at < _db_clock() - idle_for,
+            ~has_lineup,
+        )
+        .order_by(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
+        .with_for_update(of=IngestionChapter)
+    )
+    return [(video_id, start) for video_id, start in rows.all()]
 
 
 async def reset_abandoned_chapters(

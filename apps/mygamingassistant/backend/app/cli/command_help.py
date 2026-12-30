@@ -18,6 +18,8 @@ COMMAND_HELP_LINES: tuple[str, ...] = (
     "                         — adopt videos the sync half-ingested before the ledger, so the next sync finishes them",
     "  reset-ingestion-chapter <video id> [chapter start seconds]",
     "                         — retry a video's abandoned chapter(s) on the next sync",
+    "  sweep-abandoned-frames [--delete]",
+    "                         — list, or with --delete remove, the storage objects abandoned chapters left (run in the api container)",
     "  discord-register-commands [--guild GUILD_ID]",
     "                         — register slash commands with Discord (no-op when DISCORD_ENABLED=false)",
     "  discord-sync-emojis [--dry-run]",
