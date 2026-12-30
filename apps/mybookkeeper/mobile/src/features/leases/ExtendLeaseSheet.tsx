@@ -1,6 +1,7 @@
 import { useGetApplicantByIdQuery } from "@mybookkeeper/api-client/store/applicantsApi";
 import { useExtendSignedLeaseMutation, useGetSignedLeaseByIdQuery } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, confirmDiscard, FieldError, FormField, KeyboardAwareScroll, type KeyboardAwareScrollRef, LoadingButton, SheetModal, SwitchRow, useMotion, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
@@ -152,6 +153,7 @@ export default function ExtendLeaseSheet({ leaseId, applicantId, tenantName, end
           editable={!isBusy}
           hint={LEASE_MESSAGES.extensionNoteHint}
           label={LEASE_MESSAGES.extensionNote}
+          counter={characterCount(note, EXTENSION_NOTE_MAX_LENGTH)}
           maxLength={EXTENSION_NOTE_MAX_LENGTH}
           multiline
           onChangeText={setNote}

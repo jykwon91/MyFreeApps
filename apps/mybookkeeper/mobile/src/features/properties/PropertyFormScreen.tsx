@@ -9,6 +9,7 @@ import { decimalTextForKeypad } from "@mybookkeeper/api-client/utils/decimalText
 import { cleanPurchasePrice } from "@mybookkeeper/api-client/utils/purchasePrice";
 import { RENTED_SINCE_MESSAGES } from "@mybookkeeper/api-client/constants/rentedSince";
 import { depreciationInputChanges, landValueProblem, placedInServiceProblem, showsDepreciationInputs } from "@mybookkeeper/api-client/utils/depreciationInputs";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -122,6 +123,7 @@ export default function PropertyFormScreen({ original }: { original: Property | 
             editable={!locked}
             error={errorFor("state")}
             label={MESSAGES.state}
+            counter={characterCount(form.state, PROPERTY_STATE_LENGTH)}
             maxLength={PROPERTY_STATE_LENGTH}
             onChangeText={(text) => edit("state", text)}
             placeholder={MESSAGES.statePlaceholder}

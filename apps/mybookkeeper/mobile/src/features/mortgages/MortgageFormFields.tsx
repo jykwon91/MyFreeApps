@@ -2,6 +2,7 @@ import { mortgageProblemMessages } from "@mybookkeeper/api-client/constants/mort
 import type { MortgageFormProblems } from "@mybookkeeper/api-client/types/mortgage/mortgage-form-problems";
 import type { MortgageFormValues } from "@mybookkeeper/api-client/types/mortgage/mortgage-form-values";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { ChoiceGroup, FIELD_PRESETS, FormField, useFieldChain, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import {
@@ -44,7 +45,7 @@ export default function MortgageFormFields({ values, onChange, problems, isBusy,
 
   return (
     <>
-      <FormField {...fields.field("lender")} editable={!isBusy} hint={MESSAGES.lenderHint} label={MESSAGES.lender} maxLength={MORTGAGE_TEXT_MAX_LENGTH} onChangeText={(text) => onChange("lender", text)} value={values.lender} />
+      <FormField {...fields.field("lender")} editable={!isBusy} hint={MESSAGES.lenderHint} label={MESSAGES.lender} counter={characterCount(values.lender, MORTGAGE_TEXT_MAX_LENGTH)} maxLength={MORTGAGE_TEXT_MAX_LENGTH} onChangeText={(text) => onChange("lender", text)} value={values.lender} />
       <FormField
         {...FIELD_PRESETS.decimal}
         {...fields.field("interestRate")}
@@ -100,6 +101,7 @@ export default function MortgageFormFields({ values, onChange, problems, isBusy,
         editable={!isBusy}
         hint={MESSAGES.accountHint}
         label={MESSAGES.accountNumber}
+        counter={characterCount(values.accountNumber, MORTGAGE_TEXT_MAX_LENGTH)}
         maxLength={MORTGAGE_TEXT_MAX_LENGTH}
         onChangeText={(text) => onChange("accountNumber", text)}
         value={values.accountNumber}
@@ -108,6 +110,7 @@ export default function MortgageFormFields({ values, onChange, problems, isBusy,
         {...fields.target("notes")}
         editable={!isBusy}
         label={MESSAGES.notes}
+        counter={characterCount(values.notes, MORTGAGE_NOTES_MAX_LENGTH)}
         maxLength={MORTGAGE_NOTES_MAX_LENGTH}
         multiline
         onChangeText={(text) => onChange("notes", text)}

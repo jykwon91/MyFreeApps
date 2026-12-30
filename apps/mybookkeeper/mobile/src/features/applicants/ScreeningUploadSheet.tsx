@@ -1,6 +1,7 @@
 import { useUploadScreeningResultMutation } from "@mybookkeeper/api-client/store/screeningApi";
 import { ADVERSE_OUTCOMES, SCREENING_UPLOAD_OUTCOMES } from "@mybookkeeper/api-client/constants/screeningStatus";
 import type { ScreeningStatus } from "@mybookkeeper/api-client/types/applicant/screening-status";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, confirmDiscard, filePart, FormField, KeyboardAwareScroll, LoadingButton, OptionRow, SheetModal, useTheme, useToast } from "@platform/mobile";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -103,6 +104,7 @@ export default function ScreeningUploadSheet({ applicantId, isOpen, onClose }: {
             editable={!isUploading}
             hint={`${SCREENING_MESSAGES.reasonHint} ${reason.length}/${SCREENING_REASON_MAX_LENGTH}`}
             label={SCREENING_MESSAGES.reason}
+            counter={characterCount(reason, SCREENING_REASON_MAX_LENGTH)}
             maxLength={SCREENING_REASON_MAX_LENGTH}
             multiline
             onChangeText={setReason}

@@ -1,5 +1,6 @@
 import { ORGANIZATION_NAME_MAX_LENGTH, ORGANIZATION_NAME_PROBLEM_MESSAGES } from "@mybookkeeper/api-client/constants/organizationName";
 import { organizationNameProblem } from "@mybookkeeper/api-client/utils/organizationNameProblem";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, FormSheet, FormSheetCancelButton, LoadingButton } from "@platform/mobile";
 import { useRef, useState } from "react";
 import { WORKSPACE_MESSAGES as MESSAGES } from "../../constants/workspace";
@@ -43,6 +44,7 @@ export default function CreateWorkspaceSheet({ onClose, onCreate }: CreateWorksp
         error={nameError}
         hint={MESSAGES.nameHint}
         label={MESSAGES.name}
+        counter={characterCount(name, ORGANIZATION_NAME_MAX_LENGTH)}
         maxLength={ORGANIZATION_NAME_MAX_LENGTH}
         onChangeText={setName}
         onSubmitEditing={() => void submit()}

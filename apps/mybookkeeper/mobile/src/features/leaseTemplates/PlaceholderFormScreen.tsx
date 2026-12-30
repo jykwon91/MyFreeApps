@@ -4,6 +4,7 @@ import type { LeasePlaceholderFormField } from "@mybookkeeper/api-client/types/l
 import type { LeasePlaceholderFormValues } from "@mybookkeeper/api-client/types/lease/lease-placeholder-form-values";
 import type { LeasePlaceholderInputType } from "@mybookkeeper/api-client/types/lease/lease-placeholder-input-type";
 import { placeholderDirtyFields, placeholderFormProblems, placeholderToFormValues } from "@mybookkeeper/api-client/utils/leasePlaceholderForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SwitchRow, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -52,6 +53,7 @@ export default function PlaceholderFormScreen({ templateId, placeholder }: Place
           error={labelProblem}
           hint={MESSAGES.labelHint}
           label={MESSAGES.label}
+          counter={characterCount(values.display_label, LEASE_PLACEHOLDER_LABEL_MAX_LENGTH)}
           maxLength={LEASE_PLACEHOLDER_LABEL_MAX_LENGTH}
           onChangeText={(text) => edit("display_label", text)}
           required
@@ -66,6 +68,7 @@ export default function PlaceholderFormScreen({ templateId, placeholder }: Place
           error={defaultProblem}
           hint={MESSAGES.defaultSourceHint}
           label={MESSAGES.defaultSource}
+          counter={characterCount(values.default_source, LEASE_PLACEHOLDER_DEFAULT_SOURCE_MAX_LENGTH)}
           maxLength={LEASE_PLACEHOLDER_DEFAULT_SOURCE_MAX_LENGTH}
           onChangeText={(text) => edit("default_source", text)}
           value={values.default_source}

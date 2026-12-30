@@ -5,6 +5,7 @@ import type { UtilityServiceType } from "@mybookkeeper/api-client/types/utility/
 import { BENCHMARK_NOTES_MAX_LENGTH, BENCHMARK_SOURCE_MAX_LENGTH } from "@mybookkeeper/api-client/constants/benchmarkForm";
 import { isFlatService, marketRateFormProblems, marketRateToFormValues } from "@mybookkeeper/api-client/utils/marketRateForm";
 import { localToday } from "@platform/core/utils/localToday";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useRef, useState } from "react";
 
@@ -64,12 +65,13 @@ export default function MarketRateForm({ serviceType, existing }: MarketRateForm
         hint={MESSAGES.sourceHint}
         label={MESSAGES.source}
         error={problems.source}
+        counter={characterCount(values.source, BENCHMARK_SOURCE_MAX_LENGTH)}
         maxLength={BENCHMARK_SOURCE_MAX_LENGTH}
         onChangeText={(text) => set("source", text)}
         value={values.source}
       />
       <OptionalDateField disabled={locked} error={problems.observedOn} label={MESSAGES.observedOn} maximumDate={new Date()} onChange={(iso) => set("observedOn", iso ?? "")} required startsAt={new Date()} value={values.observedOn || null} />
-      <FormField {...fields.target("notes")} editable={!locked} error={problems.notes} label={MESSAGES.notes} maxLength={BENCHMARK_NOTES_MAX_LENGTH} multiline onChangeText={(text) => set("notes", text)} value={values.notes} />
+      <FormField {...fields.target("notes")} editable={!locked} error={problems.notes} label={MESSAGES.notes} counter={characterCount(values.notes, BENCHMARK_NOTES_MAX_LENGTH)} maxLength={BENCHMARK_NOTES_MAX_LENGTH} multiline onChangeText={(text) => set("notes", text)} value={values.notes} />
       <LoadingButton disabled={locked} isLoading={isSaving} loadingText={MESSAGES.saving} onPress={submit}>
         {MESSAGES.save}
       </LoadingButton>

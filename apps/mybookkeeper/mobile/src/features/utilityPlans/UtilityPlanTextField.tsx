@@ -1,5 +1,6 @@
 import type { UtilityPlanFormProblems } from "@mybookkeeper/api-client/types/utility/utility-plan-form-problems";
 import type { UtilityPlanFormValues } from "@mybookkeeper/api-client/types/utility/utility-plan-form-values";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { type FieldPreset, FormField } from "@platform/mobile";
 import type { UtilityPlanFieldChange } from "../../types/UtilityPlanFieldChange";
 import type { UtilityPlanTextFieldName } from "../../types/UtilityPlanTextFieldName";
@@ -28,6 +29,7 @@ export default function UtilityPlanTextField({ field, label, values, onChange, p
       error={problems[field]}
       hint={hint}
       label={label}
+      counter={maxLength === undefined ? undefined : characterCount(values[field], maxLength)}
       maxLength={maxLength}
       onChangeText={(text) => onChange(field, text)}
       placeholder={placeholder}

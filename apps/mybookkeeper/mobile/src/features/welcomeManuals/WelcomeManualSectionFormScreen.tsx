@@ -3,6 +3,7 @@ import type { WelcomeManualResponse } from "@mybookkeeper/api-client/types/welco
 import type { WelcomeManualSectionFormValues } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-section-form-values";
 import type { WelcomeManualSectionResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-section-response";
 import { sectionProblems } from "@mybookkeeper/api-client/utils/welcomeManualProblems";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 
@@ -44,6 +45,7 @@ export default function WelcomeManualSectionFormScreen({ manual, original }: Wel
           editable={!locked}
           error={form.errorFor("title")}
           label={MESSAGES.titleLabel}
+          counter={characterCount(values.title, WELCOME_MANUAL_SECTION_TITLE_MAX_LENGTH)}
           maxLength={WELCOME_MANUAL_SECTION_TITLE_MAX_LENGTH}
           onChangeText={(text) => edit("title", text)}
           required

@@ -1,4 +1,5 @@
 import type { ReplyTemplate } from "@mybookkeeper/api-client/types/inquiry/reply-template";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, confirmDiscard, FormField, LoadingButton, ScrollWithPinnedBar, useConfirmLeave, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
@@ -75,6 +76,7 @@ export default function ReplyTemplateForm({ original }: { original: ReplyTemplat
         error={nameError}
         hint={MESSAGES.nameHint}
         label={MESSAGES.nameLabel}
+        counter={characterCount(values.name, REPLY_TEMPLATE_NAME_MAX_LENGTH)}
         maxLength={REPLY_TEMPLATE_NAME_MAX_LENGTH}
         onChangeText={(name) => edit("name", name)}
         required
@@ -85,6 +87,7 @@ export default function ReplyTemplateForm({ original }: { original: ReplyTemplat
         {...fieldProps("subject")}
         error={hasTried ? problems.subject : undefined}
         label={MESSAGES.subject}
+        counter={characterCount(values.subject, REPLY_TEMPLATE_SUBJECT_MAX_LENGTH)}
         maxLength={REPLY_TEMPLATE_SUBJECT_MAX_LENGTH}
         onChangeText={(subject) => edit("subject", subject)}
         required
@@ -97,6 +100,7 @@ export default function ReplyTemplateForm({ original }: { original: ReplyTemplat
         hint={messageHint}
         inputStyle={{ minHeight: REPLY_TEMPLATE_BODY_MIN_HEIGHT }}
         label={MESSAGES.message}
+        counter={characterCount(values.body, REPLY_TEMPLATE_BODY_MAX_LENGTH)}
         maxLength={REPLY_TEMPLATE_BODY_MAX_LENGTH}
         multiline
         onChangeText={(body) => edit("body", body)}

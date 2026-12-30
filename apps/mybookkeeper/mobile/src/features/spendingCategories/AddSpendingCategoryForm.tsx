@@ -1,3 +1,4 @@
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FIELD_PRESETS, FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { type ComponentRef, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
@@ -33,6 +34,7 @@ export default function AddSpendingCategoryForm() {
         {...FIELD_PRESETS.otherDetails}
         autoCapitalize="sentences"
         label={MESSAGES.addLabel}
+        counter={characterCount(name, SPENDING_CATEGORY_NAME_MAX_LENGTH)}
         maxLength={SPENDING_CATEGORY_NAME_MAX_LENGTH}
         onChangeText={edit}
         onSubmitEditing={() => void submit()}

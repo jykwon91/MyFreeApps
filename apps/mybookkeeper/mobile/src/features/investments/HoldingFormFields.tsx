@@ -6,6 +6,7 @@ import type { HoldingFormValues } from "@mybookkeeper/api-client/types/investmen
 import type { SecurityType } from "@mybookkeeper/api-client/types/investments/security-type";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { ChoiceGroup, FIELD_PRESETS, FormField, type FieldChain, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { INVESTMENTS_SCREEN_MESSAGES as MESSAGES } from "../../constants/investments";
@@ -51,6 +52,7 @@ export default function HoldingFormFields({ values, problems, accounts, chain, d
         error={problemText("ticker")}
         hint={MSG.tickerHint}
         label={MSG.fieldTicker}
+        counter={characterCount(values.ticker, HOLDING_TICKER_MAX_LENGTH)}
         maxLength={HOLDING_TICKER_MAX_LENGTH}
         onChangeText={(ticker) => onChange("ticker", ticker)}
         placeholder={MESSAGES.tickerPlaceholder}
@@ -61,6 +63,7 @@ export default function HoldingFormFields({ values, problems, accounts, chain, d
         editable={!isDisabled}
         error={problemText("name")}
         label={MSG.fieldName}
+        counter={characterCount(values.name, HOLDING_NAME_MAX_LENGTH)}
         maxLength={HOLDING_NAME_MAX_LENGTH}
         onChangeText={(name) => onChange("name", name)}
         value={values.name}
