@@ -275,17 +275,18 @@ def build_seed_admin_hook(
             return
 
         if not is_valid_seed_email(email):
+            # Never echo the value: a mistyped address is still the operator's.
             if production:
                 raise SeedAdminInvalidEmailError(
-                    f"SEED_ADMIN_EMAIL={email!r} is not a valid email address. "
+                    "SEED_ADMIN_EMAIL is not a valid email address. "
                     "fastapi-users serializes users through an EmailStr field, "
                     "so an invalid address makes GET /users/me 500 for this "
                     "account. Set a valid address in backend/.env.docker."
                 )
             logger.error(
-                "seed_admin: SEED_ADMIN_EMAIL=%r is not a valid email address "
-                "— skipping seed. GET /users/me would 500 for this account.",
-                email,
+                "seed_admin: SEED_ADMIN_EMAIL is not a valid email address "
+                "— skipping seed. GET /users/me would 500 for this account. "
+                "(Value not logged.)"
             )
             return
 

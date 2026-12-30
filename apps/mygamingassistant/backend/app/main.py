@@ -162,21 +162,21 @@ async def _seed_operator_if_configured() -> None:
     # operator with an invalid address (e.g. dev@localhost — no dot in domain)
     # makes GET /users/me raise ResponseValidationError → 500 on every
     # authenticated request. Fail loud in prod; in dev, log loudly and skip the
-    # seed rather than create a broken operator.
+    # seed rather than create a broken operator. Never echo the value: a
+    # mistyped address is still the operator's, and both messages reach Sentry.
     if not is_valid_seed_email(email):
         if settings.environment == "production":
             raise SeedUserInvalidEmailError(
-                f"SEED_USER_EMAIL={email!r} is not a valid email address. "
+                "SEED_USER_EMAIL is not a valid email address. "
                 "fastapi-users serializes the operator through an EmailStr "
                 "field, so an invalid address makes GET /users/me return 500 "
                 "on every authenticated request. Set a valid SEED_USER_EMAIL "
                 "in apps/mygamingassistant/backend/.env.docker."
             )
         logger.error(
-            "_on_startup: SEED_USER_EMAIL=%r is not a valid email address "
+            "_on_startup: SEED_USER_EMAIL is not a valid email address "
             "— skipping seed. GET /users/me would 500 for this operator. "
-            "Set a valid SEED_USER_EMAIL (e.g. dev@example.com).",
-            email,
+            "Set a valid SEED_USER_EMAIL (e.g. dev@example.com). (Value not logged.)"
         )
         return
 

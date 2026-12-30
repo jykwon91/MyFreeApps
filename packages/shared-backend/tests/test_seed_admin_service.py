@@ -276,6 +276,27 @@ class TestBuildSeedAdminHook:
             await hook()
 
     @pytest.mark.asyncio
+    async def test_invalid_email_raises_in_prod_without_echoing_value(self, caplog):
+        hook, _ = _hook(
+            email="owner.private@localhost", password_hash=VALID_HASH,
+            environment="production",
+        )
+        with caplog.at_level(logging.DEBUG), pytest.raises(SeedAdminInvalidEmailError) as exc_info:
+            await hook()
+        assert "SEED_ADMIN_EMAIL" in str(exc_info.value)
+        assert "owner.private" not in str(exc_info.value)
+        assert "owner.private" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_invalid_email_skips_in_dev_without_logging_value(self, caplog):
+        hook, db = _hook(email="owner.private@localhost", password_hash=VALID_HASH)
+        with caplog.at_level(logging.DEBUG):
+            await hook()
+        db.execute.assert_not_called()
+        assert "SEED_ADMIN_EMAIL is not a valid email address" in caplog.text
+        assert "owner.private" not in caplog.text
+
+    @pytest.mark.asyncio
     async def test_invalid_hash_raises_in_prod_without_echoing_value(self):
         hook, _ = _hook(
             email="admin@example.com", password_hash="plaintext-oops",
