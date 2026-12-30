@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { Text, useColorScheme } from "react-native";
 import { useTabScreenOptions } from "../hooks/useTabScreenOptions";
+import { renderTabScreenHeader } from "../utils/renderTabScreenHeader";
 import { darkColors, lightColors } from "../theme/colors";
 import type { TabScreenOptionsSettings } from "../types/TabScreenOptionsSettings";
 
@@ -10,23 +11,23 @@ jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({
 }));
 
 function OptionsProbe({ settings }: { settings?: TabScreenOptionsSettings }) {
-  return <Text>{JSON.stringify(useTabScreenOptions(settings))}</Text>;
+  const options = useTabScreenOptions(settings);
+  return <Text>{JSON.stringify({ ...options, hasOwnHeader: options.header === renderTabScreenHeader })}</Text>;
 }
 
 function expectedFor(colors: typeof lightColors) {
   return {
-    headerStyle: { backgroundColor: colors.card },
-    headerTintColor: colors.foreground,
     tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
     tabBarActiveTintColor: colors.primary,
     tabBarInactiveTintColor: colors.mutedForeground,
     tabBarIconStyle: { display: "none" },
     sceneStyle: { backgroundColor: colors.background },
+    hasOwnHeader: true,
   };
 }
 
 function shownOptions() {
-  return JSON.parse(String(screen.getByText(/headerStyle/).props.children));
+  return JSON.parse(String(screen.getByText(/tabBarStyle/).props.children));
 }
 
 describe("useTabScreenOptions", () => {
