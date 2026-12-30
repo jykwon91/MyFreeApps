@@ -4,13 +4,15 @@ from __future__ import annotations
 import asyncio
 import sys
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy import delete as sql_delete
+from sqlalchemy import event
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import cli
@@ -28,6 +30,23 @@ from app.repositories.game import ingestion_ledger_repo
 from app.services.ingestion import abandoned_frame_sweep
 
 _LONG_AGO = datetime.now(timezone.utc) - ABANDONED_SWEEP_IDLE - timedelta(hours=1)
+_PREFIX = "swp"
+_REAL_IDLE_ABANDONED = ingestion_ledger_repo.idle_abandoned_chapters
+
+
+@pytest.fixture(autouse=True)
+def _only_this_tests_chapters():
+    """A shared dev database may hold abandoned chapters of its own: the sweep sees only the ones these tests make.
+
+    The real query still runs (its locks and ordering included); only its result is filtered.
+    """
+
+    async def _scoped(db: AsyncSession, *, idle_for: timedelta) -> list[tuple[str, int]]:
+        rows = await _REAL_IDLE_ABANDONED(db, idle_for=idle_for)
+        return [(video_id, start) for video_id, start in rows if video_id.startswith(_PREFIX)]
+
+    with patch.object(ingestion_ledger_repo, "idle_abandoned_chapters", _scoped):
+        yield
 
 
 class _FakeStorage:
@@ -37,11 +56,13 @@ class _FakeStorage:
         self.keys = set(keys)
         self.refuse = refuse
         self.delete_calls: list[list[str]] = []
+        self.on_delete: Callable[[], None] = lambda: None
 
     def list_keys(self, prefix: str) -> list[str]:
         return sorted(key for key in self.keys if key.startswith(prefix))
 
     def delete_files(self, keys: list[str]) -> list[str]:
+        self.on_delete()
         self.delete_calls.append(list(keys))
         failed = [key for key in keys if key in self.refuse]
         self.keys -= set(keys) - set(failed)
@@ -49,7 +70,7 @@ class _FakeStorage:
 
 
 def _video_id() -> str:
-    return f"swp{uuid.uuid4().hex[:12]}"
+    return f"{_PREFIX}{uuid.uuid4().hex[:12]}"
 
 
 async def _chapter(
@@ -157,7 +178,7 @@ def test_the_command_defaults_to_a_dry_run(monkeypatch: pytest.MonkeyPatch, argv
     assert exit_info.value.code == 0 and seen == [expected]
 
 
-@pytest.mark.parametrize("argv", [["--dry-run"], ["--delete", "x"], ["delete"]])
+@pytest.mark.parametrize("argv", [["--dry-run"], ["--delete", "x"], ["delete"], ["--del"], ["--delet"]])
 def test_an_unknown_flag_never_deletes(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
@@ -233,13 +254,65 @@ async def test_the_command_exits_zero_when_every_delete_succeeds(committed_aband
 
 
 @pytest.mark.asyncio
-async def test_a_reset_and_a_claim_wait_while_a_sweep_holds_the_chapter(committed_abandoned_chapter) -> None:
-    """A reset (and the claim that follows it) can't land between the sweep's read and its delete."""
+async def test_the_command_announces_every_key_before_it_deletes_any(
+    committed_abandoned_chapter, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sessions, video_id = committed_abandoned_chapter
+    storage = _FakeStorage([f"pending/{video_id}/90-stand.png", f"pending/{video_id}/90-aim.png"])
+    announced_at_delete: list[int] = []
+    storage.on_delete = lambda: announced_at_delete.append(capsys.readouterr().out.count("  deleting "))
+
+    assert await _run_command(sessions, storage, delete=True) == 0
+
+    assert announced_at_delete == [2]
+
+
+@pytest.mark.asyncio
+async def test_the_chapters_are_locked_in_key_order(db: AsyncSession) -> None:
+    """Two sweeps (or a sweep and a reset) lock rows in one order, so they can't deadlock each other."""
+    statements: list[str] = []
+
+    def _capture(conn, cursor, statement, parameters, context, executemany) -> None:
+        statements.append(statement)
+
+    connection = db.get_bind()
+    event.listen(connection, "before_cursor_execute", _capture)
+    try:
+        await _REAL_IDLE_ABANDONED(db, idle_for=ABANDONED_SWEEP_IDLE)
+    finally:
+        event.remove(connection, "before_cursor_execute", _capture)
+
+    (sql,) = [sql for sql in statements if "FROM ingestion_chapter" in sql]
+    assert "ORDER BY ingestion_chapter.youtube_video_id, ingestion_chapter.chapter_start_seconds" in sql
+    assert sql.index("ORDER BY") < sql.index("FOR UPDATE")
+
+
+@pytest.mark.asyncio
+async def test_a_claim_waits_while_a_sweep_holds_the_chapter_then_finds_it_abandoned(
+    committed_abandoned_chapter,
+) -> None:
+    sessions, video_id = committed_abandoned_chapter
+    async with sessions() as sweeper, sessions() as syncing:
+        assert (video_id, 90) in await ingestion_ledger_repo.idle_abandoned_chapters(
+            sweeper, idle_for=ABANDONED_SWEEP_IDLE
+        )
+        claim = asyncio.create_task(ingestion_ledger_repo.claim_chapter(syncing, video_id, 90))
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(asyncio.shield(claim), 0.5)
+
+        await sweeper.commit()
+
+        assert await asyncio.wait_for(claim, 5) is None  # abandoned stays abandoned; no sync takes it
+
+
+@pytest.mark.asyncio
+async def test_a_reset_waits_while_a_sweep_holds_the_chapter(committed_abandoned_chapter) -> None:
+    """A reset can't land between the sweep's read and its delete."""
     sessions, video_id = committed_abandoned_chapter
     async with sessions() as sweeper, sessions() as operator:
-        assert await ingestion_ledger_repo.idle_abandoned_chapters(sweeper, idle_for=ABANDONED_SWEEP_IDLE) == [
-            (video_id, 90)
-        ]
+        assert (video_id, 90) in await ingestion_ledger_repo.idle_abandoned_chapters(
+            sweeper, idle_for=ABANDONED_SWEEP_IDLE
+        )
         reset = asyncio.create_task(
             ingestion_ledger_repo.reset_abandoned_chapters(operator, video_id, start_seconds=90, now=_LONG_AGO)
         )
