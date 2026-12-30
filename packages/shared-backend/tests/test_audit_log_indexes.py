@@ -30,12 +30,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _ERASURE_INDEX = "ix_audit_changed_by_record"
 _ERASURE_COLUMNS = ["changed_by", "table_name", "record_id"]
 
-# Apps whose audit_logs still lack an index the model declares. The owner has
-# put mygamingassistant off-limits for now; it needs the same migration as the
-# other apps. Remove it here when that lands (the last test below insists).
-_MIGRATION_PENDING = {"mygamingassistant": {_ERASURE_INDEX}}
-
-
 def _versions_dirs() -> dict[str, Path]:
     dirs = {
         path.parents[2].name: path
@@ -95,11 +89,5 @@ async def test_erasure_queries_use_the_index(engine: AsyncEngine) -> None:
 
 @pytest.mark.parametrize("app", sorted(_VERSIONS))
 def test_migrations_create_every_model_index(app: str) -> None:
-    missing = _MODEL_INDEXES - _created_indexes(_VERSIONS[app]) - _MIGRATION_PENDING.get(app, set())
+    missing = _MODEL_INDEXES - _created_indexes(_VERSIONS[app])
     assert not missing, f"{app}'s alembic migrations never create {sorted(missing)} on audit_logs"
-
-
-@pytest.mark.parametrize("app", sorted(_MIGRATION_PENDING))
-def test_pending_apps_are_still_pending(app: str) -> None:
-    landed = _MIGRATION_PENDING[app] & _created_indexes(_VERSIONS[app])
-    assert not landed, f"{app} now creates {sorted(landed)}: remove it from _MIGRATION_PENDING"
