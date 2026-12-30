@@ -12,15 +12,12 @@ import app.models
 from app.db.base import Base
 
 _SENDING_ACCOUNT_REASON = (
-    "added NOT VALID (rows from before the column existed have no sender), which a model CheckConstraint can't say; "
-    "see alembic/versions/sendclaimacct261106_add_send_claim_gmail_address.py"
+    "tests create rows from before sender_gmail_address existed (status 'sending', no address), which the CHECK "
+    "refuses; see alembic/versions/sendclaimacct261106_add_send_claim_gmail_address.py"
 )
 _DATABASE_ONLY_CHECKS = {
     ("inquiry_reply_sends", "chk_inquiry_reply_send_sending_account"): _SENDING_ACCOUNT_REASON,
     ("pending_rent_receipts", "chk_pending_rent_receipt_sending_account"): _SENDING_ACCOUNT_REASON,
-    ("listings", "chk_listing_amenities_is_array"): (
-        "jsonb_typeof() is PostgreSQL-only and the SQLite-backed unit tests build their tables from the models"
-    ),
 }
 
 

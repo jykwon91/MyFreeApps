@@ -95,9 +95,13 @@ def find_check_drift(
     and every database CHECK the models don't declare.
 
     ``database_only`` names the CHECKs that deliberately live only in a migration, each with its reason. An entry
-    the database no longer has, or that a model now declares, is a finding too, so the list can't go stale.
+    the database no longer has, or that a model now declares, is a finding too, so the list can't go stale. A blank
+    reason is a ``ValueError``.
     """
     allowed = database_only or {}
+    unexplained = sorted(key for key, reason in allowed.items() if not reason.strip())
+    if unexplained:
+        raise ValueError(f"database-only CHECKs need a reason: {unexplained}")
     database = database_check_texts(connection)
     findings: list[CheckDriftFinding] = []
     for key, stored in sorted(database.items()):

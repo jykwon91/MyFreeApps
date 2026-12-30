@@ -80,7 +80,7 @@ class TestEncryptedColumnsMaskedInAuditLog:
 
 
 class TestCheckConstraintsMatchMigrations:
-    """Every app's suite compares the CHECKs its models declare with its migrated database.
+    """Every app's suite compares the CHECKs its models declare with its migrated database, in both directions.
 
     Alembic's own comparison ignores what a CHECK says. The comparison needs the app's own models and
     database, so it runs in each app's ``tests/test_check_constraints_match_migrations.py``; this checks that

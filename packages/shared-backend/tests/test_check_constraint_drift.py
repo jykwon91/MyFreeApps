@@ -215,6 +215,17 @@ def test_a_database_only_check_with_a_reason_passes(make_table) -> None:
     )
 
 
+@pytest.mark.parametrize("reason", ["", "   "])
+def test_a_database_only_entry_without_a_reason_is_refused(make_table, reason: str) -> None:
+    table = make_table("a > 0")
+    with pytest.raises(ValueError, match=rf"need a reason.*{table}"):
+        assert_checks_match_database(
+            _table_without_checks(table),
+            migrated_database_url(POSTGRES_URL_ENV),
+            database_only={(table, "probe_check"): reason},
+        )
+
+
 def test_a_database_only_entry_the_database_no_longer_has_fails(make_table) -> None:
     table = make_table("a > 0")
     with pytest.raises(AssertionError, match=rf"{table}\.gone_check: listed as database-only, but the database no longer has it"):

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.base import Base
-from app.models.organization.organization_member import ORG_ROLES_SQL
+from app.core.org_role_enums import ORG_ROLES_SQL
 
 
 class OrganizationInvite(Base):

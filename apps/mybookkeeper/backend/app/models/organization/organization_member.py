@@ -1,4 +1,3 @@
-import enum
 import uuid
 from datetime import datetime, timezone
 
@@ -6,19 +5,10 @@ from sqlalchemy import CheckConstraint, String, DateTime, ForeignKey, UniqueCons
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
-from platform_shared.core.sql_in_list import sql_in_list
-
+from app.core.org_role_enums import ORG_ROLES_SQL, OrgRole
 from app.db.base import Base
 
-
-class OrgRole(str, enum.Enum):
-    OWNER = "owner"
-    ADMIN = "admin"
-    USER = "user"
-    VIEWER = "viewer"
-
-
-ORG_ROLES_SQL = sql_in_list(tuple(role.value for role in OrgRole))
+__all__ = ["OrgRole", "OrganizationMember"]  # OrgRole is imported from here across the app
 
 
 class OrganizationMember(Base):
