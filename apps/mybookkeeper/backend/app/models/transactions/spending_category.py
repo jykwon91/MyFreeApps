@@ -62,18 +62,13 @@ class SpendingCategory(Base):
     __table_args__ = (
         # A live (non-archived) name must be unique per org.  Archived
         # categories can share a name with a live one — the user deleted and
-        # re-created it.
+        # re-created it.  Its leading organization_id also serves the
+        # live-only list and count.
         Index(
             "uq_spending_category_name_live",
             "organization_id",
             "name",
             unique=True,
-            postgresql_where=text("archived_at IS NULL"),
-        ),
-        # Partial index on live rows — the list page never touches archived.
-        Index(
-            "ix_spending_category_org_live",
-            "organization_id",
             postgresql_where=text("archived_at IS NULL"),
         ),
         CheckConstraint(
