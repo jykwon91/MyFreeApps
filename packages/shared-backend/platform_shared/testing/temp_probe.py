@@ -47,9 +47,9 @@ def _identifier(name: str) -> str:
 
 
 _LITERALS_AND_QUOTED_IDENTIFIERS = (
-    r"[eE]'(?:[^'\\]|\\.|'')*'"  # an escape string: a backslash escapes the quote
+    r"(?<![\w$])[eE]'(?:[^'\\]|\\.|'')*'"  # an escape string (not the end of a word: ESCAPE'\')
     r"|'(?:[^']|'')*'"
-    r"|\$(?P<tag>\w*)\$.*?\$(?P=tag)\$"  # dollar-quoted
+    r"|(?<![\w$])\$(?P<tag>(?:[A-Za-z_]\w*)?)\$.*?\$(?P=tag)\$"  # dollar-quoted
     r'|"(?:[^"]|"")*"'
 )
 

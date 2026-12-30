@@ -23,6 +23,13 @@ from platform_shared.testing.temp_probe import without_schema_qualifier
         pytest.param("status <> $q$public.t.x$q$", "status <> $q$public.t.x$q$", id="dollar-quoted"),
         pytest.param("status <> 'public.t.x' AND public.t.id > 0", "status <> 'public.t.x' AND t.id > 0", id="literal-then-qualified"),
         pytest.param('"it\'s" = 1 AND public.t.id > 0', '"it\'s" = 1 AND t.id > 0', id="quote-inside-a-quoted-identifier"),
+        pytest.param(r"""x ESCAPE '\' AND public.t.id > 0 AND y = 'b'""", r"""x ESCAPE '\' AND t.id > 0 AND y = 'b'""", id="escape-keyword-with-space"),
+        pytest.param(r"""x LIKE 'a' ESCAPE'\' AND public.t.id > 0 AND y = 'b'""", r"""x LIKE 'a' ESCAPE'\' AND t.id > 0 AND y = 'b'""", id="escape-keyword-glued-to-its-quote"),
+        pytest.param("d = date'2020-01-01' AND public.t.id > 0", "d = date'2020-01-01' AND t.id > 0", id="typed-literal-ending-in-e"),
+        pytest.param("a$1 = 1 AND public.t.id > 0", "a$1 = 1 AND t.id > 0", id="dollar-in-an-identifier"),
+        pytest.param("""x$$ = 'a' AND public.t.id > 0""", """x$$ = 'a' AND t.id > 0""", id="dollars-ending-an-identifier"),
+        pytest.param('"it\'s" = 1 AND public.t.id > 0 AND x = \'a\'', '"it\'s" = 1 AND t.id > 0 AND x = \'a\'', id="quoted-identifier-then-literal"),
+        pytest.param("a$x$ = 1 AND public.t.id > 0 AND b$x$ = 2", "a$x$ = 1 AND t.id > 0 AND b$x$ = 2", id="dollar-tag-inside-identifiers"),
         pytest.param("xpublic.t.status IS NULL", "xpublic.t.status IS NULL", id="longer-name-ending-in-the-schema"),
     ],
 )

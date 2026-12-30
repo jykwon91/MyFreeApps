@@ -63,7 +63,7 @@ def _filled(condition: str, schema: str, table: str) -> str:
 async def _compare(engine: AsyncEngine, kind: str, scenario: Scenario) -> list[object]:
     async with engine.begin() as connection:
         await connection.exec_driver_sql(f'DROP TABLE IF EXISTS "{scenario.table}"')
-        await connection.exec_driver_sql(f'CREATE TABLE "{scenario.table}" (id integer PRIMARY KEY, status varchar(20))')
+        await connection.exec_driver_sql(f'CREATE TABLE "{scenario.table}" (id integer PRIMARY KEY, status varchar(20), "it\'s" integer)')
     try:
         async with engine.begin() as connection:
             schema = (await connection.exec_driver_sql("SELECT current_schema()")).scalar_one()
@@ -117,6 +117,7 @@ _LITERALS_NAMING_THE_TABLE = {
     "quoted-identifiers-inside": "status <> '\"{schema}\".\"{table}\".x'",
     "dollar-quoted": "status <> $$ {schema}.{table}.x$$",
     "doubled-quote": "status <> 'it''s {schema}.{table}.x'",
+    "escape-string-with-escaped-quote": "status <> E'it\\'s {schema}.{table}.x'",
 }
 
 
@@ -124,6 +125,14 @@ _LITERALS_NAMING_THE_TABLE = {
 @pytest.mark.parametrize("kind", ["index", "check"])
 async def test_a_value_reading_like_a_qualified_column_is_not_rewritten(engine: AsyncEngine, kind: str, condition: str) -> None:
     scenario = Scenario(f"literal_{uuid.uuid4().hex[:8]}", condition)
+    assert _own(await _compare(engine, kind, scenario), scenario) == []
+
+
+@pytest.mark.parametrize("kind", ["index", "check"])
+async def test_a_quote_inside_a_quoted_identifier_does_not_open_a_string(engine: AsyncEngine, kind: str) -> None:
+    scenario = Scenario(
+        f"literal_{uuid.uuid4().hex[:8]}", "\"it's\" = 1 AND {schema}.{table}.status IS NOT NULL AND status <> 'a'",
+    )
     assert _own(await _compare(engine, kind, scenario), scenario) == []
 
 
