@@ -48,6 +48,7 @@ from app.core.discovery_source_failure_messages import (
     JSEARCH_THROTTLED_MESSAGE_TEMPLATE,
 )
 from app.services.discovery.sources.jsearch_currency import salary_currency
+from app.services.discovery.sources.salary_plausibility import is_storable_range
 
 logger = logging.getLogger(__name__)
 
@@ -423,13 +424,23 @@ def _normalize(raw: dict[str, Any]) -> dict:
         "source_expires_at": _parse_datetime(
             raw.get("job_offer_expiration_datetime_utc"),
         ),
-        "salary_min": _safe_float(raw.get("job_min_salary")),
-        "salary_max": _safe_float(raw.get("job_max_salary")),
-        "salary_currency": salary_currency(raw),
-        "salary_period": _PERIOD_MAP.get(
-            _str_or_none(raw.get("job_salary_period")) or "",
-        ),
+        **_salary_fields(raw),
         "raw_payload": raw,
+    }
+
+
+def _salary_fields(raw: dict[str, Any]) -> dict[str, Any]:
+    """The ``salary_*`` columns; all ``None`` when an amount can't be stored or fits its period."""
+    low = _safe_float(raw.get("job_min_salary"))
+    high = _safe_float(raw.get("job_max_salary"))
+    period = _PERIOD_MAP.get(_str_or_none(raw.get("job_salary_period")) or "")
+    if not is_storable_range(low, high, period):
+        return {"salary_min": None, "salary_max": None, "salary_currency": None, "salary_period": None}
+    return {
+        "salary_min": low,
+        "salary_max": high,
+        "salary_currency": salary_currency(raw),
+        "salary_period": period,
     }
 
 
