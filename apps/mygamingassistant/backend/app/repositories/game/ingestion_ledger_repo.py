@@ -3,7 +3,8 @@
 Every write commits (rolling back and re-raising on failure), like the rest of
 the ingestion path: a sync's progress must survive the sync dying. Claims and
 their outcomes are conditional statements on the row's ``claimed_at``, so a
-sync whose claim was taken over changes nothing. ``record_lineup`` works in a
+sync whose claim was taken over changes nothing. Claims and lease checks read the
+database's clock (``_db_clock``), never a worker's. ``record_lineup`` works in a
 SAVEPOINT, so a lost claim or a failed insert expires only the new row, never
 the caller's other loaded objects (the source the sync goes on reading).
 """
@@ -13,7 +14,7 @@ import logging
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Result, case, select, tuple_, update
+from sqlalchemy import ColumnElement, DateTime, Result, case, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Executable
@@ -107,24 +108,34 @@ async def finished_chapter_starts(db: AsyncSession, video_id: str) -> set[int]:
     return set(rows.scalars().all())
 
 
-async def unavailable_chapter_starts(db: AsyncSession, video_id: str, *, now: datetime) -> set[int]:
+async def unavailable_chapter_starts(db: AsyncSession, video_id: str) -> set[int]:
     """Start seconds of the chapters that are done or that a live sync holds right now."""
     rows = await db.execute(
         select(IngestionChapter.chapter_start_seconds).where(
             IngestionChapter.youtube_video_id == video_id,
-            IngestionChapter.outcome.in_(FINISHED_OUTCOMES) | _live_claim(now),
+            IngestionChapter.outcome.in_(FINISHED_OUTCOMES) | _live_claim(),
         )
     )
     return set(rows.scalars().all())
 
 
-def _live_claim(now: datetime) -> ColumnElement[bool]:
-    return (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at >= now - CLAIM_LEASE)
+def _db_clock() -> ColumnElement[datetime]:
+    """The database server's current time, read when the statement runs.
+
+    Claims are written and judged on this one clock, never a worker's: a worker
+    whose clock runs fast would hold a claim it renewed into the future (no one
+    could take over its dead sync), and one running slow would take a live
+    sync's claim. ``clock_timestamp()``, not ``now()``: ``now()`` is the start of
+    the transaction, which a long-lived session reads long before it writes.
+    """
+    return func.clock_timestamp(type_=DateTime(timezone=True))
 
 
-async def claim_chapter(
-    db: AsyncSession, video_id: str, start_seconds: int, *, now: datetime
-) -> ChapterClaim | None:
+def _live_claim() -> ColumnElement[bool]:
+    return (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at >= _db_clock() - CLAIM_LEASE)
+
+
+async def claim_chapter(db: AsyncSession, video_id: str, start_seconds: int) -> ChapterClaim | None:
     """Claim the chapter for this sync; None when it is done or another live sync holds it.
 
     ``ON CONFLICT DO UPDATE ... WHERE`` claims again a chapter whose last
@@ -146,9 +157,9 @@ async def claim_chapter(
             chapter_start_seconds=start_seconds,
             outcome=OUTCOME_CLAIMED,
             attempt_count=1,
-            claimed_at=now,
-            created_at=now,
-            updated_at=now,
+            claimed_at=_db_clock(),
+            created_at=_db_clock(),
+            updated_at=_db_clock(),
         )
         .on_conflict_do_update(
             constraint="uq_ingestionchapter_video_start",
@@ -161,7 +172,7 @@ async def claim_chapter(
                 "updated_at": excluded.updated_at,
             },
             where=(IngestionChapter.outcome == OUTCOME_FAILED)
-            | ((IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at < now - CLAIM_LEASE)),
+            | ((IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at < _db_clock() - CLAIM_LEASE)),
         )
         .returning(
             IngestionChapter.id, IngestionChapter.claimed_at, IngestionChapter.attempt_count, IngestionChapter.outcome
@@ -187,7 +198,7 @@ def _held(claim: ChapterClaim) -> ColumnElement[bool]:
     )
 
 
-async def renew_claim(db: AsyncSession, claim: ChapterClaim, *, now: datetime) -> None:
+async def renew_claim(db: AsyncSession, claim: ChapterClaim) -> None:
     """Restart the claim's lease, so no sync can take it over for another ``CLAIM_LEASE``.
 
     Moves ``claim.claimed_at`` to the new token. Raises ``ChapterClaimLostError``
@@ -196,7 +207,7 @@ async def renew_claim(db: AsyncSession, claim: ChapterClaim, *, now: datetime) -
     stmt = (
         update(IngestionChapter)
         .where(_held(claim))
-        .values(claimed_at=now, updated_at=now)
+        .values(claimed_at=_db_clock(), updated_at=_db_clock())
         .returning(IngestionChapter.claimed_at)
     )
     claimed_at = (await _write(db, stmt)).scalar_one_or_none()

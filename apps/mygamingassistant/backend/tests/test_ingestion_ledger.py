@@ -20,7 +20,7 @@ import anthropic
 import httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, event, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -261,16 +261,20 @@ async def test_a_lost_claim_writes_no_lineup(db_engine) -> None:
     """A sync that outlived its lease finds its claim taken over: its insert is rolled back (real connections)."""
     sessions = async_sessionmaker(db_engine, expire_on_commit=False)
     video_id = _video_id()
-    now = datetime.now(timezone.utc)
     fields = {"title": "x", "youtube_video_id": video_id, "chapter_start_seconds": 0, "status": "pending_review"}
     try:
         async with sessions() as slow, sessions() as fresh:
             await ingestion_ledger_repo.start_video(slow, video_id)
-            stale = await ingestion_ledger_repo.claim_chapter(
-                slow, video_id, 0, now=now - CLAIM_LEASE - timedelta(seconds=1)
+            stale = await ingestion_ledger_repo.claim_chapter(slow, video_id, 0)
+            assert stale is not None
+            await slow.execute(
+                update(IngestionChapter)
+                .where(IngestionChapter.id == stale.chapter_id)
+                .values(claimed_at=IngestionChapter.claimed_at - CLAIM_LEASE - timedelta(seconds=1))
             )
-            taken_over = await ingestion_ledger_repo.claim_chapter(fresh, video_id, 0, now=now)
-            assert stale is not None and taken_over is not None
+            await slow.commit()
+            taken_over = await ingestion_ledger_repo.claim_chapter(fresh, video_id, 0)
+            assert taken_over is not None
 
             with pytest.raises(ChapterClaimLostError):
                 await ingestion_ledger_repo.record_lineup(slow, stale, fields)
@@ -284,6 +288,50 @@ async def test_a_lost_claim_writes_no_lineup(db_engine) -> None:
         async with sessions.begin() as cleanup:
             await cleanup.execute(delete(IngestionVideo).where(IngestionVideo.youtube_video_id == video_id))
             await cleanup.execute(delete(Lineup).where(Lineup.youtube_video_id == video_id))
+
+
+@pytest.mark.asyncio
+async def test_claims_and_lease_checks_use_the_database_clock(db: AsyncSession) -> None:
+    """No worker time reaches a claim, a renewal or a lease check: a worker with a skewed clock can't
+    steal a live claim or hold a dead one forever. Each statement reads ``clock_timestamp()``."""
+    video_id = _video_id()
+    statements: list[tuple[str, object]] = []
+
+    def _capture(conn, cursor, statement, parameters, context, executemany) -> None:
+        statements.append((statement, parameters))
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", _capture)
+    try:
+        await ingestion_ledger_repo.start_video(db, video_id)
+        claim = await ingestion_ledger_repo.claim_chapter(db, video_id, 0)
+        assert claim is not None
+        token = claim.claimed_at
+        await ingestion_ledger_repo.renew_claim(db, claim)
+        await ingestion_ledger_repo.unavailable_chapter_starts(db, video_id)
+    finally:
+        event.remove(engine, "before_cursor_execute", _capture)
+
+    lease_statements = [
+        (sql, params) for sql, params in statements if "ingestion_chapter" in sql and "ingestion_video" not in sql
+    ]
+    assert len(lease_statements) == 3
+    for sql, params in lease_statements:
+        assert "clock_timestamp()" in sql
+        # The only time a statement carries is the fencing token the database gave the claim.
+        assert not any(
+            isinstance(value, datetime) and value != token for value in _flatten(params)
+        ), (sql, params)
+
+
+def _flatten(params: object) -> Iterator[object]:
+    if isinstance(params, dict):
+        params = list(params.values())
+    for value in params if isinstance(params, (list, tuple)) else [params]:
+        if isinstance(value, (list, tuple, dict)):
+            yield from _flatten(value)
+        else:
+            yield value
 
 
 @pytest.mark.asyncio
@@ -409,7 +457,7 @@ async def test_two_concurrent_claims_of_one_chapter_have_one_winner(db_engine) -
                     youtube_video_id=video_id, chapter_start_seconds=0, outcome=OUTCOME_CLAIMED, claimed_at=now
                 )
             )
-            waiting = asyncio.create_task(ingestion_ledger_repo.claim_chapter(second, video_id, 0, now=now))
+            waiting = asyncio.create_task(ingestion_ledger_repo.claim_chapter(second, video_id, 0))
             with pytest.raises(TimeoutError):
                 await asyncio.wait_for(asyncio.shield(waiting), 0.3)
             await first.commit()
