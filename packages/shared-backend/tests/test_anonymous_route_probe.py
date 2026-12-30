@@ -1,19 +1,27 @@
 """The anonymous-route probe: what each of its three questions catches, on a scratch app."""
 from __future__ import annotations
 
+import itertools
 from collections.abc import AsyncIterator
-
-import pytest
 from types import SimpleNamespace
 
 import httpx
+import pytest
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from platform_shared.core.client_network import client_network_key
-from platform_shared.core.rate_limit import ClientNetworkLimiter, RateLimiter, make_check_client_network_limit
+from platform_shared.core.client_network import (
+    client_network_key,
+    client_wide_network_key,
+)
+from platform_shared.core.rate_limit import (
+    ClientNetworkLimiter,
+    RateLimiter,
+    make_check_client_network_limit,
+)
+from platform_shared.testing import anonymous_route_probe
 from platform_shared.testing.anonymous_route_probe import anonymous_route_probe_problems
 from platform_shared.testing.client_request import client_request
 from platform_shared.testing.probe_request import ProbeRequest
@@ -347,3 +355,101 @@ async def test_a_fastapi_that_never_calls_the_endpoint_stand_in_fails_loudly(app
     monkeypatch.setattr("platform_shared.testing.route_probe_recorder.fastapi_routing", SimpleNamespace(run_endpoint_function=None))
     with pytest.raises(RuntimeError, match="stand-in for the endpoint was not used"):
         await _problems(app, not_probed=_SOCKET)
+
+
+_ONE = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
+_STRICT_IGNORED = RateLimiter(max_attempts=5, window_seconds=3600)
+_TWICE = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_SWALLOWED_AFTER_TWICE = RateLimiter(max_attempts=3, window_seconds=60)
+_NET_SWALLOWED = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_EVERYONE_ONCE = RateLimiter(max_attempts=1, window_seconds=60)
+_GLOBAL_FIRST = RateLimiter(max_attempts=1, window_seconds=60)
+_NET_AFTER_GLOBAL = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
+_MIXED_WIDE = RateLimiter(max_attempts=3, window_seconds=60)
+
+
+def _charge_one_then_a_strict_one_ignored(request: Request) -> None:
+    _ONE.check(request)
+    _STRICT_IGNORED.try_acquire(client_network_key(request))
+
+
+def _charge_twice_then_swallow(request: Request) -> None:
+    _TWICE.check(request)
+    _TWICE.check(request)
+    try:
+        _SWALLOWED_AFTER_TWICE.check(client_network_key(request))
+    except HTTPException:
+        return
+
+
+def _swallow_then_charge_a_global_one(request: Request) -> None:
+    try:
+        _NET_SWALLOWED.check(request)
+    except HTTPException:
+        pass
+    _EVERYONE_ONCE.check("everyone")
+
+
+def _charge_a_global_one_then_the_network(request: Request) -> None:
+    _GLOBAL_FIRST.check("everyone")
+    _NET_AFTER_GLOBAL.check(request)
+
+
+def _charge_a_header_joined_to_the_wide_network(request: Request) -> None:
+    _MIXED_WIDE.check(f"{request.headers.get('x-device', '')}:{client_wide_network_key(request)}")
+
+
+def _second_app() -> FastAPI:
+    app = FastAPI()
+    for path, dependency in {
+        "/one-then-strict-ignored": _charge_one_then_a_strict_one_ignored,
+        "/twice-then-swallowed": _charge_twice_then_swallow,
+        "/swallowed-then-global": _swallow_then_charge_a_global_one,
+        "/global-then-network": _charge_a_global_one_then_the_network,
+        "/mixed-wide-key": _charge_a_header_joined_to_the_wide_network,
+    }.items():
+        app.add_api_route(path, _nothing, methods=["GET"], dependencies=[Depends(dependency)])
+    return app
+
+
+async def _nothing() -> None: ...
+
+
+async def test_a_429_from_another_limit_is_not_credited_to_the_limiter_being_spent() -> None:
+    problems = await anonymous_route_probe_problems(_second_app(), exempt={}, not_probed={}, own_packages=_OWN)
+    by_route = {route: [p for p in problems if p.startswith(f"GET {route}:")] for route in (
+        "/one-then-strict-ignored", "/twice-then-swallowed", "/swallowed-then-global", "/global-then-network", "/mixed-wide-key",
+    )}
+    assert by_route["/one-then-strict-ignored"] == [
+        "GET /one-then-strict-ignored: the 429 with network limit 3 of 3 spent came from another limit, so its refusal was not seen",
+    ]
+    assert by_route["/twice-then-swallowed"] == [
+        "GET /twice-then-swallowed: the 429 with network limit 3 of 3 spent came from another limit, so its refusal was not seen",
+    ]
+    assert by_route["/swallowed-then-global"] == [
+        "GET /swallowed-then-global: the 429 with network limit 1 of 2 spent came from another limit, so its refusal was not seen",
+        "GET /swallowed-then-global: the 429 with network limit 2 of 2 spent came from another limit, so its refusal was not seen",
+    ]
+    assert by_route["/global-then-network"] == [
+        "GET /global-then-network: the 429 with network limit 1 of 2 spent came from another limit, so its refusal was not seen",
+        "GET /global-then-network: network limit 2 of 2 was not charged on a fresh network (a limit before it refused first)",
+    ]
+    assert len(by_route["/mixed-wide-key"]) == 1
+    assert by_route["/mixed-wide-key"][0].startswith("GET /mixed-wide-key: no limiter was charged the caller's network as its key")
+
+
+async def test_networks_are_drawn_from_one_counter_and_never_become_an_invalid_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(anonymous_route_probe, "_NETWORKS", itertools.count(0xFFFF))
+    app = FastAPI()
+    app.add_api_route("/ok", _nothing, methods=["GET"], dependencies=[Depends(make_check_client_network_limit(ClientNetworkLimiter(3, 60), "Ok"))])
+    # A ClientNetworkLimiter is two limiters, so the route needs a second network after the last one:
+    # the probe says so instead of probing from an address the app can't read (it would fall back to 127.0.0.1).
+    with pytest.raises(RuntimeError, match="all 65535 networks"):
+        await anonymous_route_probe_problems(app, exempt={}, not_probed={}, own_packages=_OWN)
+
+
+async def test_a_route_probed_on_the_last_network_is_still_driven(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(anonymous_route_probe, "_NETWORKS", itertools.count(0xFFFF))
+    app = FastAPI()
+    app.add_api_route("/ok", _nothing, methods=["GET"], dependencies=[Depends(make_check_client_network_limit(ClientNetworkLimiter(3, 60, wide_network_only=True), "Last"))])
+    assert await anonymous_route_probe_problems(app, exempt={}, not_probed={}, own_packages=_OWN) == []

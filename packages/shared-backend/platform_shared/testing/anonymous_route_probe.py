@@ -37,27 +37,38 @@ from collections.abc import Mapping
 import httpx
 from fastapi import FastAPI, status
 
+from platform_shared.core.client_network import (
+    client_network_key,
+    client_wide_network_key,
+)
 from platform_shared.core.rate_limiter import RateLimiter
-from platform_shared.core.client_network import client_network_key, client_wide_network_key
 from platform_shared.testing.anonymous_routes import AnonymousRouteWalk
 from platform_shared.testing.client_request import client_request
 from platform_shared.testing.limiter_charges import DEFAULT_OWN_PACKAGES
 from platform_shared.testing.probe_charge import ProbeCharge
 from platform_shared.testing.probe_milestone import ProbeMilestone
 from platform_shared.testing.probe_request import ProbeRequest
-from platform_shared.testing.route_probe_recorder import ENDPOINT_REACHED_HEADER, ProbeRecorder
+from platform_shared.testing.route_probe_recorder import (
+    ENDPOINT_REACHED_HEADER,
+    ProbeRecorder,
+)
 from platform_shared.testing.route_url import url_for_pattern
 
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 
 
-# Counted across calls, so a limiter that outlives one call (a module-level one) never has the next probe's network spent.
-_PROBES = itertools.count(1)
+# One network per draw, counted across calls: a limiter that outlives one call (a module-level one) never has
+# the next probe's network spent, and no two routes or limiters share a /64 or a /48.
+_NETWORKS = itertools.count(1)
+_LAST_NETWORK = 0xFFFF
 
 
-def _address(route_number: int, limiter_index: int = 0) -> str:
-    """A network of its own per route and limiter: ``2001:db8:<n>::1``, so no two share a /64 or a /48."""
-    return f"2001:db8:{route_number * 256 + limiter_index:x}::1"
+def _address() -> str:
+    """``2001:db8:<n>::1`` for the next unused ``n``: one 16-bit group, so ``n`` stops at ``0xFFFF``."""
+    number = next(_NETWORKS)
+    if number > _LAST_NETWORK:
+        raise RuntimeError(f"the probe has used all {_LAST_NETWORK} networks it can draw in one process")
+    return f"2001:db8:{number:x}::1"
 
 
 def _request_for(method: str, pattern: str, probe: ProbeRequest | None, address: str) -> httpx.Request:
@@ -108,10 +119,9 @@ async def _probe_one(
     *,
     in_endpoint: bool,
     drive_refusal: bool,
-    route_number: int,
 ) -> list[str]:
     method, pattern = name.split(" ", 1)
-    address = _address(route_number)
+    address = _address()
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://probe") as client:
         recorder, first = await _sent(client, _request_for(method, pattern, probe, address), in_endpoint=in_endpoint)
@@ -135,37 +145,47 @@ async def _probe_one(
         limiters = _distinct_limiters(on_network)
         for index, limiter in enumerate(limiters):
             # Each limiter gets a network of its own: the first one spent would refuse before the next is charged.
-            spent_address = address if index == 0 else _address(route_number, index)
+            spent_address = address if index == 0 else _address()
             request = _request_for(method, pattern, probe, spent_address)
             if index:
                 recorder, _ = await _sent(client, request, in_endpoint=in_endpoint)
             spent = next(
-                charge for charge in recorder.charges() if charge.limiter is limiter and _on_the_callers_network(charge, spent_address)
+                (charge for charge in recorder.charges() if charge.limiter is limiter and _on_the_callers_network(charge, spent_address)),
+                None,
             )
+            which = f"network limit {index + 1} of {len(limiters)}"
+            if spent is None:
+                problems.append(f"{name}: {which} was not charged on a fresh network (a limit before it refused first)")
+                continue
             for _ in range(limiter.max_attempts):
                 recorder.original_try_acquire(limiter, spent.key)
-            _, again = await _sent(client, request, in_endpoint=in_endpoint)
+            check, again = await _sent(client, request, in_endpoint=in_endpoint)
             if again.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
-                which = f" (network limit {index + 1} of {len(limiters)} charged)" if len(limiters) > 1 else ""
-                problems.append(f"{name}: answered {again.status_code}, not 429, with its network limit spent{which}")
+                suffix = f" ({which} charged)" if len(limiters) > 1 else ""
+                problems.append(f"{name}: answered {again.status_code}, not 429, with its network limit spent{suffix}")
+                continue
+            refused = [charge for charge in check.charges() if not charge.accepted]
+            # The refusal that ended the request is the last one charged (an earlier one may have been swallowed). A
+            # ClientNetworkLimiter refuses a full /48 before it charges anything, so no refused charge at all is
+            # that limiter's own refusal; a last refused charge of some other limiter is not.
+            if refused and refused[-1].limiter is not limiter:
+                problems.append(f"{name}: the 429 with {which} spent came from another limit, so its refusal was not seen")
         return problems
 
 
 async def _check_the_endpoint_is_stubbed() -> None:
     """Fail loudly if FastAPI stops calling ``run_endpoint_function``: the probe would then run real endpoints."""
     app = FastAPI()
-    reached: list[bool] = []
 
     @app.get("/probe")
-    async def probe() -> None:
-        reached.append(True)
+    async def probe() -> None: ...
 
     recorder = ProbeRecorder(run_endpoint=False)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://probe") as client:
         with recorder.recording():
             response = await client.get("/probe")
-    if reached or response.headers.get(ENDPOINT_REACHED_HEADER) != "1":
+    if response.headers.get(ENDPOINT_REACHED_HEADER) != "1":
         raise RuntimeError(
             "the probe's stand-in for the endpoint was not used: this FastAPI no longer calls "
             "fastapi.routing.run_endpoint_function, so a probed route would run its real endpoint",
@@ -205,7 +225,7 @@ async def anonymous_route_probe_problems(
             problems.append(f"{name}: a WebSocket route can't be probed over HTTP (list it in not_probed with a reason)")
             continue
         problems += await _probe_one(
-            app, name, given.get(name), in_endpoint=name in in_endpoint, drive_refusal=name not in no_refusal, route_number=next(_PROBES),
+            app, name, given.get(name), in_endpoint=name in in_endpoint, drive_refusal=name not in no_refusal
         )
     driven = [name for name in anonymous if name not in not_probed]
     for label, listed, valid in (

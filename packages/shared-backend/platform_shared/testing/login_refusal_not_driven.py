@@ -7,9 +7,10 @@ from platform_shared.testing.anonymous_routes import AnonymousRouteWalk
 
 LOGIN_ROUTES = ("POST /auth/jwt/login", "POST /auth/mobile/login", "POST /auth/totp/login")
 LOGIN_REFUSAL_NOT_DRIVEN_REASON = (
-    "make_check_login_ip_limit writes the refusal to auth_events before it raises 429, so the route answers 500 "
-    "where the app has no migrated tables (MyBookkeeper's tests run on in-memory SQLite); the dependency's 429 "
-    "and its audit row are tested against a database in the shared package's test_rate_limit.py"
+    "make_check_login_ip_limit writes the refusal to auth_events before it raises 429, and the probe has no database "
+    "of its own: driving it writes a row to the database the app is configured with (a developer's, run locally), "
+    "and without migrated tables (MyBookkeeper's tests run on in-memory SQLite) the route answers 500; the "
+    "dependency's 429 and its audit row are tested against a database in the shared package's test_rate_limit.py"
 )
 
 

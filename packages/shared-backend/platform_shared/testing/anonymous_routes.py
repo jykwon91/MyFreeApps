@@ -44,7 +44,10 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
 
-from platform_shared.testing.limiter_charges import DEFAULT_OWN_PACKAGES, LimiterChargeReader
+from platform_shared.testing.limiter_charges import (
+    DEFAULT_OWN_PACKAGES,
+    LimiterChargeReader,
+)
 from platform_shared.testing.route_verdict import RouteVerdict
 
 _FASTAPI_USERS_DEPENDENCIES = (
