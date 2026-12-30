@@ -495,7 +495,7 @@ class TestRemoveMember:
         member = OrganizationMember(
             organization_id=org.id,
             user_id=second_user.id,
-            org_role="editor",
+            org_role="user",
         )
         db.add(member)
         await db.commit()

@@ -2,9 +2,11 @@ import enum
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import String, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, String, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
+
+from platform_shared.core.sql_in_list import sql_in_list
 
 from app.db.base import Base
 
@@ -14,6 +16,9 @@ class OrgRole(str, enum.Enum):
     ADMIN = "admin"
     USER = "user"
     VIEWER = "viewer"
+
+
+ORG_ROLES_SQL = sql_in_list(tuple(role.value for role in OrgRole))
 
 
 class OrganizationMember(Base):
@@ -28,6 +33,7 @@ class OrganizationMember(Base):
 
     __table_args__ = (
         UniqueConstraint("organization_id", "user_id", name="uq_org_member"),
+        CheckConstraint(f"org_role IN {ORG_ROLES_SQL}", name="ck_org_role_valid"),
     )
 
     organization = relationship("Organization", back_populates="members")

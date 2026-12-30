@@ -190,11 +190,49 @@ def test_a_column_the_table_lacks_is_a_finding_not_a_crash(make_table) -> None:
         assert_checks_match_database(_metadata(table, "no_such_column > 0"), migrated_database_url(POSTGRES_URL_ENV))
 
 
-def test_a_check_only_the_database_has_is_not_drift(make_table) -> None:
-    table = make_table("a > 0")
+def _table_without_checks(table: str) -> MetaData:
     metadata = MetaData()
     Table(table, metadata, Column("id", Integer, primary_key=True), Column("a", Integer))
-    assert_checks_match_database(metadata, migrated_database_url(POSTGRES_URL_ENV))
+    return metadata
+
+
+def test_a_check_only_the_database_has_fails_and_is_named(make_table) -> None:
+    table = make_table("a > 0")
+    with pytest.raises(AssertionError) as raised:
+        assert_checks_match_database(_table_without_checks(table), migrated_database_url(POSTGRES_URL_ENV))
+    message = str(raised.value)
+    assert f"{table}.probe_check" in message
+    assert "CHECK ((a > 0))" in message
+    assert "the models declare no such CHECK" in message
+
+
+def test_a_database_only_check_with_a_reason_passes(make_table) -> None:
+    table = make_table("a > 0")
+    assert_checks_match_database(
+        _table_without_checks(table),
+        migrated_database_url(POSTGRES_URL_ENV),
+        database_only={(table, "probe_check"): "added NOT VALID by a migration"},
+    )
+
+
+def test_a_database_only_entry_the_database_no_longer_has_fails(make_table) -> None:
+    table = make_table("a > 0")
+    with pytest.raises(AssertionError, match=rf"{table}\.gone_check: listed as database-only, but the database no longer has it"):
+        assert_checks_match_database(
+            _table_without_checks(table),
+            migrated_database_url(POSTGRES_URL_ENV),
+            database_only={(table, "probe_check"): "why", (table, "gone_check"): "why"},
+        )
+
+
+def test_a_database_only_entry_a_model_now_declares_fails(make_table) -> None:
+    table = make_table("a > 0")
+    with pytest.raises(AssertionError, match=rf"{table}\.probe_check: listed as database-only, but the models now declare it"):
+        assert_checks_match_database(
+            _metadata(table, "a > 0"),
+            migrated_database_url(POSTGRES_URL_ENV),
+            database_only={(table, "probe_check"): "why"},
+        )
 
 
 def test_a_missing_url_fails_in_ci_and_skips_locally(monkeypatch: pytest.MonkeyPatch) -> None:
