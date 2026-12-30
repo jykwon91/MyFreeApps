@@ -5,6 +5,10 @@ Usage:
     python -m app.cli disable-review-user --email <address>
     python -m app.cli enable-review-user --email <address>
     python -m app.cli delete-review-user --email <address>
+    python -m app.cli seed-operator
+
+seed-operator creates the operator account from SEED_USER_EMAIL + SEED_USER_PASSWORD_HASH after it
+was deleted in the app: the boot seed never does that again once the deployment has been seeded.
 
 The review account is the one Apple's App Review signs in with (see CLAUDE.md, "Review
 account"). create-review-user asks for the password at a hidden prompt, twice: it is never an
@@ -18,15 +22,24 @@ from collections.abc import Callable, Sequence
 
 from fastapi_users.exceptions import InvalidPasswordException, UserAlreadyExists
 
+from app.core.config import settings
 from app.core.review_user_not_found_error import ReviewUserNotFoundError
 from app.core.review_user_outcome import ReviewUserOutcome
 from app.core.review_user_refused_error import ReviewUserRefusedError
-from app.services.user import review_user_service
+from app.core.seed_outcome import SeedOutcome
+from app.services.user import review_user_service, seed_user_service
 
 CREATE = "create-review-user"
 DISABLE = "disable-review-user"
 ENABLE = "enable-review-user"
 DELETE = "delete-review-user"
+SEED_OPERATOR = "seed-operator"
+
+_SEED_MESSAGES = {
+    SeedOutcome.CREATED: "Created the operator account from SEED_USER_EMAIL; it starts empty.",
+    SeedOutcome.EMAIL_TAKEN: "An account with SEED_USER_EMAIL already exists; nothing was created.",
+}
+_SEED_NOT_CONFIGURED = "SEED_USER_EMAIL and SEED_USER_PASSWORD_HASH must both be set; nothing was created."
 
 PasswordPrompt = Callable[[str], str]
 
@@ -51,7 +64,19 @@ def _parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=summary)
         command.add_argument("--email", required=True, help="an address you control")
+    commands.add_parser(SEED_OPERATOR, help="create the operator account from SEED_USER_* after it was deleted")
     return parser
+
+
+async def _seed_operator() -> int:
+    if not settings.seed_user_email or not settings.seed_user_password_hash:
+        print(_SEED_NOT_CONFIGURED)
+        return 1
+    outcome = await seed_user_service.seed_operator_user(
+        settings.seed_user_email, settings.seed_user_password_hash, force=True,
+    )
+    print(_SEED_MESSAGES[outcome])
+    return 0 if outcome is SeedOutcome.CREATED else 1
 
 
 def _read_new_password(prompt: PasswordPrompt) -> str | None:
@@ -66,8 +91,10 @@ async def run(argv: Sequence[str], prompt: PasswordPrompt = getpass.getpass) -> 
     """Run one command and return the exit status; ``prompt`` reads a hidden line."""
     args = _parser().parse_args(argv)
     if args.command is None:
-        print("Available commands: " + ", ".join((CREATE, DISABLE, ENABLE, DELETE)))
+        print("Available commands: " + ", ".join((CREATE, DISABLE, ENABLE, DELETE, SEED_OPERATOR)))
         return 0
+    if args.command == SEED_OPERATOR:
+        return await _seed_operator()
     try:
         if args.command == CREATE:
             password = _read_new_password(prompt)
