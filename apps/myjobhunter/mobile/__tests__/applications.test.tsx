@@ -30,7 +30,7 @@ const STRIPE = applicationRecord({
   latest_status: "interview_scheduled",
   location: "Seattle, WA",
   remote_type: "hybrid",
-  applied_at: "2026-10-20T12:00:00Z",
+  applied_at: new Date(2026, 9, 20, 12).toISOString(),
   fit_score: "85",
 });
 const AIRBNB = applicationRecord({
@@ -39,7 +39,7 @@ const AIRBNB = applicationRecord({
   role_title: "Senior Engineer",
   latest_status: "applied",
   remote_type: "remote",
-  applied_at: "2026-09-02T12:00:00Z",
+  applied_at: new Date(2026, 8, 2, 12).toISOString(),
   fit_score: "92.50",
 });
 const LYFT = applicationRecord({
@@ -47,7 +47,7 @@ const LYFT = applicationRecord({
   company_name: "Lyft",
   role_title: "Principal Engineer",
   latest_status: "offer_received",
-  applied_at: "2026-08-01T12:00:00Z",
+  applied_at: new Date(2026, 7, 1, 12).toISOString(),
   fit_score: "100",
 });
 const DRAFT = applicationRecord({ id: "00000000-0000-4000-8000-000000000004", company_name: "Zillow", role_title: "Engineer" });
