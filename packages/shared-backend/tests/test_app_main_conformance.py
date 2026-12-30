@@ -9,9 +9,11 @@ setting moves the whole app; imports sit at the top of the file.
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
+from platform_shared.core.settings import BaseAppSettings
 from platform_shared.infra import render as _render
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -85,11 +87,7 @@ def test_root_path_is_not_a_literal(rel: str) -> None:
         assert not isinstance(value, ast.Constant), f"{rel}: root_path={value.value!r}; use settings.backend_root_path"
 
 
-# main.py files whose FastAPI() sets no root_path yet; one that does fails `test_pending_root_path_still_missing`.
-_ROOT_PATH_PENDING = {"apps/mybookkeeper/backend/app/main.py"}
-
-
-@pytest.mark.parametrize("rel", [m for m in _MAINS if m not in _ROOT_PATH_PENDING])
+@pytest.mark.parametrize("rel", _MAINS)
 def test_root_path_comes_from_settings(rel: str) -> None:
     values = _fastapi_root_paths(_tree(rel))
     assert values, f"{rel}: no FastAPI(...) call found"
@@ -98,9 +96,15 @@ def test_root_path_comes_from_settings(rel: str) -> None:
     )
 
 
-@pytest.mark.parametrize("rel", sorted(_ROOT_PATH_PENDING))
-def test_pending_root_path_still_missing(rel: str) -> None:
-    assert any(v is None for v in _fastapi_root_paths(_tree(rel))), f"{rel} sets root_path now: remove it from _ROOT_PATH_PENDING"
+_CADDYFILES = [f"apps/{app}/docker/Caddyfile.docker" for app in _render._list_apps(_REPO_ROOT)] + ["infra/templates/Caddyfile.docker.j2"]
+_STRIP_PREFIX = re.compile(r"^\s*uri strip_prefix (\S+)\s*$", re.MULTILINE)
+
+
+@pytest.mark.parametrize("rel", _CADDYFILES)
+def test_caddy_strips_the_prefix_the_settings_default_names(rel: str) -> None:
+    """The prefix Caddy strips is the one ``root_path`` puts back, or the OpenAPI servers and docs point elsewhere."""
+    prefixes = set(_STRIP_PREFIX.findall((_REPO_ROOT / rel).read_text(encoding="utf-8")))
+    assert prefixes == {BaseAppSettings.model_fields["backend_root_path"].default}, f"{rel} strips {sorted(prefixes)}"
 
 
 # main.py files that still import mid-file (MyBookkeeper wires a route table after its first statements);

@@ -196,6 +196,7 @@ lifespan = create_app_lifespan(
 app = FastAPI(
     title="MyBookkeeper API",
     lifespan=lifespan,
+    root_path=settings.backend_root_path,
     **docs_kwargs(settings.environment),
 )
 
