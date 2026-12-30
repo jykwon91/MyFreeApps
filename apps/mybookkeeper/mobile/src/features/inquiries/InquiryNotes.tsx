@@ -1,5 +1,6 @@
 import { INQUIRY_FIELD_MAX_LENGTH } from "@mybookkeeper/api-client/constants/inquiryForm";
 import { useUpdateInquiryMutation } from "@mybookkeeper/api-client/store/inquiriesApi";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton, useConfirmLeave, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -48,7 +49,7 @@ export default function InquiryNotes({ id, notes, canWrite }: { id: string; note
     <CollapsibleSection preview={saved || "No notes yet."} title="Notes">
       {canWrite ? (
         <View style={{ gap: spacing.sm }}>
-          <FormField label="Your notes" maxLength={INQUIRY_FIELD_MAX_LENGTH.notes} multiline onChangeText={setEdit} value={draft} />
+          <FormField label="Your notes" counter={characterCount(draft, INQUIRY_FIELD_MAX_LENGTH.notes)} maxLength={INQUIRY_FIELD_MAX_LENGTH.notes} multiline onChangeText={setEdit} value={draft} />
           <LoadingButton disabled={!isDirty} isLoading={isSaving} loadingText="Saving…" onPress={() => void save()} variant="secondary">
             Save notes
           </LoadingButton>

@@ -3,6 +3,7 @@ import type { Channel } from "@mybookkeeper/api-client/types/listing/channel";
 import type { ChannelListing } from "@mybookkeeper/api-client/types/listing/channel-listing";
 import type { ChannelListingFormValues } from "@mybookkeeper/api-client/types/listing/channel-listing-form-values";
 import { channelListingFormProblems, channelListingToFormValues, emptyChannelListingForm, sameChannelListingForm } from "@mybookkeeper/api-client/utils/channelListingForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, EmptyState, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, useCopyText, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -62,13 +63,14 @@ export default function ChannelListingFormScreen({ listingId, available, origina
           editable={!locked}
           error={errorFor("external_url")}
           label={MESSAGES.externalUrl}
+          counter={characterCount(values.external_url, CHANNEL_EXTERNAL_URL_MAX_LENGTH)}
           maxLength={CHANNEL_EXTERNAL_URL_MAX_LENGTH}
           onChangeText={(text) => edit("external_url", text)}
           placeholder={MESSAGES.urlPlaceholder}
           required
           value={values.external_url}
         />
-        <FormField {...FIELD_PRESETS.code} {...fields.field("externalId")} editable={!locked} label={MESSAGES.externalId} maxLength={CHANNEL_EXTERNAL_ID_MAX_LENGTH} onChangeText={(text) => edit("external_id", text)} value={values.external_id} />
+        <FormField {...FIELD_PRESETS.code} {...fields.field("externalId")} editable={!locked} label={MESSAGES.externalId} counter={characterCount(values.external_id, CHANNEL_EXTERNAL_ID_MAX_LENGTH)} maxLength={CHANNEL_EXTERNAL_ID_MAX_LENGTH} onChangeText={(text) => edit("external_id", text)} value={values.external_id} />
         {supportsImport ? (
           <FormField
             {...FIELD_PRESETS.url}
@@ -77,6 +79,7 @@ export default function ChannelListingFormScreen({ listingId, available, origina
             error={errorFor("ical_import_url")}
             hint={MESSAGES.icalImportHint}
             label={MESSAGES.icalImportUrl}
+            counter={characterCount(values.ical_import_url, CHANNEL_ICAL_URL_MAX_LENGTH)}
             maxLength={CHANNEL_ICAL_URL_MAX_LENGTH}
             onChangeText={(text) => edit("ical_import_url", text)}
             value={values.ical_import_url}

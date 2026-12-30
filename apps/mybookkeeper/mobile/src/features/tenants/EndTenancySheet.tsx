@@ -1,4 +1,5 @@
 import { TENANCY_END_REASON_MAX_LENGTH } from "@mybookkeeper/api-client/constants/tenancy";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, FormSheet, FormSheetCancelButton, LoadingButton, useTheme } from "@platform/mobile";
 import { useRef, useState } from "react";
 import { Text } from "react-native";
@@ -51,6 +52,7 @@ export default function EndTenancySheet({
         editable={!isEnding}
         hint={`${reason.length}/${TENANCY_END_REASON_MAX_LENGTH}`}
         label={TENANT_MESSAGES.reason}
+        counter={characterCount(reason, TENANCY_END_REASON_MAX_LENGTH)}
         maxLength={TENANCY_END_REASON_MAX_LENGTH}
         multiline
         onChangeText={setReason}

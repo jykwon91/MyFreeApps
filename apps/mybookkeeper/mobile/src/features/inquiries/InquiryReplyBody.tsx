@@ -4,6 +4,7 @@ import {
   useLazyRenderReplyTemplateQuery,
 } from "@mybookkeeper/api-client/store/inquiriesApi";
 import { useGetIntegrationsQuery } from "@mybookkeeper/api-client/store/integrationsApi";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, EmptyState, FormField, LoadingButton, OptionSheet, PinnedBar, ScrollWithPinnedBar, useAnnouncement, useFieldChain, useTheme, useToast, goBackOr, askChoice } from "@platform/mobile";
 import { router, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -245,6 +246,7 @@ export default function InquiryReplyBody({ id }: { id: string }) {
           {...fields.field("subject")}
           editable={!isBusy && !isRendering}
           label="Subject"
+          counter={characterCount(draft.subject, REPLY_SUBJECT_MAX_LENGTH)}
           maxLength={REPLY_SUBJECT_MAX_LENGTH}
           onChangeText={(subject) => change({ ...draft, subject })}
           value={draft.subject}
@@ -255,6 +257,7 @@ export default function InquiryReplyBody({ id }: { id: string }) {
           hint={addsDisclosure ? "If this listing has a pet disclosure, I'll add it to the top of your first reply." : undefined}
           inputStyle={{ minHeight: REPLY_BODY_MIN_HEIGHT }}
           label="Message"
+          counter={characterCount(draft.body, REPLY_BODY_MAX_LENGTH)}
           maxLength={REPLY_BODY_MAX_LENGTH}
           multiline
           onChangeText={(body) => change({ ...draft, body })}

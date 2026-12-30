@@ -4,6 +4,7 @@ import type { ListingExternalId } from "@mybookkeeper/api-client/types/listing/l
 import type { ListingResponse } from "@mybookkeeper/api-client/types/listing/listing-response";
 import type { ListingSource } from "@mybookkeeper/api-client/types/listing/listing-source";
 import { externalIdChanged, externalIdProblem } from "@mybookkeeper/api-client/utils/externalIdForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, EmptyState, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 
@@ -53,6 +54,7 @@ export default function ListingLinkFormScreen({ listing, original }: ListingLink
           error={hasTried ? (problem ?? undefined) : undefined}
           hint={EXTERNAL_ID_SOURCE_HINTS[source]}
           label={MESSAGES.externalId}
+          counter={characterCount(externalId, EXTERNAL_ID_MAX_LENGTH)}
           maxLength={EXTERNAL_ID_MAX_LENGTH}
           onChangeText={setExternalId}
           value={externalId}
@@ -63,6 +65,7 @@ export default function ListingLinkFormScreen({ listing, original }: ListingLink
           editable={!locked}
           hint={MESSAGES.urlHint}
           label={MESSAGES.externalUrl}
+          counter={characterCount(externalUrl, EXTERNAL_URL_MAX_LENGTH)}
           maxLength={EXTERNAL_URL_MAX_LENGTH}
           onChangeText={setExternalUrl}
           value={externalUrl}

@@ -5,6 +5,7 @@ import type { ListingResponse } from "@mybookkeeper/api-client/types/listing/lis
 import type { ListingRoomType } from "@mybookkeeper/api-client/types/listing/listing-room-type";
 import type { ListingStatus } from "@mybookkeeper/api-client/types/listing/listing-status";
 import { EMPTY_LISTING_FORM, listingDirtyFields, listingFormProblems, listingToFormValues } from "@mybookkeeper/api-client/utils/listingForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SwitchRow, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 
@@ -61,7 +62,7 @@ export default function ListingFormScreen({ original }: { original: ListingRespo
     <>
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
         {failure ? <Banner message={failure} /> : null}
-        <FormField {...fields.field("title")} editable={!locked} error={errorFor("title")} label={MESSAGES.title} maxLength={LISTING_TITLE_MAX_LENGTH} onChangeText={(text) => edit("title", text)} required value={values.title} />
+        <FormField {...fields.field("title")} editable={!locked} error={errorFor("title")} label={MESSAGES.title} counter={characterCount(values.title, LISTING_TITLE_MAX_LENGTH)} maxLength={LISTING_TITLE_MAX_LENGTH} onChangeText={(text) => edit("title", text)} required value={values.title} />
         <PropertyChoiceField disabled={locked} error={errorFor("property_id")} messages={LISTING_PROPERTY_CHOICE} onChange={(id) => edit("property_id", id)} value={values.property_id} />
         <FormField {...fields.target("description")} editable={!locked} hint={MESSAGES.descriptionHint} label={MESSAGES.description} multiline onChangeText={(text) => edit("description", text)} value={values.description} />
         <FormField

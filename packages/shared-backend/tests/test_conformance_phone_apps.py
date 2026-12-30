@@ -139,6 +139,100 @@ class TestPhoneCountsAreAlwaysVisible:
         assert not found, f"{found}: {self._RULE}"
 
 
+# The opening tag around a `maxLength=` prop: its name, and everything up to the `>` that closes it.
+_OPENING_TAG_START = re.compile(r"<([A-Z][A-Za-z]*)\b")
+_LIMITED_INPUTS = {"FormField", "SearchField", "TextInput"}
+# A limit that is not a text limit, so shows no count. Keyed by the file, with the reason.
+_UNCOUNTED_LIMITS = {
+    "apps/mybookkeeper/mobile/src/features/transactions/TransactionEditForm.tsx": (
+        "the tax year's four digits are a format, not a text limit: '4 / 4' would be noise on a number"
+    ),
+    "apps/mygamingassistant/mobile/src/features/wow/guild/crafting/GuildRecipeControls.tsx": (
+        "the counter sits beside the hint under the search box (a CharacterCounter), not inside the field"
+    ),
+    "packages/shared-mobile/src/components/SearchField.tsx": (
+        "the primitive: it hands `maxLength` to the box and draws the `counter` its caller passes"
+    ),
+}
+
+
+def _opening_tag_end(source: str, start: int) -> int:
+    """Where the JSX opening tag that starts at `start` ends: the first `>` outside braces and quotes, not an arrow's."""
+    depth = 0
+    quote = ""
+    for index in range(start, len(source)):
+        char = source[index]
+        if quote:
+            quote = "" if char == quote else quote
+        elif depth == 0 and char in "\"'":
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        elif char == ">" and depth == 0 and source[index - 1] != "=":
+            return index + 1
+    return len(source)
+
+
+def _limited_inputs_without_a_count(source: str) -> list[str]:
+    """The `FormField`, `SearchField` and `TextInput` tags that set `maxLength` but no `counter`."""
+    found: list[str] = []
+    for match in _OPENING_TAG_START.finditer(source):
+        if match.group(1) not in _LIMITED_INPUTS:
+            continue
+        tag = source[match.start() : _opening_tag_end(source, match.start())]
+        if re.search(r"\bmaxLength=", tag) and not re.search(r"\bcounter=", tag):
+            found.append(" ".join(tag.split())[:80])
+    return found
+
+
+class TestPhoneLimitedFieldsShowTheirCount:
+    """A phone field with a `maxLength` shows "used / max" from the start: the cap would otherwise stop typing with no word why."""
+
+    _RULE = "pass `counter={characterCount(value, MAX)}` (from @platform/core/utils/characterCount) beside `maxLength`"
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "<FormField label={l} maxLength={20} onChangeText={f} value={v} />",
+            "<FormField\n  label={l}\n  maxLength={LIMIT}\n  onChangeText={(t) => set(t)}\n  value={v}\n/>",
+            "<TextInput maxLength={LIMIT} placeholder=\"a > b\" value={v} />",
+            "<SearchField maxLength={LIMIT} onChangeText={f} value={v} />",
+            "<FormField counterLabel={x} maxLength={N} value={v} />",
+        ],
+    )
+    def test_the_scan_catches_a_limit_with_no_count(self, source: str) -> None:
+        assert len(_limited_inputs_without_a_count(source)) == 1
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "<FormField counter={characterCount(v, 20)} maxLength={20} value={v} />",
+            "<FormField\n  maxLength={LIMIT}\n  counter={cond ? characterCount(v, LIMIT) : undefined}\n  onChangeText={(t) => set(t)}\n/>",
+            "<FormField label={l} value={v} />",
+            "<UtilityPlanTextField maxLength={LIMIT} field=\"a\" />",
+            "type Props = { maxLength?: number };",
+        ],
+    )
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _limited_inputs_without_a_count(source)
+
+    def test_every_limit_shows_its_count(self) -> None:
+        found = {
+            relative: tags
+            for path in _phone_source_files()
+            if (relative := path.relative_to(_REPO_ROOT).as_posix()) not in _UNCOUNTED_LIMITS
+            if (tags := _limited_inputs_without_a_count(path.read_text(encoding="utf-8")))
+        }
+        assert not found, f"{found}: {self._RULE}"
+
+    @pytest.mark.parametrize("relative", sorted(_UNCOUNTED_LIMITS))
+    def test_each_exemption_is_still_needed(self, relative: str) -> None:
+        text = (_REPO_ROOT / relative).read_text(encoding="utf-8")
+        assert _limited_inputs_without_a_count(text), f"{relative} now counts its limit: drop it from _UNCOUNTED_LIMITS"
+
+
 # The native dialog reached by name, as a second guard behind the import rule below.
 _NATIVE_DIALOG_CALL = re.compile(r"\bAlert\s*(?:\.\s*alert|\[\s*[\"']alert[\"']\s*\])\s*\(")
 # `import { Alert, type AlertButton as B } from "react-native"`: what is inside the braces.

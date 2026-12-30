@@ -2,6 +2,7 @@ import { useGetApplicantByIdQuery } from "@mybookkeeper/api-client/store/applica
 import { LEASE_NOTES_MAX_LENGTH } from "@mybookkeeper/api-client/constants/leaseLabels";
 import type { LeaseImportFormValues } from "@mybookkeeper/api-client/types/lease/lease-import-form-values";
 import { EMPTY_LEASE_IMPORT_FORM, leaseImportProblems } from "@mybookkeeper/api-client/utils/leaseImportForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FieldError, FormField, KeyboardAwareScroll, LoadingButton, useDiscardPrompt, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -79,6 +80,7 @@ export default function LeaseImportBody() {
         editable={!locked}
         error={problemFor("notes")}
         label={MESSAGES.notes}
+        counter={characterCount(values.notes, LEASE_NOTES_MAX_LENGTH)}
         maxLength={LEASE_NOTES_MAX_LENGTH}
         multiline
         onChangeText={(text) => edit("notes", text)}

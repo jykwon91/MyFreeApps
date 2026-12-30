@@ -8,6 +8,7 @@ import {
 import { usePromoteFromInquiryMutation } from "@mybookkeeper/api-client/store/applicantsApi";
 import type { InquiryResponse } from "@mybookkeeper/api-client/types/inquiry/inquiry-response";
 import { promoteConflictDetail } from "@mybookkeeper/api-client/utils/applicantPromoteConflict";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FIELD_PRESETS, FormField, type KeyboardAwareScrollRef, LoadingButton, PinnedBar, ScrollWithPinnedBar, SegmentedControl, useConfirmLeave, useFieldChain, useTheme, useToast, useMotion, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -111,7 +112,7 @@ export default function PromoteForm({ inquiry }: { inquiry: InquiryResponse }) {
     >
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>I filled in what I could from the inquiry. Everything's optional, but if you clear something the inquiry has, I'll use the inquiry's.</Text>
       {failure ? <Banner message={failure} /> : null}
-      <FormField {...FIELD_PRESETS.otherName} {...fields.field("legalName")} label="Legal name" maxLength={APPLICANT_LEGAL_NAME_MAX} onChangeText={(legalName) => update({ legalName })} value={values.legalName} />
+      <FormField {...FIELD_PRESETS.otherName} {...fields.field("legalName")} label="Legal name" counter={characterCount(values.legalName, APPLICANT_LEGAL_NAME_MAX)} maxLength={APPLICANT_LEGAL_NAME_MAX} onChangeText={(legalName) => update({ legalName })} value={values.legalName} />
       <OptionalDateField
         error={isTooYoung ? PROMOTE_MESSAGES.tooYoung : undefined}
         label="Date of birth"
@@ -120,9 +121,9 @@ export default function PromoteForm({ inquiry }: { inquiry: InquiryResponse }) {
         startsAt={new Date(today.getFullYear() - DOB_PICKER_STARTS_YEARS_AGO, 0, 1)}
         value={values.dob}
       />
-      <FormField {...FIELD_PRESETS.otherDetails} {...fields.field("employer")} label="Employer or hospital" maxLength={APPLICANT_EMPLOYER_MAX} onChangeText={(employer) => update({ employer })} value={values.employer} />
+      <FormField {...FIELD_PRESETS.otherDetails} {...fields.field("employer")} label="Employer or hospital" counter={characterCount(values.employer, APPLICANT_EMPLOYER_MAX)} maxLength={APPLICANT_EMPLOYER_MAX} onChangeText={(employer) => update({ employer })} value={values.employer} />
       <OptionalDateField label="Contract start" onChange={(contractStart) => update({ contractStart })} startsAt={today} value={values.contractStart} />
-      <FormField {...fields.field("vehicle")} label="Vehicle" maxLength={APPLICANT_VEHICLE_MAX} onChangeText={(vehicle) => update({ vehicle })} value={values.vehicle} />
+      <FormField {...fields.field("vehicle")} label="Vehicle" counter={characterCount(values.vehicle, APPLICANT_VEHICLE_MAX)} maxLength={APPLICANT_VEHICLE_MAX} onChangeText={(vehicle) => update({ vehicle })} value={values.vehicle} />
       <View style={{ gap: spacing.xs }}>
         <Text style={{ fontSize: fontSize.sm, fontWeight: "500", color: colors.foreground }}>Smoker</Text>
         <SegmentedControl accessibilityLabel="Smoker" onChange={(smoker) => update({ smoker })} segments={SMOKER_SEGMENTS} value={values.smoker} />
@@ -131,12 +132,13 @@ export default function PromoteForm({ inquiry }: { inquiry: InquiryResponse }) {
         {...fields.target("pets")}
         inputStyle={{ minHeight: 72 }}
         label="Pets"
+        counter={characterCount(values.pets, APPLICANT_PETS_MAX)}
         maxLength={APPLICANT_PETS_MAX}
         multiline
         onChangeText={(pets) => update({ pets })}
         value={values.pets}
       />
-      <FormField {...FIELD_PRESETS.otherName} {...fields.field("referredBy")} label="Referred by" maxLength={APPLICANT_REFERRED_BY_MAX} onChangeText={(referredBy) => update({ referredBy })} value={values.referredBy} />
+      <FormField {...FIELD_PRESETS.otherName} {...fields.field("referredBy")} label="Referred by" counter={characterCount(values.referredBy, APPLICANT_REFERRED_BY_MAX)} maxLength={APPLICANT_REFERRED_BY_MAX} onChangeText={(referredBy) => update({ referredBy })} value={values.referredBy} />
     </ScrollWithPinnedBar>
   );
 }

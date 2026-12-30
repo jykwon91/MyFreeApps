@@ -3,6 +3,7 @@ import type { FieldOverrideProblems } from "@mybookkeeper/api-client/types/tax/F
 import type { TaxFormField } from "@mybookkeeper/api-client/types/tax/TaxFormField";
 import { formatTaxFieldValue } from "@mybookkeeper/api-client/utils/formatTaxFieldValue";
 import { TAX_FIELD_LIMITS } from "@mybookkeeper/api-client/constants/taxFieldLimits";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, SegmentedControl, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -54,6 +55,7 @@ export default function TaxFieldOverrideForm({ returnId, field }: { returnId: st
           error={problems.number}
           keyboardType={field.type === "numeric" ? FIELD_PRESETS.signedDecimal.keyboardType : "default"}
           label={MESSAGES.valueLabel}
+          counter={field.type === "text" ? characterCount(text, TAX_FIELD_LIMITS.textMaxLength) : undefined}
           maxLength={field.type === "text" ? TAX_FIELD_LIMITS.textMaxLength : undefined}
           onChangeText={(value) => {
             setText(value);

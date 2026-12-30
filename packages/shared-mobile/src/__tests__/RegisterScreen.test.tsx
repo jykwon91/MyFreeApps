@@ -1,3 +1,4 @@
+import { DISPLAY_NAME_MAX_LENGTH } from "@platform/core/constants/displayName";
 import api from "@platform/core/lib/api";
 import { _resetPlatformForTests, configurePlatform } from "@platform/core/platform/configurePlatform";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -78,6 +79,13 @@ describe("RegisterScreen", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: AUTH_FORM_COPY.backToSignIn }));
     expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows how much of the name limit is used, from the start and as the name is typed", async () => {
+    await renderScreen();
+    expect(screen.getByText(`0 / ${DISPLAY_NAME_MAX_LENGTH}`, { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(/^Name/), "Grace");
+    expect(screen.getByText(`5 / ${DISPLAY_NAME_MAX_LENGTH}`, { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("sends the name under the app's own key, and leaves a blank one out", async () => {

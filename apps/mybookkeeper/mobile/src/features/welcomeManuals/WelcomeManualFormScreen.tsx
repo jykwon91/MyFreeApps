@@ -3,6 +3,7 @@ import { WELCOME_MANUAL_TITLE_MAX_LENGTH } from "@mybookkeeper/api-client/consta
 import type { WelcomeManualFormValues } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-form-values";
 import type { WelcomeManualResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-response";
 import { manualEditProblems } from "@mybookkeeper/api-client/utils/welcomeManualProblems";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SwitchRow, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 
@@ -49,6 +50,7 @@ export default function WelcomeManualFormScreen({ original }: { original: Welcom
           editable={!locked}
           error={form.errorFor("title")}
           label={MESSAGES.titleLabel}
+          counter={characterCount(values.title, WELCOME_MANUAL_TITLE_MAX_LENGTH)}
           maxLength={WELCOME_MANUAL_TITLE_MAX_LENGTH}
           onChangeText={(text) => edit("title", text)}
           required
