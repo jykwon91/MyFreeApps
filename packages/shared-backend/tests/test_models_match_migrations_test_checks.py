@@ -30,6 +30,11 @@ def test_the_real_comparison_counts() -> None:
         pytest.param(_source(_CALL) + "\npytestmark = pytest.mark.skip\n", id="module-marked"),
         pytest.param(_source(_CALL, imports=_IMPORTS.replace("assert_models_match_migrations", "other")), id="not-imported"),
         pytest.param(_source(_CALL).replace("async def test_x", "async def helper_x"), id="not-a-test"),
+        pytest.param(_source("assert_models_match_migrations(db_engine, Base.metadata)"), id="not-awaited"),
+        pytest.param(_source(_CALL) + "\nasync def assert_models_match_migrations(*a, **k):\n    return None\n", id="redefined-def"),
+        pytest.param(_source(_CALL) + "\nassert_models_match_migrations = lambda *a, **k: None\n", id="redefined-lambda"),
+        pytest.param(_source(_CALL) + "\nfrom helpers import assert_models_match_migrations\n", id="imported-again"),
+        pytest.param(_source(_CALL, imports=_IMPORTS + "def f():\n    assert_models_match_migrations = None\n"), id="rebound-in-a-function"),
     ],
 )
 def test_anything_else_does_not(source: str) -> None:

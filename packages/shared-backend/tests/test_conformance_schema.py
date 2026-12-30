@@ -133,8 +133,14 @@ class TestModelsMatchMigrations:
             "(from platform_shared.testing.models_match_migrations)"
         )
 
-    def test_a_backend_not_yet_compared_is_still_an_app(self) -> None:
-        assert set(_MODELS_NOT_YET_COMPARED) <= set(_ALL_APPS)
+    @pytest.mark.parametrize("app", sorted(_MODELS_NOT_YET_COMPARED))
+    def test_an_exempt_backend_has_not_got_its_test_yet(self, app: str) -> None:
+        assert app in _ALL_APPS
+        path = _REPO_ROOT / "apps" / app / "backend" / "tests" / "test_models_match_migrations.py"
+        assert not (path.is_file() and compares_models_with_migrations(path.read_text(encoding="utf-8"))), (
+            f"{app} is in _MODELS_NOT_YET_COMPARED but now has a working tests/test_models_match_migrations.py. "
+            f"Drop {app} from _MODELS_NOT_YET_COMPARED."
+        )
 
 
 def _apps_using_the_daily_usage_counter() -> list[str]:
