@@ -28,6 +28,7 @@ import { store } from "../src/lib/store";
 import { receiptSentFromOtherGmailMessage } from "@mybookkeeper/api-client/utils/receiptSentFromOtherGmailMessage";
 import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aReceipt, cachedReceiptPages, startReceiptServer } from "../test-support/receiptsServer";
+import { permitAi } from "../test-support/permitAi";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
@@ -90,6 +91,7 @@ function sendButton() {
 beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   jest.mocked(useCanWrite).mockReturnValue(true);
+  permitAi();
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   jest.mocked(router.push).mockClear();
 });

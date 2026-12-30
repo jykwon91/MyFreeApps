@@ -1,3 +1,4 @@
+import { permitAi } from "../test-support/permitAi";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
@@ -53,6 +54,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
   jest.clearAllMocks();
+  permitAi();
   resetFakeFiles();
   clearReplyRequestIds();
   jest.spyOn(session, "getState").mockReturnValue({ status: "signedIn", email: "me@example.com" } as never);
