@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
+from platform_shared.core.http_client_logging import quiet_http_client_loggers
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -25,7 +26,6 @@ from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddlewar
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
-from app.core.http_client_logging import quiet_http_client_loggers
 from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
 from app.db.session import unit_of_work

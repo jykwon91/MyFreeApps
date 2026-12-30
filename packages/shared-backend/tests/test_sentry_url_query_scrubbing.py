@@ -81,7 +81,7 @@ class TestOutgoingRequestBreadcrumb:
         transport = _run_request(trace=False)
         (event,) = sent_events(transport)
         data = _http_breadcrumb(event)
-        assert data["url"] == f"{_UPSTREAM}?query=%5BFiltered%5D&page=%5BFiltered%5D"
+        assert data["url"] == f"{_UPSTREAM}?query=[Filtered]&page=[Filtered]"
         assert data["http.query"] == "query=%5BFiltered%5D&page=%5BFiltered%5D"
         assert data["http.response.status_code"] == 429
         assert _OUTGOING_SEARCH.encode() not in sent_bytes(transport)
