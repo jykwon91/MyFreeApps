@@ -25,7 +25,6 @@ _SINGLE_USER = [
 # Single-user backends still seeding by "email has no account", each moving onto the shared seed in
 # its own pull request (each adds a migration and, for MyPizzaTracker, a manual deploy).
 _NOT_YET_SHARED = {
-    "mypizzatracker": "moves in its own PR with migration 0012",
     "mygamingassistant": "moves in its own PR with its own migration",
 }
 _CREATES_THE_TABLE = re.compile(r"create_table\(\s*[\"']operator_seed[\"']")
