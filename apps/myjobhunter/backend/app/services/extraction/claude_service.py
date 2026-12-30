@@ -133,13 +133,12 @@ async def call_claude_with_meta(
     retry_policy: ClaudeRetryPolicy,
     budget: AiBudget,
     context_id: uuid.UUID | None = None,
-    temperature: float | None = None,
 ) -> dict:
     """Same as ``call_claude`` but returns parsed + token + cost meta.
 
-    ``temperature`` is sent only when given; ``None`` (the default) leaves the
-    provider default in place, which is what every non-scoring caller relies
-    on. Scoring passes ``SCORING_TEMPERATURE`` so verdicts repeat run to run.
+    No sampling setting is sent: the SDK (2.x) speaks API version ``2026-10-21``, which removed
+    ``temperature``, ``top_p`` and ``top_k`` (``AsyncMessages.create`` has no such parameters, and
+    the API rejects them in ``extra_body`` too). Replies sample at the model's defaults.
 
     Returns a dict with keys:
         - ``parsed``: dict — the parsed JSON response.
@@ -155,7 +154,6 @@ async def call_claude_with_meta(
     check_budget(budget, user_id=user_id, context_type=context_type)
     await ai_quota_service.refuse_past_real_ceiling(budget)
     truncated = user_content[:_MAX_TEXT_CHARS]
-    sampling = {} if temperature is None else {"temperature": temperature}
     claude_call_tracker.note_claude_call(context_type)
     started_at = time.monotonic()
     message: anthropic.types.Message | None = None
@@ -177,7 +175,6 @@ async def call_claude_with_meta(
                     "role": "user",
                     "content": truncated,
                 }],
-                **sampling,
             )
         except anthropic.APIError as exc:
             raise extraction_error_from_anthropic(
