@@ -30,6 +30,16 @@ async def lock_scope_hashed(db: AsyncSession, namespace: int, scope: str) -> Non
     )
 
 
+async def lock_scope_bigint(db: AsyncSession, scope: str) -> None:
+    """Wait for, then hold until the transaction ends, the one-bigint lock on ``scope``.
+
+    The key is Postgres' ``hashtextextended(scope, 0)``, a 64-bit hash, so there is no
+    namespace: put it in the scope string (``"<what>:<id>"``). It never collides with a
+    two-int lock, which Postgres keeps in a separate key space.
+    """
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": scope})
+
+
 async def try_lock_scope(db: AsyncSession, namespace: int, key: int) -> bool:
     """Take ``(namespace, key)`` for the rest of the transaction; False when another session holds it."""
     result = await db.execute(
