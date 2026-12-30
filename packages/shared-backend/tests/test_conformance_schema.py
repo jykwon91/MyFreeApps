@@ -18,15 +18,19 @@ def _audit_registry(app: str, suffix: str) -> set[str]:
     return audit_config_names(_REPO_ROOT / "apps" / app / "backend" / "app" / "core" / "audit.py", suffix)
 
 
+# EncryptedText is MBK's EncryptedString for the columns its migrations made TEXT.
+_ENCRYPTED_TYPES = frozenset({"EncryptedString", "EncryptedText"})
+
+
 def _is_encrypted_string_column(value: ast.expr | None) -> bool:
     if not (isinstance(value, ast.Call) and getattr(value.func, "id", None) == "mapped_column"):
         return False
     first = value.args[0] if value.args else None
-    return isinstance(first, ast.Call) and getattr(first.func, "id", None) == "EncryptedString"
+    return isinstance(first, ast.Call) and getattr(first.func, "id", None) in _ENCRYPTED_TYPES
 
 
 def _encrypted_columns(app: str) -> list[tuple[str, str]]:
-    """(table, attribute) for every ``mapped_column(EncryptedString(...))`` in the app's models."""
+    """(table, attribute) for every ``mapped_column(EncryptedString(...))`` (or ``EncryptedText``) in the app's models."""
     columns: list[tuple[str, str]] = []
     models = _REPO_ROOT / "apps" / app / "backend" / "app" / "models"
     for path in sorted(models.rglob("*.py")):
@@ -78,6 +82,7 @@ class TestEncryptedColumnsMaskedInAuditLog:
         # Guards the parser: an AST change that finds nothing would pass vacuously.
         assert ("tutor_turn", "learner_text") in _encrypted_columns("mylanguagetutor")
         assert ("inquiries", "inquirer_email") in _encrypted_columns("mybookkeeper")
+        assert ("applicants", "contact_email") in _encrypted_columns("mybookkeeper")
 
 
 class TestCheckConstraintsMatchMigrations:
@@ -102,15 +107,6 @@ class TestCheckConstraintsMatchMigrations:
         )
 
 
-# An app that can't compare yet, with why. Remove its entry when its test lands.
-_MODELS_NOT_YET_COMPARED = {
-    "mybookkeeper": (
-        "its models differ from the migrated database in ~50 places (indexes, nullability, EncryptedString "
-        "columns reflected as TEXT), which need fixing first"
-    ),
-}
-
-
 class TestModelsMatchMigrations:
     """Every backend's suite compares its models' tables with its migrated database.
 
@@ -122,8 +118,8 @@ class TestModelsMatchMigrations:
 
     @pytest.mark.parametrize(
         "backend",
-        [("apps", app, "backend") for app in _ALL_APPS if app not in _MODELS_NOT_YET_COMPARED] + [_SCAFFOLD_BACKEND],
-        ids=[*(app for app in _ALL_APPS if app not in _MODELS_NOT_YET_COMPARED), "scaffold"],
+        [("apps", app, "backend") for app in _ALL_APPS] + [_SCAFFOLD_BACKEND],
+        ids=[*_ALL_APPS, "scaffold"],
     )
     def test_every_backend_compares_its_models(self, backend: tuple[str, ...]) -> None:
         path = _REPO_ROOT.joinpath(*backend, "tests", "test_models_match_migrations.py")
@@ -131,15 +127,6 @@ class TestModelsMatchMigrations:
             f"{'/'.join(backend)}/tests/test_models_match_migrations.py must have a test calling "
             "assert_models_match_migrations(db_engine, Base.metadata) "
             "(from platform_shared.testing.models_match_migrations)"
-        )
-
-    @pytest.mark.parametrize("app", sorted(_MODELS_NOT_YET_COMPARED))
-    def test_an_exempt_backend_has_not_got_its_test_yet(self, app: str) -> None:
-        assert app in _ALL_APPS
-        path = _REPO_ROOT / "apps" / app / "backend" / "tests" / "test_models_match_migrations.py"
-        assert not (path.is_file() and compares_models_with_migrations(path.read_text(encoding="utf-8"))), (
-            f"{app} is in _MODELS_NOT_YET_COMPARED but now has a working tests/test_models_match_migrations.py. "
-            f"Drop {app} from _MODELS_NOT_YET_COMPARED."
         )
 
 

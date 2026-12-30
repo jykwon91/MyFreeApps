@@ -30,7 +30,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import INET, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.inquiry_enums import (
     INQUIRY_EMPLOYMENT_STATUSES_SQL,
     INQUIRY_SOURCES_SQL,
@@ -70,10 +70,10 @@ class Inquiry(Base):
     external_inquiry_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     # PII — encrypted at rest via EncryptedString TypeDecorator.
-    inquirer_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
-    inquirer_email: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
-    inquirer_phone: Mapped[str | None] = mapped_column(EncryptedString(50), nullable=True)
-    inquirer_employer: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    inquirer_name: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
+    inquirer_email: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
+    inquirer_phone: Mapped[str | None] = mapped_column(EncryptedText(50), nullable=True)
+    inquirer_employer: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
 
     # The stay the inquirer asked for, whichever way the inquiry arrived.
     desired_start_date: Mapped[_dt.date | None] = mapped_column(Date, nullable=True)

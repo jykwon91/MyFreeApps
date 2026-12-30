@@ -11,6 +11,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -71,6 +72,14 @@ class ClassificationRule(Base):
         UniqueConstraint(
             "organization_id", "match_type", "match_pattern", "match_context",
             name="uq_rule_org_type_pattern_context",
+        ),
+        # The unique constraint above treats NULL contexts as distinct; this closes that gap.
+        Index(
+            "uq_rule_no_context",
+            "organization_id", "match_type", "match_pattern",
+            unique=True,
+            postgresql_where=text("match_context IS NULL"),
+            sqlite_where=text("match_context IS NULL"),
         ),
         Index(
             "ix_rule_lookup",

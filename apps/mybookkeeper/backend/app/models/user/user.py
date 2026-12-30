@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID
-from sqlalchemy import Boolean, DateTime, SmallInteger, String, Text, Enum as SAEnum
+from sqlalchemy import Boolean, DateTime, Index, SmallInteger, String, Text, Enum as SAEnum, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from platform_shared.auth.session_invalidation import SessionInvalidationMixin
@@ -18,6 +18,15 @@ __all__ = ["User", "Role"]
 
 class User(SessionInvalidationMixin, TotpReplayGuardMixin, SQLAlchemyBaseUserTableUUID, Base):
     __tablename__ = "users"
+    __table_args__ = (
+        # Only locked accounts have a locked_until; migration 652c2754ae61 indexes just those.
+        Index(
+            "ix_users_locked_until",
+            "locked_until",
+            postgresql_where=text("locked_until IS NOT NULL"),
+            sqlite_where=text("locked_until IS NOT NULL"),
+        ),
+    )
 
     name: Mapped[str | None] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(SAEnum(Role), default=Role.USER)
@@ -25,11 +34,17 @@ class User(SessionInvalidationMixin, TotpReplayGuardMixin, SQLAlchemyBaseUserTab
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     totp_recovery_codes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # HMAC digest algorithm used at enrollment. Grandfathered users keep 'sha1';
-    # all new enrollments write 'sha256'. The verifier reads this column to
-    # pick the matching pyotp digest. See migration totp260503.
     totp_algorithm: Mapped[str] = mapped_column(
-        String(10), nullable=False, default="sha1", server_default="sha1"
+        String(10),
+        nullable=False,
+        default="sha1",
+        server_default="sha1",
+        comment=(
+            "HMAC algorithm used when this user enrolled in TOTP. "
+            "'sha1' = grandfathered (enrolled before 2026-05-03); "
+            "'sha256' = all new enrollments. "
+            "Read by the TOTP verifier to pick the matching pyotp digest."
+        ),
     )
 
     failed_login_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default="0")

@@ -153,7 +153,7 @@ class TestHardDeleteSignedLease:
         )
         db.add(other)
         await db.flush()
-        db.add(OrganizationMember(organization_id=test_org.id, user_id=other.id, org_role="owner"))
+        db.add(OrganizationMember(organization_id=test_org.id, user_id=other.id, org_role="admin"))  # an organization has one owner (uq_org_owner)
         await db.flush()
 
         with pytest.raises(HTTPException) as exc:

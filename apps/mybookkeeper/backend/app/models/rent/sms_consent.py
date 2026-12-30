@@ -53,7 +53,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import INET, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.rent_reminder_constants import (
     MAX_PROVIDER_MESSAGE_ID_LENGTH,
     PHONE_LOOKUP_HASH_LENGTH,
@@ -78,9 +78,9 @@ class SmsConsent(Base):
     )
     # The name typed on the open sign-up page; a text reply, and an answer sent
     # through a tenant's own link, have none.
-    signup_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    signup_name: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     # E.164, as the reminder sender would text it.
-    signup_phone: Mapped[str] = mapped_column(EncryptedString(50), nullable=False)
+    signup_phone: Mapped[str] = mapped_column(EncryptedText(50), nullable=False)
     # Lookup code of ``signup_phone`` (lowercase hex HMAC-SHA256 of its E.164 form).
     phone_hash: Mapped[str] = mapped_column(String(PHONE_LOOKUP_HASH_LENGTH), nullable=False)
     consented: Mapped[bool] = mapped_column(Boolean, nullable=False)
