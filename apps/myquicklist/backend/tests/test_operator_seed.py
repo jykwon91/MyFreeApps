@@ -5,6 +5,7 @@ deployment's seed marker around itself.
 """
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Iterator
 
@@ -191,3 +192,23 @@ async def test_seed_operator_needs_both_seed_settings(
     assert await cli.run([cli.SEED_OPERATOR]) == 1
     assert "must both be set" in capsys.readouterr().out
     assert await _user(email) is None
+
+
+async def test_workers_seeding_at_once_create_one_operator_and_one_marker(email: str) -> None:
+    outcomes = await asyncio.gather(*(seed_user_service.seed_operator_user(email, "hash") for _ in range(3)))
+
+    assert sorted(outcomes) == sorted([SeedOutcome.CREATED, SeedOutcome.ALREADY_SEEDED, SeedOutcome.ALREADY_SEEDED])
+    async with unit_of_work() as db:
+        assert (await db.execute(select(func.count()).select_from(User).where(User.email == email))).scalar_one() == 1
+        assert (await db.execute(select(func.count()).select_from(OperatorSeed))).scalar_one() == 1
+
+
+async def test_workers_seeding_at_once_beside_an_existing_operator_record_one_marker(email: str) -> None:
+    async with unit_of_work() as db:
+        db.add(User(id=uuid.uuid4(), email=email, hashed_password="kept", is_active=True, is_verified=True, is_superuser=True))
+
+    outcomes = await asyncio.gather(*(seed_user_service.seed_operator_user(email, "hash") for _ in range(3)))
+
+    assert sorted(outcomes) == sorted([SeedOutcome.ADOPTED_EXISTING, SeedOutcome.ALREADY_SEEDED, SeedOutcome.ALREADY_SEEDED])
+    async with unit_of_work() as db:
+        assert (await db.execute(select(func.count()).select_from(OperatorSeed))).scalar_one() == 1

@@ -50,6 +50,8 @@ async def seed_operator_user(email: str, hashed_password: str, *, force: bool = 
             command passes it, on the operator's say-so.
     """
     async with unit_of_work() as db:
+        # Every worker boots this; the second waits here, then sees the first one's rows.
+        await operator_seed_repo.lock_seed(db)
         if not force and await operator_seed_repo.is_seeded(db):
             logger.info("seed_operator_user: deployment already seeded -- skipping")
             return SeedOutcome.ALREADY_SEEDED
