@@ -1,7 +1,8 @@
-import { Platform } from "react-native";
+/** The title's size at the default text size, as the stock header draws it. */
+export const TAB_HEADER_TITLE_SIZE = { ios: 17, android: 20 } as const;
 
-/** Height of a Tabs header below the status bar at the default text size: the platforms' own (44 on iOS, 64 on Android). */
-export const TAB_HEADER_MIN_HEIGHT = Platform.select({ ios: 44, default: 64 });
+/** Space between the title and the screen's edge or the buttons beside it, as the stock header leaves it. */
+export const TAB_HEADER_TITLE_MARGIN = 16;
 
-/** The title's size at the default text size (17 on iOS, 20 on Android), as the stock header draws it. */
-export const TAB_HEADER_TITLE_SIZE = Platform.select({ ios: 17, default: 20 });
+/** The Android header's shadow. */
+export const TAB_HEADER_ANDROID_ELEVATION = 4;
