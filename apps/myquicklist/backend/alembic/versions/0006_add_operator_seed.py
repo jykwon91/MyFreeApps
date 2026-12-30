@@ -4,7 +4,7 @@ Revision ID: 0006
 Revises: 0005
 Create Date: 2026-12-30
 
-``app.models.system.operator_seed.OperatorSeed``, written out here so this revision stays what it
+``platform_shared.db.models.operator_seed.OperatorSeed``, written out here so this revision stays what it
 was when it ran. The table starts empty; the first boot after it writes the row (creating the
 operator when there is none, or adopting the one already there), and from then on the seed never
 creates an account on its own.

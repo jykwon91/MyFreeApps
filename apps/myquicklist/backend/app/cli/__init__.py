@@ -19,27 +19,22 @@ import asyncio
 import getpass
 import sys
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from fastapi_users.exceptions import InvalidPasswordException, UserAlreadyExists
+from platform_shared.cli.seed_operator_command import SEED_OPERATOR_COMMAND, SEED_OPERATOR_HELP, run_seed_operator
 
 from app.core.config import settings
 from app.core.review_user_not_found_error import ReviewUserNotFoundError
 from app.core.review_user_outcome import ReviewUserOutcome
 from app.core.review_user_refused_error import ReviewUserRefusedError
-from app.core.seed_outcome import SeedOutcome
 from app.services.user import review_user_service, seed_user_service
 
 CREATE = "create-review-user"
 DISABLE = "disable-review-user"
 ENABLE = "enable-review-user"
 DELETE = "delete-review-user"
-SEED_OPERATOR = "seed-operator"
-
-_SEED_MESSAGES = {
-    SeedOutcome.CREATED: "Created the operator account from SEED_USER_EMAIL; it starts empty.",
-    SeedOutcome.EMAIL_TAKEN: "An account with SEED_USER_EMAIL already exists; nothing was created.",
-}
-_SEED_NOT_CONFIGURED = "SEED_USER_EMAIL and SEED_USER_PASSWORD_HASH must both be set; nothing was created."
+SEED_OPERATOR = SEED_OPERATOR_COMMAND
 
 PasswordPrompt = Callable[[str], str]
 
@@ -64,19 +59,16 @@ def _parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=summary)
         command.add_argument("--email", required=True, help="an address you control")
-    commands.add_parser(SEED_OPERATOR, help="create the operator account from SEED_USER_* after it was deleted")
+    commands.add_parser(SEED_OPERATOR, help=SEED_OPERATOR_HELP)
     return parser
 
 
 async def _seed_operator() -> int:
-    if not settings.seed_user_email or not settings.seed_user_password_hash:
-        print(_SEED_NOT_CONFIGURED)
-        return 1
-    outcome = await seed_user_service.seed_operator_user(
-        settings.seed_user_email, settings.seed_user_password_hash, force=True,
+    return await run_seed_operator(
+        settings.seed_user_email,
+        settings.seed_user_password_hash,
+        partial(seed_user_service.seed_operator_user, force=True),
     )
-    print(_SEED_MESSAGES[outcome])
-    return 0 if outcome is SeedOutcome.CREATED else 1
 
 
 def _read_new_password(prompt: PasswordPrompt) -> str | None:

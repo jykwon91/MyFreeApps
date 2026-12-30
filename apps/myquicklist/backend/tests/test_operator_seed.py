@@ -13,17 +13,18 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from platform_shared.core.audit import reset_registry
+from platform_shared.core.operator_seed_outcome import OperatorSeedOutcome
+from platform_shared.db.advisory_lock import lock_int
+from platform_shared.db.models.operator_seed import OperatorSeed
+from platform_shared.repositories import operator_seed_repo
 from platform_shared.testing.factories import hash_test_password
 from sqlalchemy import delete, func, select, text
 
 from app import cli
 from app.core.config import settings
-from app.core.seed_outcome import SeedOutcome
 from app.db.session import unit_of_work
 from app.main import app
-from app.models.system.operator_seed import OperatorSeed
 from app.models.user.user import User
-from app.repositories.system import operator_seed_repo
 from app.repositories.user import user_repo
 from app.services.user import seed_user_service
 
@@ -140,7 +141,7 @@ async def test_a_deployment_that_already_has_its_operator_only_records_the_seed(
 
     outcome = await seed_user_service.seed_operator_user(email, "ignored")
 
-    assert outcome == SeedOutcome.ADOPTED_EXISTING
+    assert outcome == OperatorSeedOutcome.ADOPTED_EXISTING
     assert await _seeded()
     kept = await _user(email)
     assert kept is not None and kept.id == existing.id and kept.hashed_password == "kept"
@@ -150,7 +151,7 @@ async def test_a_seeded_deployment_creates_nothing(email: str) -> None:
     async with unit_of_work() as db:
         await operator_seed_repo.mark_seeded(db)
 
-    assert await seed_user_service.seed_operator_user(email, "hash") == SeedOutcome.ALREADY_SEEDED
+    assert await seed_user_service.seed_operator_user(email, "hash") == OperatorSeedOutcome.ALREADY_SEEDED
     assert await _user(email) is None
 
 
@@ -197,7 +198,7 @@ async def test_seed_operator_needs_both_seed_settings(
 async def test_workers_seeding_at_once_create_one_operator_and_one_marker(email: str) -> None:
     outcomes = await asyncio.gather(*(seed_user_service.seed_operator_user(email, "hash") for _ in range(3)))
 
-    assert sorted(outcomes) == sorted([SeedOutcome.CREATED, SeedOutcome.ALREADY_SEEDED, SeedOutcome.ALREADY_SEEDED])
+    assert sorted(outcomes) == sorted([OperatorSeedOutcome.CREATED, OperatorSeedOutcome.ALREADY_SEEDED, OperatorSeedOutcome.ALREADY_SEEDED])
     async with unit_of_work() as db:
         assert (await db.execute(select(func.count()).select_from(User).where(User.email == email))).scalar_one() == 1
         assert (await db.execute(select(func.count()).select_from(OperatorSeed))).scalar_one() == 1
@@ -209,6 +210,11 @@ async def test_workers_seeding_at_once_beside_an_existing_operator_record_one_ma
 
     outcomes = await asyncio.gather(*(seed_user_service.seed_operator_user(email, "hash") for _ in range(3)))
 
-    assert sorted(outcomes) == sorted([SeedOutcome.ADOPTED_EXISTING, SeedOutcome.ALREADY_SEEDED, SeedOutcome.ALREADY_SEEDED])
+    assert sorted(outcomes) == sorted([OperatorSeedOutcome.ADOPTED_EXISTING, OperatorSeedOutcome.ALREADY_SEEDED, OperatorSeedOutcome.ALREADY_SEEDED])
     async with unit_of_work() as db:
         assert (await db.execute(select(func.count()).select_from(OperatorSeed))).scalar_one() == 1
+
+
+def test_the_seed_lock_keeps_the_namespace_already_deployed() -> None:
+    # Old and new workers booting side by side must wait on the same lock.
+    assert seed_user_service._SEED_LOCK_NAMESPACE == lock_int(b"mql.operator_seed")
