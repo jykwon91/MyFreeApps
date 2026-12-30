@@ -58,7 +58,7 @@ export const MORE_MENU: readonly MoreMenuGroup<MoreDestination>[] = [
   {
     title: "Privacy",
     items: [
-      { label: "Claude and my data", screen: "/ai-permission", keywords: ["ai", "permission", "privacy", "reading", "consent"] },
+      { label: "Claude and my documents", screen: "/ai-permission", keywords: ["ai", "permission", "privacy", "reading", "consent"] },
       { label: "Privacy policy", screen: PRIVACY_ROUTE, keywords: ["terms", "data", "legal"] },
       { label: "Terms of service", screen: TERMS_ROUTE, keywords: ["legal", "agreement", "conditions", "tos"] },
     ],
