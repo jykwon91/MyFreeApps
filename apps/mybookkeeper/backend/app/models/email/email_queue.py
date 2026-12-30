@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, String, ForeignKey, DateTime, Index, UniqueConstraint, Integer, LargeBinary
+from sqlalchemy import CheckConstraint, String, ForeignKey, DateTime, Index, UniqueConstraint, Integer, LargeBinary, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, deferred
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -16,7 +16,7 @@ class EmailQueue(Base):
     organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"))
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"))
     message_id: Mapped[str] = mapped_column(String(255))
-    attachment_id: Mapped[str] = mapped_column(String(500), server_default="legacy")
+    attachment_id: Mapped[str] = mapped_column(Text, server_default="legacy")
     attachment_filename: Mapped[str | None] = mapped_column(String(500), nullable=True)
     attachment_content_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
     email_subject: Mapped[str | None] = mapped_column(String(500), nullable=True)

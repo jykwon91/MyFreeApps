@@ -34,10 +34,6 @@ _KNOWN_DRIFT: dict[ModelMigrationDifference, str] = {
         "the tenant key has only partial (archived_at IS NULL) indexes in the database; the full index the model "
         "declares needs a migration"
     ),
-    ("modify_type", "email_queue", "attachment_id"): (
-        "the database column is VARCHAR(255) (f3a4b5c6d7e8), the model String(500) for Gmail attachment ids; "
-        "widening it needs a migration"
-    ),
 }
 
 
