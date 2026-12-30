@@ -1,3 +1,4 @@
+require("../../../packages/shared-core/test-support/pinTestEnvironment.cjs");
 const path = require("path");
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 

@@ -11,6 +11,6 @@ describe("turnCountLabel", () => {
 
 describe("sessionDateLabel", () => {
   it("names the day and the time", () => {
-    expect(sessionDateLabel("2026-12-20T15:30:00Z")).toMatch(/Dec 20, 2026/);
+    expect(sessionDateLabel(new Date(2026, 11, 20, 15, 30).toISOString())).toMatch(/Dec 20, 2026/);
   });
 });
