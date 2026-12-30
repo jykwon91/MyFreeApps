@@ -50,7 +50,7 @@ async def start_video(db: AsyncSession, video_id: str) -> None:
 
 async def chapters_to_ingest(db: AsyncSession, video_id: str, chapters: list[Chapter]) -> list[Chapter]:
     """The chapters still to do: not finished by an earlier sync, nor held by a live one."""
-    unavailable = await ingestion_ledger_repo.unavailable_chapter_starts(db, video_id, now=_now())
+    unavailable = await ingestion_ledger_repo.unavailable_chapter_starts(db, video_id)
     return [chapter for chapter in chapters if chapter.start_seconds not in unavailable]
 
 
@@ -71,7 +71,7 @@ async def renew(db: AsyncSession, claim: ChapterClaim) -> None:
     """Restart the claim's lease before the uploads, so no other sync can take the chapter over
     while this one writes its frames (their keys are per chapter). Raises
     ``ChapterClaimLostError`` when it was already taken over."""
-    await ingestion_ledger_repo.renew_claim(db, claim, now=_now())
+    await ingestion_ledger_repo.renew_claim(db, claim)
 
 
 async def run_claimed(
@@ -99,7 +99,7 @@ async def run_claimed(
     """
     start = chapter.start_seconds
     try:
-        claim = await ingestion_ledger_repo.claim_chapter(db, video_id, start, now=_now())
+        claim = await ingestion_ledger_repo.claim_chapter(db, video_id, start)
     except ChapterAbandonedError:
         return ChapterRun(ChapterOutcome.TAKEN, abandoned=True)
     if claim is None:

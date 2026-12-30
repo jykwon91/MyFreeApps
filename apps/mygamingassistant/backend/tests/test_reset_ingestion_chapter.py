@@ -100,7 +100,7 @@ async def test_a_reset_chapter_is_claimed_again_with_its_first_attempt(db: Async
     await _seed(db, video_id, {90: OUTCOME_ABANDONED}, complete=False)
     await ingestion_ledger.reset_abandoned_chapters(db, video_id, 90)
 
-    claim = await ingestion_ledger_repo.claim_chapter(db, video_id, 90, now=_NOW)
+    claim = await ingestion_ledger_repo.claim_chapter(db, video_id, 90)
 
     assert claim is not None and claim.attempt == 1
 
