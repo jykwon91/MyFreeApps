@@ -26,6 +26,7 @@ pytestmark = requires_postgres
 
 MIGRATION_FILE = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "tsnotnull261230_timestamps_not_null.py"
 TABLES = ("activities", "classification_rules", "tax_profiles", "tax_year_profiles")
+CREATED = datetime(2026, 5, 1, 9, 0, tzinfo=timezone.utc)
 UPDATED = datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc)
 
 
@@ -48,9 +49,7 @@ def _run_in_migration_context(connection: Connection, step: Callable[[], None]) 
         step()
 
 
-async def _insert_row(
-    connection: AsyncConnection, ws: Workspace, table: str, timestamps: str, tax_year: int = 2025,
-) -> uuid.UUID:
+async def _insert_row(connection: AsyncConnection, ws: Workspace, table: str, timestamps: str) -> uuid.UUID:
     """Insert a minimal row into ``table``; ``timestamps`` is ``"omit"`` or a ``created_at, updated_at`` SQL pair."""
     row_id = uuid.uuid4()
     columns = {
@@ -63,7 +62,7 @@ async def _insert_row(
         "activities": "'rental_property', :label, 'schedule_e'",
         "classification_rules": ":user_id, 'vendor', :label, 'maintenance'",
         "tax_profiles": "'[]'::jsonb",
-        "tax_year_profiles": ":tax_year",
+        "tax_year_profiles": "2025",
     }[table]
     if timestamps != "omit":
         columns += ", created_at, updated_at"
@@ -72,7 +71,7 @@ async def _insert_row(
         text(f"INSERT INTO {table} (id, organization_id, {columns}) VALUES (:id, :org_id, {values})"),
         {
             "id": row_id, "org_id": ws.org_id, "user_id": ws.user_id, "label": f"row-{row_id.hex[:8]}",
-            "tax_year": tax_year, "updated": UPDATED,
+            "created": CREATED, "updated": UPDATED,
         },
     )
     return row_id
@@ -93,8 +92,22 @@ async def _nullable_columns(connection: AsyncConnection) -> set[tuple[str, str]]
     return {(table, column) for table, column in rows.all()}
 
 
+# (created_at, updated_at) as inserted before the upgrade, and what each should be after it. ORG stands for the
+# organization's created_at.
+ORG = "org"
+CASES = [
+    pytest.param("NULL", "NULL", (ORG, ORG), id="both-null-take-the-organization-created-at"),
+    pytest.param("NULL", ":updated", (UPDATED, UPDATED), id="created-null-takes-updated"),
+    pytest.param(":created", "NULL", (CREATED, CREATED), id="updated-null-takes-created"),
+    pytest.param(":created", ":updated", (CREATED, UPDATED), id="both-set-unchanged"),
+]
+
+
 @pytest.mark.asyncio
-async def test_the_upgrade_fills_null_timestamps_and_sets_not_null(private_database_url: str) -> None:
+@pytest.mark.parametrize(("created_sql", "updated_sql", "expected"), CASES)
+async def test_the_upgrade_fills_null_timestamps_and_sets_not_null(
+    private_database_url: str, created_sql: str, updated_sql: str, expected: tuple[datetime | str, datetime | str],
+) -> None:
     migration = _migration()
     async with open_workspace(private_database_url) as ws, ws.sessions() as db:
         connection = await db.connection()
@@ -102,20 +115,14 @@ async def test_the_upgrade_fills_null_timestamps_and_sets_not_null(private_datab
         org_created_at = (await connection.execute(
             text("SELECT created_at FROM organizations WHERE id = :id"), {"id": ws.org_id},
         )).scalar_one()
-        both_null: dict[str, uuid.UUID] = {}
-        only_updated: dict[str, uuid.UUID] = {}
-        for table in TABLES:
-            both_null[table] = await _insert_row(connection, ws, table, "NULL, NULL")
-            if table != "tax_profiles":  # one per organization
-                only_updated[table] = await _insert_row(connection, ws, table, "NULL, :updated", tax_year=2024)
+        rows = {table: await _insert_row(connection, ws, table, f"{created_sql}, {updated_sql}") for table in TABLES}
 
         await connection.run_sync(_run_in_migration_context, migration.upgrade)
 
         assert await _nullable_columns(connection) == set()
-        for table, row_id in both_null.items():
-            assert await _timestamps(connection, table, row_id) == (org_created_at, org_created_at)
-        for table, row_id in only_updated.items():
-            assert await _timestamps(connection, table, row_id) == (UPDATED, UPDATED)
+        want = tuple(org_created_at if value == ORG else value for value in expected)
+        for table, row_id in rows.items():
+            assert await _timestamps(connection, table, row_id) == want, table
         await db.rollback()
 
 
