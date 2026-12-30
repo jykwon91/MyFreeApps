@@ -309,6 +309,14 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         # Expiry for Greenhouse is detected by disappearance from the feed
         # (the fetch service sets ``expired_at`` on rows that stop appearing).
         "source_expires_at": None,
+        # Salary stays unmapped on purpose. A job carries ``pay_input_ranges``
+        # (``min_cents``, ``max_cents``, ``currency_type``) only when the feed is
+        # requested with ``pay_transparency=true``, and no field says whether an
+        # amount is per hour, month or year: live boards mix 2300-2700 (an
+        # hourly wage) with 15400000 (a yearly salary) and a "1-2 Annual Salary"
+        # placeholder. An amount with a guessed period would pass or fail the
+        # salary floor wrongly, so none is stored. Lever, which states its
+        # interval, is mapped (``lever_salary``).
         "salary_min": None,
         "salary_max": None,
         "salary_currency": None,
