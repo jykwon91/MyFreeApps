@@ -1,5 +1,5 @@
 import { JD_TEXT_MAX_LENGTH } from "@myjobhunter/api-client/constants/addApplicationForm";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton } from "@platform/mobile";
 import { MULTILINE_MIN_HEIGHT } from "../../constants/addApplication";
 import { ANALYZE_MESSAGES as MESSAGES } from "../../constants/analyze";
@@ -13,7 +13,7 @@ export default function AnalyzeTextFields({ value, error, onChange, onAnalyze }:
   return (
     <>
       <FormField
-        counter={characterCounter(value.trim(), JD_TEXT_MAX_LENGTH)}
+        counter={characterCount(value.trim(), JD_TEXT_MAX_LENGTH)}
         error={error ?? undefined}
         hint={MESSAGES.textHint}
         inputStyle={{ minHeight: MULTILINE_MIN_HEIGHT }}

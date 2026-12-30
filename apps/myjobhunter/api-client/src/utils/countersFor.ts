@@ -1,4 +1,5 @@
 import type { CharacterCounters } from "../types/character-counters";
+import type { CounterVisibility } from "../types/counter-visibility";
 import type { FieldLimits } from "../types/field-limits";
 import { characterCount } from "@platform/core/utils/characterCount";
 import { characterCounter } from "@platform/core/utils/characterCounter";
@@ -10,7 +11,7 @@ import { characterCounter } from "@platform/core/utils/characterCounter";
 export function countersFor<Values extends object>(
   values: Values,
   limits: FieldLimits<Values>,
-  show: "near-limit" | "always" = "near-limit",
+  show: CounterVisibility = "near-limit",
 ): CharacterCounters<Extract<keyof Values, string>> {
   const counters: CharacterCounters<Extract<keyof Values, string>> = {};
   for (const field of Object.keys(limits) as Extract<keyof Values, string>[]) {

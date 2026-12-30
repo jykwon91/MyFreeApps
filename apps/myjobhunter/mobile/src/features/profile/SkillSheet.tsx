@@ -1,6 +1,6 @@
 import { SKILL_NAME_MAX_LENGTH } from "@myjobhunter/api-client/constants/profileFieldLimits";
 import { useCreateSkillMutation } from "@myjobhunter/api-client/store/skillsApi";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { isConflict } from "@myjobhunter/api-client/utils/isConflict";
 import { skillCreateRequest } from "@myjobhunter/api-client/utils/skillCreateRequest";
 import { skillNameProblem } from "@myjobhunter/api-client/utils/skillNameProblem";
@@ -46,7 +46,7 @@ export default function SkillSheet({ existingNames, onClose }: SkillSheetProps) 
       <FormField
         {...fields.field("name")}
         autoCorrect={false}
-        counter={characterCounter(name.trim(), SKILL_NAME_MAX_LENGTH)}
+        counter={characterCount(name.trim(), SKILL_NAME_MAX_LENGTH)}
         editable={!isLoading}
         error={problem}
         label={MESSAGES.nameLabel}

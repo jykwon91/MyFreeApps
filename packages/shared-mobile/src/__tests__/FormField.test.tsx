@@ -211,6 +211,17 @@ describe("FormField", () => {
     expect(announce).toHaveBeenLastCalledWith(error, { queue: true });
   });
 
+  it("lets the counter wrap at the largest text size instead of clipping it", async () => {
+    setFontScale(3);
+    await render(<FormField counter="0 / 5,000" label="Notes" />);
+
+    const counter = screen.getByTestId("character-counter", { includeHiddenElements: true });
+    expect(counter.props.numberOfLines).toBeUndefined();
+    expect(counter.props.allowFontScaling).not.toBe(false);
+    expect(StyleSheet.flatten(counter.props.style).height).toBeUndefined();
+    setFontScale(DEFAULT_FONT_SCALE);
+  });
+
   it("draws the counter as an error only when told the length is over, whatever the error is about", async () => {
     const { rerender } = await render(<FormField counter="5 / 10" error="Add a few more words." isCounterOver={false} label="Notes" />);
     expect(StyleSheet.flatten(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.style).color).toBe(lightColors.mutedForeground);

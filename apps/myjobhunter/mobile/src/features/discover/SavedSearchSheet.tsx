@@ -12,7 +12,7 @@ import type { DiscoverySourceCreate } from "@myjobhunter/api-client/types/discov
 import type { JSearchFormValues } from "@myjobhunter/api-client/types/discovery/jsearch-form-values";
 import type { SavedSearchFormValues } from "@myjobhunter/api-client/types/discovery/saved-search-form-values";
 import { buildSavedSearchSummary } from "@myjobhunter/api-client/utils/buildSavedSearchSummary";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
 import { discoverFailureMessage } from "@myjobhunter/api-client/utils/discoverFailureMessage";
 import { discoveryDefaultsFrom } from "@myjobhunter/api-client/utils/discoveryDefaultsFrom";
@@ -167,7 +167,7 @@ export default function SavedSearchSheet({ source, onClose }: SavedSearchSheetPr
       <Text style={mutedText}>{description}</Text>
       <FormField
         {...fields.field("name")}
-        counter={characterCounter(values.name.trim(), SAVED_SEARCH_NAME_MAX_LENGTH)}
+        counter={characterCount(values.name.trim(), SAVED_SEARCH_NAME_MAX_LENGTH)}
         editable={!isBusy}
         error={savedSearchNameProblem(values.name)}
         hint={source ? undefined : MESSAGES.nameHint}

@@ -6,10 +6,11 @@ import {
   PERSON_TITLE_MAX_LENGTH,
 } from "../constants/personFieldLimits";
 import type { CharacterCounters } from "../types/character-counters";
+import type { CounterVisibility } from "../types/counter-visibility";
 import type { PersonFormValues } from "../types/person/person-form-values";
 import { countersFor } from "./countersFor";
 
-export function personFormCounters(values: PersonFormValues, show: "near-limit" | "always" = "near-limit"): CharacterCounters<keyof PersonFormValues> {
+export function personFormCounters(values: PersonFormValues, show: CounterVisibility = "near-limit"): CharacterCounters<keyof PersonFormValues> {
   return countersFor(values, {
     name: PERSON_NAME_MAX_LENGTH,
     title: PERSON_TITLE_MAX_LENGTH,

@@ -1,6 +1,6 @@
 import { useListCompaniesQuery } from "@myjobhunter/api-client/store/companiesApi";
 import { COMPANY_NAME_MAX_LENGTH } from "@myjobhunter/api-client/constants/companyFieldLimits";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { companyNameProblem } from "@myjobhunter/api-client/utils/companyNameProblem";
 import { filterCompanies } from "@myjobhunter/api-client/utils/filterCompanies";
 import { findCompanyByName } from "@myjobhunter/api-client/utils/findCompanyByName";
@@ -28,7 +28,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
   // The search keeps whatever was typed or pasted; a name over the company limit can be searched but not added.
   const nameProblem = companyNameProblem(query);
   const nameTooLong = nameProblem !== undefined;
-  const counter = characterCounter(typedName, COMPANY_NAME_MAX_LENGTH);
+  const counter = characterCount(typedName, COMPANY_NAME_MAX_LENGTH);
   const canAdd = companies !== undefined && typedName !== "" && !nameTooLong && !findCompanyByName(companies, typedName);
 
 
@@ -75,7 +75,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
             value={query}
           />
           <FieldError message={nameTooLong ? nameProblem : undefined} name={MESSAGES.searchLabel} />
-          {counter ? <CharacterCounter counter={counter} isOver={nameTooLong} /> : null}
+          <CharacterCounter counter={counter} isOver={nameTooLong} />
           {canAdd ? (
             <LoadingButton onPress={() => onAdd(typedName)} variant="secondary">
               {`${MESSAGES.addCompany} “${typedName}”`}

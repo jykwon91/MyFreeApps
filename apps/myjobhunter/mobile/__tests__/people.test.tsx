@@ -97,7 +97,8 @@ describe("the people on an application", () => {
     await renderApplicationDetail(APP);
     await openAddSheet();
     const limit = PERSON_NOTES_MAX_LENGTH.toLocaleString("en-US");
-    expect(screen.getByText(`0 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+    // The person's notes, and the application's own notes field behind the sheet, share a limit.
+    expect(screen.getAllByText(`0 / ${limit}`, { includeHiddenElements: true })).toHaveLength(2);
     expect(screen.getAllByText("0 / 200", { includeHiddenElements: true })).toHaveLength(2);
     expect(screen.getByText("0 / 254", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText("0 / 2,048", { includeHiddenElements: true })).toBeTruthy();

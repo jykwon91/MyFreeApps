@@ -1,4 +1,4 @@
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { tooLongProblem } from "@platform/core/utils/tooLongProblem";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
@@ -48,7 +48,7 @@ export default function DisplayNameForm({ initialName, source }: DisplayNameForm
     <View style={{ gap: spacing.sm }}>
       <FormField
         {...FIELD_PRESETS.ownName}
-        counter={characterCounter(trimmed, maxLength)}
+        counter={characterCount(trimmed, maxLength)}
         editable={!isSaving}
         error={problem}
         label={MESSAGES.displayNameLabel}

@@ -1,5 +1,5 @@
 import { JOB_URL_MAX_LENGTH } from "@myjobhunter/api-client/constants/addApplicationForm";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FIELD_PRESETS, FormField, LoadingButton } from "@platform/mobile";
 import { ADD_APPLICATION_MESSAGES as MESSAGES } from "../../constants/addApplication";
 import type { LinkSourceFieldsProps } from "../../types/LinkSourceFieldsProps";
@@ -12,7 +12,7 @@ export default function LinkSourceFields({ value, onChange, onRead, onPaste, isR
     <>
       <FormField
         {...FIELD_PRESETS.url}
-        counter={characterCounter(value.trim(), JOB_URL_MAX_LENGTH)}
+        counter={characterCount(value.trim(), JOB_URL_MAX_LENGTH)}
         editable={!locked}
         hint={MESSAGES.linkHint}
         label={MESSAGES.linkLabel}

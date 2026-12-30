@@ -113,6 +113,32 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert not found, f"{found}: {self._RULE}"
 
 
+# The count kept back until a value nears its limit (the website's), or a call asking for that mode.
+_NEAR_LIMIT_COUNT = re.compile(r"\bcharacterCounter\b|[\"']near-limit[\"']")
+
+
+class TestPhoneCountsAreAlwaysVisible:
+    """A text limit shows "used / max" from the first keystroke on the phone: only the website waits until 90%."""
+
+    _RULE = "show the count from the start with `characterCount` (or the `\"always\"` mode of the counters helpers)"
+
+    @pytest.mark.parametrize("source", ['import { characterCounter } from "x";', 'counter={characterCounter(v, 5)}', 'countersFor(v, l, "near-limit")'])
+    def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
+        assert _NEAR_LIMIT_COUNT.search(source)
+
+    @pytest.mark.parametrize("source", ['counter={characterCount(v, 5)}', 'countersFor(v, l, "always")', "const characterCounters = {}"])
+    def test_the_scan_leaves_other_code_alone(self, source: str) -> None:
+        assert not _NEAR_LIMIT_COUNT.search(source)
+
+    def test_no_phone_code_hides_a_count_until_the_limit_is_near(self) -> None:
+        found = [
+            path.relative_to(_REPO_ROOT).as_posix()
+            for path in _phone_source_files()
+            if _NEAR_LIMIT_COUNT.search(path.read_text(encoding="utf-8"))
+        ]
+        assert not found, f"{found}: {self._RULE}"
+
+
 # The native dialog reached by name, as a second guard behind the import rule below.
 _NATIVE_DIALOG_CALL = re.compile(r"\bAlert\s*(?:\.\s*alert|\[\s*[\"']alert[\"']\s*\])\s*\(")
 # `import { Alert, type AlertButton as B } from "react-native"`: what is inside the braces.

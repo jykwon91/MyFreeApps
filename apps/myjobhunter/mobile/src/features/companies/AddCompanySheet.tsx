@@ -37,7 +37,7 @@ export default function AddCompanySheet({ onClose }: AddCompanySheetProps) {
   const [failure, setFailure] = useState<string | null>(null);
   // The server's 409, until the domain is changed.
   const [isDuplicateDomain, setIsDuplicateDomain] = useState(false);
-  const counters = companyFormCounters(values);
+  const counters = companyFormCounters(values, "always");
   const fields = useFieldChain(["name", "domain", "industry", "hq"]);
   const problems = hasTried ? companyFormProblems(values) : {};
 
