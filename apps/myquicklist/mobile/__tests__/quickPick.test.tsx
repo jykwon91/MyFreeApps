@@ -1,7 +1,7 @@
 import { APPS, GROCERIES, UNSORTED, entryOf } from "@myquicklist/api-client/__tests__/fixtures/quickListFixtures";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { SentRequest } from "@platform/mobile/test-support/types/SentRequest";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import CaptureScreen from "../src/features/capture/CaptureScreen";
 import ListsScreen from "../src/features/lists/ListsScreen";
 import { entryPage } from "./support/entryPage";
@@ -21,12 +21,22 @@ jest.mock("expo-haptics", () => ({
 }));
 
 const JOURNEY = entryOf({ id: "e1", client_id: "c1", text: "Journey", list_id: UNSORTED.id, category_status: "failed", category_error: null });
+const GUESSED = entryOf({
+  id: "e3",
+  client_id: "c3",
+  text: "Orbit",
+  list_id: UNSORTED.id,
+  category_status: "failed",
+  category_error: "low_confidence",
+  suggested_list_id: GROCERIES.id,
+});
 const FILED = entryOf({ id: "e2", client_id: "c2", text: "oat milk", list_id: GROCERIES.id, category_status: "sorted" });
 
 let sent: SentRequest[];
 let lists = [UNSORTED, APPS, GROCERIES];
 let moveStatus = 200;
 let movedTo: string | null = null;
+let withGuess = false;
 
 /** The note as the server holds it: on Unsorted until a move is accepted. */
 function current() {
@@ -38,9 +48,11 @@ beforeEach(() => {
   lists = [UNSORTED, APPS, GROCERIES];
   moveStatus = 200;
   movedTo = null;
+  withGuess = false;
   sent = serve({
     "GET /lists": () => ({ status: 200, data: lists.map((list) => (list.id === UNSORTED.id ? { ...UNSORTED, open_count: 1 } : list)) }),
-    "GET /entries": (_body, params) => ({ status: 200, data: params.list_id === UNSORTED.id || params.list_id === undefined ? entryPage(current(), FILED) : entryPage() }),
+    "GET /entries": (_body, params) => ({ status: 200, data: params.list_id === UNSORTED.id || params.list_id === undefined ? entryPage(current(), FILED, ...(withGuess ? [GUESSED] : [])) : entryPage() }),
+    "PATCH /entries/e3": () => ({ status: 200, data: { ...GUESSED, list_id: GROCERIES.id, category_status: "corrected" } }),
     "PATCH /entries/e1": (body) => {
       if (moveStatus !== 200) return { status: 500, data: {} };
       movedTo = String(body.list_id);
@@ -79,7 +91,25 @@ describe("Unsorted quick pick", () => {
   it("shows no row on a filed note", async () => {
     await renderScreen(<CaptureScreen />);
     await screen.findByText("oat milk");
-    expect(screen.getAllByTestId("entry-quick-pick")).toHaveLength(1);
+    const rows = screen.getAllByTestId("entry-row");
+    const filed = rows.find((row) => within(row).queryByText("oat milk") !== null);
+    expect(filed).toBeTruthy();
+    expect(within(filed!).queryByTestId("entry-quick-pick")).toBeNull();
+    const unsorted = rows.find((row) => within(row).queryByText("Journey") !== null);
+    expect(within(unsorted!).getByTestId("entry-quick-pick")).toBeTruthy();
+  });
+
+  it("offers a guessed list once: the guess chip stays one tap and the row leaves that list out", async () => {
+    withGuess = true;
+    await renderScreen(<CaptureScreen />);
+    await screen.findByText("Orbit");
+    const row = screen.getAllByTestId("entry-row").find((candidate) => within(candidate).queryByText("Orbit") !== null)!;
+    expect(within(row).getAllByLabelText("Move to Groceries")).toHaveLength(1);
+    expect(within(row).getByLabelText("Move to App ideas")).toBeTruthy();
+    expect(within(within(row).getByTestId("entry-quick-pick")).queryByLabelText("Move to Groceries")).toBeNull();
+
+    await fireEvent.press(within(row).getByLabelText("Move to Groceries"));
+    await waitFor(() => expect(sent.find((request) => request.route === "PATCH /entries/e3")?.body).toEqual({ list_id: GROCERIES.id }));
   });
 
   it("puts the note back with an error toast, and keeps the row, when the move is refused", async () => {
@@ -94,6 +124,7 @@ describe("Unsorted quick pick", () => {
   it("offers the same row on the Lists tab's Unsorted list", async () => {
     await renderScreen(<ListsScreen />);
     await fireEvent.press(await screen.findByRole("tab", { name: "Unsorted, 1 open" }));
-    expect(await screen.findByLabelText("Move to App ideas")).toBeTruthy();
+    await fireEvent.press(await screen.findByLabelText("Move to App ideas"));
+    await waitFor(() => expect(sent.find((request) => request.route === "PATCH /entries/e1")?.body).toEqual({ list_id: APPS.id }));
   });
 });
