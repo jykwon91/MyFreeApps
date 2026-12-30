@@ -148,14 +148,18 @@ async def mark_source_fetched(
     error_message: str | None = None,
     seen_posted_at: datetime | None = None,
 ) -> None:
-    """Update the source's audit columns after a fetch attempt."""
+    """Update the source's audit columns after a fetch attempt.
+
+    A successful fetch with an ``error_message`` (a partial save: some postings
+    refused) resets the failure streak but keeps the message on the source.
+    """
     now = datetime.now(timezone.utc)
     source.last_fetched_at = now
     if success:
         source.last_success_at = now
         source.consecutive_failures = 0
-        source.last_error_at = None
-        source.last_error_message = None
+        source.last_error_at = now if error_message else None
+        source.last_error_message = error_message[:500] if error_message else None
         if seen_posted_at is not None and (
             source.last_seen_posted_at is None
             or seen_posted_at > source.last_seen_posted_at

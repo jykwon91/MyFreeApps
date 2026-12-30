@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy import delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.user_advisory_lock import lock_user_scope
 from app.models.people.linkedin_connection import LinkedInConnection
 
 _INSERT_BATCH = 1000
@@ -18,8 +19,7 @@ _INSERT_BATCH = 1000
 
 async def lock_for_user(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Held until the transaction ends, so two imports can't both add their rows."""
-    key = func.hashtextextended(f"linkedin_connections:{user_id}", 0)
-    await db.execute(select(func.pg_advisory_xact_lock(key)))
+    await lock_user_scope(db, "linkedin_connections", user_id)
 
 
 async def delete_all(db: AsyncSession, user_id: uuid.UUID) -> None:

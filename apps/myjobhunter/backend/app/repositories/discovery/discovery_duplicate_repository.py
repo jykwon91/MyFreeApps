@@ -8,14 +8,29 @@ Split out of ``discovery_repository`` per the no-growth file-size policy.
 """
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.user_advisory_lock import lock_user_scope
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.repositories.discovery.discovery_inbox_repository import active_only_predicate
 
 # The unique index a twin holds; clearing a dismissal can violate it.
 TWIN_INDEX_NAME = "uq_discovered_user_content_hash"
+
+
+async def lock_users_postings(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Serialize writes to one user's postings; held until the transaction ends.
+
+    A fetch locks many rows as it goes, and a triage write locks its row, then
+    the twin: in opposite orders they could deadlock. Taken first by the fetch's
+    write phase, Dismiss, Save, Restore, Promote and the application and
+    company deletes (which clear promotion links), so those wait for one
+    another instead. The embedding batch doesn't take it yet.
+    """
+    await lock_user_scope(db, "discovered_jobs", user_id)
 
 
 async def get_active_twin(db: AsyncSession, job: DiscoveredJob) -> DiscoveredJob | None:

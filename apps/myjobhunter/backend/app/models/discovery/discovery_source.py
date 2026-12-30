@@ -8,9 +8,9 @@ Boolean keyword strings for aggregator queries).
 
 The fetch worker polls ``WHERE is_active = true ORDER BY last_fetched_at
 NULLS FIRST`` and runs adapters whose ``last_fetched_at`` is older than
-``fetch_interval_minutes`` ago. A failure increments
-``consecutive_failures``; a circuit breaker pauses the source once that
-crosses 5.
+``fetch_interval_minutes`` ago. A failed fetch increments
+``consecutive_failures`` (the "Fetch failed" badge); a successful or partial
+one resets it.
 """
 from __future__ import annotations
 

@@ -31,7 +31,7 @@ from app.models.company.company import Company
 from app.models.company.company_research import CompanyResearch
 from app.repositories.application import application_repository
 from app.repositories.company import company_repository, company_research_repository
-from app.repositories.discovery import discovery_promotion_repository
+from app.repositories.discovery import discovery_duplicate_repository, discovery_promotion_repository
 from app.repositories.documents import document_repo
 from app.schemas.company.company_create_request import CompanyCreateRequest
 from app.schemas.company.company_update_request import CompanyUpdateRequest
@@ -206,6 +206,9 @@ async def delete_company(
     """
     try:
         async with unit_of_work() as db:
+            # Before the company lock: Promote takes this, then a job row, then
+            # references the company; clearing promotion links here needs it too.
+            await discovery_duplicate_repository.lock_users_postings(db, user_id)
             company = await company_repository.get_by_id_for_update(db, company_id, user_id)
             if company is None:
                 return None

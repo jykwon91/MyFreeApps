@@ -1,6 +1,11 @@
 """The key two spellings of one company share, for matching LinkedIn connections.
 
 Matching is exact on this key: there is no fuzzy or partial match.
+
+Discovery's ``posting_fingerprint`` is built on this key and stored in
+``discovered_jobs``: any change here changes those hashes, so it needs a
+fingerprint version bump and a rehash migration (``test_posting_fingerprint_golden``
+fails until then).
 """
 from __future__ import annotations
 

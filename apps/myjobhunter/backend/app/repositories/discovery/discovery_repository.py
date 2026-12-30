@@ -12,26 +12,19 @@ overhead with no benefit.
 """
 from __future__ import annotations
 
-import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any
 
-from platform_shared.repositories.audited_writes import lock_rows, update_rows, upsert_row
-from sqlalchemy import Column, DefaultClause, desc, func, nulls_last, outerjoin, select
-from sqlalchemy.exc import DBAPIError
+from platform_shared.repositories.audited_writes import lock_rows, update_rows
+from sqlalchemy import desc, func, nulls_last, outerjoin, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.discovered_job_state import DiscoveredJobState
-from app.db.rejected_row import rejected_row_reason
-from app.db.unfit_columns import unfit_columns
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.models.discovery.discovery_fetch import DiscoveryFetch
 from app.repositories.discovery.discovery_inbox_repository import (
     discovered_state_predicate,
 )
-
-logger = logging.getLogger(__name__)
 
 
 # ===========================================================================
@@ -113,96 +106,8 @@ async def mark_reaped(db: AsyncSession, fetch: DiscoveryFetch) -> None:
 
 
 # ===========================================================================
-# discovered_jobs
+# discovered_jobs (a fetch's postings are written by discovery_posting_repository)
 # ===========================================================================
-
-
-# Columns a re-fetch refreshes from the latest feed. Everything else (state
-# such as dismissed_at, saved_at, score) is left as the user or scorer set it.
-# source_expires_at is refreshed so a re-listed posting that pushed its close
-# date out is honored.
-_REFRESHED_ON_REFETCH: tuple[str, ...] = (
-    "title", "company_name", "location", "remote_type", "description",
-    "description_normalized", "content_hash", "posted_at", "salary_min",
-    "salary_max", "salary_currency", "salary_period", "source_expires_at",
-    "raw_payload",
-)
-
-
-def _refetched_values(raw: dict[str, Any]) -> dict[str, Any]:
-    """The refreshed columns as the new insert would have written them.
-
-    A column the posting leaves out takes its insert value, the column's server
-    default (``remote_type`` 'unknown') or NULL (``salary_currency``), as
-    the ``EXCLUDED`` row of the former ``ON CONFLICT DO UPDATE`` did.
-    """
-    columns = DiscoveredJob.__table__.c
-    return {
-        name: raw[name] if name in raw else _server_default(columns[name])
-        for name in _REFRESHED_ON_REFETCH
-    }
-
-
-def _server_default(column: Column[Any]) -> object:
-    default = column.server_default
-    return default.arg if isinstance(default, DefaultClause) else None
-
-
-async def upsert_postings(
-    db: AsyncSession,
-    *,
-    user_id: uuid.UUID,
-    fetch_id: uuid.UUID,
-    postings: list[dict[str, Any]],
-) -> tuple[int, int, int]:
-    """Bulk upsert normalized postings, returning (new, updated, failed) counts.
-
-    Idempotent on the ``(user_id, source, source_external_id)`` UNIQUE
-    constraint — re-fetching the same posting advances ``updated_at``
-    and ``raw_payload`` without resetting state columns
-    (``dismissed_at``, ``saved_at``, ``score``, etc.).
-
-    Each posting is written in its own savepoint: one whose values Postgres
-    refuses is logged, counted as failed and left out, and the rest are saved.
-    Any other database error is raised.
-    """
-    if not postings:
-        return (0, 0, 0)
-
-    new_count = updated_count = failed_count = 0
-
-    for raw in postings:
-        now = datetime.now(timezone.utc)
-        try:
-            async with db.begin_nested():
-                _, created = await upsert_row(
-                    db, DiscoveredJob,
-                    DiscoveredJob.user_id == user_id,
-                    DiscoveredJob.source == raw["source"],
-                    DiscoveredJob.source_external_id == raw["source_external_id"],
-                    create={**raw, "user_id": user_id, "fetch_id": fetch_id,
-                            "created_at": now, "updated_at": now},
-                    update={**_refetched_values(raw), "fetch_id": fetch_id, "updated_at": now,
-                            # Seen again, so it's not expired anymore (it reappeared in a fetch).
-                            "expired_at": None},
-                )
-        except DBAPIError as exc:
-            reason = rejected_row_reason(exc)
-            if reason is None:
-                raise
-            logger.error(
-                "discovery posting not saved: source=%s external_id=%.80s reason=%s unfit=%s",
-                raw["source"], raw["source_external_id"], reason,
-                unfit_columns(DiscoveredJob, raw),
-            )
-            failed_count += 1
-            continue
-        if created:
-            new_count += 1
-        else:
-            updated_count += 1
-
-    return (new_count, updated_count, failed_count)
 
 
 async def mark_missing_as_expired(
@@ -431,29 +336,3 @@ async def undo_dismiss_discovered(db: AsyncSession, job: DiscoveredJob) -> None:
     job.saved_at = job.saved_before_dismissed_at
     job.saved_before_dismissed_at = None
     await db.flush()
-
-
-async def list_unscored_for_user(
-    db: AsyncSession, user_id: uuid.UUID, *, limit: int = 20,
-) -> list[DiscoveredJob]:
-    """Return the freshest unscored postings for the user.
-
-    Used by the Phase C scoring loop after a fetch cycle. Filters out
-    rows the operator has already triaged (dismissed / saved / promoted)
-    so we don't waste tokens scoring rows the operator no longer cares
-    about.
-    """
-    stmt = (
-        select(DiscoveredJob)
-        .where(
-            DiscoveredJob.user_id == user_id,
-            DiscoveredJob.score.is_(None),
-            DiscoveredJob.dismissed_at.is_(None),
-            DiscoveredJob.saved_at.is_(None),
-            DiscoveredJob.promoted_application_id.is_(None),
-        )
-        .order_by(desc(DiscoveredJob.discovered_at))
-        .limit(limit)
-    )
-    result = await db.execute(stmt)
-    return list(result.scalars().all())
