@@ -86,7 +86,7 @@ describe("CalendarSourceSwatch", () => {
       .filter(({ text }) => /getSourceColor|colorOf\(|CALENDAR_SOURCE_PALETTES|hatchBackgroundImage/.test(text))
       .map(({ file }) => file)
       .sort();
-    expect(painters).toEqual(["CalendarEventBar.tsx", "CalendarMonthEventPill.tsx", "CalendarSourceSwatch.tsx", "ReviewQueueChannelBadge.tsx", "calendar-hatch.ts"]);
+    expect(painters).toEqual(["CalendarEventBar.tsx", "CalendarMonthEventPill.tsx", "CalendarSourceChip.tsx", "CalendarSourceSwatch.tsx", "ReviewQueueChannelBadge.tsx", "calendar-hatch.ts"]);
   });
 
   it("has no hard-coded hue in any calendar component, which would drift from the palette", () => {

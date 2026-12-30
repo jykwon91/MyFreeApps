@@ -1,6 +1,7 @@
 import { formatCount } from "@/shared/utils/count";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
 import { hatchBackgroundImage } from "./calendar-hatch";
+import CalendarSourceChip from "./CalendarSourceChip";
 import { useCalendarSourceColors } from "@/shared/hooks/useCalendarSourceColors";
 import { CALENDAR_DAY_CELL_PX } from "@/shared/lib/calendar-constants";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
@@ -52,7 +53,7 @@ export default function CalendarEventBar({ event, startCol, span, onClick }: Cal
     <button
       type="button"
       onClick={() => onClick(event)}
-      className="absolute top-1.5 bottom-1.5 rounded text-xs px-2 flex items-center overflow-hidden cursor-pointer shadow-sm hover:shadow-md hover:brightness-110 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary"
+      className="@container absolute top-1.5 bottom-1.5 rounded text-xs px-2 flex items-center overflow-hidden cursor-pointer shadow-sm hover:shadow-md hover:brightness-110 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary"
       style={{
         left: startCol * CALENDAR_DAY_CELL_PX + 2,
         width: Math.max(0, span * CALENDAR_DAY_CELL_PX - 4),
@@ -66,8 +67,7 @@ export default function CalendarEventBar({ event, startCol, span, onClick }: Cal
       data-source={event.source}
       data-event-id={event.id}
     >
-      {/* The label sits on a chip of the bar's own fill, so a hatched bar never puts stripes behind text. */}
-      <span className="truncate rounded-sm px-1" style={{ backgroundColor: color }}>{barLabel}</span>
+      <CalendarSourceChip source={event.source} text={barLabel} className="px-1" />
 
       {/* Notes / attachment indicators — top-right of the bar */}
       {(hasNotes || hasAttachments) ? (
