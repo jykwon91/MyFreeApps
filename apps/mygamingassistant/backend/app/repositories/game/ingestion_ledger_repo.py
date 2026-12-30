@@ -4,7 +4,7 @@ Every write commits (rolling back and re-raising on failure), like the rest of
 the ingestion path: a sync's progress must survive the sync dying. Claims and
 their outcomes are conditional statements on the row's ``claimed_at``, so a
 sync whose claim was taken over changes nothing. Claims and lease checks read the
-database's clock (``_db_clock``), never a worker's. ``record_lineup`` works in a
+database's clock (``db_clock``), never a worker's. ``record_lineup`` works in a
 SAVEPOINT, so a lost claim or a failed insert expires only the new row, never
 the caller's other loaded objects (the source the sync goes on reading).
 """
@@ -14,7 +14,7 @@ import logging
 from collections.abc import Collection
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, DateTime, Result, case, func, select, tuple_, update
+from sqlalchemy import ColumnElement, Result, case, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Executable
@@ -29,6 +29,7 @@ from app.core.ingestion_ledger_constants import (
     OUTCOME_LINEUP,
     OUTCOME_SKIPPED,
 )
+from app.db.db_clock import db_clock
 from app.models.game.ingestion_chapter import IngestionChapter
 from app.models.game.ingestion_video import IngestionVideo
 from app.models.game.lineup import Lineup
@@ -119,20 +120,8 @@ async def unavailable_chapter_starts(db: AsyncSession, video_id: str) -> set[int
     return set(rows.scalars().all())
 
 
-def _db_clock() -> ColumnElement[datetime]:
-    """The database server's current time, read when the statement runs.
-
-    Claims are written and judged on this one clock, never a worker's: a worker
-    whose clock runs fast would hold a claim it renewed into the future (no one
-    could take over its dead sync), and one running slow would take a live
-    sync's claim. ``clock_timestamp()``, not ``now()``: ``now()`` is the start of
-    the transaction, which a long-lived session reads long before it writes.
-    """
-    return func.clock_timestamp(type_=DateTime(timezone=True))
-
-
 def _live_claim() -> ColumnElement[bool]:
-    return (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at >= _db_clock() - CLAIM_LEASE)
+    return (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at >= db_clock() - CLAIM_LEASE)
 
 
 async def claim_chapter(db: AsyncSession, video_id: str, start_seconds: int) -> ChapterClaim | None:
@@ -157,9 +146,9 @@ async def claim_chapter(db: AsyncSession, video_id: str, start_seconds: int) -> 
             chapter_start_seconds=start_seconds,
             outcome=OUTCOME_CLAIMED,
             attempt_count=1,
-            claimed_at=_db_clock(),
-            created_at=_db_clock(),
-            updated_at=_db_clock(),
+            claimed_at=db_clock(),
+            created_at=db_clock(),
+            updated_at=db_clock(),
         )
         .on_conflict_do_update(
             constraint="uq_ingestionchapter_video_start",
@@ -172,7 +161,7 @@ async def claim_chapter(db: AsyncSession, video_id: str, start_seconds: int) -> 
                 "updated_at": excluded.updated_at,
             },
             where=(IngestionChapter.outcome == OUTCOME_FAILED)
-            | ((IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at < _db_clock() - CLAIM_LEASE)),
+            | ((IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.claimed_at < db_clock() - CLAIM_LEASE)),
         )
         .returning(
             IngestionChapter.id, IngestionChapter.claimed_at, IngestionChapter.attempt_count, IngestionChapter.outcome
@@ -207,7 +196,7 @@ async def renew_claim(db: AsyncSession, claim: ChapterClaim) -> None:
     stmt = (
         update(IngestionChapter)
         .where(_held(claim))
-        .values(claimed_at=_db_clock(), updated_at=_db_clock())
+        .values(claimed_at=db_clock(), updated_at=db_clock())
         .returning(IngestionChapter.claimed_at)
     )
     claimed_at = (await _write(db, stmt)).scalar_one_or_none()
@@ -328,7 +317,7 @@ async def idle_abandoned_chapters(db: AsyncSession, *, idle_for: timedelta) -> l
         select(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
         .where(
             IngestionChapter.outcome == OUTCOME_ABANDONED,
-            IngestionChapter.updated_at < _db_clock() - idle_for,
+            IngestionChapter.updated_at < db_clock() - idle_for,
             ~has_lineup,
         )
         .order_by(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)

@@ -37,7 +37,6 @@ from app.core.source_sync_job_constants import (
     JOB_RETENTION,
     MAX_QUIET,
     OPERATOR_CANCELLED_ERROR,
-    STALE_AFTER,
     STALE_JOB_ERROR,
     STATUS_FAILED,
     STATUS_SUCCEEDED,
@@ -65,11 +64,9 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-async def _fail_stale(db: AsyncSession, source_ids: Collection[uuid.UUID], now: datetime) -> None:
+async def _fail_stale(db: AsyncSession, source_ids: Collection[uuid.UUID]) -> None:
     failed = await source_sync_job_repo.fail_stale(
         db,
-        stale_before=now - STALE_AFTER,
-        now=now,
         error_code=ERROR_CODE_STALE,
         error=STALE_JOB_ERROR,
         source_ids=source_ids,
@@ -87,10 +84,9 @@ async def start(source_id: uuid.UUID) -> SourceSyncJobStart | None:
     async with unit_of_work() as db:
         if await get_source(db, source_id) is None:
             return None
-        now = _now()
-        await _fail_stale(db, [source_id], now)
+        await _fail_stale(db, [source_id])
         for _ in range(_START_ATTEMPTS):
-            job = await source_sync_job_repo.insert_queued(db, source_id, now=now)
+            job = await source_sync_job_repo.insert_queued(db, source_id)
             if job is not None:
                 logger.info("source_sync_job: queued: source_id=%s job_id=%s", source_id, job.id)
                 return SourceSyncJobStart(job=job, created=True)
@@ -112,7 +108,7 @@ async def _record_progress(job_id: uuid.UUID, stats: SyncStats) -> None:
     try:
         async with unit_of_work() as db:
             still_running = await source_sync_job_repo.record_progress(
-                db, job_id, now=_now(), counts=sync_stats_to_counts(stats)
+                db, job_id, counts=sync_stats_to_counts(stats)
             )
     except Exception:
         logger.warning("source_sync_job: progress not recorded: job_id=%s", job_id, exc_info=True)
@@ -136,7 +132,6 @@ async def _finish(
                 db,
                 job_id,
                 status=status,
-                now=_now(),
                 error_code=error_code,
                 error=bounded,
                 counts=sync_stats_to_counts(stats) if stats else None,
@@ -168,7 +163,7 @@ async def _keep_alive(job_id: uuid.UUID, progress: ProgressClock) -> None:
         warned = False
         try:
             async with unit_of_work() as db:
-                alive = await source_sync_job_repo.touch(db, job_id, now=_now())
+                alive = await source_sync_job_repo.touch(db, job_id)
         except Exception:
             logger.warning("source_sync_job: heartbeat not recorded: job_id=%s", job_id, exc_info=True)
             continue
@@ -195,7 +190,7 @@ async def run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
     """
     try:
         async with unit_of_work() as db:
-            started = await source_sync_job_repo.mark_running(db, job_id, now=_now())
+            started = await source_sync_job_repo.mark_running(db, job_id)
     except Exception:
         logger.error("source_sync_job: could not start: job_id=%s", job_id, exc_info=True)
         return STATUS_FAILED
@@ -262,7 +257,7 @@ async def cancel(source_id: uuid.UUID, job_id: uuid.UUID) -> SourceSyncJob | Non
     """
     async with unit_of_work() as db:
         cancelled = await source_sync_job_repo.cancel_active(
-            db, job_id, source_id, now=_now(), error_code=ERROR_CODE_CANCELLED, error=OPERATOR_CANCELLED_ERROR
+            db, job_id, source_id, error_code=ERROR_CODE_CANCELLED, error=OPERATOR_CANCELLED_ERROR
         )
         if not cancelled:
             return None
@@ -284,7 +279,7 @@ async def get_job(source_id: uuid.UUID, job_id: uuid.UUID) -> SourceSyncJob | No
     async with unit_of_work() as db:
         if await get_source(db, source_id) is None:
             return None
-        await _fail_stale(db, [source_id], _now())
+        await _fail_stale(db, [source_id])
         return await source_sync_job_repo.get_for_source(db, source_id, job_id)
 
 
@@ -293,5 +288,5 @@ async def latest_by_source(source_ids: Collection[uuid.UUID]) -> dict[uuid.UUID,
     if not source_ids:
         return {}
     async with unit_of_work() as db:
-        await _fail_stale(db, source_ids, _now())
+        await _fail_stale(db, source_ids)
         return await source_sync_job_repo.latest_by_source(db, source_ids)
