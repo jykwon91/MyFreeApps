@@ -1,7 +1,7 @@
 """Two-stage scoring prefilter (PR 4b).
 
 The discovery scoring loop used to iterate every unscored posting
-(``list_unscored_for_user``) and call Anthropic on each one. At
+and call Anthropic on each one. At
 500-2000 postings/day per user this hit the per-user daily budget cap
 fast and silently dropped the tail.
 
