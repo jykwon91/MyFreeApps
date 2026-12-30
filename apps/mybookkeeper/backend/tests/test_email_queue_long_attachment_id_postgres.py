@@ -14,11 +14,10 @@ from sqlalchemy import select
 from app.models.email.email_queue import EmailQueue
 from app.models.integrations.sync_log import SyncLog
 from app.repositories.email import email_queue_repo
+from tests.long_attachment_id import LONG_ATTACHMENT_ID
 from tests.transaction_postgres_support import POSTGRES_URL, open_workspace, requires_postgres
 
 pytestmark = requires_postgres
-
-LONG_ATTACHMENT_ID = "ANGjdJ" + "x" * 594
 
 
 @pytest.mark.asyncio

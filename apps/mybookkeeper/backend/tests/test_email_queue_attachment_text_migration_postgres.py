@@ -19,7 +19,7 @@ from sqlalchemy.engine import Connection
 from app.models.integrations.sync_log import SyncLog
 from app.repositories.email import email_queue_repo
 from tests.private_postgres_database import migrated_private_database
-from tests.test_email_queue_long_attachment_id_postgres import LONG_ATTACHMENT_ID
+from tests.long_attachment_id import LONG_ATTACHMENT_ID
 from tests.transaction_postgres_support import POSTGRES_URL, open_workspace, requires_postgres
 
 pytestmark = requires_postgres
