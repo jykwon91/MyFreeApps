@@ -5,7 +5,7 @@ model's ``postgresql_where`` (or drop it, or add one the migration never created
 while production keeps the old condition, so a "unique among the live rows" rule quietly covers other rows.
 
 The model's condition is deparsed by Postgres itself, the way ``check_constraint_drift`` does a CHECK: it is
-put on an index of a throwaway TEMP copy of the table (``LIKE``), inside a savepoint that is rolled back, and read
+put on an index of a throwaway TEMP copy of the table (``temp_probe``), inside a savepoint that is rolled back, and read
 back with ``pg_get_expr``. The database's own indexes are read with the same function, so both sides come from
 one deparser and only a real difference (a different value, column, operator, grouping or cast) remains, never
 a respelling (``= false`` against ``NOT is_x``, redundant parentheses). ``LIKE`` takes a brief ACCESS SHARE lock on the
@@ -23,6 +23,7 @@ from sqlalchemy.exc import DBAPIError
 from platform_shared.testing.include_object_hook import IncludeObject
 from platform_shared.testing.index_predicate_finding import IndexPredicateFinding
 from platform_shared.testing.model_sql_text import inlined_unqualified_sql
+from platform_shared.testing.temp_probe import temp_copy_name, temp_copy_of
 
 _PROBE_INDEX = "__index_probe_ix"
 _DATABASE_PREDICATES = text(
@@ -45,17 +46,12 @@ def database_index_predicates(connection: Connection) -> dict[tuple[str, str], s
 
 def deparsed_model_predicate(connection: Connection, table: str, predicate: str) -> str | None:
     """How Postgres writes ``predicate`` as an index condition on ``table``; None if it can't (no such table or column)."""
-    quoted = table.replace('"', '""')
-    savepoint = connection.begin_nested()
     try:
-        # Named after the real table (pg_temp shadows it), so a condition that qualifies its columns parses.
-        connection.exec_driver_sql(f'CREATE TEMP TABLE "{quoted}" (LIKE "{quoted}")')
-        connection.exec_driver_sql(f'CREATE INDEX {_PROBE_INDEX} ON "{quoted}" ((1)) WHERE {predicate}')
-        return connection.execute(_PROBE_PREDICATE).scalar_one()
+        with temp_copy_of(connection, table, predicate) as condition:
+            connection.exec_driver_sql(f"CREATE INDEX {_PROBE_INDEX} ON {temp_copy_name(table)} ((1)) WHERE {condition}")
+            return connection.execute(_PROBE_PREDICATE).scalar_one()
     except DBAPIError:
         return None
-    finally:
-        savepoint.rollback()
 
 
 def _model_predicate(index: Index) -> str | None:

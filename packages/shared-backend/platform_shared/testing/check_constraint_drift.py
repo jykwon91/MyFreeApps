@@ -5,7 +5,7 @@ value added to (or dropped from) a model's ``CheckConstraint`` with no migration
 forgets a value the model allows, passes every other test and fails in production on the first insert.
 
 The model's condition is deparsed by Postgres itself: it is added as a CHECK to a throwaway TEMP copy of the
-table (``LIKE``), inside a savepoint that is rolled back, and read back with ``pg_get_constraintdef``. Both
+table (``temp_probe``), inside a savepoint that is rolled back, and read back with ``pg_get_constraintdef``. Both
 sides then come from the same deparser, so only a real difference remains (a different grouping, comparison,
 cast, literal or value list). ``LIKE`` takes a brief ACCESS SHARE lock on the real table; the savepoint's
 rollback releases it, and nothing is held afterwards.
@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from platform_shared.testing.check_constraint_text import canonical_definition
 from platform_shared.testing.check_drift_finding import CheckDriftFinding
 from platform_shared.testing.model_sql_text import inlined_unqualified_sql
+from platform_shared.testing.temp_probe import temp_copy_name, temp_copy_of
 
 _PROBE = "__check_probe"
 _DATABASE_CHECKS = text(
@@ -40,8 +41,8 @@ _DATABASE_CHECKS = text(
     """
 )
 _PROBE_DEFINITION = text(
-    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
-    f"WHERE conname = '{_PROBE}' AND conrelid = 'pg_temp.{_PROBE}'::regclass"
+    "SELECT pg_get_constraintdef(con.oid) FROM pg_constraint con JOIN pg_class cls ON cls.oid = con.conrelid "
+    f"WHERE con.conname = '{_PROBE}' AND cls.relnamespace = pg_my_temp_schema()"
 )
 
 
@@ -64,17 +65,12 @@ def database_check_texts(connection: Connection) -> dict[tuple[str, str], str]:
 
 def deparsed_model_check(connection: Connection, table: str, condition: str) -> str | None:
     """How Postgres writes ``condition`` as a CHECK on ``table``; None if it can't (no such table or column)."""
-    quoted = table.replace('"', '""')
-    savepoint = connection.begin_nested()
     try:
-        connection.exec_driver_sql(
-            f'CREATE TEMP TABLE {_PROBE} (LIKE "{quoted}", CONSTRAINT {_PROBE} CHECK ({condition}))'
-        )
-        return str(connection.execute(_PROBE_DEFINITION).scalar_one())
+        with temp_copy_of(connection, table, condition) as parsable:
+            connection.exec_driver_sql(f"ALTER TABLE {temp_copy_name(table)} ADD CONSTRAINT {_PROBE} CHECK ({parsable})")
+            return str(connection.execute(_PROBE_DEFINITION).scalar_one())
     except DBAPIError:
         return None
-    finally:
-        savepoint.rollback()
 
 
 def find_check_drift(
