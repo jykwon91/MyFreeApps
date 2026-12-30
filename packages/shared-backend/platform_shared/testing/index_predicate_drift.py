@@ -21,11 +21,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 
 from platform_shared.testing.include_object_hook import IncludeObject
-from platform_shared.testing.model_migration_difference import ModelMigrationDifference
+from platform_shared.testing.index_predicate_finding import IndexPredicateFinding
 from platform_shared.testing.model_sql_text import inlined_unqualified_sql
 
-INDEX_PREDICATE_OPERATION = "modify_index_predicate"
-_PROBE_TABLE = "__index_probe"
 _PROBE_INDEX = "__index_probe_ix"
 _DATABASE_PREDICATES = text(
     """
@@ -50,8 +48,9 @@ def deparsed_model_predicate(connection: Connection, table: str, predicate: str)
     quoted = table.replace('"', '""')
     savepoint = connection.begin_nested()
     try:
-        connection.exec_driver_sql(f'CREATE TEMP TABLE {_PROBE_TABLE} (LIKE "{quoted}")')
-        connection.exec_driver_sql(f"CREATE INDEX {_PROBE_INDEX} ON {_PROBE_TABLE} ((1)) WHERE {predicate}")
+        # Named after the real table (pg_temp shadows it), so a condition that qualifies its columns parses.
+        connection.exec_driver_sql(f'CREATE TEMP TABLE "{quoted}" (LIKE "{quoted}")')
+        connection.exec_driver_sql(f'CREATE INDEX {_PROBE_INDEX} ON "{quoted}" ((1)) WHERE {predicate}')
         return connection.execute(_PROBE_PREDICATE).scalar_one()
     except DBAPIError:
         return None
@@ -64,21 +63,25 @@ def _model_predicate(index: Index) -> str | None:
     return None if where is None else inlined_unqualified_sql(where)
 
 
-def index_predicate_differences(
+def index_predicate_findings(
     connection: Connection, metadata: MetaData, include_object: IncludeObject | None = None
-) -> list[ModelMigrationDifference]:
-    """``(modify_index_predicate, table, index)`` for each named model index whose ``WHERE`` differs from the database's.
+) -> list[IndexPredicateFinding]:
+    """Each named model index whose ``WHERE`` differs from the database's, with both texts.
 
-    A model condition Postgres can't apply to the database's table (a column it lacks) counts as a difference.
-    ``include_object`` is alembic's hook: an index it refuses is skipped. Nothing is compared on another dialect.
+    A model condition Postgres refuses on the database's table (a column it lacks, a type error, a function that
+    isn't immutable, an enum value the type lacks) is a difference even against a full index.
+    ``include_object`` is alembic's hook: an index it refuses, or one of a table it refuses, is skipped. Nothing is
+    compared on another dialect.
     """
     if connection.dialect.name != "postgresql":
         return []
     database = database_index_predicates(connection)
-    differences: list[ModelMigrationDifference] = []
+    findings: list[IndexPredicateFinding] = []
     for table in metadata.sorted_tables:
         if table.schema is not None:
             raise ValueError(f"{table.schema}.{table.name}: schema-qualified tables aren't supported by the index predicate comparison")
+        if include_object is not None and not include_object(table, table.name, "table", False, None):
+            continue
         for index in sorted(table.indexes, key=lambda candidate: str(candidate.name)):
             key = (table.name, str(index.name))
             if index.name is None or key not in database:
@@ -87,6 +90,7 @@ def index_predicate_differences(
                 continue
             model = _model_predicate(index)
             deparsed = None if model is None else deparsed_model_predicate(connection, table.name, model)
-            if deparsed != database[key]:
-                differences.append((INDEX_PREDICATE_OPERATION, table.name, index.name))
-    return differences
+            rejected = model is not None and deparsed is None
+            if rejected or deparsed != database[key]:
+                findings.append(IndexPredicateFinding(table.name, index.name, deparsed or model, database[key], rejected))
+    return findings

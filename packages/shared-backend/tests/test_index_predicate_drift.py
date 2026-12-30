@@ -6,12 +6,15 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 
 import pytest
-from sqlalchemy import Boolean, Column, Index, Integer, MetaData, String, Table, text
+from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, String, Table, func, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from platform_shared.testing.index_predicate_drift import INDEX_PREDICATE_OPERATION
+from platform_shared.testing.index_predicate_finding import INDEX_PREDICATE_OPERATION
 from platform_shared.testing.migrated_database import migrated_database_url
-from platform_shared.testing.models_match_migrations import assert_models_match_migrations, model_migration_differences
+from platform_shared.testing.models_match_migrations import (
+    assert_models_match_migrations,
+    model_migration_differences,
+)
 from tests.postgres_test_url import POSTGRES_URL_ENV
 
 _INDEX = "uq_probe_owner"
@@ -64,7 +67,7 @@ async def make_table(engine: AsyncEngine) -> AsyncIterator[MakeTable]:
         where = "" if predicate is None else f" WHERE {predicate}"
         async with engine.begin() as connection:
             await connection.exec_driver_sql(
-                f"CREATE TABLE {name} (id integer PRIMARY KEY, status varchar(20), active boolean, rank integer)"
+                f"CREATE TABLE {name} (id integer PRIMARY KEY, status varchar(20), active boolean, rank integer, exp timestamptz)"
             )
             await connection.exec_driver_sql(f"CREATE UNIQUE INDEX {_INDEX} ON {name} (status){where}")
         created.append(name)
@@ -85,6 +88,7 @@ def _metadata(table: str, predicate: str | text | None) -> MetaData:
         Column("status", String(20)),
         Column("active", Boolean),
         Column("rank", Integer),
+        Column("exp", DateTime(timezone=True)),
     )
     where = text(predicate) if isinstance(predicate, str) else predicate
     Index(_INDEX, columns.c.status, unique=True, postgresql_where=where)
@@ -165,3 +169,80 @@ async def test_a_schema_qualified_model_table_is_refused(engine: AsyncEngine) ->
     async with engine.connect() as connection:
         with pytest.raises(ValueError, match="schema-qualified"):
             await connection.run_sync(model_migration_differences, metadata)
+
+
+def _with_clause(table: str, build: Callable[[Table], object]) -> MetaData:
+    metadata = _metadata(table, None)
+    (index,) = metadata.tables[table].indexes
+    index.dialect_options["postgresql"]["where"] = build(metadata.tables[table])
+    return metadata
+
+
+_REJECTED = {
+    "type-error": lambda t: text("status = 1"),
+    "not-immutable": lambda t: t.c.exp > func.now(),
+}
+
+
+@pytest.mark.parametrize("build", list(_REJECTED.values()), ids=list(_REJECTED))
+async def test_a_condition_postgres_rejects_is_a_difference_against_a_full_index(make_table: MakeTable, build) -> None:
+    probe = await make_table(None)
+    found = await _differences(probe.engine, _with_clause(probe.name, build))
+    assert found == [(INDEX_PREDICATE_OPERATION, probe.name, _INDEX)]
+
+
+async def test_a_condition_postgres_rejects_is_a_difference_against_a_partial_index(make_table: MakeTable) -> None:
+    probe = await make_table("status = 'owner'")
+    found = await _differences(probe.engine, _with_clause(probe.name, lambda t: text("status = 1")))
+    assert found == [(INDEX_PREDICATE_OPERATION, probe.name, _INDEX)]
+
+
+async def test_an_enum_value_only_the_model_has_is_a_difference_against_a_full_index(engine: AsyncEngine) -> None:
+    suffix = uuid.uuid4().hex[:12]
+    table, kind = f"index_drift_{suffix}", f"mood_{suffix}"
+    async with engine.begin() as connection:
+        await connection.exec_driver_sql(f"CREATE TYPE {kind} AS ENUM ('happy')")
+        await connection.exec_driver_sql(f"CREATE TABLE {table} (id integer PRIMARY KEY, m {kind})")
+        await connection.exec_driver_sql(f"CREATE INDEX {_INDEX} ON {table} (m)")
+    try:
+        metadata = MetaData()
+        columns = Table(table, metadata, Column("id", Integer, primary_key=True), Column("m", String))
+        Index(_INDEX, columns.c.m, postgresql_where=text("m = 'angry'"))
+        found = await _differences(engine, metadata)
+        assert (INDEX_PREDICATE_OPERATION, table, _INDEX) in found
+    finally:
+        async with engine.begin() as connection:
+            await connection.exec_driver_sql(f"DROP TABLE {table}")
+            await connection.exec_driver_sql(f"DROP TYPE {kind}")
+
+
+async def test_a_condition_that_qualifies_its_columns_with_the_table_name_is_compared(make_table: MakeTable) -> None:
+    probe = await make_table("status IS NULL")
+    same = _with_clause(probe.name, lambda t: text(f"{probe.name}.status IS NULL"))
+    assert await _differences(probe.engine, same) == []
+    other = _with_clause(probe.name, lambda t: text(f"{probe.name}.status IS NOT NULL"))
+    assert await _differences(probe.engine, other) == [(INDEX_PREDICATE_OPERATION, probe.name, _INDEX)]
+
+
+async def test_the_failure_message_shows_both_conditions(make_table: MakeTable) -> None:
+    probe = await make_table("status = 'owner'")
+    with pytest.raises(AssertionError) as raised:
+        await assert_models_match_migrations(probe.engine, _metadata(probe.name, "status = 'admin'"))
+    assert f"{probe.name}.{_INDEX}: model has " in str(raised.value)
+    assert "admin" in str(raised.value)
+    assert "owner" in str(raised.value)
+
+
+async def test_a_rejected_condition_is_named_as_such(make_table: MakeTable) -> None:
+    probe = await make_table(None)
+    with pytest.raises(AssertionError, match="Postgres rejects it"):
+        await assert_models_match_migrations(probe.engine, _with_clause(probe.name, lambda t: text("status = 1")))
+
+
+async def test_an_index_of_a_table_the_include_object_hook_refuses_is_not_compared(make_table: MakeTable) -> None:
+    probe = await make_table("status = 'owner'")
+
+    def refuse_the_table(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:
+        return not (type_ == "table" and name == probe.name)
+
+    assert await _differences(probe.engine, _metadata(probe.name, "status = 'admin'"), include_object=refuse_the_table) == []
