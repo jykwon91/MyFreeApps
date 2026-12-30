@@ -34,6 +34,8 @@ RUNS_DDL_IN_A_PRIVATE_DATABASE = frozenset({
     # The splitconsist261201 upgrade/downgrade tests. On the shared database they only
     # hold transactions IN ROW EXCLUSIVE MODE, as another worker's writer would.
     "test_split_consistency_migration_postgres.py",
+    # The tsnotnull261230 upgrade/downgrade tests: SET NOT NULL takes ACCESS EXCLUSIVE on four tables.
+    "test_timestamps_not_null_migration_postgres.py",
 })
 
 _SCHEMA_CALLS = {

@@ -16,16 +16,7 @@ from sqlalchemy.pool import NullPool
 from app.db.autogenerate_filter import include_object
 from tests.postgres_metadata import MODEL_METADATA
 
-_TIMESTAMPS_NULLABLE = (
-    "the database column is nullable (default now()), the model NOT NULL: needs a migration that sets NOT NULL "
-    "once production has no NULL rows"
-)
 _KNOWN_DRIFT: dict[ModelMigrationDifference, str] = {
-    **{
-        ("modify_nullable", table, column): _TIMESTAMPS_NULLABLE
-        for table in ("activities", "classification_rules", "tax_profiles", "tax_year_profiles")
-        for column in ("created_at", "updated_at")
-    },
     ("remove_table", "vendor_rules", None): (
         "no model or code reads it since b7095fb113a8 copied its rows into classification_rules; dropping it "
         "needs a migration of its own"
