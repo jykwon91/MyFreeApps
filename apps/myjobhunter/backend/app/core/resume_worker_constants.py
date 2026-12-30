@@ -1,9 +1,9 @@
 """Liveness tunables for the resume worker (``app/workers/resume_parser_worker.py``).
 
-Imports no settings: ``app/workers/resume_parser_healthcheck.py`` reads these
-and must not be able to fail for reasons unrelated to the worker.
+``HEARTBEAT_PATH`` and ``HEARTBEAT_MAX_AGE_SECONDS`` are repeated in the worker's
+``healthcheck`` in ``app.yaml`` (the container runs a shell age check on the
+file); ``tests/test_worker_healthcheck_wiring.py`` keeps the two equal.
 """
-import tempfile
 from pathlib import Path
 from typing import Final
 
@@ -19,4 +19,4 @@ HEARTBEAT_INTERVAL_SECONDS: Final = 30
 # a briefly blocking call (text extraction from a large PDF) can't flap it.
 HEARTBEAT_MAX_AGE_SECONDS: Final = HEARTBEAT_INTERVAL_SECONDS * 6
 
-HEARTBEAT_PATH: Final = Path(tempfile.gettempdir()) / "mjh-resume-worker-heartbeat"
+HEARTBEAT_PATH: Final = Path("/tmp/mjh-resume-worker-heartbeat")

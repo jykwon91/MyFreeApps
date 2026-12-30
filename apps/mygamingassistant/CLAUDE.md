@@ -3592,7 +3592,7 @@ next run to `scheduler_job` every 15 s (`GET /api/scheduler/status` reads it; a 
 older than 45 s means "not running") and starts runs the API asked for
 (`POST /api/scheduler/trigger/{job_id}` sets `run_requested_at`). A restart resumes each
 job's cadence from that table, so frequent deploys never postpone the daily purges.
-Healthcheck: `python -m app.workers.scheduler_healthcheck` (heartbeat file age); the
+Healthcheck: a shell age test on the heartbeat file (`app.yaml` `healthcheck`, equal to `app/core/scheduler_constants.py`); the
 deploy waits for it. Three failed ticks in a row exit the process and Docker restarts it.
 
 **After first deploy:**

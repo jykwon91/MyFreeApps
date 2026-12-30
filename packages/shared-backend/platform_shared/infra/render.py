@@ -108,8 +108,10 @@ Computed keys (not set in app.yaml):
 
 Other keys:
   workers               list   Worker definitions, each with ``name`` and ``command``,
-                               and optionally ``healthcheck`` (mapping: ``test`` list +
-                               optional timings; validated by
+                               and optionally ``healthcheck`` (mapping: ``heartbeat_path`` +
+                               ``heartbeat_max_age_seconds``, optional timings; the
+                               rendered test is a shell age check on that file, never
+                               a Python launch; validated by
                                ``worker_healthcheck.normalize_worker_healthcheck``). A
                                worker with a healthcheck gets one in docker-compose.yml,
                                and the deploy workflow waits for it to report healthy

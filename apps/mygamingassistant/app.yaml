@@ -64,7 +64,9 @@ workers:
     # 1024m (the api's limit) leaves ~1.45x over that worst case; 512m would OOM.
     mem_limit: 1024m
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.scheduler_healthcheck"]
+      # Mirrors app/core/scheduler_constants.py (a test keeps them equal).
+      heartbeat_path: /tmp/mga-scheduler-heartbeat
+      heartbeat_max_age_seconds: 45
 # Run on EVERY deploy, in-container, AFTER migrate. Both idempotent:
 # load-fixtures upserts the game taxonomy (incl. any new map fixture like
 # de_cache); import-lineups reconciles the public library to the image-baked

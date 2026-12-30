@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import os
-import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -25,7 +24,7 @@ from app.core.upload_processor_constants import (
     HEARTBEAT_MAX_AGE_SECONDS,
 )
 from app.core.upload_processor_guard import check_heartbeat_outlasts_extraction
-from app.workers import upload_processor_healthcheck, upload_processor_worker
+from app.workers import upload_processor_worker
 
 _WORKER = "app.workers.upload_processor_worker"
 _STALE = 1.0
@@ -153,24 +152,3 @@ class TestExtractionFitsTheHeartbeat:
             check_heartbeat_outlasts_extraction(
                 HEARTBEAT_MAX_AGE_SECONDS - HEARTBEAT_EXTRACTION_HEADROOM_SECONDS + 1,
             )
-
-
-class TestHealthcheck:
-    @pytest.fixture
-    def path(self, tmp_path: Path) -> Iterator[Path]:
-        path = tmp_path / "hb"
-        with patch.object(upload_processor_healthcheck, "HEARTBEAT_PATH", path):
-            yield path
-
-    def test_fresh_heartbeat_is_healthy(self, path: Path) -> None:
-        path.touch()
-        assert upload_processor_healthcheck.main() == 0
-
-    def test_missing_heartbeat_is_unhealthy(self, path: Path) -> None:
-        assert upload_processor_healthcheck.main() == 1
-
-    def test_stale_heartbeat_is_unhealthy(self, path: Path) -> None:
-        path.touch()
-        old = time.time() - HEARTBEAT_MAX_AGE_SECONDS - 1
-        os.utime(path, (old, old))
-        assert upload_processor_healthcheck.main() == 1

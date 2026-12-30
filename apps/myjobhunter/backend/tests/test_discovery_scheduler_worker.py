@@ -6,14 +6,12 @@
 - the jobstore's engine hides bound parameters from its error messages
 - end to end on the real ``apscheduler_jobs`` table: a source the API creates
   is persisted as a job by the scheduler process's reconcile
-- the container healthcheck reads the heartbeat
 """
 from __future__ import annotations
 
 import asyncio
 import os
 import signal
-import time
 import uuid
 from pathlib import Path
 
@@ -31,7 +29,7 @@ from app.db.scheduler_jobstore import (
 from app.services.discovery import discovery_embedding_service, discovery_scheduler_service
 from app.services.discovery.discovery_scheduler_service import _job_id
 from app.schemas.discovery.scheduler_reconcile_result import SchedulerReconcileResult
-from app.workers import discovery_scheduler_healthcheck, discovery_scheduler_worker
+from app.workers import discovery_scheduler_worker
 
 _OK = SchedulerReconcileResult(added=0, rescheduled=0, removed=0, active_sources=0)
 
@@ -40,7 +38,6 @@ _OK = SchedulerReconcileResult(added=0, rescheduled=0, removed=0, active_sources
 def heartbeat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "heartbeat"
     monkeypatch.setattr(discovery_scheduler_worker, "HEARTBEAT_PATH", path)
-    monkeypatch.setattr(discovery_scheduler_healthcheck, "HEARTBEAT_PATH", path)
     return path
 
 
@@ -241,19 +238,3 @@ async def test_api_created_source_is_persisted_by_scheduler_process(
         with sync_engine.begin() as conn:
             conn.execute(text("DELETE FROM apscheduler_jobs"))
         sync_engine.dispose()
-
-
-def test_healthcheck_unhealthy_without_heartbeat(heartbeat: Path):
-    assert discovery_scheduler_healthcheck.main() == 1
-
-
-def test_healthcheck_healthy_with_fresh_heartbeat(heartbeat: Path):
-    heartbeat.touch()
-    assert discovery_scheduler_healthcheck.main() == 0
-
-
-def test_healthcheck_unhealthy_with_stale_heartbeat(heartbeat: Path):
-    heartbeat.touch()
-    stale = time.time() - discovery_scheduler_healthcheck.HEARTBEAT_MAX_AGE_SECONDS - 5
-    os.utime(heartbeat, (stale, stale))
-    assert discovery_scheduler_healthcheck.main() == 1

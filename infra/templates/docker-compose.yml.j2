@@ -151,7 +151,8 @@ services:
 {%- if w.healthcheck is defined %}
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: {{ w.healthcheck.test | tojson }}
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: {{ w.healthcheck.test | map('replace', '$', '$$') | list | tojson }}
       interval: {{ w.healthcheck.interval }}
       timeout: {{ w.healthcheck.timeout }}
       retries: {{ w.healthcheck.retries }}

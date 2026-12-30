@@ -47,7 +47,9 @@ workers:
     # Liveness only: the worker's heartbeat stays fresh while the process and
     # its event loop are alive (app/core/resume_worker_constants.py).
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.resume_parser_healthcheck"]
+      # Mirrors app/core/resume_worker_constants.py (a test keeps them equal).
+      heartbeat_path: /tmp/mjh-resume-worker-heartbeat
+      heartbeat_max_age_seconds: 180
   # The ONLY process that runs the discovery APScheduler (the api's two uvicorn
   # workers must not — see app/workers/discovery_scheduler_worker.py). Exactly
   # one replica: never scale this service.
@@ -58,7 +60,9 @@ workers:
     # 768m leaves ~1.8x headroom. The 512m worker default would be ~83% full.
     mem_limit: 768m
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.discovery_scheduler_healthcheck"]
+      # Mirrors app/core/discovery_scheduler_constants.py (a test keeps them equal).
+      heartbeat_path: /tmp/discovery-scheduler-heartbeat
+      heartbeat_max_age_seconds: 180
 # No app-specific post-deploy steps — deploy runs migrate only.
 post_deploy_commands: []
 mobile: true

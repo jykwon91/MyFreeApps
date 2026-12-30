@@ -1,29 +1,32 @@
-"""Container healthcheck verdict for a worker that writes a heartbeat file.
+"""Container healthcheck command for a worker that writes a heartbeat file.
 
-Each app keeps a tiny ``python -m app.workers.<x>_healthcheck`` module that
-passes its own path + max age here. That module must import no settings or DB
-code, so the probe is cheap and cannot fail for reasons unrelated to the
-worker; this module imports nothing app-specific either.
+The check is a shell one-liner, not ``python -m ...``: a healthcheck that
+starts an interpreter every interval costs a core's worth of CPU per launch
+on a small host, for a verdict that is only the age of one file. It uses
+``stat`` and ``date`` (coreutils in the python slim images; busybox in
+alpine), so the image needs no extra package and the probe cannot fail for
+reasons unrelated to the worker.
 """
 from __future__ import annotations
 
-from pathlib import Path
+import shlex
+from pathlib import PurePosixPath
 
-from platform_shared.workers.heartbeat import heartbeat_age_seconds
 
+def heartbeat_healthcheck_test(path: str, max_age_seconds: int) -> list[str]:
+    """The compose ``healthcheck.test`` for a worker's heartbeat file.
 
-def check_heartbeat(path: Path, max_age_seconds: float) -> int:
-    """Exit code for the healthcheck: 0 when the heartbeat is fresh, else 1.
-
-    Unhealthy when the worker never started, crashed, hung, or is failing
-    every tick (a failed tick never advances the heartbeat).
+    Healthy (exit 0) when ``path`` exists and was modified at most
+    ``max_age_seconds`` ago; unhealthy when the worker never started, crashed,
+    hung, or is failing every tick (a failed tick never advances the
+    heartbeat). ``stat`` failing on a missing file short-circuits the ``&&``.
     """
-    age = heartbeat_age_seconds(path)
-    if age is None:
-        print(f"unhealthy: no heartbeat at {path}")
-        return 1
-    if age > max_age_seconds:
-        print(f"unhealthy: heartbeat is {age:.0f}s old (max {max_age_seconds:.0f}s)")
-        return 1
-    print(f"healthy: heartbeat {age:.0f}s old")
-    return 0
+    if not PurePosixPath(path).is_absolute():
+        raise ValueError(f"heartbeat path must be absolute, got {path!r}")
+    if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, int) or max_age_seconds < 1:
+        raise ValueError(f"heartbeat max age must be a positive whole number of seconds, got {max_age_seconds!r}")
+    command = (
+        f"m=$(stat -c %Y {shlex.quote(path)}) && "
+        f"[ $(( $(date +%s) - m )) -le {max_age_seconds} ]"
+    )
+    return ["CMD-SHELL", command]

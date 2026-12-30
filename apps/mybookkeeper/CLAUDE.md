@@ -167,7 +167,7 @@ deploy/                   # Caddyfile, systemd service files
 
 **Email sync (background):**
 - `scheduler_worker.py` calls `email_sync_worker.sync_gmail_connection` per connected org on each full cycle
-- Liveness: the scheduler's heartbeat is kept fresh by a background task (ticks are an hour apart, a sync can run for minutes); the upload processor's beats on every poll and every finished document. `scheduler_healthcheck.py` / `upload_processor_healthcheck.py` are the container healthchecks declared in `app.yaml`
+- Liveness: the scheduler's heartbeat is kept fresh by a background task (ticks are an hour apart, a sync can run for minutes); the upload processor's beats on every poll and every finished document. The container healthchecks are shell age tests on those heartbeat files, declared in `app.yaml` (`heartbeat_path`, `heartbeat_max_age_seconds`; they must equal `app/core/*_constants.py`, `tests/test_worker_healthcheck_wiring.py` checks); no healthcheck starts Python
 - Deduped on `email_message_id` column
 
 **Auth:**
@@ -280,7 +280,6 @@ source .venv/bin/activate
 uvicorn app.main:app --reload          # API on :8000
 python -m app.workers.scheduler_worker         # Scheduler (Gmail sync, reminders, cost sync)
 python -m app.workers.upload_processor_worker  # Document extraction (or RUN_UPLOAD_WORKER=true in the API)
-python -m app.workers.scheduler_healthcheck    # Exit 0 if the scheduler heartbeat is fresh
 bash scripts/migrate.sh                # Apply migrations (with verification)
 bash scripts/migrate.sh --status       # Check migration status
 alembic revision --autogenerate -m "description"  # New migration
