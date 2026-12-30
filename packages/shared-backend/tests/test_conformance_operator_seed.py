@@ -22,11 +22,6 @@ _SINGLE_USER = [
     backend for backend in _BACKENDS
     if re.search(r"^\s+seed_user_email\s*:", (_REPO_ROOT.joinpath(*backend, "app", "core", "config.py")).read_text(encoding="utf-8"), re.M)
 ]
-# Single-user backends still seeding by "email has no account", each moving onto the shared seed in
-# its own pull request (each adds a migration and, for MyPizzaTracker, a manual deploy).
-_NOT_YET_SHARED = {
-    "mygamingassistant": "moves in its own PR with its own migration",
-}
 _CREATES_THE_TABLE = re.compile(r"create_table\(\s*[\"']operator_seed[\"']")
 
 
@@ -49,8 +44,9 @@ def _problems(backend: tuple[str, ...]) -> list[str]:
         problems.append("app/services/user/seed_user_service.py doesn't seed through seed_operator_once")
     if ("platform_shared.db.models.operator_seed", "OperatorSeed") not in _imports(root / "app" / "models" / "__init__.py"):
         problems.append("app/models/__init__.py doesn't register platform_shared's OperatorSeed")
-    if ("platform_shared.cli.seed_operator_command", "run_seed_operator") not in _imports(root / "app" / "cli" / "__init__.py"):
-        problems.append("app/cli/__init__.py has no seed-operator command (run_seed_operator)")
+    cli_imports = set().union(*(_imports(path) for path in (root / "app" / "cli").glob("*.py")))
+    if ("platform_shared.cli.seed_operator_command", "run_seed_operator") not in cli_imports:
+        problems.append("app/cli has no seed-operator command (run_seed_operator)")
     migrations = (root / "alembic" / "versions").glob("*.py")
     if not any(_CREATES_THE_TABLE.search(path.read_text(encoding="utf-8")) for path in migrations):
         problems.append("no migration creates the operator_seed table")
@@ -69,14 +65,7 @@ def test_the_single_user_backends_are_found() -> None:
     assert _SCAFFOLD in _SINGLE_USER
 
 
-@pytest.mark.parametrize(
-    "backend", [backend for backend in _SINGLE_USER if backend[1] not in _NOT_YET_SHARED], ids="/".join,
-)
+@pytest.mark.parametrize("backend", _SINGLE_USER, ids="/".join)
 def test_the_operator_is_seeded_once_per_deployment_through_the_shared_seed(backend: tuple[str, ...]) -> None:
     assert _problems(backend) == []
 
-
-@pytest.mark.parametrize("app", sorted(_NOT_YET_SHARED))
-def test_an_app_waiting_to_move_is_still_waiting(app: str) -> None:
-    """Drop the app from ``_NOT_YET_SHARED`` in the pull request that moves it."""
-    assert _problems(("apps", app, "backend")), f"{app} seeds through the shared seed now: remove it from _NOT_YET_SHARED"

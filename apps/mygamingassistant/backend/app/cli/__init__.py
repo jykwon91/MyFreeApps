@@ -18,14 +18,18 @@ Usage:
     python -m app.cli discord-register-commands [--guild GUILD_ID]
     python -m app.cli discord-sync-emojis [--dry-run]
     python -m app.cli purge-wow-feature-submissions
+    python -m app.cli seed-operator
 """
 import asyncio
 import sys
 from pathlib import Path
 
+from platform_shared.cli.seed_operator_command import SEED_OPERATOR_COMMAND
+
 from app.cli.backfill_ingestion_ledger import run_backfill_ingestion_ledger
 from app.cli.command_help import print_commands
 from app.cli.reset_ingestion_chapter import run_reset_ingestion_chapter
+from app.cli.seed_operator import run_seed_operator_command
 from app.cli.sweep_abandoned_frames import run_sweep_abandoned_frames
 from app.services.wow.feature_requests.feature_retention_service import purge_feature_request_data
 from app.services.wow.prices.house_price_survey import survey_item
@@ -475,6 +479,8 @@ def main() -> None:
     elif command == "purge-wow-feature-submissions":
         # Same retention pass the scheduler runs daily (see feature_retention_service).
         print(asyncio.run(purge_feature_request_data()))
+    elif command == SEED_OPERATOR_COMMAND:
+        sys.exit(asyncio.run(run_seed_operator_command()))
     elif command in ("-h", "--help"):
         print_commands()
     else:
