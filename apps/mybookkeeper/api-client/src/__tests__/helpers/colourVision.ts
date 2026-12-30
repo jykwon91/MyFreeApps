@@ -74,3 +74,9 @@ function ciede2000([l1, a1, b1]: Lab, [l2, a2, b2]: Lab): number {
 export function colourDifference(a: Rgb, b: Rgb, vision: Vision): number {
   return ciede2000(toLab(simulate(a, vision)), toLab(simulate(b, vision)));
 }
+
+/** A colour's hue angle (degrees, CIELAB) and chroma: its "family" and how strongly it has one. */
+export function hueAndChroma(rgb: Rgb): { hue: number; chroma: number } {
+  const [, a, b] = toLab(rgb);
+  return { hue: hueDegrees(b, a), chroma: Math.hypot(a, b) };
+}

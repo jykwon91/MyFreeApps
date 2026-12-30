@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CALENDAR_SOURCE_PALETTES } from "@mybookkeeper/api-client/constants/calendarSourceColors";
 import { CALENDAR_SOURCES } from "@mybookkeeper/api-client/types/calendar/calendar-source";
@@ -40,6 +40,12 @@ function normalisedColor(color: string): string {
   return probe.style.color;
 }
 
+function calendarSources(): Array<{ file: string; text: string }> {
+  return readdirSync(FEATURE_DIR)
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => ({ file, text: readFileSync(resolve(FEATURE_DIR, file), "utf8") }));
+}
+
 afterEach(() => document.documentElement.classList.remove("dark"));
 
 describe("CalendarSourceSwatch", () => {
@@ -76,10 +82,27 @@ describe("CalendarSourceSwatch", () => {
   });
 
   it("is the only way a calendar component paints a source, so no swatch can go without the hatch", () => {
-    const painters = readdirSync(FEATURE_DIR)
-      .filter((file) => /\.tsx?$/.test(file))
-      .filter((file) => /getSourceColor|colorOf\(|CALENDAR_SOURCE_PALETTES|hatchBackgroundImage/.test(readFileSync(resolve(FEATURE_DIR, file), "utf8")))
+    const painters = calendarSources()
+      .filter(({ text }) => /getSourceColor|colorOf\(|CALENDAR_SOURCE_PALETTES|hatchBackgroundImage/.test(text))
+      .map(({ file }) => file)
       .sort();
-    expect(painters).toEqual(["CalendarEventBar.tsx", "CalendarMonthEventPill.tsx", "CalendarSourceSwatch.tsx", "calendar-hatch.ts"]);
+    expect(painters).toEqual(["CalendarEventBar.tsx", "CalendarMonthEventPill.tsx", "CalendarSourceSwatch.tsx", "ReviewQueueChannelBadge.tsx", "calendar-hatch.ts"]);
+  });
+
+  it("has no hard-coded hue in any calendar component, which would drift from the palette", () => {
+    const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:bg|text|border|ring|fill|stroke)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
+    const offenders = calendarSources().filter(({ text }) => literal.test(text)).map(({ file }) => file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("recolours a swatch when the theme class on <html> flips, without a remount", async () => {
+    render(<CalendarSourceSwatch source="airbnb" />);
+    const swatch = screen.getByTestId("calendar-source-swatch");
+    const light = swatch.style.backgroundColor;
+    expect(light).toBe(normalisedColor(CALENDAR_SOURCE_PALETTES.light.sources.airbnb!));
+    act(() => document.documentElement.classList.add("dark"));
+    await waitFor(() => expect(swatch.style.backgroundColor).toBe(normalisedColor(CALENDAR_SOURCE_PALETTES.dark.sources.airbnb!)));
+    act(() => document.documentElement.classList.remove("dark"));
+    await waitFor(() => expect(swatch.style.backgroundColor).toBe(light));
   });
 });

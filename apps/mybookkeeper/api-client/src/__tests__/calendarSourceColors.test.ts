@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CALENDAR_SOURCE_PALETTES } from "../constants/calendarSourceColors";
 import type { CalendarThemeMode } from "../types/calendar/calendar-theme-mode";
-import { colourDifference, type Vision } from "./helpers/colourVision";
+import { colourDifference, hueAndChroma, type Vision } from "./helpers/colourVision";
 import { contrast } from "./helpers/contrast";
 import { brighten, hexToRgb, hslToRgb, type Rgb } from "./helpers/rgb";
 
@@ -16,6 +16,10 @@ const HOVER_BRIGHTNESS = 1.1;
 /** CIEDE2000 between any two sources' fills, as seen with every colour-vision type below (about 2.3 is just noticeable). */
 const MIN_COLOUR_DIFFERENCE = 10;
 const VISIONS: Vision[] = ["normal", "protanopia", "deuteranopia", "tritanopia"];
+/** A source keeps its colour family when the theme flips: its hue moves by less than this many degrees. */
+const MAX_HUE_SHIFT = 40;
+/** Below this chroma a colour is a neutral grey and has no family to keep. */
+const NEUTRAL_CHROMA = 10;
 const MODES: CalendarThemeMode[] = ["light", "dark"];
 const WEB_CSS = resolve(__dirname, "../../../frontend/src/index.css");
 const PHONE_COLORS = resolve(__dirname, "../../../../../packages/shared-mobile/src/theme/colors.ts");
@@ -86,4 +90,16 @@ describe("calendar source colours", () => {
       });
     }
   }
+
+  it(`keeps every source in one colour family in both themes (hue within ${MAX_HUE_SHIFT} degrees)`, () => {
+    const shifted: string[] = [];
+    for (const [name, light] of palette("light").fills) {
+      const dark = palette("dark").fills.find(([darkName]) => darkName === name)![1];
+      const [a, b] = [hueAndChroma(light), hueAndChroma(dark)];
+      if (a.chroma < NEUTRAL_CHROMA && b.chroma < NEUTRAL_CHROMA) continue;
+      const shift = Math.abs(((a.hue - b.hue + 540) % 360) - 180);
+      if (shift >= MAX_HUE_SHIFT) shifted.push(`${name} ${shift.toFixed(0)}`);
+    }
+    expect(shifted).toEqual([]);
+  });
 });
