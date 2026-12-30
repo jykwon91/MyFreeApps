@@ -18,12 +18,9 @@ from tests.postgres_metadata import MODEL_METADATA
 
 _KNOWN_DRIFT: dict[ModelMigrationDifference, str] = {
     ("remove_table", "vendor_rules", None): (
-        "no model or code reads it since b7095fb113a8 copied its rows into classification_rules; dropping it "
-        "needs a migration of its own"
-    ),
-    ("add_index", "spending_categories", "ix_spending_categories_organization_id"): (
-        "the tenant key has only partial (archived_at IS NULL) indexes in the database; the full index the model "
-        "declares needs a migration"
+        "no model or code uses it now, but the /vendor-rules API kept writing it after b7095fb113a8 copied its "
+        "rows into classification_rules, so it may hold rules that were never copied: dropping it needs those "
+        "copied first"
     ),
 }
 
