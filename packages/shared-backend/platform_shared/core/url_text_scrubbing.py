@@ -37,10 +37,15 @@ Credentials are dropped. A password holding ``/``, ``?`` or ``#`` cuts the addre
 port then can't be read (``user:pa#ss@h/p``), or the address has credentials and an ``@`` in its
 path (``u:p@ss/w0rd@h/p``). Both are read from after the last ``@``, and the host found that way is
 kept only if it is a plain hostname with no token-like label, else it is ``[Filtered]``. An ``@``
-in a query or fragment never starts this, so ``https://h:8443/a?mail=x@y.com`` keeps its host. Not
-caught: a password holding ``@`` or ``#`` with only a username before it (``u:a@b#c@h/p`` reads
-as ``https://b``), and a username and digits before a ``/`` (``u:123/abc@h/p`` reads as host
-``u:123``, which is a readable port). A segment is a mailbox when something precedes its ``@``
+in a query or fragment never starts this, so ``https://h:8443/a?mail=x@y.com`` keeps its host. With credentials
+present, a host with a token-like label is ``[Filtered]`` too. Query names get the path-segment
+rule, so a token, mailbox or base64 padding used as a name is replaced. Not caught: a password
+holding ``@`` or ``#`` with only a username before it (``u:a@b#c@h/p`` reads as ``https://b``;
+``admin:2024#Spring@db.internal/p`` reads as ``https://admin:2024``), and a username and digits
+before a ``/`` (``u:123/abc@h/p`` and ``admin:2024/x@h/p`` read as host ``admin:2024``: a readable
+port, indistinguishable from ``h:8443/feed/jane@gmail.com``, so the username and leading digits
+survive). A mailbox percent-encoded twice (``%2540``) is not recognised. A wrong host read from a
+cut-short password shows at most an email's domain. A segment is a mailbox when something precedes its ``@``
 (``jane@gmail.com``); a handle such as ``/users/@me`` is kept. Text such as ``a+b`` or ``x==``
 joined to a word is read as one run, so a ``+``-joined slug over 16 characters
 (``/search/new+york+city+hotels``) is replaced too; that over-redaction is accepted.
@@ -103,7 +108,9 @@ def scrub_path(path: str) -> str:
 
 def _scrub_query(query: str) -> str:
     pairs = (pair for pair in query.split("&") if pair)
-    return "&".join(f"{pair.partition('=')[0]}={URL_FILTERED_VALUE}" if "=" in pair else URL_FILTERED_VALUE for pair in pairs)
+    return "&".join(
+        f"{_scrub_segment(pair.partition('=')[0])}={URL_FILTERED_VALUE}" if "=" in pair else URL_FILTERED_VALUE for pair in pairs
+    )
 
 
 def _assembled(scheme: str, host: str, parts: SplitResult) -> str:
@@ -111,9 +118,13 @@ def _assembled(scheme: str, host: str, parts: SplitResult) -> str:
     return f"{scheme}://{host}{scrub_path(parts.path)}{query}"
 
 
+def _has_token_label(host: str) -> bool:
+    return any(is_token_like(label) for label in _HOST_LABELS.split(host))
+
+
 def _is_plain_host(netloc: str) -> bool:
     """A hostname or bracketed IPv6 address, with an optional port, none of whose labels looks like a token."""
-    return _PLAIN_HOST.fullmatch(netloc) is not None and not any(is_token_like(label) for label in _HOST_LABELS.split(netloc))
+    return _PLAIN_HOST.fullmatch(netloc) is not None and not _has_token_label(netloc)
 
 
 def _scrub_after_credentials(url: str) -> str:
@@ -142,7 +153,11 @@ def scrub_url(url: str) -> str:
         return _scrub_after_credentials(url)
     if "@" in parts.netloc and "@" in parts.path:  # the password held a ``/``: its rest is in the path
         return _scrub_after_credentials(url)
-    return _assembled(parts.scheme, parts.netloc.rpartition("@")[2], parts)
+    host = parts.netloc.rpartition("@")[2]
+    # With credentials in the address, a "host" that looks like a token may be the tail of a password.
+    if "@" in parts.netloc and _has_token_label(host):
+        host = URL_FILTERED_VALUE
+    return _assembled(parts.scheme, host, parts)
 
 
 def _scrub_match(match: re.Match[str]) -> str:
