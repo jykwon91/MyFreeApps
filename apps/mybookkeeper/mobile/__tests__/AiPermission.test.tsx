@@ -1,5 +1,6 @@
 import "@platform/mobile/test-support/reactNativeFormData";
 import api from "@platform/core/lib/api";
+import { integrationsApi } from "@mybookkeeper/api-client/store/integrationsApi";
 import { baseApi } from "@platform/core/store/baseApi";
 import { onAccountLeft, ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -7,7 +8,7 @@ import type { AxiosAdapter } from "axios";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import CameraRoute from "../app/(app)/camera";
-import { AI_PERMISSION_ASK_TITLE, AI_PERMISSION_ASKED_AGAIN, AI_PERMISSION_DATA_KINDS, AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
+import { AI_PERMISSION_ASK_TITLE, AI_PERMISSION_GMAIL_STILL_READ, AI_PERMISSION_STOPPED, AI_PERMISSION_ASKED_AGAIN, AI_PERMISSION_DATA_KINDS, AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
 import { requireAiPermission, whenAiPermitted } from "../src/features/aiPermission/requireAiPermission";
 import { allowAi, hasAiPermission, stopAi } from "../src/features/aiPermission/aiPermission";
 import AiPermissionPanel from "../src/features/aiPermission/AiPermissionPanel";
@@ -18,6 +19,7 @@ import UploadStatus from "../src/features/capture/UploadStatus";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
+import { aGmail, startIntegrationsServer } from "../test-support/integrationsServer";
 import { Directory, fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 
 jest.mock("@platform/mobile", () => ({
@@ -60,6 +62,8 @@ function addFile(name: string): void {
 function serverCounting(): { count: number } {
   const record = { count: 0 };
   const adapter: AxiosAdapter = (config) => {
+    // Only uploads count; the panel also reads which integrations are connected.
+    if (config.method === "get") return Promise.resolve({ data: [], status: 200, statusText: "", headers: {}, config });
     record.count += 1;
     if (record.count === 1) stopIfAsked();
     return Promise.resolve({ data: { document_id: "d" }, status: 202, statusText: "", headers: {}, config });
@@ -79,6 +83,9 @@ function wrapped(ui: React.ReactNode) {
     </Provider>
   );
 }
+
+const connectedGmailAdapter: AxiosAdapter = (config) =>
+  Promise.resolve({ data: [{ provider: "gmail", connected: true, last_synced_at: null, needs_reauth: false, gmail_label: null }], status: 200, statusText: "", headers: {}, config });
 
 const drain = () => store.dispatch(drainUploadQueue());
 
@@ -129,7 +136,7 @@ describe("what counts as permission", () => {
   it("asks again everyone who said yes to the first list, which covered only documents", () => {
     saveAnswer(1);
     expect(hasAiPermission()).toBe(false);
-    expect(AI_PERMISSION_VERSION).toBe(2);
+    expect(AI_PERMISSION_VERSION).toBeGreaterThan(1);
   });
 
   it("treats an unreadable answer as no", () => {
@@ -293,9 +300,33 @@ describe("the panel", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
 
-    expect(await screen.findByText("I've stopped sending new files.")).toBeTruthy();
+    expect(await screen.findByText(AI_PERMISSION_STOPPED)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Allow" })).toBeTruthy();
     expect(hasAiPermission()).toBe(false);
+  });
+
+  it("says Gmail is still read daily and links to Integrations, when Gmail is connected and Claude isn't allowed", async () => {
+    startIntegrationsServer({ integrations: [aGmail()] });
+    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+    expect(await screen.findByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Open Integrations" }));
+    expect(mockPush).toHaveBeenCalledWith("/integrations");
+  });
+
+  it("says nothing about Gmail when it isn't connected", async () => {
+    startIntegrationsServer({ integrations: [] });
+    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+    await act(async () => undefined);
+    expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
+  });
+
+  it("says nothing about Gmail while Claude is allowed, because the screen already says what stopping does", async () => {
+    allowAi();
+    api.defaults.adapter = connectedGmailAdapter;
+    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+    await waitFor(() => expect(integrationsApi.endpoints.getIntegrations.select()(store.getState() as never).data).toHaveLength(1));
+    await act(async () => undefined);
+    expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
   });
 
   it("says it's still on when turning it off fails", async () => {

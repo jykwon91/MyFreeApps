@@ -10,7 +10,7 @@ import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations"
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { IntegrationActions } from "../../types/IntegrationActions";
-import { requireAiPermission } from "../aiPermission/requireAiPermission";
+import { gatedByAiPermission } from "../aiPermission/requireAiPermission";
 import { runWrite } from "../../lib/runWrite";
 
 const SYNC_COPY = actionFailureCopy("start the sync", { checkFirst: "Pull down to see whether a sync started" }, {
@@ -21,11 +21,6 @@ const CANCEL_COPY = actionFailureCopy("cancel the sync", "safe");
 const DISCONNECT_COPY = actionFailureCopy("disconnect Gmail", "safe", { gone: "Gmail was already disconnected. Pull down to refresh." });
 const EXTRACT_COPY = actionFailureCopy("start reading those emails", { checkFirst: "Pull down to see whether they started" });
 const RETRY_ALL_COPY = actionFailureCopy("retry the failed items", "safe");
-
-/** These send email to Claude, so without permission they open the permission screen and do nothing else. */
-function whenPermitted(run: () => Promise<boolean>): () => Promise<boolean> {
-  return async () => requireAiPermission() && run();
-}
 
 /** Everything the Gmail card can ask the server to do, each with its own busy state and outcome toast. */
 export function useGmailActions(): IntegrationActions {
@@ -44,7 +39,7 @@ export function useGmailActions(): IntegrationActions {
   return {
     sync: {
       isBusy: sync.isBusy,
-      run: whenPermitted(() => runWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), { success: () => MESSAGES.syncStarted })),
+      run: gatedByAiPermission(() => runWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), { success: () => MESSAGES.syncStarted })),
     },
     cancel: {
       isBusy: cancel.isBusy,
@@ -57,7 +52,7 @@ export function useGmailActions(): IntegrationActions {
     },
     extractAll: {
       isBusy: extract.isBusy,
-      run: whenPermitted(() => {
+      run: gatedByAiPermission(() => {
         let count = 0;
         return runWrite(
           extract,
@@ -72,7 +67,7 @@ export function useGmailActions(): IntegrationActions {
     },
     retryAll: {
       isBusy: retryAll.isBusy,
-      run: whenPermitted(() => runWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), { success: () => MESSAGES.retriedAll })),
+      run: gatedByAiPermission(() => runWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), { success: () => MESSAGES.retriedAll })),
     },
   };
 }

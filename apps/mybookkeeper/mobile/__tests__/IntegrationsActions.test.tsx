@@ -332,13 +332,13 @@ describe("the label filter", () => {
 describe("without Claude's permission", () => {
   const queue = () => [aQueueItem({ id: "a" }), aQueueItem({ id: "b" }), aQueueItem({ id: "c", status: "failed", error: "bad pdf" })];
 
-  it("opens the permission screen and starts no sync after the confirmation", async () => {
+  it("opens the permission screen before the sync question, and starts no sync", async () => {
     permitAi().mockReturnValue(false);
     const server = startIntegrationsServer();
     await renderScreen(<IntegrationsScreen />);
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.syncNow }));
-    await confirm();
     expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(Alert.alert).not.toHaveBeenCalled();
     expect(writesMade(server)).toEqual([]);
   });
 

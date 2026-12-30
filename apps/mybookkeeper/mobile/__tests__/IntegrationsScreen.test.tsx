@@ -102,7 +102,7 @@ describe("IntegrationsScreen: Gmail status", () => {
     startIntegrationsServer({ integrations: [] });
     await renderScreen(<IntegrationsScreen />);
     await screen.findByText(MESSAGES.notConnected);
-    expect(MESSAGES.intro).toMatch(/text of emails that have none/);
+    expect(MESSAGES.intro).toMatch(/text of emails with no attachment I can read/);
     expect(MESSAGES.intro).toMatch(/send them to Claude/);
     expect(MESSAGES.intro).not.toMatch(/only read emails with attachments|never store/);
     expect(screen.getByText(MESSAGES.intro)).toBeTruthy();

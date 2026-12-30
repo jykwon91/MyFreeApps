@@ -20,7 +20,7 @@ export const INTEGRATIONS_MESSAGES = {
   tryAgain: "Try again",
   back: "Back",
   intro:
-    "Connect Gmail and I'll automatically scan your inbox for financial documents (invoices, receipts, 1099s) and import them for you. I read the attachments, and the text of emails that have none, and send them to Claude to pull out the details.",
+    "Connect Gmail and I'll automatically scan your inbox for financial documents (invoices, receipts, 1099s) and import them for you. I read the attachments, and the text of emails with no attachment I can read, and send them to Claude, an AI made by Anthropic, to pull out the details.",
   gmail: "Gmail",
   notConnected: "Not connected",
   needsReauth: "Reconnection required: your Gmail sign-in expired.",
@@ -30,7 +30,7 @@ export const INTEGRATIONS_MESSAGES = {
   syncNow: "Sync now",
   syncing: "Syncing...",
   syncConfirmTitle: "Start email sync?",
-  syncConfirmBody: "I'll check your Gmail for new emails and send their attachments, or the text of emails with none, to Claude to read.",
+  syncConfirmBody: "I'll check your Gmail for new emails and send their attachments, or the text of emails with no attachment I can read, to Claude to read.",
   syncStart: "Start sync",
   syncStarted: "Sync started.",
   cancelSync: "Cancel sync",

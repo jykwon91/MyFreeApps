@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations";
 import type { IntegrationActions } from "../../types/IntegrationActions";
 import { askOnce } from "../../lib/askOnce";
+import { whenAiPermitted } from "../aiPermission/requireAiPermission";
 
 interface GmailActionsProps {
   actions: IntegrationActions;
@@ -22,7 +23,7 @@ export default function GmailActions({ actions, isSyncing, latestSyncLogId }: Gm
         disabled={isSyncing || actions.disconnect.isBusy}
         isLoading={isSyncing || actions.sync.isBusy}
         loadingText={MESSAGES.syncing}
-        onPress={() => askOnce(askingSync, MESSAGES.syncConfirmTitle, MESSAGES.syncConfirmBody, { text: MESSAGES.syncStart, onPress: () => void actions.sync.run() })}
+        onPress={() => whenAiPermitted(() => askOnce(askingSync, MESSAGES.syncConfirmTitle, MESSAGES.syncConfirmBody, { text: MESSAGES.syncStart, onPress: () => void actions.sync.run() }))}
         variant="secondary"
       >
         {MESSAGES.syncNow}

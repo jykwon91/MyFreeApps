@@ -9,6 +9,7 @@ import { UTILITY_PLAN_READER_MESSAGES } from "../src/constants/utilityPlanForm";
 import DocumentReader from "../src/features/documentReader/DocumentReader";
 import type { DocumentReaders } from "../src/types/DocumentReaders";
 import { File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import * as ImagePicker from "expo-image-picker";
 import { permitAi } from "../test-support/permitAi";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -75,6 +76,9 @@ describe.each(READERS)("reading %s without Claude's permission", (_name, message
     await fireEvent.press(screen.getByRole("button", { name: messages.takePhoto }));
     await fireEvent.press(screen.getByRole("button", { name: "Photo library" }));
     expect(router.push).toHaveBeenCalledTimes(2);
+    expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+    expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
   it("opens the permission screen instead of the document list", async () => {

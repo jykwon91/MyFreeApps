@@ -1,6 +1,7 @@
 import { useDismissEmailQueueItemMutation, useRetryQueueItemMutation } from "@mybookkeeper/api-client/store/integrationsApi";
 import { useToast } from "@platform/mobile";
 import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations";
+import { gatedByAiPermission } from "../aiPermission/requireAiPermission";
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { QueueItemActions } from "../../types/QueueItemActions";
@@ -17,7 +18,8 @@ export function useQueueItemActions(itemId: string): QueueItemActions {
   const dismiss = useWrite();
 
   return {
-    retry: { isBusy: retry.isBusy, run: () => runWrite(retry, showToast, RETRY_COPY, () => retryItem(itemId).unwrap(), { success: () => MESSAGES.itemRetried }) },
+    // Retrying puts the email back in line for Claude to read, so it asks first.
+    retry: { isBusy: retry.isBusy, run: gatedByAiPermission(() => runWrite(retry, showToast, RETRY_COPY, () => retryItem(itemId).unwrap(), { success: () => MESSAGES.itemRetried })) },
     dismiss: { isBusy: dismiss.isBusy, run: () => runWrite(dismiss, showToast, DISMISS_COPY, () => dismissItem(itemId).unwrap(), { success: () => MESSAGES.dismissed }) },
   };
 }

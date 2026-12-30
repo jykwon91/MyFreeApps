@@ -118,7 +118,7 @@ describe("Integrations", () => {
 
   it("says that attachments, and the text of emails with none, go to Claude", () => {
     renderWithProviders(<Integrations />);
-    expect(screen.getByText(/the text of emails that have none, to Claude/)).toBeInTheDocument();
+    expect(screen.getByText(/the text of emails with no attachment I can read, to Claude/)).toBeInTheDocument();
     expect(screen.queryByText(/never store your email content/)).not.toBeInTheDocument();
   });
 

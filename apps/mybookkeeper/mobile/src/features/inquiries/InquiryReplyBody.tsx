@@ -10,7 +10,6 @@ import { router, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useReplySend } from "@mybookkeeper/api-client/hooks/useReplySend";
 import { Text, View } from "react-native";
-import { GMAIL_CONNECT_MESSAGES } from "../../constants/gmailConnect";
 import { REPLY_TEMPLATE_MESSAGES } from "../../constants/replyTemplates";
 import { REPLY_BODY_MAX_LENGTH, REPLY_BODY_MIN_HEIGHT, REPLY_SUBJECT_MAX_LENGTH, WRITE_MY_OWN_OPTION } from "../../constants/replies";
 import type { ReplyBlock } from "../../types/ReplyBlock";
@@ -24,6 +23,7 @@ import { deleteReplyDraft } from "./replyDrafts";
 import ReplySendNotice from "./ReplySendNotice";
 import { REPLY_SEND_OPTIONS } from "./replySendOptions";
 import { useConnectGmail } from "../integrations/useConnectGmail";
+import { useGmailConnectHint } from "../integrations/useGmailConnectHint";
 import { matchesRendered, REPLY_BLOCK_CONNECT_LABELS, REPLY_BLOCK_WORDS, REPLY_SEND_LABELS, REPLY_SEND_WORDS, replyBlock, replySendingAnnouncement } from "./replyStatus";
 import { replyToSend } from "./replyToSend";
 import { useReplyDraft } from "./useReplyDraft";
@@ -33,6 +33,7 @@ export default function InquiryReplyBody({ id }: { id: string }) {
   const { colors, spacing, fontSize } = useTheme();
   const { showToast } = useToast();
   const connectGmail = useConnectGmail();
+  const connectHint = useGmailConnectHint();
   const { currentData: inquiry, error: loadError, isFetching, refetch: refetchInquiry } = useGetInquiryByIdQuery(id);
   const { data: integrations, refetch: refetchIntegrations } = useGetIntegrationsQuery();
   const { data: templates, error: templatesError, refetch: refetchTemplates } = useGetReplyTemplatesQuery();
@@ -203,7 +204,7 @@ export default function InquiryReplyBody({ id }: { id: string }) {
       >
         {block ? (
           <Banner
-            actions={connectLabel ? [{ label: connectLabel, accessibilityHint: GMAIL_CONNECT_MESSAGES.opensGoogle, onPress: () => connectGmail.run() }] : undefined}
+            actions={connectLabel ? [{ label: connectLabel, accessibilityHint: connectHint, onPress: () => connectGmail.run() }] : undefined}
             message={REPLY_BLOCK_WORDS[block]}
           />
         ) : null}

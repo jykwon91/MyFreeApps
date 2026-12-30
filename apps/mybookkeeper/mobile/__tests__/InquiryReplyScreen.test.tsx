@@ -1,4 +1,3 @@
-import { permitAi } from "../test-support/permitAi";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
@@ -18,6 +17,7 @@ import { store } from "../src/lib/store";
 import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aMessage, anInquiry, lastInquiryWrite, startInquiryServer } from "../test-support/inquiriesServer";
+import { permitAi } from "../test-support/permitAi";
 
 // The waits while an earlier copy is still sending.
 const mockSleep = jest.fn(() => Promise.resolve());
