@@ -17,7 +17,7 @@ from typing import get_args
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,7 +72,7 @@ async def _age(db: AsyncSession, job_id: uuid.UUID, by: timedelta) -> None:
     await db.execute(
         update(SourceSyncJob)
         .where(SourceSyncJob.id == job_id)
-        .values(updated_at=datetime.now(timezone.utc) - by)
+        .values(updated_at=func.clock_timestamp() - by)
     )
 
 
@@ -209,7 +209,7 @@ async def test_a_stale_running_job_is_failed_and_a_new_one_queued(
     db = bound_unit_of_work
     stuck = await source_sync_job_service.start(source.id)
     assert stuck is not None
-    assert await source_sync_job_repo.mark_running(db, stuck.job.id, now=datetime.now(timezone.utc))
+    assert await source_sync_job_repo.mark_running(db, stuck.job.id)
     await _age(db, stuck.job.id, STALE_AFTER + timedelta(minutes=1))
 
     fresh = await source_sync_job_service.start(source.id)
@@ -227,7 +227,7 @@ async def test_a_recently_active_job_is_not_stale(
     db = bound_unit_of_work
     running = await source_sync_job_service.start(source.id)
     assert running is not None
-    assert await source_sync_job_repo.mark_running(db, running.job.id, now=datetime.now(timezone.utc))
+    assert await source_sync_job_repo.mark_running(db, running.job.id)
     await _age(db, running.job.id, STALE_AFTER - timedelta(minutes=1))
 
     again = await source_sync_job_service.start(source.id)
@@ -257,17 +257,16 @@ async def test_a_job_ended_as_stale_is_not_moved_back(
 ) -> None:
     """A sync still going after its job was marked failed can't overwrite that."""
     db = bound_unit_of_work
-    now = datetime.now(timezone.utc)
     started = await source_sync_job_service.start(source.id)
     assert started is not None
-    await source_sync_job_repo.mark_running(db, started.job.id, now=now)
+    await source_sync_job_repo.mark_running(db, started.job.id)
     await _age(db, started.job.id, STALE_AFTER + timedelta(minutes=1))
     await source_sync_job_service.latest_by_source([source.id])
 
     counts = SyncCounts(video_count=9, chapter_count=9, error_count=0, skipped_count=0, abandoned_count=0)
-    assert not await source_sync_job_repo.record_progress(db, started.job.id, now=now, counts=counts)
+    assert not await source_sync_job_repo.record_progress(db, started.job.id, counts=counts)
     assert not await source_sync_job_repo.finish(
-        db, started.job.id, status="succeeded", now=now, error_code=None, error=None, counts=counts
+        db, started.job.id, status="succeeded", error_code=None, error=None, counts=counts
     )
     job = await _reload(db, started.job.id)
     assert job.status == "failed" and job.video_count == 0
@@ -313,7 +312,7 @@ async def test_a_running_sync_is_kept_alive_between_progress_points(
     assert started is not None
     touched = asyncio.Event()
 
-    async def _touch(db, job_id, *, now):
+    async def _touch(db, job_id):
         assert job_id == started.job.id
         touched.set()
         return True
@@ -353,7 +352,7 @@ async def test_run_skips_a_job_that_is_no_longer_queued(
 ) -> None:
     started = await source_sync_job_service.start(source.id)
     assert started is not None
-    await source_sync_job_repo.mark_running(orchestrator_session, started.job.id, now=datetime.now(timezone.utc))
+    await source_sync_job_repo.mark_running(orchestrator_session, started.job.id)
 
     async def _sync(*args, **kwargs):
         raise AssertionError("must not sync")
@@ -487,12 +486,11 @@ async def test_two_concurrent_inserts_queue_one_job(db_engine) -> None:
         src = Source(kind="youtube_playlist", config_json={"url": "https://www.youtube.com/playlist?list=PLrace"})
         setup.add(src)
     try:
-        now = datetime.now(timezone.utc)
         async with sessions() as first, sessions() as second:
             await first.begin()
             await second.begin()
-            won = await source_sync_job_repo.insert_queued(first, src.id, now=now)
-            waiting = asyncio.create_task(source_sync_job_repo.insert_queued(second, src.id, now=now))
+            won = await source_sync_job_repo.insert_queued(first, src.id)
+            waiting = asyncio.create_task(source_sync_job_repo.insert_queued(second, src.id))
             # The second insert blocks on the server until the first commits.
             with pytest.raises(TimeoutError):
                 await asyncio.wait_for(asyncio.shield(waiting), 0.3)
@@ -527,17 +525,16 @@ async def test_the_stale_sweep_and_finish_race_to_one_outcome(db_engine, first_w
             source_id=src.id, status="running", started_at=long_ago, created_at=long_ago, updated_at=long_ago
         )
         setup.add(job)
-    now = datetime.now(timezone.utc)
     counts = SyncCounts(video_count=1, chapter_count=2, error_count=0, skipped_count=0, abandoned_count=0)
 
     def _sweep(db: AsyncSession):
         return source_sync_job_repo.fail_stale(
-            db, stale_before=now - STALE_AFTER, now=now, error_code="stale", error=STALE_JOB_ERROR, source_ids=[src.id]
+            db, error_code="stale", error=STALE_JOB_ERROR, source_ids=[src.id]
         )
 
     def _finish(db: AsyncSession):
         return source_sync_job_repo.finish(
-            db, job.id, status="succeeded", now=now, error_code=None, error=None, counts=counts
+            db, job.id, status="succeeded", error_code=None, error=None, counts=counts
         )
 
     try:
@@ -619,7 +616,7 @@ async def test_the_heartbeat_skips_the_touch_while_quiet_and_resumes_when_progre
     clock = _ScriptedQuiet([0.0, max_quiet, max_quiet + 600, 0.0, 0.0])
     touches: list[int] = []
 
-    async def _touch(db, job_id, *, now):
+    async def _touch(db, job_id):
         touches.append(clock.calls)
         return clock.calls < len(clock.quiet)  # on the last scripted beat the job reads as ended
 
@@ -639,7 +636,7 @@ async def test_the_quiet_warning_is_logged_once_per_quiet_episode(
     # quiet for 4 beats, recovers, quiet for 3 more beats, then a beat that ends the loop
     clock = _ScriptedQuiet([max_quiet] * 4 + [0.0] + [max_quiet] * 3 + [0.0])
 
-    async def _touch(db, job_id, *, now):
+    async def _touch(db, job_id):
         return clock.calls < len(clock.quiet)
 
     monkeypatch.setattr(source_sync_job_service, "HEARTBEAT_INTERVAL", timedelta(milliseconds=1))
@@ -692,7 +689,7 @@ async def test_a_running_job_cancelled_by_an_operator_ends_failed_and_the_source
     db = bound_unit_of_work
     started = await source_sync_job_service.start(source.id)
     assert started is not None
-    assert await source_sync_job_repo.mark_running(db, started.job.id, now=datetime.now(timezone.utc))
+    assert await source_sync_job_repo.mark_running(db, started.job.id)
 
     cancelled = await source_sync_job_service.cancel(source.id, started.job.id)
 

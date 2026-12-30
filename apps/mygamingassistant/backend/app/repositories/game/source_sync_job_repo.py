@@ -19,19 +19,19 @@ from app.core.sync_counts import SyncCounts
 from app.core.source_sync_job_constants import (
     ACTIVE_STATUSES,
     FINISHED_STATUSES,
+    STALE_AFTER,
     STATUS_FAILED,
     STATUS_QUEUED,
     STATUS_RUNNING,
 )
+from app.db.db_clock import db_clock
 from app.db.sql_in_list import sql_in_list
 from app.models.game.source_sync_job import SourceSyncJob
 
 _ACTIVE_WHERE = text(f"status IN {sql_in_list(ACTIVE_STATUSES)}")
 
 
-async def insert_queued(
-    db: AsyncSession, source_id: uuid.UUID, *, now: datetime
-) -> SourceSyncJob | None:
+async def insert_queued(db: AsyncSession, source_id: uuid.UUID) -> SourceSyncJob | None:
     """Add a queued job for the source, or return None if it already has an active one.
 
     ``ON CONFLICT DO NOTHING`` on the one-active partial index: a concurrent
@@ -46,8 +46,8 @@ async def insert_queued(
             id=uuid.uuid4(),
             source_id=source_id,
             status=STATUS_QUEUED,
-            created_at=now,
-            updated_at=now,
+            created_at=db_clock(),
+            updated_at=db_clock(),
         )
         .on_conflict_do_nothing(index_elements=["source_id"], index_where=_ACTIVE_WHERE)
         .returning(SourceSyncJob.id)
@@ -111,28 +111,30 @@ async def latest_by_source(
 async def fail_stale(
     db: AsyncSession,
     *,
-    stale_before: datetime,
-    now: datetime,
     error_code: str,
     error: str,
     source_ids: Collection[uuid.UUID],
 ) -> int:
-    """Mark failed the sources' active jobs not touched since ``stale_before``; returns how many."""
+    """Mark failed the sources' active jobs not touched for ``STALE_AFTER``; returns how many.
+
+    Touch times and this cutoff are all the database's clock, so a worker's skewed clock can't
+    keep a dead sync's job alive or fail a live one.
+    """
     stmt = (
         update(SourceSyncJob)
         .where(
             SourceSyncJob.source_id.in_(list(source_ids)),
             SourceSyncJob.status.in_(ACTIVE_STATUSES),
-            SourceSyncJob.updated_at < stale_before,
+            SourceSyncJob.updated_at < db_clock() - STALE_AFTER,
         )
-        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=now, updated_at=now)
+        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=db_clock(), updated_at=db_clock())
     )
     result = await db.execute(stmt)
     return result.rowcount
 
 
 async def cancel_active(
-    db: AsyncSession, job_id: uuid.UUID, source_id: uuid.UUID, *, now: datetime, error_code: str, error: str
+    db: AsyncSession, job_id: uuid.UUID, source_id: uuid.UUID, *, error_code: str, error: str
 ) -> bool:
     """queued/running → failed for the source's job; False if it is missing or no longer active."""
     result = await db.execute(
@@ -142,7 +144,7 @@ async def cancel_active(
             SourceSyncJob.source_id == source_id,
             SourceSyncJob.status.in_(ACTIVE_STATUSES),
         )
-        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=now, updated_at=now)
+        .values(status=STATUS_FAILED, error_code=error_code, error=error, finished_at=db_clock(), updated_at=db_clock())
     )
     return result.rowcount == 1
 
@@ -163,22 +165,22 @@ async def delete_finished_before(db: AsyncSession, *, before: datetime) -> int:
     return result.rowcount
 
 
-async def mark_running(db: AsyncSession, job_id: uuid.UUID, *, now: datetime) -> bool:
+async def mark_running(db: AsyncSession, job_id: uuid.UUID) -> bool:
     """queued → running; False if the job is no longer queued."""
     result = await db.execute(
         update(SourceSyncJob)
         .where(SourceSyncJob.id == job_id, SourceSyncJob.status == STATUS_QUEUED)
-        .values(status=STATUS_RUNNING, started_at=now, updated_at=now)
+        .values(status=STATUS_RUNNING, started_at=db_clock(), updated_at=db_clock())
     )
     return result.rowcount == 1
 
 
-async def touch(db: AsyncSession, job_id: uuid.UUID, *, now: datetime) -> bool:
+async def touch(db: AsyncSession, job_id: uuid.UUID) -> bool:
     """Mark a running job alive; False if it is no longer running."""
     result = await db.execute(
         update(SourceSyncJob)
         .where(SourceSyncJob.id == job_id, SourceSyncJob.status == STATUS_RUNNING)
-        .values(updated_at=now)
+        .values(updated_at=db_clock())
     )
     return result.rowcount == 1
 
@@ -187,14 +189,13 @@ async def record_progress(
     db: AsyncSession,
     job_id: uuid.UUID,
     *,
-    now: datetime,
     counts: SyncCounts,
 ) -> bool:
     """Store a running job's counts so far (also its liveness); False if it is no longer running."""
     result = await db.execute(
         update(SourceSyncJob)
         .where(SourceSyncJob.id == job_id, SourceSyncJob.status == STATUS_RUNNING)
-        .values(**counts.as_dict(), updated_at=now)
+        .values(**counts.as_dict(), updated_at=db_clock())
     )
     return result.rowcount == 1
 
@@ -204,7 +205,6 @@ async def finish(
     job_id: uuid.UUID,
     *,
     status: str,
-    now: datetime,
     error_code: str | None,
     error: str | None,
     counts: SyncCounts | None,
@@ -218,8 +218,8 @@ async def finish(
         "status": status,
         "error_code": error_code,
         "error": error,
-        "finished_at": now,
-        "updated_at": now,
+        "finished_at": db_clock(),
+        "updated_at": db_clock(),
     }
     if counts is not None:
         values.update(counts.as_dict())
