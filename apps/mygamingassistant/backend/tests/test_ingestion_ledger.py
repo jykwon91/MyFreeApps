@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -267,11 +268,15 @@ async def test_a_lost_claim_writes_no_lineup(db_engine) -> None:
             await ingestion_ledger_repo.start_video(slow, video_id)
             stale = await ingestion_ledger_repo.claim_chapter(slow, video_id, 0)
             assert stale is not None
-            await slow.execute(
-                update(IngestionChapter)
-                .where(IngestionChapter.id == stale.chapter_id)
-                .values(claimed_at=IngestionChapter.claimed_at - CLAIM_LEASE - timedelta(seconds=1))
-            )
+            # The lease runs out while the slow sync is alive: its token ages with the row.
+            stale.claimed_at = (
+                await slow.execute(
+                    update(IngestionChapter)
+                    .where(IngestionChapter.id == stale.chapter_id)
+                    .values(claimed_at=IngestionChapter.claimed_at - CLAIM_LEASE - timedelta(seconds=1))
+                    .returning(IngestionChapter.claimed_at)
+                )
+            ).scalar_one()
             await slow.commit()
             taken_over = await ingestion_ledger_repo.claim_chapter(fresh, video_id, 0)
             assert taken_over is not None
@@ -316,12 +321,12 @@ async def test_claims_and_lease_checks_use_the_database_clock(db: AsyncSession) 
         (sql, params) for sql, params in statements if "ingestion_chapter" in sql and "ingestion_video" not in sql
     ]
     assert len(lease_statements) == 3
-    for sql, params in lease_statements:
+    for sql, _ in lease_statements:
         assert "clock_timestamp()" in sql
-        # The only time a statement carries is the fencing token the database gave the claim.
-        assert not any(
-            isinstance(value, datetime) and value != token for value in _flatten(params)
-        ), (sql, params)
+        assert not re.search(r"\bnow\(\)|statement_timestamp|transaction_timestamp|current_timestamp", sql, re.I), sql
+    # No time reaches a statement but the fencing token the renewal holds (its WHERE).
+    times = [[v for v in _flatten(params) if isinstance(v, datetime)] for _, params in lease_statements]
+    assert times == [[], [token], []], times
 
 
 def _flatten(params: object) -> Iterator[object]:
