@@ -126,6 +126,12 @@ describe("what counts as permission", () => {
     expect(hasAiPermission()).toBe(false);
   });
 
+  it("asks again everyone who said yes to the first list, which covered only documents", () => {
+    saveAnswer(1);
+    expect(hasAiPermission()).toBe(false);
+    expect(AI_PERMISSION_VERSION).toBe(2);
+  });
+
   it("treats an unreadable answer as no", () => {
     new File("doc:", AI_PERMISSION_FILE).create();
     new File("doc:", AI_PERMISSION_FILE).writeSync("not json");
