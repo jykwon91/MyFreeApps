@@ -11,12 +11,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.consume_tag import ConsumeTag
 from app.core.quick_list_constants import ENTRY_TEXT_MAX_LENGTH
+from app.schemas.quick_list.entry_text import EntryText
 
 
 class EntryUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    text: str | None = Field(default=None, min_length=1, max_length=ENTRY_TEXT_MAX_LENGTH)
+    text: EntryText | None = Field(default=None, min_length=1, max_length=ENTRY_TEXT_MAX_LENGTH)
     list_id: uuid.UUID | None = None
     done: bool | None = None
     # Sent as null, clears the tag.
