@@ -2,7 +2,7 @@ import type { GameMap } from "@mygamingassistant/api-client/types/game";
 import { MIN_TOUCH_TARGET, Thumbnail, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { MAPS_MESSAGES } from "../../constants/gameBoard";
-import { MAP_CARD_PICTURE_SIZE } from "../../constants/mapBoardLayout";
+import { CARD_TITLE_MAX_FONT_SCALE, MAP_CARD_PICTURE_SIZE } from "../../constants/mapBoardLayout";
 import { resolveMediaUrl } from "../../utils/mediaUrl";
 
 interface MapCardProps {
@@ -38,7 +38,7 @@ export default function MapCard({ map, onPress }: MapCardProps) {
       ) : (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[pictureStyle, { backgroundColor: colors.muted }]} />
       )}
-      <Text style={{ fontSize: fontSize.md, fontWeight: "500", color: colors.foreground, textAlign: "center" }}>{map.name}</Text>
+      <Text maxFontSizeMultiplier={CARD_TITLE_MAX_FONT_SCALE} style={{ fontSize: fontSize.md, fontWeight: "500", color: colors.foreground, textAlign: "center" }}>{map.name}</Text>
     </Pressable>
   );
 }

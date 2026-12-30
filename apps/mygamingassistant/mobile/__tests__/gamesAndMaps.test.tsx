@@ -5,7 +5,9 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
 import { store } from "../src/lib/store";
 import { GAMES, LINEUP_IDS, LINEUPS, MAPS, MIRAGE, OTHER_COMPANION } from "../test-support/gameFixtures";
+import { setFontScale } from "@platform/mobile/test-support/fontScale";
 import { renderApp } from "../test-support/renderApp";
+import { CARD_TITLE_MAX_FONT_SCALE } from "../src/constants/mapBoardLayout";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
@@ -194,6 +196,50 @@ describe("a game's maps", () => {
     await renderApp("/cs2");
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: "Mirage" })).toBeTruthy();
+  });
+});
+
+describe("at a large text size", () => {
+  const LARGE_TEXT = 2;
+  /** Whether a map's card shares a row with another: the grid wraps each row of a many-column list in a row View. */
+  function isBesideAnotherMap(name: string): boolean {
+    for (let node = screen.getByRole("button", { name }).parent; node && node !== screen.getByTestId("maps-grid"); node = node.parent) {
+      if (StyleSheet.flatten(node.props.style)?.flexDirection === "row") return true;
+    }
+    return false;
+  }
+
+  it("keeps a game's name from outgrowing its card, so a one-word name isn't broken mid-word", async () => {
+    setFontScale(LARGE_TEXT);
+    serve(API);
+    await renderApp();
+    await screen.findByRole("button", { name: CS2_CARD });
+    expect(screen.getByText("Valorant").props.maxFontSizeMultiplier).toBe(CARD_TITLE_MAX_FONT_SCALE);
+    expect(screen.getByText("Counter-Strike 2").props.maxFontSizeMultiplier).toBe(CARD_TITLE_MAX_FONT_SCALE);
+  });
+
+  it("lists the maps one to a row and keeps each name from outgrowing its card", async () => {
+    setFontScale(LARGE_TEXT);
+    serve(API);
+    await renderApp("/cs2");
+    expect(await screen.findByRole("button", { name: "Mirage" })).toBeTruthy();
+    expect(isBesideAnotherMap("Mirage")).toBe(false);
+    expect(screen.getByText("Mirage").props.maxFontSizeMultiplier).toBe(CARD_TITLE_MAX_FONT_SCALE);
+  });
+
+  it("keeps two maps to a row at the default text size", async () => {
+    serve(API);
+    await renderApp("/cs2");
+    expect(await screen.findByRole("button", { name: "Mirage" })).toBeTruthy();
+    expect(isBesideAnotherMap("Mirage")).toBe(true);
+  });
+
+  it("draws the map placeholder one to a row too", async () => {
+    setFontScale(LARGE_TEXT);
+    serve({ ...API, "GET /games/cs2/maps": () => new Promise<never>(() => undefined) });
+    await renderApp("/cs2");
+    expect(await screen.findByRole("progressbar", { name: "Loading maps" })).toBeTruthy();
+    expect(screen.getAllByTestId("map-skeleton-card")).toHaveLength(3);
   });
 });
 

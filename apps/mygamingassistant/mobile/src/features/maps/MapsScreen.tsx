@@ -6,13 +6,13 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { FlatList, View } from "react-native";
 import { GAMES_MESSAGES, MAPS_MESSAGES } from "../../constants/gameBoard";
-import { MAP_COLUMNS } from "../../constants/mapBoardLayout";
+import { useMapColumns } from "../../hooks/useMapColumns";
 import { isNotFound } from "../../utils/apiErrors";
 import CompanionGameNotice from "./CompanionGameNotice";
 import MapCard from "./MapCard";
 import MapsSkeleton from "./MapsSkeleton";
 
-/** A lineup game's maps, two to a row: the website's /:gameSlug page. A companion game's slug has no maps, and says what isn't in the app. */
+/** A lineup game's maps, two to a row (one at a large text size): the website's /:gameSlug page. A companion game's slug has no maps, and says what isn't in the app. */
 export default function MapsScreen() {
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -22,9 +22,10 @@ export default function MapsScreen() {
   const hasNoMaps = isCompanionSlug(gameSlug, game);
   const { data: maps, error, isFetching, refetch } = useGetMapsQuery(hasNoMaps ? skipToken : gameSlug);
   const { refresh, refreshControl, isRefreshing } = useRefresh(refetch, error);
+  const columns = useMapColumns();
   const title = game?.name ?? MAPS_MESSAGES.fallbackTitle;
   // An odd map out takes half a row, not the whole of it.
-  const items: (GameMap | null)[] = maps && maps.length % MAP_COLUMNS ? [...maps, null] : (maps ?? []);
+  const items: (GameMap | null)[] = maps && maps.length % columns ? [...maps, null] : (maps ?? []);
 
   function renderEmpty() {
     if (isFetching && !isRefreshing) return <MapsSkeleton />;
@@ -62,14 +63,15 @@ export default function MapsScreen() {
     <>
       <Stack.Screen options={{ headerShown: true, title }} />
       <FlatList
+        key={columns}
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={renderEmpty()}
         ListHeaderComponent={<StaleDataBanner isShown={Boolean(error) && Boolean(maps)} style={{ marginBottom: spacing.md }} />}
-        columnWrapperStyle={items.length ? { gap: spacing.md } : undefined}
+        columnWrapperStyle={items.length && columns > 1 ? { gap: spacing.md } : undefined}
         contentContainerStyle={{ flexGrow: 1, padding: spacing.lg }}
         data={items}
         keyExtractor={(map, index) => map?.id ?? `spacer-${index}`}
-        numColumns={MAP_COLUMNS}
+        numColumns={columns}
         refreshControl={refreshControl}
         renderItem={({ item }) =>
           item ? <MapCard map={item} onPress={() => router.push({ pathname: "/[gameSlug]/[mapSlug]", params: { gameSlug, mapSlug: item.slug } })} /> : <View style={{ flex: 1 }} />
