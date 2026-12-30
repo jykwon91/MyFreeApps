@@ -3,8 +3,7 @@ import { loadAllCraftingData } from "../../crafting/loadCraftingData";
 import { loadItemCategories } from "../itemCategoriesLoader";
 import { buildRecipeBook } from "./buildRecipeBook";
 import type { RecipeEntry } from "../../types/recipes/recipeEntry";
-
-let cached: Promise<readonly RecipeEntry[]> | null = null;
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 async function load(): Promise<readonly RecipeEntry[]> {
   const [crafting, food, foodSources, categories, icons] = await Promise.all([
@@ -25,12 +24,4 @@ async function load(): Promise<readonly RecipeEntry[]> {
 }
 
 /** Every recipe, loaded once (each data file in its own chunk; a failed load is tried again next time). */
-export function loadRecipeBook(): Promise<readonly RecipeEntry[]> {
-  if (!cached) {
-    cached = load().catch((error: unknown) => {
-      cached = null;
-      throw error;
-    });
-  }
-  return cached;
-}
+export const loadRecipeBook = memoizeUntilFailure<readonly RecipeEntry[]>(load);

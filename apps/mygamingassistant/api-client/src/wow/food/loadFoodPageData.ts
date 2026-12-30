@@ -1,6 +1,5 @@
 import type { FoodPageData } from "../types/foodPageData";
-
-let cached: Promise<FoodPageData> | null = null;
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 async function load(): Promise<FoodPageData> {
   const [food, consumables, sources] = await Promise.all([
@@ -19,12 +18,4 @@ async function load(): Promise<FoodPageData> {
 }
 
 /** What the food pages read, loaded once and in their own chunks (a failed load is tried again next time). */
-export function loadFoodPageData(): Promise<FoodPageData> {
-  if (!cached) {
-    cached = load().catch((error: unknown) => {
-      cached = null;
-      throw error;
-    });
-  }
-  return cached;
-}
+export const loadFoodPageData = memoizeUntilFailure<FoodPageData>(load);

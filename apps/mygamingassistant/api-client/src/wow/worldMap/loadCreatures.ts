@@ -1,16 +1,6 @@
-let cached: Promise<unknown> | null = null;
-
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 /**
  * `classicCreatures.json` — every other named creature and NPC, as imported. Its own lazy chunk, fetched once the
  * map is on screen, so the World Map's first load doesn't carry it.
  */
-export function loadCreatures(): Promise<unknown> {
-  if (!cached) {
-    cached = import("../data/worldMap/classic/classicCreatures.json").then((file) => file.default);
-    // A failed load (offline, bad deploy) must be retryable.
-    cached.catch(() => {
-      cached = null;
-    });
-  }
-  return cached;
-}
+export const loadCreatures = memoizeUntilFailure<unknown>(() => import("../data/worldMap/classic/classicCreatures.json").then((file) => file.default));

@@ -22,6 +22,7 @@ import {
   type WalkHop,
 } from "./walkGraph";
 import { walkSteps } from "./walkSteps";
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 export interface InteriorBoss {
   encounter: number;
@@ -95,20 +96,12 @@ export function decodeInteriors(file: InteriorsFile): ReadonlyMap<number, Interi
   return out;
 }
 
-let cached: Promise<ReadonlyMap<number, Interior>> | null = null;
-
 /** The interiors data, loaded once (its own chunk: only an opened "Inside" section needs it). */
-export function loadInteriors(): Promise<ReadonlyMap<number, Interior>> {
-  if (!cached) {
-    cached = import("../data/worldMap/classic/classicInteriors.json").then((m) =>
-      decodeInteriors(m.default as InteriorsFile),
-    );
-    cached.catch(() => {
-      cached = null;
-    });
-  }
-  return cached;
-}
+export const loadInteriors = memoizeUntilFailure<ReadonlyMap<number, Interior>>(() =>
+  import("../data/worldMap/classic/classicInteriors.json").then((m) =>
+    decodeInteriors(m.default as InteriorsFile),
+  ),
+);
 
 export const ROUTE_FROM = { previous: "previous", entrance: "entrance" } as const;
 export type RouteFrom = (typeof ROUTE_FROM)[keyof typeof ROUTE_FROM];

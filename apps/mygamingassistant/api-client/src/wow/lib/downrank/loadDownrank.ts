@@ -1,9 +1,8 @@
 import { DOWNRANK_CLASSIC_FILES, DOWNRANK_SPELL_FILES } from "../../data/downrank/downrankFiles";
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 import type { DownrankClassicFile } from "../../types/downrank/downrankClassicFile";
 import type { DownrankFamily } from "../../types/downrank/downrankFamily";
 import type { DownrankFile } from "../../types/downrank/downrankFile";
-
-let cache: Promise<readonly DownrankFamily[]> | null = null;
 
 /** Each family with its Forever ranks and any Classic ones filled in, in rank order. */
 export function mergeDownrankFiles(file: DownrankFile, classic: DownrankClassicFile): DownrankFamily[] {
@@ -16,15 +15,9 @@ export function mergeDownrankFiles(file: DownrankFile, classic: DownrankClassicF
 }
 
 /** The calculator's data, loaded once per visit; a failed load is forgotten so a retry fetches again. */
-export function loadDownrank(): Promise<readonly DownrankFamily[]> {
-  if (cache) return cache;
+export const loadDownrank = memoizeUntilFailure<readonly DownrankFamily[]>(() => {
   const spells = DOWNRANK_SPELL_FILES["./spells.json"];
   const classic = DOWNRANK_CLASSIC_FILES["./classic/ranks.json"];
   if (!spells || !classic) return Promise.reject(new Error("no downrank data"));
-  const loading = Promise.all([spells(), classic()]).then(([file, classicFile]) => mergeDownrankFiles(file, classicFile));
-  cache = loading;
-  loading.catch(() => {
-    cache = null;
-  });
-  return loading;
-}
+  return Promise.all([spells(), classic()]).then(([file, classicFile]) => mergeDownrankFiles(file, classicFile));
+});
