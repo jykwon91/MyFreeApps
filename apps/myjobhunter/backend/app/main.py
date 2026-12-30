@@ -25,6 +25,7 @@ from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddlewar
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.http_client_logging import quiet_http_client_loggers
 from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
 from app.db.session import unit_of_work
@@ -81,6 +82,7 @@ logging.basicConfig(
 # value can never forge a log record (log injection). Applied at the handler
 # boundary, so it covers every call site in the process without per-call work.
 install_crlf_safe_logging()
+quiet_http_client_loggers()
 logger = logging.getLogger("app")
 
 
