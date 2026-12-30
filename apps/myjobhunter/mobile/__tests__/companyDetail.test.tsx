@@ -39,7 +39,7 @@ const ACME = companyRecord({
   description: "Makes everything.",
   created_at: "2026-09-15T12:00:00Z",
 });
-const STAFF = applicationRecord({ id: "a1", company_id: ID, role_title: "Staff Engineer", location: "Remote, US", remote_type: "remote", applied_at: "2026-10-02T12:00:00Z" });
+const STAFF = applicationRecord({ id: "a1", company_id: ID, role_title: "Staff Engineer", location: "Remote, US", remote_type: "remote", applied_at: new Date(2026, 9, 2, 12).toISOString() });
 const SENIOR = applicationRecord({ id: "a2", company_id: ID, role_title: "Senior Engineer" });
 
 const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
