@@ -328,7 +328,7 @@ async def idle_abandoned_chapters(db: AsyncSession, *, idle_for: timedelta) -> l
         select(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
         .where(
             IngestionChapter.outcome == OUTCOME_ABANDONED,
-            IngestionChapter.updated_at < func.now() - idle_for,
+            IngestionChapter.updated_at < _db_clock() - idle_for,
             ~has_lineup,
         )
         .order_by(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
