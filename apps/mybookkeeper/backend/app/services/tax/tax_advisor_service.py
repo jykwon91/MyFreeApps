@@ -18,7 +18,9 @@ from app.repositories.organization import tax_profile_repo
 from app.repositories.tax import cost_basis_lot_repo, tax_advisor_repo
 from app.schemas.tax.advisor_payload.known_issue import AdvisorKnownIssue
 from app.schemas.tax.advisor_payload.property_data import AdvisorPropertyData
+from app.schemas.tax.advisor_payload.schedule_e_entry import AdvisorScheduleEEntry
 from app.schemas.tax.advisor_payload.tax_form_entry import AdvisorTaxFormEntry
+from app.schemas.tax.advisor_payload.text_replacements import TextReplacements
 from app.schemas.tax.advisor_payload.unassigned_expense import AdvisorUnassignedExpense
 from app.schemas.tax.tax_advisor import TaxAdvisorCachedResponse
 from app.services.tax import tax_advisor_claude, tax_validation_service
@@ -37,12 +39,6 @@ class _DecimalEncoder(json.JSONEncoder):
         if isinstance(o, Decimal):
             return float(o)
         return super().default(o)
-
-
-class _ScheduleEEntry(TypedDict):
-    property_id: str | None
-    property_label: str | None
-    fields: dict[str, float]
 
 
 class _ReservationSummaryEntry(TypedDict):
@@ -75,7 +71,7 @@ class _TaxDataPayload(TypedDict):
     filing_status: str
     taxpayer_profile: list[str]  # tax_situations from TaxProfile
     properties: list[AdvisorPropertyData]
-    schedule_e: list[_ScheduleEEntry]
+    schedule_e: list[AdvisorScheduleEEntry]
     unassigned_expenses: list[AdvisorUnassignedExpense]
     tax_forms: list[AdvisorTaxFormEntry]
     reservation_summary: list[_ReservationSummaryEntry]
@@ -98,6 +94,7 @@ async def generate_advice(
         await _check_rate_limit(db, organization_id, tax_return_id, user_id)
 
         tax_data = await _assemble_tax_data(db, tax_return)
+        aliases = await _load_property_aliases(db, organization_id)
 
     message = await tax_advisor_claude.ask_tax_advisor(
         model=MODEL_VERSION, tax_data_json=json.dumps(tax_data, cls=_DecimalEncoder, indent=2),
@@ -109,7 +106,9 @@ async def generate_advice(
     input_tokens: int | None = message.usage.input_tokens if message.usage else None
     output_tokens: int | None = message.usage.output_tokens if message.usage else None
 
-    advisor_response = parse_advisor_response(raw_text)
+    advisor_response = tax_advisor_payload_mapper.restore_property_names(
+        parse_advisor_response(raw_text), aliases,
+    )
 
     async with unit_of_work() as db:
         saved_generation, suggestion_models = await save_advice(
@@ -195,15 +194,21 @@ async def _assemble_tax_data(
     org_id = tax_return.organization_id
     tax_year = tax_return.tax_year
 
-    properties = await _load_properties(db, org_id)
-    schedule_e = await _load_schedule_e(db, tax_return)
-    unassigned = await _load_unassigned_expenses(db, org_id, tax_year)
-    tax_forms = await _load_tax_forms(db, tax_return)
+    property_models = await property_repo.list_active(db, org_id)
+    names = tax_advisor_payload_mapper.advisor_property_names(property_models)
+    replacements = tax_advisor_payload_mapper.property_text_replacements(property_models, names)
+
+    properties = [
+        tax_advisor_payload_mapper.to_property_data(p, names[p.id]) for p in property_models
+    ]
+    schedule_e = await _load_schedule_e(db, tax_return, names)
+    unassigned = await _load_unassigned_expenses(db, org_id, tax_year, replacements)
+    tax_forms = await _load_tax_forms(db, tax_return, replacements)
     reservation_summary = await _load_reservation_summary(db, org_id, tax_year)
     investment_summary = await _load_investment_summary(db, org_id, tax_year)
     taxpayer_profile = await _load_taxpayer_profile(db, org_id)
     summary = _build_summary(schedule_e, tax_forms)
-    known_issues = await _load_known_issues(org_id, tax_return.id)
+    known_issues = await _load_known_issues(org_id, tax_return.id, replacements)
 
     return _TaxDataPayload(
         tax_year=tax_year,
@@ -262,56 +267,46 @@ async def _load_investment_summary(
     )
 
 
-async def _load_properties(
+async def _load_property_aliases(
     db: AsyncSession, organization_id: uuid.UUID,
-) -> list[AdvisorPropertyData]:
+) -> dict[str, str]:
+    """``Property N`` aliases sent in place of street-address names, to map back."""
     properties = await property_repo.list_active(db, organization_id)
-
-    return [tax_advisor_payload_mapper.to_property_data(p) for p in properties]
+    names = tax_advisor_payload_mapper.advisor_property_names(properties)
+    return tax_advisor_payload_mapper.alias_to_name(properties, names)
 
 
 async def _load_schedule_e(
-    db: AsyncSession, tax_return: TaxReturn,
-) -> list[_ScheduleEEntry]:
+    db: AsyncSession, tax_return: TaxReturn, names: dict[uuid.UUID, str],
+) -> list[AdvisorScheduleEEntry]:
     """Load computed Schedule E data per property."""
     instances = await tax_return_repo.get_form_instances(
         db, tax_return.id, "schedule_e",
     )
-
-    schedule_e_data: list[_ScheduleEEntry] = []
-    for inst in instances:
-        fields: dict[str, float] = {}
-        for f in inst.fields:
-            if f.value_numeric is not None:
-                fields[f.field_id] = float(f.value_numeric)
-
-        schedule_e_data.append(_ScheduleEEntry(
-            property_id=str(inst.property_id) if inst.property_id else None,
-            property_label=tax_advisor_payload_mapper.scrub_text(inst.instance_label),
-            fields=fields,
-        ))
-
-    return schedule_e_data
+    return [tax_advisor_payload_mapper.to_schedule_e_entry(inst, names) for inst in instances]
 
 
 async def _load_unassigned_expenses(
     db: AsyncSession, organization_id: uuid.UUID, tax_year: int,
+    replacements: TextReplacements,
 ) -> list[AdvisorUnassignedExpense]:
     transactions = await transaction_repo.list_unassigned_tax_relevant(
         db, organization_id, tax_year
     )
 
-    return [tax_advisor_payload_mapper.to_unassigned_expense(t) for t in transactions]
+    return [
+        tax_advisor_payload_mapper.to_unassigned_expense(t, replacements) for t in transactions
+    ]
 
 
 async def _load_tax_forms(
-    db: AsyncSession, tax_return: TaxReturn,
+    db: AsyncSession, tax_return: TaxReturn, replacements: TextReplacements,
 ) -> list[AdvisorTaxFormEntry]:
     """Load all non-computed form instances with their field values."""
     all_instances = await tax_return_repo.get_all_form_instances(db, tax_return.id)
 
     return [
-        tax_advisor_payload_mapper.to_tax_form_entry(inst)
+        tax_advisor_payload_mapper.to_tax_form_entry(inst, replacements)
         for inst in all_instances
         if inst.source_type != "computed"
     ]
@@ -337,7 +332,7 @@ async def _load_reservation_summary(
 
 
 def _build_summary(
-    schedule_e: list[_ScheduleEEntry],
+    schedule_e: list[AdvisorScheduleEEntry],
     tax_forms: list[AdvisorTaxFormEntry],
 ) -> _SummaryData:
     """Build high-level summary from already-loaded data."""
@@ -368,6 +363,7 @@ def _build_summary(
 async def _load_known_issues(
     organization_id: uuid.UUID,
     tax_return_id: uuid.UUID,
+    replacements: TextReplacements,
 ) -> list[AdvisorKnownIssue]:
     """Load validation results as known issues."""
     try:
@@ -376,7 +372,9 @@ async def _load_known_issues(
         return []
 
     return [
-        tax_advisor_payload_mapper.to_known_issue(r.severity, r.form_name, r.field_id, r.message)
+        tax_advisor_payload_mapper.to_known_issue(
+            r.severity, r.form_name, r.field_id, r.message, replacements,
+        )
         for r in results
     ]
 
