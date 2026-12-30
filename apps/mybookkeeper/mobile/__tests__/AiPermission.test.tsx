@@ -7,7 +7,8 @@ import type { AxiosAdapter } from "axios";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import CameraRoute from "../app/(app)/camera";
-import { AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
+import { AI_PERMISSION_ASK_TITLE, AI_PERMISSION_ASKED_AGAIN, AI_PERMISSION_DATA_KINDS, AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
+import { requireAiPermission, whenAiPermitted } from "../src/features/aiPermission/requireAiPermission";
 import { allowAi, hasAiPermission, stopAi } from "../src/features/aiPermission/aiPermission";
 import AiPermissionPanel from "../src/features/aiPermission/AiPermissionPanel";
 import { drainUploadQueue } from "../src/features/capture/drainUploadQueue";
@@ -44,6 +45,11 @@ const SIGNED_IN = { status: "signedIn", email: "me@example.com" };
 
 function signedInAs(state: { status: string; email?: string }): void {
   jest.spyOn(session, "getState").mockReturnValue(state as never);
+}
+
+function saveAnswer(version: number): void {
+  new File("doc:", AI_PERMISSION_FILE).create();
+  new File("doc:", AI_PERMISSION_FILE).writeSync(JSON.stringify({ owner: SIGNED_IN.email, version }));
 }
 
 function addFile(name: string): void {
@@ -116,10 +122,7 @@ describe("what counts as permission", () => {
   });
 
   it("asks again when what's sent has changed", () => {
-    new File("doc:", AI_PERMISSION_FILE).create();
-    new File("doc:", AI_PERMISSION_FILE).writeSync(
-      JSON.stringify({ owner: SIGNED_IN.email, version: AI_PERMISSION_VERSION - 1 }),
-    );
+    saveAnswer(AI_PERMISSION_VERSION - 1);
     expect(hasAiPermission()).toBe(false);
   });
 
@@ -133,6 +136,30 @@ describe("what counts as permission", () => {
     allowAi();
     accountLeft();
     expect(hasAiPermission()).toBe(false);
+  });
+});
+
+describe("the shared check the gated actions use", () => {
+  it("lets the action run with a saved yes, and doesn't open the permission screen", () => {
+    allowAi();
+    const action = jest.fn();
+    whenAiPermitted(action);
+    expect(requireAiPermission()).toBe(true);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing and opens the permission screen with no answer", () => {
+    const action = jest.fn();
+    whenAiPermitted(action);
+    expect(action).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/ai-permission");
+  });
+
+  it("runs nothing and opens the permission screen for someone who said yes to the old list", () => {
+    saveAnswer(AI_PERMISSION_VERSION - 1);
+    expect(requireAiPermission()).toBe(false);
+    expect(mockPush).toHaveBeenCalledWith("/ai-permission");
   });
 });
 
@@ -197,7 +224,7 @@ describe("sending", () => {
 describe("the camera", () => {
   it("asks first, and shows no camera, library or files until allowed", async () => {
     await render(wrapped(<CameraRoute />));
-    expect(screen.getByRole("header", { name: "Let Claude read your documents?" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: AI_PERMISSION_ASK_TITLE })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
 
@@ -216,8 +243,8 @@ describe("the camera", () => {
 
   it("names who gets what, and links the policy", async () => {
     await render(wrapped(<CameraRoute />));
-    expect(screen.getByText(/send it to Claude, an AI made by Anthropic/)).toBeTruthy();
-    expect(screen.getByText(/names, addresses and amounts/)).toBeTruthy();
+    expect(screen.getByText(/send your information to Claude, an AI made by Anthropic/)).toBeTruthy();
+    expect(screen.getByText(/names, addresses, account details and amounts/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Read the privacy policy" }));
     expect(mockPush).toHaveBeenCalledWith("/privacy");
   });
@@ -278,11 +305,30 @@ describe("the panel", () => {
     expect(hasAiPermission()).toBe(true);
   });
 
-  it("says what Gmail and the inquiry form do, because this choice doesn't cover them", async () => {
+  it("lists every kind of data it covers, and says savings research and the inquiry form are separate", async () => {
     await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
-    expect(screen.getByText(/disconnect Gmail in Integrations/)).toBeTruthy();
-    expect(screen.queryByText(/website/)).toBeNull();
+    expect(AI_PERMISSION_DATA_KINDS).toHaveLength(5);
+    for (const kind of AI_PERMISSION_DATA_KINDS) expect(screen.getByText(`\u2022 ${kind}`)).toBeTruthy();
+    expect(screen.getByText(/mortgage statements, insurance policies and utility bills/i)).toBeTruthy();
+    expect(screen.getByText(/Lease templates/)).toBeTruthy();
+    expect(screen.getByText(/Tax advice/)).toBeTruthy();
+    expect(screen.getByText(/subject and text of the email/)).toBeTruthy();
+    expect(screen.getByText(/disconnect it in Integrations/)).toBeTruthy();
+    expect(screen.getByText(/Savings research is separate: it has its own switch in Savings/)).toBeTruthy();
     expect(screen.getByText(/email addresses and phone numbers removed/)).toBeTruthy();
+    expect(screen.queryByText(AI_PERMISSION_ASKED_AGAIN)).toBeNull();
+  });
+
+  it("tells someone who said yes to the old list why they are being asked again, until they answer", async () => {
+    saveAnswer(AI_PERMISSION_VERSION - 1);
+    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+    expect(screen.getByText(AI_PERMISSION_ASKED_AGAIN)).toBeTruthy();
+    expect(screen.getByRole("header", { name: AI_PERMISSION_ASK_TITLE })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Allow" }));
+
+    expect(hasAiPermission()).toBe(true);
+    expect(screen.queryByText(AI_PERMISSION_ASKED_AGAIN)).toBeNull();
   });
 });
 

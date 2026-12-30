@@ -10,6 +10,8 @@ import { GMAIL_COMPLETE_URL, GOOGLE_ANSWER_QUERY } from "../test-support/googleA
 import { aGmail, startIntegrationsServer, writesMade } from "../test-support/integrationsServer";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
+import { permitAi } from "../test-support/permitAi";
+
 jest.mock("expo-router", () => ({
   useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -30,6 +32,7 @@ function signInConnects(server: FakeIntegrationsServer): void {
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  permitAi();
 });
 
 afterEach(() => {

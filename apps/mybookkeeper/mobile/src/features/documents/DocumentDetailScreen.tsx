@@ -5,11 +5,10 @@ import {
   useReExtractDocumentMutation,
 } from "@mybookkeeper/api-client/store/documentsApi";
 import { EmptyState, LoadingButton, LoadingRegion, Skeleton, StaleDataBanner, Toast, useAnnouncement, useRefresh, useTheme, goBackOr, askChoice } from "@platform/mobile";
-import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { DOCUMENT_ACTION_MESSAGES, DOCUMENT_LIST_MESSAGES, deleteDocumentsBody, STILL_READING_MESSAGE } from "../../constants/documents";
-import { hasAiPermission } from "../aiPermission/aiPermission";
+import { requireAiPermission } from "../aiPermission/requireAiPermission";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { documentActionFailureMessage } from "./documentActionFailureMessage";
 import { documentName, documentStatusLine, documentTypeLabel, isActionable, isBeingRead, isDeleted } from "./documentDisplay";
@@ -56,10 +55,7 @@ export default function DocumentDetailScreen({ id }: { id: string }) {
   const statusLine = documentStatusLine(document);
 
   async function tryReadingAgain(): Promise<void> {
-    if (!hasAiPermission()) {
-      router.push("/ai-permission");
-      return;
-    }
+    if (!requireAiPermission()) return;
     try {
       await reExtract(id).unwrap();
     } catch (error) {

@@ -9,6 +9,8 @@ import { formParts } from "../test-support/applicantsServer";
 import { File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { aDocument, aDraft, lastInsuranceWrite, startInsuranceServer } from "../test-support/insuranceServer";
 import { POLICY_READER_MESSAGES as MESSAGES } from "../src/constants/insuranceForm";
+import { router } from "expo-router";
+import { permitAi } from "../test-support/permitAi";
 import { renderInsurance, resetInsuranceStore } from "../test-support/renderInsurance";
 
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), canGoBack: () => true, push: jest.fn() }, usePreventRemove: jest.fn() }));
@@ -32,6 +34,7 @@ beforeEach(() => {
   resetInsuranceStore();
   resetFakeFiles();
   jest.clearAllMocks();
+  permitAi();
 });
 
 afterEach(() => {
@@ -44,6 +47,43 @@ async function pickPolicyFile(name = "policy.pdf") {
   jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: false, assets: [{ uri: source.uri, name, mimeType: "application/pdf" }] } as DocumentPicker.DocumentPickerResult);
   await fireEvent.press(await screen.findByRole("button", { name: "Choose a file" }));
 }
+
+describe("reading a policy without Claude's permission", () => {
+  const readRequests = (server: ReturnType<typeof startInsuranceServer>) => server.requests.filter((request) => request.url?.includes("extract"));
+
+  it("opens the permission screen instead of the file picker, and reads nothing", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startInsuranceServer();
+    await renderInsurance(<NewPolicyScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Choose a file" }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(DocumentPicker.getDocumentAsync).not.toHaveBeenCalled();
+    expect(readRequests(server)).toHaveLength(0);
+  });
+
+  it("opens the permission screen instead of the document list, and reads nothing", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startInsuranceServer();
+    await renderInsurance(<NewPolicyScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.fromLibrary }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(screen.queryByText(MESSAGES.libraryEmpty)).toBeNull();
+    expect(readRequests(server)).toHaveLength(0);
+  });
+
+  it("asks again before reading a held file again once permission is gone", async () => {
+    const permit = permitAi();
+    const server = startInsuranceServer({ failures: { "POST /insurance-policies/extract-upload": 422 } });
+    await renderInsurance(<NewPolicyScreen />);
+    await pickPolicyFile();
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.tryAgain }));
+    await waitFor(() => expect(readRequests(server)).toHaveLength(2));
+    permit.mockReturnValue(false);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.tryAgain }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(readRequests(server)).toHaveLength(2);
+  });
+});
 
 describe("reading a policy from a document", () => {
   it("reads a picked file straight away and fills in the form without touching the notes", async () => {

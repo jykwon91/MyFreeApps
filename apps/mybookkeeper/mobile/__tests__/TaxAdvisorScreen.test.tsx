@@ -14,6 +14,9 @@ import { store } from "../src/lib/store";
 import { startTaxServer, type TaxCall, writesOnly } from "../test-support/taxReturnsServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
+import { router } from "expo-router";
+import { permitAi } from "../test-support/permitAi";
+
 jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("../src/features/workspace/useIsAdmin", () => ({ useIsAdmin: jest.fn() }));
 
@@ -84,6 +87,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   jest.clearAllMocks();
   jest.mocked(useIsAdmin).mockReturnValue(true);
+  permitAi();
 });
 
 afterAll(() => {
@@ -102,6 +106,16 @@ describe("TaxAdvisorScreen", () => {
     expect(screen.getByText("Pub 587 · schedule_c · Elm St")).toBeTruthy();
     expect(screen.getByText("Not tax advice.")).toBeTruthy();
     expect(screen.getByText(MESSAGES.generatedOn(formatAdvisorGeneratedAt("2026-03-10T12:00:00Z")))).toBeTruthy();
+  });
+
+  it("sends nothing and opens the permission screen when Claude hasn't been allowed", async () => {
+    permitAi().mockReturnValue(false);
+    const { calls } = serve();
+    await show();
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.getAdvice }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(calls.filter((call) => call.url.endsWith("/advisor/generate"))).toHaveLength(0);
+    expect(screen.queryByLabelText(MESSAGES.reviewing)).toBeNull();
   });
 
   it("shows the review in progress, and asks only once on a double press", async () => {
