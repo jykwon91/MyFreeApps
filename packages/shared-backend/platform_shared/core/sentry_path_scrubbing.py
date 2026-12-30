@@ -3,95 +3,103 @@
 A capability link carries its secret in the path: a calendar feed
 (``/calendar/{token}.ics``), an invite (``/invites/{token}/accept``), a shared
 page. ``data_collection``'s ``url_query_params`` filters query values only, so an
-event's ``request.url`` and a request span's ``url.path`` and ``url.full`` held
-the token whole, and so did any log line or exception message that repeated it.
+event's ``request.url``, a request span's ``url.path`` and ``url.full``, the name
+every span of the request copies from it, and any log line, breadcrumb or exception
+message that repeated the value reached Sentry whole.
 
-Both hooks read the route template Sentry's web integrations name the request
-with (``/calendar/{token}.ics``, source ``route``), match it against the path
-the request used, and take the value of each parameter whose name looks secret
-(``sentry_constants.SECRET_PATH_PARAM_TERMS``). Every string of the event, or of
-the span's attributes, then has that value, in each spelling, replaced by the
-parameter's placeholder (``{token}``). A new route is covered by naming its
-parameter ``token``, ``secret``, ``key``...; nothing is listed per app, and
-``platform_shared.testing.secret_path_routes`` fails an app whose routes it
-doesn't cover.
+The routes with a secret in their path are registered at boot
+(``secret_path_registry``), a parameter being secret by its name
+(``sentry_constants.SECRET_PATH_PARAM_TERMS``). Nothing is listed per app: a new
+route is covered by naming its parameter ``token``, ``secret``, ``key``...
+(``platform_shared.testing.secret_path_routes`` fails an app it doesn't cover).
 
-A request that matched no route has no template to read, so its path is sent as
-it was. A span other than the request's own isn't rewritten either: it carries
-no route.
+- Every string and key of an event, and of a span's name and attributes, has the
+  secret of each registered route's path in it replaced by the parameter's
+  placeholder (``/calendar/{token}.ics``), wherever it sits: the URL, a span name,
+  an access-log breadcrumb. The route is found in the text, whatever the URL puts
+  before it (a host, the app's ``root_path``).
+- The value itself, read from the request's URL, is also replaced in the rest of
+  an event, which catches a log line or an exception message that repeats it
+  with no URL around it. Fields naming the deployment (environment, server_name,
+  release) are left out.
+
+A token Sentry cut short at its string limit leaves a prefix that is no longer a
+whole value: the route pattern still replaces it in a URL, but not in free text.
 """
 
 from __future__ import annotations
 
 import sys
-from urllib.parse import urlsplit
+from collections.abc import Callable
 
 from sentry_sdk.types import Event, Hint, SpanJSON
 from sentry_sdk.utils import capture_internal_exception
 
-from platform_shared.core.route_template import secret_path_values, spellings
-from platform_shared.core.string_replacement import replace_in_strings
+from platform_shared.core.secret_path_registry import (
+    redact_paths,
+    registered_pattern_count,
+    secret_values,
+    value_replacements,
+)
+from platform_shared.core.sentry_constants import UNSCRUBBED_EVENT_FIELDS
+from platform_shared.core.string_replacement import map_strings
 
-_ROUTE_SOURCE = "route"
-_URL_ATTRIBUTES = ("url.path", "url.full", "http.target", "http.url")
+_FAILED_SPAN_NAME = "[Filtered]"
+# What a span whose scrub failed keeps nothing of: the URL, the name copied from it,
+# the request's headers (the Referer holds a page's URL).
+_UNSAFE_ATTRIBUTE_PREFIXES = ("url.", "http.request.header.", "http.url", "http.target", "http.route", "sentry.segment.name")
 
 
-def _placeholders(values: dict[str, str]) -> dict[str, str]:
-    """Each spelling of each secret value, mapped to its parameter's placeholder."""
-    replacements = {
-        spelling: f"{{{name}}}" for name, value in values.items() for spelling in spellings(value)
-    }
-    return dict(sorted(replacements.items(), key=lambda item: len(item[0]), reverse=True))
+def _rewriter(url: object) -> Callable[[str], str]:
+    """The rewrite for a payload of the request ``url``: its routes' paths, and its secret values."""
+    replacements = value_replacements(secret_values(url)) if isinstance(url, str) else {}
+
+    def rewrite(text: str) -> str:
+        for needle, placeholder in replacements.items():
+            text = text.replace(needle, placeholder)
+        return redact_paths(text)
+
+    return rewrite
 
 
 def scrub_event_paths(event: Event, _hint: Hint) -> Event:
-    """``before_send``: an event whose request URL and text hold no secret path value."""
+    """``before_send``: an event with no secret path value in it."""
+    if not registered_pattern_count():
+        return event
     request = event.get("request")
-    transaction_info = event.get("transaction_info")
-    if not isinstance(request, dict) or not isinstance(transaction_info, dict):
-        return event
-    template = event.get("transaction")
-    url = request.get("url")
-    if transaction_info.get("source") != _ROUTE_SOURCE or not isinstance(template, str):
-        return event
-    if not isinstance(url, str):
-        return event
-    values = secret_path_values(template, urlsplit(url).path)
-    if values:
-        replace_in_strings(event, _placeholders(values))
+    url = request.get("url") if isinstance(request, dict) else None
+    rewrite = _rewriter(url)
+    for field in list(event):
+        if field not in UNSCRUBBED_EVENT_FIELDS:
+            event[field] = map_strings(event[field], rewrite)  # type: ignore[literal-required]
     return event
 
 
-def _attribute(span: SpanJSON, name: str) -> object:
-    """A span attribute's value; the hook gets the values as set, not their typed wire form."""
-    return span.get("attributes", {}).get(name)
-
-
 def scrub_span_paths(span: SpanJSON, _hint: Hint) -> SpanJSON:
-    """``before_send_span``: a request span whose URL attributes and text hold no secret path value.
+    """``before_send_span``: a span with no secret path value in its name or attributes.
 
-    Sentry keeps the span as it was if this raises, so a failure drops the URL
-    attributes instead.
+    Sentry keeps the span as it was if this raises, so a failure drops what holds a URL
+    or a copy of one instead.
     """
     try:
-        _scrub_request_span(span)
+        _scrub_span(span)
     except Exception:
         capture_internal_exception(sys.exc_info())
+        span["name"] = _FAILED_SPAN_NAME
         attributes = span.get("attributes", {})
-        for name in _URL_ATTRIBUTES:
-            attributes.pop(name, None)
+        for name in [name for name in attributes if name.startswith(_UNSAFE_ATTRIBUTE_PREFIXES)]:
+            del attributes[name]
     return span
 
 
-def _scrub_request_span(span: SpanJSON) -> None:
-    if _attribute(span, "sentry.segment.name.source") != _ROUTE_SOURCE:
+def _scrub_span(span: SpanJSON) -> None:
+    if not registered_pattern_count():
         return
-    path = _attribute(span, "url.path")
-    if not isinstance(path, str):
-        return
-    values = secret_path_values(span["name"], path)
-    if values:
-        replace_in_strings(span["attributes"], _placeholders(values))
+    attributes = span.get("attributes", {})
+    path = attributes.get("url.path")
+    rewrite = _rewriter(path)
+    span["name"] = rewrite(span["name"])
+    span["attributes"] = map_strings(attributes, rewrite)  # type: ignore[typeddict-item]
 
 
 __all__ = ["scrub_event_paths", "scrub_span_paths"]

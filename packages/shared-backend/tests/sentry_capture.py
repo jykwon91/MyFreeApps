@@ -9,27 +9,15 @@ from typing import cast
 from unittest.mock import patch
 
 import sentry_sdk
-from sentry_sdk.envelope import Envelope
 from sentry_sdk.integrations import Integration
 from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.transport import Transport
 from sentry_sdk.types import Event
 
 from platform_shared.core.observability import init_sentry
+from platform_shared.testing.capturing_transport import CapturingTransport
 from tests.sent_log import SentLog
 
 _DSN = "https://public@example.invalid/1"
-
-
-class CapturingTransport(Transport):
-    """Keeps every envelope the SDK would have sent."""
-
-    def __init__(self, options: dict[str, object] | None = None) -> None:
-        super().__init__(options)
-        self.envelopes: list[Envelope] = []
-
-    def capture_envelope(self, envelope: Envelope) -> None:
-        self.envelopes.append(envelope)
 
 
 @contextmanager
@@ -84,7 +72,7 @@ def captured_sentry(
 
 def sent_bytes(transport: CapturingTransport) -> bytes:
     """Everything sent, as it would have gone over the wire."""
-    return b"".join(envelope.serialize() for envelope in transport.envelopes)
+    return transport.sent_bytes()
 
 
 def sent_events(transport: CapturingTransport) -> list[Event]:

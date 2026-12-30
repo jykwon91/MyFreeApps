@@ -43,7 +43,7 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
 
-from platform_shared.testing.mounted_routes import flat_routes
+from platform_shared.core.mounted_routes import flat_routes
 from platform_shared.testing.limiter_charges import (
     DEFAULT_OWN_PACKAGES,
     LimiterChargeReader,

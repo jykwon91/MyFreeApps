@@ -1,24 +1,22 @@
-"""Replace text in every string of a JSON-shaped Sentry payload."""
+"""Rewrite every string, and every dict key, of a JSON-shaped Sentry payload."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable
 
 
-def replace_in_strings(value: object, replacements: Mapping[str, str]) -> object:
-    """``value`` with each key of ``replacements`` replaced by its value in every string.
+def map_strings(value: object, rewrite: Callable[[str], str]) -> object:
+    """``value`` with ``rewrite`` applied to every string and every dict key.
 
     Dicts and lists are edited in place and returned; any other object is kept as it is.
-    Keys are tried in the order given, so list a longer spelling before one inside it.
     """
     if isinstance(value, str):
-        for needle, replacement in replacements.items():
-            value = value.replace(needle, replacement)
-        return value
+        return rewrite(value)
     if isinstance(value, dict):
-        for key, item in value.items():
-            value[key] = replace_in_strings(item, replacements)
+        items = [(rewrite(key) if isinstance(key, str) else key, map_strings(item, rewrite)) for key, item in value.items()]
+        value.clear()
+        value.update(items)
     elif isinstance(value, list):
         for index, item in enumerate(value):
-            value[index] = replace_in_strings(item, replacements)
+            value[index] = map_strings(item, rewrite)
     return value

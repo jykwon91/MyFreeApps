@@ -46,23 +46,39 @@ SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
 TRACE_ROOT_OPS: Final = frozenset({OP.HTTP_SERVER, OP.WEBSOCKET_SERVER})
 TRACE_ROOT_SAMPLE_RATE: Final = 0.1
 
-# A path parameter whose name holds one of these terms carries a secret: a calendar
-# feed's token, an invite link's token, a signing key. The URL, a span's url.path and
-# any text holding its value are rewritten to the route template (see
-# sentry_path_scrubbing). Matched on the lowercased name, anywhere in it.
-SECRET_PATH_PARAM_TERMS: Final = (
-    "token",
-    "secret",
-    "key",
-    "code",
-    "password",
-    "passcode",
-    "nonce",
-    "signature",
-    "otp",
-    "hash",
-    "credential",
+# A path parameter carries a secret when one of the parts of its name (split on
+# "_" and "-") is one of these: ``token``, ``invite_token``, ``api_key``,
+# ``share_secret``. Whole parts only, so ``barcode``, ``monkey`` and ``footprint``
+# are not. The URL, a span's url.path and any text holding its value are rewritten
+# to the route template (see sentry_path_scrubbing).
+SECRET_PATH_PARAM_TERMS: Final = frozenset(
+    {
+        "token",
+        "secret",
+        "key",
+        "code",
+        "password",
+        "passcode",
+        "nonce",
+        "signature",
+        "otp",
+        "hash",
+        "credential",
+    }
 )
-# A value shorter than this is no capability token (a language code, a short id), and
-# replacing it in free text would mangle unrelated words.
+# ``code`` names a secret in ``invite_code`` and a plain value in ``country_code``;
+# a name with one of these parts next to it is the plain kind.
+PLAIN_CODE_QUALIFIERS: Final = frozenset(
+    {
+        "country", "language", "lang", "locale", "currency", "zip", "post", "postal",
+        "area", "state", "region", "status", "error", "http", "color", "colour",
+    }
+)
+# A URL path value shorter than this is no capability token (a language code, a
+# short id), so a URL holding it is left as it is.
 SECRET_PATH_VALUE_MIN_LENGTH: Final = 8
+# Free text (a log line, an exception message) gets the value replaced wherever it
+# appears; a shorter value would mangle unrelated words.
+SECRET_TEXT_VALUE_MIN_LENGTH: Final = 12
+# Event fields that hold deployment names, never request data.
+UNSCRUBBED_EVENT_FIELDS: Final = frozenset({"environment", "server_name", "release", "dist", "platform", "sdk"})

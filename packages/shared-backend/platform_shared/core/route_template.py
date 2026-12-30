@@ -1,16 +1,17 @@
-"""Reading a route template (``/calendar/{token}.ics``) against the path a request used."""
+"""Reading a route template (``/calendar/{token}.ics``) for the secrets in its path."""
 
 from __future__ import annotations
 
 import re
 from urllib.parse import quote, unquote
 
-from platform_shared.core.sentry_constants import (
-    SECRET_PATH_PARAM_TERMS,
-    SECRET_PATH_VALUE_MIN_LENGTH,
-)
+from platform_shared.core.sentry_constants import PLAIN_CODE_QUALIFIERS, SECRET_PATH_PARAM_TERMS
 
 _PARAMETER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_][A-Za-z0-9_]*))?\}")
+# One path segment, and the rest of a path, as they read inside a URL or a line of text:
+# they end at whitespace, a quote, the query, a fragment or the end of a sentence.
+_SEGMENT = r"[^/\s\"'?#&,;<>)]+"
+_REST = r"[^\s\"'?#&,;<>)]+"
 
 
 def parameter_names(template: str) -> list[str]:
@@ -18,38 +19,38 @@ def parameter_names(template: str) -> list[str]:
     return [match.group(1) for match in _PARAMETER.finditer(template)]
 
 
+def parameter_converters(template: str) -> dict[str, str]:
+    """Each path parameter's converter (``int``, ``path``...), ``str`` when it has none."""
+    return {match.group(1): match.group(2) or "str" for match in _PARAMETER.finditer(template)}
+
+
 def is_secret_parameter_name(name: str) -> bool:
-    lowered = name.lower()
-    return any(term in lowered for term in SECRET_PATH_PARAM_TERMS)
+    parts = [part for part in re.split(r"[_\-]+", name.lower()) if part]
+    if "code" in parts and PLAIN_CODE_QUALIFIERS & set(parts):
+        parts.remove("code")
+    return any(part in SECRET_PATH_PARAM_TERMS for part in parts)
 
 
-def _template_pattern(template: str) -> re.Pattern[str]:
-    """Starlette's own reading of a template: a parameter is one segment, ``:path`` the rest."""
+def secret_search_pattern(template: str) -> re.Pattern[str] | None:
+    """A pattern finding ``template``'s path inside any text, a group per secret parameter.
+
+    It is not anchored, so it finds the path whatever the URL puts before it: a host, an
+    app's ``root_path`` (``/api``), a mount. None for a template with no secret parameter.
+    """
     pieces: list[str] = []
     position = 0
+    has_secret = False
     for match in _PARAMETER.finditer(template):
         pieces.append(re.escape(template[position : match.start()]))
-        body = ".+" if match.group(2) == "path" else "[^/]+"
-        pieces.append(f"(?P<{match.group(1)}>{body})")
+        body = _REST if match.group(2) == "path" else _SEGMENT
+        if is_secret_parameter_name(match.group(1)):
+            has_secret = True
+            pieces.append(f"(?P<{match.group(1)}>{body})")
+        else:
+            pieces.append(body)
         position = match.end()
     pieces.append(re.escape(template[position:]))
-    return re.compile("".join(pieces))
-
-
-def secret_path_values(template: str, path: str) -> dict[str, str]:
-    """The secret-named parameters' values in ``path``, which a request made to ``template``.
-
-    Empty when ``path`` doesn't fit the template, and for a value too short to be a
-    capability token.
-    """
-    match = _template_pattern(template).fullmatch(path)
-    if match is None:
-        return {}
-    return {
-        name: value
-        for name, value in match.groupdict().items()
-        if is_secret_parameter_name(name) and len(unquote(value)) >= SECRET_PATH_VALUE_MIN_LENGTH
-    }
+    return re.compile("".join(pieces)) if has_secret else None
 
 
 def spellings(value: str) -> list[str]:
