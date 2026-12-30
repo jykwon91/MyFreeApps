@@ -1,4 +1,4 @@
-"""Conformance: CHECK constraints match migrations, encrypted columns are masked in the audit log, usage counters migrate as modelled."""
+"""Conformance: models and CHECK constraints match migrations, encrypted columns are masked in the audit log, usage counters migrate as modelled."""
 from __future__ import annotations
 
 import ast
@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from tests.check_constraint_test_checks import checks_the_migrated_database
+from tests.models_match_migrations_test_checks import compares_models_with_migrations
 from tests.audit_config_source import audit_config_names
 from tests.migrated_table import migrated_table
 from tests.conformance_support import _ALL_APPS, _REPO_ROOT, _SCAFFOLD_BACKEND
@@ -99,6 +100,41 @@ class TestCheckConstraintsMatchMigrations:
             "assert_checks_match_database(Base.metadata, migrated_database_url(...)) "
             "(from platform_shared.testing.check_constraint_drift and .migrated_database)"
         )
+
+
+# An app that can't compare yet, with why. Remove its entry when its test lands.
+_MODELS_NOT_YET_COMPARED = {
+    "mybookkeeper": (
+        "its models differ from the migrated database in ~50 places (indexes, nullability, EncryptedString "
+        "columns reflected as TEXT), which need fixing first"
+    ),
+}
+
+
+class TestModelsMatchMigrations:
+    """Every backend's suite compares its models' tables with its migrated database.
+
+    ``assert_models_match_migrations`` needs the app's own models and database, so it runs in each app's
+    ``tests/test_models_match_migrations.py``; this checks that file is there and calls it. It leaves
+    ``compare_server_default`` off: turned on, the shared models (users, auth_events, audit_logs) report
+    default-expression text that isn't a schema difference.
+    """
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS if app not in _MODELS_NOT_YET_COMPARED] + [_SCAFFOLD_BACKEND],
+        ids=[*(app for app in _ALL_APPS if app not in _MODELS_NOT_YET_COMPARED), "scaffold"],
+    )
+    def test_every_backend_compares_its_models(self, backend: tuple[str, ...]) -> None:
+        path = _REPO_ROOT.joinpath(*backend, "tests", "test_models_match_migrations.py")
+        assert path.is_file() and compares_models_with_migrations(path.read_text(encoding="utf-8")), (
+            f"{'/'.join(backend)}/tests/test_models_match_migrations.py must have a test calling "
+            "assert_models_match_migrations(db_engine, Base.metadata) "
+            "(from platform_shared.testing.models_match_migrations)"
+        )
+
+    def test_a_backend_not_yet_compared_is_still_an_app(self) -> None:
+        assert set(_MODELS_NOT_YET_COMPARED) <= set(_ALL_APPS)
 
 
 def _apps_using_the_daily_usage_counter() -> list[str]:
