@@ -35,7 +35,6 @@ TODO = os.path.join(HERE, "_fracture_kayo_todo.json")
 PROPOSALS = os.path.join(HERE, "fracture-kayo-pin-proposals.json")
 TMP = K.TMP
 REF = K.REF
-DSN = K.DSN
 
 
 def detect_knife(mm_rgb):

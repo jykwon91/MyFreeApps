@@ -83,8 +83,6 @@ class LineupPackageLineup(Base):
     """Ordered join table connecting LineupPackage to Lineup."""
 
     __tablename__ = "lineup_package_lineup"
-    __table_args__ = (
-    )
 
     package_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

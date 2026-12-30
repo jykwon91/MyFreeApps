@@ -15,8 +15,10 @@ import app.models  # noqa: F401 — registers every table on Base.metadata
 from app.db.base import Base
 
 
-_KNOWN_DRIFT = {
-    ("add_index", "ix_audit_changed_by_record"): (
+_Difference = tuple[str, str | None, str | None]  # (operation, table, column / index / constraint)
+
+_KNOWN_DRIFT: dict[_Difference, str] = {
+    ("add_index", "audit_logs", "ix_audit_changed_by_record"): (
         "the shared AuditLog model declares it and every other app's migrations create it "
         "(e.g. apps/myjobhunter/backend/alembic/versions/auditactorix261123_index_audit_logs_by_actor.py); "
         "MGA's migrations never did, so its audit_logs table lacks it until one does"
@@ -24,13 +26,27 @@ _KNOWN_DRIFT = {
 }
 
 
-def _differences(connection: Connection) -> list[tuple[str, str | None]]:
+def _difference(operation: tuple) -> _Difference:
+    """``(operation, table, name)``: a column's name, or an index's or constraint's (its columns when unnamed)."""
+    kind = operation[0]
+    if kind.endswith("_column") or kind.startswith("modify_"):
+        column = operation[3]
+        return (kind, operation[2], getattr(column, "name", column))
+    item = operation[1]
+    table = getattr(item, "table", item)
+    name = getattr(item, "name", None)
+    if kind.endswith(("_index", "_constraint")) and name is None:
+        name = "(" + ", ".join(column.name for column in item.columns) + ")"
+    return (kind, getattr(table, "name", None), name if table is not item else None)
+
+
+def _differences(connection: Connection) -> list[_Difference]:
     context = MigrationContext.configure(connection)
-    found: list[tuple[str, str | None]] = []
-    for diff in compare_metadata(context, Base.metadata):
-        for operation in diff if isinstance(diff, list) else [diff]:
-            found.append((operation[0], getattr(operation[1], "name", None)))
-    return found
+    return [
+        _difference(operation)
+        for diff in compare_metadata(context, Base.metadata)
+        for operation in (diff if isinstance(diff, list) else [diff])
+    ]
 
 
 async def test_models_and_migrations_agree(db_engine: AsyncEngine) -> None:
