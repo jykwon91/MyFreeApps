@@ -29,6 +29,7 @@ from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.discovery import discovery_score_service
+from app.services.extraction.jd_ai_extraction_error import JDAiExtractionError
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.jobs.resume_validator import ResumeRejected
 from app.services.resume_refinement import session_service
@@ -140,42 +141,47 @@ _SCHEMA_PAGE = (
 )
 
 
-async def test_url_extract_tier_one_still_works_for_a_user_without_ai(
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+@pytest.mark.parametrize("page", [_SCHEMA_PAGE, f"<html><body>{_BODY}</body></html>"], ids=["schema-org", "claude-fallback"])
+async def test_url_extract_refuses_before_fetching_and_never_charges(
+    mode: str, superuser: bool, allowed: bool, page: str, db: AsyncSession,
     user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
-    user = await user_factory()
-    reserve = AsyncMock()
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    reserve = AsyncMock(wraps=ai_quota_service.reserve)
+    claude = AsyncMock(side_effect=JDAiExtractionError("stop after the Claude call"))
     with (
         patch.object(ai_quota_service, "reserve", new=reserve),
-        patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE)),
-        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
+        patch(_FETCH_HTML, new=AsyncMock(return_value=page)) as fetch,
+        patch(_CLAUDE_FALLBACK, new=claude),
     ):
         async with await as_user(user) as authed:
             response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
-    assert response.status_code == 200
-    assert response.json()["title"] == "Backend Engineer"
-    assert reserve.await_count == 0
-    assert claude.await_count == 0
+    if allowed:
+        assert fetch.await_count == 1
+        assert response.status_code in (200, 502)
+    else:
+        assert response.status_code == 403
+        assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
+        assert fetch.await_count == 0, "a refused caller must cause no outbound fetch"
+        assert reserve.await_count == 0
+        assert claude.await_count == 0
 
 
-async def test_url_extract_claude_fallback_is_403_for_a_user_without_ai_and_never_charges(
+async def test_url_extract_reads_the_mode_on_every_request(
     user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
     user = await user_factory()
-    reserve = AsyncMock()
-    with (
-        patch.object(ai_quota_service, "reserve", new=reserve),
-        patch(_FETCH_HTML, new=AsyncMock(return_value=f"<html><body>{_BODY}</body></html>")),
-        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
-    ):
+    with patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE)) as fetch:
         async with await as_user(user) as authed:
-            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
-    assert reserve.await_count == 0
-    assert claude.await_count == 0
+            monkeypatch.setattr(settings, "ai_features_mode", "everyone")
+            opened = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+            monkeypatch.setattr(settings, "ai_features_mode", "off")
+            closed = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert opened.status_code == 200
+    assert closed.status_code == 403
+    assert fetch.await_count == 1
 
 
 async def test_a_refinement_turn_is_403_for_a_normal_user_before_the_service_runs(
