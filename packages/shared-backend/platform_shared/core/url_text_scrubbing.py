@@ -291,6 +291,9 @@ def url_scrubber_for_one_call() -> Callable[[str], str]:
 
 
 def scrub_urls_in_text(text: str) -> str:
-    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``, within
-    one call's budget (see ``url_scrubber_for_one_call``)."""
+    """The single-string form of ``url_scrubber_for_one_call``: ``text`` with every absolute or
+    scheme-relative URL in it reduced by ``scrub_url``, within a fresh budget of its own.
+
+    The hooks scrub many strings per call and so share one scrubber; this is for one string, and is
+    the reference the budgeted pass and ``withhold_urls_in_text`` are tested against."""
     return url_scrubber_for_one_call()(text)
