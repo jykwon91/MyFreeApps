@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.backup_harness import BACKUP_SCRIPTS, bash_path
+from tests.backup_harness import BACKUP_SCRIPTS, bash_path, require_linux_userland, script_path
 
 _SHIMS = {
     "id": "#!/usr/bin/env bash\necho 0\n",
@@ -68,6 +68,7 @@ class InstallServer:
     def install(self, *apps: str, failing: str = "") -> subprocess.CompletedProcess[str]:
         env = {
             **os.environ,
+            "PATH": script_path() or os.environ.get("PATH", ""),
             "BACKUP_CONFIG": self.config.as_posix(),
             "SHIM_LOG": self.log.as_posix(),
             "FAKE_BACKUPS": self.backups.as_posix(),
@@ -93,6 +94,7 @@ class InstallServer:
 
 @pytest.fixture
 def server(tmp_path: Path) -> InstallServer:
+    require_linux_userland()
     made = InstallServer(tmp_path)
     made.add_app("mybookkeeper")
     made.add_app("otherapp")
