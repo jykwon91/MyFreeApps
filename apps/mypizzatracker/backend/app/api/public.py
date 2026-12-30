@@ -28,7 +28,7 @@ from app.core.rate_limit import (
     check_public_read_rate_limit,
 )
 from app.db.session import get_db
-from app.repositories.order import order_repo
+from app.schemas.customer.customer_schemas import CustomerCreate
 from app.schemas.public.public_schemas import (
     PublicCustomerLookup,
     PublicDropRead,
@@ -36,7 +36,6 @@ from app.schemas.public.public_schemas import (
     PublicOrderConfirmation,
     PublicOrderCreate,
 )
-from app.schemas.customer.customer_schemas import CustomerCreate
 from app.services.order import order_service
 from app.services.order.order_service import OrderServiceError
 from app.services.public import public_service
@@ -156,10 +155,10 @@ async def get_public_order(
     find nothing useful even if they hit (only the customer's name + phone, which is
     what the customer just typed in publicly anyway).
     """
-    order = await order_repo.get_order(db, order_token)
-    if order is None:
+    payload = await public_service.build_public_order(db, order_token)
+    if payload is None:
         raise HTTPException(
             status_code=404,
             detail="Order not found. Double-check the order link from your confirmation.",
         )
-    return await public_service.build_order_confirmation(db, order)
+    return payload
