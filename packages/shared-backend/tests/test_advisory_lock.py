@@ -12,6 +12,7 @@ from platform_shared.db.advisory_lock import (
     is_scope_locked,
     lock_int,
     lock_scope,
+    lock_scope_bigint,
     lock_scope_hashed,
     try_lock_scope,
 )
@@ -58,6 +59,16 @@ async def test_lock_scope_hashed_lets_postgres_hash_the_scope() -> None:
     assert db.calls == [(
         "SELECT pg_advisory_xact_lock(:namespace, hashtext(:scope))",
         {"namespace": 1, "scope": "guild"},
+    )]
+
+
+@pytest.mark.asyncio
+async def test_lock_scope_bigint_hashes_the_scope_into_one_64_bit_key() -> None:
+    db = _RecordingSession()
+    await lock_scope_bigint(db.as_session(), "things:7")
+    assert db.calls == [(
+        "SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))",
+        {"scope": "things:7"},
     )]
 
 
