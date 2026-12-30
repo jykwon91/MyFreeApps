@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import ChipButton from "../components/ChipButton";
+import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+
+import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
+
+function chipStyle(name: string) {
+  return StyleSheet.flatten(screen.getByRole("button", { name }).props.style);
+}
 
 describe("ChipButton", () => {
   it("is a plain button that presses", async () => {
@@ -44,5 +51,26 @@ describe("ChipButton", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Add" }));
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("puts the picture beside the label at the default text size", async () => {
+    setFontScale(DEFAULT_FONT_SCALE);
+    await render(<ChipButton icon={<Text>picture</Text>} label="Blacksmithing" onPress={() => {}} />);
+
+    expect(chipStyle("Blacksmithing")).toMatchObject({ flexDirection: "row", minHeight: MIN_TOUCH_TARGET });
+  });
+
+  it("puts the picture above the label at a large text size, so a long word has the chip's whole width and the chip stays a touch target tall", async () => {
+    setFontScale(2);
+    await render(<ChipButton icon={<Text>picture</Text>} label="Blacksmithing" onPress={() => {}} />);
+
+    expect(chipStyle("Blacksmithing")).toMatchObject({ flexDirection: "column", minHeight: MIN_TOUCH_TARGET });
+  });
+
+  it("keeps a chip with no picture in one row at a large text size", async () => {
+    setFontScale(2);
+    await render(<ChipButton label="Blacksmithing" onPress={() => {}} />);
+
+    expect(chipStyle("Blacksmithing")).toMatchObject({ flexDirection: "row" });
   });
 });
