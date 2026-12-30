@@ -4,28 +4,63 @@ from __future__ import annotations
 import html
 import re
 
-_BLOCK_TAG_RE = re.compile(r"</?(p|br|li|h[1-6]|div|section|article)[^>]*>", re.IGNORECASE)
-_HTML_TAG_RE = re.compile(r"<[^>]+>")
-_NON_TEXT_ELEMENT_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+# A tag opens at ``<`` followed by a letter, ``/``, ``!`` or ``?``; any other ``<``
+# ("Salary < $100k") is prose. Group 1 is a ``/``, group 2 the tag name.
+_TAG_START_RE = re.compile(r"<(/?)([A-Za-z]\w*)|<[!?]")
+_BLOCK_TAGS = frozenset({"p", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div", "section", "article"})
+_NON_TEXT_CLOSE_RES = {
+    name: re.compile(rf"</{name}\s*>", re.IGNORECASE) for name in ("script", "style")
+}
 _WHITESPACE_RE = re.compile(r"\s{2,}")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
+
+
+def _strip_tags(markup: str, separator: str) -> str:
+    """One left-to-right pass: drop tags and ``<script>``/``<style>`` content, put
+    ``separator`` where a block-level tag was.
+
+    Linear in the input: every ``find``/``search`` either consumes what it
+    scanned or is the last one (no ``>`` left, or no closing tag left, which is
+    remembered so a run of unclosed ``<script>`` tags doesn't rescan to the end
+    each time).
+    """
+    pieces: list[str] = []
+    pos = 0
+    unclosed: set[str] = set()
+    while True:
+        start = _TAG_START_RE.search(markup, pos)
+        end = markup.find(">", start.start() + 1) if start else -1
+        if end == -1:
+            pieces.append(markup[pos:])
+            break
+        pieces.append(markup[pos : start.start()])
+        pos = end + 1
+        name = (start.group(2) or "").lower()
+        if name in _NON_TEXT_CLOSE_RES and not start.group(1) and name not in unclosed:
+            close = _NON_TEXT_CLOSE_RES[name].search(markup, pos)
+            if close:
+                pos = close.end()
+            else:
+                unclosed.add(name)
+        elif name in _BLOCK_TAGS:
+            pieces.append(separator)
+    return "".join(pieces)
 
 
 def html_to_text(markup: str, *, keep_line_breaks: bool = False) -> str:
     """Strip tags, decode entities and collapse whitespace.
 
-    ``<script>`` and ``<style>`` elements are dropped with their content. Block-level
-    tags become spaces so adjacent paragraphs and list items don't run their
-    words together; with ``keep_line_breaks`` they become newlines instead, runs
-    of blank lines shrink to one, and spaces inside a line are left alone (the
-    prompt reads paragraph structure). Entities are decoded once, after the
-    tags are gone, so an escaped ``&lt;`` in the text can't turn into a tag
-    and ``&amp;lt;`` reads as the literal text ``&lt;``. A no-break space
-    becomes a plain space.
+    ``<script>`` and ``<style>`` elements are dropped with their content (an
+    unclosed one drops only its tag). Block-level tags become spaces so
+    adjacent paragraphs and list items don't run their words together; with
+    ``keep_line_breaks`` they become newlines instead, runs of blank lines
+    shrink to one, and spaces inside a line are left alone (the prompt reads
+    paragraph structure). A ``<`` that doesn't start a tag stays as text.
+    Entities are decoded once, after the tags are gone, so an escaped ``&lt;``
+    in the text can't turn into a tag and ``&amp;lt;`` reads as the literal
+    text ``&lt;``. A no-break space becomes a plain space.
     """
-    text = _NON_TEXT_ELEMENT_RE.sub("", markup)
-    text = _BLOCK_TAG_RE.sub("\n" if keep_line_breaks else " ", text)
-    text = _HTML_TAG_RE.sub("", text)
+    text = _strip_tags(markup, "\n" if keep_line_breaks else " ")
     text = html.unescape(text).replace("\xa0", " ")
     if keep_line_breaks:
         return _BLANK_LINES_RE.sub("\n\n", text).strip()

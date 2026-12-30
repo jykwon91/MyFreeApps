@@ -62,3 +62,19 @@ def test_line_break_mode_keeps_paragraphs_and_caps_blank_lines() -> None:
 
 def test_line_break_mode_leaves_spaces_inside_a_line() -> None:
     assert html_to_text("<p>a   b</p>", keep_line_breaks=True) == "a   b"
+
+
+def test_a_less_than_sign_in_prose_is_text_not_a_tag() -> None:
+    assert html_to_text("<p>Salary < $100k and > $50k, 3<4</p>") == "Salary < $100k and > $50k, 3<4"
+
+
+def test_an_unclosed_script_or_style_drops_only_its_tag() -> None:
+    assert html_to_text("a<script>b<style>c") == "abc"
+
+
+def test_a_tag_with_no_closing_bracket_is_left_as_text() -> None:
+    assert html_to_text("<p>a</p> <b unfinished") == "a <b unfinished"
+
+
+def test_block_tags_match_whole_names_only() -> None:
+    assert html_to_text("a<pre>b</pre>c<br/>d<h2 class='x'>e") == "abc d e"
