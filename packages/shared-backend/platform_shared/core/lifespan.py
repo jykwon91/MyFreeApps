@@ -100,6 +100,7 @@ from platform_shared.core.boot_guards import (
     check_transparency_configured,
     check_turnstile_configured,
 )
+from platform_shared.core.secret_path_registry import register_secret_path_routes
 from platform_shared.core.tracked_task import drain_tracked_at_shutdown
 from platform_shared.services.email_backend import EmailBackend
 
@@ -253,8 +254,11 @@ def create_app_lifespan(
         #    failure below is captured as a Sentry event with the full
         #    traceback. Apps that don't need error monitoring (e.g.
         #    single-user casual apps) pass no init_sentry; skipped here.
+        #    The routes with a secret in their path are registered right
+        #    after, so Sentry's hooks can scrub them (see sentry_path_scrubbing).
         if init_sentry is not None:
             init_sentry()
+            register_secret_path_routes(app)
 
         # 2. Boot guards — fail loud in non-dev environments. Each
         #    raises a subclass of RuntimeError that crashes the

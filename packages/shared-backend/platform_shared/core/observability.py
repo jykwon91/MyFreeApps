@@ -33,6 +33,7 @@ from platform_shared.core.sentry_database_scrubbing import (
     scrub_event,
     scrub_log,
 )
+from platform_shared.core.sentry_path_scrubbing import scrub_event_paths, scrub_span_paths
 from platform_shared.core.sentry_sampling import sample_trace
 
 logger = logging.getLogger(__name__)
@@ -71,15 +72,16 @@ def _drop_known_noise(event: Event, _hint: Hint) -> Event | None:
 
 
 def _before_send(event: Event, hint: Hint) -> Event | None:
-    """The ``before_send`` chain: drop known noise, then summarise database errors.
+    """The ``before_send`` chain: drop known noise, take secret path values out, then
+    summarise database errors.
 
-    The noise filter is deleted when the Sentry plan is upgraded; the database
-    scrubber stays. Keep the scrubber the last step, whatever filters are added
+    The noise filter is deleted when the Sentry plan is upgraded; the scrubbers
+    stay. Keep the database scrubber the last step, whatever filters are added
     or removed above it, so no event reaches Sentry without passing through it.
     """
     if _drop_known_noise(event, hint) is None:
         return None
-    return scrub_event(event, hint)
+    return scrub_event(scrub_event_paths(event, hint), hint)
 
 
 class SentryNotConfiguredError(RuntimeError):
@@ -152,6 +154,7 @@ def init_sentry(*, dsn: str, environment: str) -> None:
             # every event, breadcrumb and Sentry log is scrubbed of them.
             before_send=_before_send,
             before_breadcrumb=scrub_breadcrumb,
+            before_send_span=scrub_span_paths,
             before_send_log=scrub_log,
         )
     except Exception:

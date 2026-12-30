@@ -12,7 +12,7 @@ Endpoints (production URLs prepend ``/api``):
   GET    /public/menu                     -- active pizzas + toppings
   GET    /public/drops/current            -- current active drop + slots w/ remaining capacity
   POST   /public/orders                   -- place an order; returns confirmation
-  GET    /public/orders/{order_id}        -- look up an existing order (status check)
+  GET    /public/orders/{order_token}     -- look up an existing order (status check)
   GET    /public/customers/lookup         -- "welcome back" + "the usual" by phone
 """
 from __future__ import annotations
@@ -136,25 +136,27 @@ async def lookup_public_customer(
 
 
 @router.get(
-    "/orders/{order_id}",
+    "/orders/{order_token}",
     response_model=PublicOrderConfirmation,
     dependencies=[Depends(check_public_read_rate_limit)],
 )
 async def get_public_order(
-    order_id: uuid.UUID,
+    order_token: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ) -> PublicOrderConfirmation:
     """Look up an order by its UUID.
 
-    The order ID is the only secret; anyone holding it can read the order.
-    That mirrors the existing model -- the customer is handed it inline at
-    placement time and can revisit it to check status. There is no rate
-    limit on this endpoint by design: customers may reload the page while
-    waiting for pickup, and bots that guess UUIDs find nothing useful even
-    if they hit (only the customer's name + phone, which is what the
-    customer just typed in publicly anyway).
+    The order ID is the only secret, which is why the parameter is named
+    ``order_token`` here and in ``/service/orders/{order_token}/...``: a secret-named
+    path parameter is kept out of what Sentry is sent. Anyone holding it can read
+    the order. That mirrors the existing model -- the customer is handed it inline at
+    placement time and can revisit it to check status. Reads are rate limited per
+    client network (``check_public_read_rate_limit``) with a budget generous enough
+    for a customer reloading the page while waiting for pickup; bots that guess UUIDs
+    find nothing useful even if they hit (only the customer's name + phone, which is
+    what the customer just typed in publicly anyway).
     """
-    order = await order_repo.get_order(db, order_id)
+    order = await order_repo.get_order(db, order_token)
     if order is None:
         raise HTTPException(
             status_code=404,
