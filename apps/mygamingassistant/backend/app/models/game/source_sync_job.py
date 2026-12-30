@@ -20,7 +20,7 @@ in its config. A failed job has both ``error_code`` (stable, one of
 reason: never a stack trace or an upstream error body).
 """
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, func, text
@@ -38,6 +38,7 @@ from app.core.source_sync_job_constants import (
     STATUS_QUEUED,
 )
 from app.db.base import Base
+from app.db.db_clock import db_clock
 from app.db.sql_in_list import sql_in_list
 
 
@@ -111,13 +112,13 @@ class SourceSyncJob(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=db_clock(),
         server_default=func.now(),
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=db_clock(),
         server_default=func.now(),
-        onupdate=lambda: datetime.now(timezone.utc),
+        onupdate=db_clock(),
     )

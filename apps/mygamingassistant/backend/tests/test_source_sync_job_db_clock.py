@@ -90,7 +90,6 @@ async def test_a_failed_stale_job_is_stamped_with_the_database_clock(db: AsyncSe
     failed = await db.get(SourceSyncJob, job.id, populate_existing=True)
     assert failed is not None and failed.finished_at is not None
     assert before <= failed.finished_at <= await _db_now(db)
-    assert failed.updated_at == failed.finished_at
 
 
 def _flatten(params: object) -> Iterator[object]:
@@ -139,6 +138,35 @@ async def test_no_worker_time_reaches_a_sync_job_statement(db: AsyncSession, sou
 
     writes = [(sql, params) for sql, params in statements if re.match(r"\s*(INSERT|UPDATE)", sql)]
     assert len(writes) == 8, [sql for sql, _ in writes]
+    for sql, params in writes:
+        assert "clock_timestamp()" in sql, sql
+        assert not _APP_CLOCK.search(sql), sql
+        assert not [v for v in _flatten(params) if isinstance(v, datetime)], (sql, params)
+
+
+@pytest.mark.asyncio
+async def test_an_orm_flush_stamps_created_and_updated_at_from_the_database_clock(
+    db: AsyncSession, source: Source
+) -> None:
+    """The model's own defaults can't restamp a row with a worker's clock, on insert or on update."""
+    statements: list[tuple[str, object]] = []
+
+    def _capture(conn, cursor, statement, parameters, context, executemany) -> None:
+        statements.append((statement, parameters))
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", _capture)
+    try:
+        job = SourceSyncJob(source_id=source.id, status="queued")
+        db.add(job)
+        await db.flush()
+        job.video_count = 3
+        await db.flush()
+    finally:
+        event.remove(engine, "before_cursor_execute", _capture)
+
+    writes = [(sql, params) for sql, params in statements if re.match(r"\s*(INSERT|UPDATE)", sql)]
+    assert len(writes) == 2, [sql for sql, _ in writes]
     for sql, params in writes:
         assert "clock_timestamp()" in sql, sql
         assert not _APP_CLOCK.search(sql), sql

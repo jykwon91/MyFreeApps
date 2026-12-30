@@ -19,9 +19,9 @@ from app.core.sync_counts import SyncCounts
 from app.core.source_sync_job_constants import (
     ACTIVE_STATUSES,
     FINISHED_STATUSES,
+    STALE_AFTER,
     STATUS_FAILED,
     STATUS_QUEUED,
-    STALE_AFTER,
     STATUS_RUNNING,
 )
 from app.db.db_clock import db_clock
