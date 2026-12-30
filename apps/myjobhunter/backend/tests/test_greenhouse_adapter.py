@@ -117,6 +117,9 @@ async def test_fetch_board_happy_path() -> None:
     # Salary fields are None — Greenhouse feed doesn't include comp
     assert posting["salary_min"] is None
     assert posting["salary_max"] is None
+    # No salary, so no stated currency either (a USD default would be invented data)
+    assert posting["salary_currency"] is None
+    assert posting["salary_period"] is None
     # raw_payload preserved
     assert posting["raw_payload"]["id"] == 4001234
     # resolved name returned for caller to cache
