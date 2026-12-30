@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { TERMS_OF_SERVICE } from "@mybookkeeper/api-client/constants/legal/termsOfService";
+import { SUPPORT_EMAIL, SUPPORT_EMAIL_URL } from "@mybookkeeper/api-client/constants/legal/supportContact";
 import TermsOfService from "@/app/pages/TermsOfService";
 
 function renderTermsOfService() {
@@ -94,12 +95,15 @@ describe("TermsOfService — rendering", () => {
     expect(screen.getAllByRole("heading", { name: /changes/i }).length).toBeGreaterThan(0);
   });
 
-  it("does not expose a personal email anywhere on the page", () => {
-    renderTermsOfService();
+  it("links the support email in Contact, and no longer says it is being set up", () => {
+    const { container } = renderTermsOfService();
     expect(screen.queryByText(/jasonykwon91/i)).toBeNull();
+    expect(SUPPORT_EMAIL_URL).toBe("mailto:mybookkeeper6@gmail.com");
+    expect(screen.getByRole("link", { name: SUPPORT_EMAIL })).toHaveAttribute("href", SUPPORT_EMAIL_URL);
+    expect(container.textContent).not.toMatch(/support email is being set up/);
     const mailtoLinks = screen
       .queryAllByRole("link")
       .filter((l) => l.getAttribute("href")?.startsWith("mailto:"));
-    expect(mailtoLinks).toHaveLength(0);
+    expect(mailtoLinks).toHaveLength(1);
   });
 });

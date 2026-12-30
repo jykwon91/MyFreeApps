@@ -1,11 +1,12 @@
 import type { LegalDocument } from "@platform/core/types/legal/legal-document";
 import { list, paragraph } from "@platform/core/utils/legal/legalBlocks";
-import { bold, documentLink, pageLink } from "@platform/core/utils/legal/legalInline";
+import { bold, documentLink, externalLink, pageLink } from "@platform/core/utils/legal/legalInline";
+import { SUPPORT_EMAIL, SUPPORT_EMAIL_URL } from "./supportContact";
 
 /** MyBookkeeper's Terms of Service. The website and the phone app both show this. */
 export const TERMS_OF_SERVICE: LegalDocument = {
   title: "Terms of Service",
-  lastUpdated: "2026-12-03",
+  lastUpdated: "2026-12-30",
   sections: [
     {
       id: "introduction",
@@ -214,7 +215,9 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: "Contact",
       blocks: [
         paragraph(
-          "Questions or concerns: a dedicated support email is being set up and will be listed here soon.",
+          "Questions or concerns: email ",
+          externalLink(SUPPORT_EMAIL, SUPPORT_EMAIL_URL),
+          ".",
         ),
       ],
     },

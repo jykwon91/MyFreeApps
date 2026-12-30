@@ -1,11 +1,12 @@
 import type { LegalDocument } from "@platform/core/types/legal/legal-document";
 import { aside, list, paragraph, subheading } from "@platform/core/utils/legal/legalBlocks";
 import { bold, code, documentLink, externalLink, pageLink } from "@platform/core/utils/legal/legalInline";
+import { SUPPORT_EMAIL, SUPPORT_EMAIL_URL } from "./supportContact";
 
 /** MyBookkeeper's Privacy Policy. The website and the phone app both show this. */
 export const PRIVACY_POLICY: LegalDocument = {
   title: "Privacy Policy",
-  lastUpdated: "2026-12-03",
+  lastUpdated: "2026-12-30",
   sections: [
     {
       id: "who-we-are",
@@ -15,7 +16,9 @@ export const PRIVACY_POLICY: LegalDocument = {
           "MyBookkeeper is a personal bookkeeping app built for rental property owners, on the website and on iPhone and Android. It helps you track income and expenses, extract data from receipts and invoices, manage inquiries, applicants and leases, and connect your Gmail inbox to automatically pull in billing emails.",
         ),
         paragraph(
-          "This is a solo-developer project — not a corporation. A dedicated support email is being set up and will be listed here soon. In the meantime, you can export or delete your data anytime from Settings → Security.",
+          "This is a solo-developer project — not a corporation. You can reach support at ",
+          externalLink(SUPPORT_EMAIL, SUPPORT_EMAIL_URL),
+          ". You can also export or delete your data anytime from Settings → Security.",
         ),
         aside(
           "Note: This policy is written in plain English for a personal project. It is not legal advice. If you plan to use MyBookkeeper in a regulated commercial context, consult a lawyer.",
@@ -74,6 +77,20 @@ export const PRIVACY_POLICY: LegalDocument = {
         paragraph(
           "Gmail data is used only to extract your bookkeeping records. We do not read, store, or analyze email content for any other purpose.",
         ),
+        subheading("Bank connections (optional)"),
+        paragraph("If you connect a bank through Plaid, we collect:"),
+        list(
+          ["A Plaid access token for the connection (encrypted at rest)"],
+          ["The bank's name"],
+          ["For each account: its name, type, last digits and current balance"],
+          [
+            "Transactions: date, amount, description, merchant, category and whether it is still pending. The first sync asks for up to two years of history",
+          ],
+          ["For investment accounts, the holdings (securities, quantity and cost basis)"],
+        ),
+        paragraph(
+          "You enter your bank sign-in in Plaid's screen, not ours. MyBookkeeper never sees or stores your bank username or password.",
+        ),
         subheading("Error reports"),
         paragraph(
           "When something goes wrong in the website or the phone app, it sends us a short report: the error's message and code location, the kind of screen it happened on (never its address), the app version, and your phone's model and system version. Email addresses, passwords, tokens and ID numbers we can recognize are removed before it's stored. A report sent while you're signed in is tied to your account; one sent before you sign in, or after your sign-in has lapsed, isn't tied to anyone.",
@@ -97,6 +114,10 @@ export const PRIVACY_POLICY: LegalDocument = {
           [
             bold("Gmail data"),
             " — to automatically find and extract receipts from your inbox, saving you manual data entry",
+          ],
+          [
+            bold("Bank data"),
+            " — to keep your accounts, balances and transactions up to date in your books without manual entry",
           ],
           [
             bold("Server logs"),
@@ -130,6 +151,10 @@ export const PRIVACY_POLICY: LegalDocument = {
           [
             bold("Deleted accounts"),
             " — your data is permanently deleted immediately when you delete your account (on the website, Settings → Security; on the phone, More → Delete account). This includes your properties, documents, stored files, transactions, integrations, and usage logs. There is no soft-delete or grace period. If other people use a workspace you created, or you added records to someone else's workspace, we can't delete the account yet, because that would remove or break their records. The app tells you when this applies.",
+          ],
+          [
+            bold("Bank connections"),
+            " — when you disconnect a bank, we ask Plaid to remove the connection and delete our stored access token. The accounts, balances and transactions already pulled stay in your books, but stop syncing. They are deleted when you delete your account.",
           ],
           [
             bold("Text message sign-ups"),
@@ -180,6 +205,17 @@ export const PRIVACY_POLICY: LegalDocument = {
           "Anthropic's ",
           externalLink("privacy policy", "https://www.anthropic.com/privacy"),
           " applies to that data. We use the standard API tier — we have not opted in to any data-training program.",
+        ),
+        subheading("Plaid (bank connections)"),
+        paragraph(
+          "If you connect a bank, Plaid Link, a screen run by Plaid, is where you sign in to your bank. Plaid collects that sign-in directly from you and passes us only a token, which we exchange for an access token and store encrypted. Plaid then sends us the data listed under Bank connections above, so we can keep your accounts, balances and transactions current. Plaid's ",
+          externalLink("privacy policy", "https://plaid.com/legal/"),
+          " applies to what Plaid collects and does with your data.",
+        ),
+        paragraph(
+          "To stop sharing, choose ",
+          bold("Disconnect"),
+          " on the bank under Financial Accounts, on the website and in the phone app. We then ask Plaid to remove the connection and delete our stored access token; if Plaid doesn't confirm the removal, the connection is kept and the app tells you so. When you delete your account, we ask Plaid to remove your connections too, and your stored bank data is deleted with the rest of your account.",
         ),
         subheading("Sentry (error reports)"),
         paragraph(
@@ -243,7 +279,9 @@ export const PRIVACY_POLICY: LegalDocument = {
         ),
         subheading("Objection or restriction"),
         paragraph(
-          "If you want to limit how your data is used beyond what the app settings offer, a dedicated support email is being set up and will be listed here soon.",
+          "If you want to limit how your data is used beyond what the app settings offer, email ",
+          externalLink(SUPPORT_EMAIL, SUPPORT_EMAIL_URL),
+          ".",
         ),
       ],
     },
@@ -257,6 +295,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           [
             "Gmail OAuth tokens are encrypted at rest with Fernet symmetric encryption derived from a server-side key",
           ],
+          ["Plaid access tokens are encrypted at rest the same way"],
           [
             "Passwords are checked against the HaveIBeenPwned database at registration and reset (via k-anonymity — your password never leaves our server in plaintext)",
           ],
@@ -303,7 +342,9 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: "Contact",
       blocks: [
         paragraph(
-          "Questions, requests, or concerns: a dedicated support email is being set up and will be listed here soon. You can manage, export, or delete your data anytime from Settings → Security.",
+          "Questions, requests, or concerns: email ",
+          externalLink(SUPPORT_EMAIL, SUPPORT_EMAIL_URL),
+          ". You can manage, export, or delete your data anytime from Settings → Security.",
         ),
       ],
     },
