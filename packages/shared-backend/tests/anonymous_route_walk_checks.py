@@ -1,9 +1,11 @@
-"""Does an app's test file run the anonymous-route walk? For the conformance test.
+"""Does an app's test file run the anonymous-route walk and probe? For the conformance test.
 
-The walk needs the app's own ``app`` package and settings, so it runs in each
-app's suite; the shared suite only reads that file. It counts when a ``test_*``
+The walk and the probe need the app's own ``app`` package and settings, so they run in each
+app's suite; the shared suite only reads that file. The walk counts when a ``test_*``
 function asserts ``anonymous_route_problems(...) == []`` with the helper
-imported from ``platform_shared.testing.anonymous_routes``, and the test is not skipped:
+imported from ``platform_shared.testing.anonymous_routes``; the probe when an ``async def test_*``
+asserts ``await anonymous_route_probe_problems(...) == []``, the helper imported from
+``platform_shared.testing.anonymous_route_probe``. Either way the test is not skipped:
 a ``pytest.mark.skip``/``skipif``/``xfail`` decorator, a module ``pytestmark`` of those, or a
 ``pytest.skip(...)``/``pytest.importorskip(...)`` call in it (also through ``from pytest import mark`` or
 ``import pytest as pt``, and an annotated ``pytestmark``) all mean the walk would not run, and are refused.
@@ -12,8 +14,6 @@ from __future__ import annotations
 
 import ast
 
-_HELPER = "anonymous_route_problems"
-_HELPER_MODULE = "platform_shared.testing.anonymous_routes"
 _NOT_RUNNING_MARKS = frozenset({"skip", "skipif", "xfail"})
 _NOT_RUNNING_CALLS = frozenset({"pytest.skip", "pytest.importorskip"})
 
@@ -72,13 +72,16 @@ def is_skipped(function: ast.FunctionDef | ast.AsyncFunctionDef, names: dict[str
     return any(_keeps_it_from_running(decorator, names) for decorator in function.decorator_list) or _calls_a_skip(function, names)
 
 
-def _asserts_no_problems(node: ast.Assert) -> bool:
+def _asserts_no_problems(node: ast.Assert, helper: str, *, awaited: bool) -> bool:
     test = node.test
+    left = test.left if isinstance(test, ast.Compare) else None
+    if awaited:
+        left = left.value if isinstance(left, ast.Await) else None
     return (
         isinstance(test, ast.Compare)
-        and isinstance(test.left, ast.Call)
-        and isinstance(test.left.func, ast.Name)
-        and test.left.func.id == _HELPER
+        and isinstance(left, ast.Call)
+        and isinstance(left.func, ast.Name)
+        and left.func.id == helper
         and len(test.ops) == 1
         and isinstance(test.ops[0], ast.Eq)
         and isinstance(test.comparators[0], ast.List)
@@ -86,19 +89,35 @@ def _asserts_no_problems(node: ast.Assert) -> bool:
     )
 
 
-def runs_the_anonymous_route_walk(test_source: str) -> bool:
+def _runs_a_helper(test_source: str, *, helper: str, module: str, awaited: bool) -> bool:
     tree = ast.parse(test_source)
     names = pytest_names(tree)
     imported = any(
         isinstance(node, ast.ImportFrom)
-        and node.module == _HELPER_MODULE
-        and any(alias.name == _HELPER and alias.asname is None for alias in node.names)
+        and node.module == module
+        and any(alias.name == helper and alias.asname is None for alias in node.names)
         for node in tree.body
     )
+    function_types = ast.AsyncFunctionDef if awaited else (ast.FunctionDef | ast.AsyncFunctionDef)
     return imported and not module_is_marked(tree, names) and any(
-        isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef)
+        isinstance(function, function_types)
         and function.name.startswith("test_")
         and not is_skipped(function, names)
-        and any(isinstance(node, ast.Assert) and _asserts_no_problems(node) for node in ast.walk(function))
+        and any(isinstance(node, ast.Assert) and _asserts_no_problems(node, helper, awaited=awaited) for node in ast.walk(function))
         for function in tree.body
+    )
+
+
+def runs_the_anonymous_route_walk(test_source: str) -> bool:
+    return _runs_a_helper(
+        test_source, helper="anonymous_route_problems", module="platform_shared.testing.anonymous_routes", awaited=False,
+    )
+
+
+def runs_the_anonymous_route_probe(test_source: str) -> bool:
+    return _runs_a_helper(
+        test_source,
+        helper="anonymous_route_probe_problems",
+        module="platform_shared.testing.anonymous_route_probe",
+        awaited=True,
     )

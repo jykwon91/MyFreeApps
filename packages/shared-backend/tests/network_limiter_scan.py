@@ -22,7 +22,10 @@ conformance test reads each as ``(module, name)`` and checks two things:
 So no route can charge one caller's network under a /64-only budget. What it
 cannot see: a plain limiter on an anonymous route with another key (one global
 key, or a key built in another file), and a limiter made inside a function.
-Per-user limiters and those with a global key stay plain ``RateLimiter``s.
+Per-user limiters and those with a global key stay plain ``RateLimiter``s. The
+anonymous-route probe (``platform_shared.testing.anonymous_route_probe``) covers
+the first gap by sending each anonymous route a request and requiring a charge
+keyed on the caller's network.
 
 It shares the key-following code (aliases, ``+=``, scopes) with
 ``raw_ip_limiter_keys`` so the two scans cannot drift apart.
