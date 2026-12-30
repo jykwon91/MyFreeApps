@@ -14,9 +14,9 @@ from typing import Final
 from sentry_sdk.consts import OP
 from sentry_sdk.types import DataCollectionUserOptions
 
-# Header and query-string names Sentry filters on top of its own sensitive-key
-# list (auth, token, secret, password, key, session, ...): the ones that carry
-# a client's address or identity.
+# Header names Sentry filters on top of its own sensitive-key list (auth, token,
+# secret, password, key, session, ...): the ones that carry a client's address
+# or identity. Query values are all filtered by the url_query_params allowlist.
 _IDENTITY_KEY_TERMS: Final = ["forwarded", "-ip", "remote-", "via", "-user"]
 # Referer holds the full URL of the page that sent the request, and the
 # reset-password and verify-email pages carry ?token=...&email=... in theirs.
@@ -34,7 +34,11 @@ SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
     # 2.x sent no cookies. A denylist would send every cookie it doesn't
     # name, such as Cloudflare's _cfuvid, cf_clearance and __cf_bm.
     "cookies": {"mode": "off"},
-    "url_query_params": {"mode": "denylist", "terms": _IDENTITY_KEY_TERMS},
+    # No term is allowed, so every value is "[Filtered]" and the names stay:
+    # an outgoing call's URL (a job search's terms), an inbound request's
+    # query_string and the spans carry what a user typed. The SDK's own
+    # sensitive-key list filtered only the names that look secret.
+    "url_query_params": {"mode": "allowlist", "terms": []},
     "stack_frame_variables": False,
 }
 
