@@ -38,12 +38,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from typing import cast
 
-import fastapi.routing as fastapi_routing
 from fastapi import Depends, FastAPI, status
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
 
+from platform_shared.testing.mounted_routes import flat_routes
 from platform_shared.testing.limiter_charges import (
     DEFAULT_OWN_PACKAGES,
     LimiterChargeReader,
@@ -54,14 +54,6 @@ _FASTAPI_USERS_DEPENDENCIES = (
     "Authenticator.current_user.<locals>.",
     "Authenticator.current_user_token.<locals>.",
 )
-
-
-def _flat_routes(app: FastAPI) -> list[object]:
-    # FastAPI 0.140+ keeps included routers as lazy entries and flattens them with
-    # iter_route_contexts (the walk its own OpenAPI generator uses); older versions
-    # copy every route into app.routes.
-    iterate = getattr(fastapi_routing, "iter_route_contexts", None)
-    return list(iterate(app.routes)) if iterate is not None else list(app.routes)
 
 
 def _original(route: object) -> object:
@@ -123,7 +115,7 @@ class AnonymousRouteWalk:
     def verdicts(self) -> list[RouteVerdict]:
         docs = _docs_paths(self._app)
         found: list[RouteVerdict] = []
-        for route in _flat_routes(self._app):
+        for route in flat_routes(self._app):
             original = _original(route)
             path = getattr(route, "path", "") or getattr(original, "path", "")
             if isinstance(original, APIRoute | APIWebSocketRoute):

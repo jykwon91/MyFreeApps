@@ -45,3 +45,24 @@ SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
 # Only a request or websocket starts a new trace, and one in ten is kept.
 TRACE_ROOT_OPS: Final = frozenset({OP.HTTP_SERVER, OP.WEBSOCKET_SERVER})
 TRACE_ROOT_SAMPLE_RATE: Final = 0.1
+
+# A path parameter whose name holds one of these terms carries a secret: a calendar
+# feed's token, an invite link's token, a signing key. The URL, a span's url.path and
+# any text holding its value are rewritten to the route template (see
+# sentry_path_scrubbing). Matched on the lowercased name, anywhere in it.
+SECRET_PATH_PARAM_TERMS: Final = (
+    "token",
+    "secret",
+    "key",
+    "code",
+    "password",
+    "passcode",
+    "nonce",
+    "signature",
+    "otp",
+    "hash",
+    "credential",
+)
+# A value shorter than this is no capability token (a language code, a short id), and
+# replacing it in free text would mangle unrelated words.
+SECRET_PATH_VALUE_MIN_LENGTH: Final = 8
