@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from platform_shared.core.url_text_scrubbing import is_token_like, scrub_path, scrub_url, scrub_urls_in_text
+from platform_shared.core.sentry_constants import URL_MAX_LENGTH, URL_SEGMENT_MAX_LENGTH
+from platform_shared.core.url_text_scrubbing import (
+    is_token_like,
+    scrub_path,
+    scrub_url,
+    scrub_urls_in_text,
+)
 
 _TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 _HEX = "3f2a9b7c1d4e5f60718293a4b5c6d7e8"
@@ -121,3 +127,75 @@ def test_urls_inside_text_are_reduced_and_the_text_around_them_is_kept() -> None
 
 def test_text_without_a_url_is_returned_as_it_is() -> None:
     assert scrub_urls_in_text("no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"https://calendar.google.com/calendar/ical/jane%2540gmail.com/private-{_HEX}/basic.ics",
+        f"https://calendar.google.com/calendar/ical/jane%252540gmail.com/private-{_HEX}/basic.ics",
+        "https://h.example.com/p?jane%2540gmail.com=1",
+    ],
+)
+def test_a_mailbox_percent_encoded_more_than_once_is_still_a_mailbox(url: str) -> None:
+    assert "jane" not in scrub_url(url)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f'<img src="//cdn.example.com/feeds/{_TOKEN}.png?s=1#f">', '<img src="//cdn.example.com/feeds/{redacted}.png?s=[Filtered]">'),
+        (f"feed //www.vrbo.com/icalendar/{_TOKEN}.ics failed", "feed //www.vrbo.com/icalendar/{redacted}.ics failed"),
+        (f"(//localhost:8000/reset?token={_TOKEN})", "(//localhost:8000/reset?token=[Filtered])"),
+        ("//user:hunter2@cdn.example.com/a", "//cdn.example.com/a"),
+        ("//cdn.example.com", "//cdn.example.com"),
+        ("//cdn.example.com.", "//cdn.example.com."),
+        (f"//CDN.Example.COM/a?token={_TOKEN}", "//CDN.Example.COM/a?token=[Filtered]"),
+        (f"///cdn.example.com/a?token={_TOKEN}", "///cdn.example.com/a?token=[Filtered]"),
+        (
+            f"see https://a.example.com/x?next=//cdn.example.com/a?token={_TOKEN} and //cdn.example.com/b?token={_TOKEN}",
+            "see https://a.example.com/x?next=[Filtered] and //cdn.example.com/b?token=[Filtered]",
+        ),
+        ("//cdn.example.com/{redacted}.png?s=[Filtered]", "//cdn.example.com/{redacted}.png?s=[Filtered]"),
+    ],
+)
+def test_a_scheme_relative_url_is_reduced_as_a_full_one_is(text: str, expected: str) -> None:
+    assert scrub_urls_in_text(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        r"re.compile(r'//[^\n]*|/\*.*?\*/')",
+        "//button[@aria-label='Zk3mQ9vTn2LpX7wRb4HsYa8D']",
+        "///4AAAAAAAAAAAAB//+///4AAAAAAAAAAAAD//////8AAAAAAAAAAAAH",
+        "total = pages//Zk3mQ9vTn2LpX7wRb4HsYa8D",
+        "// a comment, not a link",
+        "//div[contains(., 'Apply')]",
+        "WHERE url ~ '^(https?:)?//[a-z0-9.-]+\\.ics$'",
+        "//*[@id='main']/div.x",
+    ],
+)
+def test_a_double_slash_with_no_hostname_after_it_is_not_a_url(text: str) -> None:
+    assert scrub_urls_in_text(text) == text
+
+
+def test_a_segment_still_decoding_after_the_rounds_allowed_is_replaced() -> None:
+    nested = "%" + "25" * 50 + "40x"
+    assert scrub_url(f"https://h.example.com/a/{nested}/b") == "https://h.example.com/a/{redacted}/b"
+
+
+def test_a_segment_too_long_to_judge_is_replaced_unread() -> None:
+    word = "a" * (URL_SEGMENT_MAX_LENGTH + 1)
+    assert scrub_url(f"https://h.example.com/a/{word}/b?{word}=1") == "https://h.example.com/a/{redacted}/b?{redacted}=[Filtered]"
+
+
+@pytest.mark.parametrize("prefix", ["https://h.example.com/", "//h.example.com/"])
+def test_a_url_too_long_to_judge_keeps_only_its_scheme_and_host(prefix: str) -> None:
+    url = prefix + "ab/" * (URL_MAX_LENGTH // 3)
+    assert scrub_urls_in_text(f"x {url} y") == f"x {prefix}[Filtered] y"
+
+
+def test_a_url_too_long_to_judge_with_credentials_keeps_no_host() -> None:
+    url = "https://u:hunter2@h.example.com/" + "ab/" * (URL_MAX_LENGTH // 3)
+    assert scrub_urls_in_text(url) == "https://[Filtered]"

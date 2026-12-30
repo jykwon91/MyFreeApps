@@ -27,7 +27,12 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.types import Event
 
 from platform_shared.core.http_client_logging import HTTP_CLIENT_LOGGER_NAMES
-from tests.sentry_capture import CapturingTransport, captured_sentry, sent_bytes, sent_events
+from tests.sentry_capture import (
+    CapturingTransport,
+    captured_sentry,
+    sent_bytes,
+    sent_events,
+)
 
 _SECRET = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 _TERMS = "oncology-nurse-jane-doe"
@@ -207,3 +212,19 @@ def test_a_mailbox_in_a_calendar_feeds_path_is_in_nothing_sent() -> None:
     sent = sent_bytes(transport)
     assert [probe for probe in ("jane", "3f2a9b7c1d4e5f6071") if probe.encode() in sent] == []
     assert _outgoing_span(transport)["name"] == "GET https://calendar.google.com/calendar/ical/{redacted}/{redacted}/basic.ics"
+
+
+def test_a_scheme_relative_feed_url_in_a_log_line_is_in_nothing_sent() -> None:
+    def handler(_client: httpx.Client, _url: str) -> None:
+        _logger.warning("feed //www.vrbo.com/icalendar/%s.ics?terms=%s failed", _SECRET, _TERMS)
+
+    transport = _import(handler=handler)
+    assert [probe for probe in _PROBES if probe.encode() in sent_bytes(transport)] == []
+    (logged,) = [e for e in sent_events(transport) if e["level"] == "warning"]
+    assert logged["logentry"]["formatted"] == "feed //www.vrbo.com/icalendar/{redacted}.ics?terms=[Filtered] failed"
+
+
+def test_a_mailbox_encoded_twice_in_a_feeds_path_is_in_nothing_sent() -> None:
+    transport = _import(url="https://calendar.google.com/calendar/ical/jane%2540gmail.com/public/basic.ics")
+    assert b"jane" not in sent_bytes(transport)
+    assert _outgoing_span(transport)["name"] == "GET https://calendar.google.com/calendar/ical/{redacted}/public/basic.ics"
