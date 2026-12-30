@@ -248,7 +248,7 @@ def withhold_urls_in_text(text: str) -> str:
 
 
 def url_scrubber_for_one_call() -> Callable[[str], str]:
-    """A ``scrub_urls_in_text`` for every string of one hook call (an event, a span, a breadcrumb,
+    """A scrubber for every string of one hook call (an event, a span, a breadcrumb,
     a log), sharing one budget of per-URL work between them.
 
     Reducing a URL costs a pass per segment, and the hooks run on the request's event loop, so
@@ -259,7 +259,7 @@ def url_scrubber_for_one_call() -> Callable[[str], str]:
     (``withhold_urls_in_text``) instead. Even finding URLs costs a regex pass, so a string with no
     ``//`` is returned unread, and once ``URL_SCAN_BUDGET_PER_CALL`` characters of strings holding
     one have been read, each further such string is ``[Filtered]`` whole. Within budget, which an
-    ordinary event's few URLs are, the result is exactly ``scrub_urls_in_text``'s.
+    ordinary event's few URLs are, the result is what ``scrub_url`` makes of each URL, as a fresh scrubber makes of one string.
     """
     remaining = URL_SCRUB_BUDGET_PER_CALL
     unscanned = URL_SCAN_BUDGET_PER_CALL
@@ -288,12 +288,3 @@ def url_scrubber_for_one_call() -> Callable[[str], str]:
         return _URL.sub(scrub_match, text)
 
     return scrub
-
-
-def scrub_urls_in_text(text: str) -> str:
-    """The single-string form of ``url_scrubber_for_one_call``: ``text`` with every absolute or
-    scheme-relative URL in it reduced by ``scrub_url``, within a fresh budget of its own.
-
-    The hooks scrub many strings per call and so share one scrubber; this is for one string, and is
-    the reference the budgeted pass and ``withhold_urls_in_text`` are tested against."""
-    return url_scrubber_for_one_call()(text)
