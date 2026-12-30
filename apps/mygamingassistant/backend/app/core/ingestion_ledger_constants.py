@@ -1,6 +1,7 @@
 """Outcomes and tuning for the ingestion ledger (``ingestion_video`` / ``ingestion_chapter``, migration 0071)."""
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Final
 
 from app.core.source_sync_job_constants import STALE_AFTER
@@ -50,3 +51,8 @@ OUTCOME_MAX_LENGTH: Final = 10
 # sync holds a claim through frame extraction and one classifier call, and
 # renews it before its two uploads and the insert.
 CLAIM_LEASE: Final = STALE_AFTER
+
+# An abandoned chapter's leftover ``pending/`` objects are swept only once its row has been
+# untouched this long, so a chapter an operator has just reset (or a sync still finishing it)
+# is never swept from under it.
+ABANDONED_SWEEP_IDLE: Final = timedelta(days=1)
