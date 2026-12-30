@@ -1,6 +1,7 @@
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_MONTH_DAY_HEADER_PX, CALENDAR_MONTH_LANE_GAP_PX, CALENDAR_MONTH_LANE_HEIGHT_PX, CALENDAR_WEEK_LENGTH } from "@/shared/lib/calendar-constants";
 import { hatchBackgroundImage } from "./calendar-hatch";
+import CalendarSourceChip from "./CalendarSourceChip";
 import { useCalendarSourceColors } from "@/shared/hooks/useCalendarSourceColors";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 import type { MonthEventSegment } from "@/shared/types/calendar/month-event-segment";
@@ -42,7 +43,7 @@ export default function CalendarMonthEventPill({
     <button
       type="button"
       onClick={() => onClick(event)}
-      className={`absolute flex items-center overflow-hidden px-1.5 text-[11px] leading-none shadow-sm transition-all hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-primary ${roundingClass}`}
+      className={`@container absolute flex items-center overflow-hidden px-1.5 text-[11px] leading-none shadow-sm transition-all hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-primary ${roundingClass}`}
       style={{
         left: `calc(${(startCol / CALENDAR_WEEK_LENGTH) * 100}% + 2px)`,
         width: `calc(${(span / CALENDAR_WEEK_LENGTH) * 100}% - 4px)`,
@@ -60,8 +61,7 @@ export default function CalendarMonthEventPill({
       data-source={event.source}
       data-event-id={event.id}
     >
-      {/* The label sits on a chip of the pill's own fill, so a hatched pill never puts stripes behind text. */}
-      <span className="truncate rounded-sm px-0.5" style={{ backgroundColor: color }}>{pillLabel}</span>
+      <CalendarSourceChip source={event.source} text={pillLabel} />
     </button>
   );
 }
