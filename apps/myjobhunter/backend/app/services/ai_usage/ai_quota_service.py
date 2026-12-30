@@ -126,7 +126,6 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
 
     units = AI_CALL_WEIGHTS[kind]
     day = utc_today()
-    retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
     global_amount = units * round(settings.ai_estimated_cost_usd_per_unit * MICRO_USD_PER_USD)
 
     try:
@@ -137,12 +136,9 @@ async def reserve(user_id: uuid.UUID, kind: AiCallKind) -> AiQuotaCharge:
     except _CapReached as reached:
         if reached.global_cap:
             logger.warning("ai quota: GLOBAL daily spend ceiling reached kind=%s", kind.name)
-            raise AiQuotaExceeded(
-                code=AI_GLOBAL_QUOTA_CODE,
-                message=ai_capacity_message(format_duration(retry_after)),
-                retry_after_seconds=retry_after,
-            ) from None
+            raise _ceiling_reached() from None
         logger.info("ai quota: user daily cap reached user_id=%s kind=%s", user_id, kind.name)
+        retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
         raise AiQuotaExceeded(
             code=AI_USER_QUOTA_CODE,
             message=ai_user_limit_message(format_duration(retry_after)),

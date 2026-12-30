@@ -6,13 +6,14 @@ the second call's check refunds the shared charge (no call has been noted on it 
 resumes, its charge is refunded: it must be refused and send nothing.
 
 Real Postgres: each check reads the ledger in its own session. The interleaving is fixed by parking the
-first ledger read on an event, never by timing.
+first check on an event (after its ledger read, or as its session closes), never by timing.
 """
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import date
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -135,4 +136,49 @@ async def test_a_call_whose_charge_was_refunded_during_its_ceiling_read_sends_no
     claude.assert_not_awaited()
     # Nothing was spent beyond what was recorded, and the charge was handed back exactly once.
     assert await get_daily_usage(db, bucket=REAL_SPEND_BUCKET, today=utc_today()) == _CEILING_MICRO
+    assert await get_daily_usage(db, bucket=GLOBAL_BUCKET, today=utc_today()) == 0
+
+
+async def test_a_refund_while_the_ceiling_checks_session_closes_still_refuses_the_call(
+    db: AsyncSession, user_factory: UserFactory, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The first check is parked on its session's exit (the commit and close await), not on the read: the
+    re-check must come after the session block, not inside it."""
+    user_id = uuid.UUID(str((await user_factory())["id"]))
+    tavily = _tavily_client()
+    real_unit_of_work = ai_quota_service.unit_of_work
+    exiting = asyncio.Event()
+    resume = asyncio.Event()
+    opened = 0
+
+    @contextlib.asynccontextmanager
+    async def first_parked_on_exit() -> AsyncIterator[AsyncSession]:
+        nonlocal opened
+        opened += 1
+        mine = opened
+        async with real_unit_of_work() as session:
+            yield session
+        if mine == 1:
+            exiting.set()
+            await resume.wait()
+
+    with (
+        claude_call_tracker.track_request(),
+        patch("app.services.integrations.tavily_service.httpx.AsyncClient", return_value=tavily),
+    ):
+        charge = await ai_quota_service.reserve(user_id, AiCallKind.COMPANY_RESEARCH)
+        monkeypatch.setattr(ai_quota_service, "unit_of_work", first_parked_on_exit)
+        first = asyncio.create_task(_search(user_id, charge))
+        await exiting.wait()
+
+        await _spend(_CEILING_MICRO)
+        with pytest.raises(AiQuotaExceeded):
+            await search_company_overview("Acme", budget=charge, user_id=user_id, context_id=None)
+        assert charge.refund_state.refunded
+
+        resume.set()
+        with pytest.raises(AiQuotaExceeded):
+            await first
+
+    tavily.post.assert_not_called()
     assert await get_daily_usage(db, bucket=GLOBAL_BUCKET, today=utc_today()) == 0
