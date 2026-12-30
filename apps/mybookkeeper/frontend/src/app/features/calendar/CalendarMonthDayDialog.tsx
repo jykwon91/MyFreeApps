@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
+import CalendarSourceSwatch from "./CalendarSourceSwatch";
 import { formatDayLabel } from "@/app/features/calendar/calendar-utils";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 
@@ -56,11 +56,7 @@ export default function CalendarMonthDayDialog({
                     data-testid="calendar-month-day-dialog-event"
                     data-event-id={event.id}
                   >
-                    <span
-                      className="h-3 w-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: getSourceColor(event.source) }}
-                      aria-hidden="true"
-                    />
+                    <CalendarSourceSwatch source={event.source} shape="round" />
                     <span className="truncate">{label}</span>
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                       {event.starts_on} → {event.ends_on}

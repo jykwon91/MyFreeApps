@@ -3,7 +3,7 @@ export const CALENDAR_HATCH = {
   angleDegrees: 45,
   /** Width of one stripe and of the gap after it. */
   stripePx: 4,
-  /** White, over the source colour. */
+  /** Opacity of the stripe colour (the palette's label colour), over the source fill. */
   stripeOpacity: 0.18,
 } as const;
 

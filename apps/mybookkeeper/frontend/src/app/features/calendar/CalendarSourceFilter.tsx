@@ -3,7 +3,7 @@ import { MENU_ITEM_FOCUS_CLASS } from "@platform/ui";
 import { ChevronDown } from "lucide-react";
 import { getSourceLabel } from "@mybookkeeper/api-client/constants/calendarSources";
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
-import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
+import CalendarSourceSwatch from "./CalendarSourceSwatch";
 import type { CalendarSource } from "@mybookkeeper/api-client/types/calendar/calendar-source";
 
 export interface CalendarSourceFilterProps {
@@ -88,11 +88,7 @@ export default function CalendarSourceFilter({ selectedSources, onChange }: Cale
                     aria-hidden
                   />
                 )}
-                <span
-                  className="inline-block h-3 w-3 rounded-sm shrink-0"
-                  style={{ backgroundColor: getSourceColor(source) }}
-                  aria-hidden
-                />
+                <CalendarSourceSwatch source={source} />
                 <span className="flex-1 truncate">{getSourceLabel(source)}</span>
               </DropdownMenu.CheckboxItem>
             );

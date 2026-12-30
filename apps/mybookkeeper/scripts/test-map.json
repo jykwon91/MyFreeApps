@@ -827,6 +827,10 @@
         "api-client/src/constants/calendarViewMode.ts",
         "api-client/src/constants/calendarSourceColors.ts",
         "api-client/src/utils/calendarSourceColor.ts",
+        "api-client/src/constants/calendarHatch.ts",
+        "api-client/src/utils/isHatchedSource.ts",
+        "frontend/src/shared/hooks/useThemeMode.ts",
+        "frontend/src/shared/hooks/useCalendarSourceColors.ts",
         "api-client/src/types/calendar/",
         "frontend/src/shared/lib/calendar-constants.ts",
         "frontend/src/shared/lib/list-load-mode.ts",
@@ -862,6 +866,7 @@
         "CalendarEventDetail.test.tsx",
         "CalendarLeaseEvent.test.tsx",
         "CalendarMonthGrid.test.tsx",
+        "CalendarSourceSwatch.test.tsx",
         "CalendarToday.test.tsx",
         "CalendarUnlinkedLease.test.tsx",
         "ReviewQueueItem.test.tsx",
@@ -876,7 +881,8 @@
         "calendar-booking-notes.spec.ts",
         "calendar-review-queue-resolve.spec.ts",
         "mocked/sections-retry-mock.spec.ts",
-        "mocked/calendar-today-local-date-mock.spec.ts"
+        "mocked/calendar-today-local-date-mock.spec.ts",
+        "mocked/calendar-source-colours-mock.spec.ts"
       ]
     },
     "inquiries": {

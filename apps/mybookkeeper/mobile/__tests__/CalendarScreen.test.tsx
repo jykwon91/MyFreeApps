@@ -1,5 +1,6 @@
 import { calendarApi } from "@mybookkeeper/api-client/store/calendarApi";
 import { CALENDAR_FILTER_SOURCES } from "@mybookkeeper/api-client/constants/calendarFilterSources";
+import { CALENDAR_SOURCE_PALETTES } from "@mybookkeeper/api-client/constants/calendarSourceColors";
 import { getSourceLabel } from "@mybookkeeper/api-client/constants/calendarSources";
 import { getSourceColor } from "@mybookkeeper/api-client/utils/calendarSourceColor";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
@@ -8,7 +9,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react-native";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
-import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Platform, processColor, StyleSheet, useColorScheme } from "react-native";
 import { Provider } from "react-redux";
 import {
   calendarSections,
@@ -28,6 +29,7 @@ import { store } from "../src/lib/store";
 
 const mockPush = jest.fn();
 
+jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("expo-router", () => ({
   useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path) },
@@ -116,6 +118,7 @@ async function renderScreen() {
 const THIS_MONTH = monthOf(new Date());
 
 beforeEach(() => {
+  jest.mocked(useColorScheme).mockReturnValue("light");
   mockPush.mockClear();
   store.dispatch(baseApi.util.resetApiState());
   // Most of these run with no workspace open, so nothing is offered that needs edit access.
@@ -195,8 +198,20 @@ describe("CalendarScreen source legend", () => {
     const legend = await screen.findByTestId("calendar-legend");
     const shown = within(legend).getAllByText(/./).map((label) => label.props.children);
     expect(shown).toEqual(CALENDAR_FILTER_SOURCES.map(getSourceLabel));
-    for (const source of CALENDAR_FILTER_SOURCES) expect(swatchColor(source)).toBe(getSourceColor(source));
+    for (const source of CALENDAR_FILTER_SOURCES) expect(swatchColor(source)).toBe(getSourceColor(source, "light"));
     expect(legend.props.accessibilityLabel).toBe(`Source colors: ${shown.join(", ")}`);
+  });
+
+  it("draws the dark theme's colors in dark mode, hatch included", async () => {
+    jest.mocked(useColorScheme).mockReturnValue("dark");
+    startServer();
+    await renderScreen();
+    await screen.findByTestId("calendar-legend");
+    for (const source of CALENDAR_FILTER_SOURCES) expect(swatchColor(source)).toBe(getSourceColor(source, "dark"));
+    expect(swatchColor("manual")).not.toBe(getSourceColor("manual", "light"));
+    const strokes = screen.getAllByTestId("calendar-swatch-stripe", { includeHiddenElements: true }).map((line) => (line.props.stroke as { payload: number }).payload);
+    expect(strokes.length).toBeGreaterThan(0);
+    expect(new Set(strokes)).toEqual(new Set([processColor(CALENDAR_SOURCE_PALETTES.dark.label)]));
   });
 
   it("hatches the manual swatch and no other, so a source reads without its color", async () => {
@@ -220,9 +235,9 @@ describe("CalendarScreen source legend", () => {
     await renderScreen();
     await screen.findByText("Dana Reed");
     expect(swatches("lease")).toHaveLength(2);
-    expect(swatchColor("lease", 1)).toBe(getSourceColor("lease"));
-    expect(swatchColor("some-new-channel")).toBe(getSourceColor("some-new-channel"));
-    expect(swatchColor("some-new-channel")).not.toBe(getSourceColor("lease"));
+    expect(swatchColor("lease", 1)).toBe(getSourceColor("lease", "light"));
+    expect(swatchColor("some-new-channel")).toBe(getSourceColor("some-new-channel", "light"));
+    expect(swatchColor("some-new-channel")).not.toBe(getSourceColor("lease", "light"));
   });
 
   it("is colour only as decoration: a booking is still read out with its source's name", async () => {
