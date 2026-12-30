@@ -52,6 +52,12 @@ class Scenario:
     table: str
     condition: str
     temp_copy: bool = False
+    # What the database has when it differs from the model's ``condition``.
+    database_condition: str | None = None
+
+
+def _filled(condition: str, schema: str, table: str) -> str:
+    return condition.replace("{schema}", schema).replace("{table}", table)
 
 
 async def _compare(engine: AsyncEngine, kind: str, scenario: Scenario) -> list[object]:
@@ -61,8 +67,9 @@ async def _compare(engine: AsyncEngine, kind: str, scenario: Scenario) -> list[o
     try:
         async with engine.begin() as connection:
             schema = (await connection.exec_driver_sql("SELECT current_schema()")).scalar_one()
-            condition = scenario.condition.replace("{schema}", schema)
-            await connection.exec_driver_sql(_ddl(kind, scenario.table, condition))
+            condition = _filled(scenario.condition, schema, scenario.table)
+            stored = _filled(scenario.database_condition or scenario.condition, schema, scenario.table)
+            await connection.exec_driver_sql(_ddl(kind, scenario.table, stored))
         async with engine.connect() as connection:
             if scenario.temp_copy:
                 await connection.exec_driver_sql(f'CREATE TEMP TABLE "{scenario.table}" (id integer, unrelated text)')
@@ -101,6 +108,31 @@ async def test_a_condition_qualifying_its_column_with_the_schema_is_compared(eng
     table = f"qualified_{uuid.uuid4().hex[:8]}"
     scenario = Scenario(table, f"{{schema}}.{table}.status IS NOT NULL")
     assert _own(await _compare(engine, kind, scenario), scenario) == []
+
+
+_LITERALS_NAMING_THE_TABLE = {
+    "plain": "status <> '{schema}.{table}.x'",
+    "escape-string": "status <> E'{schema}.{table}.\\n'",
+    "not-like": "status NOT LIKE '{schema}.{table}.%'",
+    "quoted-identifiers-inside": "status <> '\"{schema}\".\"{table}\".x'",
+    "dollar-quoted": "status <> $$ {schema}.{table}.x$$",
+    "doubled-quote": "status <> 'it''s {schema}.{table}.x'",
+}
+
+
+@pytest.mark.parametrize("condition", list(_LITERALS_NAMING_THE_TABLE.values()), ids=list(_LITERALS_NAMING_THE_TABLE))
+@pytest.mark.parametrize("kind", ["index", "check"])
+async def test_a_value_reading_like_a_qualified_column_is_not_rewritten(engine: AsyncEngine, kind: str, condition: str) -> None:
+    scenario = Scenario(f"literal_{uuid.uuid4().hex[:8]}", condition)
+    assert _own(await _compare(engine, kind, scenario), scenario) == []
+
+
+@pytest.mark.parametrize("kind", ["index", "check"])
+async def test_a_value_changed_to_read_like_a_qualified_column_is_found(engine: AsyncEngine, kind: str) -> None:
+    scenario = Scenario(
+        f"literal_{uuid.uuid4().hex[:8]}", "status <> '{schema}.{table}.x'", database_condition="status <> '{table}.x'",
+    )
+    assert len(_own(await _compare(engine, kind, scenario), scenario)) == 1
 
 
 @pytest.mark.parametrize("kind", ["index", "check"])

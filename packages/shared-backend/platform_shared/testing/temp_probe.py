@@ -12,7 +12,7 @@ condition that qualifies its columns (``t.status``) parses, and everything it do
   can take its name; the rollback gives it back.
 - A condition written ``<schema>.<table>.<column>`` (a hand-written ``text()``) is read as ``<table>.<column>``:
   the copy lives in ``pg_temp``, and Postgres only accepts a qualified column when the schema is the table's.
-  A string literal that holds ``<schema>.<table>.`` is rewritten the same way; no real condition has one.
+  String literals are left as written.
 """
 from __future__ import annotations
 
@@ -46,10 +46,23 @@ def _identifier(name: str) -> str:
     return rf'(?:"{re.escape(name)}"|(?i:{re.escape(name)}))'
 
 
+_LITERALS_AND_QUOTED_IDENTIFIERS = (
+    r"[eE]'(?:[^'\\]|\\.|'')*'"  # an escape string: a backslash escapes the quote
+    r"|'(?:[^']|'')*'"
+    r"|\$(?P<tag>\w*)\$.*?\$(?P=tag)\$"  # dollar-quoted
+    r'|"(?:[^"]|"")*"'
+)
+
+
 def without_schema_qualifier(condition: str, schema: str, table: str) -> str:
-    """``condition`` with ``<schema>.`` removed wherever it qualifies ``<table>``'s columns."""
-    qualified = re.compile(rf'(?<![\w$."]){_identifier(schema)}\s*\.\s*(?={_identifier(table)}\s*\.)')
-    return qualified.sub("", condition)
+    """``condition`` with ``<schema>.`` removed wherever it qualifies ``<table>``'s columns.
+
+    String literals (``'..'``, ``E'..'``, ``$$..$$``) are skipped whole, so a value that happens to read
+    ``<schema>.<table>.`` is neither changed nor lets two different values compare equal.
+    """
+    qualifier = rf'(?P<qualifier>(?<![\w$."]){_identifier(schema)}\s*\.\s*(?={_identifier(table)}\s*\.))'
+    pattern = re.compile(f"{qualifier}|{_LITERALS_AND_QUOTED_IDENTIFIERS}", re.DOTALL)
+    return pattern.sub(lambda found: "" if found.group("qualifier") is not None else found.group(0), condition)
 
 
 @contextmanager
