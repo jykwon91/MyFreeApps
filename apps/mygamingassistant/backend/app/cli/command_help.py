@@ -25,6 +25,7 @@ COMMAND_HELP_LINES: tuple[str, ...] = (
     "  discord-sync-emojis [--dry-run]",
     "                         — upload the raid bot's icons (no-op when DISCORD_ENABLED=false)",
     "  purge-wow-feature-submissions — apply WoW feature-request retention now (also runs daily)",
+    "  seed-operator          — create the operator account from SEED_USER_* after it was deleted in the app",
 )
 
 
