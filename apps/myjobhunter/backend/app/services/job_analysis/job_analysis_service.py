@@ -30,6 +30,12 @@ Cost accounting
 sees per-analysis cost in the UI, matching the resume-refinement
 session pattern.
 
+Repeatability
+=============
+Scoring the same posting twice can give different verdicts. The API version the
+SDK speaks has no sampling setting (``temperature`` is gone), so the rubric's
+fixed verdict rules are the only thing holding verdicts steady.
+
 Module layout
 =============
 This module owns: ``analyze``, ``score``, ``score_discovered_job``,
@@ -58,7 +64,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY, WORKER_CLAUDE_RETRY
 from app.core.claude_retry_policy import ClaudeRetryPolicy
-from app.core.scoring_constants import SCORING_TEMPERATURE
 from app.db.session import unit_of_work
 from app.mappers.posting_facts_mapper import extracted_jd_to_posting_facts
 from app.models.job_analysis.job_analysis import JobAnalysis
@@ -356,7 +361,6 @@ async def _build_analysis(
             retry_policy=retry_policy,
             budget=budget,
             context_id=context_id,
-            temperature=SCORING_TEMPERATURE,
         )
     except ExtractionError as exc:
         wrapped = JobAnalysisError.from_ai_failure(exc.kind, exc.error_type)

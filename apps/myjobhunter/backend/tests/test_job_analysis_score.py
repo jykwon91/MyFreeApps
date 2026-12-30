@@ -414,7 +414,7 @@ async def test_score_without_discovered_job_leaves_no_score_fields(
 
 
 @pytest.mark.asyncio
-async def test_score_sends_facts_and_runs_at_scoring_temperature(
+async def test_score_sends_the_posting_facts(
     db: AsyncSession, user_factory,
 ) -> None:
     user = await user_factory()
@@ -424,7 +424,6 @@ async def test_score_sends_facts_and_runs_at_scoring_temperature(
         await score(uuid.UUID(user["id"]), jd_text="Python role.", facts=facts, budget=charge_for(uuid.UUID(user["id"]), AiCallKind.ANALYZE))
 
     kwargs = claude.call_args.kwargs
-    assert kwargs["temperature"] == 0.0
     assert "- Salary: at least 150,000 (currency: USD, per: year)" in kwargs["user_content"]
     assert kwargs["user_content"].endswith("Python role.\n</job_description>")
 
