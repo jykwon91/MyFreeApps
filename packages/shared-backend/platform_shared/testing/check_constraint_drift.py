@@ -20,15 +20,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 
-from sqlalchemy import CheckConstraint, Column, MetaData, column, text
-from sqlalchemy.dialects.postgresql import asyncpg
+from sqlalchemy import CheckConstraint, MetaData, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy.sql.visitors import replacement_traverse
 
 from platform_shared.testing.check_constraint_text import canonical_definition
 from platform_shared.testing.check_drift_finding import CheckDriftFinding
+from platform_shared.testing.model_sql_text import inlined_unqualified_sql
 
 _PROBE = "__check_probe"
 _DATABASE_CHECKS = text(
@@ -54,16 +53,8 @@ def model_check_texts(metadata: MetaData) -> dict[tuple[str, str], str]:
             raise ValueError(f"{table.schema}.{table.name}: schema-qualified tables aren't supported by the CHECK comparison")
         for constraint in table.constraints:
             if isinstance(constraint, CheckConstraint) and constraint.name:
-                found[(table.name, str(constraint.name))] = _condition_text(constraint)
+                found[(table.name, str(constraint.name))] = inlined_unqualified_sql(constraint.sqltext)
     return found
-
-
-def _condition_text(constraint: CheckConstraint) -> str:
-    """The condition as SQL text: columns unqualified (the probe table has no other name) and values inlined."""
-    unqualified = replacement_traverse(
-        constraint.sqltext, {}, lambda element: column(element.name) if isinstance(element, Column) else None
-    )
-    return str(unqualified.compile(dialect=asyncpg.dialect(), compile_kwargs={"literal_binds": True}))
 
 
 def database_check_texts(connection: Connection) -> dict[tuple[str, str], str]:
