@@ -16,6 +16,7 @@ export const TEST_IDS = {
   entryText: "entry-text",
   entryDone: "entry-done",
   entryTag: "entry-tag",
+  quickPick: "entry-quick-pick",
   chipAction: "entry-chip-action",
   swipeDelete: "entry-swipe-delete",
   moveSheetDelete: "move-sheet-delete",
