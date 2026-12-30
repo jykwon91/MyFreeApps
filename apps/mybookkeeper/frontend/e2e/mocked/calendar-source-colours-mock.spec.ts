@@ -4,9 +4,10 @@
  *
  * Runs under playwright.layout.config.ts with the API fully mocked.
  */
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { test, expect } from "@platform/ui/test-support/crashGuard";
 import { CALENDAR_SOURCES } from "@mybookkeeper/api-client/types/calendar/calendar-source";
+import { drawnContrast } from "./fixtures/drawnContrast";
 import { plantAuth, stubWorkspaceShell } from "./fixtures/mockSession";
 import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 
@@ -43,26 +44,6 @@ async function stubCalendar(page: Page): Promise<void> {
   await page.route("**/api/calendar/events**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SOURCES.map(eventFor)) }),
   );
-}
-
-/**
- * Contrast of one bar's or pill's text colour against its fill as drawn now: the website's hover
- * `brightness()` filter scales the fill, so it's applied here the way the browser paints it.
- */
-async function drawnContrast(element: Locator): Promise<{ source: string; ratio: number }> {
-  return element.evaluate((node) => {
-    const channel = (value: number) => {
-      const v = value / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    };
-    const luminance = (rgb: number[]) => 0.2126 * channel(rgb[0]!) + 0.7152 * channel(rgb[1]!) + 0.0722 * channel(rgb[2]!);
-    const parse = (css: string) => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-    const style = getComputedStyle(node);
-    const brightness = Number(/brightness\(([\d.]+)\)/.exec(style.filter)?.[1] ?? 1);
-    const fill = parse(style.backgroundColor).map((v) => Math.min(255, v * brightness));
-    const [hi, lo] = [luminance(parse(style.color)), luminance(fill)].sort((x, y) => y - x);
-    return { source: node.getAttribute("data-source") ?? "", ratio: (hi! + 0.05) / (lo! + 0.05) };
-  });
 }
 
 /** Every element with this test id, measured at rest, then again with the pointer over it. */

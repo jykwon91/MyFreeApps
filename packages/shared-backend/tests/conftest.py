@@ -1,4 +1,5 @@
 """Shared-backend test config — registers asyncio mode and a fresh in-memory DB."""
+import logging
 import threading
 from collections.abc import AsyncGenerator, Iterator
 
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from platform_shared.core.audit import reset_registry
+from platform_shared.core.http_client_logging import HTTP_CLIENT_LOGGER_NAMES
 from platform_shared.db.base import Base
 from platform_shared.schemas.transparency import TRANSPARENCY_OBJECT_KEY, TransparencyDocument
 from platform_shared.services.transparency import donation_store, transparency_store
@@ -93,6 +95,16 @@ def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorageClient:
     transparency_store.reset_shared_storage_cache()
     donation_store.reset_donation_cache()
     return fake
+
+
+@pytest.fixture(autouse=True)
+def _isolate_http_client_logger_levels() -> Iterator[None]:
+    """``init_sentry`` raises the HTTP client loggers to WARNING for the process; a test that
+    starts it must not silence the ones after it that read httpx's INFO line."""
+    saved = {name: logging.getLogger(name).level for name in HTTP_CLIENT_LOGGER_NAMES}
+    yield
+    for name, level in saved.items():
+        logging.getLogger(name).setLevel(level)
 
 
 @pytest.fixture(autouse=True)

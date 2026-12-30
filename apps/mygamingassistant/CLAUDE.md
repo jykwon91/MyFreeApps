@@ -3373,6 +3373,8 @@ npm run lint
 npm test
 EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
 ```
+A running Metro does not serve edits made after it started (observed from a worktree whose `node_modules` is linked, including plain app-source edits): stop it by its exact PID and start it again (`npx expo start --clear --port <port>`) after each edit, then reopen the app, before judging a screenshot. Check the bundle by fetching it and grepping for a new identifier.
+Card titles (a game's name, a map's name) pass `maxFontSizeMultiplier={CARD_TITLE_MAX_FONT_SCALE}` (2): past that a one-word name such as VALORANT is wider than its card and breaks mid-word on iOS at Accessibility XXXL. The map grid is one card to a row at a large text size (`useMapColumns`); the Games tab and the map grid are the only users, so a new card title does the same.
 The phone app is the public library with **no sign-in** (`mobile_sign_in: false` in `app.yaml`), like the
 production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-in.tsx`, no session, and
 `test_conformance_client_errors.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's

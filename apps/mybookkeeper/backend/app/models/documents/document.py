@@ -48,6 +48,8 @@ class Document(Base):
     __table_args__ = (
         UniqueConstraint("external_id", "external_source", name="uq_document_external"),
         Index("ix_documents_status_created", "status", "created_at"),
+        Index("ix_documents_user_created", "user_id", "created_at"),
+        Index("ix_documents_user_property", "user_id", "property_id"),
         Index("ix_documents_content_hash", "organization_id", "content_hash"),
         Index("ix_documents_batch_content_hash", "organization_id", "batch_content_hash"),
     )

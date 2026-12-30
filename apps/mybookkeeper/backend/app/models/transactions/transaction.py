@@ -87,7 +87,7 @@ class Transaction(Base):
     transaction_date: Mapped[date] = mapped_column(Date)
     tax_year: Mapped[int] = mapped_column(SmallInteger)
     vendor: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    normalized_vendor: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    normalized_vendor: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
@@ -267,6 +267,7 @@ class Transaction(Base):
             ")",
             name="chk_txn_transfer_not_tax",
         ),
+        Index("ix_txn_normalized_vendor", "normalized_vendor"),
         Index(
             "ix_txn_org_date", "organization_id", "transaction_date",
             postgresql_where=text("deleted_at IS NULL"),

@@ -34,19 +34,23 @@ def is_secret_parameter_name(name: str) -> bool:
 def unsafe_secret_template_reason(template: str) -> str | None:
     """Why ``template``'s secret parameters can't be found safely in free text, or None.
 
-    The pattern is searched for in every string Sentry sends, so it must start with literal
-    text of its own: ``/{token}`` would match every path segment of 8 characters or more
-    (``/usr/local/lib`` read as ``/{token}/{token}/...``), and so would ``/{key}/{secret}``
-    or ``/{org_id}/{token}``. A secret ``:path`` parameter ends only at the end of the text.
+    The pattern is searched for in every string Sentry sends, so it must start with a whole
+    literal path segment of its own, one with no parameter and not glued to a secret:
+    ``/{token}`` would match every path segment of 8 characters or more (``/usr/local/lib`` read
+    as ``/{token}/{token}/...``), and so would ``/{key}/{secret}`` or ``/{org_id}/{token}``. A
+    few literal characters in front of the secret are not enough either: ``/v{api_key}`` and
+    ``/{org_id}-{token}`` would rewrite ``/venv/lib/vendored-dependencies/x.py``. So
+    ``/calendar/{token}.ics`` and ``/{org_id}/invites/{token}`` are safe. A secret ``:path``
+    parameter ends only at the end of the text.
     """
     secrets = [match for match in _PARAMETER.finditer(template) if is_secret_parameter_name(match.group(1))]
     if not secrets:
         return None
     if any(match.group(2) == "path" for match in secrets):
         return "a secret parameter with the path converter matches the rest of any text"
-    literal_prefix = _PARAMETER.sub("", template[: secrets[0].start()]).replace("/", "")
-    if not literal_prefix:
-        return "no literal text before its first secret parameter, so it would match any path segment"
+    whole_segments = template[: secrets[0].start()].split("/")[:-1]
+    if not any(segment and not _PARAMETER.search(segment) for segment in whole_segments):
+        return "no whole literal path segment before its first secret parameter, so it would match unrelated text"
     return None
 
 

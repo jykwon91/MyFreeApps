@@ -42,12 +42,8 @@ from platform_shared.core.secret_path_registry import (
     value_replacements,
 )
 from platform_shared.core.sentry_constants import UNSCRUBBED_EVENT_FIELDS
+from platform_shared.core.sentry_span_failsafe import withhold_span_urls
 from platform_shared.core.string_replacement import map_strings
-
-_FAILED_SPAN_NAME = "[Filtered]"
-# What a span whose scrub failed keeps nothing of: the URL, the name copied from it,
-# the request's headers (the Referer holds a page's URL).
-_UNSAFE_ATTRIBUTE_PREFIXES = ("url.", "http.request.header.", "http.url", "http.target", "http.route", "sentry.segment.name")
 
 
 def _rewriter(url: object) -> Callable[[str], str]:
@@ -85,10 +81,7 @@ def scrub_span_paths(span: SpanJSON, _hint: Hint) -> SpanJSON:
         _scrub_span(span)
     except Exception:
         capture_internal_exception(sys.exc_info())
-        span["name"] = _FAILED_SPAN_NAME
-        attributes = span.get("attributes", {})
-        for name in [name for name in attributes if name.startswith(_UNSAFE_ATTRIBUTE_PREFIXES)]:
-            del attributes[name]
+        withhold_span_urls(span)
     return span
 
 

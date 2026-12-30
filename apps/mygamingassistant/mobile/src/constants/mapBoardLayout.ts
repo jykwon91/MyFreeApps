@@ -5,6 +5,12 @@ export const LINEUP_THUMB_HEIGHT = 40;
 /** The map's picture above its lineups: small enough that the first lineup shows on a short phone. */
 export const MINIMAP_THUMB_SIZE = 120;
 
+/**
+ * The most a game's or map's name grows with the phone's text size. Past it a one-word name (VALORANT) is wider than its card
+ * and breaks mid-word; the tagline and every other line keep growing.
+ */
+export const CARD_TITLE_MAX_FONT_SCALE = 2;
+
 /** A map card's picture, and how many cards fit across. */
 export const MAP_CARD_PICTURE_SIZE = 48;
 export const MAP_COLUMNS = 2;

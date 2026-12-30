@@ -31,7 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.insurance_enums import PREMIUM_FREQUENCIES_SQL
 from app.db.base import Base
 
@@ -82,7 +82,7 @@ class InsurancePolicy(Base):
 
     # PII-adjacent — policy numbers can identify individuals with insurers.
     policy_number: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     key_version: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=1, server_default="1",

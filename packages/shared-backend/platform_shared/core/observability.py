@@ -24,9 +24,10 @@ from sentry_sdk.integrations.logging import (
     ignore_logger,
     ignore_logger_for_events,
 )
-from sentry_sdk.types import Event, Hint
+from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint, Log, SpanJSON
 
 from platform_shared.core.client_error_constants import CLIENT_ERROR_LOGGER_NAME
+from platform_shared.core.http_client_logging import quiet_http_client_loggers
 from platform_shared.core.sentry_constants import SENTRY_DATA_COLLECTION
 from platform_shared.core.sentry_database_scrubbing import (
     scrub_breadcrumb,
@@ -35,6 +36,12 @@ from platform_shared.core.sentry_database_scrubbing import (
 )
 from platform_shared.core.sentry_path_scrubbing import scrub_event_paths, scrub_span_paths
 from platform_shared.core.sentry_sampling import sample_trace
+from platform_shared.core.sentry_url_scrubbing import (
+    scrub_breadcrumb_urls,
+    scrub_event_urls,
+    scrub_log_urls,
+    scrub_span_urls,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -72,16 +79,29 @@ def _drop_known_noise(event: Event, _hint: Hint) -> Event | None:
 
 
 def _before_send(event: Event, hint: Hint) -> Event | None:
-    """The ``before_send`` chain: drop known noise, take secret path values out, then
-    summarise database errors.
+    """The ``before_send`` chain: drop known noise, take secret path values out,
+    summarise database errors, then reduce the URLs left in the text.
 
     The noise filter is deleted when the Sentry plan is upgraded; the scrubbers
-    stay. Keep the database scrubber the last step, whatever filters are added
-    or removed above it, so no event reaches Sentry without passing through it.
+    stay. The URL scrubber is the last step because it only removes text: nothing
+    the database scrubber re-formats from the log record can bring a URL back.
     """
     if _drop_known_noise(event, hint) is None:
         return None
-    return scrub_event(scrub_event_paths(event, hint), hint)
+    return scrub_event_urls(scrub_event(scrub_event_paths(event, hint), hint), hint)
+
+
+def _before_breadcrumb(crumb: Breadcrumb, hint: BreadcrumbHint) -> Breadcrumb | None:
+    scrubbed = scrub_breadcrumb(crumb, hint)
+    return None if scrubbed is None else scrub_breadcrumb_urls(scrubbed, hint)
+
+
+def _before_send_span(span: SpanJSON, hint: Hint) -> SpanJSON:
+    return scrub_span_urls(scrub_span_paths(span, hint), hint)
+
+
+def _before_send_log(log: Log, hint: Hint) -> Log:
+    return scrub_log_urls(scrub_log(log, hint), hint)
 
 
 class SentryNotConfiguredError(RuntimeError):
@@ -106,6 +126,8 @@ def init_sentry(*, dsn: str, environment: str) -> None:
         SentryNotConfiguredError: If ``environment="production"`` and
             ``dsn`` is empty.
     """
+    # httpx's INFO line holds the whole URL; it is never produced, in any app, Sentry or not.
+    quiet_http_client_loggers()
     if not dsn:
         if environment == _PROD_ENV:
             raise SentryNotConfiguredError(
@@ -150,12 +172,13 @@ def init_sentry(*, dsn: str, environment: str) -> None:
             traces_sampler=sample_trace,
             environment=environment,
             integrations=[logging_integration],
-            # Database error messages carry row values and bound parameters:
-            # every event, breadcrumb and Sentry log is scrubbed of them.
+            # Database error messages carry row values and bound parameters, and
+            # URLs carry secrets and what a user typed: every event, breadcrumb,
+            # span and Sentry log is scrubbed of them.
             before_send=_before_send,
-            before_breadcrumb=scrub_breadcrumb,
-            before_send_span=scrub_span_paths,
-            before_send_log=scrub_log,
+            before_breadcrumb=_before_breadcrumb,
+            before_send_span=_before_send_span,
+            before_send_log=_before_send_log,
         )
     except Exception:
         logger.warning(

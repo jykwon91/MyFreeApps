@@ -48,6 +48,7 @@ from sqlalchemy.pool import StaticPool
 install_fast_password_helper()
 
 import app.models  # noqa: F401 — registers every table before the patch below
+import tests.postgres_metadata  # noqa: F401 — copies the models' metadata before the patch below
 from app.core.audit import AUDIT_CONFIG
 from app.db.base import Base
 from app.models.organization.organization import Organization

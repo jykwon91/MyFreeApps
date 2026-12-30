@@ -1,3 +1,4 @@
+require("../../../packages/shared-core/test-support/pinTestEnvironment.cjs");
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 
 // These publish ES modules to React Native's export condition, which is the one Jest

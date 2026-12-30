@@ -20,12 +20,14 @@ from platform_shared.core.client_error_constants import CLIENT_ERROR_LOGGER_NAME
 from platform_shared.core.database_error_summary import summarize_database_error
 from platform_shared.core.observability import (
     SentryNotConfiguredError,
+    _before_breadcrumb,
     _before_send,
+    _before_send_log,
+    _before_send_span,
     _drop_known_noise,
     init_sentry,
 )
 from platform_shared.core.sentry_constants import SENTRY_DATA_COLLECTION, TRACE_ROOT_SAMPLE_RATE
-from platform_shared.core.sentry_database_scrubbing import scrub_breadcrumb, scrub_log
 from platform_shared.core.sentry_sampling import sample_trace
 from tests.database_error_samples import PROBE_VALUE, unique_violation
 from tests.probe_logger import probe_logger
@@ -91,10 +93,11 @@ class TestSentryInit:
         assert mock_init.call_args.kwargs["before_send"] is _before_send
 
     @patch("platform_shared.core.observability.sentry_sdk.init")
-    def test_breadcrumb_and_log_scrubbers_wired(self, mock_init: MagicMock) -> None:
+    def test_breadcrumb_span_and_log_scrubbers_wired(self, mock_init: MagicMock) -> None:
         init_sentry(dsn="https://x@y/1", environment="production")
-        assert mock_init.call_args.kwargs["before_breadcrumb"] is scrub_breadcrumb
-        assert mock_init.call_args.kwargs["before_send_log"] is scrub_log
+        assert mock_init.call_args.kwargs["before_breadcrumb"] is _before_breadcrumb
+        assert mock_init.call_args.kwargs["before_send_span"] is _before_send_span
+        assert mock_init.call_args.kwargs["before_send_log"] is _before_send_log
 
 
 class TestBeforeSendChain:
