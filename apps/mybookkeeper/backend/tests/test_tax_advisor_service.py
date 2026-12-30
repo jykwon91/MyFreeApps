@@ -430,3 +430,77 @@ class TestGenerateAdviceIntegration:
             )
 
         assert [s.title for s in result.suggestions] == ["Unable to analyze tax data"]
+
+
+class TestPayloadSentToClaude:
+    """The exact text handed to the Claude client holds no identifiers."""
+
+    @pytest.mark.asyncio
+    async def test_no_identifiers_reach_the_client_and_advice_data_does(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        prop = _make_property(
+            test_org, test_user, name="Test Property 1",
+            address="100 Test St, Testville, TX 78701",
+        )
+        db.add(prop)
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, amount=Decimal("321.00"),
+            vendor="Test Plumber 000-00-1234", description="invoice for 000000000",
+        ))
+        await db.flush()
+        form = TaxFormInstance(
+            id=uuid.uuid4(), tax_return_id=tax_return.id, form_name="1099_nec",
+            source_type="extracted", issuer_name="Test Payer LLC",
+            issuer_ein="00-0000000",
+        )
+        db.add(form)
+        await db.flush()
+        for field_id, label, kwargs in [
+            ("recipient_tin", "Recipient TIN", {"value_text": "000-00-5678"}),
+            ("employee_ssn", "Employee SSN", {"value_text": "000-00-4321"}),
+            ("issuer_ein", "Issuer EIN", {"value_text": "00-0000000"}),
+            ("box_1", "Box 1", {"value_numeric": Decimal("4567.00")}),
+        ]:
+            db.add(TaxFormField(
+                id=uuid.uuid4(), form_instance_id=form.id,
+                field_id=field_id, field_label=label, **kwargs,
+            ))
+        db.add(TaxFormInstance(
+            id=uuid.uuid4(), tax_return_id=tax_return.id, form_name="schedule_e",
+            source_type="computed", instance_label="Test Property 000-00-9999",
+        ))
+        db.add(TaxFormInstance(
+            id=uuid.uuid4(), tax_return_id=tax_return.id, form_name="form_4562",
+            source_type="computed", issuer_name="Computed Only Marker",
+        ))
+        await db.commit()
+
+        mock_response = MagicMock()
+        mock_response.content = []
+        mock_response.usage = None
+        create = AsyncMock(return_value=mock_response)
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+
+        with (
+            patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
+            patch("app.services.tax.tax_advisor_service.AsyncSessionLocal", _fake),
+            patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
+            patch.object(tax_advisor_claude, "_create_with_backoff", create),
+        ):
+            await tax_advisor_service.generate_advice(test_org.id, tax_return.id, test_user.id)
+
+        sent = create.await_args.kwargs["messages"][0]["content"]
+        for identifier in ("000-00-1234", "000-00-5678", "000-00-4321", "00-0000000",
+                           "000000000", "100 Test St", "000-00-9999"):
+            assert identifier not in sent
+        assert "Computed Only Marker" not in sent
+        assert "Test Property ***-**-9999" in sent
+        for kept in ("Test Property 1", "Testville, TX 78701", "321.0", "4567.0",
+                     "Test Payer LLC", "Test Plumber", "2025", "short_term"):
+            assert kept in sent
