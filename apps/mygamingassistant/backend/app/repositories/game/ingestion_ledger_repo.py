@@ -312,7 +312,9 @@ async def idle_abandoned_chapters(db: AsyncSession, *, idle_for: timedelta) -> l
     """(video id, chapter start) of the abandoned chapters nothing has touched for ``idle_for``.
 
     Left out: a chapter some lineup row names (its objects are in use), however it came about.
-    Judged on the database clock.
+    Judged on the database clock. The rows come back locked (``FOR UPDATE``) until the caller's
+    transaction ends: a reset or a claim of one of them waits, so it can't re-ingest the chapter
+    between this read and the caller's delete.
     """
     has_lineup = (
         select(Lineup.id)
@@ -330,6 +332,7 @@ async def idle_abandoned_chapters(db: AsyncSession, *, idle_for: timedelta) -> l
             ~has_lineup,
         )
         .order_by(IngestionChapter.youtube_video_id, IngestionChapter.chapter_start_seconds)
+        .with_for_update(of=IngestionChapter)
     )
     return [(video_id, start) for video_id, start in rows.all()]
 

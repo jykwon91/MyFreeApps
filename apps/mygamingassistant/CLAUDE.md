@@ -86,8 +86,12 @@ Domain: `mygamingassistant.myfreeapps.org`
   failure `error_code` (what the UI routes on: Retry, Edit scope, or none) plus a short reason. A sync
   fails only when it stops early or every new video failed to fetch; private/deleted/members-only
   entries are skipped (`skipped_count`), not errors; chapters whose last attempt this sync used are
-  `abandoned_count` (retried only after `python -m app.cli reset-ingestion-chapter`; the `pending/` objects they left in
-  storage are listed by `python -m app.cli sweep-abandoned-frames` and deleted only with `--delete`, for chapters idle a day). At most one queued/running job per source (partial unique index), so pressing
+  `abandoned_count` (retried only after `python -m app.cli reset-ingestion-chapter`). The `pending/` objects abandoned
+  chapters left in storage are swept by `docker compose -f apps/mygamingassistant/docker-compose.yml exec api python -m app.cli sweep-abandoned-frames [--delete]`
+  (the `MINIO_*` settings of the environment it runs in name the bucket). Without `--delete` it prints `  would delete <key>` lines and
+  `Dry run, nothing deleted: N object(s) of M abandoned chapter(s) would be deleted.`; with it, `  deleting <key>` for every key before any
+  is removed, `  FAILED <key>` for each one storage refused (exit 1; re-run retries), then `Deleted N object(s) of M abandoned chapter(s); K could not be deleted.`
+  Only chapters idle a day, none a lineup names; their rows stay locked while it runs, so a reset or sync waits. At most one queued/running job per source (partial unique index), so pressing
   Sync again returns the running job. The API button and the scheduler both go through
   `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
   next read or started (`app/core/source_sync_job_constants.py`).

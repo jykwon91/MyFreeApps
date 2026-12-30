@@ -12,7 +12,7 @@ Deleting from storage cannot be undone, so the sweep reports by default and dele
 """
 from __future__ import annotations
 
-import logging
+from collections.abc import Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,15 +21,20 @@ from app.core.storage import StorageClient
 from app.repositories.game import ingestion_ledger_repo
 from app.services.ingestion.frame_sweep_result import FrameSweepResult
 
-logger = logging.getLogger(__name__)
-
 
 def chapter_prefix(video_id: str, start_seconds: int) -> str:
     return f"pending/{video_id}/{start_seconds}-"
 
 
-async def sweep_abandoned_frames(db: AsyncSession, storage: StorageClient, *, delete: bool) -> FrameSweepResult:
+async def sweep_abandoned_frames(
+    db: AsyncSession, storage: StorageClient, *, delete: bool, announce: Callable[[str], None]
+) -> FrameSweepResult:
     """Find (and with ``delete`` remove) the leftover objects of every long-abandoned chapter.
+
+    Every key is passed to ``announce`` after listing and before anything is deleted, so the caller
+    has the full list even if a delete raises part way. The chapters' rows stay locked
+    (``FOR UPDATE``) while the session stays open: a reset or a claim of one of them waits until
+    the caller ends the session, so objects a re-ingest just wrote are never swept.
 
     Runs once from the command line, so the storage client's blocking calls are fine here.
     """
@@ -37,13 +42,9 @@ async def sweep_abandoned_frames(db: AsyncSession, storage: StorageClient, *, de
     chapters = await ingestion_ledger_repo.idle_abandoned_chapters(db, idle_for=ABANDONED_SWEEP_IDLE)
     result.chapters = len(chapters)
     for video_id, start in chapters:
-        keys = storage.list_keys(chapter_prefix(video_id, start))
-        for key in keys:
-            logger.info(
-                "%s abandoned chapter object: video_id=%s chapter_start=%d key=%s",
-                "Deleting" if delete else "Would delete", video_id, start, key,
-            )
-        result.keys.extend(keys)
+        result.keys.extend(storage.list_keys(chapter_prefix(video_id, start)))
+    for key in result.keys:
+        announce(key)
     if delete and result.keys:
         result.failed = storage.delete_files(result.keys)
         result.deleted = len(result.keys) - len(result.failed)

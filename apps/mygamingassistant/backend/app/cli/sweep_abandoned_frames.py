@@ -9,14 +9,16 @@ from app.services.ingestion import abandoned_frame_sweep
 async def run_sweep_abandoned_frames(*, delete: bool) -> int:
     """List the leftover storage objects of abandoned chapters; with ``--delete`` remove them. Exit code.
 
-    Without ``--delete`` it only prints the keys. Deleting is permanent, and it goes to the bucket
-    this environment's MINIO_* settings name, so run it where those point at the bucket you mean.
-    Exit 1 when a delete failed (re-running retries those).
+    Without ``--delete`` it prints ``would delete`` lines and nothing else happens. With it, each key
+    is printed as ``deleting`` before any is deleted (so a crash part way leaves the list), then a
+    ``FAILED`` line for each key storage refused, and exit 1 (re-running retries those). Deleting is
+    permanent and goes to the bucket this environment's MINIO_* settings name.
     """
+    verb = "deleting" if delete else "would delete"
     async with AsyncSessionLocal() as db:
-        result = await abandoned_frame_sweep.sweep_abandoned_frames(db, get_storage(), delete=delete)
-    for key in result.keys:
-        print(f"  {'deleted' if delete else 'would delete'} {key}")
+        result = await abandoned_frame_sweep.sweep_abandoned_frames(
+            db, get_storage(), delete=delete, announce=lambda key: print(f"  {verb} {key}", flush=True)
+        )
     for key in result.failed:
         print(f"  FAILED {key}")
     print(result.summary())

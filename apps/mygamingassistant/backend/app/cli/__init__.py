@@ -465,6 +465,9 @@ def main() -> None:
         sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
     elif command == "sweep-abandoned-frames" and sys.argv[2:] in ([], ["--delete"]):
         sys.exit(asyncio.run(run_sweep_abandoned_frames(delete=bool(sys.argv[2:]))))
+    elif command == "sweep-abandoned-frames":
+        print(f"Unknown argument(s) {sys.argv[2:]!r}. Usage: python -m app.cli sweep-abandoned-frames [--delete]")
+        sys.exit(1)
     elif command == "discord-register-commands":
         sys.exit(_run_discord_register_commands())
     elif command == "discord-sync-emojis":
