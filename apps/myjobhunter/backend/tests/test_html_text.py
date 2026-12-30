@@ -77,4 +77,34 @@ def test_a_tag_with_no_closing_bracket_is_left_as_text() -> None:
 
 
 def test_block_tags_match_whole_names_only() -> None:
-    assert html_to_text("a<pre>b</pre>c<br/>d<h2 class='x'>e") == "abc d e"
+    assert html_to_text("a<span>b</span>c<link>d<br/>e<h2 class='x'>f") == "abcd e f"
+
+
+def test_pre_and_table_and_list_wrappers_separate_words() -> None:
+    assert html_to_text("<pre>Responsibilities</pre>Build things") == "Responsibilities Build things"
+    assert html_to_text("<table><tr><td>Location</td><td>NYC</td></tr><tr><th>Level</th><td>Senior</td></tr></table>") == "Location NYC Level Senior"
+    assert html_to_text("<ul><li>A</li></ul>x<ol><li>B</li></ol>y") == "A x B y"
+
+
+@pytest.mark.parametrize(
+    ("markup", "expected"),
+    [
+        ("<!-- <p>x</p> -->y", "y"),
+        ("<!-- a > b -->y", "y"),
+        ("<!-- <p>old text</p> --><p>new</p>", "new"),
+        ("<!-- <script> -->ok<!-- </script> -->", "ok"),
+        ("<!--[if mso]><p>msonly</p><![endif]-->after", "after"),
+        ("a<!-->b", "ab"),
+        ("a<!--->b", "ab"),
+        ("a<!-- unclosed <b>b</b> c", "ab c"),
+    ],
+)
+def test_comments_are_dropped_whole(markup: str, expected: str) -> None:
+    assert html_to_text(markup) == expected
+
+
+def test_an_oversized_numeric_reference_stays_as_text() -> None:
+    huge = "&#" + "9" * 5000
+    assert html_to_text(f"<p>a {huge} &amp; b &#x41;</p>") == f"a {huge} & b A"
+    assert html_to_text("x &#xFFFFFFFFFF; y") == "x &#xFFFFFFFFFF; y"
+    assert html_to_text("&#65; &#0000065;") == "A A"

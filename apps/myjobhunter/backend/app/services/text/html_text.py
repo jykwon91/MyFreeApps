@@ -5,14 +5,27 @@ import html
 import re
 
 # A tag opens at ``<`` followed by a letter, ``/``, ``!`` or ``?``; any other ``<``
-# ("Salary < $100k") is prose. Group 1 is a ``/``, group 2 the tag name.
-_TAG_START_RE = re.compile(r"<(/?)([A-Za-z]\w*)|<[!?]")
-_BLOCK_TAGS = frozenset({"p", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div", "section", "article"})
+# ("Salary < $100k") is prose. A comment (``<!--`` to ``-->``) is dropped whole. Group 1
+# is a ``/``, group 2 the tag name.
+_TAG_START_RE = re.compile(r"<(/?)([A-Za-z]\w*)|<!--|<[!?]")
+_BLOCK_TAGS = frozenset(
+    {
+        "p", "br", "hr", "pre", "div", "section", "article", "header", "footer", "main", "nav", "aside",
+        "h1", "h2", "h3", "h4", "h5", "h6",
+        "ul", "ol", "li", "dl", "dt", "dd",
+        "table", "tr", "td", "th",
+        "blockquote", "figure", "form", "fieldset", "address", "details", "summary",
+    }
+)
 _NON_TEXT_CLOSE_RES = {
     name: re.compile(rf"</{name}\s*>", re.IGNORECASE) for name in ("script", "style")
 }
 _WHITESPACE_RE = re.compile(r"\s{2,}")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
+# A numeric character reference with more significant digits than any code point has
+# (``&#`` plus 9+ decimal or ``&#x`` plus 8+ hex digits). ``html.unescape`` raises
+# ValueError on one past Python's integer-string limit (~4,300 digits).
+_OVERSIZED_CHAR_REF_RE = re.compile(r"&#(?:0*[1-9][0-9]{8,}|[xX]0*[1-9a-fA-F][0-9a-fA-F]{7,});?")
 
 
 def _strip_tags(markup: str, separator: str) -> str:
@@ -29,11 +42,20 @@ def _strip_tags(markup: str, separator: str) -> str:
     unclosed: set[str] = set()
     while True:
         start = _TAG_START_RE.search(markup, pos)
-        end = markup.find(">", start.start() + 1) if start else -1
-        if end == -1:
+        if start is None:
             pieces.append(markup[pos:])
             break
         pieces.append(markup[pos : start.start()])
+        if start.group().startswith("<!--") and "<!--" not in unclosed:
+            close = markup.find("-->", start.start() + 2)
+            if close != -1:
+                pos = close + 3
+                continue
+            unclosed.add("<!--")
+        end = markup.find(">", start.start() + 1)
+        if end == -1:
+            pieces.append(markup[start.start() :])
+            break
         pos = end + 1
         name = (start.group(2) or "").lower()
         if name in _NON_TEXT_CLOSE_RES and not start.group(1) and name not in unclosed:
@@ -47,6 +69,11 @@ def _strip_tags(markup: str, separator: str) -> str:
     return "".join(pieces)
 
 
+def _unescape(text: str) -> str:
+    """``html.unescape``, leaving an oversized numeric reference as literal text."""
+    return html.unescape(_OVERSIZED_CHAR_REF_RE.sub(lambda m: "&amp;" + m.group()[1:], text))
+
+
 def html_to_text(markup: str, *, keep_line_breaks: bool = False) -> str:
     """Strip tags, decode entities and collapse whitespace.
 
@@ -55,13 +82,14 @@ def html_to_text(markup: str, *, keep_line_breaks: bool = False) -> str:
     adjacent paragraphs and list items don't run their words together; with
     ``keep_line_breaks`` they become newlines instead, runs of blank lines
     shrink to one, and spaces inside a line are left alone (the prompt reads
-    paragraph structure). A ``<`` that doesn't start a tag stays as text.
+    paragraph structure). Comments are dropped whole (an unclosed one drops only its opener). A ``<`` that
+    doesn't start a tag stays as text.
     Entities are decoded once, after the tags are gone, so an escaped ``&lt;``
     in the text can't turn into a tag and ``&amp;lt;`` reads as the literal
     text ``&lt;``. A no-break space becomes a plain space.
     """
     text = _strip_tags(markup, "\n" if keep_line_breaks else " ")
-    text = html.unescape(text).replace("\xa0", " ")
+    text = _unescape(text).replace("\xa0", " ")
     if keep_line_breaks:
         return _BLANK_LINES_RE.sub("\n\n", text).strip()
     return _WHITESPACE_RE.sub(" ", text).strip()

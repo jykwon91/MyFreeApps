@@ -24,15 +24,17 @@ _HOSTILE_UNITS = {
     "unclosed_tag_names": "<a ",
     "script_opens_with_one_stray_close": "<script></ script >",
     "unclosed_comment": "<!--",
+    "closed_comment_with_gt": "<!-- a > b -->",
+    "comment_openers_then_close": "<!--<!--<!-->",
 }
 
 
 def _best_time(fn: Callable[[], object]) -> float:
     best = float("inf")
     for _ in range(_ATTEMPTS):
-        started = time.perf_counter()
+        started = time.process_time()
         fn()
-        best = min(best, time.perf_counter() - started)
+        best = min(best, time.process_time() - started)
     return best
 
 
