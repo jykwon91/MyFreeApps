@@ -19,6 +19,8 @@ _CHILD = Table(
     UniqueConstraint("email", "tag"),
 )
 _NAMED_INDEX = Index("ix_child_email", _CHILD.c.email)
+_UNNAMED_FK = ForeignKeyConstraint(["parent_id"], ["parent.id"])
+_CHILD.append_constraint(_UNNAMED_FK)
 _UNNAMED_UNIQUE = next(c for c in _CHILD.constraints if isinstance(c, UniqueConstraint))
 
 _CASES = [
@@ -42,10 +44,11 @@ _CASES = [
         ("add_constraint", _UNNAMED_UNIQUE), ("add_constraint", "child", "(email, tag)"), id="unnamed-unique"
     ),
     pytest.param(
-        ("add_fk", next(iter(_CHILD.foreign_key_constraints))),
+        ("add_fk", next(fk for fk in _CHILD.foreign_key_constraints if fk.name == "fk_child_parent")),
         ("add_fk", "child", "fk_child_parent"),
         id="named-fk",
     ),
+    pytest.param(("add_fk", _UNNAMED_FK), ("add_fk", "child", "(parent_id)"), id="unnamed-fk"),
 ]
 
 

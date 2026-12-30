@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 import pytest
-from sqlalchemy import Column, Integer, MetaData, String, Table
+from sqlalchemy import Column, ForeignKey, Integer, MetaData, String, Table
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from platform_shared.testing.models_match_migrations import assert_models_match_migrations
@@ -62,3 +62,27 @@ async def test_include_object_hides_what_it_refuses(migrated: AsyncEngine) -> No
         return not (type_ == "column" and name == "kept")
 
     await assert_models_match_migrations(migrated, _models(), include_object=refuse_kept)
+
+
+async def test_known_drift_for_one_unnamed_foreign_key_does_not_hide_another() -> None:
+    engine = create_async_engine("sqlite+aiosqlite://")
+    database = MetaData()
+    Table("parent", database, Column("id", Integer, primary_key=True))
+    Table("child", database, Column("id", Integer, primary_key=True), Column("a_id", Integer), Column("b_id", Integer))
+    async with engine.begin() as connection:
+        await connection.run_sync(database.create_all)
+    models = MetaData()
+    Table("parent", models, Column("id", Integer, primary_key=True))
+    Table(
+        "child",
+        models,
+        Column("id", Integer, primary_key=True),
+        Column("a_id", Integer, ForeignKey("parent.id")),
+        Column("b_id", Integer, ForeignKey("parent.id")),
+    )
+    drift = {("add_fk", "child", "(a_id)"): "a_id's foreign key needs a migration"}
+    try:
+        with pytest.raises(AssertionError, match=r"\('add_fk', 'child', '\(b_id\)'\)"):
+            await assert_models_match_migrations(engine, models, known_drift=drift)
+    finally:
+        await engine.dispose()

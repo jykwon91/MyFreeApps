@@ -19,6 +19,9 @@ Modules
   declare with the ones in a database migrated to ``head``, both ways: each model CHECK is there as written, and
   each database CHECK is on a model or listed with a reason (alembic's own comparison ignores CHECK bodies).
   Every app backend calls ``assert_checks_match_database`` from ``tests/test_check_constraints_match_migrations.py``.
+- ``models_match_migrations`` / ``model_migration_difference``: ``assert_models_match_migrations(engine, metadata,
+  known_drift=...)`` walks alembic's ``compare_metadata`` against a migrated database and names each difference as
+  ``(operation, table, column / index / constraint)``; an app's ``tests/test_models_match_migrations.py`` calls it.
 - ``sqlite_metadata``: makes PostgreSQL-only column types work in SQLite tests.
 - ``audited_write_case``: runs a repository write on a seeded row and checks
   the ``audit_logs`` rows it left (table, record id, operation, fields, actor).

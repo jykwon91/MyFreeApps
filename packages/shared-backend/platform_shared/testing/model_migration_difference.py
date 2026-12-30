@@ -17,6 +17,6 @@ def difference_key(operation: tuple) -> ModelMigrationDifference:
     item = operation[1]
     table = getattr(item, "table", item)
     name = getattr(item, "name", None)
-    if kind.endswith(("_index", "_constraint")) and name is None:
+    if kind.endswith(("_index", "_constraint", "_fk")) and name is None:
         name = "(" + ", ".join(column.name for column in item.columns) + ")"
     return (kind, getattr(table, "name", None), name if table is not item else None)
