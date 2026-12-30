@@ -166,18 +166,33 @@ async def refuse_past_real_ceiling(budget: AiBudget) -> None:
     call never ran is handed back first (``refund`` keeps a spent one). The overshoot is bounded
     by the calls in flight: up to ``_PREFETCH_CONCURRENCY`` (5) for a preparation's prefetch, one
     for any other job, plus reservations made together (bounded by the estimate bucket).
+
+    The refund state is read again after the ledger read: another call of the same request can
+    refund the shared charge while this one waits on the database, and the caller's budget check
+    ran before that wait. The caller notes its call with no ``await`` after this returns, so no
+    refund can land between this check and the note.
     """
     day = utc_today()
     async with unit_of_work() as db:
         superuser = await user_repo.is_superuser(db, budget.user_id)
         spent = await real_spend_ledger.spent_micro_usd(db, day)
+    if isinstance(budget, AiQuotaCharge) and budget.refund_state.refunded:
+        logger.info(
+            "ai quota: the charge was refunded during the ceiling check; call refused user_id=%s kind=%s",
+            budget.user_id, budget.kind.value,
+        )
+        raise _ceiling_reached()
     if spent < _global_cap_micro_usd(superuser=superuser):
         return
     logger.warning("ai quota: real spend reached the daily ceiling; Claude call refused user_id=%s", budget.user_id)
     if isinstance(budget, AiQuotaCharge):
         await refund(budget)
+    raise _ceiling_reached()
+
+
+def _ceiling_reached() -> AiQuotaExceeded:
     retry_after = seconds_until_utc_midnight(datetime.now(timezone.utc))
-    raise AiQuotaExceeded(
+    return AiQuotaExceeded(
         code=AI_GLOBAL_QUOTA_CODE, message=ai_capacity_message(format_duration(retry_after)),
         retry_after_seconds=retry_after,
     )
