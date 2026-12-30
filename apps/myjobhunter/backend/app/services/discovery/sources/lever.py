@@ -27,6 +27,9 @@ Key design decisions
   → ``Stripe Inc``).  Not perfect but better than the raw slug in the
   card UI.  The operator can later link the job to a Company record which
   has the canonical name.
+- **Salary** — a posting's optional ``salaryRange`` is mapped by
+  ``lever_salary``: amounts, currency and period as the posting gave them, or
+  all ``None`` when any of them can't be stated.
 - **createdAt is epoch milliseconds** in Lever's v0 API.
 
 Per ``rules/check-third-party-error-codes.md``: HTTP status + response
@@ -48,6 +51,7 @@ from tenacity import (
 
 from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TYPE
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
+from app.services.discovery.sources.lever_salary import lever_salary_fields
 from app.services.text.html_text import html_to_text
 
 logger = logging.getLogger(__name__)
@@ -275,10 +279,7 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         # Expiry for Lever is detected by disappearance from the feed (the
         # fetch service sets ``expired_at`` on rows that stop appearing).
         "source_expires_at": None,
-        "salary_min": None,
-        "salary_max": None,
-        "salary_currency": None,
-        "salary_period": None,
+        **lever_salary_fields(raw),
         "raw_payload": raw,
     }
 

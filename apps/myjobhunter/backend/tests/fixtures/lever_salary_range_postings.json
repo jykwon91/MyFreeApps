@@ -1,0 +1,101 @@
+[
+  {
+    "id": "eaed6a3e-1c38-4ca3-81de-5c470b85d2f0",
+    "text": "Business Development Representative",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/eaed6a3e-1c38-4ca3-81de-5c470b85d2f0",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "min": 80000,
+      "max": 95000,
+      "currency": "USD",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "id": "ebcb60c4-d1e8-4d6f-abf8-893c1cd90861",
+    "text": "Global Operations Specialist",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/ebcb60c4-d1e8-4d6f-abf8-893c1cd90861",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "currency": "USD",
+      "interval": "per-hour-wage",
+      "min": 24.5,
+      "max": 29
+    }
+  },
+  {
+    "id": "a086e742-7817-4abf-a22f-d00d10567bc6",
+    "text": "Platform Engineer",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/a086e742-7817-4abf-a22f-d00d10567bc6",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "currency": "CAD",
+      "interval": "per-year-salary",
+      "min": 107800,
+      "max": 128300
+    }
+  },
+  {
+    "id": "fefd423f-f72e-47ff-907e-a28228e3f38e",
+    "text": "Senior Financial Crime Manager, UK",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/fefd423f-f72e-47ff-907e-a28228e3f38e",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "max": 80000,
+      "min": 50000,
+      "currency": "GBP",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "id": "95383357-52c0-4e8c-95fb-d84d89051e26",
+    "text": "Financial Crimes Analyst (Global), Malta",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/95383357-52c0-4e8c-95fb-d84d89051e26",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "min": 35000,
+      "max": 40000,
+      "currency": "EUR",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "id": "d107cf92-5b07-468a-a521-48cb7c6513ce",
+    "text": "Warehouse Team Member, $22/hr",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/d107cf92-5b07-468a-a521-48cb7c6513ce",
+    "descriptionPlain": "Role description.",
+    "salaryRange": {
+      "min": 22,
+      "max": 22,
+      "currency": "USD",
+      "interval": "bi-week-salary"
+    }
+  },
+  {
+    "id": "371d9d87-3684-4acb-b73c-202855b329a6",
+    "text": "Senior / Lead Analyst, Customer Insights",
+    "categories": {
+      "location": "Remote"
+    },
+    "hostedUrl": "https://jobs.lever.co/example/371d9d87-3684-4acb-b73c-202855b329a6",
+    "descriptionPlain": "Role description."
+  }
+]
