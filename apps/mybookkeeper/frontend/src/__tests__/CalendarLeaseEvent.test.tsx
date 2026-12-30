@@ -196,7 +196,7 @@ describe("lease source registration", () => {
   });
 
   it("has its own color rather than the unknown-source fallback", () => {
-    expect(getSourceColor("lease")).not.toBe(getSourceColor("some-new-channel"));
+    expect(getSourceColor("lease", "light")).not.toBe(getSourceColor("some-new-channel", "light"));
   });
 
   it("reads as 'Tenant' in the legend", () => {
