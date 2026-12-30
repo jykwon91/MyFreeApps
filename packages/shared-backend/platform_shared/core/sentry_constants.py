@@ -42,8 +42,10 @@ SENTRY_DATA_COLLECTION: Final[DataCollectionUserOptions] = {
     "stack_frame_variables": False,
 }
 
+# The span of a request or websocket this app serves.
+INBOUND_REQUEST_SPAN_OPS: Final = frozenset({OP.HTTP_SERVER, OP.WEBSOCKET_SERVER})
 # Only a request or websocket starts a new trace, and one in ten is kept.
-TRACE_ROOT_OPS: Final = frozenset({OP.HTTP_SERVER, OP.WEBSOCKET_SERVER})
+TRACE_ROOT_OPS: Final = INBOUND_REQUEST_SPAN_OPS
 TRACE_ROOT_SAMPLE_RATE: Final = 0.1
 
 # A path parameter carries a secret when one of the parts of its name (split on
@@ -108,4 +110,8 @@ UNSAFE_SPAN_ATTRIBUTE_PREFIXES: Final = (
 # Names whose value is a URL fragment: it never reaches a server, so only a user's own
 # pasted link or a client-side router holds one, and none of it is worth sending.
 URL_FRAGMENT_KEYS: Final = frozenset({"http.fragment", "url.fragment"})
-HTTP_CLIENT_SPAN_OP: Final = "http.client"
+# The attribute of an inbound request's span that holds the request's own URL: its path is
+# ``sentry_path_scrubbing``'s, as the event's ``request.url`` is, so its ids stay readable.
+INBOUND_REQUEST_URL_ATTRIBUTE: Final = "url.full"
+# Attributes holding a URL's path alone, which ``scrub_urls_in_text`` can't recognise.
+URL_PATH_SPAN_ATTRIBUTES: Final = ("url.path", "http.target")

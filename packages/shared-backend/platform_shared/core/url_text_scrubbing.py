@@ -13,7 +13,8 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
 
 - the host and the path's literal segments stay, so the report still says which
   service and endpoint failed;
-- a path segment with a mailbox in it (something before an ``@``, once percent-decoded) is replaced whole by
+- a path segment with a mailbox in it (something before an ``@``, once percent-decoded as
+  many times as it was encoded: ``%40``, ``%2540``) is replaced whole by
   ``{redacted}``: it is a mailbox, or a mailbox's id;
 - inside any other segment, each run of token characters (letters, digits, ``_ ~ % + -``, and a base64 ``=`` ending),
   whatever surrounds it (a dot, ``;``, ``|``, a bracket), that looks like a
@@ -24,28 +25,36 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
 - the fragment and the credentials are dropped.
 
 Covered: ``http``, ``https``, ``webcal`` and ``ftp`` URLs (and their ``s`` forms) written
-out with their scheme, wherever they sit in a string; a calendar import accepts only
-``http`` and ``https`` (``url_safety``). Not covered: a scheme-relative ``//host/path``,
-a URL with no scheme, and the name or attributes of a span that isn't an ``http.client``
-span (a custom span an app starts around a URL keeps what the app put in it).
+out with their scheme, and scheme-relative ones (``//cdn.example.com/x``, a ``//`` with a
+dotted host or ``localhost`` after it), wherever they sit in a string; a calendar import accepts
+only ``http`` and ``https`` (``url_safety``). Every span's name and attributes get the rule
+(``sentry_url_scrubbing``), an app's own spans included. Not covered: a URL with no scheme
+(``www.vrbo.com/icalendar/<secret>.ics``) or a scheme-relative one with an IPv6 host. Telling
+a scheme-less URL from other text means guessing that a dotted word before a ``/`` is a host:
+over the repository's own text such a guess changes a quarter of what it matches, all of it
+not secret (image names ``ghcr.io/<owner>/<image>``, digests, account names), and every
+outgoing request has a scheme. A ``pathlib.Path`` is a file path, not a URL: it is sent as its
+``repr``, as a string holding the same path would be.
 
-A token shorter than ``URL_MIXED_TOKEN_MIN_LENGTH``, or a lowercase one the rule reads as
-a word, isn't recognised; a secret of that kind belongs in a route parameter named
-``token``, ``secret``... (see ``secret_path_registry``) or in a header.
+A token shorter than ``URL_MIXED_TOKEN_MIN_LENGTH``, or one of lowercase letters alone or digits
+alone, which the rule reads as a word or an id, isn't recognised: over the repository's own URLs
+every such run is a real word or id (``cscareerquestions``, ``wordprocessingml``, ``oauth2``, an 18-digit id),
+none a secret. A secret of that kind belongs in a route parameter named ``token``, ``secret``...
+(see ``secret_path_registry``) or in a header.
 
 Credentials are dropped. A password holding ``/``, ``?`` or ``#`` cuts the address short: the
 port then can't be read (``user:pa#ss@h/p``), or the address has credentials and an ``@`` in its
 path (``u:p@ss/w0rd@h/p``). Both are read from after the last ``@``, and the host found that way is
 kept only if it is a plain hostname with no token-like label, else it is ``[Filtered]``. An ``@``
 in a query or fragment never starts this, so ``https://h:8443/a?mail=x@y.com`` keeps its host. With credentials
-present, a host with a token-like label is ``[Filtered]`` too. Query names get the path-segment
+present, a host with a token-like label is ``[Filtered]`` too, as it may be a password's tail; a
+real one (``d111111abcdef8.cloudfront.net``) is lost with it, which is accepted. Query names get the path-segment
 rule, so a token, mailbox or base64 padding used as a name is replaced. Not caught: a password
 holding ``@`` or ``#`` with only a username before it (``u:a@b#c@h/p`` reads as ``https://b``;
 ``admin:2024#Spring@db.internal/p`` reads as ``https://admin:2024``), and a username and digits
 before a ``/`` (``u:123/abc@h/p`` and ``admin:2024/x@h/p`` read as host ``admin:2024``: a readable
 port, indistinguishable from ``h:8443/feed/jane@gmail.com``, so the username and leading digits
-survive). A mailbox percent-encoded twice (``%2540``) is not recognised. A wrong host read from a
-cut-short password shows at most an email's domain. A segment is a mailbox when something precedes its ``@``
+survive). A wrong host read from a cut-short password shows at most an email's domain. A segment is a mailbox when something precedes its ``@``
 (``jane@gmail.com``); a handle such as ``/users/@me`` is kept. Text such as ``a+b`` or ``x==``
 joined to a word is read as one run, so a ``+``-joined slug over 16 characters
 (``/search/new+york+city+hotels``) is replaced too; that over-redaction is accepted.
@@ -54,8 +63,9 @@ joined to a word is read as one run, so a ``+``-joined slug over 16 characters
 from __future__ import annotations
 
 import re
-from urllib.parse import SplitResult, unquote, urlsplit
+from urllib.parse import SplitResult, urlsplit
 
+from platform_shared.core.percent_decoding import fully_unquoted
 from platform_shared.core.sentry_constants import (
     URL_FILTERED_VALUE,
     URL_MIXED_TOKEN_MIN_LENGTH,
@@ -63,7 +73,15 @@ from platform_shared.core.sentry_constants import (
     URL_TOKEN_MIN_LENGTH,
 )
 
-_URL = re.compile(r"(?:https?|webcals?|ftps?)://[^\s'\"<>`]+", re.IGNORECASE)
+# A URL with its scheme, or a scheme-relative one (``//cdn.example.com/x``): a ``//`` that no
+# word, ``:`` or ``/`` precedes, whose authority has a dot in it or is ``localhost``, so a
+# regex (``//[^\n]*``), an XPath (``//button[...]``) or base64 (``AAAB//+``) is not one.
+_URL = re.compile(
+    r"(?:(?:https?|webcals?|ftps?):|(?<![\w:/])(?=//(?:[^\s/?#'\"<>`]*\.|localhost\b)))//[^\s'\"<>`]+",
+    re.IGNORECASE,
+)
+# The scheme a scheme-relative URL is read with; it is taken off again.
+_RELATIVE_SCHEME = "http:"
 # What ends a sentence or closes a bracket around a URL, not the URL.
 _TRAILING = ".,;:!?)"
 # ``+`` and a trailing ``=`` or ``==`` belong to a standard-base64 token, so one is judged whole.
@@ -96,7 +114,7 @@ def _scrub_run(match: re.Match[str]) -> str:
 
 
 def _scrub_segment(segment: str) -> str:
-    if _MAILBOX.search(unquote(segment)):
+    if _MAILBOX.search(fully_unquoted(segment)):
         return URL_REDACTED_SEGMENT
     return _TOKEN_RUN.sub(_scrub_run, segment)
 
@@ -163,9 +181,11 @@ def scrub_url(url: str) -> str:
 def _scrub_match(match: re.Match[str]) -> str:
     text = match.group()
     url = text.rstrip(_TRAILING)
+    if url.startswith("//"):
+        return scrub_url(f"{_RELATIVE_SCHEME}{url}").removeprefix(_RELATIVE_SCHEME) + text[len(url):]
     return scrub_url(url) + text[len(url):]
 
 
 def scrub_urls_in_text(text: str) -> str:
-    """``text`` with every absolute URL in it reduced by ``scrub_url``."""
+    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``."""
     return _URL.sub(_scrub_match, text)

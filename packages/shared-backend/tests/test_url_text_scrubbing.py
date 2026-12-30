@@ -121,3 +121,43 @@ def test_urls_inside_text_are_reduced_and_the_text_around_them_is_kept() -> None
 
 def test_text_without_a_url_is_returned_as_it_is() -> None:
     assert scrub_urls_in_text("no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"https://calendar.google.com/calendar/ical/jane%2540gmail.com/private-{_HEX}/basic.ics",
+        f"https://calendar.google.com/calendar/ical/jane%252540gmail.com/private-{_HEX}/basic.ics",
+        "https://h.example.com/p?jane%2540gmail.com=1",
+    ],
+)
+def test_a_mailbox_percent_encoded_more_than_once_is_still_a_mailbox(url: str) -> None:
+    assert "jane" not in scrub_url(url)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f'<img src="//cdn.example.com/feeds/{_TOKEN}.png?s=1#f">', '<img src="//cdn.example.com/feeds/{redacted}.png?s=[Filtered]">'),
+        (f"feed //www.vrbo.com/icalendar/{_TOKEN}.ics failed", "feed //www.vrbo.com/icalendar/{redacted}.ics failed"),
+        (f"(//localhost:8000/reset?token={_TOKEN})", "(//localhost:8000/reset?token=[Filtered])"),
+        ("//user:hunter2@cdn.example.com/a", "//cdn.example.com/a"),
+        ("//cdn.example.com", "//cdn.example.com"),
+    ],
+)
+def test_a_scheme_relative_url_is_reduced_as_a_full_one_is(text: str, expected: str) -> None:
+    assert scrub_urls_in_text(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        r"re.compile(r'//[^\n]*|/\*.*?\*/')",
+        "//button[@aria-label='Zk3mQ9vTn2LpX7wRb4HsYa8D']",
+        "///4AAAAAAAAAAAAB//+///4AAAAAAAAAAAAD//////8AAAAAAAAAAAAH",
+        "total = pages//Zk3mQ9vTn2LpX7wRb4HsYa8D",
+        "// a comment, not a link",
+    ],
+)
+def test_a_double_slash_with_no_hostname_after_it_is_not_a_url(text: str) -> None:
+    assert scrub_urls_in_text(text) == text
