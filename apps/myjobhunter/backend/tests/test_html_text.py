@@ -108,3 +108,30 @@ def test_an_oversized_numeric_reference_stays_as_text() -> None:
     assert html_to_text(f"<p>a {huge} &amp; b &#x41;</p>") == f"a {huge} & b A"
     assert html_to_text("x &#xFFFFFFFFFF; y") == "x &#xFFFFFFFFFF; y"
     assert html_to_text("&#65; &#0000065;") == "A A"
+
+
+@pytest.mark.parametrize("ref", ["&#" + "0" * 4400 + "65;", "&#" + "0" * 5000 + ";", "&#" + "9" * 5000])
+def test_character_references_that_overflow_the_integer_limit_stay_as_text(ref: str) -> None:
+    assert html_to_text(f"<p>a {ref} b</p>") == f"a {ref} b"
+
+
+def test_the_escaped_feed_path_survives_an_oversized_reference() -> None:
+    huge = "&#" + "9" * 5000
+    assert escaped_html_to_text(f"&lt;p&gt;a {huge} b&lt;/p&gt;") == f"a {huge} b"
+
+
+def test_references_with_a_few_leading_zeros_still_decode() -> None:
+    assert html_to_text("&#0000000065; &#" + "0" * 19 + "65; &#x0000041;") == "A A A"
+
+
+def test_pretty_printed_table_keeps_at_most_one_blank_line_between_rows() -> None:
+    markup = "<table>\n" + "".join(
+        f"  <tr>\n    <td>Req {i}</td>\n    <td>Detail {i}</td>\n  </tr>\n" for i in range(2)
+    ) + "</table>"
+    text = html_to_text(markup, keep_line_breaks=True)
+    assert text == "Req 0\n\nDetail 0\n\nReq 1\n\nDetail 1"
+
+
+def test_nested_lists_keep_at_most_one_blank_line() -> None:
+    text = html_to_text("<ul>\n <li>A\n  <ol>\n   <li>B</li>\n  </ol>\n </li>\n</ul>", keep_line_breaks=True)
+    assert text == "A\n\nB"

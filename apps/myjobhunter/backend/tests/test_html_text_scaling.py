@@ -26,6 +26,10 @@ _HOSTILE_UNITS = {
     "unclosed_comment": "<!--",
     "closed_comment_with_gt": "<!-- a > b -->",
     "comment_openers_then_close": "<!--<!--<!-->",
+    "blank_lines_holding_spaces": "\n \t\n",
+    "newline_then_indent_never_blank": "\n   x",
+    "long_zero_char_refs": "&#00000000000000000000000x",
+    "zero_hex_char_refs": "&#x00000000000000000000",
 }
 
 

@@ -21,11 +21,13 @@ _NON_TEXT_CLOSE_RES = {
     name: re.compile(rf"</{name}\s*>", re.IGNORECASE) for name in ("script", "style")
 }
 _WHITESPACE_RE = re.compile(r"\s{2,}")
-_BLANK_LINES_RE = re.compile(r"\n{3,}")
-# A numeric character reference with more significant digits than any code point has
-# (``&#`` plus 9+ decimal or ``&#x`` plus 8+ hex digits). ``html.unescape`` raises
+# Two or more blank lines, where a "blank" line may hold indentation (pretty-printed markup).
+_BLANK_LINES_RE = re.compile(r"\n(?:[ \t]*\n){2,}")
+# A numeric character reference that is no code point: 9+ significant decimal digits, 8+
+# significant hex digits, or a run of 20+ leading decimal zeros (which can make the
+# integer conversion exceed Python's digit limit whatever the value). ``html.unescape`` raises
 # ValueError on one past Python's integer-string limit (~4,300 digits).
-_OVERSIZED_CHAR_REF_RE = re.compile(r"&#(?:0*[1-9][0-9]{8,}|[xX]0*[1-9a-fA-F][0-9a-fA-F]{7,});?")
+_OVERSIZED_CHAR_REF_RE = re.compile(r"&#(?:0{20,}[0-9]*|0*[1-9][0-9]{8,}|[xX]0*[1-9a-fA-F][0-9a-fA-F]{7,});?")
 
 
 def _strip_tags(markup: str, separator: str) -> str:
@@ -102,4 +104,4 @@ def escaped_html_to_text(escaped_markup: str) -> str:
     escaped a second time (``&amp;amp;``), so one unescape recovers the markup
     and the second, inside ``html_to_text``, recovers the text.
     """
-    return html_to_text(html.unescape(escaped_markup))
+    return html_to_text(_unescape(escaped_markup))
