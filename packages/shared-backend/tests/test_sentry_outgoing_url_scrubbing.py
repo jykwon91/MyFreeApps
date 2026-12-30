@@ -192,6 +192,15 @@ def test_a_url_object_passed_as_log_data_is_scrubbed_in_the_breadcrumb() -> None
     assert _SAFE_FEED.partition("?")[0] in str(crumb["data"])
 
 
+def test_a_self_hosted_feed_with_a_port_an_email_and_a_key_in_its_query_is_in_nothing_sent() -> None:
+    feed = f"https://cal.example.org:8443/feed.ics?user=jane@x.org&key={_SECRET}"
+    transport = _import(url=feed)
+    assert [probe for probe in ("jane", "x.org", _SECRET) if probe.encode() in sent_bytes(transport)] == []
+    assert _outgoing_span(transport)["name"] == "GET https://cal.example.org:8443/feed.ics"
+    (crumb,) = _crumbs(_error_event(transport), "httplib")
+    assert crumb["data"]["url"] == "https://cal.example.org:8443/feed.ics?user=[Filtered]&key=[Filtered]"
+
+
 def test_a_mailbox_in_a_calendar_feeds_path_is_in_nothing_sent() -> None:
     feed = "https://calendar.google.com/calendar/ical/jane%40gmail.com/private-3f2a9b7c1d4e5f60718293a4b5c6d7e8/basic.ics"
     transport = _import(url=feed)

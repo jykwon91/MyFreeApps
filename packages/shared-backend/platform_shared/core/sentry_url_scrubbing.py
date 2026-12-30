@@ -64,7 +64,7 @@ def _as_scrubbable(value: object) -> object:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     text = safe_repr(value)
-    return text if len(text) <= URL_REPR_MAX_LENGTH else f"{text[:URL_REPR_MAX_LENGTH]}{URL_TRUNCATED_MARKER}"
+    return text if len(text) <= URL_REPR_MAX_LENGTH else f"{text[:URL_REPR_MAX_LENGTH]} {URL_TRUNCATED_MARKER}"
 
 
 def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrumb | None:

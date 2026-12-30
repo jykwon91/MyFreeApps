@@ -13,7 +13,7 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
 
 - the host and the path's literal segments stay, so the report still says which
   service and endpoint failed;
-- a path segment holding an ``@`` (once percent-decoded) is replaced whole by
+- a path segment with a mailbox in it (something before an ``@``, once percent-decoded) is replaced whole by
   ``{redacted}``: it is a mailbox, or a mailbox's id;
 - inside any other segment, each run of token characters (letters, digits, ``_ ~ % + -``, and a base64 ``=`` ending),
   whatever surrounds it (a dot, ``;``, ``|``, a bracket), that looks like a
@@ -31,11 +31,19 @@ span (a custom span an app starts around a URL keeps what the app put in it).
 
 A token shorter than ``URL_MIXED_TOKEN_MIN_LENGTH``, or a lowercase one the rule reads as
 a word, isn't recognised; a secret of that kind belongs in a route parameter named
-``token``, ``secret``... (see ``secret_path_registry``) or in a header. Credentials are
-cut at the address's last ``@``. An address with a port or credentials that has another ``@``
-after it (a password holding ``/``, ``?``, ``#`` or ``@``) is read as everything up to that last
-``@`` being credentials, so ``https://h:8443/a?mail=x@y.com`` loses its host and path (it is
-never kept in part). Text such as ``a+b`` or ``x==`` joined to a word is read as one run.
+``token``, ``secret``... (see ``secret_path_registry``) or in a header.
+
+Credentials are dropped. A password holding ``/``, ``?`` or ``#`` cuts the address short: the
+port then can't be read (``user:pa#ss@h/p``), or the address has credentials and an ``@`` in its
+path (``u:p@ss/w0rd@h/p``). Both are read from after the last ``@``, and the host found that way is
+kept only if it is a plain hostname with no token-like label, else it is ``[Filtered]``. An ``@``
+in a query or fragment never starts this, so ``https://h:8443/a?mail=x@y.com`` keeps its host. Not
+caught: a password holding ``@`` or ``#`` with only a username before it (``u:a@b#c@h/p`` reads
+as ``https://b``), and a username and digits before a ``/`` (``u:123/abc@h/p`` reads as host
+``u:123``, which is a readable port). A segment is a mailbox when something precedes its ``@``
+(``jane@gmail.com``); a handle such as ``/users/@me`` is kept. Text such as ``a+b`` or ``x==``
+joined to a word is read as one run, so a ``+``-joined slug over 16 characters
+(``/search/new+york+city+hotels``) is replaced too; that over-redaction is accepted.
 """
 
 from __future__ import annotations
@@ -57,6 +65,11 @@ _TRAILING = ".,;:!?)"
 _TOKEN_RUN = re.compile(r"[A-Za-z0-9_~%+-]+={0,2}")
 _ALPHANUMERIC = re.compile(r"[A-Za-z0-9]+")
 _SLUG = re.compile(r"(?:[a-z]+|[0-9]+)(?:-(?:[a-z]+|[0-9]+))*")
+_PLAIN_HOST = re.compile(r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]+)?")
+_HOST_LABELS = re.compile(r"[.:\[\]]")
+# ``jane@gmail.com``, ``<guid>@example.com``: a segment with something before its ``@``. A handle
+# (``/users/@me``, ``/@jane``) has nothing before it and is kept.
+_MAILBOX = re.compile(r".@")
 
 
 def is_token_like(run: str) -> bool:
@@ -78,7 +91,7 @@ def _scrub_run(match: re.Match[str]) -> str:
 
 
 def _scrub_segment(segment: str) -> str:
-    if "@" in unquote(segment):
+    if _MAILBOX.search(unquote(segment)):
         return URL_REDACTED_SEGMENT
     return _TOKEN_RUN.sub(_scrub_run, segment)
 
@@ -93,15 +106,31 @@ def _scrub_query(query: str) -> str:
     return "&".join(f"{pair.partition('=')[0]}={URL_FILTERED_VALUE}" if "=" in pair else URL_FILTERED_VALUE for pair in pairs)
 
 
-def _broken_credentials_removed(url: str) -> str:
-    """``url`` from after its last ``@``: the address, when a password held a ``/``, ``?`` or ``#``."""
+def _assembled(scheme: str, host: str, parts: SplitResult) -> str:
+    query = f"?{_scrub_query(parts.query)}" if parts.query else ""
+    return f"{scheme}://{host}{scrub_path(parts.path)}{query}"
+
+
+def _is_plain_host(netloc: str) -> bool:
+    """A hostname or bracketed IPv6 address, with an optional port, none of whose labels looks like a token."""
+    return _PLAIN_HOST.fullmatch(netloc) is not None and not any(is_token_like(label) for label in _HOST_LABELS.split(netloc))
+
+
+def _scrub_after_credentials(url: str) -> str:
+    """``url`` read from after its last ``@``, for an address whose credentials were cut short.
+
+    The text it takes for the host is never trusted: it is kept only when it is a plain hostname
+    (what follows an ``@`` in a query or a fragment is not), else it is ``[Filtered]``.
+    """
     scheme, _, rest = url.partition("://")
-    return f"{scheme}://{rest.rpartition('@')[2]}"
-
-
-def _credentials_cut_short(parts: SplitResult) -> bool:
-    """Whether the address has credentials (or a port) and an ``@`` after it: the password held a ``/``, ``?``, ``#`` or ``@``."""
-    return (":" in parts.netloc or "@" in parts.netloc) and "@" in f"{parts.path}{parts.query}{parts.fragment}"
+    if "@" not in rest:
+        return f"{scheme}://{URL_FILTERED_VALUE}"
+    try:
+        parts = urlsplit(f"{scheme}://{rest.rpartition('@')[2]}")
+        _ = parts.port
+    except ValueError:
+        return f"{scheme}://{URL_FILTERED_VALUE}"
+    return _assembled(parts.scheme, parts.netloc if _is_plain_host(parts.netloc) else URL_FILTERED_VALUE, parts)
 
 
 def scrub_url(url: str) -> str:
@@ -109,15 +138,11 @@ def scrub_url(url: str) -> str:
     try:
         parts = urlsplit(url)
         _ = parts.port  # unreadable when a password with a ``/``, ``?`` or ``#`` was cut short
-        if _credentials_cut_short(parts):
-            raise ValueError(url)
     except ValueError:
-        if "@" not in url:
-            return f"{url.partition('://')[0]}://{URL_FILTERED_VALUE}"
-        return scrub_url(_broken_credentials_removed(url))
-    host = parts.netloc.rpartition("@")[2]
-    query = f"?{_scrub_query(parts.query)}" if parts.query else ""
-    return f"{parts.scheme}://{host}{scrub_path(parts.path)}{query}"
+        return _scrub_after_credentials(url)
+    if "@" in parts.netloc and "@" in parts.path:  # the password held a ``/``: its rest is in the path
+        return _scrub_after_credentials(url)
+    return _assembled(parts.scheme, parts.netloc.rpartition("@")[2], parts)
 
 
 def _scrub_match(match: re.Match[str]) -> str:
