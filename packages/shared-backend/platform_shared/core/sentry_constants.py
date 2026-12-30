@@ -14,9 +14,9 @@ from typing import Final
 from sentry_sdk.consts import OP
 from sentry_sdk.types import DataCollectionUserOptions
 
-# Header and query-string names Sentry filters on top of its own sensitive-key
-# list (auth, token, secret, password, key, session, ...): the ones that carry
-# a client's address or identity.
+# Header names Sentry filters on top of its own sensitive-key list (auth, token,
+# secret, password, key, session, ...): the ones that carry a client's address
+# or identity. Query values are all filtered by the url_query_params allowlist.
 _IDENTITY_KEY_TERMS: Final = ["forwarded", "-ip", "remote-", "via", "-user"]
 # Referer holds the full URL of the page that sent the request, and the
 # reset-password and verify-email pages carry ?token=...&email=... in theirs.
