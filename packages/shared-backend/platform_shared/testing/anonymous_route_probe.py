@@ -22,7 +22,13 @@ from a network of its own and records, in order, what the app did
 3. **Refuses with 429.** For each limiter the request charged on the caller's network
    (a route can charge several, and the first one spent would hide the rest), on a network of
    its own: spend that limiter's budget for the key it charged, send the request again, and
-   expect 429. The endpoint is stubbed on this request too.
+   expect 429. The endpoint is stubbed on this request too. The 429 is credited to that
+   limiter when the last limiter to refuse is its own, so a swallowed refusal followed by a
+   hand-written 429 that charges no limiter can still be credited (a known limit). The setup
+   request has already spent one attempt of every limiter charged before it, so a limiter
+   with a budget of 1 ahead of another (a resend cooldown before an hourly cap) refuses the
+   check request first and is reported as "came from another limit": list such a route in
+   ``refusal_not_driven`` (questions 1 and 2 still run) or raise that budget in the test.
 
 A route the probe can't drive at all is listed in ``not_probed`` with a reason. One
 that answers 429 only with a database behind it (a login refusal is written to

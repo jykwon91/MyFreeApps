@@ -173,7 +173,17 @@ def _app() -> FastAPI:
     return app
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(autouse=True)
+def _fresh_budgets() -> None:
+    """Every limiter here has a constant-key or shared budget some probe spends: no test may inherit another's."""
+    for value in globals().values():
+        if isinstance(value, ClientNetworkLimiter | RateLimiter):
+            value.reset()
+    ENDPOINT_RUNS.clear()
+    ADDRESSES.clear()
+
+
+@pytest.fixture
 def app() -> FastAPI:
     return _app()
 
@@ -366,6 +376,8 @@ _EVERYONE_ONCE = RateLimiter(max_attempts=1, window_seconds=60)
 _GLOBAL_FIRST = RateLimiter(max_attempts=1, window_seconds=60)
 _NET_AFTER_GLOBAL = ClientNetworkLimiter(max_attempts=3, window_seconds=60)
 _MIXED_WIDE = RateLimiter(max_attempts=3, window_seconds=60)
+_IGNORED_STRICT = RateLimiter(max_attempts=5, window_seconds=3600)
+_SWALLOWED_ONE = ClientNetworkLimiter(max_attempts=1, window_seconds=60)
 
 
 def _charge_one_then_a_strict_one_ignored(request: Request) -> None:
@@ -399,6 +411,14 @@ def _charge_a_header_joined_to_the_wide_network(request: Request) -> None:
     _MIXED_WIDE.check(f"{request.headers.get('x-device', '')}:{client_wide_network_key(request)}")
 
 
+def _ignore_a_strict_one_then_swallow_a_budget_of_one(request: Request) -> None:
+    _IGNORED_STRICT.try_acquire(client_network_key(request))
+    try:
+        _SWALLOWED_ONE.check(request)
+    except HTTPException:
+        return
+
+
 def _second_app() -> FastAPI:
     app = FastAPI()
     for path, dependency in {
@@ -407,6 +427,7 @@ def _second_app() -> FastAPI:
         "/swallowed-then-global": _swallow_then_charge_a_global_one,
         "/global-then-network": _charge_a_global_one_then_the_network,
         "/mixed-wide-key": _charge_a_header_joined_to_the_wide_network,
+        "/ignored-then-swallowed-one": _ignore_a_strict_one_then_swallow_a_budget_of_one,
     }.items():
         app.add_api_route(path, _nothing, methods=["GET"], dependencies=[Depends(dependency)])
     return app
@@ -453,3 +474,11 @@ async def test_a_route_probed_on_the_last_network_is_still_driven(monkeypatch: p
     app = FastAPI()
     app.add_api_route("/ok", _nothing, methods=["GET"], dependencies=[Depends(make_check_client_network_limit(ClientNetworkLimiter(3, 60, wide_network_only=True), "Last"))])
     assert await anonymous_route_probe_problems(app, exempt={}, not_probed={}, own_packages=_OWN) == []
+
+
+async def test_a_response_that_was_not_a_429_gets_one_message_not_two() -> None:
+    problems = await anonymous_route_probe_problems(_second_app(), exempt={}, not_probed={}, own_packages=_OWN)
+    first_limiter = [p for p in problems if p.startswith("GET /ignored-then-swallowed-one:") and "limit 1 of 3" in p]
+    assert first_limiter == [
+        "GET /ignored-then-swallowed-one: answered 200, not 429, with its network limit spent (network limit 1 of 3 charged)",
+    ]
