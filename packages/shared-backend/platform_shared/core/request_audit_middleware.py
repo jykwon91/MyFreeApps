@@ -3,8 +3,8 @@
 Sets the ``current_user_id`` ContextVar from a valid bearer token, so
 the audit listener can record who made each change (a request without one
 leaves it as it was), and writes one INFO
-access line per request plus an ERROR line for any 5xx, including a request
-whose handler raised. The access log is the
+access line per request (a request whose handler raised included) plus an
+ERROR line for any 5xx response. The access log is the
 main triage surface in production next to Sentry. It names the route
 template, never the raw path, because some paths carry tokens.
 """
@@ -45,25 +45,28 @@ class RequestAuditMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
         except Exception:
-            # Unhandled: the 500 is built outside this middleware and the traceback
-            # is logged there, so only the request line is written here.
-            self._log(request, HTTP_500_INTERNAL_SERVER_ERROR, start, user_id)
+            # Unhandled: the traceback is logged at ERROR outside this middleware and
+            # Sentry records the exception there, so only the INFO line is written
+            # here (an ERROR line would be a second Sentry event for the same failure).
+            self._log_request(request, HTTP_500_INTERNAL_SERVER_ERROR, start, user_id)
             raise
         finally:
             if context_token is not None:
                 current_user_id.reset(context_token)
-        self._log(request, response.status_code, start, user_id)
+        path = self._log_request(request, response.status_code, start, user_id)
+        if response.status_code >= 500:
+            logger.error("5xx on %s %s", request.method, path)
         return response
 
-    def _log(self, request: Request, status_code: int, start: float, user_id: str | None) -> None:
+    def _log_request(self, request: Request, status_code: int, start: float, user_id: str | None) -> str:
+        """Write the INFO access line; returns the logged path."""
         path = request_log_path(request)
         ms = (time.perf_counter() - start) * 1000
         logger.info(
             "%s %s %s %.0fms user=%s",
             request.method, path, status_code, ms, user_id or "anonymous",
         )
-        if status_code >= 500:
-            logger.error("5xx on %s %s", request.method, path)
+        return path
 
     def _user_id(self, request: Request) -> str | None:
         """The ``sub`` of a valid bearer token, or ``None``."""

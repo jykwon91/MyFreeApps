@@ -3,13 +3,17 @@ import logging
 
 import jwt
 import pytest
+import sentry_sdk
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
+from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.starlette import StarletteIntegration
 
 from platform_shared.core.audit import current_user_id
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 from platform_shared.core.request_log_constants import ACCESS_TOKEN_AUDIENCE
+from tests.sentry_capture import captured_sentry, sent_events
 
 _SECRET = "test-secret-key-that-is-long-enough-32"
 _LOGGER = "platform_shared.core.request_audit_middleware"
@@ -81,10 +85,9 @@ def test_an_unhandled_exception_still_logs_the_request_and_reaches_the_client_as
         response = TestClient(_app(), raise_server_exceptions=False).get("/boom/s3cret-share", headers=_bearer("user-9"))
     assert response.status_code == 500
     lines = [(r.levelno, r.getMessage()) for r in caplog.records if r.name == _LOGGER]
-    assert [level for level, _ in lines] == [logging.INFO, logging.ERROR]
+    assert [level for level, _ in lines] == [logging.INFO]
     assert lines[0][1].startswith("GET /boom/{token} 500 ")
     assert lines[0][1].endswith(" user=user-9")
-    assert lines[1][1] == "5xx on GET /boom/{token}"
     assert "s3cret" not in caplog.text
     assert all(r.exc_info is None for r in caplog.records if r.name == _LOGGER)
     assert current_user_id.get() is None
@@ -93,3 +96,14 @@ def test_an_unhandled_exception_still_logs_the_request_and_reaches_the_client_as
 def test_an_unhandled_exception_is_re_raised_not_swallowed() -> None:
     with pytest.raises(RuntimeError, match="handler failed"):
         TestClient(_app()).get("/boom/abc")
+
+
+def test_an_unhandled_exception_is_one_sentry_event_not_two() -> None:
+    """The exception is the event; an ERROR line from the middleware would be a second one."""
+    with captured_sentry(sentry_logs=False, extra_integrations=[StarletteIntegration(), FastApiIntegration()]) as transport:
+        response = TestClient(_app(), raise_server_exceptions=False).get("/boom/s3cret-share")
+        sentry_sdk.flush()
+    assert response.status_code == 500
+    events = sent_events(transport)
+    assert len(events) == 1
+    assert events[0]["exception"]["values"][-1]["type"] == "RuntimeError"

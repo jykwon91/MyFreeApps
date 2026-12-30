@@ -29,6 +29,7 @@ import yaml
 from tests.conformance_support import _ALL_APPS, _REPO_ROOT, _SCAFFOLD_BACKEND
 
 _NO_ACCESS_LOG = "--no-access-log"
+_ACCESS_LOG_FLAGS = {_NO_ACCESS_LOG, "--access-log"}
 # An ASGI app given as ``module:attribute``; a uvicorn call without one is not a server.
 _APP_SPEC = re.compile(r"^[\w.]+:\w+$")
 # Shell words that end one command and start the next.
@@ -124,6 +125,12 @@ def uvicorn_server_args(argv: list[str]) -> list[list[str]]:
     return found
 
 
+def access_log_off(args: list[str]) -> bool:
+    """uvicorn's CLI takes the last of ``--access-log`` / ``--no-access-log``."""
+    flags = [word for word in args if word in _ACCESS_LOG_FLAGS]
+    return bool(flags) and flags[-1] == _NO_ACCESS_LOG
+
+
 def _skipped(path: Path, root: Path) -> bool:
     return bool(_SKIPPED_DIRS.intersection(path.relative_to(root).parts)) or path.suffix in _SKIPPED_SUFFIXES
 
@@ -176,6 +183,13 @@ def uvicorn_run_without_access_log_off(source: str) -> list[int]:
         for alias in node.names
         if alias.name in {"run", "Config"}
     }
+    module_names = {
+        alias.asname or alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.name == "uvicorn"
+    }
     offenders = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -183,7 +197,7 @@ def uvicorn_run_without_access_log_off(source: str) -> list[int]:
         func = node.func
         is_uvicorn_call = (
             isinstance(func, ast.Attribute) and func.attr in {"run", "Config"}
-            and isinstance(func.value, ast.Name) and func.value.id == "uvicorn"
+            and isinstance(func.value, ast.Name) and func.value.id in module_names
         ) or (isinstance(func, ast.Name) and func.id in imported)
         access_log_off = any(
             kw.arg == "access_log" and isinstance(kw.value, ast.Constant) and kw.value.value is False for kw in node.keywords
@@ -222,7 +236,7 @@ _COMMANDS = uvicorn_commands(_REPO_ROOT, _ALL_APPS)
 
 @pytest.mark.parametrize(("file", "args"), _COMMANDS, ids=[f"{file}:{i}" for i, (file, _) in enumerate(_COMMANDS)])
 def test_every_uvicorn_command_turns_off_the_access_log(file: str, args: list[str]) -> None:
-    assert _NO_ACCESS_LOG in args, (
+    assert access_log_off(args), (
         f"{file} runs uvicorn without {_NO_ACCESS_LOG}: its access line prints the raw request path, "
         f"and some paths carry tokens. Add {_NO_ACCESS_LOG}; RequestAuditMiddleware logs each request. {args!r}"
     )
@@ -273,7 +287,7 @@ def test_no_backend_serves_a_websocket_with_a_path_parameter(backend: tuple[str,
 
 
 def _offending(path: Path, text: str) -> list[list[str]]:
-    return [args for argv in _argvs(path, text) for args in uvicorn_server_args(argv) if _NO_ACCESS_LOG not in args]
+    return [args for argv in _argvs(path, text) for args in uvicorn_server_args(argv) if not access_log_off(args)]
 
 
 def test_m1_dockerfile_exec_form_with_cmd_on_its_own_line() -> None:
@@ -299,6 +313,9 @@ def test_m3_compose_command_as_a_yaml_list_or_string() -> None:
 def test_m4_options_before_the_app() -> None:
     assert _offending(Path("Dockerfile"), 'CMD ["uvicorn", "--port", "8000", "app.main:app"]\n')
     assert not _offending(Path("Dockerfile"), 'CMD ["uvicorn", "--no-access-log", "--port", "8000", "app.main:app"]\n')
+    # The last of the two flags wins.
+    assert _offending(Path("Dockerfile"), 'CMD ["uvicorn", "app.main:app", "--no-access-log", "--access-log"]\n')
+    assert not _offending(Path("Dockerfile"), 'CMD ["uvicorn", "app.main:app", "--access-log", "--no-access-log"]\n')
     assert _offending(Path("run.sh"), "python -m uvicorn --workers 2 app.main:app && echo done --no-access-log\n")
 
 
@@ -312,13 +329,14 @@ def test_m5_a_script_under_backend_is_scanned(tmp_path: Path) -> None:
     (tmp_path / "infra" / "templates").mkdir(parents=True)
     found = uvicorn_commands(tmp_path, ["demo"])
     assert [file for file, _ in found] == ["apps/demo/backend/scripts/serve.sh", "apps/demo/deploy/api.service"]
-    assert all(_NO_ACCESS_LOG not in args for _, args in found)
+    assert not any(access_log_off(args) for _, args in found)
 
 
 def test_m6_uvicorn_run_in_python() -> None:
     assert uvicorn_run_without_access_log_off("import uvicorn\nuvicorn.run('app.main:app', port=8000)\n") == [2]
     assert uvicorn_run_without_access_log_off("from uvicorn import run\nrun(app)\n") == [2]
     assert uvicorn_run_without_access_log_off("import uvicorn\nuvicorn.Config(app, access_log=True)\n") == [2]
+    assert uvicorn_run_without_access_log_off("import uvicorn as uv\nuv.run(app)\n") == [2]
     assert uvicorn_run_without_access_log_off("import uvicorn\nuvicorn.run(app, access_log=False)\n") == []
 
 
