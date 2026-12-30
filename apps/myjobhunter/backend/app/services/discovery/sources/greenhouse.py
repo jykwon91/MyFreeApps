@@ -311,7 +311,7 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         "source_expires_at": None,
         "salary_min": None,
         "salary_max": None,
-        "salary_currency": "USD",
+        "salary_currency": None,
         "salary_period": None,
         "raw_payload": raw,
     }

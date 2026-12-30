@@ -89,6 +89,11 @@ async def test_fetch_postings_happy_path() -> None:
     # posted_at: 1778094000000ms = valid UTC datetime
     assert posting["posted_at"] is not None
     assert posting["posted_at"].tzinfo is not None
+    # The feed carries no salary, so no currency or period is stated either.
+    assert posting["salary_min"] is None
+    assert posting["salary_max"] is None
+    assert posting["salary_currency"] is None
+    assert posting["salary_period"] is None
 
 
 @pytest.mark.asyncio
