@@ -9,7 +9,7 @@ from platform_shared.core.url_text_scrubbing import (
     is_token_like,
     scrub_path,
     scrub_url,
-    scrub_urls_in_text,
+    url_scrubber_for_one_call,
 )
 
 _TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
@@ -102,7 +102,7 @@ def test_a_mailbox_in_a_path_is_replaced_whole_whatever_its_spelling(url: str) -
     ],
 )
 def test_a_token_next_to_any_other_character_is_still_replaced(text: str, expected: str) -> None:
-    assert scrub_urls_in_text(text) == expected
+    assert url_scrubber_for_one_call()(text) == expected
 
 
 def test_a_url_that_cannot_be_parsed_keeps_nothing() -> None:
@@ -120,13 +120,13 @@ def test_ordinary_segments_are_not_token_like(word: str) -> None:
 
 def test_urls_inside_text_are_reduced_and_the_text_around_them_is_kept() -> None:
     text = "Client error '404' for url 'https://h.example.com/ical/Zk3mQ9vTn2LpX7wRb4HsYa8D.ics?q=nurse#f'. Retry (https://h.example.com/a?b=1)."
-    assert scrub_urls_in_text(text) == (
+    assert url_scrubber_for_one_call()(text) == (
         "Client error '404' for url 'https://h.example.com/ical/{redacted}.ics?q=[Filtered]'. Retry (https://h.example.com/a?b=[Filtered])."
     )
 
 
 def test_text_without_a_url_is_returned_as_it_is() -> None:
-    assert scrub_urls_in_text("no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D"
+    assert url_scrubber_for_one_call()("no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D"
 
 
 @pytest.mark.parametrize(
@@ -160,7 +160,7 @@ def test_a_mailbox_percent_encoded_more_than_once_is_still_a_mailbox(url: str) -
     ],
 )
 def test_a_scheme_relative_url_is_reduced_as_a_full_one_is(text: str, expected: str) -> None:
-    assert scrub_urls_in_text(text) == expected
+    assert url_scrubber_for_one_call()(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -177,7 +177,7 @@ def test_a_scheme_relative_url_is_reduced_as_a_full_one_is(text: str, expected: 
     ],
 )
 def test_a_double_slash_with_no_hostname_after_it_is_not_a_url(text: str) -> None:
-    assert scrub_urls_in_text(text) == text
+    assert url_scrubber_for_one_call()(text) == text
 
 
 def test_a_segment_still_decoding_after_the_rounds_allowed_is_replaced() -> None:
@@ -193,9 +193,9 @@ def test_a_segment_too_long_to_judge_is_replaced_unread() -> None:
 @pytest.mark.parametrize("prefix", ["https://h.example.com/", "//h.example.com/"])
 def test_a_url_too_long_to_judge_keeps_only_its_scheme_and_host(prefix: str) -> None:
     url = prefix + "ab/" * (URL_MAX_LENGTH // 3)
-    assert scrub_urls_in_text(f"x {url} y") == f"x {prefix}[Filtered] y"
+    assert url_scrubber_for_one_call()(f"x {url} y") == f"x {prefix}[Filtered] y"
 
 
 def test_a_url_too_long_to_judge_with_credentials_keeps_no_host() -> None:
     url = "https://u:hunter2@h.example.com/" + "ab/" * (URL_MAX_LENGTH // 3)
-    assert scrub_urls_in_text(url) == "https://[Filtered]"
+    assert url_scrubber_for_one_call()(url) == "https://[Filtered]"

@@ -145,5 +145,5 @@ URL_FRAGMENT_KEYS: Final = frozenset({"http.fragment", "url.fragment"})
 # The attribute of an inbound request's span that holds the request's own URL: its path is
 # ``sentry_path_scrubbing``'s, as the event's ``request.url`` is, so its ids stay readable.
 INBOUND_REQUEST_URL_ATTRIBUTE: Final = "url.full"
-# Attributes holding a URL's path alone, which ``scrub_urls_in_text`` can't recognise.
+# Attributes holding a URL's path alone, which ``url_scrubber_for_one_call`` can't recognise.
 URL_PATH_SPAN_ATTRIBUTES: Final = ("url.path", "http.target")

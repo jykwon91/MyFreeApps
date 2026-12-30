@@ -1,4 +1,4 @@
-"""``withhold_urls_in_text`` hides every secret ``scrub_urls_in_text`` hides.
+"""``withhold_urls_in_text`` hides every secret ``url_scrubber_for_one_call`` hides.
 
 The withholding pass runs where per-URL work is unaffordable (text past ``URL_TEXT_MAX_LENGTH``, a
 spent budget), with a looser pattern than the strict one: it skips the hostname check to be cheap.
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from platform_shared.core.url_text_scrubbing import scrub_urls_in_text, withhold_urls_in_text
+from platform_shared.core.url_text_scrubbing import url_scrubber_for_one_call, withhold_urls_in_text
 
 _SECRET = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 _OTHER = "Qw8rTy2uIo5pAs7dFg1hJk4L"
@@ -25,6 +25,8 @@ _STRICT_COVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "uppercase scheme": (f"GET HTTPS://H.EXAMPLE/feed/{_SECRET}.ics", (_SECRET,)),
     "mixed-case webcal": (f"WebCal://h.example/{_SECRET}.ics", (_SECRET,)),
     "ftp": (f"fetch ftp://files.example/{_SECRET}/a.csv", (_SECRET,)),
+    "webcals": (f"subscribe webcals://h.example/{_SECRET}.ics", (_SECRET,)),
+    "ftps": (f"fetch ftps://files.example/{_SECRET}/a.csv", (_SECRET,)),
     "credentials": (f"https://user:{_SECRET}@h.example/p", (_SECRET,)),
     "scheme-relative credentials": (f"//user:{_SECRET}@h.example/p", (_SECRET,)),
     "credentials with a slash in the password": (f"https://user:pa/{_SECRET}@h.example/p", (_SECRET,)),
@@ -67,13 +69,13 @@ _ALL_FORMS = {**_STRICT_COVERS, **_STRICT_MAY_SKIP}
 @pytest.mark.parametrize(("text", "secrets"), list(_STRICT_COVERS.values()), ids=list(_STRICT_COVERS))
 def test_the_strict_pass_hides_each_secret_of_a_covered_form(text: str, secrets: tuple[str, ...]) -> None:
     """The precondition of the differential: these forms are ones the strict pass really reduces."""
-    strict = scrub_urls_in_text(text)
+    strict = url_scrubber_for_one_call()(text)
     assert [secret for secret in secrets if secret in strict] == []
 
 
 @pytest.mark.parametrize(("text", "secrets"), list(_ALL_FORMS.values()), ids=list(_ALL_FORMS))
 def test_withholding_hides_every_secret_the_strict_pass_hides(text: str, secrets: tuple[str, ...]) -> None:
-    strict = scrub_urls_in_text(text)
+    strict = url_scrubber_for_one_call()(text)
     withheld = withhold_urls_in_text(text)
     leaked = [secret for secret in secrets if secret not in strict and secret in withheld]
     assert leaked == [], f"strict: {strict!r}; withheld: {withheld!r}"

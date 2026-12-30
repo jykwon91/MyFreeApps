@@ -31,7 +31,6 @@ from platform_shared.core.sentry_constants import (
     URL_TEXT_MAX_LENGTH,
 )
 from platform_shared.core.url_text_scrubbing import (
-    scrub_urls_in_text,
     url_scrubber_for_one_call,
 )
 
@@ -75,13 +74,13 @@ def test_long_text_keeps_what_is_not_a_url() -> None:
     frame = 'File "/app/app/services/feed_service.py", line 42, in poll\n    raise FeedError(url)\n'
     trace = frame * (URL_TEXT_MAX_LENGTH // len(frame) + 1)
     text = f"{trace}FeedError: https://www.vrbo.com/icalendar/{_SECRET}.ics?terms=nurse failed"
-    assert scrub_urls_in_text(text) == f"{trace}FeedError: https://[Filtered] failed"
+    assert url_scrubber_for_one_call()(text) == f"{trace}FeedError: https://[Filtered] failed"
 
 
 def test_text_at_the_budget_is_still_reduced_url_by_url() -> None:
     url = f"https://www.vrbo.com/icalendar/{_SECRET}.ics"
     text = url + " " + "x" * (URL_TEXT_MAX_LENGTH - len(url) - 1)
-    assert scrub_urls_in_text(text).startswith("https://www.vrbo.com/icalendar/{redacted}.ics ")
+    assert url_scrubber_for_one_call()(text).startswith("https://www.vrbo.com/icalendar/{redacted}.ics ")
 
 
 def test_a_span_attribute_over_the_budget_is_withheld_through_the_hook() -> None:
@@ -167,7 +166,7 @@ def test_a_breadcrumb_and_a_log_with_many_strings_packed_with_urls_share_one_bud
 def test_within_budget_every_string_of_a_call_is_reduced_url_by_url() -> None:
     scrub = url_scrubber_for_one_call()
     feeds = [f"https://www.vrbo.com/icalendar/{_SECRET}{i}.ics?terms=nurse" for i in range(50)]
-    assert [scrub(feed) for feed in feeds] == [scrub_urls_in_text(feed) for feed in feeds]
+    assert [scrub(feed) for feed in feeds] == [url_scrubber_for_one_call()(feed) for feed in feeds]
     assert scrub(feeds[0]) == "https://www.vrbo.com/icalendar/{redacted}.ics?terms=[Filtered]"
 
 
