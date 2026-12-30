@@ -11,12 +11,12 @@ index on ``changed_by``, every deletion read the whole of audit_logs, which only
 grows. With ``table_name`` and ``record_id`` after it, the listing reads only
 the index. Every other app's migrations already create it; MGA's never did.
 
-``trg_audit_log_immutable`` fires only on UPDATE and DELETE of rows, so
-building an index doesn't reach it.
-
 This is a plain CREATE INDEX, not CONCURRENTLY: alembic runs each upgrade in a
 transaction, where CONCURRENTLY can't run, and no migration here uses it.
 Writes to audit_logs wait while the index builds; reads don't.
+
+``SET LOCAL lock_timeout = '5s'`` (as 0061 does): if a long open transaction already holds
+audit_logs, the deploy fails fast instead of queueing audited writes behind the index build.
 """
 from collections.abc import Sequence
 
@@ -29,10 +29,12 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.create_index(
         "ix_audit_changed_by_record", "audit_logs", ["changed_by", "table_name", "record_id"],
     )
 
 
 def downgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_index("ix_audit_changed_by_record", table_name="audit_logs")
