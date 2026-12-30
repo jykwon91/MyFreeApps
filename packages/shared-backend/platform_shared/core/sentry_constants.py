@@ -95,6 +95,9 @@ URL_TOKEN_MIN_LENGTH: Final = 16
 URL_MIXED_TOKEN_MIN_LENGTH: Final = 8
 URL_REDACTED_SEGMENT: Final = "{redacted}"
 URL_FILTERED_VALUE: Final = "[Filtered]"
+# A breadcrumb's non-JSON value is scrubbed as its repr, cut to this many characters.
+URL_REPR_MAX_LENGTH: Final = 8192
+URL_TRUNCATED_MARKER: Final = "...[truncated]"
 
 # What a span keeps nothing of when its scrub failed: the URL, the name copied from it,
 # the request's headers (the Referer holds a page's URL).

@@ -32,6 +32,8 @@ from platform_shared.core.sentry_constants import (
     UNSCRUBBED_EVENT_FIELDS,
     URL_FILTERED_VALUE,
     URL_FRAGMENT_KEYS,
+    URL_REPR_MAX_LENGTH,
+    URL_TRUNCATED_MARKER,
 )
 from platform_shared.core.sentry_span_failsafe import withhold_span_urls
 from platform_shared.core.string_replacement import map_strings
@@ -51,7 +53,9 @@ def _as_scrubbable(value: object) -> object:
     as its ``safe_repr``, which is what the SDK would send, so its text can be scrubbed.
 
     Sentry serialises a breadcrumb after the hook, so an object put in ``extra=`` would
-    otherwise go out as ``URL('https://...')`` with nothing having read it.
+    otherwise go out as ``URL('https://...')`` with nothing having read it. A ``datetime``
+    therefore goes out as ``datetime.datetime(...)``, not ISO text, and a repr longer than
+    ``URL_REPR_MAX_LENGTH`` is cut, which keeps a huge object from costing a scan of all of it.
     """
     if isinstance(value, dict):
         return {key: _as_scrubbable(item) for key, item in value.items()}
@@ -59,7 +63,8 @@ def _as_scrubbable(value: object) -> object:
         return [_as_scrubbable(item) for item in value]
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
-    return safe_repr(value)
+    text = safe_repr(value)
+    return text if len(text) <= URL_REPR_MAX_LENGTH else f"{text[:URL_REPR_MAX_LENGTH]}{URL_TRUNCATED_MARKER}"
 
 
 def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrumb | None:
@@ -77,6 +82,15 @@ def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrum
     return crumb
 
 
+def _withheld(params: object) -> object:
+    """``params`` with every value ``[Filtered]``: a list's, or a dict's (a ``%(name)s`` message), keeping the keys."""
+    if isinstance(params, dict):
+        return dict.fromkeys(params, URL_FILTERED_VALUE)
+    if isinstance(params, list):
+        return [URL_FILTERED_VALUE] * len(params)
+    return params
+
+
 def scrub_event_urls(event: Event, _hint: Hint) -> Event:
     """``before_send``: an event with the URLs in its text reduced.
 
@@ -89,8 +103,8 @@ def scrub_event_urls(event: Event, _hint: Hint) -> Event:
     for field in list(event):
         if field not in _EVENT_FIELDS_SCRUBBED_ELSEWHERE:
             event[field] = map_strings(event[field], scrub_urls_in_text)  # type: ignore[literal-required]
-    if isinstance(logentry, dict) and isinstance(params := logentry.get("params"), list) and logentry.get("formatted") != formatted:
-        logentry["params"] = [URL_FILTERED_VALUE] * len(params)
+    if isinstance(logentry, dict) and logentry.get("formatted") != formatted:
+        logentry["params"] = _withheld(logentry.get("params"))
     return event
 
 

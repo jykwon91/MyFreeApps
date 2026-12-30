@@ -15,8 +15,8 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
   service and endpoint failed;
 - a path segment holding an ``@`` (once percent-decoded) is replaced whole by
   ``{redacted}``: it is a mailbox, or a mailbox's id;
-- inside any other segment, each run of token characters (letters, digits, ``_ ~ % -``),
-  whatever surrounds it (a dot, ``;``, ``=``, ``+``, ``|``, a bracket), that looks like a
+- inside any other segment, each run of token characters (letters, digits, ``_ ~ % + -``, and a base64 ``=`` ending),
+  whatever surrounds it (a dot, ``;``, ``|``, a bracket), that looks like a
   capability token is replaced by ``{redacted}`` (see ``is_token_like``). The rule reads
   the segment, not the host, so a feed on a host nobody listed is covered;
 - every query value is ``[Filtered]``, as the SDK's ``url_query_params`` already does
@@ -31,15 +31,17 @@ span (a custom span an app starts around a URL keeps what the app put in it).
 
 A token shorter than ``URL_MIXED_TOKEN_MIN_LENGTH``, or a lowercase one the rule reads as
 a word, isn't recognised; a secret of that kind belongs in a route parameter named
-``token``, ``secret``... (see ``secret_path_registry``) or in a header. The userinfo of
-an address is cut at its last ``@`` before the first ``/``, ``?`` or ``#``; a password
-that starts with digits and then holds one of those is kept in part.
+``token``, ``secret``... (see ``secret_path_registry``) or in a header. Credentials are
+cut at the address's last ``@``. An address with a port or credentials that has another ``@``
+after it (a password holding ``/``, ``?``, ``#`` or ``@``) is read as everything up to that last
+``@`` being credentials, so ``https://h:8443/a?mail=x@y.com`` loses its host and path (it is
+never kept in part). Text such as ``a+b`` or ``x==`` joined to a word is read as one run.
 """
 
 from __future__ import annotations
 
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import SplitResult, unquote, urlsplit
 
 from platform_shared.core.sentry_constants import (
     URL_FILTERED_VALUE,
@@ -51,7 +53,8 @@ from platform_shared.core.sentry_constants import (
 _URL = re.compile(r"(?:https?|webcals?|ftps?)://[^\s'\"<>`]+", re.IGNORECASE)
 # What ends a sentence or closes a bracket around a URL, not the URL.
 _TRAILING = ".,;:!?)"
-_TOKEN_RUN = re.compile(r"[A-Za-z0-9_~%-]+")
+# ``+`` and a trailing ``=`` or ``==`` belong to a standard-base64 token, so one is judged whole.
+_TOKEN_RUN = re.compile(r"[A-Za-z0-9_~%+-]+={0,2}")
 _ALPHANUMERIC = re.compile(r"[A-Za-z0-9]+")
 _SLUG = re.compile(r"(?:[a-z]+|[0-9]+)(?:-(?:[a-z]+|[0-9]+))*")
 
@@ -96,11 +99,18 @@ def _broken_credentials_removed(url: str) -> str:
     return f"{scheme}://{rest.rpartition('@')[2]}"
 
 
+def _credentials_cut_short(parts: SplitResult) -> bool:
+    """Whether the address has credentials (or a port) and an ``@`` after it: the password held a ``/``, ``?``, ``#`` or ``@``."""
+    return (":" in parts.netloc or "@" in parts.netloc) and "@" in f"{parts.path}{parts.query}{parts.fragment}"
+
+
 def scrub_url(url: str) -> str:
     """One absolute URL, reduced as described above."""
     try:
         parts = urlsplit(url)
         _ = parts.port  # unreadable when a password with a ``/``, ``?`` or ``#`` was cut short
+        if _credentials_cut_short(parts):
+            raise ValueError(url)
     except ValueError:
         if "@" not in url:
             return f"{url.partition('://')[0]}://{URL_FILTERED_VALUE}"

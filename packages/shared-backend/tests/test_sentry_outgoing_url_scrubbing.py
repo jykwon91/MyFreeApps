@@ -170,6 +170,17 @@ def test_a_secret_passed_as_a_log_parameter_is_not_left_in_the_params() -> None:
     assert _SECRET.encode() not in sent_bytes(transport)
 
 
+def test_a_secret_passed_in_a_dict_of_log_parameters_is_not_left_in_the_params() -> None:
+    def handler(_client: httpx.Client, _url: str) -> None:
+        _logger.warning("feed https://www.vrbo.com/icalendar/%(s)s.ics failed", {"s": _SECRET})
+
+    transport = _import(handler=handler)
+    (logged,) = [e for e in sent_events(transport) if e["level"] == "warning"]
+    assert logged["logentry"]["formatted"] == "feed https://www.vrbo.com/icalendar/{redacted}.ics failed"
+    assert logged["logentry"]["params"] == {"s": "[Filtered]"}
+    assert _SECRET.encode() not in sent_bytes(transport)
+
+
 def test_a_url_object_passed_as_log_data_is_scrubbed_in_the_breadcrumb() -> None:
     def handler(client: httpx.Client, url: str) -> None:
         _logger.info("polled", extra={"feed": client.get(url).url, "feeds": [httpx.URL(url)]})
