@@ -149,6 +149,18 @@ async def test_fetch_board_strips_html_from_description() -> None:
 
 
 @pytest.mark.asyncio
+async def test_fetch_board_survives_an_oversized_character_reference() -> None:
+    huge = "&#" + "9" * 5000
+    job = _realistic_job(content=_escaped(f"<p>Build {huge} things</p>"))
+    handler = _TwoCallHandler(_company_response(), _board_response([job]))
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)):
+        results, _ = await fetch_board(board_token="stripe")
+
+    assert results[0]["description"] == f"Build {huge} things"
+
+
+@pytest.mark.asyncio
 async def test_fetch_board_decodes_a_real_board_api_content_shape() -> None:
     # Trimmed from a live boards-api.greenhouse.io response: tags are escaped
     # once, and the text's own entities (&nbsp;, &amp;) are escaped twice.
