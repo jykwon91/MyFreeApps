@@ -35,7 +35,6 @@ class ListingBlackoutAttachment(Base):
         UUID(as_uuid=True),
         ForeignKey("listing_blackouts.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     storage_key: Mapped[str] = mapped_column(Text, nullable=False)
     filename: Mapped[str] = mapped_column(Text, nullable=False)

@@ -37,7 +37,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.db.base import Base
 
 PENDING_RENT_RECEIPT_STATUSES: tuple[str, ...] = ("pending", "sending", "sent", "dismissed")
@@ -116,7 +116,7 @@ class PendingRentReceipt(Base):
     # connected account before searching, so a reconnect to another account
     # can't make an earlier send look unsent. Null on claims from before it was
     # recorded (settled against the connected account, as they always were).
-    sender_gmail_address: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    sender_gmail_address: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     key_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default="1")
 
     # Sends that claimed this receipt on automatic sending's behalf, and when the last one did. A

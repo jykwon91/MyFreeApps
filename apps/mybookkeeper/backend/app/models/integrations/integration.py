@@ -6,7 +6,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.db.base import Base
 from app.core.security import decrypt_token, encrypt_token
 
@@ -34,7 +34,7 @@ class Integration(Base):
     # account is never settled by searching another. Null on rows connected
     # before it was recorded; filled in before the next send. ``pii_key_version``
     # tracks its key: ``key_version`` covers the OAuth tokens, another key family.
-    gmail_address: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    gmail_address: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     pii_key_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default="1")
 
     # One connection per org and provider: every lookup is by org. ``user_id`` is

@@ -13,7 +13,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.welcome_manual_constants import WELCOME_MANUAL_SEND_STATUSES_SQL
 from app.db.base import Base
 
@@ -44,8 +44,8 @@ class WelcomeManualSend(Base):
     )
 
     # Guest PII — encrypted at rest via EncryptedString TypeDecorator.
-    recipient_email: Mapped[str] = mapped_column(EncryptedString(255), nullable=False)
-    recipient_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    recipient_email: Mapped[str] = mapped_column(EncryptedText(255), nullable=False)
+    recipient_name: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
 
     key_version: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=1, server_default="1",

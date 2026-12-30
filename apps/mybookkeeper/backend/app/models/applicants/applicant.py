@@ -40,6 +40,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.applicant_enums import APPLICANT_STAGES_SQL
 from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.lease_recency import tenancy_end
 from app.db.base import Base
 
@@ -75,15 +76,15 @@ class Applicant(Base):
     # PII — encrypted at rest via EncryptedString TypeDecorator.
     # ``key_version`` (further down) is per-row and covers ALL PII
     # columns below; one rotation re-encrypts the whole row.
-    legal_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    legal_name: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     # ``dob`` is stored as ISO-8601 date string so it can be encrypted as text.
     # The repo / service layer is responsible for ISO formatting on write.
-    dob: Mapped[str | None] = mapped_column(EncryptedString(50), nullable=True)
+    dob: Mapped[str | None] = mapped_column(EncryptedText(50), nullable=True)
     employer_or_hospital: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     vehicle_make_model: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     # Contact channels — copied from inquiries.inquirer_email /
     # inquirer_phone on inquiry → applicant promotion (see
