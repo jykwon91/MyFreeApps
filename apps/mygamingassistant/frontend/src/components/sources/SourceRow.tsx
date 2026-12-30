@@ -15,7 +15,8 @@ import {
   truncateUrl,
 } from "@/lib/sourceDisplay";
 import { reclassifyResultMessage } from "@/lib/reclassifyResultMessage";
-import { lastSyncCounts } from "@/lib/syncResult";
+import { abandonedChaptersLabel } from "@/lib/abandonedChaptersLabel";
+import { lastSyncAbandoned, lastSyncCounts } from "@/lib/syncResult";
 import { useDeleteSourceMutation, useReclassifySourceMutation } from "@/store/sourcesApi";
 import type { Source } from "@/types/source";
 
@@ -36,6 +37,7 @@ export function SourceRow({ source }: SourceRowProps) {
 
   const url = extractSourceUrl(source.config_json);
   const counts = lastSyncCounts(source, sync.job);
+  const abandoned = lastSyncAbandoned(source, sync.job);
   const scoped = Boolean(source.map_hint || source.game_hint);
   const syncBusy = sync.isStarting || sync.isActive;
   const busy = syncBusy || isDeleting || isReclassifying;
@@ -110,6 +112,12 @@ export function SourceRow({ source }: SourceRowProps) {
                     </span>
                   )}
                 </>
+              )}
+              {abandoned > 0 && (
+                <span className="text-destructive">
+                  {abandonedChaptersLabel(abandoned)}
+                  <span className="text-muted-foreground"> (retry with reset-ingestion-chapter)</span>
+                </span>
               )}
               {sync.job?.status === "running" && (
                 <span className="text-primary">

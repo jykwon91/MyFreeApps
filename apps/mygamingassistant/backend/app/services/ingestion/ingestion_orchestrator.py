@@ -364,15 +364,16 @@ async def _process_video(
         # Inside the try: a raising callback (job superseded) still deletes the file.
         await on_progress(stats)
         for chapter_idx, chapter in enumerate(chapters):
-            outcome = await ingestion_ledger.run_claimed(
+            run = await ingestion_ledger.run_claimed(
                 db, video_meta.video_id, chapter,
                 partial(_process_chapter, video_meta, chapter, video_path, db, source, rejections),
             )
-            if outcome is ChapterOutcome.FAILED:
+            stats.abandoned_count += run.abandoned
+            if run.outcome is ChapterOutcome.FAILED:
                 chapters_failed += 1
                 stats.error_count += 1
                 stats.errors.append(f"{video_meta.video_id}[{chapter_idx}]: chapter processing failed")
-            elif outcome is not ChapterOutcome.TAKEN:
+            elif run.outcome is not ChapterOutcome.TAKEN:
                 chapters_done += 1
                 stats.chapter_count += 1
             await on_progress(stats)
@@ -480,7 +481,7 @@ async def _sync_source(
                 failed_videos += 1
             await on_progress(stats)
     except ClassifierUnavailableError as exc:
-        await sync_preflight.fail_classifier_unavailable(db, source, stats, exc.error_codes)
+        await sync_preflight.fail_classifier_stopped(db, source, stats, exc)
         return stats
 
     if new_videos and failed_videos == len(new_videos):

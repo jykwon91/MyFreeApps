@@ -85,7 +85,8 @@ Domain: `mygamingassistant.myfreeapps.org`
 - `source_sync_job` — one sync of a source: queued → running → succeeded / failed, with counts and a
   failure `error_code` (what the UI routes on: Retry, Edit scope, or none) plus a short reason. A sync
   fails only when it stops early or every new video failed to fetch; private/deleted/members-only
-  entries are skipped (`skipped_count`), not errors. At most one queued/running job per source (partial unique index), so pressing
+  entries are skipped (`skipped_count`), not errors; chapters whose last attempt this sync used are
+  `abandoned_count` (retried only after `python -m app.cli reset-ingestion-chapter`). At most one queued/running job per source (partial unique index), so pressing
   Sync again returns the running job. The API button and the scheduler both go through
   `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
   next read or started (`app/core/source_sync_job_constants.py`).

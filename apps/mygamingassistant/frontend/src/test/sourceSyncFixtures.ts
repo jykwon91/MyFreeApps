@@ -1,7 +1,7 @@
 import type { Source } from "@/types/source";
 import type { SourceSyncJob } from "@/types/sourceSyncJob";
 
-export const ZERO_COUNTS = { video_count: 0, chapter_count: 0, error_count: 0, skipped_count: 0 } as const;
+export const ZERO_COUNTS = { video_count: 0, chapter_count: 0, error_count: 0, skipped_count: 0, abandoned_count: 0 } as const;
 
 /** A queued sync job of source "s1", created now unless overridden. */
 export function syncJob(overrides: Partial<SourceSyncJob> = {}): SourceSyncJob {

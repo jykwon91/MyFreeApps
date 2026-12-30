@@ -32,6 +32,7 @@ from app.models.game.ingestion_chapter import IngestionChapter
 from app.models.game.ingestion_video import IngestionVideo
 from app.models.game.lineup import Lineup
 from app.repositories.game.lineup.lifecycle import add_lineup
+from app.repositories.game.chapter_abandoned_error import ChapterAbandonedError
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.repositories.game.savepoint_commit import committed_savepoint
@@ -130,8 +131,9 @@ async def claim_chapter(
     attempt failed, or takes over a claim older than ``CLAIM_LEASE`` (its sync
     died); either way the attempt is counted. A dead claim that was the
     chapter's last attempt (a chapter that kills its sync every time) is
-    abandoned instead, and None returned. A concurrent claim waits on the
-    other transaction's row and then re-checks it, so exactly one sync wins.
+    abandoned instead (the write committed), and ``ChapterAbandonedError`` raised.
+    A concurrent claim waits on the other transaction's row and then re-checks it,
+    so exactly one sync wins.
     """
     dead_last_attempt = (
         (IngestionChapter.outcome == OUTCOME_CLAIMED) & (IngestionChapter.attempt_count >= MAX_CHAPTER_ATTEMPTS)
@@ -173,7 +175,7 @@ async def claim_chapter(
             "Chapter abandoned: its last %d attempts each ended with the sync dying: video_id=%s chapter_start=%d",
             row.attempt_count, video_id, start_seconds,
         )
-        return None
+        raise ChapterAbandonedError(f"chapter {video_id}@{start_seconds} was abandoned")
     return ChapterClaim(chapter_id=row.id, claimed_at=row.claimed_at, attempt=row.attempt_count)
 
 
@@ -255,7 +257,7 @@ async def fail_chapter(db: AsyncSession, claim: ChapterClaim, *, count_attempt: 
     return (await _write(db, stmt)).scalar_one_or_none()
 
 
-async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> None:
+async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *, now: datetime) -> int:
     """Hand back the attempt each of ``claims`` was charged, for chapters that are failed or abandoned.
 
     For chapters a sync charged an attempt before it found the fault was not theirs. A chapter
@@ -265,9 +267,10 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
     claim. A chapter another sync has claimed or failed since has moved on and is left alone; one
     whose claim was taken over and then handed back by an outage is back at that number and can
     be refunded to N-1, which is harmless. Both writes commit together.
+    Returns how many of them were abandoned and are failed again.
     """
     if not claims:
-        return
+        return 0
     keys = tuple_(IngestionChapter.id, IngestionChapter.attempt_count).in_(
         [(claim.chapter_id, claim.attempt) for claim in claims]
     )
@@ -281,15 +284,17 @@ async def refund_attempts(db: AsyncSession, claims: Collection[ChapterClaim], *,
                     IngestionChapter.attempt_count > 0,
                 )
                 .values(outcome=OUTCOME_FAILED, attempt_count=IngestionChapter.attempt_count - 1, updated_at=now)
-                .returning(IngestionChapter.youtube_video_id)
+                .returning(IngestionChapter.youtube_video_id, IngestionChapter.attempt_count)
             )
-        ).scalars().all()
+        ).all()
         if refunded:
             await db.execute(
                 update(IngestionVideo)
-                .where(IngestionVideo.youtube_video_id.in_(set(refunded)))
+                .where(IngestionVideo.youtube_video_id.in_({video_id for video_id, _ in refunded}))
                 .values(completed_at=None, updated_at=now)
             )
+    # Only an abandoned chapter has used every attempt: its refunded count is now one short of the limit.
+    return sum(1 for _, attempts in refunded if attempts == MAX_CHAPTER_ATTEMPTS - 1)
 
 
 async def reset_abandoned_chapters(

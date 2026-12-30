@@ -19,6 +19,7 @@ from app.services.classification import classifier_access
 from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.classifier_failure_kinds import failure_kind_for
 from app.services.classification.reference_scope import validate_source_hints
+from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.sync_stats import SyncStats
 from app.services.ingestion.sync_stats_recorder import record_sync_stats
 
@@ -90,3 +91,15 @@ async def fail_classifier_unavailable(
     stats.errors.append(f"classifier unavailable: {codes}")
     stats.fail(ERROR_CODE_CLASSIFIER_UNAVAILABLE, f"The lineup classifier can't be used ({codes}).")
     await record_sync_stats(db, source, stats, errors=stats.errors)
+
+
+async def fail_classifier_stopped(
+    db: AsyncSession, source: Source, stats: SyncStats, stopped: ClassifierUnavailableError
+) -> None:
+    """Fail and record a sync a chapter stopped, counting what the stop did to the abandoned chapters.
+
+    ``run_claimed`` charged or refunded chapters while it settled the stop, after the chapters' own counts were
+    added to ``stats``: the net change (``stopped.abandoned_delta``) makes the stored count match the ledger.
+    """
+    stats.abandoned_count += stopped.abandoned_delta
+    await fail_classifier_unavailable(db, source, stats, stopped.error_codes)

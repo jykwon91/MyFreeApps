@@ -9,3 +9,4 @@ class SyncStatsRead(BaseModel):
     chapter_count: int = Field(ge=0)
     error_count: int = Field(ge=0)
     skipped_count: int = Field(ge=0)
+    abandoned_count: int = Field(ge=0)

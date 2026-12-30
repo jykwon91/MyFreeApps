@@ -72,7 +72,7 @@ describe("SourceRow sync", () => {
   });
 
   it("keeps Sync disabled and shows the chip while the job runs", () => {
-    m.sync.job = syncJob({ status: "running", started_at: now(), stats: { video_count: 1, chapter_count: 3, error_count: 0, skipped_count: 0 } });
+    m.sync.job = syncJob({ status: "running", started_at: now(), stats: { video_count: 1, chapter_count: 3, error_count: 0, skipped_count: 0, abandoned_count: 0 } });
     m.sync.isActive = true;
     render(<SourceRow source={SOURCE} />);
     expect(syncButton()).toBeDisabled();
@@ -151,7 +151,7 @@ describe("SourceRow sync", () => {
       status: "succeeded",
       started_at: now(),
       finished_at: now(),
-      stats: { video_count: 7, chapter_count: 9, error_count: 0, skipped_count: 2 },
+      stats: { video_count: 7, chapter_count: 9, error_count: 0, skipped_count: 2, abandoned_count: 0 },
     });
     const stored = syncSource({
       config_json: { ...SOURCE.config_json, last_sync_stats: { video_count: 1, chapter_count: 1, error_count: 0 } },
@@ -160,6 +160,38 @@ describe("SourceRow sync", () => {
     expect(screen.getByText("7 videos")).toBeInTheDocument();
     expect(screen.getByText("2 unavailable skipped")).toBeInTheDocument();
     expect(screen.queryByText("1 videos")).toBeNull();
+  });
+
+  it("shows how many chapters a succeeded job abandoned", () => {
+    m.sync.job = syncJob({
+      status: "succeeded",
+      started_at: now(),
+      finished_at: now(),
+      stats: { video_count: 1, chapter_count: 1, error_count: 0, skipped_count: 0, abandoned_count: 2 },
+    });
+    render(<SourceRow source={SOURCE} />);
+    expect(screen.getByText("2 chapters abandoned")).toBeInTheDocument();
+  });
+
+  it("shows the chapters a failed job abandoned, and nothing else of its counts", () => {
+    m.sync.job = syncJob({
+      status: "failed",
+      error_code: "all_videos_failed",
+      error: "x",
+      finished_at: now(),
+      stats: { video_count: 0, chapter_count: 0, error_count: 1, skipped_count: 0, abandoned_count: 1 },
+    });
+    render(<SourceRow source={SOURCE} />);
+    expect(screen.getByText("1 chapter abandoned")).toBeInTheDocument();
+    expect(screen.getByText(/retry with reset-ingestion-chapter/)).toBeInTheDocument();
+    expect(screen.queryByText("0 videos")).toBeNull();
+  });
+
+  it("shows no abandoned line when the sync abandoned none", () => {
+    m.sync.job = syncJob({ status: "succeeded", started_at: now(), finished_at: now() });
+    render(<SourceRow source={SOURCE} />);
+    expect(screen.queryByText(/abandoned/)).toBeNull();
+    expect(screen.queryByText(/reset-ingestion-chapter/)).toBeNull();
   });
 
   it("shows no counts beside a failed job", () => {

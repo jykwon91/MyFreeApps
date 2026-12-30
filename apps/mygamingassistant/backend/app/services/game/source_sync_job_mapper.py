@@ -14,6 +14,7 @@ def sync_stats_to_counts(stats: SyncStats) -> SyncCounts:
         chapter_count=stats.chapter_count,
         error_count=stats.error_count,
         skipped_count=stats.skipped_count,
+        abandoned_count=stats.abandoned_count,
     )
 
 
@@ -27,6 +28,7 @@ def source_sync_job_to_read(job: SourceSyncJob) -> SourceSyncJobRead:
             chapter_count=job.chapter_count,
             error_count=job.error_count,
             skipped_count=job.skipped_count,
+            abandoned_count=job.abandoned_count,
         ),
         error_code=job.error_code,
         error=job.error,

@@ -14,7 +14,7 @@ failed when next read or when a new sync is asked for.
 job, so asking twice returns the running job instead of starting a second sync.
 
 The counts mirror ``config_json.last_sync_stats`` (video_count, chapter_count,
-error_count, skipped_count) for this one run; the source keeps the latest run's
+error_count, skipped_count, abandoned_count) for this one run; the source keeps the latest run's
 in its config. A failed job has both ``error_code`` (stable, one of
 ``SOURCE_SYNC_ERROR_CODES``, what the UI routes on) and ``error`` (a short
 reason: never a stack trace or an upstream error body).
@@ -73,7 +73,8 @@ class SourceSyncJob(Base):
             name="ck_sourcesyncjob_error_code",
         ),
         CheckConstraint(
-            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0 AND skipped_count >= 0",
+            "video_count >= 0 AND chapter_count >= 0 AND error_count >= 0 AND skipped_count >= 0 "
+            "AND abandoned_count >= 0",
             name="ck_sourcesyncjob_counts",
         ),
         Index(
@@ -102,6 +103,7 @@ class SourceSyncJob(Base):
     chapter_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     error_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     skipped_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    abandoned_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     error_code: Mapped[Optional[str]] = mapped_column(String(ERROR_CODE_MAX_LENGTH), nullable=True)
     error: Mapped[Optional[str]] = mapped_column(String(ERROR_MAX_LENGTH), nullable=True)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

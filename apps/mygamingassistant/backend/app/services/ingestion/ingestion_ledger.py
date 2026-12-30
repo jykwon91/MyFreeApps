@@ -18,9 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ingestion_ledger_constants import OUTCOME_ABANDONED
 from app.repositories.game import ingestion_ledger_repo, lineup_repo
+from app.repositories.game.chapter_abandoned_error import ChapterAbandonedError
 from app.repositories.game.chapter_claim import ChapterClaim
 from app.repositories.game.chapter_claim_lost_error import ChapterClaimLostError
 from app.services.ingestion.chapter_outcome import ChapterOutcome
+from app.services.ingestion.chapter_run import ChapterRun
 from app.services.ingestion.classifier_unavailable_error import ClassifierUnavailableError
 from app.services.ingestion.chapter_parser import Chapter
 
@@ -77,7 +79,7 @@ async def run_claimed(
     video_id: str,
     chapter: Chapter,
     process: Callable[[ChapterClaim], Awaitable[ChapterOutcome]],
-) -> ChapterOutcome:
+) -> ChapterRun:
     """Claim the chapter, run ``process`` with the claim, then finish the claim.
 
     ``process`` finishes a LINEUP claim itself (with the lineup insert); a
@@ -91,59 +93,72 @@ async def run_claimed(
     claim was lost meanwhile is TAKEN, so it isn't counted as done. TAKEN,
     without running ``process``, when the chapter isn't ours to do, and when
     another sync took it over meanwhile. A cancelled sync leaves its claim
-    until ``CLAIM_LEASE`` runs out.
+    until ``CLAIM_LEASE`` runs out. ``abandoned`` is set when this run used the
+    chapter's last attempt: a dead claim found at its last attempt (TAKEN), or a
+    failed or unclassifiable one (the outcome as without it).
     """
     start = chapter.start_seconds
-    claim = await ingestion_ledger_repo.claim_chapter(db, video_id, start, now=_now())
+    try:
+        claim = await ingestion_ledger_repo.claim_chapter(db, video_id, start, now=_now())
+    except ChapterAbandonedError:
+        return ChapterRun(ChapterOutcome.TAKEN, abandoned=True)
     if claim is None:
         logger.info(
             "Chapter already ingested or claimed by another sync, skipping: video_id=%s chapter_start=%d",
             video_id, start,
         )
-        return ChapterOutcome.TAKEN
+        return ChapterRun(ChapterOutcome.TAKEN)
     try:
         outcome = await process(claim)
     except ChapterClaimLostError:
-        return _lost(video_id, start)
+        return ChapterRun(_lost(video_id, start))
     except ClassifierUnavailableError as stopped:
         if stopped.charges_chapter:
-            await _fail(db, claim, video_id, start)
+            stopped.abandoned_delta += await _fail(db, claim, video_id, start) == OUTCOME_ABANDONED
         else:
             await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False)
-        await _refund_rejected(db, stopped)
+        stopped.abandoned_delta -= await _refund_rejected(db, stopped)
         raise
     except Exception:
         await _fail(db, claim, video_id, start)
         raise
+    abandoned = False
     if outcome is ChapterOutcome.SKIPPED:
         held = await ingestion_ledger_repo.skip_chapter(db, claim)
     elif outcome is ChapterOutcome.UNJUDGED:
         # A passing classifier outage is not the chapter's fault: retry it, however long it lasts.
         held = await ingestion_ledger_repo.fail_chapter(db, claim, count_attempt=False) is not None
     elif outcome in (ChapterOutcome.FAILED, ChapterOutcome.UNCLASSIFIABLE):
-        held = await _fail(db, claim, video_id, start)
+        written = await _fail(db, claim, video_id, start)
+        held = written is not None
+        abandoned = written == OUTCOME_ABANDONED
     else:
         held = True
-    return outcome if held else _lost(video_id, start)
+    return ChapterRun(outcome, abandoned) if held else ChapterRun(_lost(video_id, start))
 
 
-async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> None:
-    """Hand back the attempts the stop names; a failure here is logged, never replacing the stop."""
+async def _refund_rejected(db: AsyncSession, stopped: ClassifierUnavailableError) -> int:
+    """Hand back the attempts the stop names; how many abandoned chapters that undid.
+
+    A failure here is logged, never replacing the stop (0 then).
+    """
     try:
-        await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
+        unabandoned = await ingestion_ledger_repo.refund_attempts(db, stopped.rejected_claims, now=_now())
         logger.info(
             "Handed back the attempt of %d chapters rejected before the sync stopped: chapter_ids=%s",
             len(stopped.rejected_claims), [c.chapter_id for c in stopped.rejected_claims],
         )
+        return unabandoned
     except Exception:
         logger.exception(
             "Could not hand back attempts for chapters rejected before the sync stopped: chapter_ids=%s",
             [c.chapter_id for c in stopped.rejected_claims],
         )
+        return 0
 
 
-async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> bool:
-    """Count the failed attempt; False when the claim was no longer this sync's."""
+async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int) -> str | None:
+    """Count the failed attempt; the outcome written, None when the claim was no longer this sync's."""
     written = await ingestion_ledger_repo.fail_chapter(db, claim)
     if written == OUTCOME_ABANDONED:
         logger.warning(
@@ -151,7 +166,7 @@ async def _fail(db: AsyncSession, claim: ChapterClaim, video_id: str, start: int
             "video_id=%s chapter_start=%d",
             claim.attempt, video_id, start,
         )
-    return written is not None
+    return written
 
 
 def _lost(video_id: str, start: int) -> ChapterOutcome:

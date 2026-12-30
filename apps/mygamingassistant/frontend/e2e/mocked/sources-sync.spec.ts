@@ -45,6 +45,7 @@ const counts = (video_count: number, chapter_count: number, error_count = 0) => 
   chapter_count,
   error_count,
   skipped_count: 0,
+  abandoned_count: 0,
 });
 
 function job(patch: Partial<SourceSyncJob> = {}): SourceSyncJob {

@@ -5,4 +5,6 @@ export interface SyncCounts {
   error_count: number;
   /** Listed entries YouTube marks private, deleted or members-only: left alone. */
   skipped_count: number;
+  /** Chapters the sync gave up on after their last attempt: not retried until an operator resets them. */
+  abandoned_count: number;
 }
