@@ -2,24 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 
-from platform_shared.core.url_text_scrubbing import (
-    is_token_like,
-    register_exact_path_hosts,
-    scrub_path,
-    scrub_url,
-    scrub_urls_in_text,
-)
+from platform_shared.core.url_text_scrubbing import is_token_like, scrub_path, scrub_url, scrub_urls_in_text
 
-
-@pytest.fixture(autouse=True)
-def _no_exact_hosts() -> Iterator[None]:
-    register_exact_path_hosts(())
-    yield
-    register_exact_path_hosts(())
+_TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
+_HEX = "3f2a9b7c1d4e5f60718293a4b5c6d7e8"
 
 
 @pytest.mark.parametrize(
@@ -35,11 +23,53 @@ def _no_exact_hosts() -> Iterator[None]:
         ("https://x.example.com/search?abc123def", "https://x.example.com/search?[Filtered]"),
         ("https://x.example.com/job/42#applicant-jane-doe", "https://x.example.com/job/42"),
         ("https://user:hunter2@x.example.com/p", "https://x.example.com/p"),
+        ("https://user:p@ss@x.example.com/p", "https://x.example.com/p"),
+        ("https://user:pa#ss@x.example.com/p", "https://x.example.com/p"),
+        ("https://user:pa/ss@x.example.com/p?a=1", "https://x.example.com/p?a=[Filtered]"),
+        ("https://user:pa?ss@x.example.com/p", "https://x.example.com/p"),
+        ("webcal://p1.icloud.com/published/2/MTIzNDU2Nzg5MDEyMzQ1Nk1UTXpOakl4TlRNNA", "webcal://p1.icloud.com/published/2/{redacted}"),
+        ("HTTPS://x.example.com/ical/Zk3mQ9vTn2LpX7wRb4HsYa8D.ics", "https://x.example.com/ical/{redacted}.ics"),
         ("https://x.example.com/{redacted}.ics?a=[Filtered]", "https://x.example.com/{redacted}.ics?a=[Filtered]"),
     ],
 )
 def test_a_url_keeps_its_host_and_literal_path_and_loses_the_rest(url: str, expected: str) -> None:
     assert scrub_url(url) == expected
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"https://calendar.google.com/calendar/ical/jane%40gmail.com/private-{_HEX}/basic.ics",
+        f"https://calendar.google.com/calendar/ical/jane.doe%40example.com/private-{_HEX}/basic.ics",
+        f"https://calendar.google.com/calendar/ical/jane@gmail.com/private-{_HEX}/basic.ics",
+        f"https://outlook.office365.com/owa/calendar/0d6f2c1e6c0b4f559a522a3c1f0f7b11@example.com/{_HEX}123/calendar.ics",
+    ],
+)
+def test_a_mailbox_in_a_path_is_replaced_whole_whatever_its_spelling(url: str) -> None:
+    scrubbed = scrub_url(url)
+    assert "jane" not in scrubbed
+    assert "example.com" not in scrubbed.partition("/calendar/")[2]
+    assert _HEX not in scrubbed
+    assert scrubbed.endswith(("/basic.ics", "/calendar.ics"))
+    assert "/{redacted}/" in scrubbed
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"[https://h/feed/{_TOKEN}]", "[https://h/feed/{redacted}]"),
+        (f"<https://h/feed/{_TOKEN}|Open>", "<https://h/feed/{redacted}|Open>"),
+        (f"https://h/feed/{_TOKEN};next", "https://h/feed/{redacted};next"),
+        (f"https://h/feed/{_TOKEN}}}", "https://h/feed/{redacted}}"),
+        (f"https://h/feed/{_TOKEN}*", "https://h/feed/{redacted}*"),
+        (f"https://h/feed/k={_TOKEN}", "https://h/feed/k={redacted}"),
+        ("https://h/t/Zk3mQ9vTn2+LpX7wRb4H==", "https://h/t/{redacted}+{redacted}=="),
+        (f"https://h/t;jsessionid={_TOKEN}", "https://h/t;jsessionid={redacted}"),
+        (f"https://h/t/a:{_TOKEN}", "https://h/t/a:{redacted}"),
+    ],
+)
+def test_a_token_next_to_any_other_character_is_still_replaced(text: str, expected: str) -> None:
+    assert scrub_urls_in_text(text) == expected
 
 
 def test_a_url_that_cannot_be_parsed_keeps_nothing() -> None:
@@ -64,10 +94,3 @@ def test_urls_inside_text_are_reduced_and_the_text_around_them_is_kept() -> None
 
 def test_text_without_a_url_is_returned_as_it_is() -> None:
     assert scrub_urls_in_text("no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "no link here, only /ical/Zk3mQ9vTn2LpX7wRb4HsYa8D"
-
-
-def test_a_registered_host_keeps_its_exact_path_but_not_its_query_or_fragment() -> None:
-    register_exact_path_hosts(["API.Example.com"])
-    url = "https://api.example.com:443/orgs/Zk3mQ9vTn2LpX7wRb4HsYa8D/items?q=x#frag"
-    assert scrub_url(url) == "https://api.example.com:443/orgs/Zk3mQ9vTn2LpX7wRb4HsYa8D/items?q=[Filtered]"
-    assert scrub_url("https://other.example.com/Zk3mQ9vTn2LpX7wRb4HsYa8D") == "https://other.example.com/{redacted}"

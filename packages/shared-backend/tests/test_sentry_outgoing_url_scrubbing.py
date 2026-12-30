@@ -12,7 +12,7 @@ while the host, the literal path and the query's names are.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from unittest.mock import patch
 
 import httpx
@@ -26,7 +26,7 @@ from sentry_sdk.integrations.httpx import HttpxIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.types import Event
 
-from platform_shared.core.url_text_scrubbing import register_exact_path_hosts
+from platform_shared.core.http_client_logging import HTTP_CLIENT_LOGGER_NAMES
 from tests.sentry_capture import CapturingTransport, captured_sentry, sent_bytes, sent_events
 
 _SECRET = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
@@ -39,16 +39,9 @@ _logger = logging.getLogger("tests.outgoing_urls")
 
 
 @pytest.fixture(autouse=True)
-def _no_exact_hosts() -> Iterator[None]:
-    register_exact_path_hosts(())
-    yield
-    register_exact_path_hosts(())
-
-
-@pytest.fixture(autouse=True)
 def _restore_log_levels() -> Iterator[None]:
     """An app logs at INFO (``logging.basicConfig``), which is what lets httpx's line through unless it is quieted."""
-    names = ("", "httpx", "httpx2", "httpcore")
+    names = ("", *HTTP_CLIENT_LOGGER_NAMES)
     saved = {name: logging.getLogger(name).level for name in names}
     logging.getLogger().setLevel(logging.INFO)
     yield
@@ -56,15 +49,19 @@ def _restore_log_levels() -> Iterator[None]:
         logging.getLogger(name).setLevel(level)
 
 
-def _app() -> FastAPI:
+def _import_feed(client: httpx.Client, url: str) -> None:
+    response = client.get(url)
+    _logger.warning("feed import failed for %s", url)
+    response.raise_for_status()
+
+
+def _app(handler: Callable[[httpx.Client, str], None], url: str) -> FastAPI:
     app = FastAPI()
 
     @app.get("/import")
     def _import() -> None:
         client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(404, request=request)))
-        response = client.get(_FEED)
-        _logger.warning("feed import failed for %s", _FEED)
-        response.raise_for_status()
+        handler(client, url)
 
     return app
 
@@ -73,8 +70,13 @@ def _integrations() -> list[Integration]:
     return [StarletteIntegration(), FastApiIntegration(), HttpxIntegration()]
 
 
-def _import(*, httpx_log_level: int | None = None) -> CapturingTransport:
-    app = _app()  # built before Sentry starts, as in production
+def _import(
+    *,
+    httpx_log_level: int | None = None,
+    handler: Callable[[httpx.Client, str], None] = _import_feed,
+    url: str = _FEED,
+) -> CapturingTransport:
+    app = _app(handler, url)  # built before Sentry starts, as in production
     with (
         patch("platform_shared.core.sentry_sampling.TRACE_ROOT_SAMPLE_RATE", 1.0),
         captured_sentry(sentry_logs=False, extra_integrations=_integrations()) as transport,
@@ -137,7 +139,7 @@ def test_the_exception_text_and_the_log_line_hold_the_reduced_url() -> None:
     assert _SAFE_FEED in _error_event(transport)["exception"]["values"][0]["value"]
     (logged,) = [e for e in sent_events(transport) if e["level"] == "warning"]
     assert logged["logentry"]["formatted"] == f"feed import failed for {_SAFE_FEED}"
-    assert logged["logentry"]["params"] == [_SAFE_FEED]
+    assert logged["logentry"]["params"] == ["[Filtered]"]
 
 
 def test_httpx_does_not_log_the_request_line_once_sentry_is_initialised() -> None:
@@ -157,11 +159,31 @@ def test_the_inbound_request_span_keeps_its_own_path() -> None:
     assert segment["attributes"]["url.path"]["value"] == "/import"
 
 
-def test_a_registered_host_keeps_the_path_of_its_urls_but_still_loses_the_query_and_fragment() -> None:
-    register_exact_path_hosts(["www.vrbo.com"])
-    transport = _import()
+def test_a_secret_passed_as_a_log_parameter_is_not_left_in_the_params() -> None:
+    def handler(_client: httpx.Client, _url: str) -> None:
+        _logger.warning("feed https://www.vrbo.com/icalendar/%s.ics failed", _SECRET)
+
+    transport = _import(handler=handler)
+    (logged,) = [e for e in sent_events(transport) if e["level"] == "warning"]
+    assert logged["logentry"]["formatted"] == "feed https://www.vrbo.com/icalendar/{redacted}.ics failed"
+    assert logged["logentry"]["params"] == ["[Filtered]"]
+    assert _SECRET.encode() not in sent_bytes(transport)
+
+
+def test_a_url_object_passed_as_log_data_is_scrubbed_in_the_breadcrumb() -> None:
+    def handler(client: httpx.Client, url: str) -> None:
+        _logger.info("polled", extra={"feed": client.get(url).url, "feeds": [httpx.URL(url)]})
+        raise RuntimeError("stop")
+
+    transport = _import(handler=handler)
+    assert [probe for probe in _PROBES if probe.encode() in sent_bytes(transport)] == []
+    (crumb,) = [c for c in _error_event(transport)["breadcrumbs"]["values"] if c.get("message") == "polled"]
+    assert _SAFE_FEED.partition("?")[0] in str(crumb["data"])
+
+
+def test_a_mailbox_in_a_calendar_feeds_path_is_in_nothing_sent() -> None:
+    feed = "https://calendar.google.com/calendar/ical/jane%40gmail.com/private-3f2a9b7c1d4e5f60718293a4b5c6d7e8/basic.ics"
+    transport = _import(url=feed)
     sent = sent_bytes(transport)
-    assert _SECRET.encode() in sent
-    assert _TERMS.encode() not in sent
-    assert _FRAGMENT.encode() not in sent
-    assert _outgoing_span(transport)["name"] == f"GET https://www.vrbo.com/icalendar/{_SECRET}.ics"
+    assert [probe for probe in ("jane", "3f2a9b7c1d4e5f6071") if probe.encode() in sent] == []
+    assert _outgoing_span(transport)["name"] == "GET https://calendar.google.com/calendar/ical/{redacted}/{redacted}/basic.ics"

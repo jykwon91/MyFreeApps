@@ -45,6 +45,7 @@ from platform_shared.core.sentry_constants import UNSCRUBBED_EVENT_FIELDS
 from platform_shared.core.sentry_span_failsafe import withhold_span_urls
 from platform_shared.core.string_replacement import map_strings
 
+
 def _rewriter(url: object) -> Callable[[str], str]:
     """The rewrite for a payload of the request ``url``: its routes' paths, and its secret values."""
     replacements = value_replacements(secret_values(url)) if isinstance(url, str) else {}

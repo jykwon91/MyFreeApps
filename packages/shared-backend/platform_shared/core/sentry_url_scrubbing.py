@@ -25,11 +25,12 @@ from collections.abc import MutableMapping
 from typing import TypeVar
 
 from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint, Log, SpanJSON
-from sentry_sdk.utils import capture_internal_exception
+from sentry_sdk.utils import capture_internal_exception, safe_repr
 
 from platform_shared.core.sentry_constants import (
     HTTP_CLIENT_SPAN_OP,
     UNSCRUBBED_EVENT_FIELDS,
+    URL_FILTERED_VALUE,
     URL_FRAGMENT_KEYS,
 )
 from platform_shared.core.sentry_span_failsafe import withhold_span_urls
@@ -45,12 +46,30 @@ def _drop_fragments(mapping: MutableMapping[str, _Value]) -> None:
         mapping.pop(key, None)
 
 
+def _as_scrubbable(value: object) -> object:
+    """``value`` with every leaf that isn't JSON-shaped (a ``URL`` object, an exception, a path)
+    as its ``safe_repr``, which is what the SDK would send, so its text can be scrubbed.
+
+    Sentry serialises a breadcrumb after the hook, so an object put in ``extra=`` would
+    otherwise go out as ``URL('https://...')`` with nothing having read it.
+    """
+    if isinstance(value, dict):
+        return {key: _as_scrubbable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_as_scrubbable(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return safe_repr(value)
+
+
 def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrumb | None:
     """``before_breadcrumb``: the breadcrumb with its URLs reduced, or None, which drops it, if that failed."""
     try:
         data = crumb.get("data")
         if isinstance(data, dict):
             _drop_fragments(data)
+        if "data" in crumb:
+            crumb["data"] = _as_scrubbable(crumb["data"])
         map_strings(crumb, scrub_urls_in_text)
     except Exception:
         capture_internal_exception(sys.exc_info())
@@ -59,10 +78,19 @@ def scrub_breadcrumb_urls(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrum
 
 
 def scrub_event_urls(event: Event, _hint: Hint) -> Event:
-    """``before_send``: an event with the URLs in its text reduced."""
+    """``before_send``: an event with the URLs in its text reduced.
+
+    A log record's ``params`` are the values the message was formatted from: when reducing
+    the URLs in the formatted message changed it, a parameter may have been (part of) a
+    secret in a URL, so each is withheld, as the message no longer names them.
+    """
+    logentry = event.get("logentry")
+    formatted = logentry.get("formatted") if isinstance(logentry, dict) else None
     for field in list(event):
         if field not in _EVENT_FIELDS_SCRUBBED_ELSEWHERE:
             event[field] = map_strings(event[field], scrub_urls_in_text)  # type: ignore[literal-required]
+    if isinstance(logentry, dict) and isinstance(params := logentry.get("params"), list) and logentry.get("formatted") != formatted:
+        logentry["params"] = [URL_FILTERED_VALUE] * len(params)
     return event
 
 
