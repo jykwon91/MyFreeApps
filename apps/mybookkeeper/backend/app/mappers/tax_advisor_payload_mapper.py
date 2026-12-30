@@ -12,9 +12,15 @@ here, so personal identifiers never leave:
 """
 import re
 import uuid
+from functools import lru_cache
 from collections.abc import Iterable, Sequence
 
-from app.core.address_utils import address_pattern, location_without_street, street_parts
+from app.core.address_utils import (
+    address_regex,
+    location_without_street,
+    normalized_address,
+    street_parts,
+)
 from app.core.pii import PII_FIELD_IDS, redact_identifiers
 from app.core.property_labels import property_labels, stable_order
 from app.core.tax_advisor_excluded_fields import ADVISOR_EXCLUDED_FIELD_IDS
@@ -36,13 +42,28 @@ _SHARED_STREET_NAME = "a property address"
 _FALLBACK_LABEL = "Address-named property {number}"
 
 
+@lru_cache(maxsize=128)
+def _replacement_pattern(old_texts: tuple[str, ...]) -> re.Pattern[str] | None:
+    """One pattern for every text to replace, longest first, so a single pass
+    finds each and nothing it writes is searched again."""
+    alternatives = []
+    for index, text in enumerate(old_texts):
+        source = address_regex(text)
+        if source is not None:
+            alternatives.append(f"(?P<r{index}>{source})")
+    return re.compile("|".join(alternatives), re.IGNORECASE) if alternatives else None
+
+
 def scrub_text(value: str | None, replacements: TextReplacements = ()) -> str | None:
-    """Replace each property address/name by its advisor name, then redact
-    identifier shapes. Fails closed: the result is always redacted."""
+    """Replace each property address/name by its advisor name in one pass, then
+    redact identifier shapes. Fails closed: the result is always redacted."""
     if value is None:
         return None
-    for old, new in replacements:
-        value = address_pattern(old).sub(lambda _match, new=new: new, value)
+    pattern = _replacement_pattern(tuple(old for old, _ in replacements))
+    if pattern is not None:
+        value = pattern.sub(
+            lambda match: replacements[int(match.lastgroup[1:])][1], value,  # type: ignore[index]
+        )
     return redact_identifiers(value)
 
 
@@ -52,18 +73,23 @@ def _name_is_street(prop: Property) -> bool:
     name = prop.name or ""
     if _HOUSE_NUMBER_THEN_WORD.search(name):
         return True
-    return any(address_pattern(street).search(name) for street in street_parts(prop.address))
+    for street in street_parts(prop.address):
+        source = address_regex(street)
+        if source is not None and re.search(source, name, re.IGNORECASE):
+            return True
+    return False
 
 
 def _collides(alias: str, names: Iterable[str]) -> bool:
-    """True when ``alias`` is, or is a whole-word start of, one of the names."""
-    pattern = re.compile(rf"{re.escape(alias)}(?!\w)", re.IGNORECASE)
-    return any(pattern.match(name) for name in names)
+    """True when ``alias`` appears as whole words anywhere in one of the names."""
+    pattern = re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.IGNORECASE)
+    return any(pattern.search(name) for name in names)
 
 
 def advisor_property_names(properties: Sequence[Property]) -> dict[uuid.UUID, str]:
     """Each property's name for the advisor: its own, or ``Property N`` (N is its
-    place when ordered by id, as savings numbers them) when its name carries a
+    place among all the organization's properties ordered by id; savings numbers
+    the active ones it is given the same way) when its name carries a
     street address. An alias that is, or starts, another property's name would
     be restored to the wrong property, so it gets a different label instead."""
     labels = property_labels(properties)
@@ -83,10 +109,6 @@ def advisor_property_names(properties: Sequence[Property]) -> dict[uuid.UUID, st
     return names
 
 
-def _address_key(text: str) -> str:
-    return " ".join(text.lower().replace(",", " ").split())
-
-
 def property_text_replacements(
     properties: Sequence[Property], names: dict[uuid.UUID, str],
 ) -> TextReplacements:
@@ -94,25 +116,24 @@ def property_text_replacements(
     address goes before its street line. A street shared by several properties
     (units at one address) gets one neutral name, not a unit's."""
     owners: dict[str, set[uuid.UUID]] = {}
-    spellings: dict[str, str] = {}
     for prop in properties:
         for text in (prop.address, *street_parts(prop.address)):
             if text:
-                key = _address_key(text)
-                owners.setdefault(key, set()).add(prop.id)
-                spellings.setdefault(key, text)
-    pairs: dict[str, str] = {}
+                owners.setdefault(normalized_address(text), set()).add(prop.id)
+    pairs: dict[str, tuple[str, str]] = {}
     for prop in properties:
         advisor_name = names[prop.id]
         for text in (prop.address, *street_parts(prop.address)):
             if text:
-                key = _address_key(text)
-                pairs[spellings[key]] = (
-                    advisor_name if len(owners[key]) == 1 else _SHARED_STREET_NAME
-                )
+                key = normalized_address(text)
+                shared = len(owners[key]) > 1
+                pairs[key] = (text, _SHARED_STREET_NAME if shared else advisor_name)
         if advisor_name != prop.name and prop.name:
-            pairs[prop.name] = advisor_name
-    return tuple(sorted(pairs.items(), key=lambda pair: len(pair[0]), reverse=True))
+            key = normalized_address(prop.name)
+            if pairs.get(key, ("", ""))[1] != _SHARED_STREET_NAME:
+                pairs[key] = (prop.name, advisor_name)
+    ordered = sorted(pairs.values(), key=lambda pair: len(pair[0]), reverse=True)
+    return tuple(ordered)
 
 
 def alias_to_name(

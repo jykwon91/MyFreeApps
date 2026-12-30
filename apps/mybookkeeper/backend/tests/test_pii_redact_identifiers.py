@@ -30,7 +30,7 @@ def test_digits_glued_to_letters_are_redacted(text: str, expected: str) -> None:
 
 
 @pytest.mark.parametrize("text", [
-    "$12,345.67", "2025-06-15", "12/31/2025", "10 Main St", "box_1 1200.50", "Test Property 1", "box_1 1200.50", "TX 78701", "12 Month Plan",
+    "$12,345.67", "2025-06-15", "12/31/2025", "10 Main St", "box_1 1200.50", "Test Property 1", "TX 78701", "12 Month Plan",
 ])
 def test_non_identifiers_are_unchanged(text: str) -> None:
     assert redact_identifiers(text) == text

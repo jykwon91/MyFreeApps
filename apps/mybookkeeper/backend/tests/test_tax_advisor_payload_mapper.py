@@ -334,3 +334,94 @@ class TestStreetNamedProperties:
     def test_a_streetless_first_segment_is_the_street(self) -> None:
         prop = _prop(name="Test Plaza", address="Test Plaza, Testville, TX 78701")
         assert mapper.advisor_property_names([prop])[prop.id] == "Property 1"
+
+
+_SSN_AND_PHONE = "SSN 123 - 45 - 6789, call (512) 555-0134"
+
+
+class TestReplacementIsOnePass:
+    def test_text_written_by_one_replacement_is_not_replaced_again(self) -> None:
+        replacements = (("12 Elm St", "Property 5"), ("Property 5", "Lake House"))
+        assert mapper.scrub_text("12 Elm St and Property 5", replacements) == "Property 5 and Lake House"
+
+    def test_a_text_with_no_letter_replaces_nothing(self) -> None:
+        for old in (".", "  ", "45", "..."):
+            assert mapper.scrub_text(f"pay $5.00 {_SSN_AND_PHONE}", ((old, "Property 1"),)) == (
+                "pay $5.00 SSN [redacted], call [redacted]"
+            )
+
+    def test_the_longest_text_wins_at_one_place(self) -> None:
+        replacements = (("100 Test St, Testville", "Property 1"), ("100 Test St", "Property 2"))
+        assert mapper.scrub_text("at 100 Test St, Testville", replacements) == "at Property 1"
+
+
+class TestAliasAndSharedStreetDetails:
+    def test_an_alias_inside_another_name_is_a_collision(self) -> None:
+        street = _prop(id=uuid.UUID(int=2), name="100 Test St")
+        lake = _prop(id=uuid.UUID(int=1), name="Lake Property 2")
+        assert mapper.advisor_property_names([lake, street])[street.id] == "Address-named property 2"
+
+    def test_suffix_spellings_still_count_as_one_shared_street(self) -> None:
+        one = _prop(id=uuid.UUID(int=1), name="Test One", address="12 Elm St, Testville, TX 78701")
+        two = _prop(id=uuid.UUID(int=2), name="Test Two", address="12 Elm Street, Testville, TX 78701")
+        names = mapper.advisor_property_names([one, two])
+        replacements = mapper.property_text_replacements([one, two], names)
+        assert mapper.scrub_text("fix at 12 Elm St", replacements) == "fix at a property address"
+
+    def test_a_street_named_name_does_not_undo_a_shared_street(self) -> None:
+        one = _prop(id=uuid.UUID(int=1), name="12 Elm St", address="12 Elm St, Testville, TX 78701")
+        two = _prop(id=uuid.UUID(int=2), name="Test Two", address="Unit 5, 12 Elm St, Testville, TX 78701")
+        names = mapper.advisor_property_names([two, one])
+        replacements = mapper.property_text_replacements([two, one], names)
+        assert mapper.scrub_text("fix at 12 Elm St", replacements) == "fix at a property address"
+
+    def test_a_unit_in_the_street_segment_does_not_hide_the_bare_street(self) -> None:
+        prop = _prop(name="Test Duplex", address="12 Elm St Apt 4, Testville, TX 78701")
+        names = mapper.advisor_property_names([prop])
+        replacements = mapper.property_text_replacements([prop], names)
+        assert mapper.scrub_text("repair at 12 Elm St", replacements) == "repair at Test Duplex"
+
+
+# (address, the street as it may appear in text)
+_SHAPES = [
+    ("12 Elm St, TX 78701", "12 Elm St"),
+    ("12 Elm St, Texas", "12 Elm St"),
+    ("Apt 4, 12 Elm St, TX 78701", "12 Elm St"),
+    ("Unit 2, 12 Elm St", "12 Elm St"),
+    ("12 Elm St Apt 4, Testville, TX 78701", "12 Elm St"),
+    ("12 Elm St Apt 4 Testville TX 78701", "12 Elm St"),
+    ("45, Main St, Testville, TX", "45 Main St"),
+    ("100 Test St, Testville, TX 78701, USA", "100 Test St"),
+    (".", "12 Elm St"),
+    ("  ", "12 Elm St"),
+    ("..., Testville, TX", "12 Elm St"),
+]
+
+
+class TestEveryAddressShapeEndToEnd:
+    @pytest.mark.parametrize(("address", "street"), _SHAPES)
+    def test_no_street_ssn_or_phone_leaves_through_any_section(self, address: str, street: str) -> None:
+        prop = _prop(id=uuid.UUID(int=1), name="Test Duplex", address=address)
+        names = mapper.advisor_property_names([prop])
+        assert names[prop.id] == "Test Duplex"  # no address shape makes a plain name look like a street
+        replacements = mapper.property_text_replacements([prop], names)
+        text = f"repair at {street} {_SSN_AND_PHONE}"
+        txn = Transaction(
+            id=uuid.UUID(int=2), transaction_date=date(2025, 6, 1), amount=Decimal("5.00"),
+            vendor=text, description=text, category="repairs",
+        )
+        form = _instance([_field("box_14", value_text=text)], form_name="w2",
+                         issuer_name=text, instance_label=text)
+        sections = [
+            mapper.to_property_data(prop, names[prop.id]),
+            mapper.to_unassigned_expense(txn, replacements),
+            mapper.to_tax_form_entry(form, replacements),
+            mapper.to_known_issue("warning", "w2", None, text, replacements),
+        ]
+        sent = str(sections)
+        for leaked in ("123", "6789", "555-0134", "(512)", street):
+            if leaked == street and address.strip(" .") == "":
+                continue  # no address was stored, so there is nothing to recognise
+            if leaked == street and address.startswith("..."):
+                continue
+            assert leaked not in sent, (address, leaked, sent)
