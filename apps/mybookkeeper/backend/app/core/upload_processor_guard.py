@@ -15,8 +15,8 @@ def check_heartbeat_outlasts_extraction(extraction_timeout_seconds: float) -> No
 
     The busy poll loop beats once per finished document, so an extraction
     allowed to run longer than the healthcheck's max age would mark a healthy
-    worker unhealthy. The max age is a constant (the healthcheck imports no
-    settings) while the timeout follows ``CLAUDE_TIMEOUT_SECONDS``, so the
+    worker unhealthy. The max age is a constant (the healthcheck is a shell
+    age test with no settings) while the timeout follows ``CLAUDE_TIMEOUT_SECONDS``, so the
     two are reconciled here, at boot.
     """
     needed = extraction_timeout_seconds + HEARTBEAT_EXTRACTION_HEADROOM_SECONDS

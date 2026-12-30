@@ -119,7 +119,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.resume_parser_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/mjh-resume-worker-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 180 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -149,7 +150,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.discovery_scheduler_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/discovery-scheduler-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 180 ]"]
       interval: 15s
       timeout: 5s
       retries: 3

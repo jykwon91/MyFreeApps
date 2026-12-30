@@ -17,7 +17,6 @@ import inspect
 import io
 import logging
 import os
-import time
 import typing
 import uuid
 import zipfile
@@ -40,7 +39,6 @@ from app.core.ai_failure_messages import (
     AI_UNREADABLE_REPLY_MESSAGE,
 )
 from app.core.job_failure_messages import RESUME_PARSE_FAILED_MESSAGE
-from app.core.resume_worker_constants import HEARTBEAT_MAX_AGE_SECONDS
 from app.mappers.resume_mapper import map_education, map_skills, map_work_history
 from app.repositories.profile.skill_repository import add_if_absent
 from app.services.discovery import discovery_embedding_service
@@ -50,7 +48,7 @@ from app.services.jobs.resume_text_extractor import (
     ResumeTextExtractionFailed,
     extract_text,
 )
-from app.workers import resume_parser_healthcheck, resume_parser_worker
+from app.workers import resume_parser_worker
 from tests.resume_parse_support import make_fake_storage, upload_and_process
 from app.workers.resume_parser_worker import process_one
 
@@ -863,7 +861,6 @@ def recover(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
 def heartbeat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "resume-worker-heartbeat"
     monkeypatch.setattr(resume_parser_worker, "HEARTBEAT_PATH", path)
-    monkeypatch.setattr(resume_parser_healthcheck, "HEARTBEAT_PATH", path)
     return path
 
 
@@ -881,7 +878,7 @@ async def test_the_heartbeat_advances_through_a_long_step_and_stops_after(
         seen_at_boot.append(heartbeat.exists())
 
     async def _long_step(_stop: asyncio.Event) -> None:
-        assert resume_parser_healthcheck.main() == 0
+        assert heartbeat.exists()
         os.utime(heartbeat, (1.0, 1.0))
         await asyncio.sleep(0.1)
         advanced.append(heartbeat.stat().st_mtime > 1.0)
@@ -901,14 +898,3 @@ async def test_the_heartbeat_advances_through_a_long_step_and_stops_after(
     os.utime(heartbeat, (1.0, 1.0))
     await asyncio.sleep(0.05)
     assert heartbeat.stat().st_mtime == 1.0
-
-
-def test_the_healthcheck_fails_with_no_heartbeat(heartbeat: Path) -> None:
-    assert resume_parser_healthcheck.main() == 1
-
-
-def test_the_healthcheck_fails_on_a_stale_heartbeat(heartbeat: Path) -> None:
-    heartbeat.touch()
-    stale = time.time() - HEARTBEAT_MAX_AGE_SECONDS - 1
-    os.utime(heartbeat, (stale, stale))
-    assert resume_parser_healthcheck.main() == 1

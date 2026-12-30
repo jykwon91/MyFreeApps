@@ -7,7 +7,6 @@
 - boot fails loud: Blizzard guard, Discord guard, unmigrated / unreachable DB
 - one failed tick recovers in place; repeated failures exit the process
 - SIGTERM via ``main()`` returns cleanly; ``run()`` propagates fatal errors
-- the container healthcheck reads the heartbeat
 """
 from __future__ import annotations
 
@@ -41,7 +40,7 @@ from app.core.scheduler_constants import (
 )
 from app.repositories.system import scheduler_job_repo
 from app.services.scheduling import scheduled_jobs, scheduler_service, scheduler_sync_service
-from app.workers import scheduler_healthcheck, scheduler_worker
+from app.workers import scheduler_worker
 
 _JOB_BODIES = (
     "run_sync_all_sources",
@@ -67,7 +66,6 @@ class _NoDispose:
 def heartbeat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "heartbeat"
     monkeypatch.setattr(scheduler_worker, "HEARTBEAT_PATH", path)
-    monkeypatch.setattr(scheduler_healthcheck, "HEARTBEAT_PATH", path)
     return path
 
 
@@ -410,23 +408,3 @@ async def test_main_returns_cleanly_on_sigterm(
 
     await asyncio.wait_for(task, timeout=5)
     assert scheduler_service._scheduler is None
-
-
-# ---------------------------------------------------------------------------
-# Healthcheck
-# ---------------------------------------------------------------------------
-
-def test_healthcheck_unhealthy_without_heartbeat(heartbeat: Path) -> None:
-    assert scheduler_healthcheck.main() == 1
-
-
-def test_healthcheck_healthy_with_fresh_heartbeat(heartbeat: Path) -> None:
-    heartbeat.touch()
-    assert scheduler_healthcheck.main() == 0
-
-
-def test_healthcheck_unhealthy_with_stale_heartbeat(heartbeat: Path) -> None:
-    heartbeat.touch()
-    stale = time.time() - scheduler_healthcheck.HEARTBEAT_MAX_AGE_SECONDS - 5
-    os.utime(heartbeat, (stale, stale))
-    assert scheduler_healthcheck.main() == 1

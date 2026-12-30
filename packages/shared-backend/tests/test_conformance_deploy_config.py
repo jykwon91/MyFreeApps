@@ -6,7 +6,9 @@ import re
 import pytest
 import yaml
 
-from tests.conformance_support import _ALL_APPS, _REPO_ROOT, _SCAFFOLD_BACKEND, _read
+from platform_shared.workers.heartbeat_healthcheck import heartbeat_healthcheck_test
+
+from tests.conformance_support import _ALL_APPS, _REPO_ROOT, _SCAFFOLD_BACKEND, _app_config, _read
 
 
 # A KEY=value line of an env file.
@@ -93,7 +95,11 @@ class TestWorkerHealthchecksGateDeploy:
     def test_compose_and_deploy_wire_the_healthcheck(self, app: str, worker: dict) -> None:
         compose = yaml.safe_load(_read("apps", app, "docker-compose.yml"))
         service = compose["services"][worker["name"]]
-        assert service.get("healthcheck", {}).get("test") == worker["healthcheck"]["test"], (
+        expected = heartbeat_healthcheck_test(
+            worker["healthcheck"]["heartbeat_path"], worker["healthcheck"]["heartbeat_max_age_seconds"],
+        )
+        # Compose reads `$` as interpolation, so the rendered file doubles each one.
+        assert service.get("healthcheck", {}).get("test") == [part.replace("$", "$$") for part in expected], (
             f"{app}/docker-compose.yml `{worker['name']}` must carry the healthcheck "
             f"declared in app.yaml. Re-render."
         )
@@ -145,6 +151,29 @@ class TestWorkerHealthchecksGateDeploy:
         assert "start_scheduler" not in main, (
             f"apps/{app}/backend/app/main.py must not start a scheduler — "
             "every uvicorn worker would run its own copy."
+        )
+
+
+def _worker_services() -> list[tuple[str, str]]:
+    return [(app, w["name"]) for app in _ALL_APPS for w in _app_config(app).get("workers", [])]
+
+
+class TestWorkerHealthchecksStartNoPython:
+    """A worker healthcheck that launches ``python`` starts an interpreter (and,
+    for ``python -m app...``, imports the app) every interval: on prod that was
+    ~92% of a core per launch, across five workers, a large share of the host's
+    steady CPU. Workers write a heartbeat file and the check is a shell age test
+    on it. (The api's probe is a one-line ``urllib`` call, not an app import.)
+    """
+
+    @pytest.mark.parametrize(("app", "worker"), _worker_services())
+    def test_no_worker_healthcheck_starts_python(self, app: str, worker: str) -> None:
+        compose = yaml.safe_load(_read("apps", app, "docker-compose.yml"))
+        test = compose["services"][worker].get("healthcheck", {}).get("test", [])
+        assert not any("python" in part for part in test), (
+            f"apps/{app}/docker-compose.yml `{worker}` healthcheck starts python: {test}. "
+            f"Give the worker a heartbeat file and declare `heartbeat_path` / "
+            f"`heartbeat_max_age_seconds` under its app.yaml healthcheck."
         )
 
 

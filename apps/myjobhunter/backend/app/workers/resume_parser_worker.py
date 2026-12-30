@@ -34,7 +34,7 @@ as in the API.
 
 Liveness: once boot is done, a background task touches a heartbeat file every
 ``HEARTBEAT_INTERVAL_SECONDS``; the container healthcheck
-(``app.workers.resume_parser_healthcheck``) reports unhealthy once it goes
+(a shell age test declared in ``app.yaml``) reports unhealthy once it goes
 stale, which means the process died or its event loop is blocked. A step can
 legitimately run for minutes (Claude rate limits are waited out), so the
 heartbeat is not tied to finished steps.
