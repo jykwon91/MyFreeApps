@@ -11,7 +11,8 @@ export default function ChipButton({ label, accessibilityLabel, onPress, isCheck
   const isSwitch = isChecked !== undefined;
   // At large text sizes a picture beside the label leaves it too little width for a long word (it would break mid-word), so the
   // picture goes above and the label gets the chip's whole width; the chip grows taller.
-  const isStacked = useLargeText() && icon !== undefined;
+  const hasIcon = Boolean(icon);
+  const isStacked = useLargeText() && hasIcon;
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
@@ -34,7 +35,7 @@ export default function ChipButton({ label, accessibilityLabel, onPress, isCheck
         opacity: disabled ? 0.5 : pressed ? 0.6 : 1,
       })}
     >
-      {icon ? (
+      {hasIcon ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {icon}
         </View>

@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 import ChipButton from "../components/ChipButton";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
-
 import { DEFAULT_FONT_SCALE, setFontScale } from "../../test-support/fontScale";
 
 function chipStyle(name: string) {
@@ -10,6 +9,8 @@ function chipStyle(name: string) {
 }
 
 describe("ChipButton", () => {
+  afterEach(() => setFontScale(DEFAULT_FONT_SCALE));
+
   it("is a plain button that presses", async () => {
     const onPress = jest.fn();
     await render(<ChipButton label="Add" onPress={onPress} />);
@@ -70,6 +71,13 @@ describe("ChipButton", () => {
   it("keeps a chip with no picture in one row at a large text size", async () => {
     setFontScale(2);
     await render(<ChipButton label="Blacksmithing" onPress={() => {}} />);
+
+    expect(chipStyle("Blacksmithing")).toMatchObject({ flexDirection: "row" });
+  });
+
+  it("keeps a chip whose picture is null in one row at a large text size", async () => {
+    setFontScale(2);
+    await render(<ChipButton icon={null} label="Blacksmithing" onPress={() => {}} />);
 
     expect(chipStyle("Blacksmithing")).toMatchObject({ flexDirection: "row" });
   });
