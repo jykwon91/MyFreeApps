@@ -67,9 +67,9 @@ def _app(root_path: str) -> FastAPI:
     def _info(token: str) -> None:
         raise RuntimeError(f"invite {token} failed")
 
-    @app.get("/files/{secret_path:path}")
-    def _files(secret_path: str) -> None:
-        raise RuntimeError(f"cannot read {secret_path}")
+    @app.get("/files/{file_token}")
+    def _files(file_token: str) -> None:
+        raise RuntimeError(f"cannot read {file_token}")
 
     @app.get("/languages/{code}")
     def _language(code: str) -> None:
@@ -133,10 +133,10 @@ class TestRequestEvent:
         assert event["request"]["url"] == f"http://testserver{root_path}/organizations/{_ORG}/invites/{{token}}/accept"
         assert event["exception"]["values"][0]["value"] == f"invite {{token}} for {_ORG} failed"
 
-    def test_a_path_converter_parameter_with_slashes_is_scrubbed(self, root_path: str) -> None:
-        transport = _request("GET", f"/files/{_TOKEN}/nested/report.pdf", root_path=root_path, trace=False)
+    def test_a_differently_named_secret_parameter_gets_its_own_placeholder(self, root_path: str) -> None:
+        transport = _request("GET", f"/files/{_TOKEN}", root_path=root_path, trace=False)
         assert _TOKEN.encode() not in sent_bytes(transport)
-        assert _error_event(transport)["request"]["url"] == f"http://testserver{root_path}/files/{{secret_path}}"
+        assert _error_event(transport)["request"]["url"] == f"http://testserver{root_path}/files/{{file_token}}"
 
     def test_a_percent_encoded_value_is_scrubbed_in_its_decoded_spelling_too(self, root_path: str) -> None:
         transport = _request("GET", "/files/tok%3Dvalue%2Bmore-1234.pdf", root_path=root_path, trace=False)

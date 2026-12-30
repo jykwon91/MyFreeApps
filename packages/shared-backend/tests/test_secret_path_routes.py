@@ -10,7 +10,7 @@ from platform_shared.testing.secret_path_routes import secret_path_route_problem
 
 _EVERY_SECRET_ROUTE = [
     "GET /calendar/{token}.ics: a secret path value is in what Sentry is sent",
-    "GET /files/{secret_path:path}: a secret path value is in what Sentry is sent",
+    "GET /files/{file_token}: a secret path value is in what Sentry is sent",
     "GET /invites/{token}/info: a secret path value is in what Sentry is sent",
     "GET /meters/{api_key:float}: a secret path value is in what Sentry is sent",
     "GET /reports/{report_hash:int}: a secret path value is in what Sentry is sent",
@@ -28,8 +28,8 @@ def _app(root_path: str = "") -> FastAPI:
     @invites.get("/{token}/info")
     def _info(token: str) -> None: ...
 
-    @app.get("/files/{secret_path:path}")
-    def _files(secret_path: str) -> None: ...
+    @app.get("/files/{file_token}")
+    def _files(file_token: str) -> None: ...
 
     @app.get("/meters/{api_key:float}")
     def _meter(api_key: float) -> None: ...

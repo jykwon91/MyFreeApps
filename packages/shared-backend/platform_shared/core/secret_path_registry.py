@@ -16,7 +16,11 @@ from urllib.parse import unquote
 from fastapi import FastAPI
 
 from platform_shared.core.mounted_routes import flat_routes
-from platform_shared.core.route_template import secret_search_pattern, spellings
+from platform_shared.core.route_template import (
+    secret_search_pattern,
+    spellings,
+    unsafe_secret_template_reason,
+)
 from platform_shared.core.sentry_constants import (
     SECRET_PATH_VALUE_MIN_LENGTH,
     SECRET_TEXT_VALUE_MIN_LENGTH,
@@ -25,10 +29,24 @@ from platform_shared.core.sentry_constants import (
 _registered: tuple[re.Pattern[str], ...] = ()
 
 
+class UnsafeSecretPathRouteError(RuntimeError):
+    """A route's secret path parameter can't be scrubbed safely: boot fails, rather than
+    sending the secret or rewriting every path in what Sentry is sent."""
+
+
 def register_secret_path_routes(app: FastAPI) -> None:
-    """Remember the path pattern of each of ``app``'s routes that has a secret parameter."""
+    """Remember the path pattern of each of ``app``'s routes that has a secret parameter.
+
+    Raises:
+        UnsafeSecretPathRouteError: a route has a secret parameter whose pattern would match
+            unrelated text (see ``unsafe_secret_template_reason``). Give the route literal
+            text before the parameter, or a name that isn't a secret's.
+    """
     global _registered
     templates = {path for route in flat_routes(app) if isinstance(path := getattr(route, "path", None), str)}
+    unsafe = [f"{template}: {reason}" for template in sorted(templates) if (reason := unsafe_secret_template_reason(template))]
+    if unsafe:
+        raise UnsafeSecretPathRouteError("; ".join(unsafe))
     patterns = (secret_search_pattern(template) for template in sorted(templates))
     _registered = tuple(pattern for pattern in patterns if pattern is not None)
 

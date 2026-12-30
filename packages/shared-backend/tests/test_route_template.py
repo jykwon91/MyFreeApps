@@ -9,9 +9,11 @@ from platform_shared.core.route_template import (
     parameter_converters,
     parameter_names,
     secret_search_pattern,
+    unsafe_secret_template_reason,
     spellings,
 )
 from platform_shared.core.secret_path_registry import (
+    UnsafeSecretPathRouteError,
     redact_paths,
     register_secret_path_routes,
     secret_values,
@@ -25,7 +27,7 @@ _TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
 @pytest.fixture(autouse=True)
 def _registered_routes() -> None:
     app = FastAPI()
-    for path in ["/calendar/{token}.ics", "/invites/{token}/info", "/files/{secret_path:path}", "/languages/{code}", "/orgs/{org_id}"]:
+    for path in ["/calendar/{token}.ics", "/invites/{token}/info", "/files/{file_token}", "/languages/{code}", "/orgs/{org_id}"]:
         app.add_api_route(path, lambda: None)
     register_secret_path_routes(app)
     yield
@@ -65,7 +67,7 @@ def test_a_template_with_no_secret_parameter_has_no_pattern() -> None:
         (f"GET /calendar/{_TOKEN}.ics HTTP/1.1", "GET /calendar/{token}.ics HTTP/1.1"),
         (f"http://host/api/invites/{_TOKEN}/info?x=1", "http://host/api/invites/{token}/info?x=1"),
         (f'"POST /invites/{_TOKEN}/info/" 307', '"POST /invites/{token}/info/" 307'),
-        (f"/files/{_TOKEN}/a/b.pdf, next", "/files/{secret_path}, next"),
+        (f"/files/{_TOKEN}.pdf, next", "/files/{file_token}, next"),
         (f"/orgs/{_TOKEN}", f"/orgs/{_TOKEN}"),
         ("/languages/en-us", "/languages/en-us"),
         ("/calendar/short.ics", "/calendar/short.ics"),
@@ -95,3 +97,37 @@ def test_map_strings_rewrites_nested_values_and_keys_and_keeps_other_values() ->
     payload = {f"k {_TOKEN}": f"x {_TOKEN} y", "b": [_TOKEN, 3, {"c": f"/{_TOKEN}/"}], "d": None}
     rewritten = map_strings(payload, lambda text: text.replace(_TOKEN, "{token}"))
     assert rewritten == {"k {token}": "x {token} y", "b": ["{token}", 3, {"c": "/{token}/"}], "d": None}
+
+
+@pytest.mark.parametrize(
+    "template",
+    ["/{token}", "/{key}/{secret}", "/{org_id}/{token}", "/{token:path}", "/files/{secret_path:path}", "/{token}/info"],
+)
+def test_a_template_that_would_match_unrelated_text_is_unsafe(template: str) -> None:
+    assert unsafe_secret_template_reason(template) is not None
+
+
+@pytest.mark.parametrize(
+    "template",
+    ["/calendar/{token}.ics", "/invites/{token}/info", "/{org_id}/invites/{token}", "/orgs/{org_id}", "/health", "/v{api_key}"],
+)
+def test_a_template_with_literal_text_before_its_secret_is_safe(template: str) -> None:
+    assert unsafe_secret_template_reason(template) is None
+
+
+@pytest.mark.parametrize("template", ["/{token}", "/{key}/{secret}", "/{token:path}"])
+def test_registering_an_unsafe_route_fails_the_boot_and_names_it(template: str) -> None:
+    app = FastAPI()
+    app.add_api_route("/calendar/{token}.ics", lambda: None)
+    app.add_api_route(template, lambda: None)
+    with pytest.raises(UnsafeSecretPathRouteError, match=template.replace("{", r"\{").replace("}", r"\}")):
+        register_secret_path_routes(app)
+
+
+def test_an_unsafe_registration_keeps_what_was_registered_before() -> None:
+    app = FastAPI()
+    app.add_api_route("/{token}", lambda: None)
+    with pytest.raises(UnsafeSecretPathRouteError):
+        register_secret_path_routes(app)
+    assert redact_paths("/usr/local/lib/python3.12/site-packages") == "/usr/local/lib/python3.12/site-packages"
+    assert redact_paths(f"/calendar/{_TOKEN}.ics") == "/calendar/{token}.ics"

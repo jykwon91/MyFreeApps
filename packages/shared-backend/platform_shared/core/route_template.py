@@ -31,6 +31,25 @@ def is_secret_parameter_name(name: str) -> bool:
     return any(part in SECRET_PATH_PARAM_TERMS for part in parts)
 
 
+def unsafe_secret_template_reason(template: str) -> str | None:
+    """Why ``template``'s secret parameters can't be found safely in free text, or None.
+
+    The pattern is searched for in every string Sentry sends, so it must start with literal
+    text of its own: ``/{token}`` would match every path segment of 8 characters or more
+    (``/usr/local/lib`` read as ``/{token}/{token}/...``), and so would ``/{key}/{secret}``
+    or ``/{org_id}/{token}``. A secret ``:path`` parameter ends only at the end of the text.
+    """
+    secrets = [match for match in _PARAMETER.finditer(template) if is_secret_parameter_name(match.group(1))]
+    if not secrets:
+        return None
+    if any(match.group(2) == "path" for match in secrets):
+        return "a secret parameter with the path converter matches the rest of any text"
+    literal_prefix = _PARAMETER.sub("", template[: secrets[0].start()]).replace("/", "")
+    if not literal_prefix:
+        return "no literal text before its first secret parameter, so it would match any path segment"
+    return None
+
+
 def secret_search_pattern(template: str) -> re.Pattern[str] | None:
     """A pattern finding ``template``'s path inside any text, a group per secret parameter.
 
