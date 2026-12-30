@@ -186,6 +186,11 @@ def test_a_segment_too_long_to_judge_is_replaced_unread() -> None:
 
 
 @pytest.mark.parametrize("prefix", ["https://h.example.com/", "//h.example.com/"])
-def test_a_url_too_long_to_judge_keeps_only_its_scheme(prefix: str) -> None:
+def test_a_url_too_long_to_judge_keeps_only_its_scheme_and_host(prefix: str) -> None:
     url = prefix + "ab/" * (URL_MAX_LENGTH // 3)
-    assert scrub_urls_in_text(f"x {url} y") == f"x {prefix.partition('//')[0]}//[Filtered] y"
+    assert scrub_urls_in_text(f"x {url} y") == f"x {prefix}[Filtered] y"
+
+
+def test_a_url_too_long_to_judge_with_credentials_keeps_no_host() -> None:
+    url = "https://u:hunter2@h.example.com/" + "ab/" * (URL_MAX_LENGTH // 3)
+    assert scrub_urls_in_text(url) == "https://[Filtered]"

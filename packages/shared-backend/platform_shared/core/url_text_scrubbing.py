@@ -30,11 +30,15 @@ Covered: ``http``, ``https``, ``webcal`` and ``ftp`` URLs (and their ``s`` forms
 out with their scheme, and scheme-relative ones (``//cdn.example.com/x``, ``///cdn.example.com/x``:
 two or more slashes, then a hostname of dotted labels or ``localhost`` with an optional ``user@``
 and ``:port``, then a path, query, fragment or the end), wherever they sit in a string. A URL
-longer than ``URL_MAX_LENGTH`` keeps only its scheme; a calendar import accepts
+longer than ``URL_MAX_LENGTH`` keeps only its scheme and, when it is a plain hostname, its host
+(``https://h.example/[Filtered]``); every URL in text longer than ``URL_TEXT_MAX_LENGTH`` keeps only
+its scheme (``https://[Filtered]``); a calendar import accepts
 only ``http`` and ``https`` (``url_safety``). Every span's name and attributes get the rule
 (``sentry_url_scrubbing``), an app's own spans included. Not covered: a URL with no scheme
 (``www.vrbo.com/icalendar/<secret>.ics``), a scheme-relative one with an IPv6 or single-label
-host (``//[::1]/x``, ``//intranet/x``), and one whose password holds a ``/``. Telling
+host (``//[::1]/x``, ``//intranet/x``), or a host with an underscore, a non-ASCII (IDN) label or
+a percent-encoded character (``//my_host.internal/x``, ``//bücher.example/x``), and one whose
+password holds a ``/``. Telling
 a scheme-less URL from other text means guessing that a dotted word before a ``/`` is a host:
 over the repository's own text such a guess changes a quarter of what it matches, all of it
 not secret (image names ``ghcr.io/<owner>/<image>``, digests, account names), and every
@@ -74,6 +78,7 @@ from platform_shared.core.percent_decoding import fully_unquoted
 from platform_shared.core.sentry_constants import (
     URL_FILTERED_VALUE,
     URL_MAX_LENGTH,
+    URL_TEXT_MAX_LENGTH,
     URL_MIXED_TOKEN_MIN_LENGTH,
     URL_REDACTED_SEGMENT,
     URL_SEGMENT_MAX_LENGTH,
@@ -86,13 +91,18 @@ from platform_shared.core.sentry_constants import (
 # fragment, space, quote or closing punctuation ends. So a regex (``//[a-z0-9.-]+``), an XPath
 # (``//div[contains(., 'x')]``) or base64 (``AAAB//+``) is not one.
 _URL = re.compile(
-    r"(?:(?:https?|webcals?|ftps?):(?=//)"
+    r"((?:https?|webcals?|ftps?):(?=//)"
     r"|(?<![\w:/])(?=/{2,}(?:[^\s/?#@'\"<>`]*@)?(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|localhost)(?::[0-9]+)?(?:[/?#\s'\"<>`),;.\]]|$)))"
     r"/{2,}[^\s'\"<>`]+",
     re.IGNORECASE,
 )
+# Group 1 is the scheme, empty for a scheme-relative URL.
 # The scheme and slashes a scheme-relative URL is read with; they are taken off again.
 _RELATIVE_PREFIX = "http://"
+# What each URL in text over ``URL_TEXT_MAX_LENGTH`` becomes.
+_WITHHELD_URL = rf"\1//{URL_FILTERED_VALUE}"
+# A matched URL's scheme and slashes, then the address up to its path, query or fragment.
+_PREFIX_AND_AUTHORITY = re.compile(r"([^/]*/+)([^/?#]*)")
 # What ends a sentence or closes a bracket around a URL, not the URL.
 _TRAILING = ".,;:!?)"
 # ``+`` and a trailing ``=`` or ``==`` belong to a standard-base64 token, so one is judged whole.
@@ -199,11 +209,24 @@ def _scrub_relative(url: str) -> str:
     return slashes + scrub_url(f"{_RELATIVE_PREFIX}{relative}").removeprefix(_RELATIVE_PREFIX)
 
 
+def _withheld(url: str) -> str:
+    """``url``, too long to judge, as its scheme and slashes, and its host when that is a plain
+    hostname: ``https://h.example/[Filtered]``. Credentials, or anything that isn't plainly a host,
+    take the host with them."""
+    parts = _PREFIX_AND_AUTHORITY.match(url)
+    if parts is None:
+        return URL_FILTERED_VALUE
+    prefix, authority = parts.groups()
+    if authority and _is_plain_host(authority):
+        return f"{prefix}{authority}/{URL_FILTERED_VALUE}"
+    return f"{prefix}{URL_FILTERED_VALUE}"
+
+
 def _scrub_match(match: re.Match[str]) -> str:
     text = match.group()
     url = text.rstrip(_TRAILING)
-    if len(url) > URL_MAX_LENGTH:  # judging it all would cost a pass per segment; nothing of it is kept
-        scrubbed = f"{url.partition('//')[0]}//{URL_FILTERED_VALUE}"
+    if len(url) > URL_MAX_LENGTH:  # judging it all would cost a pass per segment
+        scrubbed = _withheld(url)
     elif url.startswith("/"):
         scrubbed = _scrub_relative(url)
     else:
@@ -212,5 +235,12 @@ def _scrub_match(match: re.Match[str]) -> str:
 
 
 def scrub_urls_in_text(text: str) -> str:
-    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``."""
+    """``text`` with every absolute or scheme-relative URL in it reduced by ``scrub_url``.
+
+    Text longer than ``URL_TEXT_MAX_LENGTH`` (a header packed with URLs) has each URL replaced by
+    its scheme and ``//[Filtered]`` instead, in one pass the regex engine makes on its own: reducing
+    them one by one costs a pass per segment, on the event loop. The text around them is kept.
+    """
+    if len(text) > URL_TEXT_MAX_LENGTH:
+        return _URL.sub(_WITHHELD_URL, text)
     return _URL.sub(_scrub_match, text)

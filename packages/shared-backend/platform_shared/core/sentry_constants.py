@@ -101,6 +101,10 @@ URL_SEGMENT_MAX_LENGTH: Final = 2048
 # A URL longer than this keeps only its scheme (``https://[Filtered]``): servers refuse far
 # shorter ones, so only text built to cost work is that long.
 URL_MAX_LENGTH: Final = 16384
+# Text longer than this has every URL in it withheld in one pass instead of reduced URL by URL,
+# which costs a pass per segment: a header packed with URLs just under the caps above would
+# otherwise hold the event loop for a third of a second per megabyte.
+URL_TEXT_MAX_LENGTH: Final = 65536
 URL_REDACTED_SEGMENT: Final = "{redacted}"
 URL_FILTERED_VALUE: Final = "[Filtered]"
 # A breadcrumb's non-JSON value is scrubbed as its repr, cut to this many characters.
