@@ -6,7 +6,7 @@ After=network.target postgresql.service
 User=deploy
 WorkingDirectory=/srv/mybookkeeper/backend
 EnvironmentFile=/srv/mybookkeeper/backend/.env
-ExecStart=/srv/mybookkeeper/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --root-path /api
+ExecStart=/srv/mybookkeeper/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --root-path /api --no-access-log
 Restart=always
 RestartSec=5
 

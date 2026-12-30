@@ -7,7 +7,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/myjobhunter/docker/backend.Dockerfile
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload", "--reload-dir", "app"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload", "--reload-dir", "app", "--no-access-log"]
     ports:
       - "8002:8002"
     volumes:
