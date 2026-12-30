@@ -38,6 +38,7 @@ from platform_shared.workers.heartbeat import clear_heartbeat
 from platform_shared.workers.heartbeat_loop import run_heartbeat_loop
 
 from app.core.config import settings
+from app.core.http_client_logging import quiet_http_client_loggers
 from app.core.discovery_scheduler_constants import (
     HEARTBEAT_PATH,
     MAX_CONSECUTIVE_RECONCILE_FAILURES,
@@ -92,6 +93,7 @@ async def main() -> None:
 
 
 def run() -> None:
+    quiet_http_client_loggers()
     run_worker(main)
 
 
