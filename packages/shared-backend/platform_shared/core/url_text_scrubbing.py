@@ -15,7 +15,9 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
   service and endpoint failed;
 - a path segment with a mailbox in it (something before an ``@``, once percent-decoded as
   many times as it was encoded: ``%40``, ``%2540``) is replaced whole by
-  ``{redacted}``: it is a mailbox, or a mailbox's id;
+  ``{redacted}``: it is a mailbox, or a mailbox's id. So is a segment still decoding after
+  ``PERCENT_DECODE_MAX_ROUNDS`` rounds, or longer than ``URL_SEGMENT_MAX_LENGTH``, unread: each
+  round is a pass over all of it, and the hooks run on the request's event loop;
 - inside any other segment, each run of token characters (letters, digits, ``_ ~ % + -``, and a base64 ``=`` ending),
   whatever surrounds it (a dot, ``;``, ``|``, a bracket), that looks like a
   capability token is replaced by ``{redacted}`` (see ``is_token_like``). The rule reads
@@ -25,11 +27,14 @@ A URL becomes ``scheme://host[:port]/path?name=[Filtered]``:
 - the fragment and the credentials are dropped.
 
 Covered: ``http``, ``https``, ``webcal`` and ``ftp`` URLs (and their ``s`` forms) written
-out with their scheme, and scheme-relative ones (``//cdn.example.com/x``, a ``//`` with a
-dotted host or ``localhost`` after it), wherever they sit in a string; a calendar import accepts
+out with their scheme, and scheme-relative ones (``//cdn.example.com/x``, ``///cdn.example.com/x``:
+two or more slashes, then a hostname of dotted labels or ``localhost`` with an optional ``user@``
+and ``:port``, then a path, query, fragment or the end), wherever they sit in a string. A URL
+longer than ``URL_MAX_LENGTH`` keeps only its scheme; a calendar import accepts
 only ``http`` and ``https`` (``url_safety``). Every span's name and attributes get the rule
 (``sentry_url_scrubbing``), an app's own spans included. Not covered: a URL with no scheme
-(``www.vrbo.com/icalendar/<secret>.ics``) or a scheme-relative one with an IPv6 host. Telling
+(``www.vrbo.com/icalendar/<secret>.ics``), a scheme-relative one with an IPv6 or single-label
+host (``//[::1]/x``, ``//intranet/x``), and one whose password holds a ``/``. Telling
 a scheme-less URL from other text means guessing that a dotted word before a ``/`` is a host:
 over the repository's own text such a guess changes a quarter of what it matches, all of it
 not secret (image names ``ghcr.io/<owner>/<image>``, digests, account names), and every
@@ -68,20 +73,26 @@ from urllib.parse import SplitResult, urlsplit
 from platform_shared.core.percent_decoding import fully_unquoted
 from platform_shared.core.sentry_constants import (
     URL_FILTERED_VALUE,
+    URL_MAX_LENGTH,
     URL_MIXED_TOKEN_MIN_LENGTH,
     URL_REDACTED_SEGMENT,
+    URL_SEGMENT_MAX_LENGTH,
     URL_TOKEN_MIN_LENGTH,
 )
 
-# A URL with its scheme, or a scheme-relative one (``//cdn.example.com/x``): a ``//`` that no
-# word, ``:`` or ``/`` precedes, whose authority has a dot in it or is ``localhost``, so a
-# regex (``//[^\n]*``), an XPath (``//button[...]``) or base64 (``AAAB//+``) is not one.
+# A URL with its scheme, or a scheme-relative one (``//cdn.example.com/x``): two or more slashes
+# that no word or ``:`` precedes, then a hostname-shaped authority (dotted labels or
+# ``localhost``, with an optional ``user@`` before and ``:port`` after) that a path, query,
+# fragment, space, quote or closing punctuation ends. So a regex (``//[a-z0-9.-]+``), an XPath
+# (``//div[contains(., 'x')]``) or base64 (``AAAB//+``) is not one.
 _URL = re.compile(
-    r"(?:(?:https?|webcals?|ftps?):|(?<![\w:/])(?=//(?:[^\s/?#'\"<>`]*\.|localhost\b)))//[^\s'\"<>`]+",
+    r"(?:(?:https?|webcals?|ftps?):(?=//)"
+    r"|(?<![\w:/])(?=/{2,}(?:[^\s/?#@'\"<>`]*@)?(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|localhost)(?::[0-9]+)?(?:[/?#\s'\"<>`),;.\]]|$)))"
+    r"/{2,}[^\s'\"<>`]+",
     re.IGNORECASE,
 )
-# The scheme a scheme-relative URL is read with; it is taken off again.
-_RELATIVE_SCHEME = "http:"
+# The scheme and slashes a scheme-relative URL is read with; they are taken off again.
+_RELATIVE_PREFIX = "http://"
 # What ends a sentence or closes a bracket around a URL, not the URL.
 _TRAILING = ".,;:!?)"
 # ``+`` and a trailing ``=`` or ``==`` belong to a standard-base64 token, so one is judged whole.
@@ -114,7 +125,11 @@ def _scrub_run(match: re.Match[str]) -> str:
 
 
 def _scrub_segment(segment: str) -> str:
-    if _MAILBOX.search(fully_unquoted(segment)):
+    """A segment too long to judge cheaply, or still decoding after the rounds allowed, is replaced unread."""
+    if len(segment) > URL_SEGMENT_MAX_LENGTH:
+        return URL_REDACTED_SEGMENT
+    decoded = fully_unquoted(segment)
+    if decoded is None or _MAILBOX.search(decoded):
         return URL_REDACTED_SEGMENT
     return _TOKEN_RUN.sub(_scrub_run, segment)
 
@@ -178,12 +193,22 @@ def scrub_url(url: str) -> str:
     return _assembled(parts.scheme, host, parts)
 
 
+def _scrub_relative(url: str) -> str:
+    relative = url.lstrip("/")
+    slashes = url[: len(url) - len(relative)]
+    return slashes + scrub_url(f"{_RELATIVE_PREFIX}{relative}").removeprefix(_RELATIVE_PREFIX)
+
+
 def _scrub_match(match: re.Match[str]) -> str:
     text = match.group()
     url = text.rstrip(_TRAILING)
-    if url.startswith("//"):
-        return scrub_url(f"{_RELATIVE_SCHEME}{url}").removeprefix(_RELATIVE_SCHEME) + text[len(url):]
-    return scrub_url(url) + text[len(url):]
+    if len(url) > URL_MAX_LENGTH:  # judging it all would cost a pass per segment; nothing of it is kept
+        scrubbed = f"{url.partition('//')[0]}//{URL_FILTERED_VALUE}"
+    elif url.startswith("/"):
+        scrubbed = _scrub_relative(url)
+    else:
+        scrubbed = scrub_url(url)
+    return scrubbed + text[len(url):]
 
 
 def scrub_urls_in_text(text: str) -> str:

@@ -95,6 +95,12 @@ URL_TOKEN_MIN_LENGTH: Final = 16
 # ...or when it is at least this long and plain letters and digits with both kinds
 # in it (``a8K2m9Qx``): a short token, where a numeric id or a word is not one.
 URL_MIXED_TOKEN_MIN_LENGTH: Final = 8
+# A path segment or query name longer than this is replaced unread: judging it costs a pass
+# over all of it, and no endpoint name is that long.
+URL_SEGMENT_MAX_LENGTH: Final = 2048
+# A URL longer than this keeps only its scheme (``https://[Filtered]``): servers refuse far
+# shorter ones, so only text built to cost work is that long.
+URL_MAX_LENGTH: Final = 16384
 URL_REDACTED_SEGMENT: Final = "{redacted}"
 URL_FILTERED_VALUE: Final = "[Filtered]"
 # A breadcrumb's non-JSON value is scrubbed as its repr, cut to this many characters.
@@ -106,6 +112,16 @@ URL_TRUNCATED_MARKER: Final = "...[truncated]"
 FAILED_SPAN_NAME: Final = "[Filtered]"
 UNSAFE_SPAN_ATTRIBUTE_PREFIXES: Final = (
     "url.", "http.request.header.", "http.url", "http.target", "http.route", "sentry.segment.name",
+)
+# What a span whose scrub failed keeps as written: attributes the SDK sets that never hold a
+# request's data. Every other text or list attribute, an app's own included, is ``[Filtered]``.
+FAILED_SPAN_KEPT_ATTRIBUTES: Final = frozenset(
+    {
+        "sentry.op", "sentry.origin", "sentry.trace_lifecycle", "sentry.segment.id", "sentry.segment.name.source",
+        "sentry.sdk.name", "sentry.sdk.version", "sentry.sdk.integrations", "sentry.environment", "sentry.release",
+        "sentry.platform", "thread.id", "thread.name", "process.runtime.name", "process.runtime.version",
+        "server.address", "http.request.method", "network.protocol.name",
+    }
 )
 # Names whose value is a URL fragment: it never reaches a server, so only a user's own
 # pasted link or a client-side router holds one, and none of it is worth sending.

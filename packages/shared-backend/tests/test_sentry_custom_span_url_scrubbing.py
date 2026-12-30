@@ -11,6 +11,7 @@ while the request's own URL keeps its path, which ``sentry_path_scrubbing`` owns
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from unittest.mock import patch
 
 import pytest
@@ -36,14 +37,16 @@ def _no_registered_routes_afterwards() -> None:
     register_secret_path_routes(FastAPI())
 
 
-def _serve(handler: Callable[[], None]) -> CapturingTransport:
+def _serve(handler: Callable[[], None], *, failing_scrub: bool = False) -> CapturingTransport:
     app = FastAPI()  # built before Sentry starts, as in production
 
     @app.get("/orgs/{org_id}/sync")
     def _sync(org_id: str) -> None:
         handler()
 
+    failure = patch("platform_shared.core.sentry_url_scrubbing.scrub_path", side_effect=ValueError) if failing_scrub else nullcontext()
     with (
+        failure,
         patch("platform_shared.core.sentry_sampling.TRACE_ROOT_SAMPLE_RATE", 1.0),
         captured_sentry(sentry_logs=False, extra_integrations=[StarletteIntegration(), FastApiIntegration()]) as transport,
     ):
@@ -115,3 +118,30 @@ def test_the_requests_own_url_keeps_its_path_for_the_path_scrubber() -> None:
     attributes = _attributes(segment)
     assert attributes["url.full"] == f"http://testserver/orgs/{_ORG}/sync"
     assert attributes["url.path"] == f"/orgs/{_ORG}/sync"
+
+
+def test_a_span_whose_scrub_failed_withholds_an_apps_own_url_attribute() -> None:
+    def handler() -> None:
+        attributes = {"sentry.op": "task", "feed.url": _FEED, "feed.urls": [_FEED], "url.path": "/x", "feed.count": 3}
+        with sentry_sdk.start_span(name=f"poll {_FEED}", attributes=attributes):
+            pass
+
+    transport = _serve(handler, failing_scrub=True)
+    assert _SECRET.encode() not in sent_bytes(transport)
+    (span,) = [span for span in _spans(transport) if _attributes(span).get("sentry.op") == "task"]
+    attributes = _attributes(span)
+    assert span["name"] == "[Filtered]"
+    assert (attributes["feed.url"], attributes["feed.urls"], attributes["feed.count"]) == ("[Filtered]", ["[Filtered]"], 3)
+    assert "url.path" not in attributes
+
+
+def test_a_hostile_url_in_a_span_name_and_attribute_is_withheld_whole() -> None:
+    hostile = "https://a.example.com/%" + "25" * 500_000 + "40x"
+
+    def handler() -> None:
+        with sentry_sdk.start_span(name=f"poll {hostile}", attributes={"feed.url": hostile}):
+            pass
+
+    transport = _serve(handler)
+    attributes = _attributes(_named(transport, "poll https://[Filtered]"))
+    assert attributes["feed.url"] == "https://[Filtered]"
