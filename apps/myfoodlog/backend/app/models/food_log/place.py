@@ -38,8 +38,12 @@ class Place(TimestampMixin, Base):
         # A manual place has no OpenStreetMap ref; every other place has one.
         CheckConstraint("(provider = 'manual') = (provider_ref IS NULL)", name="ck_place_provider_ref"),
         CheckConstraint(length_between_sql("name", PLACE_NAME_MAX_LENGTH), name="ck_place_name_length"),
+        # A range check passes on NULL, so a place with no position (a typed-in one saved with no fix) is allowed.
         CheckConstraint("lat BETWEEN -90 AND 90", name="ck_place_lat_range"),
         CheckConstraint("lng BETWEEN -180 AND 180", name="ck_place_lng_range"),
+        # A position is both numbers or neither, and only a manual place may have none.
+        CheckConstraint("(lat IS NULL) = (lng IS NULL)", name="ck_place_coordinates_paired"),
+        CheckConstraint("provider = 'manual' OR lat IS NOT NULL", name="ck_place_osm_has_coordinates"),
         UniqueConstraint("id", "user_id", name="uq_place_id_user"),
         UniqueConstraint("user_id", "client_id", name="uq_place_user_client_id"),
         # One row per OpenStreetMap element per user.
@@ -67,8 +71,8 @@ class Place(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(PLACE_NAME_MAX_LENGTH), nullable=False)
     address: Mapped[str | None] = mapped_column(String(PLACE_ADDRESS_MAX_LENGTH), nullable=True)
     cuisine: Mapped[str | None] = mapped_column(String(PLACE_CUISINE_MAX_LENGTH), nullable=True)
-    lat: Mapped[float] = mapped_column(Float, nullable=False)
-    lng: Mapped[float] = mapped_column(Float, nullable=False)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     list_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
     never_nudge: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=sql_text("false"),

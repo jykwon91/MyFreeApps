@@ -3,8 +3,13 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from food_log_support import SignedIn, make_place, make_visit, osm_place_body, place_body
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from app.db.session import unit_of_work
 
 
 async def test_a_place_is_created_and_read_back(http: AsyncClient, owner: SignedIn) -> None:
@@ -202,3 +207,41 @@ async def test_a_manual_places_coordinates_are_rounded_to_about_eleven_metres_an
     assert (manual.json()["lat"], manual.json()["lng"]) == (30.2672, -97.7431)
     assert (osm.json()["lat"], osm.json()["lng"]) == (30.267249999, -97.743149999)
     assert (await http.get(f"/places/{manual.json()['id']}", headers=owner.headers)).json()["lat"] == 30.2672
+
+
+async def test_a_typed_in_place_may_have_no_position_and_is_read_back_without_one(http: AsyncClient, owner: SignedIn) -> None:
+    created = await http.post("/places", json=place_body(lat=None, lng=None), headers=owner.headers)
+    omitted = await http.post("/places", json={k: v for k, v in place_body().items() if k not in ("lat", "lng")}, headers=owner.headers)
+
+    assert created.status_code == 201
+    assert (created.json()["lat"], created.json()["lng"]) == (None, None)
+    assert omitted.status_code == 201
+    fetched = await http.get(f"/places/{created.json()['id']}", headers=owner.headers)
+    assert (fetched.json()["lat"], fetched.json()["lng"]) == (None, None)
+    listed = (await http.get("/places", headers=owner.headers)).json()["items"]
+    assert all(row["lat"] is None for row in listed)
+
+
+async def test_a_position_is_both_numbers_and_an_osm_place_always_has_one(http: AsyncClient, owner: SignedIn) -> None:
+    for bad in (
+        place_body(lng=None),
+        place_body(lat=None),
+        osm_place_body("node/70", lat=None, lng=None),
+    ):
+        assert (await http.post("/places", json=bad, headers=owner.headers)).status_code == 422, bad
+
+
+async def test_the_database_refuses_half_a_position_and_an_osm_place_without_one(owner: SignedIn) -> None:
+    insert = text(
+        "INSERT INTO place (user_id, client_id, provider, provider_ref, name, lat, lng) "
+        "VALUES (:u, :c, :p, :r, 'Raw', :lat, :lng)"
+    )
+    for params in (
+        {"p": "manual", "r": None, "lat": 1.0, "lng": None},
+        {"p": "osm", "r": "node/71", "lat": None, "lng": None},
+    ):
+        with pytest.raises(IntegrityError):
+            async with unit_of_work() as db:
+                await db.execute(insert, {"u": owner.user.id, "c": uuid.uuid4(), **params})
+    async with unit_of_work() as db:
+        await db.execute(insert, {"u": owner.user.id, "c": uuid.uuid4(), "p": "manual", "r": None, "lat": None, "lng": None})
