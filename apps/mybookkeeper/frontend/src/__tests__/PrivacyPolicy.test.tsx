@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { PRIVACY_POLICY } from "@mybookkeeper/api-client/constants/legal/privacyPolicy";
+import { SUPPORT_EMAIL, SUPPORT_EMAIL_URL } from "@mybookkeeper/api-client/constants/legal/supportContact";
 import PrivacyPolicy from "@/app/pages/PrivacyPolicy";
 
 function renderPrivacyPolicy() {
@@ -170,12 +171,43 @@ describe("PrivacyPolicy — rendering", () => {
     expect(screen.getAllByRole("heading", { name: /changes/i }).length).toBeGreaterThan(0);
   });
 
-  it("does not expose a personal email anywhere on the page", () => {
+  it("names Plaid as a processor, links its privacy policy and says what it receives", () => {
     renderPrivacyPolicy();
+    const heading = screen.getByRole("heading", { name: /plaid \(bank connections\)/i });
+    const paragraph = heading.nextElementSibling as HTMLElement;
+    expect(paragraph.textContent).toMatch(/Plaid Link/);
+    expect(paragraph.textContent).toMatch(/Plaid collects that sign-in directly from you/);
+    const link = within(paragraph).getByRole("link", { name: /^privacy policy$/i });
+    expect(link).toHaveAttribute("href", "https://plaid.com/legal/");
+  });
+
+  it("says how to disconnect a bank and what disconnecting and deleting do", () => {
+    renderPrivacyPolicy();
+    const paragraph = screen.getByRole("heading", { name: /plaid \(bank connections\)/i }).nextElementSibling?.nextElementSibling;
+    expect(paragraph?.textContent).toMatch(/choose\s+Disconnect on the bank under Financial Accounts/);
+    expect(paragraph?.textContent).toMatch(/we ask Plaid to remove your connections too/);
+    expect(screen.getByText(/The accounts, balances and transactions already pulled stay in your books, but stop syncing/)).toBeInTheDocument();
+  });
+
+  it("says what is stored from a bank connection and that its token is encrypted", () => {
+    renderPrivacyPolicy();
+    expect(screen.getByRole("heading", { name: /bank connections \(optional\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/A Plaid access token for the connection \(encrypted at rest\)/)).toBeInTheDocument();
+    expect(screen.getByText(/never sees or stores your bank username or password/)).toBeInTheDocument();
+  });
+
+  it("links the support email wherever it names the support contact, and no longer says it is being set up", () => {
+    const { container } = renderPrivacyPolicy();
+    const links = screen.getAllByRole("link", { name: SUPPORT_EMAIL });
+    expect(links.length).toBe(3);
     expect(screen.queryByText(/jasonykwon91/i)).toBeNull();
-    const mailtoLinks = screen
-      .queryAllByRole("link")
-      .filter((l) => l.getAttribute("href")?.startsWith("mailto:"));
-    expect(mailtoLinks).toHaveLength(0);
+    expect(SUPPORT_EMAIL_URL).toBe("mailto:mybookkeeper6@gmail.com");
+    for (const link of links) expect(link).toHaveAttribute("href", SUPPORT_EMAIL_URL);
+    expect(container.textContent).not.toMatch(/support email is being set up/);
+  });
+
+  it("opens the support email without a new tab", () => {
+    renderPrivacyPolicy();
+    expect(screen.getAllByRole("link", { name: SUPPORT_EMAIL })[0]).not.toHaveAttribute("target");
   });
 });

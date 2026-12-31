@@ -6,6 +6,7 @@ interface Props {
   inline: LegalInline;
 }
 
+const MAILTO_PREFIX = "mailto:";
 const LINK_CLASS = "text-primary hover:underline";
 
 export default function LegalInlineView({ inline }: Props) {
@@ -14,6 +15,14 @@ export default function LegalInlineView({ inline }: Props) {
   if ("code" in inline) return <code>{inline.code}</code>;
   const { link, text } = inline;
   if (link.kind === "external") {
+    // A mailto: link hands off to the mail app; a new tab would just open blank.
+    if (link.url.startsWith(MAILTO_PREFIX)) {
+      return (
+        <a href={link.url} className={LINK_CLASS}>
+          {text}
+        </a>
+      );
+    }
     return (
       <a href={link.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
         {text}

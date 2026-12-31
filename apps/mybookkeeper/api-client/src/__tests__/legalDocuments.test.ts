@@ -1,5 +1,6 @@
 import type { LegalDocument } from "@platform/core/types/legal/legal-document";
 import { describe, expect, it } from "vitest";
+import { SUPPORT_EMAIL_URL } from "../constants/legal/supportContact";
 import { PRIVACY_POLICY } from "../constants/legal/privacyPolicy";
 import { TERMS_OF_SERVICE } from "../constants/legal/termsOfService";
 
@@ -22,12 +23,12 @@ describe.each(Object.entries(DOCUMENTS))("the %s document", (_id, document) => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("only links to sections that exist, and to outside sites over https", () => {
+  it("only links to sections that exist, and to outside sites over https (the support address aside)", () => {
     for (const link of linkTargets(document)) {
       if (link.kind === "document" && link.anchor) {
         expect(DOCUMENTS[link.documentId].sections.map((section) => section.id)).toContain(link.anchor);
       }
-      if (link.kind === "external") expect(link.url).toMatch(/^https:\/\//);
+      if (link.kind === "external" && link.url !== SUPPORT_EMAIL_URL) expect(link.url).toMatch(/^https:\/\//);
     }
   });
 });
