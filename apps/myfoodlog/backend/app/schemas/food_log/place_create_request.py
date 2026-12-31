@@ -24,8 +24,9 @@ class PlaceCreateRequest(BaseModel):
     name: LineText = Field(min_length=1, max_length=PLACE_NAME_MAX_LENGTH)
     address: LineText | None = Field(default=None, max_length=PLACE_ADDRESS_MAX_LENGTH)
     cuisine: LineText | None = Field(default=None, max_length=PLACE_CUISINE_MAX_LENGTH)
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
+    # A typed-in place saved with no fix has neither; an OpenStreetMap place always has both.
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
 
     @model_validator(mode="after")
     def _ref_matches_provider(self) -> "PlaceCreateRequest":
@@ -34,4 +35,8 @@ class PlaceCreateRequest(BaseModel):
             raise ValueError("a manual place has no provider_ref")
         if not manual and self.provider_ref is None:
             raise ValueError("an OpenStreetMap place needs its provider_ref")
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng go together")
+        if not manual and self.lat is None:
+            raise ValueError("an OpenStreetMap place needs its position")
         return self

@@ -15,8 +15,8 @@ class PlaceResponse(BaseModel):
     name: str
     address: str | None
     cuisine: str | None
-    lat: float
-    lng: float
+    lat: float | None
+    lng: float | None
     list_state: str | None
     never_nudge: bool
     created_at: datetime

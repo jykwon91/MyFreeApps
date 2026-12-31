@@ -10,13 +10,13 @@ from app.schemas.food_log.place_merge_response import PlaceMergeResponse
 from app.schemas.food_log.place_response import PlaceResponse
 
 
-def _stored_coordinate(request: PlaceCreateRequest, value: float) -> float:
+def _stored_coordinate(request: PlaceCreateRequest, value: float | None) -> float | None:
     """An OpenStreetMap place keeps its element's own position; a typed-in place is rounded to about 11 m.
 
     A manual place is usually saved where the phone stands, so its exact fix would build a trail of the
     owner's movements; about 11 m still tells the restaurant apart.
     """
-    if request.provider is PlaceProvider.MANUAL:
+    if value is not None and request.provider is PlaceProvider.MANUAL:
         return round(value, MANUAL_PLACE_COORDINATE_DECIMALS)
     return value
 
