@@ -211,7 +211,7 @@ table's layout is `PRAGMA user_version` 1.
 
 ## Shared inbox (notes from the Share extension)
 
-The Share extension (a later native release) writes one JSON file per note into the App Group container
+The Share extension (`mobile/targets/share/`, below) writes one JSON file per note into the App Group container
 (`group.org.myfreeapps.myquicklist`): `inbox/tmp/`, then a rename into `inbox/v1/`. A file is
 `{v, client_id, captured_at, ownerId, text}`; it holds no token and calls no API. The app imports them at the start
 of every outbox drain (`features/outbox/importSharedInbox.ts`; `sharedInbox.ts` is the only module that touches the
@@ -334,7 +334,7 @@ owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI
   sign-in: signed out, the guarded stack shows sign-in and the link is dropped.
 - `mobile/fingerprint.config.js` makes `targets/` part of the native fingerprint, so a Swift-only edit changes the
   runtime version (the default fingerprint doesn't read it). `test_conformance_mobile_native.py` fails without it, and
-  `test_conformance_phone_apps.py` reads every URL in `targets/**/*.swift` against `src/constants/widgetLinks.ts`.
+  `test_conformance_phone_apps.py` reads every URL in `targets/widget/**/*.swift` against `src/constants/widgetLinks.ts`.
   CI runs `expo prebuild --platform ios --no-install` (`_mobile-checks.yml`), which proves the targets generate into the
   Xcode project; it does not compile the Swift, so build it as below. `WidgetLink.swift` is the only file that builds
   URLs, the Control Center control runs `JotNoteIntent` (an `OpenURLIntent` result), and the Swift default list must
@@ -358,10 +358,57 @@ newest finished store build. Merge it only after 1.0 is approved. Then:
 1. One-time, interactive: `$EAS credentials --platform ios` for the new bundle id
    `org.myfreeapps.myquicklist.widget` (create or reuse its provisioning profile; it shares the team's
    distribution certificate). The release workflow passes `--freeze-credentials`, so without this the build fails
-   at signing. The app's own profile is unaffected: no App Group or other capability was added.
+   at signing. (The App Group the Share extension adds changes the app's own profile too: see its steps below.)
 2. Run "Release MyQuickList app", as for any native change, then check the build's `runtime.version` as above.
 3. A Control Center control and Lock Screen widgets can't be checked on the simulator's Lock Screen alone: after
    TestFlight installs it, add each once on a real iPhone.
+
+## Share extension (iOS, 1.1)
+
+`mobile/targets/share/` is a Share extension (SwiftUI in a `UIHostingController`), bundle id
+`org.myfreeapps.myquicklist.share`, iOS 17, shown as "QuickList" in the share sheet. It takes plain text, one
+http/https link (saved as the page title, a newline, then the link) and up to 5 photos, shows the text in an editor
+with a "used / 10,000" counter, and on Save writes one note file into the Shared inbox above. The activation rule
+in `Info.plist` is an explicit dictionary (text, one web URL, 5 images), never `TRUEPREDICATE`.
+
+- **Photos:** each is shrunk with ImageIO (`CGImageSourceCreateThumbnailAtIndex`, longest side 3,072 px, to stay under
+  the extension's memory limit), read with Vision (`VNRecognizeTextRequest`, accurate, language correction), one at a
+  time; the text of all photos is joined with a blank line. The image is never written anywhere and its pixels are
+  never kept: only the extracted text can end up in the note file, after the person has seen and can edit it. No text
+  found shows "No text found in this photo." and writes nothing.
+- **Trust boundary:** the extension has no token, no keychain access group and makes no network call. It reads
+  `owner-id` from the container and, if that is missing or unreadable (signed out), says "Sign in to QuickList on
+  this phone, then share again." and writes nothing. It writes `inbox/tmp/<client_id>.json`, then renames it into
+  `inbox/v1/`, with `NSFileProtectionComplete` and excluded from backup. A failed write shows "Couldn't save this
+  note." with Copy and Done, text kept.
+- **App Group `group.org.myfreeapps.myquicklist`** is on the app (`ios.entitlements` in `app.json`) and the Share
+  extension (`targets/share/expo-target.config.js`) only: not the widget, and no keychain sharing.
+  `test_conformance_share_extension.py` holds the Swift constants (group, paths, version, 10,000 UTF-16 cap, note
+  fields) equal to `constants/sharedInbox.ts` / `parseSharedCapture.ts`, the privacy manifest equal to the APIs
+  the Swift calls, and bans network, keychain, logging, force unwraps and image writes in `targets/share/`.
+  `PrivacyInfo.xcprivacy` declares no required-reason API (none of file timestamps, UserDefaults, disk space or boot
+  time is called); add the reason code in the same change if one is ever called. Notes' words and image data are
+  never logged. Swift keeps one type per file, strings in `ShareCopy.swift`.
+- The Share extension changes the native fingerprint: same hold as the widgets (merge after 1.0 is approved).
+- `sites/landing/public/myquicklist/privacy/` says shared photos are read on the phone, only the extracted text is
+  kept, and it waits on the phone until sent. Keep it true.
+
+Test on the iOS simulator (claim it first, as above): a Release build against a TLS backend (see Widgets), sign in,
+then from Safari share a page (the editor shows title and link), from Photos share a photo with text, one without
+text, and several at once, and from a text selection share text. After Save, `xcrun simctl get_app_container <UDID>
+org.myfreeapps.myquicklist groups` shows the container: `inbox/v1/<id>.json` is there until the app is opened, when it
+appears under "Just captured" and the file goes. Signed out, nothing is written.
+
+**Operator steps (before the release that carries the Share extension).**
+
+1. In the Apple Developer portal, register the identifier `org.myfreeapps.myquicklist.share` and the App Group
+   `group.org.myfreeapps.myquicklist`, and add the App Group to both `org.myfreeapps.myquicklist` and the share
+   identifier.
+2. Interactively, `$EAS credentials --platform ios` for the share bundle id, and refresh the app's own profile so it
+   includes the App Group. The release workflow passes `--freeze-credentials`, so without this the build fails at signing.
+3. Then run "Release MyQuickList app". The App Store Connect review notes should say: "To test sharing, sign in with
+   the review account, open Safari or Photos, tap Share, choose QuickList, and tap Save; the note appears under
+   'Just captured' the next time the app opens."
 
 ## Review account (App Store review)
 

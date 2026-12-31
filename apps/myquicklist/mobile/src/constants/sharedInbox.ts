@@ -1,4 +1,4 @@
-/** The App Group the Share extension and the app both belong to (the extension arrives in a later release). */
+/** The App Group the Share extension and the app both belong to. */
 export const SHARED_INBOX_APP_GROUP = "group.org.myfreeapps.myquicklist";
 
 /** Where things sit in the App Group container. The extension writes a note to INBOX_TMP_DIR, then renames it into INBOX_V1_DIR. */
