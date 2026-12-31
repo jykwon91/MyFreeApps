@@ -109,7 +109,12 @@ packaging==26.4
 passlib==1.9.6
     # via myfoodlog-backend
 pillow==13.0.0
-    # via qrcode
+    # via
+    #   myfoodlog-backend
+    #   pillow-heif
+    #   qrcode
+pillow-heif==1.9.0
+    # via myfoodlog-backend
 pluggy==1.7.0
     # via pytest
 psycopg2-binary==2.9.13
