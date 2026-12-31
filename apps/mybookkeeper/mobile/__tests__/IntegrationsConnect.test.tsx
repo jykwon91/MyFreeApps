@@ -8,6 +8,7 @@ import IntegrationsScreen from "../src/features/integrations/IntegrationsScreen"
 import type { FakeIntegrationsServer } from "../test-support/FakeIntegrationsServer";
 import { GMAIL_COMPLETE_URL, GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aGmail, startIntegrationsServer, writesMade } from "../test-support/integrationsServer";
+import { permitAi } from "../test-support/permitAi";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
@@ -30,11 +31,27 @@ function signInConnects(server: FakeIntegrationsServer): void {
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  permitAi();
 });
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   jest.restoreAllMocks();
+});
+
+describe("the connect button's spoken hint", () => {
+  it("says it opens Google when Claude is allowed", async () => {
+    startIntegrationsServer({ integrations: [] });
+    await renderScreen(<IntegrationsScreen />);
+    expect((await screen.findByRole("button", { name: CONNECT.connect })).props.accessibilityHint).toBe(CONNECT.opensGoogle);
+  });
+
+  it("says it asks permission first when Claude isn't allowed", async () => {
+    permitAi().mockReturnValue(false);
+    startIntegrationsServer({ integrations: [] });
+    await renderScreen(<IntegrationsScreen />);
+    expect((await screen.findByRole("button", { name: CONNECT.connect })).props.accessibilityHint).toBe(CONNECT.asksPermissionFirst);
+  });
 });
 
 describe("connecting Gmail from the phone", () => {

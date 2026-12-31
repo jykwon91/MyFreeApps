@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { hasAiPermission, subscribeToAiPermission } from "./aiPermission";
+import { useAiPermissionState } from "./useAiPermissionState";
 
 export function useHasAiPermission(): boolean {
-  return useSyncExternalStore(subscribeToAiPermission, hasAiPermission);
+  return useAiPermissionState() === "allowed";
 }

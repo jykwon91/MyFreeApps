@@ -9,6 +9,7 @@ import type { GmailConnection } from "../../types/GmailConnection";
 import type { IntegrationAction } from "../../types/IntegrationAction";
 import { timeSince } from "@platform/core/utils/timeSince";
 import SyncProgressBar from "./SyncProgressBar";
+import { useGmailConnectHint } from "./useGmailConnectHint";
 
 interface GmailStatusCardProps {
   connection: GmailConnection;
@@ -22,6 +23,7 @@ interface GmailStatusCardProps {
 /** The glance: is Gmail working, when it last ran, and what it is doing right now. */
 export default function GmailStatusCard({ connection, gmail, runningSync, connect }: GmailStatusCardProps) {
   const { colors, spacing, fontSize } = useTheme();
+  const connectHint = useGmailConnectHint();
   const muted = { fontSize: fontSize.sm, color: colors.mutedForeground };
   return (
     <View style={{ gap: spacing.sm }}>
@@ -53,7 +55,7 @@ export default function GmailStatusCard({ connection, gmail, runningSync, connec
       ) : null}
       {connection !== "connected" && connect ? (
         <LoadingButton
-          accessibilityHint={GMAIL_CONNECT_MESSAGES.opensGoogle}
+          accessibilityHint={connectHint}
           isLoading={connect.isBusy}
           loadingText={GMAIL_CONNECT_MESSAGES.opening}
           onPress={() => void connect.run()}

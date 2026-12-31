@@ -1,5 +1,6 @@
 import "@platform/mobile/test-support/reactNativeFormData";
 import api from "@platform/core/lib/api";
+import { integrationsApi } from "@mybookkeeper/api-client/store/integrationsApi";
 import { baseApi } from "@platform/core/store/baseApi";
 import { onAccountLeft, ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -7,9 +8,19 @@ import type { AxiosAdapter } from "axios";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import CameraRoute from "../app/(app)/camera";
-import { AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
+import {
+  AI_PERMISSION_ASK_TITLE,
+  AI_PERMISSION_ASKED_AGAIN,
+  AI_PERMISSION_DATA_KINDS,
+  AI_PERMISSION_FILE,
+  AI_PERMISSION_GMAIL_STILL_READ,
+  AI_PERMISSION_STOPPED,
+  AI_PERMISSION_STOPPED_GMAIL,
+  AI_PERMISSION_VERSION,
+} from "../src/constants/aiPermission";
 import { allowAi, hasAiPermission, stopAi } from "../src/features/aiPermission/aiPermission";
 import AiPermissionPanel from "../src/features/aiPermission/AiPermissionPanel";
+import { requireAiPermission, whenAiPermitted } from "../src/features/aiPermission/requireAiPermission";
 import { drainUploadQueue } from "../src/features/capture/drainUploadQueue";
 import { addToQueue, pendingUploads } from "../src/features/capture/uploadQueueFiles";
 import { uploadsReset } from "../src/features/capture/uploadsSlice";
@@ -46,6 +57,11 @@ function signedInAs(state: { status: string; email?: string }): void {
   jest.spyOn(session, "getState").mockReturnValue(state as never);
 }
 
+function saveAnswer(version: number): void {
+  new File("doc:", AI_PERMISSION_FILE).create();
+  new File("doc:", AI_PERMISSION_FILE).writeSync(JSON.stringify({ owner: SIGNED_IN.email, version }));
+}
+
 function addFile(name: string): void {
   resetFakeFiles([...fakeFiles(), SOURCE]);
   addToQueue("w1", SOURCE, name);
@@ -54,6 +70,8 @@ function addFile(name: string): void {
 function serverCounting(): { count: number } {
   const record = { count: 0 };
   const adapter: AxiosAdapter = (config) => {
+    // Only uploads count; the panel also reads which integrations are connected.
+    if (config.method === "get") return Promise.resolve({ data: [], status: 200, statusText: "", headers: {}, config });
     record.count += 1;
     if (record.count === 1) stopIfAsked();
     return Promise.resolve({ data: { document_id: "d" }, status: 202, statusText: "", headers: {}, config });
@@ -72,6 +90,17 @@ function wrapped(ui: React.ReactNode) {
       </SafeAreaProvider>
     </Provider>
   );
+}
+
+type ListedIntegration = { provider: string; connected: boolean; last_synced_at: null; needs_reauth: boolean; gmail_label: null };
+
+const listed = (provider: string, over: Partial<ListedIntegration> = {}): ListedIntegration => ({ provider, connected: true, last_synced_at: null, needs_reauth: false, gmail_label: null, ...over });
+
+/** Shows the panel once the integration list has come back, so what it says about Gmail is settled. */
+async function showPanelWithIntegrations(integrations: ListedIntegration[]): Promise<void> {
+  api.defaults.adapter = (config) => Promise.resolve({ data: integrations, status: 200, statusText: "", headers: {}, config });
+  await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+  await waitFor(() => expect(integrationsApi.endpoints.getIntegrations.select()(store.getState() as never).isSuccess).toBe(true));
 }
 
 const drain = () => store.dispatch(drainUploadQueue());
@@ -116,11 +145,14 @@ describe("what counts as permission", () => {
   });
 
   it("asks again when what's sent has changed", () => {
-    new File("doc:", AI_PERMISSION_FILE).create();
-    new File("doc:", AI_PERMISSION_FILE).writeSync(
-      JSON.stringify({ owner: SIGNED_IN.email, version: AI_PERMISSION_VERSION - 1 }),
-    );
+    saveAnswer(AI_PERMISSION_VERSION - 1);
     expect(hasAiPermission()).toBe(false);
+  });
+
+  it("asks again everyone who said yes to the first list, which covered only documents", () => {
+    saveAnswer(1);
+    expect(hasAiPermission()).toBe(false);
+    expect(AI_PERMISSION_VERSION).toBeGreaterThan(1);
   });
 
   it("treats an unreadable answer as no", () => {
@@ -133,6 +165,30 @@ describe("what counts as permission", () => {
     allowAi();
     accountLeft();
     expect(hasAiPermission()).toBe(false);
+  });
+});
+
+describe("the shared check the gated actions use", () => {
+  it("lets the action run with a saved yes, and doesn't open the permission screen", () => {
+    allowAi();
+    const action = jest.fn();
+    whenAiPermitted(action);
+    expect(requireAiPermission()).toBe(true);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing and opens the permission screen with no answer", () => {
+    const action = jest.fn();
+    whenAiPermitted(action);
+    expect(action).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/ai-permission");
+  });
+
+  it("runs nothing and opens the permission screen for someone who said yes to the old list", () => {
+    saveAnswer(AI_PERMISSION_VERSION - 1);
+    expect(requireAiPermission()).toBe(false);
+    expect(mockPush).toHaveBeenCalledWith("/ai-permission");
   });
 });
 
@@ -197,7 +253,7 @@ describe("sending", () => {
 describe("the camera", () => {
   it("asks first, and shows no camera, library or files until allowed", async () => {
     await render(wrapped(<CameraRoute />));
-    expect(screen.getByRole("header", { name: "Let Claude read your documents?" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: AI_PERMISSION_ASK_TITLE })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
 
@@ -216,8 +272,8 @@ describe("the camera", () => {
 
   it("names who gets what, and links the policy", async () => {
     await render(wrapped(<CameraRoute />));
-    expect(screen.getByText(/send it to Claude, an AI made by Anthropic/)).toBeTruthy();
-    expect(screen.getByText(/names, addresses and amounts/)).toBeTruthy();
+    expect(screen.getByText(/send your information to Claude, an AI made by Anthropic/)).toBeTruthy();
+    expect(screen.getByText(/names, addresses, account details and amounts/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Read the privacy policy" }));
     expect(mockPush).toHaveBeenCalledWith("/privacy");
   });
@@ -260,9 +316,49 @@ describe("the panel", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
 
-    expect(await screen.findByText("I've stopped sending new files.")).toBeTruthy();
+    expect(await screen.findByText(AI_PERMISSION_STOPPED)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Allow" })).toBeTruthy();
     expect(hasAiPermission()).toBe(false);
+  });
+
+  it("says Gmail is still read daily and links to Integrations, when Gmail is connected and Claude isn't allowed", async () => {
+    await showPanelWithIntegrations([listed("gmail")]);
+    expect(screen.getByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("link", { name: "Open Integrations" }));
+    expect(mockPush).toHaveBeenCalledWith("/integrations");
+  });
+
+  it.each([
+    ["nothing is connected", []],
+    ["only another integration is connected, and Gmail is not", [listed("other"), listed("gmail", { connected: false })]],
+    ["Gmail's sign-in has expired, so it can't be read", [listed("gmail", { needs_reauth: true })]],
+  ])("says nothing about Gmail when %s", async (_why, integrations) => {
+    await showPanelWithIntegrations(integrations);
+    expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
+  });
+
+  it("says nothing about Gmail while Claude is allowed, because the screen already says what stopping does", async () => {
+    allowAi();
+    await showPanelWithIntegrations([listed("gmail")]);
+    expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
+  });
+
+  it("says Gmail is still read when stopping while Gmail is connected", async () => {
+    allowAi();
+    await showPanelWithIntegrations([listed("gmail")]);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
+    expect(await screen.findByText(AI_PERMISSION_STOPPED_GMAIL)).toBeTruthy();
+  });
+
+  it.each([
+    ["Gmail was never connected", []],
+    ["Gmail's sign-in has expired", [listed("gmail", { needs_reauth: true })]],
+  ])("doesn't mention Gmail when stopping and %s", async (_why, integrations) => {
+    allowAi();
+    await showPanelWithIntegrations(integrations);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
+    expect(await screen.findByText(AI_PERMISSION_STOPPED)).toBeTruthy();
+    expect(screen.queryByText(AI_PERMISSION_STOPPED_GMAIL)).toBeNull();
   });
 
   it("says it's still on when turning it off fails", async () => {
@@ -278,11 +374,30 @@ describe("the panel", () => {
     expect(hasAiPermission()).toBe(true);
   });
 
-  it("says what Gmail and the inquiry form do, because this choice doesn't cover them", async () => {
+  it("lists every kind of data it covers, and says savings research and the inquiry form are separate", async () => {
     await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
-    expect(screen.getByText(/disconnect Gmail in Integrations/)).toBeTruthy();
-    expect(screen.queryByText(/website/)).toBeNull();
+    expect(AI_PERMISSION_DATA_KINDS).toHaveLength(5);
+    for (const kind of AI_PERMISSION_DATA_KINDS) expect(screen.getByText(`\u2022 ${kind}`)).toBeTruthy();
+    expect(screen.getByText(/mortgage statements, insurance policies and utility bills/i)).toBeTruthy();
+    expect(screen.getByText(/Lease templates/)).toBeTruthy();
+    expect(screen.getByText(/Tax advice/)).toBeTruthy();
+    expect(screen.getByText(/subject and text of the email/)).toBeTruthy();
+    expect(screen.getByText(/disconnect it in Integrations/)).toBeTruthy();
+    expect(screen.getByText(/Savings research is separate: it has its own switch in Savings/)).toBeTruthy();
     expect(screen.getByText(/email addresses and phone numbers removed/)).toBeTruthy();
+    expect(screen.queryByText(AI_PERMISSION_ASKED_AGAIN)).toBeNull();
+  });
+
+  it("tells someone who said yes to the old list why they are being asked again, until they answer", async () => {
+    saveAnswer(AI_PERMISSION_VERSION - 1);
+    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+    expect(screen.getByText(AI_PERMISSION_ASKED_AGAIN)).toBeTruthy();
+    expect(screen.getByRole("header", { name: AI_PERMISSION_ASK_TITLE })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Allow" }));
+
+    expect(hasAiPermission()).toBe(true);
+    expect(screen.queryByText(AI_PERMISSION_ASKED_AGAIN)).toBeNull();
   });
 });
 

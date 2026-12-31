@@ -5,6 +5,8 @@ import { Alert, type AlertButton } from "react-native";
 import { INTEGRATIONS_MESSAGES as MESSAGES } from "../src/constants/integrations";
 import IntegrationsScreen from "../src/features/integrations/IntegrationsScreen";
 import { aGmail, aQueueItem, aSyncLog, startIntegrationsServer, writesMade } from "../test-support/integrationsServer";
+import { router } from "expo-router";
+import { permitAi } from "../test-support/permitAi";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 jest.mock("expo-router", () => ({
@@ -17,6 +19,7 @@ const originalAdapter = api.defaults.adapter;
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  permitAi();
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
 
@@ -323,5 +326,37 @@ describe("the label filter", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.labelHeading), "Receipts");
     await fireEvent.press(button(MESSAGES.labelCancel));
     expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("without Claude's permission", () => {
+  const queue = () => [aQueueItem({ id: "a" }), aQueueItem({ id: "b" }), aQueueItem({ id: "c", status: "failed", error: "bad pdf" })];
+
+  it("opens the permission screen before the sync question, and starts no sync", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startIntegrationsServer();
+    await renderScreen(<IntegrationsScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.syncNow }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(writesMade(server)).toEqual([]);
+  });
+
+  it("opens the permission screen instead of reading the fetched emails", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startIntegrationsServer({ logs: [aSyncLog()], queue: queue() });
+    await renderScreen(<IntegrationsScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.extractAll(2) }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(writesMade(server)).toEqual([]);
+  });
+
+  it("opens the permission screen instead of retrying the failed items", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startIntegrationsServer({ queue: queue() });
+    await renderScreen(<IntegrationsScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.retryFailed(1) }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(writesMade(server)).toEqual([]);
   });
 });

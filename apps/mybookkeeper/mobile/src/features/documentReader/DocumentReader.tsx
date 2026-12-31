@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { DOCUMENT_READER_FILE_TYPES } from "../../constants/documentReader";
 import type { DocumentReaderMessages } from "../../types/DocumentReaderMessages";
 import type { DocumentReaders } from "../../types/DocumentReaders";
+import { whenAiPermitted } from "../aiPermission/requireAiPermission";
 import HeldFileButtons from "../uploads/HeldFileButtons";
 import DocumentLibrarySheet from "./DocumentLibrarySheet";
 import { useReadDocument } from "./useReadDocument";
@@ -46,16 +47,16 @@ export default function DocumentReader<TDraft>({ messages: MESSAGES, readers, on
         fileTypes={fileTypes}
         isDisabled={isBlocked}
         isPicking={reader.isPicking}
-        onPick={(from) => void reader.chooseAndRead(from)}
+        onPick={(from) => whenAiPermitted(() => void reader.chooseAndRead(from))}
         photoName={photoName}
         takePhotoLabel={MESSAGES.takePhoto}
       />
-      <LoadingButton disabled={isBlocked || reader.isPicking} onPress={() => setIsPickingLibrary(true)} variant="secondary">
+      <LoadingButton disabled={isBlocked || reader.isPicking} onPress={() => whenAiPermitted(() => setIsPickingLibrary(true))} variant="secondary">
         {MESSAGES.fromLibrary}
       </LoadingButton>
       {reader.file && reader.failure ? (
         <>
-          <LoadingButton isLoading={reader.isReading} loadingText={MESSAGES.reading} onPress={() => void reader.retry()}>
+          <LoadingButton isLoading={reader.isReading} loadingText={MESSAGES.reading} onPress={() => whenAiPermitted(() => void reader.retry())}>
             {MESSAGES.tryAgain}
           </LoadingButton>
           <LoadingButton disabled={reader.isReading} onPress={reader.forget} variant="ghost">

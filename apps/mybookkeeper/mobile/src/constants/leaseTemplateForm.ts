@@ -27,3 +27,10 @@ export const LEASE_TEMPLATE_DESCRIPTION_MIN_HEIGHT = 96;
 export function templateCreated(name: string): string {
   return `${name} created.`;
 }
+
+export function templateCreatedWithoutAi(name: string): string {
+  return `${name} created. I didn't send it to Claude to suggest placeholders, because you haven't allowed that. Allow it and the next template you upload gets suggestions.`;
+}
+
+export const TEMPLATE_ALLOW_AI_LABEL = "Allow Claude";
+export const TEMPLATE_ALLOW_AI_HINT = "Opens the screen where you choose whether Claude may read your data";

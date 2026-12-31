@@ -6,6 +6,7 @@ import type { AxiosAdapter } from "axios";
 import { openAuthSessionAsync } from "expo-web-browser";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
+import { GMAIL_CONNECT_MESSAGES } from "../src/constants/gmailConnect";
 import { REPLY_TEMPLATE_MESSAGES } from "../src/constants/replyTemplates";
 import InquiryReplyScreen from "../src/features/inquiries/InquiryReplyScreen";
 import { REPLY_FAILURE_WORDS, REPLY_SEND_WORDS, replySentFromOtherGmailWords } from "../src/features/inquiries/replyStatus";
@@ -17,6 +18,7 @@ import { store } from "../src/lib/store";
 import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aMessage, anInquiry, lastInquiryWrite, startInquiryServer } from "../test-support/inquiriesServer";
+import { permitAi } from "../test-support/permitAi";
 
 // The waits while an earlier copy is still sending.
 const mockSleep = jest.fn(() => Promise.resolve());
@@ -53,6 +55,7 @@ beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   store.dispatch(workspaceChosen("w1"));
   jest.clearAllMocks();
+  permitAi();
   resetFakeFiles();
   clearReplyRequestIds();
   jest.spyOn(session, "getState").mockReturnValue({ status: "signedIn", email: "me@example.com" } as never);
@@ -327,6 +330,17 @@ describe("InquiryReplyScreen", () => {
       await waitFor(() => expect(sendButton().props.accessibilityState.disabled).toBe(false));
       expect(screen.queryByText(words)).toBeNull();
       expect(screen.getByLabelText("Message").props.value).toBe("Yes, it's open.");
+    });
+
+    it.each([
+      [true, GMAIL_CONNECT_MESSAGES.opensGoogle],
+      [false, GMAIL_CONNECT_MESSAGES.asksPermissionFirst],
+    ])("says what the connect button does when Claude is allowed: %s", async (isAllowed, hint) => {
+      permitAi().mockReturnValue(isAllowed);
+      const server = startInquiryServer([anInquiry()]);
+      server.integrations = [];
+      await renderScreen();
+      expect((await screen.findByRole("button", { name: "Connect Gmail" })).props.accessibilityHint).toBe(hint);
     });
 
     it("says there's no address to reply to", async () => {

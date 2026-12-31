@@ -11,6 +11,7 @@ import { EmptyState, LoadingRegion, Skeleton, StaleDataBanner, useRefresh, useTh
 import { ScrollView, Text, View } from "react-native";
 import { TAX_ADVISOR_MESSAGES as MESSAGES, TAX_ADVISOR_SKELETON_ROWS } from "../../constants/taxAdvisor";
 import { isServerAnswer } from "../../utils/isServerAnswer";
+import { requireAiPermission } from "../aiPermission/requireAiPermission";
 import { useIsAdmin } from "../workspace/useIsAdmin";
 import TaxAdvisorGenerate from "./TaxAdvisorGenerate";
 import TaxAdvisorResults from "./TaxAdvisorResults";
@@ -30,7 +31,10 @@ export default function TaxAdvisorScreen({ returnId }: { returnId: string }) {
     () => Promise.all(queries.map((query) => query.refetch())),
     [forms.error, validation.error, hasNoAdvice ? undefined : advisor.error],
   );
-  const request = () => generate(returnId).unwrap().then(() => undefined, () => undefined);
+  async function request(): Promise<void> {
+    if (!requireAiPermission()) return;
+    await generate(returnId).unwrap().then(() => undefined, () => undefined);
+  }
 
   const skeleton = (label: string) => (
     <LoadingRegion label={label} style={{ gap: spacing.md, padding: spacing.lg }} testID="tax-advisor-skeleton">

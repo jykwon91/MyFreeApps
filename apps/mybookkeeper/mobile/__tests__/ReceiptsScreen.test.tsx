@@ -28,6 +28,7 @@ import { store } from "../src/lib/store";
 import { receiptSentFromOtherGmailMessage } from "@mybookkeeper/api-client/utils/receiptSentFromOtherGmailMessage";
 import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aReceipt, cachedReceiptPages, startReceiptServer } from "../test-support/receiptsServer";
+import { permitAi } from "../test-support/permitAi";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
@@ -90,6 +91,7 @@ function sendButton() {
 beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
   jest.mocked(useCanWrite).mockReturnValue(true);
+  permitAi();
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   jest.mocked(router.push).mockClear();
 });
@@ -309,6 +311,17 @@ describe("what the list shows", () => {
     expect(screen.getByText(RECEIPT_GMAIL_STATE_MESSAGES.not_connected)).toBeTruthy();
     expect(screen.getByRole("button", { name: GMAIL_CONNECT_MESSAGES.connect })).toBeTruthy();
     expect(screen.queryByRole("button", { name: GMAIL_CONNECT_MESSAGES.reconnect })).toBeNull();
+  });
+
+  it.each([
+    [true, GMAIL_CONNECT_MESSAGES.opensGoogle],
+    [false, GMAIL_CONNECT_MESSAGES.asksPermissionFirst],
+  ])("says what the connect button does when Claude is allowed: %s", async (isAllowed, hint) => {
+    permitAi().mockReturnValue(isAllowed);
+    const server = startReceiptServer([aReceipt()]);
+    server.gmailState = "not_connected";
+    await showScreen();
+    expect(screen.getByRole("button", { name: GMAIL_CONNECT_MESSAGES.connect }).props.accessibilityHint).toBe(hint);
   });
 
   it("says an earlier send is being checked, keeps Send, and offers no Dismiss", async () => {

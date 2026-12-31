@@ -14,6 +14,10 @@ import { GMAIL_COMPLETE_URL, GOOGLE_ANSWER, GOOGLE_ANSWER_QUERY, GOOGLE_AUTH_URL
 import { startIntegrationsServer, writesMade } from "../test-support/integrationsServer";
 import { resetSignedInStore } from "../test-support/renderScreen";
 
+import { router } from "expo-router";
+import { permitAi } from "../test-support/permitAi";
+
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
 
 const openBrowser = jest.mocked(openAuthSessionAsync);
@@ -49,11 +53,25 @@ const returned = (query: string) => ({ type: "success" as const, url: `${GMAIL_C
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  permitAi();
 });
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   jest.restoreAllMocks();
+});
+
+describe("useConnectGmail without Claude's permission", () => {
+  it("asks first: opens the permission screen and starts nothing, not even the sign-in", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startIntegrationsServer({ integrations: [] });
+
+    expect(await connect()).toBe(false);
+
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(writesMade(server)).toEqual([]);
+    expect(openBrowser).not.toHaveBeenCalled();
+  });
 });
 
 describe("useConnectGmail", () => {
