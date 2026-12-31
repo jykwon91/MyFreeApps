@@ -55,7 +55,7 @@ def _batch(added: list[PlaidWireTransaction] | None = None) -> PlaidSyncBatch:
     return PlaidSyncBatch(added=added or [], modified=[], removed=[], accounts=[], next_cursor="c")
 
 
-def _income(transaction_id: str, name: str, amount: str = "338.50") -> PlaidWireTransaction:
+def _income(transaction_id: str, name: str, amount: str = "123.45") -> PlaidWireTransaction:
     # Plaid signs money in as negative.
     return PlaidWireTransaction(
         transaction_id=transaction_id, account_id="plaid-checking",
@@ -115,13 +115,13 @@ async def test_a_chase_zelle_from_a_tenant_is_filed_as_their_rent(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    tenant = await _tenant(db, test_org, test_user, "Sonu King")
+    tenant = await _tenant(db, test_org, test_user, "Alex Sample")
 
-    await _sync(db, item, _batch([_income("z1", "Zelle payment from SONU KING 31731713019")]))
+    await _sync(db, item, _batch([_income("z1", "Zelle payment from ALEX SAMPLE 10000000001")]))
 
     row = await _row(db, test_org, "z1")
     assert row.applicant_id == tenant.id
-    assert row.payer_name == "Sonu King"
+    assert row.payer_name == "Alex Sample"
     assert row.attribution_source == "auto_exact"
     assert row.category == "rental_revenue"
     assert row.tax_relevant is True
@@ -134,9 +134,9 @@ async def test_a_wise_payment_from_a_tenant_is_filed_as_their_rent(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    tenant = await _tenant(db, test_org, test_user, "Nicole Santos Felix")
+    tenant = await _tenant(db, test_org, test_user, "Jordan Middle Placeholder")
 
-    await _sync(db, item, _batch([_income("w1", "Nicole Santos Felix ()", "600")]))
+    await _sync(db, item, _batch([_income("w1", "Jordan Middle Placeholder ()", "600")]))
 
     row = await _row(db, test_org, "w1")
     assert row.applicant_id == tenant.id
@@ -147,14 +147,14 @@ async def test_a_learned_alias_files_a_relative_paying_rent(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    tenant = await _tenant(db, test_org, test_user, "Prince Kapoor")
+    tenant = await _tenant(db, test_org, test_user, "Parker Example")
     await payer_alias_repo.upsert(
         db, user_id=test_user.id, organization_id=test_org.id,
-        payer_name="Tushar Kapoor", applicant_id=tenant.id, source="manual_link",
+        payer_name="Devon Example", applicant_id=tenant.id, source="manual_link",
     )
     await db.commit()
 
-    await _sync(db, item, _batch([_income("a1", "Zelle payment from TUSHAR KAPOOR 99881")]))
+    await _sync(db, item, _batch([_income("a1", "Zelle payment from DEVON EXAMPLE 99881")]))
 
     row = await _row(db, test_org, "a1")
     assert row.applicant_id == tenant.id
@@ -165,7 +165,7 @@ async def test_an_unknown_sender_is_queued_for_review_once(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    await _tenant(db, test_org, test_user, "Sonu King")
+    await _tenant(db, test_org, test_user, "Alex Sample")
 
     await _sync(db, item, _batch([_income("u1", "Zelle payment from JANE STRANGER 123")]))
     await _sync(db, item, _batch())
@@ -182,9 +182,9 @@ async def test_a_near_match_is_proposed_for_review_not_filed(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    tenant = await _tenant(db, test_org, test_user, "Sonu King")
+    tenant = await _tenant(db, test_org, test_user, "Alex Sample")
 
-    await _sync(db, item, _batch([_income("f1", "Zelle payment from SONU KINGS 123")]))
+    await _sync(db, item, _batch([_income("f1", "Zelle payment from ALEX SAMPLES 123")]))
 
     row = await _row(db, test_org, "f1")
     assert row.applicant_id is None
@@ -196,7 +196,7 @@ async def test_rows_synced_before_are_triaged_on_the_next_sync(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    await _sync(db, item, _batch([_income("old1", "Zelle payment from SONU KING 31731713019")]))
+    await _sync(db, item, _batch([_income("old1", "Zelle payment from ALEX SAMPLE 10000000001")]))
     assert (await _row(db, test_org, "old1")).applicant_id is None
     # Nothing to match yet: read once, queued as unmatched. Mimic a row stored
     # before attribution existed by clearing what the read stored.
@@ -205,7 +205,7 @@ async def test_rows_synced_before_are_triaged_on_the_next_sync(
     for queued in await _queued(db, old):
         await db.delete(queued)
     await db.commit()
-    tenant = await _tenant(db, test_org, test_user, "Sonu King")
+    tenant = await _tenant(db, test_org, test_user, "Alex Sample")
 
     await _sync(db, item, _batch())
 
@@ -216,10 +216,10 @@ async def test_rows_that_are_not_a_tenant_paying_are_left_alone(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    await _tenant(db, test_org, test_user, "Sonu King")
+    await _tenant(db, test_org, test_user, "Alex Sample")
     spent = PlaidWireTransaction(
-        transaction_id="e1", account_id="plaid-checking", amount=Decimal("338.50"),
-        date=_DAY, name="Zelle payment to SONU KING 5551", pending=False,
+        transaction_id="e1", account_id="plaid-checking", amount=Decimal("123.45"),
+        date=_DAY, name="Zelle payment to ALEX SAMPLE 5551", pending=False,
     )
     await _sync(db, item, _batch([spent, _income("i1", "Interest Payment (Savings)")]))
 
@@ -234,14 +234,14 @@ async def test_a_row_the_person_already_filed_is_left_alone(
     db: AsyncSession, test_user: User, test_org: Organization,
 ) -> None:
     item = await _connection(db, test_org, test_user)
-    await _sync(db, item, _batch([_income("p1", "Zelle payment from SONU KING 31731713019")]))
+    await _sync(db, item, _batch([_income("p1", "Zelle payment from ALEX SAMPLE 10000000001")]))
     filed = await _row(db, test_org, "p1")
     filed.payer_name = None
     filed.category = "business_income"
     for queued in await _queued(db, filed):
         await db.delete(queued)
     await db.commit()
-    await _tenant(db, test_org, test_user, "Sonu King")
+    await _tenant(db, test_org, test_user, "Alex Sample")
 
     await _sync(db, item, _batch())
 

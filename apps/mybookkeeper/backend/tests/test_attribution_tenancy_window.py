@@ -133,14 +133,14 @@ async def test_payment_past_the_grace_of_a_lease_never_ended_is_proposed_not_att
 @pytest.mark.asyncio
 async def test_a_learned_alias_is_proposed_not_auto_attributed_past_the_grace(db: AsyncSession, ids: Ids):
     org, user = ids
-    tenant = await _tenant(db, org, user, "Rahul Kapoor", lease=LEASE)
+    tenant = await _tenant(db, org, user, "Riley Example", lease=LEASE)
     await payer_alias_repo.upsert(
-        db, user_id=user, organization_id=org, payer_name="Tushar Kapoor",
+        db, user_id=user, organization_id=org, payer_name="Devon Example",
         applicant_id=tenant.id, source="confirm",
     )
-    within = await _attribute(db, org, user, D(2026, 7, 5), "Tushar Kapoor")
+    within = await _attribute(db, org, user, D(2026, 7, 5), "Devon Example")
     assert within.applicant_id == tenant.id and within.attribution_source == "auto_alias"
-    past = await _attribute(db, org, user, D(2027, 3, 1), "Tushar Kapoor")
+    past = await _attribute(db, org, user, D(2027, 3, 1), "Devon Example")
     assert past.applicant_id is None and past.attribution_source is None
     assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, past)] == [(tenant.id, "fuzzy")]
 
@@ -291,16 +291,16 @@ async def test_list_tenants_needs_today_unless_it_includes_ended(db: AsyncSessio
 @pytest.mark.asyncio
 async def test_alias_set_with_an_ended_sibling_is_not_ambiguous(db: AsyncSession, ids: Ids):
     org, user = ids
-    ex = await _tenant(db, org, user, "Prince Kapoor", lease=(D(2025, 1, 1), D(2025, 12, 31)), ended_on=D(2025, 12, 31))
-    active = await _tenant(db, org, user, "Rahul Kapoor", lease=(D(2026, 6, 1), D(2027, 5, 31)))
+    ex = await _tenant(db, org, user, "Parker Example", lease=(D(2025, 1, 1), D(2025, 12, 31)), ended_on=D(2025, 12, 31))
+    active = await _tenant(db, org, user, "Riley Example", lease=(D(2026, 6, 1), D(2027, 5, 31)))
     for tenant in (ex, active):
         await payer_alias_repo.upsert(
-            db, user_id=user, organization_id=org, payer_name="Tushar Kapoor",
+            db, user_id=user, organization_id=org, payer_name="Devon Example",
             applicant_id=tenant.id, source="confirm",
         )
-    late = await _attribute(db, org, user, D(2026, 7, 1), "Tushar Kapoor")
+    late = await _attribute(db, org, user, D(2026, 7, 1), "Devon Example")
     assert late.applicant_id == active.id and late.attribution_source == "auto_alias"
-    old = await _attribute(db, org, user, D(2025, 7, 1), "Tushar Kapoor")
+    old = await _attribute(db, org, user, D(2025, 7, 1), "Devon Example")
     assert old.applicant_id == ex.id and old.attribution_source == "auto_alias"
 
 

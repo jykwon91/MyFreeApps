@@ -12,7 +12,7 @@ from app.services.transactions.rent_payment_rules import file_as_rent
 def _row(**fields: object) -> Transaction:
     values: dict[str, object] = dict(
         id=uuid.uuid4(), organization_id=uuid.uuid4(), user_id=uuid.uuid4(),
-        transaction_date=_dt.date(2026, 11, 16), tax_year=2026, amount=Decimal("338.50"),
+        transaction_date=_dt.date(2026, 11, 16), tax_year=2026, amount=Decimal("123.45"),
         transaction_type="income", category="uncategorized", tags=["uncategorized"],
         tax_relevant=False, schedule_e_line=None, transaction_scope="personal",
         spending_category_id=None, status="approved",

@@ -24,10 +24,10 @@ vi.mock("@/shared/hooks/useOrgRole", () => ({
 }));
 
 /**
- * Sonu's case, as the ledger returns it: $1,500 charged monthly, paid $375 a
+ * Alex's case, as the ledger returns it: $1,500 charged monthly, paid $375 a
  * week, three weeks into August.
  */
-const SONU_LEDGER: RentLedgerResponse = {
+const ALEX_LEDGER: RentLedgerResponse = {
   applicant_id: "app-1",
   as_of: "2026-08-20",
   schedules: [
@@ -66,7 +66,7 @@ const SONU_LEDGER: RentLedgerResponse = {
           transaction_id: "txn-1",
           paid_on: "2026-08-03",
           amount: "375.00",
-          payer_name: "Sonu",
+          payer_name: "Alex",
           payment_total: "375.00",
         },
       ],
@@ -94,7 +94,7 @@ const SONU_LEDGER: RentLedgerResponse = {
 
 function emptyLedger(): RentLedgerResponse {
   return {
-    ...SONU_LEDGER,
+    ...ALEX_LEDGER,
     schedules: [],
     charges: [],
     current_period: null,
@@ -116,7 +116,7 @@ function renderPanel() {
  *  October, so December is owed in full. */
 function keptOverpaymentLedger(): RentLedgerResponse {
   const october = {
-    ...SONU_LEDGER.charges[0],
+    ...ALEX_LEDGER.charges[0],
     id: "chg-oct",
     period_start: "2026-10-15",
     period_end: "2026-10-31",
@@ -129,7 +129,7 @@ function keptOverpaymentLedger(): RentLedgerResponse {
     overpaid: "21.94",
   };
   return {
-    ...SONU_LEDGER,
+    ...ALEX_LEDGER,
     charges: [october],
     current_period: null,
     total_charged: "3058.06",
@@ -144,7 +144,7 @@ describe("RentLedgerPanel", () => {
     mockGetLedger.mockReset();
     mockRefetch.mockReset();
     mockGetLedger.mockReturnValue({
-      data: SONU_LEDGER,
+      data: ALEX_LEDGER,
       isLoading: false,
       isError: false,
       refetch: mockRefetch,
@@ -204,12 +204,12 @@ describe("RentLedgerPanel", () => {
     // $822.58 against a $1,500 schedule reads as a data error.
     mockGetLedger.mockReturnValue({
       data: {
-        ...SONU_LEDGER,
+        ...ALEX_LEDGER,
         charges: [
-          { ...SONU_LEDGER.charges[0], amount: "822.58", full_amount: "1500.00" },
+          { ...ALEX_LEDGER.charges[0], amount: "822.58", full_amount: "1500.00" },
         ],
         current_period: {
-          ...SONU_LEDGER.current_period!,
+          ...ALEX_LEDGER.current_period!,
           amount: "822.58",
           full_amount: "1500.00",
         },
@@ -229,9 +229,9 @@ describe("RentLedgerPanel", () => {
     // again would read "Aug 15 – Aug 31, 2026 · Aug 15 – Aug 31".
     mockGetLedger.mockReturnValue({
       data: {
-        ...SONU_LEDGER,
+        ...ALEX_LEDGER,
         current_period: {
-          ...SONU_LEDGER.current_period!,
+          ...ALEX_LEDGER.current_period!,
           label: "Aug 15 – Aug 31, 2026",
           period_start: "2026-08-15",
         },
@@ -280,7 +280,7 @@ describe("RentLedgerPanel", () => {
 
   it("shows a credit rather than a negative balance when the tenant is paid ahead", () => {
     mockGetLedger.mockReturnValue({
-      data: { ...SONU_LEDGER, balance: "-375.00" },
+      data: { ...ALEX_LEDGER, balance: "-375.00" },
       isLoading: false,
       isError: false,
       refetch: mockRefetch,
@@ -312,7 +312,7 @@ describe("RentLedgerPanel", () => {
       "$375.00",
     );
     expect(screen.getByTestId("rent-charge-applications")).toHaveTextContent(
-      "Sonu",
+      "Alex",
     );
   });
 
@@ -332,7 +332,7 @@ describe("RentLedgerPanel", () => {
 
   it("says so plainly when no period is live rather than implying rent is accruing", () => {
     mockGetLedger.mockReturnValue({
-      data: { ...SONU_LEDGER, current_period: null },
+      data: { ...ALEX_LEDGER, current_period: null },
       isLoading: false,
       isError: false,
       refetch: mockRefetch,
@@ -370,8 +370,8 @@ describe("RentLedgerPanel", () => {
   it("offers delete on a one-off charge", () => {
     mockGetLedger.mockReturnValue({
       data: {
-        ...SONU_LEDGER,
-        charges: [{ ...SONU_LEDGER.charges[0], schedule_id: null }],
+        ...ALEX_LEDGER,
+        charges: [{ ...ALEX_LEDGER.charges[0], schedule_id: null }],
       },
       isLoading: false,
       isError: false,

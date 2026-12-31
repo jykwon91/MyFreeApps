@@ -310,7 +310,7 @@ class TestSendNow:
 _SHOWN = {
     "due_date": "2026-11-01",
     "amount": "300.00",
-    "message": "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 1.",
+    "message": "Hi Alex, reminder: rent of $300 is due on Sunday, Nov 1.",
     "channels": ["email", "sms"],
 }
 

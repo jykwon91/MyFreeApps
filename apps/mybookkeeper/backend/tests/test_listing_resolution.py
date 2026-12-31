@@ -72,7 +72,7 @@ async def _seed(
 
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
-        stage="lease_signed", legal_name="Andrew Le", inquiry_id=inquiry_id,
+        stage="lease_signed", legal_name="Blake Demo", inquiry_id=inquiry_id,
     )
     db.add(applicant)
     await db.flush()

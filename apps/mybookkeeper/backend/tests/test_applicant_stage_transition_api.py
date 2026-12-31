@@ -46,7 +46,7 @@ def _build_detail(
         organization_id=org_id,
         user_id=user_id,
         inquiry_id=None,
-        legal_name="Prince Kapoor",
+        legal_name="Parker Example",
         stage=stage,
         created_at=now,
         updated_at=now,

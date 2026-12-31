@@ -58,7 +58,7 @@ const LEASE_A: SignedLeaseSummary = {
   signed_at: null,
   created_at: "2026-05-01T10:00:00Z",
   updated_at: "2026-05-01T10:00:00Z",
-  applicant_legal_name: "Andrew Le",
+  applicant_legal_name: "Blake Demo",
 };
 
 const LEASE_B: SignedLeaseSummary = {
@@ -77,7 +77,7 @@ const LEASE_B: SignedLeaseSummary = {
   signed_at: "2025-01-05T00:00:00Z",
   created_at: "2025-01-05T00:00:00Z",
   updated_at: "2025-01-05T00:00:00Z",
-  applicant_legal_name: "Andrew Le",
+  applicant_legal_name: "Blake Demo",
 };
 
 // ---------------------------------------------------------------------------

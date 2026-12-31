@@ -6,7 +6,7 @@
 # attachments with ``presigned_url=null`` and ``is_available=false``,
 # meaning the DB row references a key that doesn't exist in the new
 # shared bucket. Verified case: lease 25463728-889a-48fa-a942-6507d1d4adaf
-# (Sonu King) — 4 attachments missing including 1 - Lease Agreement.pdf.
+# (Alex Sample) — 4 attachments missing including 1 - Lease Agreement.pdf.
 #
 # What this script does:
 #   1. Verifies the OLD ``mybookkeeper_minio_data`` Docker volume still
@@ -246,14 +246,14 @@ green "  ✓ mirror complete: $COPIED objects newly copied"
 # ──────────────────────────────────────────────────────────────────────────
 # Verify the previously-failing keys
 # ──────────────────────────────────────────────────────────────────────────
-blue "Step 6/6: verifying recovery for known-missing lease (Sonu King)"
+blue "Step 6/6: verifying recovery for known-missing lease (Alex Sample)"
 
 KNOWN_MISSING_PREFIX="signed-leases/25463728-889a-48fa-a942-6507d1d4adaf"
 RECOVERED=$(docker exec "$TEMP_CONTAINER" mc ls --recursive "shared/$BUCKET/$KNOWN_MISSING_PREFIX" 2>/dev/null | wc -l || true)
 RECOVERED="${RECOVERED:-0}"
 echo "  $RECOVERED objects now present under $KNOWN_MISSING_PREFIX/"
 if [[ "$RECOVERED" -ge 1 ]]; then
-  green "  ✓ Sonu King lease attachments recovered"
+  green "  ✓ Alex Sample lease attachments recovered"
 else
   yellow "  ⚠ no objects found under $KNOWN_MISSING_PREFIX — they may not exist in the old volume either"
   yellow "    (operator may need VPS disk snapshot or local re-upload)"

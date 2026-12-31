@@ -179,7 +179,7 @@ beforeEach(() => {
             display_label: "Tenant full name",
             input_type: "text",
             required: true,
-            value: "Sonu King",
+            value: "Alex Sample",
             provenance: "applicant",
             is_from_existing_values: false,
           },

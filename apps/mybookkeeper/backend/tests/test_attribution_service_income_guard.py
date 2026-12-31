@@ -39,7 +39,7 @@ _RECEIPT_PATCH = (
 )
 
 
-async def _make_applicant(db, org_id, user_id, name="Prince Kapoor") -> Applicant:
+async def _make_applicant(db, org_id, user_id, name="Parker Example") -> Applicant:
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
         stage="lease_signed", legal_name=name,
@@ -146,19 +146,19 @@ async def test_income_payment_is_still_attributed(db: AsyncSession):
     """Boundary check: the guard blocks only non-income — a matching income
     payment still auto-attributes and is stamped rental_revenue."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
     txn = await _make_txn(
         db, org_id, user_id,
         transaction_type="income", category="uncategorized",
-        payer_name="Prince Kapoor",
+        payer_name="Parker Example",
     )
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Prince Kapoor",
+            db, txn=txn, payer_name="Parker Example",
             organization_id=org_id, user_id=user_id,
         )
 
-    assert txn.applicant_id == prince.id
+    assert txn.applicant_id == parker.id
     assert txn.attribution_source == "auto_exact"
     assert txn.category == "rental_revenue"

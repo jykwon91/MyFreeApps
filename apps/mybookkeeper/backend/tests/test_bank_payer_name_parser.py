@@ -10,25 +10,25 @@ from app.services.transactions.bank_payer_name_parser import parse_payer_name
     ("description", "expected"),
     [
         # Chase Zelle: shouted name, reference digits last.
-        ("Zelle payment from SONU KING 31731713019", "Sonu King"),
-        ("Zelle payment from SONU KING BAC0aj2k9x1", "Sonu King"),
+        ("Zelle payment from ALEX SAMPLE 10000000001", "Alex Sample"),
+        ("Zelle payment from ALEX SAMPLE BAC0aa0a0a0", "Alex Sample"),
         # A reference with no digit, and surnames that only start like one.
-        ("Zelle payment from SONU KING BACfpqllobdw", "Sonu King"),
+        ("Zelle payment from ALEX SAMPLE BACabcdefghi", "Alex Sample"),
         ("Zelle payment from JANE BACCHUSWOOD", "Jane Bacchuswood"),
         ("Zelle from Jane Bacchuswood", "Jane Bacchuswood"),
         ("ZELLE PAYMENT FROM MARY-JANE O'NEIL 12345", "Mary-jane O'neil"),
-        ("Zelle Transfer from Sonu King", "Sonu King"),
+        ("Zelle Transfer from Alex Sample", "Alex Sample"),
         # Zelle alert shape: memo after a dash, colon or "for".
-        ("Zelle from Sonu King — memo: rent", "Sonu King"),
-        ("Zelle from Sonu King - rent", "Sonu King"),
-        ("Zelle from Sonu King for November rent", "Sonu King"),
-        ("Zelle from Sonu King; Conf# 991", "Sonu King"),
+        ("Zelle from Alex Sample — memo: rent", "Alex Sample"),
+        ("Zelle from Alex Sample - rent", "Alex Sample"),
+        ("Zelle from Alex Sample for November rent", "Alex Sample"),
+        ("Zelle from Alex Sample; Conf# 991", "Alex Sample"),
         # Mixed case is kept as written.
         ("Zelle from Ian McDonald", "Ian McDonald"),
         # Wise: full name then brackets, empty or not.
-        ("Nicole Santos Felix ()", "Nicole Santos Felix"),
-        ("Nicole Santos Felix (rent nov)", "Nicole Santos Felix"),
-        ("NICOLE SANTOS FELIX ()", "Nicole Santos Felix"),
+        ("Jordan Middle Placeholder ()", "Jordan Middle Placeholder"),
+        ("Jordan Middle Placeholder (rent nov)", "Jordan Middle Placeholder"),
+        ("JORDAN MIDDLE PLACEHOLDER ()", "Jordan Middle Placeholder"),
     ],
 )
 def test_reads_the_sender(description: str, expected: str) -> None:
@@ -42,7 +42,7 @@ def test_reads_the_sender(description: str, expected: str) -> None:
         "",
         "Corner Store",
         "Payroll ACME CORP",
-        "Zelle payment from 31731713019",
+        "Zelle payment from 10000000001",
         "Zelle from",
         # Bracketed bank wording is not a person.
         "Interest Payment (Savings)",

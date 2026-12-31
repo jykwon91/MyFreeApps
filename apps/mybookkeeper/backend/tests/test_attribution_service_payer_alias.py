@@ -43,7 +43,7 @@ def _make_fake_uow(session: AsyncSession):
     return _fake_uow
 
 
-async def _make_applicant(db, org_id, user_id, name="Prince Kapoor"):
+async def _make_applicant(db, org_id, user_id, name="Parker Example"):
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
         stage="lease_signed", legal_name=name,
@@ -53,7 +53,7 @@ async def _make_applicant(db, org_id, user_id, name="Prince Kapoor"):
     return applicant
 
 
-async def _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor", payer_handle=None):
+async def _make_txn(db, org_id, user_id, payer_name="Devon Example", payer_handle=None):
     txn = Transaction(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
         transaction_date=_dt.date(2026, 5, 1), tax_year=2026, amount="1600.00",
@@ -67,25 +67,25 @@ async def _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor", payer_handl
 
 @pytest.mark.asyncio
 async def test_alias_pass0_auto_attributes_despite_name_mismatch(db: AsyncSession):
-    """A learned alias attributes "Tushar Kapoor" -> tenant "Prince Kapoor"."""
+    """A learned alias attributes "Devon Example" -> tenant "Parker Example"."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="Tushar Kapoor", applicant_id=prince.id, source="manual_link",
+        payer_name="Devon Example", applicant_id=parker.id, source="manual_link",
     )
-    txn = await _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    txn = await _make_txn(db, org_id, user_id, payer_name="Devon Example")
 
     with patch(
         "app.services.transactions.attribution_service.receipt_service.create_pending_receipt_in_session",
         new_callable=AsyncMock,
     ) as receipt_mock:
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Tushar Kapoor",
+            db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
         )
 
-    assert txn.applicant_id == prince.id
+    assert txn.applicant_id == parker.id
     assert txn.attribution_source == "auto_alias"
     assert txn.category == "rental_revenue"
     receipt_mock.assert_awaited_once()
@@ -108,10 +108,10 @@ async def test_alias_to_missing_applicant_falls_through(db: AsyncSession):
     # is off in tests, so this dangling row is representable.
     db.add(PayerAlias(
         id=uuid.uuid4(), user_id=user_id, organization_id=org_id,
-        normalized_payer_name="tushar kapoor", applicant_id=uuid.uuid4(),
+        normalized_payer_name="devon example", applicant_id=uuid.uuid4(),
         source="confirm",
     ))
-    txn = await _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    txn = await _make_txn(db, org_id, user_id, payer_name="Devon Example")
     await db.flush()
 
     with patch(
@@ -119,7 +119,7 @@ async def test_alias_to_missing_applicant_falls_through(db: AsyncSession):
         new_callable=AsyncMock,
     ) as receipt_mock:
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Tushar Kapoor",
+            db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
         )
 
@@ -143,27 +143,27 @@ async def test_alias_ambiguous_name_to_two_tenants_queues_review(
 ):
     """A payer name learned for TWO tenants (no handle) → review, not a guess."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    rahul = await _make_applicant(db, org_id, user_id, "Rahul Kapoor")
-    for app_ in (prince, rahul):
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
+    riley = await _make_applicant(db, org_id, user_id, "Riley Example")
+    for app_ in (parker, riley):
         await payer_alias_repo.upsert(
             db, user_id=user_id, organization_id=org_id,
-            payer_name="Tushar Kapoor", applicant_id=app_.id, source="confirm",
+            payer_name="Devon Example", applicant_id=app_.id, source="confirm",
         )
-    txn = await _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    txn = await _make_txn(db, org_id, user_id, payer_name="Devon Example")
 
     with patch(
         "app.services.transactions.attribution_service.receipt_service.create_pending_receipt_in_session",
         new_callable=AsyncMock,
     ) as receipt_mock, caplog.at_level(logging.WARNING, logger="app.services.transactions.attribution_service"):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Tushar Kapoor",
+            db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
         )
 
     # The warning names the transaction, never the payer.
     assert f"Ambiguous payer alias for txn {txn.id}" in caplog.text
-    assert "Tushar" not in caplog.text
+    assert "Devon" not in caplog.text
     # Refused to guess — not attributed, no receipt, queued unmatched.
     assert txn.applicant_id is None
     receipt_mock.assert_not_awaited()
@@ -214,8 +214,8 @@ async def test_alias_handle_disambiguates_two_same_name_payers(db: AsyncSession)
 async def test_confirm_review_writes_alias(db: AsyncSession):
     """Confirming a fuzzy/unmatched review against a tenant remembers the payer."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    txn = await _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
+    txn = await _make_txn(db, org_id, user_id, payer_name="Devon Example")
     review = RentAttributionReviewQueue(
         id=uuid.uuid4(), user_id=user_id, organization_id=org_id,
         transaction_id=txn.id, proposed_applicant_id=None,
@@ -233,15 +233,15 @@ async def test_confirm_review_writes_alias(db: AsyncSession):
     ):
         result = await confirm_review(
             review_id=review.id, organization_id=org_id, user_id=user_id,
-            applicant_id=prince.id,
+            applicant_id=parker.id,
         )
 
     assert result["ok"] is True
     alias = await payer_alias_repo.get_by_payer_name(
-        db, organization_id=org_id, payer_name="Tushar Kapoor"
+        db, organization_id=org_id, payer_name="Devon Example"
     )
     assert alias is not None
-    assert alias.applicant_id == prince.id
+    assert alias.applicant_id == parker.id
     assert alias.source == "confirm"
 
 
@@ -249,8 +249,8 @@ async def test_confirm_review_writes_alias(db: AsyncSession):
 async def test_attribute_manually_writes_alias(db: AsyncSession):
     """Manually linking a payment to a tenant remembers the payer."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    txn = await _make_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
+    txn = await _make_txn(db, org_id, user_id, payer_name="Devon Example")
 
     with patch(
         "app.services.transactions.attribution_service.unit_of_work",
@@ -260,16 +260,16 @@ async def test_attribute_manually_writes_alias(db: AsyncSession):
         new_callable=AsyncMock,
     ):
         result = await attribute_manually(
-            transaction_id=txn.id, applicant_id=prince.id,
+            transaction_id=txn.id, applicant_id=parker.id,
             organization_id=org_id, user_id=user_id,
         )
 
     assert result["ok"] is True
     alias = await payer_alias_repo.get_by_payer_name(
-        db, organization_id=org_id, payer_name="Tushar Kapoor"
+        db, organization_id=org_id, payer_name="Devon Example"
     )
     assert alias is not None
-    assert alias.applicant_id == prince.id
+    assert alias.applicant_id == parker.id
     assert alias.source == "manual_link"
 
 
@@ -277,7 +277,7 @@ async def test_attribute_manually_writes_alias(db: AsyncSession):
 async def test_confirm_review_writes_alias_with_handle(db: AsyncSession):
     """Confirming a txn that carried a payer_handle seeds the alias handle."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
     txn = await _make_txn(
         db, org_id, user_id, payer_name="John Smith", payer_handle="John.Smith@X.com"
     )
@@ -298,12 +298,12 @@ async def test_confirm_review_writes_alias_with_handle(db: AsyncSession):
     ):
         await confirm_review(
             review_id=review.id, organization_id=org_id, user_id=user_id,
-            applicant_id=prince.id,
+            applicant_id=parker.id,
         )
 
     alias = await payer_alias_repo.get_by_payer_name(
         db, organization_id=org_id, payer_name="John Smith"
     )
     assert alias is not None
-    assert alias.applicant_id == prince.id
+    assert alias.applicant_id == parker.id
     assert alias.payer_handle == "john.smith@x.com"  # normalized

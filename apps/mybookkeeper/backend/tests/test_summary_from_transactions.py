@@ -691,8 +691,8 @@ class TestUnassignedRevenue:
     real revenue and must be counted in every dashboard aggregation — not
     silently dropped by the active-property filter or the by-property join.
 
-    Regression for the dashboard showing $1,301.60 (assigned only) while the
-    drill-down showed $1,593.48 (assigned + $291.88 unattributed Airbnb).
+    Regression for the dashboard showing $1,111.10 (assigned only) while the
+    drill-down showed $1,333.30 (assigned + $222.20 unattributed Airbnb).
     """
 
     @pytest.mark.asyncio
@@ -702,13 +702,13 @@ class TestUnassignedRevenue:
         db.add(prop)
         db.add(_make_transaction(
             org_id, user.id, property_id=prop.id,
-            amount=Decimal("1301.60"), category="rental_revenue",
+            amount=Decimal("1111.10"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tags=["rental_revenue"],
         ))
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tags=["rental_revenue"],
         ))
@@ -718,14 +718,14 @@ class TestUnassignedRevenue:
         rows = await summary_repo.txn_sum_by_category(db, org_id)
         by_tag = {row.tag: float(row.total) for row in rows}
 
-        assert by_tag.get("rental_revenue") == 1593.48
+        assert by_tag.get("rental_revenue") == 1333.30
 
     @pytest.mark.asyncio
     async def test_unassigned_revenue_in_by_month(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             transaction_date=date(2026, 5, 10), tax_year=2026,
             tags=["rental_revenue"],
@@ -736,14 +736,14 @@ class TestUnassignedRevenue:
         rows = await summary_repo.txn_sum_by_month_and_category(db, org_id)
         monthly = {(int(r.year), int(r.month)): float(r.total) for r in rows}
 
-        assert monthly[(2026, 5)] == 291.88
+        assert monthly[(2026, 5)] == 222.20
 
     @pytest.mark.asyncio
     async def test_by_property_returns_null_property_row(self, db: AsyncSession) -> None:
         user, org_id = await _setup_org_and_user(db)
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tags=["rental_revenue"],
         ))
@@ -752,7 +752,7 @@ class TestUnassignedRevenue:
         from app.repositories import summary_repo
         rows = await summary_repo.txn_sum_by_property_and_category(db, org_id)
         assert [(r.property_id, r.tag, float(r.total)) for r in rows] == [
-            (None, "rental_revenue", 291.88)
+            (None, "rental_revenue", 222.20)
         ]
 
     @pytest.mark.asyncio
@@ -760,7 +760,7 @@ class TestUnassignedRevenue:
         user, org_id = await _setup_org_and_user(db)
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             transaction_date=date(2026, 5, 10), tax_year=2026,
             tags=["rental_revenue"],
@@ -770,7 +770,7 @@ class TestUnassignedRevenue:
         from app.repositories import summary_repo
         rows = await summary_repo.txn_sum_by_property_month_and_category(db, org_id)
         assert [r.property_id for r in rows] == [None]
-        assert float(rows[0].total) == 291.88
+        assert float(rows[0].total) == 222.20
 
     @pytest.mark.asyncio
     async def test_by_property_reconciles_with_total(self, db: AsyncSession) -> None:
@@ -781,13 +781,13 @@ class TestUnassignedRevenue:
         db.add(prop)
         db.add(_make_transaction(
             org_id, user.id, property_id=prop.id,
-            amount=Decimal("1301.60"), category="rental_revenue",
+            amount=Decimal("1111.10"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tags=["rental_revenue"],
         ))
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tags=["rental_revenue"],
         ))
@@ -801,7 +801,7 @@ class TestUnassignedRevenue:
             float(r.total)
             for r in await summary_repo.txn_sum_by_property_and_category(db, org_id)
         )
-        assert cat_total == prop_total == 1593.48
+        assert cat_total == prop_total == 1333.30
 
     @pytest.mark.asyncio
     async def test_unassigned_tax_relevant_revenue_in_by_property(self, db: AsyncSession) -> None:
@@ -812,7 +812,7 @@ class TestUnassignedRevenue:
         user, org_id = await _setup_org_and_user(db)
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             tax_relevant=True,
             transaction_date=date(2026, 5, 10), tax_year=2026,
@@ -828,7 +828,7 @@ class TestUnassignedRevenue:
             tax_relevant_only=True,
         )
         assert [(r.property_id, r.tag, float(r.total)) for r in rows] == [
-            (None, "rental_revenue", 291.88)
+            (None, "rental_revenue", 222.20)
         ]
 
     @pytest.mark.asyncio
@@ -937,7 +937,7 @@ class TestDistinctTransactionYears:
         user, org_id = await _setup_org_and_user(db)
         db.add(_make_transaction(
             org_id, user.id, property_id=None,
-            amount=Decimal("291.88"), category="rental_revenue",
+            amount=Decimal("222.20"), category="rental_revenue",
             transaction_type="income", schedule_e_line="line_3_rents_received",
             transaction_date=date(2026, 5, 10), tax_year=2026,
             tags=["rental_revenue"],

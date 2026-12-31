@@ -16,7 +16,7 @@ from app.services.extraction.dedup_resolution_service import _copy_user_edits
 def _txn(**overrides) -> Transaction:
     base = {
         "transaction_date": date(2025, 8, 1), "tax_year": 2025,
-        "amount": Decimal("187.54"), "transaction_type": "expense",
+        "amount": Decimal("123.45"), "transaction_type": "expense",
         "category": "utilities", "status": "approved",
     }
     base.update(overrides)

@@ -44,7 +44,7 @@ function makeLeaseEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     id: "lease-abc",
     source: "lease",
     source_event_id: null,
-    summary: "Sonu King",
+    summary: "Alex Sample",
     starts_on: "2026-05-03",
     ends_on: "2026-08-10", // exclusive — term runs through Aug 9
     ...overrides,
@@ -89,7 +89,7 @@ describe("lease events in the calendar detail dialog", () => {
     renderDetail(makeLeaseEvent());
     // The title already names the tenant — a duplicate summary row would be
     // noise, so the dialog must not also render one.
-    expect(screen.getAllByText("Sonu King")).toHaveLength(1);
+    expect(screen.getAllByText("Alex Sample")).toHaveLength(1);
   });
 
   it("hides the notes editor — the id is a lease, not a blackout", () => {
@@ -155,7 +155,7 @@ describe("the bar on the grid", () => {
     renderBar(makeLeaseEvent());
     // "Tenant" on every band would tell the host nothing they didn't
     // already know from the colour — the name is the reason they looked.
-    expect(screen.getByRole("button")).toHaveTextContent("Sonu King");
+    expect(screen.getByRole("button")).toHaveTextContent("Alex Sample");
   });
 
   it("falls back to the source label when the tenancy has no name", () => {
@@ -178,7 +178,7 @@ describe("the bar on the grid", () => {
   it("calls a tenancy a tenancy, not a blackout, for screen readers", () => {
     renderBar(makeLeaseEvent());
     expect(
-      screen.getByRole("button", { name: /Sonu King tenancy from 2026-05-03/i }),
+      screen.getByRole("button", { name: /Alex Sample tenancy from 2026-05-03/i }),
     ).toBeInTheDocument();
   });
 

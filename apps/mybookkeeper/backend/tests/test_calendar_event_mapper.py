@@ -56,7 +56,7 @@ class TestLeaseToEvent:
             _lease(date(2026, 5, 3), date(2026, 8, 9)),
             _listing(),
             _property(),
-            SimpleNamespace(legal_name="Sonu King"),
+            SimpleNamespace(legal_name="Alex Sample"),
         )
         assert event.starts_on == date(2026, 5, 3)
         assert event.ends_on == date(2026, 8, 10)
@@ -66,7 +66,7 @@ class TestLeaseToEvent:
             _lease(date(2026, 8, 9), date(2026, 8, 9)),
             _listing(),
             _property(),
-            SimpleNamespace(legal_name="Sonu King"),
+            SimpleNamespace(legal_name="Alex Sample"),
         )
         assert (event.ends_on - event.starts_on).days == 1
 
@@ -75,9 +75,9 @@ class TestLeaseToEvent:
             _lease(date(2026, 5, 3), date(2026, 8, 9)),
             _listing(),
             _property(),
-            SimpleNamespace(legal_name="Sonu King"),
+            SimpleNamespace(legal_name="Alex Sample"),
         )
-        assert event.summary == "Sonu King"
+        assert event.summary == "Alex Sample"
         assert event.source == LEASE_SOURCE
 
     def test_unnamed_tenant_falls_back_to_a_label(self) -> None:
@@ -95,7 +95,7 @@ class TestLeaseToEvent:
             _lease(date(2026, 5, 3), date(2026, 8, 9)),
             _listing(),
             _property(),
-            SimpleNamespace(legal_name="Sonu King"),
+            SimpleNamespace(legal_name="Alex Sample"),
         )
         assert event.host_notes is None
         assert event.attachment_count == 0
@@ -108,7 +108,7 @@ class TestLeaseToEvent:
             _lease(date(2026, 5, 3), date(2026, 8, 9)),
             listing,
             prop,
-            SimpleNamespace(legal_name="Sonu King"),
+            SimpleNamespace(legal_name="Alex Sample"),
         )
         assert event.listing_id == listing.id
         assert event.listing_name == "Room B"
@@ -121,14 +121,14 @@ class TestLeaseToEvent:
             _lease(date(2026, 8, 26), date(2026, 10, 3)),
             None,
             None,
-            SimpleNamespace(legal_name="Mohammed Awamleh"),
+            SimpleNamespace(legal_name="Morgan Specimen"),
         )
         assert event.listing_id is None
         assert event.listing_name is None
         assert event.property_id is None
         assert event.property_name is None
         # Everything that makes the event useful still survives.
-        assert event.summary == "Mohammed Awamleh"
+        assert event.summary == "Morgan Specimen"
         assert event.starts_on == date(2026, 8, 26)
         assert event.ends_on == date(2026, 10, 4)
         assert event.source == LEASE_SOURCE

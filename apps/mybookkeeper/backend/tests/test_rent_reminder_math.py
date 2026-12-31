@@ -1,6 +1,6 @@
 """Rent-reminder amount, due-date and send-window arithmetic.
 
-Pure functions only — no database, no clock. The driving case is Sonu:
+Pure functions only — no database, no clock. The driving case is Alex:
 $1,500 a month on a monthly schedule, paying every Sunday, reminded the
 Saturday before at 6pm America/Chicago.
 """
@@ -210,9 +210,9 @@ class TestMessage:
     def test_due_phrase(self, sent_on: _dt.date, phrase: str) -> None:
         assert message.due_phrase(_dt.date(2026, 11, 1), sent_on) == phrase
 
-    def test_sonus_reminder(self) -> None:
+    def test_alexs_reminder(self) -> None:
         text = message.render_reminder(
-            tenant_legal_name="Sonu Patel",
+            tenant_legal_name="Alex Sample",
             amount=Decimal("375.00"),
             due_date=_dt.date(2026, 10, 18),
             sent_on=_dt.date(2026, 10, 17),
@@ -220,7 +220,7 @@ class TestMessage:
             sender_name="Jason Kwon",
         )
         assert text == (
-            "Hi Sonu, reminder: rent of $375 is due tomorrow (Sunday). "
+            "Hi Alex, reminder: rent of $375 is due tomorrow (Sunday). "
             "Pay via Zelle to jason@example.com. - Jason, your landlord"
         )
 
@@ -251,7 +251,7 @@ class TestMessage:
         """One character outside GSM-7 (a typographic dash, say) sends the whole
         text as UCS-2: 70 characters a segment instead of 160."""
         text = message.render_reminder(
-            tenant_legal_name="Sonu Patel",
+            tenant_legal_name="Alex Sample",
             amount=amount,
             due_date=_dt.date(2026, 10, 18),
             sent_on=sent_on,

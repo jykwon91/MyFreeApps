@@ -33,7 +33,7 @@ _SID = "SM" + "c" * 32
 
 def _web_form(**overrides: object) -> SmsConsent:
     fields: dict[str, object] = {
-        "signup_name": "Sonu Patel",
+        "signup_name": "Alex Sample",
         "signup_phone": _PHONE,
         "phone_hash": phone_lookup_hash(_PHONE),
         "consented": True,
@@ -73,7 +73,7 @@ class TestModelRules:
             _web_form(consent_text=None),
             _web_form(provider_message_id=_SID),
             _text_reply(provider_message_id=None),
-            _text_reply(signup_name="Sonu Patel"),
+            _text_reply(signup_name="Alex Sample"),
             _text_reply(consent_version=SMS_CONSENT_VERSION),
             _text_reply(consent_text=SMS_CONSENT_TEXT),
             _text_reply(client_ip="203.0.113.7"),

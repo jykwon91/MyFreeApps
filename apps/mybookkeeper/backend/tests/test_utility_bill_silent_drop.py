@@ -4,7 +4,7 @@ Production symptom (2026-06): Constellation / CenterPoint / AT&T / City of
 Houston Water "your bill is ready" / "Auto Pay" emails were fetched, run
 through Claude, and produced ZERO transactions with NO error — 324 ``done`` /
 0 ``failed`` queue rows, 0 transactions in 7 days, despite the emails carrying
-real amounts ($232.84, $163.12, $251.64).
+stated amounts ($111.11, $222.22, $333.33).
 
 Root cause: the base prompt instructed Claude to tag "bill ready"
 notifications as ``document_type="payment_confirmation"`` with ``amount=null``,
@@ -69,7 +69,7 @@ def _result(data: ExtractionData) -> ExtractionResult:
 def _utility_bill_data(
     *,
     vendor: str = "Constellation",
-    amount: str = "232.84",
+    amount: str = "111.11",
     document_type: str = "invoice",
     sub_category: str = "electricity",
 ) -> ExtractionData:
@@ -109,7 +109,7 @@ class TestHasRecordableExpense:
 
     def test_numeric_amount_coerced(self) -> None:
         d = _utility_bill_data()
-        d["amount"] = 232.84  # Claude sometimes emits a number, not a string
+        d["amount"] = 111.11  # Claude sometimes emits a number, not a string
         assert has_recordable_expense(d) is True
 
     def test_garbage_amount_degrades_to_false(self) -> None:
@@ -145,7 +145,7 @@ class TestUtilityBillImports:
                 select(Transaction).where(Transaction.organization_id == org_id)
             )
         ).scalar_one()
-        assert txn.amount == Decimal("232.84")
+        assert txn.amount == Decimal("111.11")
         assert txn.category == "utilities"
 
     @pytest.mark.asyncio
@@ -175,7 +175,7 @@ class TestUtilityBillImports:
                 select(Transaction).where(Transaction.organization_id == org_id)
             )
         ).scalar_one()
-        assert txn.amount == Decimal("232.84")
+        assert txn.amount == Decimal("111.11")
 
     @pytest.mark.asyncio
     async def test_utility_bill_is_visible_not_unverified(
@@ -264,8 +264,8 @@ class TestP2PStillProtected:
 
         data: ExtractionData = {
             "vendor": "Zelle",
-            "payer_name": "Sonu King",
-            "amount": "701.20",
+            "payer_name": "Alex Sample",
+            "amount": "555.50",
             "date": "2026-05-03",
             "document_type": "invoice",
             "category": "rental_revenue",

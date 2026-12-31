@@ -46,7 +46,7 @@ async def _backfill(db: AsyncSession) -> None:
 
 async def _add(db: AsyncSession, phone: str, *, consented: bool = True) -> SmsConsent:
     row = SmsConsent(
-        signup_name="Sonu Patel",
+        signup_name="Alex Sample",
         signup_phone=phone,
         phone_hash=_STALE,
         consented=consented,
