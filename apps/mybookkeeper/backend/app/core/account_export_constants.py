@@ -194,6 +194,7 @@ EXPORT_EXCLUDED_COLUMNS: Final[dict[str, dict[str, str]]] = {
     "spending_budgets": {},
     "loan_payees": {},
     "transaction_documents": {},
+    "email_payment_proofs": {},
     "transaction_property_splits": {},
     "booking_statements": {},
     "reconciliation_sources": {},

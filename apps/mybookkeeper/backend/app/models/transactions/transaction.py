@@ -11,10 +11,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 from app.core.spending_category_enums import TRANSACTION_SCOPES_SQL
-from app.core.utility_usage_constants import USAGE_UNITS
+from app.core.utility_usage_constants import USAGE_UNITS_SQL
 from app.db.base import Base
-
-_USAGE_UNIT_IN = ", ".join(f"'{unit}'" for unit in sorted(USAGE_UNITS))
 
 
 class Transaction(Base):
@@ -204,7 +202,7 @@ class Transaction(Base):
             name="chk_txn_schedule_e",
         ),
         CheckConstraint(
-            f"usage_unit IS NULL OR usage_unit IN ({_USAGE_UNIT_IN})",
+            f"usage_unit IS NULL OR usage_unit IN {USAGE_UNITS_SQL}",
             name="chk_txn_usage_unit",
         ),
         # A quantity with no unit cannot be compared to anything, and a unit
