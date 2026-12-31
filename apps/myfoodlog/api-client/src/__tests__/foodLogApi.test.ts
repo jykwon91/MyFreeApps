@@ -113,3 +113,38 @@ describe("saving a visit", () => {
     places.unsubscribe();
   });
 });
+
+describe("finishing a visit", () => {
+  it("sends only the fields changed to PATCH /visits/{id}, and reloads the visit and place lists", async () => {
+    serveWith((request) => (request.method === "PATCH" ? { status: 200, data: { id: "v1" } } : { status: 200, data: EMPTY_PAGE }));
+    const store = makeFoodLogStore();
+    const places = store.dispatch(placesApi.endpoints.listPlaces.initiate({}));
+    await places;
+    const before = requestsSeen().filter((request) => request.url === "/places").length;
+
+    await store.dispatch(visitsApi.endpoints.updateVisit.initiate({ visitId: "v1", changes: { would_return: true } })).unwrap();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(requestsSeen().find((request) => request.method === "PATCH")).toMatchObject({ url: "/visits/v1", data: { would_return: true } });
+    expect(requestsSeen().filter((request) => request.url === "/places").length).toBeGreaterThan(before);
+    places.unsubscribe();
+  });
+
+  it("posts the transcript, and only the transcript and place name, to extract dishes, and answers with suggestions", async () => {
+    const suggestions = { dishes: [{ name: "Sample noodles", reaction: "loved", order_again: true }], would_return: true, notes: null };
+    serveWith(() => ({ status: 200, data: suggestions }));
+    const store = makeFoodLogStore();
+
+    const answer = await store.dispatch(visitsApi.endpoints.extractDishes.initiate({ transcript: "the noodles were great", place_name: "Sample Noodle House" })).unwrap();
+
+    expect(requestsSeen()).toMatchObject([{ method: "POST", url: "/visits/extract-dishes", data: { transcript: "the noodles were great", place_name: "Sample Noodle House" } }]);
+    expect(answer).toEqual(suggestions);
+  });
+
+  it("surfaces the status of a refused extraction, so the screen can tell the daily limit from an outage", async () => {
+    serveWith(() => ({ status: 429, data: { detail: "limit" } }));
+    const store = makeFoodLogStore();
+
+    await expect(store.dispatch(visitsApi.endpoints.extractDishes.initiate({ transcript: "x" })).unwrap()).rejects.toMatchObject({ status: 429 });
+  });
+});

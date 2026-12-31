@@ -12,3 +12,5 @@ export const dishesApi = foodLogApi.injectEndpoints({
     }),
   }),
 });
+
+export const { useCreateDishMutation } = dishesApi;

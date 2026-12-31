@@ -3,7 +3,7 @@ import * as Location from "expo-location";
 import { useState } from "react";
 import { LOCATION_COPY, LOCATION_FIX_TIMEOUT_MS } from "../constants/location";
 import type { FindPlacesState } from "../types/FindPlacesState";
-import { confirmLocationUse } from "../utils/confirmLocationUse";
+import { ensureForegroundLocation } from "../utils/ensureForegroundLocation";
 import { lookupFailureMessage, lookupFailureOf } from "../utils/lookupFailureOf";
 import { firstFixWithin } from "../utils/firstFixWithin";
 
@@ -19,19 +19,10 @@ export function useFindPlaces(): { state: FindPlacesState; find: () => Promise<v
   const [state, setState] = useState<FindPlacesState>(IDLE);
 
   async function hasPermission(): Promise<boolean> {
-    const current = await Location.getForegroundPermissionsAsync();
-    if (current.granted) return true;
-    if (!current.canAskAgain) {
-      setState({ status: "failed", message: LOCATION_COPY.denied });
-      return false;
-    }
-    if (!(await confirmLocationUse())) {
-      setState(IDLE);
-      return false;
-    }
-    const asked = await Location.requestForegroundPermissionsAsync();
-    if (!asked.granted) setState({ status: "failed", message: LOCATION_COPY.denied });
-    return asked.granted;
+    const outcome = await ensureForegroundLocation();
+    if (outcome === "declined") setState(IDLE);
+    if (outcome === "denied") setState({ status: "failed", message: LOCATION_COPY.denied });
+    return outcome === "granted";
   }
 
   async function currentFix(): Promise<Location.LocationObject | null> {
