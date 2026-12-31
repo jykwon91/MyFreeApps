@@ -21,6 +21,7 @@ import type { AppDispatch } from "../../lib/store";
 import type { Outbox } from "../../types/Outbox";
 import { foodLogRows } from "../../utils/foodLogRows";
 import { outboxAccount, signedInAccount } from "../../utils/outboxAccount";
+import { sendableRows } from "../../utils/sendableRows";
 import { photoFormFor, releasePhotosOf } from "../../utils/photoFiles";
 
 const NO_ROWS: readonly OutboxRow[] = [];
@@ -69,7 +70,7 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     const drainer = drainerRef.current;
     const sending = drainer?.sendingId() ?? null;
     const now = Date.now();
-    const waiting = next.filter((row) => row.status === OUTBOX_STATUS.QUEUED);
+    const waiting = sendableRows(next);
     const isPaused = drainer?.isPaused() ?? false;
     // By what the sends came to, not what NetInfo says (a phone can be "online" with the server out of reach): every
     // waiting row has failed at least once and none has got through since, or each is waiting out a long backoff.
