@@ -68,6 +68,12 @@ async def list_page(
     return list(result.scalars().all())
 
 
+async def names_for_user(db: AsyncSession, user_id: uuid.UUID, place_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The names of the user's places among ``place_ids``."""
+    result = await db.execute(select(Place.id, Place.name).where(Place.user_id == user_id, Place.id.in_(place_ids)))
+    return {place_id: name for place_id, name in result.all()}
+
+
 async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[Place]:
     """Every place of the user, for the export."""
     result = await db.execute(select(Place).where(Place.user_id == user_id).order_by(Place.created_at, Place.id))

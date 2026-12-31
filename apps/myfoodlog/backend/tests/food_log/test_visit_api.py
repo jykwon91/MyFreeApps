@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from food_log_support import ARRIVED, LEFT, SignedIn, make_place, make_visit, visit_body
+from food_log_support import ARRIVED, LEFT, SignedIn, make_dish, make_place, make_visit, png_bytes, visit_body
 from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -213,3 +213,30 @@ async def test_the_database_refuses_notes_over_the_limit(http: AsyncClient, owne
                 text("UPDATE visit SET notes = repeat('a', :n) WHERE id = :id"),
                 {"n": VISIT_NOTES_MAX_LENGTH + 1, "id": uuid.UUID(visit["id"])},
             )
+
+
+async def test_the_list_carries_each_visits_place_name_dishes_and_photos(http: AsyncClient, owner: SignedIn, stranger: SignedIn) -> None:
+    place = await make_place(http, owner, name="Noodle House")
+    busy = await make_visit(http, owner, place["id"], visited_at="2026-12-27T18:00:00Z")
+    empty = await make_visit(http, owner, place["id"], visited_at="2026-12-20T18:00:00Z")
+    dish = await make_dish(http, owner, busy["id"], name="Pad thai")
+    uploaded = await http.post(
+        f"/visits/{busy['id']}/media",
+        files={"file": ("photo.png", png_bytes(), "image/png")},
+        data={"client_id": str(uuid.uuid4())},
+        headers=owner.headers,
+    )
+    strangers_place = await make_place(http, stranger, name="Elsewhere")
+    strangers_visit = await make_visit(http, stranger, strangers_place["id"])
+    await make_dish(http, stranger, strangers_visit["id"], name="Not yours")
+
+    items = (await http.get("/visits", headers=owner.headers)).json()["items"]
+
+    assert [item["id"] for item in items] == [busy["id"], empty["id"]]
+    assert {item["place_name"] for item in items} == {"Noodle House"}
+    assert [d["id"] for d in items[0]["dishes"]] == [dish["id"]]
+    assert [m["id"] for m in items[0]["media"]] == [uploaded.json()["id"]]
+    assert items[0]["media"][0]["thumb_url"] is not None
+    assert items[1]["dishes"] == [] and items[1]["media"] == []
+    by_place = (await http.get("/visits", params={"place_id": place["id"]}, headers=owner.headers)).json()["items"]
+    assert [item["id"] for item in by_place] == [busy["id"], empty["id"]]

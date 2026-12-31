@@ -2,6 +2,9 @@
 import uuid
 
 from app.models.food_log.visit import Visit
+from app.schemas.food_log.dish_response import DishResponse
+from app.schemas.food_log.media_response import MediaResponse
+from app.schemas.food_log.visit_card_response import VisitCardResponse
 from app.schemas.food_log.visit_create_request import VisitCreateRequest
 from app.schemas.food_log.visit_response import VisitResponse
 
@@ -23,3 +26,7 @@ def new_visit_values(user_id: uuid.UUID, place_id: uuid.UUID, request: VisitCrea
 
 def to_response(visit: Visit) -> VisitResponse:
     return VisitResponse.model_validate(visit)
+
+
+def to_card(visit: Visit, *, place_name: str, dishes: list[DishResponse], media: list[MediaResponse]) -> VisitCardResponse:
+    return VisitCardResponse(**to_response(visit).model_dump(), place_name=place_name, dishes=dishes, media=media)

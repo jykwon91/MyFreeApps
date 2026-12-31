@@ -56,6 +56,16 @@ async def list_for_visit(db: AsyncSession, user_id: uuid.UUID, visit_id: uuid.UU
     return list(result.scalars().all())
 
 
+async def list_for_visits(db: AsyncSession, user_id: uuid.UUID, visit_ids: Sequence[uuid.UUID]) -> list[VisitMedia]:
+    """The photos of several visits in one query, oldest first."""
+    result = await db.execute(
+        select(VisitMedia)
+        .where(VisitMedia.user_id == user_id, VisitMedia.visit_id.in_(visit_ids))
+        .order_by(VisitMedia.created_at, VisitMedia.id),
+    )
+    return list(result.scalars().all())
+
+
 async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[VisitMedia]:
     """Every photo of the user, for the export."""
     result = await db.execute(
