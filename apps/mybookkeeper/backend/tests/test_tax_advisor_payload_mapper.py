@@ -1,4 +1,5 @@
 """The tax advisor's payload mapper: identifiers never reach Claude."""
+import time
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -425,3 +426,78 @@ class TestEveryAddressShapeEndToEnd:
             if leaked == street and address.startswith("..."):
                 continue
             assert leaked not in sent, (address, leaked, sent)
+
+
+_ALL_IDS = "SSN 123-45-6789, call (512) 555-0199, EIN 12-3456789, mail a.b@x.com"
+
+# (stored address, how a text may mention its street) the reviewers found leaking
+_REVIEWED_SHAPES = [
+    ("12A Elm St, TX 78701", "12A Elm St"),
+    ("Apt 4, 12A Elm St, Austin, TX", "12A Elm St"),
+    ("12-14 Elm St, TX 78701", "12-14 Elm St"),
+    ("Unit 2, 12-14 Elm St, Austin, TX", "12-14 Elm St"),
+    ("N123W456 Elm Rd, WI 53005", "N123W456 Elm Rd"),
+    ("Apt 3, N123W456 Elm Rd, Brookfield, WI", "N123W456 Elm Rd"),
+    ("PO Box 12, TX 78701", "PO Box 12"),
+    ("Hwy 12 N, TX 78654", "Hwy 12 N"),
+    ("#12 Elm St, Austin, TX", "#12 Elm St"),
+    ("#12 Elm St, Austin, TX", "12 Elm St"),
+    ("Building C, 12\u00bd Elm St, Austin, TX", "12\u00bd Elm St"),
+    ("12 Elm St Austin, TX 78701", "12 Elm St"),
+    ("Apt 4 12 Elm St, Austin, TX", "12 Elm St"),
+    ("12 Elm St; Austin; TX 78701", "12 Elm St"),
+    ("12 Elm St\nAustin, TX 78701", "12 Elm Street"),
+    ("Unit 4, 12 Elm St, 2nd Floor, Austin, TX", "12 Elm St"),
+    # "Unit 2, Elm St, TX" (a street name with no number) still shows "Elm St, TX" as its
+    # location: a known, documented residual.
+]
+
+
+class TestReviewedShapesEndToEnd:
+    @pytest.mark.parametrize(("address", "street"), _REVIEWED_SHAPES)
+    def test_street_and_every_identifier_stay_out_of_every_section(self, address: str, street: str) -> None:
+        prop = _prop(id=uuid.UUID(int=1), name="Test Duplex", address=address)
+        names = mapper.advisor_property_names([prop])
+        assert names[prop.id] == "Test Duplex"
+        replacements = mapper.property_text_replacements([prop], names)
+        text = f"repair at {street} {_ALL_IDS}"
+        txn = Transaction(
+            id=uuid.UUID(int=2), transaction_date=date(2025, 6, 1), amount=Decimal("5.00"),
+            vendor=text, description=text, category="repairs",
+        )
+        form = _instance([_field("box_14", value_text=text)], form_name="w2",
+                         issuer_name=text, instance_label=text)
+        sent = str([
+            mapper.to_property_data(prop, names[prop.id]),
+            mapper.to_unassigned_expense(txn, replacements),
+            mapper.to_tax_form_entry(form, replacements),
+            mapper.to_known_issue("warning", "w2", None, text, replacements),
+        ])
+        for leaked in (street, "6789", "0199", "3456789", "a.b@", "x.com", "(512)"):
+            assert leaked not in sent, (address, leaked)
+
+
+class TestOneWordAddresses:
+    @pytest.mark.parametrize("address", ["St", "N", "Way", "Unit", "TBD", "N/A", "Ave"])
+    def test_a_one_word_address_replaces_nothing(self, address: str) -> None:
+        prop = _prop(name="Test Duplex", address=address)
+        names = mapper.advisor_property_names([prop])
+        replacements = mapper.property_text_replacements([prop], names)
+        text = "North wing on St. Patrick Street; Way to go; Basis TBD; N/A; Unit cost"
+        assert mapper.scrub_text(text, replacements) == text
+
+
+class TestReplacementSpeed:
+    def test_many_properties_over_a_long_text_stay_fast(self) -> None:
+        props = [
+            _prop(id=uuid.UUID(int=i + 1), name=f"Test House {i}",
+                  address=f"Unit {i}, {i * 7 + 1} Test{i} Rd Suite {i}, Testville{i}, TX 7{i:04d}")
+            for i in range(200)
+        ]
+        names = mapper.advisor_property_names(props)
+        replacements = mapper.property_text_replacements(props, names)
+        text = "Plumber fixed the sink at unit, invoice 4411 paid, then 999 Other Rd gutters. " * 270
+        started = time.perf_counter()
+        out = mapper.scrub_text(text, replacements)
+        assert time.perf_counter() - started < 1.0
+        assert out is not None and "999 Other Rd" in out  # not any property's address

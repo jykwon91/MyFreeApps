@@ -12,11 +12,12 @@ here, so personal identifiers never leave:
 """
 import re
 import uuid
-from functools import lru_cache
 from collections.abc import Iterable, Sequence
+from functools import lru_cache
 
 from app.core.address_utils import (
     address_regex,
+    has_several_words,
     location_without_street,
     normalized_address,
     street_parts,
@@ -42,27 +43,38 @@ _SHARED_STREET_NAME = "a property address"
 _FALLBACK_LABEL = "Address-named property {number}"
 
 
+@lru_cache(maxsize=2048)
+def _own_pattern(text: str) -> re.Pattern[str] | None:
+    source = address_regex(text)
+    return re.compile(source, re.IGNORECASE) if source is not None else None
+
+
 @lru_cache(maxsize=128)
-def _replacement_pattern(old_texts: tuple[str, ...]) -> re.Pattern[str] | None:
-    """One pattern for every text to replace, longest first, so a single pass
-    finds each and nothing it writes is searched again."""
-    alternatives = []
-    for index, text in enumerate(old_texts):
-        source = address_regex(text)
-        if source is not None:
-            alternatives.append(f"(?P<r{index}>{source})")
-    return re.compile("|".join(alternatives), re.IGNORECASE) if alternatives else None
+def _combined_pattern(old_texts: tuple[str, ...]) -> re.Pattern[str]:
+    """One pattern for all the texts, longest first, so a single pass finds each
+    and nothing it writes is searched again."""
+    alternatives = [
+        f"(?P<r{index}>{address_regex(text)})" for index, text in enumerate(old_texts)
+    ]
+    return re.compile("|".join(alternatives), re.IGNORECASE)
 
 
 def scrub_text(value: str | None, replacements: TextReplacements = ()) -> str | None:
     """Replace each property address/name by its advisor name in one pass, then
-    redact identifier shapes. Fails closed: the result is always redacted."""
+    redact identifier shapes. Fails closed: the result is always redacted.
+
+    Each text is first looked for on its own, and only those present are
+    combined: one alternation of every property's addresses is slow on long text."""
     if value is None:
         return None
-    pattern = _replacement_pattern(tuple(old for old, _ in replacements))
-    if pattern is not None:
+    present = [
+        (old, new) for old, new in replacements
+        if (own := _own_pattern(old)) is not None and own.search(value)
+    ]
+    if present:
+        pattern = _combined_pattern(tuple(old for old, _ in present))
         value = pattern.sub(
-            lambda match: replacements[int(match.lastgroup[1:])][1], value,  # type: ignore[index]
+            lambda match: present[int(match.lastgroup[1:])][1], value,  # type: ignore[index]
         )
     return redact_identifiers(value)
 
@@ -118,17 +130,17 @@ def property_text_replacements(
     owners: dict[str, set[uuid.UUID]] = {}
     for prop in properties:
         for text in (prop.address, *street_parts(prop.address)):
-            if text:
+            if text and has_several_words(text):
                 owners.setdefault(normalized_address(text), set()).add(prop.id)
     pairs: dict[str, tuple[str, str]] = {}
     for prop in properties:
         advisor_name = names[prop.id]
         for text in (prop.address, *street_parts(prop.address)):
-            if text:
+            if text and has_several_words(text):
                 key = normalized_address(text)
                 shared = len(owners[key]) > 1
                 pairs[key] = (text, _SHARED_STREET_NAME if shared else advisor_name)
-        if advisor_name != prop.name and prop.name:
+        if advisor_name != prop.name and prop.name and has_several_words(prop.name):
             key = normalized_address(prop.name)
             if pairs.get(key, ("", ""))[1] != _SHARED_STREET_NAME:
                 pairs[key] = (prop.name, advisor_name)
