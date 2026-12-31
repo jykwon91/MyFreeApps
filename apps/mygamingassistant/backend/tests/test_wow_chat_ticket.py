@@ -44,6 +44,15 @@ def test_malformed_ticket(ticket: str) -> None:
     assert exc.value.code == "chat_ticket_invalid"
 
 
+@pytest.mark.parametrize("signature", ["s\u00edgnature", "\ud800"], ids=["accented", "half a character"])
+def test_a_signature_that_isnt_ascii_is_refused_not_an_error(signature: str) -> None:
+    """The route reads the ticket from raw JSON, which lets half a character through."""
+    payload = issue_ticket(network_hash=NET, rounds_left=2, digest=DIGEST, now=NOW).split(".")[0]
+    with pytest.raises(ChatTicketInvalidError) as exc:
+        read_ticket(f"{payload}.{signature}", network_hash=NET, now=NOW)
+    assert exc.value.error_type == "bad_signature"
+
+
 def test_payload_edit_breaks_the_signature() -> None:
     payload, signature = issue_ticket(network_hash=NET, rounds_left=0, digest=DIGEST, now=NOW).split(".")
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
