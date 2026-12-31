@@ -14,6 +14,7 @@ from typing import Optional
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.request_utils import get_client_ip
 from platform_shared.db.models.auth_event import AuthEvent
 from platform_shared.repositories import auth_event_repo
@@ -50,3 +51,17 @@ async def log_auth_event(
         event_metadata=metadata or {},
     )
     auth_event_repo.add(db, event)
+
+
+async def log_credentials_changed(
+    db: AsyncSession, *, user_id: uuid.UUID, request: Optional[Request] = None,
+) -> None:
+    """A sign-in refused because the password or 2FA changed while it was checked."""
+    await log_auth_event(
+        db,
+        event_type=AuthEventType.LOGIN_FAILURE,
+        user_id=user_id,
+        request=request,
+        succeeded=False,
+        metadata={"reason": "credentials_changed"},
+    )

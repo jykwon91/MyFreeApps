@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.auth.session_invalidation import sessions_ended_since
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.repositories.user_repo import lock_by_id
 from platform_shared.services.account_lockout import (
@@ -31,7 +32,7 @@ from platform_shared.services.account_lockout import (
     record_failed_login,
     record_successful_login_update,
 )
-from platform_shared.services.auth_event_service import log_auth_event
+from platform_shared.services.auth_event_service import log_auth_event, log_credentials_changed
 from platform_shared.services.guard_outcome import GuardOutcome
 
 logger = logging.getLogger(__name__)
@@ -80,10 +81,21 @@ class AccountGuardService:
         *,
         correct: bool,
         finishes_login: bool,
+        checked_user: Any,
+        upgraded_hash: str | None = None,
         request: Request | None = None,
     ) -> GuardOutcome:
         """Asked whichever way the guess went, so once locked a right guess and a wrong
-        one get the same answer."""
+        one get the same answer.
+
+        ``checked_user`` is the user as loaded before the check, whose hash the password
+        was compared with. A right password for credentials that have changed since is
+        ``STATE_CHANGED``, and not counted as a guess. ``upgraded_hash`` is the same
+        password under a newer algorithm, stored only over the hash it was made from.
+
+        An accepted login is stamped on ``checked_user`` while the row is locked. Its
+        token is issued as of then, so a change landing before it is written ends it.
+        """
         async with self.unit_of_work_factory() as db:
             user = await self._lock(db, user_id)
             if is_locked(user, now=_now()):
@@ -92,8 +104,15 @@ class AccountGuardService:
             if not correct:
                 await self._count_failure(db, user, reason="bad_password", request=request)
                 return GuardOutcome.WRONG
-            if finishes_login and _login_ends_with_the_password(user):
-                self._clear(user)
+            if sessions_ended_since(user, checked_user):
+                await log_credentials_changed(db, user_id=user_id, request=request)
+                return GuardOutcome.STATE_CHANGED
+            if upgraded_hash is not None and user.hashed_password == checked_user.hashed_password:
+                user.hashed_password = upgraded_hash
+            if finishes_login:
+                checked_user.login_accepted_at = _now()
+                if _login_ends_with_the_password(user):
+                    self._clear(user)
             return GuardOutcome.ALLOWED
 
     async def record_code_attempt(
@@ -103,9 +122,14 @@ class AccountGuardService:
         valid: bool,
         success_events: Sequence[AuthEventType] = (),
         expect_totp_enabled: bool | None = None,
+        checked_user: Any | None = None,
         request: Request | None = None,
     ) -> GuardOutcome:
         """The outcome of a 2FA code that has already been checked.
+
+        ``checked_user``, for a login, is the user its password was checked against: a
+        right code is ``STATE_CHANGED`` if the credentials have changed since, and an
+        accepted one is stamped on it, as :meth:`record_password_attempt` does.
 
         ``expect_totp_enabled`` is the state the code was checked against. If that has
         changed, a rejected code is a double press rather than a guess, so it isn't counted.
@@ -115,7 +139,12 @@ class AccountGuardService:
             if is_locked(user, now=_now()):
                 await emit_locked_login_event(db=db, user_id=user_id, request=request)
                 return GuardOutcome.LOCKED
+            if valid and checked_user is not None and sessions_ended_since(user, checked_user):
+                await log_credentials_changed(db, user_id=user_id, request=request)
+                return GuardOutcome.STATE_CHANGED
             if valid:
+                if checked_user is not None:
+                    checked_user.login_accepted_at = _now()
                 self._clear(user)
                 await self._log_all(db, user_id, success_events, request)
                 return GuardOutcome.ALLOWED

@@ -19,10 +19,11 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from platform_shared.auth.session_invalidation import session_cutoff_now
+from platform_shared.auth.session_invalidation import session_cutoff_now, sessions_ended_since
 from platform_shared.repositories import refresh_session_repo
 from platform_shared.repositories.user_repo import lock_by_email, lock_by_id
 from platform_shared.services.account_lockout import is_locked as account_is_locked
+from platform_shared.services.session_ended_error import SessionEndedError
 from platform_shared.services.totp_account_locked_error import TotpAccountLockedError
 from platform_shared.services.totp_already_enabled_error import TotpAlreadyEnabledError
 from platform_shared.services.totp_setup_not_started_error import TotpSetupNotStartedError
@@ -95,11 +96,15 @@ class TotpAccountService:
             )
 
     async def confirm_totp(
-        self, user_id: uuid.UUID, code: str, *, keep_session_id: uuid.UUID | None = None,
-    ) -> tuple[bool, list[str]]:
+        self, user_id: uuid.UUID, code: str, *, checked_user: Any, keep_session_id: uuid.UUID | None = None,
+    ) -> tuple[datetime | None, list[str]]:
         """Turn 2FA on if ``code`` is right and the account isn't locked.
-        Returns ``(verified, recovery_codes)``. Raises ``TotpSetupNotStartedError`` if
-        nothing is waiting to be confirmed.
+        Returns ``(cutoff, recovery_codes)``: the session cutoff it set, or None if it
+        refused. Raises ``TotpSetupNotStartedError`` if nothing is waiting to be confirmed.
+
+        ``checked_user`` is the caller as their token was checked. Raises
+        ``SessionEndedError`` if their session has ended since: keeping it would undo a
+        password reset that landed while this request ran.
 
         Ends every session but ``keep_session_id``, the caller's phone session if any:
         see :meth:`_end_other_sessions`. The lock is checked under the row lock, as in
@@ -108,44 +113,48 @@ class TotpAccountService:
         async with self.unit_of_work_factory() as db:
             user = await lock_by_id(db, user_id, user_model=self.user_model)
             if user is None or user.totp_enabled:
-                return False, []
+                return None, []
+            if sessions_ended_since(user, checked_user):
+                raise SessionEndedError
             # Not a guess: there's nothing to guess at, so the caller mustn't count it.
             if not user.totp_secret:
                 raise TotpSetupNotStartedError
             if account_is_locked(user, now=datetime.now(tz=timezone.utc)):
-                return False, []
+                return None, []
             if not self._spend_time_code(user, code):
-                return False, []
+                return None, []
             recovery = generate_recovery_codes()
             user.totp_enabled = True
             user.totp_recovery_codes = self.encrypt(",".join(recovery), user_id)
-            await self._end_other_sessions(db, user, keep_session_id)
-            return True, recovery
+            return await self._end_other_sessions(db, user, keep_session_id), recovery
 
     async def disable_totp(
-        self, user_id: uuid.UUID, code: str, *, keep_session_id: uuid.UUID | None = None,
-    ) -> bool:
-        """Turn 2FA off if ``code`` is right and the account isn't locked.
+        self, user_id: uuid.UUID, code: str, *, checked_user: Any, keep_session_id: uuid.UUID | None = None,
+    ) -> datetime | None:
+        """Turn 2FA off if ``code`` is right and the account isn't locked. Returns the
+        session cutoff it set, or None if it refused.
 
-        Ends every session but ``keep_session_id``, as :meth:`confirm_totp` does. The
+        Ends every session but ``keep_session_id``, and raises ``SessionEndedError`` if
+        the caller's own has ended, as :meth:`confirm_totp` does. The
         lock is checked under the row lock: guesses sent together all get past the
         route's earlier check, and a right one mustn't win after the lockout.
         """
         async with self.unit_of_work_factory() as db:
             user = await lock_by_id(db, user_id, user_model=self.user_model)
             if user is None or not user.totp_enabled or not user.totp_secret:
-                return False
+                return None
+            if sessions_ended_since(user, checked_user):
+                raise SessionEndedError
             if account_is_locked(user, now=datetime.now(tz=timezone.utc)):
-                return False
+                return None
             if not self._spend_time_code(user, code):
-                return False
+                return None
             user.totp_enabled = False
             user.totp_secret = None
             user.totp_recovery_codes = None
             user.totp_algorithm = _ALGORITHM_WHEN_DISABLED
             user.totp_last_used_step = None
-            await self._end_other_sessions(db, user, keep_session_id)
-            return True
+            return await self._end_other_sessions(db, user, keep_session_id)
 
     async def validate_totp_for_login(self, email: str, code: str) -> tuple[bool, bool]:
         """Spend a code or recovery code at login. Returns ``(valid, used_recovery_code)``."""
@@ -176,8 +185,8 @@ class TotpAccountService:
 
     async def _end_other_sessions(
         self, db: AsyncSession, user: Any, keep_session_id: uuid.UUID | None,
-    ) -> None:
-        """Set the session cutoff, then restart the caller's phone session from it.
+    ) -> datetime:
+        """Set and return the session cutoff, and restart the caller's phone session from it.
 
         Every token and phone session from before the cutoff stops working. The caller's
         phone session counts as started at the cutoff, in the same transaction, so it
@@ -187,13 +196,14 @@ class TotpAccountService:
         cutoff = session_cutoff_now()
         user.auth_valid_after = cutoff
         if keep_session_id is None:
-            return
+            return cutoff
         # Raising rolls the whole change back, rather than signing the phone out.
         if self.session_model is None:
             raise RuntimeError("TotpAccountService needs session_model to keep a phone signed in")
         await refresh_session_repo.restart_owned(
             db, self.session_model, user.id, keep_session_id, at=cutoff,
         )
+        return cutoff
 
     def _spend_time_code(self, user: Any, code: str) -> bool:
         step = matching_time_step(

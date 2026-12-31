@@ -7,6 +7,7 @@ import hashlib
 import time
 import uuid
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pyotp
@@ -270,9 +271,9 @@ class TestConfirmTotp:
         await db.commit()
 
         code = pyotp.TOTP(secret).now()
-        verified, recovery_codes = await totp_service.confirm_totp(user.id, code)
+        verified, recovery_codes = await totp_service.confirm_totp(user.id, code, checked_user=user)
 
-        assert verified is True
+        assert verified
         assert len(recovery_codes) == 8
         await db.refresh(user)
         assert user.totp_enabled is True
@@ -288,9 +289,9 @@ class TestConfirmTotp:
         _setup_user_with_totp(user)
         await db.commit()
 
-        verified, recovery_codes = await totp_service.confirm_totp(user.id, "000000")
+        verified, recovery_codes = await totp_service.confirm_totp(user.id, "000000", checked_user=user)
 
-        assert verified is False
+        assert verified is None
         assert recovery_codes == []
 
     @pytest.mark.asyncio
@@ -302,7 +303,7 @@ class TestConfirmTotp:
         _setup_user_with_totp(user)
         await db.commit()
 
-        await totp_service.confirm_totp(user.id, "000000")
+        await totp_service.confirm_totp(user.id, "000000", checked_user=user)
         await db.refresh(user)
         assert user.totp_enabled is False
 
@@ -316,7 +317,7 @@ class TestConfirmTotp:
         await db.commit()
 
         code = pyotp.TOTP(secret).now()
-        _, recovery_codes = await totp_service.confirm_totp(user.id, code)
+        _, recovery_codes = await totp_service.confirm_totp(user.id, code, checked_user=user)
         await db.refresh(user)
 
         assert user.totp_recovery_codes is not None
@@ -329,12 +330,14 @@ class TestConfirmTotp:
         await db.commit()
 
         with pytest.raises(TotpSetupNotStartedError):
-            await totp_service.confirm_totp(user.id, "123456")
+            await totp_service.confirm_totp(user.id, "123456", checked_user=user)
 
     @pytest.mark.asyncio
     async def test_nonexistent_user_returns_false(self, db: AsyncSession) -> None:
-        verified, _ = await totp_service.confirm_totp(uuid.uuid4(), "123456")
-        assert verified is False
+        verified, _ = await totp_service.confirm_totp(
+            uuid.uuid4(), "123456", checked_user=SimpleNamespace(auth_valid_after=None),
+        )
+        assert verified is None
 
     @pytest.mark.asyncio
     async def test_right_code_on_a_locked_account_turns_nothing_on(self, db: AsyncSession) -> None:
@@ -346,9 +349,11 @@ class TestConfirmTotp:
 
         # Patched because SQLite hands back the lock's time without its timezone.
         with patch("platform_shared.services.totp_account_service.account_is_locked", return_value=True):
-            verified, recovery_codes = await totp_service.confirm_totp(user.id, pyotp.TOTP(secret).now())
+            verified, recovery_codes = await totp_service.confirm_totp(
+                user.id, pyotp.TOTP(secret).now(), checked_user=user,
+            )
 
-        assert verified is False
+        assert verified is None
         assert recovery_codes == []
         await db.refresh(user)
         assert user.totp_enabled is False
@@ -368,8 +373,8 @@ class TestDisableTotp:
         await db.commit()
 
         code = pyotp.TOTP(secret).now()
-        result = await totp_service.disable_totp(user.id, code)
-        assert result is True
+        result = await totp_service.disable_totp(user.id, code, checked_user=user)
+        assert result
 
         await db.refresh(user)
         assert user.totp_enabled is False
@@ -388,8 +393,8 @@ class TestDisableTotp:
         user.totp_enabled = True
         await db.commit()
 
-        result = await totp_service.disable_totp(user.id, "000000")
-        assert result is False
+        result = await totp_service.disable_totp(user.id, "000000", checked_user=user)
+        assert result is None
         await db.refresh(user)
         assert user.totp_enabled is True
 
@@ -402,8 +407,8 @@ class TestDisableTotp:
         _setup_user_with_totp(user)
         await db.commit()
 
-        result = await totp_service.disable_totp(user.id, "123456")
-        assert result is False
+        result = await totp_service.disable_totp(user.id, "123456", checked_user=user)
+        assert result is None
 
     @pytest.mark.asyncio
     async def test_no_secret_returns_false(self, db: AsyncSession) -> None:
@@ -411,13 +416,15 @@ class TestDisableTotp:
         db.add(user)
         await db.commit()
 
-        result = await totp_service.disable_totp(user.id, "123456")
-        assert result is False
+        result = await totp_service.disable_totp(user.id, "123456", checked_user=user)
+        assert result is None
 
     @pytest.mark.asyncio
     async def test_nonexistent_user_returns_false(self, db: AsyncSession) -> None:
-        result = await totp_service.disable_totp(uuid.uuid4(), "123456")
-        assert result is False
+        result = await totp_service.disable_totp(
+            uuid.uuid4(), "123456", checked_user=SimpleNamespace(auth_valid_after=None),
+        )
+        assert result is None
 
 
 class TestValidateTotpForLogin:
@@ -569,9 +576,9 @@ class TestGrandfatheredSha1Users:
         await db.commit()
 
         code = pyotp.TOTP(secret, digest=hashlib.sha1).now()
-        verified, recovery_codes = await totp_service.confirm_totp(user.id, code)
+        verified, recovery_codes = await totp_service.confirm_totp(user.id, code, checked_user=user)
 
-        assert verified is True
+        assert verified
         assert len(recovery_codes) == 8
 
     @pytest.mark.asyncio
@@ -597,9 +604,9 @@ class TestGrandfatheredSha1Users:
         await db.commit()
 
         code = pyotp.TOTP(secret, digest=hashlib.sha1).now()
-        result = await totp_service.disable_totp(user.id, code)
+        result = await totp_service.disable_totp(user.id, code, checked_user=user)
 
-        assert result is True
+        assert result
         await db.refresh(user)
         assert user.totp_enabled is False
         assert user.totp_secret is None
@@ -621,8 +628,8 @@ class TestReEnrollmentUpgradesAlgorithm:
 
         # Disable with SHA-1 code
         sha1_code = pyotp.TOTP(secret, digest=hashlib.sha1).now()
-        disabled = await totp_service.disable_totp(user.id, sha1_code)
-        assert disabled is True
+        disabled = await totp_service.disable_totp(user.id, sha1_code, checked_user=user)
+        assert disabled
         await db.refresh(user)
         assert user.totp_algorithm == "sha1"  # reset to default after disable
 
@@ -635,8 +642,8 @@ class TestReEnrollmentUpgradesAlgorithm:
 
         # The new enrollment verifies with SHA-256
         sha256_code = pyotp.TOTP(new_secret, digest=hashlib.sha256).now()
-        verified, _ = await totp_service.confirm_totp(user.id, sha256_code)
-        assert verified is True
+        verified, _ = await totp_service.confirm_totp(user.id, sha256_code, checked_user=user)
+        assert verified
 
 
 class TestNewUserEnrollmentEndToEnd:
@@ -657,8 +664,8 @@ class TestNewUserEnrollmentEndToEnd:
 
         # 2. Confirm: SHA-256 code must verify
         code = pyotp.TOTP(secret, digest=hashlib.sha256).now()
-        verified, recovery_codes = await totp_service.confirm_totp(user.id, code)
-        assert verified is True
+        verified, recovery_codes = await totp_service.confirm_totp(user.id, code, checked_user=user)
+        assert verified
         assert len(recovery_codes) == 8
 
         # 3. Login: SHA-256 code accepted

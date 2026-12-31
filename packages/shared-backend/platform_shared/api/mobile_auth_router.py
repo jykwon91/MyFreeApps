@@ -103,7 +103,10 @@ def build_mobile_auth_router(
         )
         if user is None:
             return MobileLoginResponse(detail="totp_required")
-        return await tokens_for(await session_service.issue(user, device_name=body.device_name))
+        started = await session_service.issue(user, device_name=body.device_name, request=request)
+        if started is None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="LOGIN_BAD_CREDENTIALS")
+        return await tokens_for(started)
 
     # Route dependencies, so each network is charged before the body is parsed or a token looked up.
     check_refresh_limit = make_check_client_network_limit(ip_limiter, "Mobile token refresh")

@@ -2,6 +2,7 @@
 from fastapi import HTTPException, Request
 
 from platform_shared.auth.refuse_as_locked import refuse_as_locked
+from platform_shared.auth.refuse_as_signed_out import refuse_as_signed_out
 from platform_shared.auth.totp_route_user import TotpRouteUser
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.services.guard_outcome import GuardOutcome
@@ -24,9 +25,11 @@ async def require_current_password(
 
     verified, _ = user_manager.password_helper.verify_and_update(password, user.hashed_password)
     outcome = await guard.record_password_attempt(
-        user.id, correct=verified, finishes_login=False, request=request,
+        user.id, correct=verified, finishes_login=False, checked_user=user, request=request,
     )
     if outcome is GuardOutcome.LOCKED:
         refuse_as_locked()
     if outcome is GuardOutcome.WRONG:
         raise HTTPException(status_code=403, detail="Incorrect password")
+    if outcome is GuardOutcome.STATE_CHANGED:
+        refuse_as_signed_out()

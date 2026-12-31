@@ -139,10 +139,11 @@ class PlatformBaseUserManager(
     ) -> Optional[models.UP]:
         """Authenticate a user with account-level lockout enforcement.
 
-        Layers on top of the standard fastapi-users authenticate():
+        Replaces the fastapi-users authenticate(), which knows no lockout and writes an
+        upgraded hash without locking the row:
         1. Look up the user by email; unknown email → log LOGIN_FAILURE
            with PII-safe metadata (domain only) and return None.
-        2. Apply the lockout flow in :meth:`_check_password`.
+        2. Check the password, inside the lockout flow in :meth:`_check_password`.
         3. Block unverified users (LOGIN_BLOCKED_UNVERIFIED).
         4. Block TOTP-enabled users — they must use /auth/totp/login.
         5. Log LOGIN_SUCCESS for the standard JWT path only.
@@ -151,7 +152,7 @@ class PlatformBaseUserManager(
         try:
             user = await self.get_by_email(credentials.username)
         except exceptions.UserNotExists:
-            # Unknown email — mimic parent's timing mitigation.
+            # Unknown email — mimic fastapi-users' timing mitigation.
             await self._refuse_unknown_email(credentials, request=None)
             return None
 
@@ -227,24 +228,30 @@ class PlatformBaseUserManager(
         *,
         request: Optional[Request],
     ) -> Optional[models.UP]:
-        """Lock check → stale reset → password check → count or clear."""
-        session = self.user_db.session
+        """Lock check → stale reset → password check → count or clear.
+
+        Checks the password here rather than through the parent's ``authenticate``, which
+        writes an upgraded hash without looking at the row: a reset that landed during
+        the check would be undone. The guard decides with the row locked.
+        """
         guard = self.account_guard
-        await release_connection(session)
+        await release_connection(self.user_db.session)
         if await guard.begin_attempt(user.id, request=request) is GuardOutcome.LOCKED:
             logger.info("Login rejected for locked account user_id=%s", user.id)
             return None
 
-        result = await super().authenticate(credentials)
-        await release_connection(session)
-
+        correct, upgraded_hash = self.password_helper.verify_and_update(
+            credentials.password, user.hashed_password,  # type: ignore[attr-defined]
+        )
         outcome = await guard.record_password_attempt(
             user.id,
-            correct=result is not None,
+            correct=correct,
             finishes_login=True,
+            checked_user=user,
+            upgraded_hash=upgraded_hash,
             request=request,
         )
-        return result if outcome is GuardOutcome.ALLOWED else None
+        return user if outcome is GuardOutcome.ALLOWED else None
 
     async def send_password_reset_email(self, email: str, token: str) -> None:
         """Deliver the reset email. Every app overrides this (a conformance test checks)."""
@@ -299,9 +306,9 @@ class PlatformBaseUserManager(
         Here rather than in ``on_after_reset_password``, which subclasses override
         without calling ``super()``. Password reset passes through this method.
 
-        The cutoff is taken after validating and hashing, which can take seconds.
-        Taken before, a login with the old password during that wait would issue
-        a token newer than the cutoff, which would survive the change.
+        The cutoff is taken after validating and hashing, which can take seconds, and
+        with the row locked until the change is saved. A login with the old password is
+        accepted under the same lock, so it is either older than the cutoff or refused.
         """
         password = update_dict.get("password")
         if password is None:
@@ -309,6 +316,11 @@ class PlatformBaseUserManager(
         await self.validate_password(password, user)
         hashed_password = self.password_helper.hash(password)
         others = {field: value for field, value in update_dict.items() if field != "password"}
+        locked = await user_repo.lock_by_id(
+            self.user_db.session, user.id, user_model=self.user_db.user_table,  # type: ignore[attr-defined]
+        )
+        if locked is None:
+            raise exceptions.UserNotExists()
         return await super()._update(
             user,
             {**others, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},

@@ -723,7 +723,9 @@ async def test_a_lock_landing_mid_request_stops_a_password_either_way(stack: Rea
     user = await stack.add_user()
     locked_until = await _lock_landing_mid_request(stack, user.id)
 
-    outcome = await _guard(stack).record_password_attempt(user.id, correct=correct, finishes_login=True)
+    outcome = await _guard(stack).record_password_attempt(
+        user.id, correct=correct, finishes_login=True, checked_user=user,
+    )
 
     assert outcome is GuardOutcome.LOCKED
     await _assert_lock_untouched(stack, user.id, locked_until)
@@ -804,12 +806,16 @@ async def test_a_refused_jwt_login_with_the_right_password_keeps_the_count(
 
 
 async def test_two_step_turned_on_during_the_password_check_keeps_the_count(stack: RealAuthStack) -> None:
-    user, _, _ = await stack.add_user_with_2fa(failed_login_count=3)
+    before = await stack.add_user(failed_login_count=3)
+    secret, _ = await stack.totp.setup_totp(before.id)
+    assert (await stack.totp.confirm_totp(before.id, current_code(secret), checked_user=before))[0]
 
-    outcome = await _guard(stack).record_password_attempt(user.id, correct=True, finishes_login=True)
+    outcome = await _guard(stack).record_password_attempt(
+        before.id, correct=True, finishes_login=True, checked_user=before,
+    )
 
-    assert outcome is GuardOutcome.ALLOWED
-    assert (await stack.stored_user(user.id)).failed_login_count == 3
+    assert outcome is GuardOutcome.STATE_CHANGED
+    assert (await stack.stored_user(before.id)).failed_login_count == 3
 
 
 async def _assert_counted_exactly_to_the_threshold(stack: RealAuthStack, user_id: uuid.UUID) -> None:

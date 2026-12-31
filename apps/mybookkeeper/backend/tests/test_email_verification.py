@@ -226,7 +226,7 @@ class TestLoginGating:
         user_db.session = MagicMock(new=(), dirty=(), deleted=(), commit=AsyncMock())
         manager.user_db = user_db
         manager.password_helper = MagicMock()
-        manager.password_helper.hash = MagicMock(return_value="hashed")
+        manager.password_helper.verify_and_update = MagicMock(return_value=(True, None))
 
         async def _get_by_email(_email: str):
             return unverified_user
@@ -237,12 +237,7 @@ class TestLoginGating:
         credentials.username = "user@example.com"
         credentials.password = "secret"
 
-        from fastapi_users import BaseUserManager as _FastApiUsersBaseUserManager
-        with patch.object(
-            _FastApiUsersBaseUserManager,
-            "authenticate",
-            new=AsyncMock(return_value=unverified_user),
-        ), patch.object(UserManager, "account_guard", new=_allowing_guard()):
+        with patch.object(UserManager, "account_guard", new=_allowing_guard()):
             result = await manager.authenticate(credentials)
 
         assert result is None
@@ -258,7 +253,7 @@ class TestLoginGating:
         user_db.session = MagicMock(new=(), dirty=(), deleted=(), commit=AsyncMock())
         manager.user_db = user_db
         manager.password_helper = MagicMock()
-        manager.password_helper.hash = MagicMock(return_value="hashed")
+        manager.password_helper.verify_and_update = MagicMock(return_value=(True, None))
 
         async def _get_by_email(_email: str):
             return verified_user
@@ -269,12 +264,7 @@ class TestLoginGating:
         credentials.username = "user@example.com"
         credentials.password = "secret"
 
-        from fastapi_users import BaseUserManager as _FastApiUsersBaseUserManager
-        with patch.object(
-            _FastApiUsersBaseUserManager,
-            "authenticate",
-            new=AsyncMock(return_value=verified_user),
-        ), patch.object(UserManager, "account_guard", new=_allowing_guard()):
+        with patch.object(UserManager, "account_guard", new=_allowing_guard()):
             result = await manager.authenticate(credentials)
 
         assert result is verified_user

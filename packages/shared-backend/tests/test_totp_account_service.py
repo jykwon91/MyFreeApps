@@ -74,6 +74,11 @@ def _user(
     )
 
 
+def _as_signed_in(user: SimpleNamespace) -> SimpleNamespace:
+    """The caller as their token was checked, before the service reads the row again."""
+    return SimpleNamespace(auth_valid_after=user.auth_valid_after)
+
+
 def _code(secret: str, algorithm: str = "sha256") -> str:
     return pyotp.TOTP(secret, digest=getattr(hashlib, algorithm)).now()
 
@@ -125,9 +130,9 @@ async def test_confirm_with_the_right_code_turns_2fa_on(stored: Any) -> None:
     user = _user(secret=secret, enabled=False)
     stored(user)
 
-    verified, recovery = await _service().confirm_totp(user.id, _code(secret))
+    verified, recovery = await _service().confirm_totp(user.id, _code(secret), checked_user=_as_signed_in(user))
 
-    assert verified is True
+    assert verified
     assert len(recovery) == 8
     assert user.totp_enabled is True
     assert user.totp_recovery_codes == ",".join(recovery)
@@ -140,9 +145,9 @@ async def test_confirm_keeps_the_algorithm_the_secret_was_enrolled_with(stored: 
     user = _user(secret=secret, enabled=False, algorithm="sha1")
     stored(user)
 
-    verified, _ = await _service().confirm_totp(user.id, _code(secret, "sha1"))
+    verified, _ = await _service().confirm_totp(user.id, _code(secret, "sha1"), checked_user=_as_signed_in(user))
 
-    assert verified is True
+    assert verified
     assert user.totp_algorithm == "sha1"
 
 
@@ -151,7 +156,7 @@ async def test_confirm_with_a_wrong_code_changes_nothing(stored: Any) -> None:
     user = _user(secret=generate_secret(), enabled=False)
     stored(user)
 
-    assert await _service().confirm_totp(user.id, "000000") == (False, [])
+    assert await _service().confirm_totp(user.id, "000000", checked_user=_as_signed_in(user)) == (None, [])
     assert user.totp_enabled is False
     assert user.totp_recovery_codes is None
 
@@ -162,7 +167,7 @@ async def test_disable_with_the_right_code_clears_everything(stored: Any) -> Non
     user = _user(secret=secret, recovery="AAAA1111")
     stored(user)
 
-    assert await _service().disable_totp(user.id, _code(secret)) is True
+    assert await _service().disable_totp(user.id, _code(secret), checked_user=_as_signed_in(user))
 
     assert user.totp_enabled is False
     assert user.totp_secret is None
@@ -177,7 +182,7 @@ async def test_disable_with_a_wrong_code_changes_nothing(stored: Any) -> None:
     user = _user(secret=secret)
     stored(user)
 
-    assert await _service().disable_totp(user.id, "000000") is False
+    assert await _service().disable_totp(user.id, "000000", checked_user=_as_signed_in(user)) is None
     assert user.totp_enabled is True
     assert user.totp_secret == secret
 
@@ -250,9 +255,9 @@ async def test_a_code_spent_confirming_cant_disable_2fa(stored: Any) -> None:
     code = _code(secret)
     service = _service()
 
-    await service.confirm_totp(user.id, code)
+    await service.confirm_totp(user.id, code, checked_user=_as_signed_in(user))
 
-    assert await service.disable_totp(user.id, code) is False
+    assert await service.disable_totp(user.id, code, checked_user=_as_signed_in(user)) is None
     assert user.totp_enabled is True
 
 
@@ -274,7 +279,7 @@ async def test_confirm_when_already_on_keeps_the_recovery_codes(stored: Any) -> 
     user = _user(secret=secret, enabled=True, recovery="AAAA1111")
     stored(user)
 
-    assert await _service().confirm_totp(user.id, _code(secret)) == (False, [])
+    assert await _service().confirm_totp(user.id, _code(secret), checked_user=_as_signed_in(user)) == (None, [])
     assert user.totp_recovery_codes == "AAAA1111"
 
 
@@ -285,7 +290,7 @@ async def test_a_right_code_cant_disable_a_locked_account_or_get_spent(stored: A
     user = _user(secret=secret, locked_until=locked)
     stored(user)
 
-    assert await _service().disable_totp(user.id, _code(secret)) is False
+    assert await _service().disable_totp(user.id, _code(secret), checked_user=_as_signed_in(user)) is None
     assert user.totp_enabled is True
     assert user.totp_last_used_step is None
 
@@ -345,8 +350,8 @@ async def test_encrypted_values_are_written_and_read_through_the_codec(stored: A
     assert user.totp_secret != secret
     assert _decrypt(user.totp_secret, user.id) == secret
 
-    verified, recovery = await service.confirm_totp(user.id, _code(secret))
-    assert verified is True
+    verified, recovery = await service.confirm_totp(user.id, _code(secret), checked_user=_as_signed_in(user))
+    assert verified
     assert _decrypt(user.totp_recovery_codes, user.id) == ",".join(recovery)
 
     assert await service.validate_totp_for_login(user.email, recovery[0]) == (True, True)
@@ -359,9 +364,9 @@ def _two_factor_change(turn_on: bool) -> tuple[SimpleNamespace, Any]:
     secret = generate_secret()
     user = _user(secret=secret, enabled=not turn_on)
     return user, (lambda service, **kwargs: (
-        service.confirm_totp(user.id, _code(secret), **kwargs)
+        service.confirm_totp(user.id, _code(secret), checked_user=_as_signed_in(user), **kwargs)
         if turn_on
-        else service.disable_totp(user.id, _code(secret), **kwargs)
+        else service.disable_totp(user.id, _code(secret), checked_user=_as_signed_in(user), **kwargs)
     ))
 
 
@@ -400,6 +405,20 @@ async def test_the_callers_phone_session_restarts_at_the_cutoff(
 
 @pytest.mark.parametrize("turn_on", [True, False], ids=["turn on", "turn off"])
 @pytest.mark.asyncio
+async def test_the_change_hands_back_the_cutoff_it_set(
+    stored: Any, restarted: AsyncMock, turn_on: bool,
+) -> None:
+    """The caller's new token is issued as of it, so a later change still ends that token."""
+    user, change = _two_factor_change(turn_on)
+    stored(user)
+
+    result = await change(_service())
+
+    assert (result[0] if turn_on else result) == user.auth_valid_after
+
+
+@pytest.mark.parametrize("turn_on", [True, False], ids=["turn on", "turn off"])
+@pytest.mark.asyncio
 async def test_keeping_a_phone_signed_in_needs_the_session_model(
     stored: Any, restarted: AsyncMock, turn_on: bool,
 ) -> None:
@@ -416,6 +435,8 @@ async def test_a_wrong_code_ends_no_session(stored: Any, restarted: AsyncMock) -
     user = _user(secret=generate_secret())
     stored(user)
 
-    assert await _service().disable_totp(user.id, "000000", keep_session_id=uuid.uuid4()) is False
+    assert await _service().disable_totp(
+        user.id, "000000", checked_user=_as_signed_in(user), keep_session_id=uuid.uuid4(),
+    ) is None
     assert user.auth_valid_after is None
     restarted.assert_not_awaited()

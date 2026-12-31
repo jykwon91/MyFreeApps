@@ -6,5 +6,5 @@ class GuardOutcome(StrEnum):
     ALLOWED = "allowed"
     LOCKED = "locked"
     WRONG = "wrong"
-    # 2FA changed since the request began: a double press, not a guess.
+    # The password or 2FA changed since the request began: not a guess.
     STATE_CHANGED = "state_changed"

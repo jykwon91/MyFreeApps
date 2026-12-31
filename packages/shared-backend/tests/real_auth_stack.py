@@ -17,8 +17,10 @@ import httpx
 import pyotp
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security.utils import get_authorization_scheme_param
+from fastapi_users.authentication import AuthenticationBackend, Authenticator, BearerTransport
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID, SQLAlchemyUserDatabase
 from fastapi_users.jwt import generate_jwt
+from fastapi_users.router import get_auth_router
 from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -117,7 +119,14 @@ class RealAuthStack:
         async def get_user_manager(db: AsyncSession = Depends(self.get_db)) -> AsyncIterator[_Manager]:
             yield _Manager(SQLAlchemyUserDatabase(db, StackUser))
 
+        jwt_backend = AuthenticationBackend(
+            name="jwt", transport=BearerTransport("auth/jwt/login"), get_strategy=lambda: self.strategy,
+        )
         app = FastAPI()
+        app.include_router(
+            get_auth_router(jwt_backend, get_user_manager, Authenticator([jwt_backend], get_user_manager)),
+            prefix="/auth/jwt",
+        )
         app.include_router(
             build_totp_router(
                 current_active_user=current_active_user,
@@ -208,7 +217,7 @@ class RealAuthStack:
         """The user, their authenticator secret, and their recovery codes."""
         user = await self.add_user()
         secret, _ = await self.totp.setup_totp(user.id)
-        verified, recovery_codes = await self.totp.confirm_totp(user.id, current_code(secret))
+        verified, recovery_codes = await self.totp.confirm_totp(user.id, current_code(secret), checked_user=user)
         assert verified
         await self.make_code_usable_again(user.id)
         async with self.unit_of_work() as db:
