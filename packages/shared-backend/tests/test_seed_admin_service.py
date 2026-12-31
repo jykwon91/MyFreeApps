@@ -177,7 +177,9 @@ class TestSeedAdminUser:
 
     @pytest.mark.asyncio
     async def test_the_admins_first_login_doesnt_make_the_next_boot_refuse(self, logged_events, caplog):
-        """The login stores the seeded bcrypt password under a newer algorithm."""
+        """The login stores the seeded bcrypt password under a newer algorithm. A new value
+        in the env file does nothing from then on, and only this line says so."""
+        caplog.set_level("INFO")
         seeded = bcrypt.hashpw(b"operator-password", bcrypt.gensalt(rounds=4)).decode()
         correct, upgraded = PasswordHelper().verify_and_update("operator-password", seeded)
         assert correct and upgraded is not None and upgraded != seeded
@@ -193,7 +195,9 @@ class TestSeedAdminUser:
 
         assert action == "unchanged"
         assert logged_events == []
-        assert caplog.records == []
+        assert [record.levelname for record in caplog.records] == ["INFO"]
+        assert "was not applied" in caplog.text
+        assert seeded not in caplog.text and upgraded not in caplog.text
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
