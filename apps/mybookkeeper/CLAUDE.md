@@ -144,7 +144,7 @@ backend/app/
   workers/                # Background jobs (flat)
 
 alembic/versions/         # DB migrations
-deploy/                   # Caddyfile, systemd service files
+deploy/                   # MinIO setup and database recovery notes
 ```
 
 ## Architecture
@@ -346,28 +346,13 @@ Conflicts between top-level pins and transitive requirements (the `python-multip
 
 ## Deployment
 
-**First-time setup** (new VPS only — run once):
-```bash
-# Copy SSH deploy key to /root/.ssh/deploy_key first, then:
-cd /root && sudo bash setup.sh
-# Prompts for: Anthropic API Key, Google Client ID, Google Client Secret
-```
-This installs everything (PostgreSQL, Python, Node, Caddy), clones the repo, writes `.env`, sets up systemd services, and installs management scripts to `/usr/local/sbin/`.
-
 **Day-to-day deploys**: Merge a PR that passed CI (a direct push to main is not deployed) — GitHub Actions SSHs into the server and deploys automatically. No need to SSH in manually.
 
-**Manual deploy** (if needed):
-```bash
-sudo mybookkeeper-update
-```
-
-**Management scripts** (installed to `/usr/local/sbin/`, run from anywhere):
-- `sudo mybookkeeper-setup` — full server provisioning
-- `sudo mybookkeeper-update` — pull, install deps, migrate, build, restart
+**Manual deploy** (if needed): run the `Deploy MyBookkeeper` workflow from main (Actions > Run workflow). It pulls the images and runs `docker compose up -d` on the VPS.
 
 **When to SSH into the server**:
 - Restore from backup
-- Check logs: `journalctl -u uvicorn -n 50`
+- Check logs: `docker compose logs -n 50 api` (from `/srv/myfreeapps`, with the app's compose file)
 - Debug production issues
 
 **Database and file backup/restore** — the shared scripts, see `infra/backup/README.md`.
