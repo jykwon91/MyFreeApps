@@ -17,6 +17,9 @@
 # read it from, and the app's containers are recreated on the image they run now.
 # The old key is removed only after that, so files stay reachable throughout.
 #
+# Every key not yet known to be gone is listed in .env.minio-keys next to that file.
+# If --rotate stops halfway, run it again: it finishes that rotation and removes them.
+#
 # --rollback removes the key from MinIO and the env file. Stored files are NOT
 # touched; drop the bucket separately if that is what you want.
 set -euo pipefail
@@ -68,6 +71,7 @@ if grep -qE '^ +MINIO_ACCESS_KEY:' "$APP_COMPOSE"; then
 else
   APP_ENV_FILE="$APP_DIR/backend/.env.docker"
 fi
+KEYS_FILE="$(dirname "$APP_ENV_FILE")/.env.minio-keys"
 
 # A deploy running at the same time could start containers on the key removed here.
 # Opened for reading, and never created: the deploy user must stay its owner.
@@ -77,7 +81,7 @@ if [ "$MODE" != scope ] && [ -e "$DEPLOY_LOCK" ]; then
   flock -w 900 9 || die "a deploy is holding the deploy lock; try again after it"
 fi
 
-docker ps --format '{{.Names}}' | grep -qx "$MINIO_CONTAINER" \
+grep -qx "$MINIO_CONTAINER" <<< "$(docker ps --format '{{.Names}}')" \
   || die "$MINIO_CONTAINER is not running: docker compose -f infra/docker-compose.yml up -d"
 
 ROOT_USER="$(env_value "$INFRA_ENV" MINIO_ROOT_USER)"
@@ -99,28 +103,75 @@ SHARED_BUCKET="${SHARED_BUCKET:-$DEFAULT_SHARED_BUCKET}"
 for name in "$BUCKET" "$SHARED_BUCKET"; do
   [[ "$name" =~ ^[a-z0-9][a-z0-9.-]+[a-z0-9]$ ]] || die "not a bucket name: '$name'. Put only the name on its line in the env file."
 done
+
+# other_apps_with <KEY> <value>: the other apps whose env files, or committed example,
+# set that value.
+other_apps_with() {
+  local dir file
+  for dir in "$REPO_ROOT"/apps/*/; do
+    [ "$(basename "$dir")" != "$APP_SLUG" ] || continue
+    for file in "$dir/.env" "$dir/backend/.env.docker" "$dir/backend/.env.docker.example"; do
+      if [ "$(env_value "$file" "$1")" = "$2" ]; then basename "$dir"; break; fi
+    done
+  done
+}
+
+# The policy opens whatever is named here, so a wrong name opens someone else's files.
+[ "$BUCKET" != "$SHARED_BUCKET" ] && [ "$BUCKET" != "$DEFAULT_SHARED_BUCKET" ] \
+  || die "MINIO_BUCKET is $BUCKET, the bucket every app reads. Set it to $APP_SLUG's own."
+for name in "$BUCKET" "$SHARED_BUCKET"; do
+  OWNER="$(other_apps_with MINIO_BUCKET "$name")"
+  [ -z "$OWNER" ] || die "the bucket $name belongs to $OWNER, so $APP_SLUG's key can't be given it"
+done
 [[ ! "$EXISTING_KEY" =~ [[:space:]#] ]] || die "MINIO_ACCESS_KEY in $APP_ENV_FILE has a space or a comment after it. Put only the key on that line."
 WRITES_SHARED=no
 [[ "$(env_value "$APP_DIR/backend/.env.docker" TRANSPARENCY_PRIMARY)" =~ ^([Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]|[Oo][Nn])$ ]] && WRITES_SHARED=yes
 
-in_minio() { docker exec "$MINIO_CONTAINER" mc admin "$@" >/dev/null 2>&1; }
+# mc_admin <args...>: fills ANSWER with its JSON. Fails when MinIO refuses.
+mc_admin() { ANSWER="$(docker exec "$MINIO_CONTAINER" mc --json admin "$@" 2>&1)"; }
 
+# find_key <access-key>: sets KEY_KIND. Stops the script when MinIO can't say, because
+# "couldn't ask" must never pass for "no such key".
+#
 # user: a MinIO user, which a policy limits.
 # child: made under the root login (`svcacct add`), so it can do whatever root can.
 # none: no key, a key MinIO doesn't know, or the root login itself.
-key_kind() {
-  if [ -z "$1" ] || [ "$1" = "$ROOT_USER" ]; then echo none
-  elif in_minio user info local "$1"; then echo user
-  elif in_minio user svcacct info local "$1"; then echo child
-  else echo none
-  fi
+find_key() {
+  KEY_KIND=none
+  if [ -z "$1" ] || [ "$1" = "$ROOT_USER" ]; then return 0; fi
+  if mc_admin user info local "$1"; then KEY_KIND=user; return 0; fi
+  # The second code is how it answers for a key that is a child.
+  [[ "$ANSWER" =~ XMinioAdminNoSuchUser|XMinioIAMActionNotAllowed ]] || die "couldn't look up the key $1 in MinIO: $ANSWER"
+  if mc_admin user svcacct info local "$1"; then KEY_KIND=child; return 0; fi
+  [[ "$ANSWER" =~ XMinioInvalidIAMCredentials|XMinioAdminServiceAccountNotFound ]] || die "couldn't look up the key $1 in MinIO: $ANSWER"
 }
 
 remove_key() {
-  case "$(key_kind "$1")" in
-    user) docker exec "$MINIO_CONTAINER" mc admin user remove local "$1" >/dev/null ;;
-    child) docker exec "$MINIO_CONTAINER" mc admin user svcacct rm local "$1" >/dev/null ;;
+  local users
+  users="$(other_apps_with MINIO_ACCESS_KEY "$1")"
+  [ -z "$users" ] || die "the key $1 is also the key of" $users "- rotate theirs, then run this again"
+  find_key "$1"
+  case "$KEY_KIND" in
+    user) mc_admin user remove local "$1" || die "couldn't remove the key $1: $ANSWER" ;;
+    child) mc_admin user svcacct rm local "$1" || die "couldn't remove the key $1: $ANSWER" ;;
   esac
+  find_key "$1"
+  [ "$KEY_KIND" = none ] || die "MinIO still accepts the key $1 after removing it"
+}
+
+noted_keys() { [ ! -f "$KEYS_FILE" ] || cat "$KEYS_FILE"; }
+
+note_key() {
+  grep -qxF -- "$1" <<< "$(noted_keys)" || (umask 077; printf '%s\n' "$1" >> "$KEYS_FILE")
+}
+
+# remove_noted_keys [<key to keep>]
+remove_noted_keys() {
+  local key
+  for key in $(noted_keys); do
+    [ "$key" = "${1:-}" ] || remove_key "$key"
+  done
+  rm -f "$KEYS_FILE"
 }
 
 without_keys() { sed -E '/^MINIO_(ACCESS_KEY|SECRET_KEY)=/d' "$APP_ENV_FILE"; }
@@ -136,47 +187,77 @@ replace_env_file() {
 }
 
 # `docker compose restart` keeps a container's old environment, so the containers
-# are recreated, on the image they run now rather than on :latest.
+# are recreated, on the image they run now rather than on :latest. A worker holds the
+# key too, so any backend container counts, not only the api.
 recreate_containers() {
-  local api image
-  api="$(docker ps -q --filter "label=com.docker.compose.project=$APP_SLUG" --filter "label=com.docker.compose.service=api")"
-  if [ -z "$api" ]; then
+  local ids image
+  ids="$(docker ps -q --filter "label=com.docker.compose.project=$APP_SLUG")"
+  # shellcheck disable=SC2086  # one id per word
+  image="$([ -z "$ids" ] || docker inspect --format '{{.Config.Image}}' $ids)"
+  image="$(sed -n '/-backend:/{p;q;}' <<< "$image")"
+  if [ -z "$image" ]; then
     say "  $APP_SLUG is not running; its next deploy picks the key up"
     return 0
   fi
-  image="$(docker inspect --format '{{.Config.Image}}' "$api")"
   IMAGE_TAG="${image##*:}" docker compose --project-directory "$APP_DIR" -f "$APP_COMPOSE" up -d --wait
+}
+
+# Fails when a running container, of any app, was started with a key about to go.
+check_no_container_uses_noted_keys() {
+  local ids started_with key
+  ids="$(docker ps -q)"
+  # shellcheck disable=SC2086  # one id per word
+  started_with="$(docker inspect --format '{{$name := .Name}}{{range .Config.Env}}{{println $name .}}{{end}}' $ids)"
+  for key in $(noted_keys); do
+    [ "$key" != "$1" ] || continue
+    ! grep -E " MINIO_ACCESS_KEY=$key\$" <<< "$started_with" >&2 || die "the container above still runs on the old key"
+  done
 }
 
 case "$MODE" in
   scope)
-    [ "$(key_kind "$EXISTING_KEY")" = user ] \
+    find_key "$EXISTING_KEY"
+    [ "$KEY_KIND" = user ] \
       || die "the key in $APP_ENV_FILE is missing, unknown to MinIO, or has the root login's own access, so it can't be limited. Replace it: $0 $APP_SLUG --rotate"
     scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$EXISTING_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
     say "$APP_SLUG's key now reaches only $BUCKET and $SHARED_BUCKET (writes to $SHARED_BUCKET: $WRITES_SHARED)."
+    [ ! -f "$KEYS_FILE" ] || say "WARNING: an earlier --rotate didn't finish, so an older key may still work. Finish it: $0 $APP_SLUG --rotate" >&2
     exit 0 ;;
   rollback)
     remove_key "$EXISTING_KEY"
+    remove_noted_keys
     without_keys | replace_env_file
     say "Removed $APP_SLUG's key from MinIO and $APP_ENV_FILE. Bucket $BUCKET is untouched."
     exit 0 ;;
   create)
-    [ "$(key_kind "$EXISTING_KEY")" = none ] \
+    find_key "$EXISTING_KEY"
+    [ "$KEY_KIND" = none ] \
       || die "$APP_SLUG already has a key. Use --scope to limit it, or --rotate to replace it." ;;
 esac
 
-ACCESS_KEY="$(openssl rand -hex 8)"
-SECRET_KEY="$(openssl rand -hex 20)"
+find_key "$EXISTING_KEY"
+trap 'printf "ERROR: not finished, and %s'"'"'s old key, if it had one, still works. Fix the error above, then run: %s %s --rotate\n" "$APP_SLUG" "$0" "$APP_SLUG" >&2' EXIT
 
-say "Step 1/3: creating the MinIO user, limited to $BUCKET and $SHARED_BUCKET"
-docker exec "$MINIO_CONTAINER" mc admin user add local "$ACCESS_KEY" "$SECRET_KEY" >/dev/null
-scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$ACCESS_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
+if [ "$KEY_KIND" = user ] && [ "$(noted_keys | tail -n 1)" = "$EXISTING_KEY" ]; then
+  # The last key an earlier run made is in the env file: only the end of it is left.
+  say "Finishing the rotation an earlier run started"
+  ACCESS_KEY="$EXISTING_KEY"
+  scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$ACCESS_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
+else
+  ACCESS_KEY="$(openssl rand -hex 8)"
+  SECRET_KEY="$(openssl rand -hex 20)"
+  [ "$KEY_KIND" = none ] || note_key "$EXISTING_KEY"
+  note_key "$ACCESS_KEY"
 
-say "Step 2/3: writing the key to $APP_ENV_FILE (previous version: $APP_ENV_FILE.bak)"
-cp -p "$APP_ENV_FILE" "$APP_ENV_FILE.bak"
-{
-  without_keys | sed -E '/^MINIO_(ENDPOINT|PUBLIC_ENDPOINT|BUCKET|SECURE)=/d; /^# MinIO storage -- managed by/d'
-  cat <<LINES
+  say "Step 1/3: creating the MinIO user, limited to $BUCKET and $SHARED_BUCKET"
+  docker exec "$MINIO_CONTAINER" mc admin user add local "$ACCESS_KEY" "$SECRET_KEY" >/dev/null
+  scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$ACCESS_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
+
+  say "Step 2/3: writing the key to $APP_ENV_FILE (previous version: $APP_ENV_FILE.bak)"
+  cp -p "$APP_ENV_FILE" "$APP_ENV_FILE.bak"
+  {
+    without_keys | sed -E '/^MINIO_(ENDPOINT|PUBLIC_ENDPOINT|BUCKET|SECURE)=/d; /^# MinIO storage -- managed by/d'
+    cat <<LINES
 # MinIO storage -- managed by infra/bootstrap-app-minio.sh
 MINIO_ENDPOINT=$MINIO_CONTAINER:9000
 MINIO_PUBLIC_ENDPOINT=$PUBLIC_ENDPOINT
@@ -185,20 +266,12 @@ MINIO_SECRET_KEY=$SECRET_KEY
 MINIO_BUCKET=$BUCKET
 MINIO_SECURE=false
 LINES
-} | replace_env_file
-
-say "Step 3/3: recreating $APP_SLUG's containers with the new key"
-# Running this again would only replace the new key, so say what is left to do.
-case "$(key_kind "$EXISTING_KEY")" in
-  user) REMOVE_OLD="user remove" ;;
-  child) REMOVE_OLD="user svcacct rm" ;;
-  *) REMOVE_OLD="" ;;
-esac
-if [ -n "$REMOVE_OLD" ]; then
-  trap 'printf "ERROR: %s did not come up on its new key. The old key still works. Once the app is healthy, remove it: docker exec %s mc admin %s local %s\n" "$APP_SLUG" "$MINIO_CONTAINER" "$REMOVE_OLD" "$EXISTING_KEY" >&2' EXIT
+  } | replace_env_file
 fi
-recreate_containers
-trap - EXIT
 
-remove_key "$EXISTING_KEY"
+say "Step 3/3: recreating $APP_SLUG's containers with the new key, then removing the old one"
+recreate_containers
+check_no_container_uses_noted_keys "$ACCESS_KEY"
+remove_noted_keys "$ACCESS_KEY"
+trap - EXIT
 say "Done. Check an upload and a download in the app; the bucket is created when the app starts."

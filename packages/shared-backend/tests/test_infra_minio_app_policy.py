@@ -48,7 +48,11 @@ class Server:
         self.set_env("MINIO_BUCKET", BUCKET)
         self.save(
             root=["root", "pa$$word"], users={}, root_children=[], policies={}, recreated_on=[], log=[],
-            app_is_unhealthy=False,
+            app_is_unhealthy=False, fails="", not_recreated=[],
+            containers={
+                f"{APP}-api-1": {"image": f"ghcr.io/owner/{APP}-backend:abc123", "key": ""},
+                f"{APP}-postgres-1": {"image": "postgres:16", "key": ""},
+            },
         )
         shim = root / "shims" / "docker"
         shim.parent.mkdir()
@@ -71,6 +75,18 @@ class Server:
     def state(self) -> dict[str, Any]:
         return json.loads(self.state_file.read_text())
 
+    def change(self, **state: Any) -> None:
+        self.save(**{**self.state, **state})
+
+    @property
+    def working_keys(self) -> set[str]:
+        return {*self.state["users"], *self.state["root_children"]}
+
+    def add_app(self, name: str, **env: str) -> None:
+        file = self.repo / "apps" / name / "backend" / ".env.docker"
+        file.parent.mkdir(parents=True)
+        file.write_text("".join(f"{key}={value}\n" for key, value in env.items()))
+
     def with_key(self, key: str, policies: list[str] | None) -> None:
         """The app's current key. ``None`` policies: made under the root login."""
         state = self.state
@@ -78,6 +94,7 @@ class Server:
             state["root_children"].append(key)
         else:
             state["users"][key] = policies
+        state["containers"][f"{APP}-api-1"]["key"] = key
         self.save(**state)
         self.set_env("MINIO_ACCESS_KEY", key)
         self.set_env("MINIO_SECRET_KEY", "old-secret")
@@ -202,23 +219,161 @@ def test_rotate_removes_the_old_key_only_once_the_app_runs_on_the_new_one(
     assert recreated < removed
 
 
-@pytest.mark.parametrize(
-    ("policies", "removal"),
-    [(["readwrite"], "user remove local current"), (None, "user svcacct rm local current")],
-    ids=["user", "made under root"],
-)
-def test_rotate_keeps_the_old_key_and_names_it_when_the_app_doesnt_come_up(
-    tmp_path: Path, policies: list[str] | None, removal: str,
+@pytest.mark.parametrize("policies", [["readwrite"], None], ids=["user", "made under root"])
+def test_rotate_run_again_finishes_one_that_stopped(tmp_path: Path, policies: list[str] | None) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", policies)
+    server.change(app_is_unhealthy=True)
+
+    stopped = server.run("--rotate")
+
+    assert stopped.returncode != 0
+    assert "--rotate" in stopped.stderr
+    new_key = server.env("MINIO_ACCESS_KEY")
+    assert server.working_keys == {"current", new_key}
+    assert "didn't finish" in server.run("--scope").stderr
+
+    server.change(app_is_unhealthy=False)
+    done = server.run("--rotate")
+
+    assert done.returncode == 0, done.stderr
+    assert server.env("MINIO_ACCESS_KEY") == new_key
+    assert server.working_keys == {new_key}
+    assert "didn't finish" not in server.run("--scope").stderr
+
+
+@pytest.mark.parametrize("step", ["user add", "policy attach"])
+def test_a_key_made_by_a_run_that_stopped_early_is_removed_too(tmp_path: Path, step: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.change(fails=step)
+    assert server.run("--rotate").returncode != 0
+    assert server.env("MINIO_ACCESS_KEY") == "current"
+
+    server.change(fails="")
+    done = server.run("--rotate")
+
+    assert done.returncode == 0, done.stderr
+    assert server.working_keys == {server.env("MINIO_ACCESS_KEY")} != {"current"}
+
+
+def test_rotate_never_removes_the_key_an_operator_went_back_to(tmp_path: Path) -> None:
+    """The env file was restored from its .bak after a rotation that stopped."""
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.change(app_is_unhealthy=True)
+    server.run("--rotate")
+    server.key_file.with_name(f"{server.key_file.name}.bak").rename(server.key_file)
+
+    assert server.run("--rotate").returncode != 0
+    assert "current" in server.working_keys
+
+    server.change(app_is_unhealthy=False)
+    assert server.run("--rotate").returncode == 0
+    assert server.working_keys == {server.env("MINIO_ACCESS_KEY")} != {"current"}
+
+
+@pytest.mark.parametrize("policies", [["readwrite"], None], ids=["user", "made under root"])
+@pytest.mark.parametrize("step", ["info local current", "remove local current", "rm local current"])
+def test_rotate_doesnt_report_a_key_gone_without_minio_saying_so(
+    tmp_path: Path, policies: list[str] | None, step: str,
 ) -> None:
     server = Server(tmp_path)
     server.with_key("current", policies)
-    server.save(**{**server.state, "app_is_unhealthy": True})
+    server.change(app_is_unhealthy=True)
+    server.run("--rotate")
+    server.change(app_is_unhealthy=False, fails=step)
+
+    done = server.run("--rotate")
+
+    # "remove" is only asked for a user, and "rm" only for a key made under root.
+    if done.returncode == 0:
+        assert "current" not in server.working_keys
+        assert step.startswith("remove" if policies is None else "rm")
+        return
+    assert "Done" not in done.stdout
+    server.change(fails="")
+    assert server.run("--rotate").returncode == 0
+    assert "current" not in server.working_keys
+
+
+def test_rotate_recreates_a_worker_when_the_api_is_down(tmp_path: Path) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    containers = server.state["containers"]
+    containers[f"{APP}-scheduler-1"] = containers.pop(f"{APP}-api-1")
+    server.change(containers=containers)
+
+    done = server.run("--rotate")
+
+    assert done.returncode == 0, done.stderr
+    assert server.state["recreated_on"] == ["abc123"]
+    assert server.state["containers"][f"{APP}-scheduler-1"]["key"] == server.env("MINIO_ACCESS_KEY")
+
+
+@pytest.mark.parametrize("name", [f"{APP}-scheduler-1", "otherapp-api-1"])
+def test_rotate_keeps_a_key_a_running_container_was_started_with(tmp_path: Path, name: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    containers = {**server.state["containers"], name: {"image": "x-backend:1", "key": "current"}}
+    server.change(containers=containers, not_recreated=[name])
 
     done = server.run("--rotate")
 
     assert done.returncode != 0
-    assert "current" in [*server.state["users"], *server.state["root_children"]]
-    assert removal in done.stderr
+    assert name in done.stderr
+    assert "current" in server.working_keys
+
+
+@pytest.mark.parametrize("mode", ["--rotate", "--rollback"])
+def test_a_key_another_app_also_uses_is_kept(tmp_path: Path, mode: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.add_app("otherapp", MINIO_ACCESS_KEY="current")
+
+    done = server.run(mode)
+
+    assert done.returncode != 0
+    assert "otherapp" in done.stderr
+    assert "current" in server.working_keys
+
+
+def test_rollback_removes_the_keys_of_a_rotation_that_stopped(tmp_path: Path) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.change(app_is_unhealthy=True)
+    server.run("--rotate")
+
+    done = server.run("--rollback")
+
+    assert done.returncode == 0, done.stderr
+    assert server.working_keys == set()
+    assert server.env("MINIO_ACCESS_KEY") is None
+
+
+@pytest.mark.parametrize("mode", ["--scope", "--rotate"])
+@pytest.mark.parametrize("bucket", ["*", "exampleapp-*", SHARED_BUCKET, "otherapp-uploads"])
+def test_it_refuses_a_bucket_that_isnt_the_apps_own(tmp_path: Path, mode: str, bucket: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.add_app("otherapp", MINIO_BUCKET="otherapp-uploads")
+    server.key_file.write_text(server.key_file.read_text().replace(f"={BUCKET}\n", f"={bucket}\n"))
+
+    done = server.run(mode)
+
+    assert done.returncode != 0
+    assert server.state["policies"] == {}
+    assert server.env("MINIO_ACCESS_KEY") == "current"
+
+
+def test_another_apps_bucket_isnt_accepted_as_the_shared_one(tmp_path: Path) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.add_app("otherapp", MINIO_BUCKET="otherapp-uploads")
+    server.set_env("TRANSPARENCY_SHARED_BUCKET", "otherapp-uploads")
+
+    assert server.run("--scope").returncode != 0
+    assert server.state["policies"] == {}
 
 
 @pytest.mark.parametrize("mode", ["--scope", "--rotate"])
@@ -297,6 +452,18 @@ def test_no_script_gives_a_key_every_bucket(script: Path) -> None:
 )
 def test_no_app_falls_back_to_the_root_login(compose: Path) -> None:
     assert "MINIO_ROOT" not in compose.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "example",
+    sorted([*(REPO_ROOT / "apps").glob("*/.env*example"), *(REPO_ROOT / "apps").glob("*/backend/.env*example")]),
+    ids=lambda path: str(path.relative_to(REPO_ROOT / "apps")),
+)
+def test_no_app_is_told_to_hold_the_root_login(example: Path) -> None:
+    text = example.read_text(encoding="utf-8")
+
+    assert "MINIO_ROOT" not in text
+    assert "MINIO_KMS" not in text
 
 
 def test_the_shared_minio_never_starts_on_known_credentials() -> None:

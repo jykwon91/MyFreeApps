@@ -91,5 +91,5 @@ Adding a new app to the monorepo means: declare a bucket name (e.g.
 environment variables to point at the shared service, join the
 `myfreeapps` external network in the app's compose. The lifespan
 bucket-initializer (each app already has one) creates the bucket
-idempotently on boot. No new container, no new volume, no key
-rotation — the shared service handles all of that.
+idempotently on boot. No new container and no new volume. The app needs its
+own key, limited to its bucket: `sudo bash infra/bootstrap-app-minio.sh <slug>`.
