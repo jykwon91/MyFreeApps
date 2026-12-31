@@ -68,9 +68,14 @@ MEDIA_SWEEP_INTERVAL_SECONDS: Final = 24 * 60 * 60
 # Keys looked up per query while the sweep checks which objects some row names.
 SWEEP_KEY_LOOKUP_BATCH: Final = 500
 
-# The export zip is streamed as the photos are read: each read has its own time, and the whole export has a budget.
+# The export zip is streamed as the photos are read. A photo read is bounded by the storage client's own
+# timeouts (connect 5 s, 60 s of silence, 3 retries); the export as a whole has this budget, checked before each
+# photo, so the zip can run over it by at most one read.
 EXPORT_TIMEOUT_SECONDS: Final = 600
-EXPORT_PHOTO_TIMEOUT_SECONDS: Final = 30
+# At most this many zip exports run at once in one process: each holds storage threads (8 in all, shared
+# with uploads and deletes); another is answered 429 with Retry-After.
+EXPORT_MAX_CONCURRENT: Final = 2
+EXPORT_RETRY_AFTER_SECONDS: Final = 30
 EXPORT_STREAM_CHUNK_BYTES: Final = 1024 * 1024
 EXPORT_ATTEMPTS_PER_USER: Final = 6
 EXPORT_WINDOW_SECONDS: Final = 3600

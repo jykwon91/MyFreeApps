@@ -10,7 +10,7 @@ Mounted BEFORE the fastapi-users users router in ``app.main`` so that
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from platform_shared.core.storage import StorageClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +20,8 @@ from platform_shared.api.account_deletion_router import (
 )
 
 from app.core.auth import current_active_user, get_user_manager
+from app.core.export_slots import export_slots
+from app.core.food_log_constants import EXPORT_RETRY_AFTER_SECONDS
 from app.core.rate_limit import check_export_rate_limit
 from app.core.storage import get_storage
 from app.db.session import get_db, unit_of_work
@@ -59,9 +61,20 @@ async def export_user_data(
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     filename = f"myfoodlog-export-{timestamp}"
     if export_format == "zip":
-        plan = await account_service.prepare_export_archive(db, user)
+        slot = export_slots.try_acquire()
+        if slot is None:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many exports are running; try again shortly",
+                headers={"Retry-After": str(EXPORT_RETRY_AFTER_SECONDS)},
+            )
+        try:
+            plan = await account_service.prepare_export_archive(db, user)
+        except BaseException:
+            slot.release()
+            raise
         return StreamingResponse(
-            export_archive.stream_archive(plan, storage),
+            export_archive.stream_archive(plan, storage, slot),
             media_type="application/zip",
             headers={"Content-Disposition": f"attachment; filename={filename}.zip"},
         )

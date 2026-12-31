@@ -60,17 +60,29 @@ async def create(user_id: uuid.UUID, request: PlaceCreateRequest) -> tuple[Place
     Raises ``RecordDeletedError`` for a ``client_id`` of a place the owner deleted.
     """
     async with unit_of_work() as db:
-        merge = await place_merge_repository.find_by_client_id(db, user_id, request.client_id)
-        if merge is None and request.provider_ref is not None:
-            merge = await place_merge_repository.find_by_provider_ref(db, user_id, request.provider.value, request.provider_ref)
-        if merge is not None:
-            survivor = await place_repository.get_for_user(db, user_id, merge.into_place_id)
-            if survivor is not None:
-                return place_mapper.to_response(survivor), False
+        survivor = await _merged_into(db, user_id, request)
+        if survivor is not None:
+            return place_mapper.to_response(survivor), False
         place, created = await place_repository.insert_idempotent(db, place_mapper.new_place_values(user_id, request))
         if created:
             await deleted_record_service.refuse_if_deleted(db, user_id, DeletedEntity.PLACE, request.client_id)
+            # A merge may have committed between the first look and the insert (which then found no place to
+            # conflict with): look again, and give the new row up for the survivor.
+            survivor = await _merged_into(db, user_id, request)
+            if survivor is not None:
+                await place_repository.delete_for_user(db, user_id, place.id)
+                return place_mapper.to_response(survivor), False
         return place_mapper.to_response(place), created
+
+
+async def _merged_into(db: AsyncSession, user_id: uuid.UUID, request: PlaceCreateRequest) -> Place | None:
+    """The surviving place when this create's ``client_id`` or OpenStreetMap element belongs to a merged-away place."""
+    merge = await place_merge_repository.find_by_client_id(db, user_id, request.client_id)
+    if merge is None and request.provider_ref is not None:
+        merge = await place_merge_repository.find_by_provider_ref(db, user_id, request.provider.value, request.provider_ref)
+    if merge is None:
+        return None
+    return await place_repository.get_for_user(db, user_id, merge.into_place_id)
 
 
 async def get(user_id: uuid.UUID, place_id: uuid.UUID) -> PlaceResponse:

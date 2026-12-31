@@ -3,8 +3,13 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from food_log_support import SignedIn, make_dish, make_place, make_visit, osm_place_body, place_body, visit_body
 from httpx import AsyncClient
+from sqlalchemy import text
+
+from app.db.session import unit_of_work
+from app.repositories.food_log import place_merge_repository
 
 
 async def _merge(http: AsyncClient, who: SignedIn, source: dict, target: dict):
@@ -146,3 +151,54 @@ async def test_deleting_the_survivor_also_refuses_the_creates_of_the_places_merg
 
     assert replay.status_code == 410
     assert replay.json()["detail"]["code"] == "record_deleted"
+
+
+async def test_a_merge_that_commits_between_the_first_look_and_the_insert_does_not_leave_a_duplicate(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = (await http.post("/places", json=osm_place_body("node/31", name="Cafe"), headers=owner.headers)).json()
+    target = await make_place(http, owner, name="Cafe Two")
+    real_find = place_merge_repository.find_by_provider_ref
+    calls = 0
+
+    async def merge_lands_after_the_first_look(db, user_id, provider, ref):
+        nonlocal calls
+        calls += 1
+        found = await real_find(db, user_id, provider, ref)
+        if calls == 1:
+            await _merge(http, owner, source, target)
+        return found
+
+    monkeypatch.setattr(place_merge_repository, "find_by_provider_ref", merge_lands_after_the_first_look)
+
+    replay = await http.post("/places", json=osm_place_body("node/31", name="Cafe"), headers=owner.headers)
+
+    assert replay.status_code == 200
+    assert replay.json()["id"] == target["id"]
+    assert [row["id"] for row in (await http.get("/places", headers=owner.headers)).json()["items"]] == [target["id"]]
+
+
+async def test_merging_a_second_place_with_an_already_remembered_osm_element_is_not_an_error(
+    http: AsyncClient, owner: SignedIn,
+) -> None:
+    first = (await http.post("/places", json=osm_place_body("node/32", name="One"), headers=owner.headers)).json()
+    kept = await make_place(http, owner, name="Kept")
+    await _merge(http, owner, first, kept)
+    # The same element exists again (a copy made before the merge was known); merging it is not a 500.
+    async with unit_of_work() as db:
+        await db.execute(
+            text(
+                "INSERT INTO place (user_id, client_id, provider, provider_ref, name, lat, lng) "
+                "VALUES (:u, :c, 'osm', 'node/32', 'One again', 1, 1)"
+            ),
+            {"u": owner.user.id, "c": uuid.uuid4()},
+        )
+    second = (await http.get("/places", headers=owner.headers)).json()["items"]
+    again = next(row for row in second if row["name"] == "One again")
+    other = await make_place(http, owner, name="Other")
+
+    merged = await _merge(http, owner, again, other)
+
+    assert merged.status_code == 200
+    replay = await http.post("/places", json=osm_place_body("node/32", name="One"), headers=owner.headers)
+    assert replay.json()["id"] == other["id"]

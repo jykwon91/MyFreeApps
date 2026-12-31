@@ -1,10 +1,11 @@
 """Exporting and deleting an account that owns places, visits, dishes, photos, merges and counters."""
 from __future__ import annotations
 
-import asyncio
+import gc
 import io
 import json
 import uuid
+import time
 import zipfile
 from datetime import datetime, timezone
 
@@ -16,7 +17,12 @@ from sqlalchemy import func, select, text
 
 from app.core.export_archive_plan import ExportArchivePlan
 from app.core.export_coverage import EXPORTED_TABLES
-from app.core.food_log_constants import EXPORT_ATTEMPTS_PER_USER
+from app.core.export_slots import ExportSlot, export_slots
+from app.core.food_log_constants import (
+    EXPORT_ATTEMPTS_PER_USER,
+    EXPORT_MAX_CONCURRENT,
+    EXPORT_RETRY_AFTER_SECONDS,
+)
 from app.core.usage_bucket import UsageBucket
 from app.db.session import unit_of_work
 from app.models.food_log.deleted_record import DeletedRecord
@@ -123,8 +129,14 @@ async def test_a_finished_photo_whose_file_is_missing_is_left_out_and_named_in_t
     assert photo["id"] == mine["photo"]["id"]
 
 
+def _slot() -> ExportSlot:
+    slot = export_slots.try_acquire()
+    assert slot is not None
+    return slot
+
+
 async def _archive_bytes(plan: ExportArchivePlan, storage: FakeStorage) -> bytes:
-    return b"".join([chunk async for chunk in export_archive.stream_archive(plan, storage)])
+    return b"".join([chunk async for chunk in export_archive.stream_archive(plan, storage, _slot())])
 
 
 async def _plan(http: AsyncClient, owner: SignedIn) -> ExportArchivePlan:
@@ -134,24 +146,33 @@ async def _plan(http: AsyncClient, owner: SignedIn) -> ExportArchivePlan:
         return await account_service.prepare_export_archive(db, user)
 
 
-async def test_a_photo_that_takes_too_long_is_left_out_and_named_in_the_manifest(
+async def test_a_slow_storage_cannot_stretch_the_export_past_its_budget_by_more_than_one_read(
     http: AsyncClient, owner: SignedIn, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Each read takes 0.2 s against a 0.1 s budget: the read in flight finishes, the next is listed as timed out."""
     plan = await _plan(http, owner)
+    reads = 0
+    real = storage.download_file
 
-    async def never_answers(*_: object, **__: object) -> bytes:
-        await asyncio.sleep(3600)
-        return b""
+    def slow_download(key: str) -> bytes:
+        nonlocal reads
+        reads += 1
+        time.sleep(0.2)
+        return real(key)
 
-    monkeypatch.setattr(export_archive.async_storage, "download_file", never_answers)
-    monkeypatch.setattr(export_archive, "EXPORT_PHOTO_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(storage, "download_file", slow_download)
+    monkeypatch.setattr(export_archive, "EXPORT_TIMEOUT_SECONDS", 0.1)
 
-    with zipfile.ZipFile(io.BytesIO(await _archive_bytes(plan, storage))) as archive:
+    started = time.monotonic()
+    data = await _archive_bytes(plan, storage)
+
+    assert time.monotonic() - started < 1.0
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
         manifest = json.loads(archive.read("export-manifest.json"))
+        assert reads == 1
+        assert len(manifest["included_files"]) == 1
+        assert [entry["reason"] for entry in manifest["missing_files"]] == ["timeout"]
         assert manifest["complete"] is False
-        assert {entry["reason"] for entry in manifest["missing_files"]} == {"timeout"}
-        assert len(manifest["missing_files"]) == 2
-        assert archive.testzip() is None
 
 
 async def test_when_the_whole_export_is_out_of_time_the_rest_is_listed_not_dropped(
@@ -163,8 +184,46 @@ async def test_when_the_whole_export_is_out_of_time_the_rest_is_listed_not_dropp
     with zipfile.ZipFile(io.BytesIO(await _archive_bytes(plan, storage))) as archive:
         manifest = json.loads(archive.read("export-manifest.json"))
         assert manifest["included_files"] == []
+        assert {entry["reason"] for entry in manifest["missing_files"]} == {"timeout"}
         assert len(manifest["missing_files"]) == 2
         assert "export.json" in archive.namelist()
+        assert archive.testzip() is None
+
+
+async def test_the_export_slots_are_limited_and_come_back_when_a_stream_ends_or_is_dropped(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage,
+) -> None:
+    plan = await _plan(http, owner)
+    held = [_slot() for _ in range(EXPORT_MAX_CONCURRENT)]
+    assert export_slots.try_acquire() is None
+
+    held[0].release()
+    held[0].release()  # releasing twice gives back one
+    finished = _slot()
+    assert export_slots.try_acquire() is None
+    [chunk async for chunk in export_archive.stream_archive(plan, storage, finished)]
+    dropped = export_archive.stream_archive(plan, storage, _slot())
+    del dropped
+    gc.collect()
+
+    assert export_slots.free == 1
+    held[1].release()
+    assert export_slots.free == EXPORT_MAX_CONCURRENT
+
+
+async def test_a_third_concurrent_zip_export_is_refused_with_retry_after(http: AsyncClient, owner: SignedIn) -> None:
+    held = [_slot() for _ in range(EXPORT_MAX_CONCURRENT)]
+    try:
+        refused = await http.get("/users/me/export", params={"format": "zip"}, headers=owner.headers)
+        json_export = await http.get("/users/me/export", headers=owner.headers)
+    finally:
+        for slot in held:
+            slot.release()
+
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"] == str(EXPORT_RETRY_AFTER_SECONDS)
+    assert json_export.status_code == 200
+    assert export_slots.free == EXPORT_MAX_CONCURRENT
 
 
 async def test_the_zip_streams_bytes_before_the_next_photo_is_read(
@@ -182,7 +241,7 @@ async def test_the_zip_streams_bytes_before_the_next_photo_is_read(
 
     monkeypatch.setattr(export_archive.async_storage, "download_file", recording)
 
-    async for chunk in export_archive.stream_archive(plan, storage):
+    async for chunk in export_archive.stream_archive(plan, storage, _slot()):
         produced += len(chunk)
 
     assert len(seen_when_fetched) == 2

@@ -13,16 +13,16 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from platform_shared.core.capped_upload import read_upload_or_reject
 from platform_shared.core.image_cleaning import image_too_large_reason
-from platform_shared.core.image_pixel_limit_error import ImagePixelLimitError
 from platform_shared.core.image_rejected import ImageRejected
 from platform_shared.core.storage import StorageClient
 
 from app.api.record_deleted_http_error import record_deleted_http_error
 from app.core.auth import current_active_user
 from app.core.dish_not_found_error import DishNotFoundError
-from app.core.food_log_constants import MAX_UPLOAD_BYTES, MAX_UPLOAD_PIXELS
+from app.core.food_log_constants import MAX_UPLOAD_BYTES
 from app.core.media_not_found_error import MediaNotFoundError
 from app.core.media_storage_unavailable_error import MediaStorageUnavailableError
+from app.core.photo_too_large_error import PhotoTooLargeError
 from app.core.record_deleted_error import RecordDeletedError
 from app.core.rate_limit import check_read_rate_limit, check_upload_rate_limit, check_write_rate_limit
 from app.core.storage import get_storage
@@ -79,14 +79,14 @@ async def upload_media(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_DISH_NOT_FOUND) from exc
     except MediaNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_MEDIA_NOT_FOUND) from exc
+    except PhotoTooLargeError as exc:
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=exc.reason) from exc
     except RecordDeletedError as exc:
         raise record_deleted_http_error("photo") from exc
     except MediaStorageUnavailableError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Photo storage is unavailable") from exc
     except ImageRejected as exc:
-        too_large = exc.reason in (image_too_large_reason(MAX_UPLOAD_BYTES), str(ImagePixelLimitError(MAX_UPLOAD_PIXELS)))
-        code = status.HTTP_413_CONTENT_TOO_LARGE if too_large else status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
-        raise HTTPException(status_code=code, detail=exc.reason) from exc
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=exc.reason) from exc
     if not created:
         response.status_code = status.HTTP_200_OK
     return media

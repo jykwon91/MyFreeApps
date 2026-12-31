@@ -400,3 +400,51 @@ async def test_a_visit_or_dish_deleted_between_the_check_and_the_insert_is_a_404
     assert no_visit.status_code == 404
     assert no_dish.status_code == 404
     assert await _rows(owner.user.id) == []
+
+
+async def test_a_cancelled_photo_job_keeps_its_slot_until_its_thread_is_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    calls: list[int] = []
+
+    def blocked(content: bytes, declared: str | None) -> str:
+        calls.append(1)
+        entered.set()
+        release.wait(10)
+        finished.set()
+        return "variants"
+
+    monkeypatch.setattr(photo_processing, "_clean_and_resize", blocked)
+    first = asyncio.create_task(photo_processing.clean_and_resize(b"x", None))
+    await asyncio.get_running_loop().run_in_executor(None, entered.wait, 10)
+
+    first.cancel()
+    second = asyncio.create_task(photo_processing.clean_and_resize(b"y", None))
+    for _ in range(10):
+        await asyncio.sleep(0)
+
+    # The cancelled job hasn't returned while its thread runs, and the next one hasn't started.
+    assert not first.done()
+    assert calls == [1]
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    assert finished.is_set()
+    assert await second == "variants"
+    assert calls == [1, 1]
+
+
+async def test_an_upload_for_a_deleted_photo_is_refused_before_the_image_is_decoded(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visit = await _visit(http, owner)
+    client_id = uuid.uuid4()
+    first = await _upload(http, owner, visit["id"], jpeg_with_gps((200, 200)), client_id=client_id)
+    await http.delete(f"/media/{first.json()['id']}", headers=owner.headers)
+
+    async def must_not_decode(*_: object) -> None:
+        raise AssertionError("decoded the image of a deleted photo")
+
+    monkeypatch.setattr(photo_processing, "clean_and_resize", must_not_decode)
+    again = await _upload(http, owner, visit["id"], jpeg_with_gps((200, 200)), client_id=client_id)
+
+    assert again.status_code == 410

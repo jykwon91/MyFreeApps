@@ -67,6 +67,7 @@ async def upload(
         existing = await media_repository.find_by_client_id(db, user_id, client_id)
         if existing is not None and existing.status == MediaStatus.READY.value:
             return media_mapper.to_response(existing, storage), False
+        await deleted_record_service.refuse_if_deleted(db, user_id, DeletedEntity.MEDIA, client_id)
 
     variants = await photo_processing.clean_and_resize(content, declared_content_type)
     prefix = f"{MEDIA_STORAGE_PREFIX}/{user_id}"

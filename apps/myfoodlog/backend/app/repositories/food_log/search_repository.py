@@ -50,9 +50,9 @@ async def search(
     stmt = (
         select(Visit, Place, Dish)
         .select_from(hits)
-        .join(Visit, Visit.id == hits.c.visit_id)
+        .join(Visit, (Visit.id == hits.c.visit_id) & (Visit.user_id == user_id))
         .join(Place, (Place.id == Visit.place_id) & (Place.user_id == Visit.user_id))
-        .outerjoin(Dish, Dish.id == hits.c.dish_id)
+        .outerjoin(Dish, (Dish.id == hits.c.dish_id) & (Dish.user_id == user_id))
     )
     if reaction is not None:
         stmt = stmt.where(func.coalesce(Dish.reaction, Visit.reaction) == reaction)

@@ -174,7 +174,7 @@ the shared `ReviewUserService`, seeding one sample place, visit and dish.
 
 `GET /users/me/export` is the JSON of the profile, places, visits, dishes, place merges and the photo list;
 `?format=zip` is a streamed zip of `export.json`, every finished photo in both sizes and `export-manifest.json`
-(a photo that can't be read in time is left out and listed there, `complete: false`; the website downloads the zip,
+(a photo that can't be read, or comes after the 10-minute budget, is left out and listed there, `complete: false`; at most 2 zip exports run at once per process, the next gets `429` with `Retry-After`; the website downloads the zip,
 the phone still downloads the JSON). Which user-owned tables it carries, and why each other one stays out,
 is `app/core/export_coverage.py`; `tests/test_account_export_coverage.py` fails for a table with a foreign
 key to `user` (directly or through another table) that is in neither list. Account deletion: every foreign
