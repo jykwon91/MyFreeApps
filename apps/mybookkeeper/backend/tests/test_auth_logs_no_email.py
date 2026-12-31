@@ -4,6 +4,7 @@ INFO lines become Sentry breadcrumbs, so an address in one leaves the server.
 """
 import logging
 import uuid
+from contextlib import nullcontext
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -14,7 +15,7 @@ _EMAIL = "owner@example.com"
 
 def _manager() -> UserManager:
     manager = UserManager.__new__(UserManager)
-    manager.user_db = MagicMock()
+    manager.unit_of_work = lambda: nullcontext(MagicMock())
     return manager
 
 

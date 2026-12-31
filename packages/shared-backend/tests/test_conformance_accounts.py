@@ -358,3 +358,26 @@ class TestPasswordResetLeaves2faOn:
         assert hook is None or "totp" not in ast.unparse(hook), (
             f"{'/'.join(backend)} on_after_reset_password must leave 2FA alone"
         )
+
+
+class TestManagerHooksSaveWhatTheyWrite:
+    """``get_db`` never commits, so a row a hook adds to the request's session is dropped
+    without an error. Hooks write inside ``self.unit_of_work()``, which commits."""
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
+        ids="/".join,
+    )
+    def test_the_manager_never_takes_the_request_session(self, backend: tuple[str, ...]) -> None:
+        source = _read(*backend, "app", "core", "auth.py")
+        manager = next(
+            node for node in ast.parse(source).body if isinstance(node, ast.ClassDef) and node.name == "UserManager"
+        )
+        taken = [
+            node.lineno for node in ast.walk(manager) if isinstance(node, ast.Attribute) and node.attr == "user_db"
+        ]
+        assert not taken, (
+            f"{'/'.join(backend)}/app/core/auth.py lines {taken}: write inside self.unit_of_work(); "
+            "nothing commits self.user_db.session"
+        )

@@ -6,6 +6,10 @@ without re-implementing them per-app. App-specific concerns (e.g.
 seeding an organization on registration, sending app-specific emails,
 logging events with app-specific metadata) stay in the subclass.
 
+A hook writes to the database only inside ``self.unit_of_work()``. ``get_db`` never
+commits, so a row added or flushed on ``self.user_db.session`` is dropped when the
+request ends (a conformance test checks).
+
 Subclasses MUST set the following class attributes (typically pulled
 from the app's ``settings``):
 
@@ -49,6 +53,8 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any, Generic, Optional, TypeVar, Union
 
 from fastapi import Request
@@ -64,6 +70,7 @@ from fastapi_users import (
     schemas,
 )
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.auth.password_helper import PlatformPasswordHelper
 from platform_shared.auth.session_invalidation import session_cutoff_now
@@ -144,6 +151,18 @@ class PlatformBaseUserManager(
                 raise
             await self.user_db.session.rollback()
             raise exceptions.UserAlreadyExists() from exc
+
+    @asynccontextmanager
+    async def unit_of_work(self) -> AsyncIterator[AsyncSession]:
+        """The transaction a hook writes in, committed when the block ends.
+
+        The request's connection goes back to the pool first, so a hook never holds
+        two. Not for a background task, which outlives the request's session.
+        """
+        session = self.user_db.session
+        await release_connection(session)
+        async with unit_of_work_on_same_database(session) as db:
+            yield db
 
     @property
     def account_guard(self) -> AccountGuardService:
