@@ -1,4 +1,5 @@
 """The lockout check on JSON logins refuses locked accounts and ignores bad bodies."""
+import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any
@@ -9,7 +10,7 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 from platform_shared.core.auth_events import AuthEventType
-from platform_shared.core.rate_limit import make_check_json_login_not_locked
+from platform_shared.core.rate_limit import make_check_account_not_locked, make_check_json_login_not_locked
 
 
 def _request(body: bytes, content_type: bytes | None = b"application/json") -> Request:
@@ -66,5 +67,18 @@ async def test_a_body_fastapi_would_not_parse_as_json_is_not_read(content_type: 
     body = ('{"email": "a' + chr(92) + 'ud800@example.com"}').encode()
 
     await make_check_json_login_not_locked(lookup)(_request(body, content_type), MagicMock())
+
+    lookup.assert_not_awaited()
+
+
+@pytest.mark.parametrize("email", ["a\0b@example.com", "a\ud800@example.com"], ids=["nul", "half a surrogate pair"])
+@pytest.mark.asyncio
+async def test_an_email_the_database_refuses_is_left_to_the_login(email: str) -> None:
+    """Every app runs these checks before the login, so a lookup here was a 500 before the login could refuse it."""
+    lookup = AsyncMock()
+    request = _request(json.dumps({"email": email}).encode())
+
+    await make_check_json_login_not_locked(lookup)(request, MagicMock())
+    await make_check_account_not_locked(lookup)(SimpleNamespace(username=email), MagicMock(), request)
 
     lookup.assert_not_awaited()

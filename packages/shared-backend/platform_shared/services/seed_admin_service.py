@@ -168,6 +168,13 @@ async def seed_admin_user(
         updates["is_active"] = True
 
     if not updates:
+        if existing.hashed_password != password_hash:
+            logger.info(
+                "seed_admin_user: SEED_ADMIN_PASSWORD_HASH differs from the stored hash and was "
+                "not applied. Expected after the admin's first login, or a password change in "
+                "the app. Changing the env value doesn't change the password (user_id=%s).",
+                existing.id,
+            )
         return "unchanged"
 
     if existing.hashed_password != password_hash:

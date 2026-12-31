@@ -46,11 +46,12 @@ from unittest.mock import patch
 
 import pytest
 from app.core.config import settings
+from app.models.user.user import User
 from app.services.email.email_sender import EmailNotConfiguredError, EmailSendError
 from app.services.platform.invite_token import hash_token
 from httpx import AsyncClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import text, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 # ---------------------------------------------------------------------------
@@ -406,6 +407,25 @@ async def test_create_invite_for_existing_user_returns_specific_409(
         )
     assert resp.status_code == 409
     assert resp.json()["detail"] == "user_already_exists"
+
+
+@pytest.mark.asyncio
+async def test_an_account_stored_with_capitals_is_an_existing_user(
+    client: AsyncClient, user_factory, as_user, captured_invites, db: AsyncSession,
+) -> None:
+    admin = await user_factory()
+    await _promote_to_superuser(admin["email"])
+    existing = await user_factory()
+    with_capitals = existing["email"].capitalize()
+    assert with_capitals != existing["email"]
+    await db.execute(update(User).where(User.email == existing["email"]).values(email=with_capitals))
+    await db.commit()
+
+    async with await as_user(admin) as authed:
+        resp = await authed.post("/admin/invites", json={"email": with_capitals})
+
+    assert (resp.status_code, resp.json()["detail"]) == (409, "user_already_exists")
+    assert captured_invites == []
 
 
 @pytest.mark.asyncio
