@@ -9,10 +9,10 @@ import ast
 from pathlib import Path
 
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter
+from platform_shared.db.models.review_account import ReviewAccount
 from sqlalchemy import Table, create_engine, inspect
 from sqlalchemy.dialects import postgresql
 
-from app.models.user.review_account import ReviewAccount
 from test_migrations import _alembic, _tables, scratch_database  # noqa: F401
 
 _MIGRATION = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0005_add_daily_usage_counters.py"

@@ -9,14 +9,13 @@ import io
 import pytest
 from PIL import Image
 
-from app.services.storage import image_processor
-from app.services.storage.image_processor import (
-    ImageRejected,
+from platform_shared.core.image_cleaning import (
     filename_for_content_type,
     process_image,
     sniff_content_type,
     strip_metadata,
 )
+from platform_shared.core.image_rejected import ImageRejected
 
 _ORIENTATION_TAG = 0x0112
 _MARKER = (30, 30, 200)
@@ -107,16 +106,12 @@ class TestHeicProcessing:
         with pytest.raises(ImageRejected):
             process_image(_build_heic()[:60])
 
-    def test_pixel_cap_applies_to_heic(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(image_processor, "MAX_IMAGE_PIXELS", 40 * 20 - 1)
-
+    def test_pixel_cap_applies_to_heic(self) -> None:
         with pytest.raises(ImageRejected, match="exceed"):
-            process_image(_build_heic(40, 20))
+            process_image(_build_heic(40, 20), max_pixels=40 * 20 - 1)
 
-    def test_heic_at_the_pixel_cap_is_accepted(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(image_processor, "MAX_IMAGE_PIXELS", 40 * 20)
-
-        assert process_image(_build_heic(40, 20)).content_type == "image/jpeg"
+    def test_heic_at_the_pixel_cap_is_accepted(self) -> None:
+        assert process_image(_build_heic(40, 20), max_pixels=40 * 20).content_type == "image/jpeg"
 
     def test_pillows_decompression_bomb_limit_rejects_instead_of_crashing(
         self, monkeypatch: pytest.MonkeyPatch,

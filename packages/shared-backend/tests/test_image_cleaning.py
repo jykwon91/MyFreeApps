@@ -1,4 +1,4 @@
-"""Tests for `services/storage/image_processor.py`.
+"""Tests for `platform_shared.core.image_cleaning`.
 
 The processor is a pure function — these tests exercise it directly with byte
 fixtures, no DB / no storage / no FastAPI app.
@@ -18,18 +18,12 @@ import logging
 import pytest
 from PIL import Image
 
-from app.core.image_rejection_messages import (
+from platform_shared.core.image_cleaning import process_image, sniff_content_type, strip_metadata
+from platform_shared.core.image_cleaning_constants import ALLOWED_PHOTO_MIME_TYPES, DEFAULT_MAX_IMAGE_BYTES
+from platform_shared.core.image_rejected import ImageRejected
+from platform_shared.core.image_rejection_messages import (
     IMAGE_PROCESSING_FAILED_REASON,
     IMAGE_UNDECODABLE_REASON,
-)
-from app.services.storage import image_processor
-from app.services.storage.image_processor import (
-    ALLOWED_PHOTO_MIME_TYPES,
-    MAX_IMAGE_BYTES,
-    ImageRejected,
-    process_image,
-    sniff_content_type,
-    strip_metadata,
 )
 
 
@@ -205,14 +199,14 @@ class TestProcessImageSizeLimit:
     def test_oversized_file_rejected_at_byte_check(self) -> None:
         """Build a fake oversized payload — the size check fires before sniff
         so we don't have to actually allocate a 10MB image."""
-        oversize = b"\xff\xd8\xff" + b"\x00" * (MAX_IMAGE_BYTES + 1)
+        oversize = b"\xff\xd8\xff" + b"\x00" * (DEFAULT_MAX_IMAGE_BYTES + 1)
         with pytest.raises(ImageRejected) as exc_info:
             process_image(oversize)
         assert "MB" in exc_info.value.reason
 
     def test_under_size_limit_accepted(self) -> None:
         plain = _build_jpeg(width=8, height=8)
-        assert len(plain) < MAX_IMAGE_BYTES
+        assert len(plain) < DEFAULT_MAX_IMAGE_BYTES
         processed = process_image(plain)
         assert processed.content
 
@@ -253,7 +247,7 @@ class TestStripMetadata:
         self, caplog: pytest.LogCaptureFixture,
     ) -> None:
         with (
-            caplog.at_level(logging.WARNING, logger="app.services.storage.image_processor"),
+            caplog.at_level(logging.WARNING, logger="platform_shared.core.image_cleaning"),
             pytest.raises(ImageRejected) as exc_info,
         ):
             strip_metadata(b"\xff\xd8\xff" + b"MZ\x90\x00" * 100, "image/jpeg")
@@ -267,9 +261,9 @@ class TestStripMetadata:
         def broken_open(_fp: object) -> object:
             raise OSError("/var/lib/mbk/tmp/upload-91.jpg: disk quota exceeded")
 
-        monkeypatch.setattr(image_processor.Image, "open", broken_open)
+        monkeypatch.setattr(Image, "open", broken_open)
         with (
-            caplog.at_level(logging.WARNING, logger="app.services.storage.image_processor"),
+            caplog.at_level(logging.WARNING, logger="platform_shared.core.image_cleaning"),
             pytest.raises(ImageRejected) as exc_info,
         ):
             strip_metadata(_build_jpeg(), "image/jpeg")
@@ -284,10 +278,9 @@ class TestStripMetadata:
             strip_metadata(_build_png(), "image/jpeg")
         assert "does not match" in exc_info.value.reason
 
-    def test_image_over_the_pixel_cap_is_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("app.services.storage.image_processor.MAX_IMAGE_PIXELS", 100)
+    def test_image_over_the_pixel_cap_is_rejected(self) -> None:
         with pytest.raises(ImageRejected) as exc_info:
-            strip_metadata(_build_png(width=11, height=10), "image/png")
+            strip_metadata(_build_png(width=11, height=10), "image/png", max_pixels=100)
         assert "dimensions" in exc_info.value.reason
 
     def test_photo_uploads_still_refuse_webp(self) -> None:

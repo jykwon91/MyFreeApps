@@ -8,6 +8,7 @@ At most ``MAX_LISTS_PER_USER`` lists per user (enforced by the service).
 import uuid
 from datetime import datetime, timezone
 
+from platform_shared.core.sql_check import in_values_sql
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -26,7 +27,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.list_kind import ListKind
 from app.core.quick_list_constants import LIST_NAME_MAX_LENGTH
-from app.core.sql_check import in_values_sql
 from app.db.base import Base
 
 

@@ -139,7 +139,7 @@ backend/app/
   services/               # Business logic — organized by domain
     extraction/  documents/  email/  transactions/  tax/
     integrations/  system/  organization/  properties/
-    inquiries/  listings/  storage/    # storage/image_processor.py: pure EXIF strip + content sniff
+    inquiries/  listings/  storage/    # storage/image_processor.py: binds the app caps to shared image_cleaning (EXIF strip + content sniff)
   mappers/                # Data transformation (transaction, reservation, tax form)
   workers/                # Background jobs (flat)
 
@@ -161,8 +161,8 @@ deploy/                   # Caddyfile, systemd service files
 **Listing photo upload (synchronous):**
 1. `ListingPhotoManager.tsx` → POST `/api/listings/{id}/photos` (multipart, multiple files)
 2. `api/listings.py` thin handler reads bytes per file, delegates to `services/listings/listing_photo_service.py`
-3. Service: size cap → `services/storage/image_processor.py` (pure: content-type sniff via header bytes, allowlist, EXIF strip via Pillow re-encode) → `core/storage.py:upload_file` → `repositories/listings/listing_photo_repo.py:create`
-4. EXIF strip is mandatory — host GPS coordinates must NEVER reach the storage bucket. Tested in `test_image_processor.py::test_strips_gps_exif_from_jpeg`.
+3. Service: size cap → `services/storage/image_processor.py` (binds this app's caps to the shared `platform_shared.core.image_cleaning`: content-type sniff via header bytes, allowlist, EXIF strip via Pillow re-encode) → `core/storage.py:upload_file` → `repositories/listings/listing_photo_repo.py:create`
+4. EXIF strip is mandatory — host GPS coordinates must NEVER reach the storage bucket. Tested in the shared package's `test_image_cleaning.py` (`test_strips_gps_exif_from_jpeg`).
 5. Storage cleanup on DB-insert failure: best-effort `delete_file` on the just-uploaded object (logged on failure for the next sweep)
 
 **Email sync (background):**

@@ -275,7 +275,9 @@ Apple's reviewers sign in with a throwaway non-superuser account made by the CLI
 verified, has no 2FA, gets sample notes already sorted (no Claude call; running create again adds
 nothing) and the lower `REVIEW_USER_DAILY_CAP`. Every command refuses `SEED_USER_EMAIL` and any
 superuser, and act only on accounts `create-review-user` made (they have a `review_account` row), never on an
-ordinary user. Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
+ordinary user. The commands, the `review_account` table and the daily-cap rule are the shared
+`platform_shared` ones (`review_user_service`, `cli.review_user_commands`, `user_daily_cap_service`); this app
+supplies its user manager, sample notes and account deletion (`services/user/review_user_service.py`). Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
 
 ```bash
 docker compose exec api python -m app.cli create-review-user --email <an address you control>
