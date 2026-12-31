@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from httpx import AsyncClient
+from sqlalchemy import Column, ForeignKey, MetaData, Table, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models
@@ -19,12 +20,19 @@ load_all_models(app.models)
 _USER_TABLE = User.__table__.name
 
 
-def _user_owned_tables() -> set[str]:
-    return {
-        table.name
-        for table in Base.metadata.tables.values()
-        if any(foreign_key.column.table.name == _USER_TABLE for foreign_key in table.foreign_keys)
-    }
+def _user_owned_tables(metadata: MetaData = Base.metadata) -> set[str]:
+    """Tables that reference the user directly or through any chain of foreign keys (visit -> dish -> photo)."""
+    owned = {_USER_TABLE}
+    grew = True
+    while grew:
+        reachable = {
+            table.name
+            for table in metadata.tables.values()
+            if table.name not in owned and any(fk.column.table.name in owned for fk in table.foreign_keys)
+        }
+        grew = bool(reachable)
+        owned |= reachable
+    return owned - {_USER_TABLE}
 
 
 def test_every_user_owned_table_is_exported_or_explained() -> None:
@@ -40,6 +48,17 @@ def test_every_user_owned_table_is_exported_or_explained() -> None:
 def test_no_table_is_decided_twice_or_after_it_is_gone() -> None:
     assert not set(EXPORTED_TABLES) & set(NOT_EXPORTED_TABLES)
     assert set(EXPORTED_TABLES) | set(NOT_EXPORTED_TABLES) <= _user_owned_tables()
+
+
+def test_a_table_only_reachable_through_a_child_of_the_user_is_still_found() -> None:
+    metadata = MetaData()
+    Table(_USER_TABLE, metadata, Column("id", Uuid, primary_key=True))
+    Table("visit", metadata, Column("id", Uuid, primary_key=True), Column("user_id", ForeignKey(f"{_USER_TABLE}.id")))
+    Table("dish", metadata, Column("id", Uuid, primary_key=True), Column("visit_id", ForeignKey("visit.id")))
+    Table("dish_photo", metadata, Column("id", Uuid, primary_key=True), Column("dish_id", ForeignKey("dish.id")))
+    Table("cuisine", metadata, Column("id", Uuid, primary_key=True))
+
+    assert _user_owned_tables(metadata) == {"visit", "dish", "dish_photo"}
 
 
 def test_every_exclusion_has_a_reason() -> None:

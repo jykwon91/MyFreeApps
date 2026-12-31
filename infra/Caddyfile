@@ -140,18 +140,6 @@ myquicklist.myfreeapps.org {
     reverse_proxy 127.0.0.1:8106
 }
 
-# MyFoodLog — separate subdomain. New app (no sslip.io legacy address).
-myfoodlog.myfreeapps.org {
-    header {
-        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        -Server
-    }
-
-    reverse_proxy 127.0.0.1:8108
-}
-
 # MyLanguageTutor — separate subdomain. New app (no sslip.io legacy address).
 # SSE turn streaming: reverse_proxy flushes text/event-stream immediately.
 mylanguagetutor.myfreeapps.org {

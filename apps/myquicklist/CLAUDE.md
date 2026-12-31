@@ -326,7 +326,7 @@ then dispatch the "Seed VPS env files" workflow:
 | `SECRET_KEY` | Yes | JWT signing key -- generate with `openssl rand -hex 32` |
 | `ENCRYPTION_KEY` | Yes | Fernet key for PII -- generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `DATABASE_URL` | Yes | Full async postgres URL |
-| `TURNSTILE_SECRET_KEY` | Optional | Only needed if /forgot-password Turnstile is enabled |
+| `TURNSTILE_SECRET_KEY` | Yes (prod) | /forgot-password is behind Turnstile and the boot guard refuses to start in production without it (empty only in dev/test) |
 
 **Routing:**
 - Domain: `myquicklist.myfreeapps.org`

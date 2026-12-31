@@ -193,7 +193,11 @@ then dispatch the "Seed VPS env files" workflow:
 | `SECRET_KEY` | Yes | JWT signing key -- generate with `openssl rand -hex 32` |
 | `ENCRYPTION_KEY` | Yes | Fernet key for PII -- generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `DATABASE_URL` | Yes | Full async postgres URL |
-| `TURNSTILE_SECRET_KEY` | Optional | Only needed if /forgot-password Turnstile is enabled |
+| `TURNSTILE_SECRET_KEY` | Yes (prod) | /forgot-password is behind Turnstile and the boot guard refuses to start in production without it (empty only in dev/test) |
+
+The phone's `TURNSTILE_SITE_KEY` default (`mobile/src/constants/api.ts`) is MyQuickList's widget key for now, so the
+backend would then need MyQuickList's secret. MyFoodLog needs a Turnstile widget of its own (new site key in
+`api.ts` and `MYFOODLOG_VITE_TURNSTILE_SITE_KEY`, new secret in `.env.docker`) before it first deploys.
 
 **Routing:**
 - Domain: `myfoodlog.myfreeapps.org`

@@ -16,6 +16,9 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
     """Assemble the full data export for ``user``: the profile, then a key per table in ``EXPORTED_TABLES``.
 
     Never includes hashed_password, TOTP secret, or recovery codes.
+
+    ``db`` is unused until the first user-owned table is added: that table's rows are read through it, so the
+    signature is the extension point and callers already pass it.
     """
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
